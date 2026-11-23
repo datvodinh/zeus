@@ -12,11 +12,11 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/harness"
+	"example.com/app/services/internal/harness/procgroup"
 )
 
 func init() { harness.Register(adapter{}) }
@@ -45,8 +45,8 @@ func (adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 	for k, v := range s.Env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	procgroup.Own(cmd)
+	cmd.Cancel = func() error { return procgroup.Kill(cmd) }
 	pr, pw := io.Pipe()
 	cmd.Stdout, cmd.Stderr = pw, pw
 	if err := cmd.Start(); err != nil {
