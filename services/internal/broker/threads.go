@@ -311,7 +311,18 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 	if turnEnded && endReason == "limited" {
 		s.limited(ctx, r, t)
 	} else if turnEnded {
-		s.turnDone(ctx, r, t, endReason)
+		ts := s.turnOf(r.ID)
+		ts.mu.Lock()
+		more := ts.queued > 0
+		if more {
+			ts.queued--
+		} else {
+			ts.inTurn = false
+		}
+		ts.mu.Unlock()
+		if !more {
+			s.turnDone(ctx, r, t, endReason)
+		}
 	}
 }
 
@@ -460,6 +471,13 @@ func (s *Server) deliverToThread(ctx context.Context, threadID, msg, trust strin
 			if t.State != "working" {
 				s.setThreadState(ctx, t.ID, "working", "", "")
 			}
+			ts := s.turnOf(run.ID)
+			ts.mu.Lock()
+			if ts.inTurn {
+				ts.queued++
+			}
+			ts.inTurn = true
+			ts.mu.Unlock()
 			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Text: msg, Trust: trust}}})
 			return
 		}

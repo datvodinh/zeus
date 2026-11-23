@@ -157,3 +157,9 @@ func (c *Coordinator) Calls() string {
 	b, _ := os.ReadFile(filepath.Join(c.FakeDir, "calls.jsonl"))
 	return string(b)
 }
+
+// PairWait waits for `daemon pair` to end.
+func (m *Machine) PairWait(d time.Duration) error { return m.pairProc.Wait(d) }
+
+// PairOutput is what `daemon pair` printed.
+func (m *Machine) PairOutput() string { return m.pairProc.Output() }

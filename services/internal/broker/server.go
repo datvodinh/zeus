@@ -80,6 +80,20 @@ type Server struct {
 	inflight  map[string]*coordSess // wake id -> coordinator running it
 	runLogin  sync.Map              // run id -> subscription | api_key (from its last lease)
 	placeMu   sync.Mutex            // one re-placement pass at a time
+	turns     sync.Map              // run id -> *turnState
+}
+
+// turnState knows whether a run is mid-turn and how many of your messages are queued behind the current turn,
+// so a turn that ends with more queued does not report the thread done.
+type turnState struct {
+	mu     sync.Mutex
+	inTurn bool
+	queued int
+}
+
+func (s *Server) turnOf(run string) *turnState {
+	v, _ := s.turns.LoadOrStore(run, &turnState{inTurn: true})
+	return v.(*turnState)
 }
 
 //go:embed all:migrations
