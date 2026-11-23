@@ -74,6 +74,14 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 		worktree = worktreeOf(ap.Cwd, t.ID)
 	}
 	req := policy.Request{Project: t.ProjectID, Env: m.Env, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree, Harness: r.Harness, NowMs: time.Now().UnixMilli()}
+	var unattended bool
+	if ap.Action == "network" {
+		ap.Detail = strings.ToLower(strings.TrimSpace(ap.Detail))
+		req.Detail, req.Host = ap.Detail, ap.Detail
+		req.EgressAllowlist = s.egressAllowlist(ctx, t)
+		_, err := s.q.ScheduleRunByThread(ctx, ptext(t.ID))
+		unattended = err == nil
+	}
 	pattern := policy.Pattern(req)
 	req.ApprovedInThread = s.approvedInThread(ctx, t.ID, pattern)
 	res := policy.Decide(s.rules(ctx), req)
@@ -86,7 +94,51 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 		s.audit(ctx, "policy", "approval.deny", map[string]string{"run": r.ID, "detail": ap.Detail})
 		return &pb.ApprovalDecision{Decision: "deny", Reason: "Blocked by policy: this action is never allowed"}, nil
 	}
+	if unattended {
+		// Nobody is watching a scheduled run: refuse now, and leave the card so you can allow it for next time.
+		s.raiseInInbox(ctx, r.ID, t, ap, pattern)
+		return &pb.ApprovalDecision{Decision: "deny", Reason: ap.Detail + " is not in this schedule's grant; allow it in the Inbox for the next run"}, nil
+	}
 	return s.waitInInbox(ctx, r.ID, t, ap, pattern)
+}
+
+// defaultEgress is every run's network allowlist before grants and rules: the model APIs the harnesses use, and
+// the code hosts and package registries a coding task needs. Anything else asks in the Inbox.
+var defaultEgress = []string{
+	"localhost", "api.anthropic.com", "statsig.anthropic.com", "*.anthropic.com", "claude.ai", "api.openai.com", "chatgpt.com", "auth.openai.com",
+	"generativelanguage.googleapis.com", "api.x.ai", "openrouter.ai",
+	"github.com", "api.github.com", "codeload.github.com", "objects.githubusercontent.com", "raw.githubusercontent.com",
+	"registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "proxy.golang.org", "sum.golang.org", "storage.googleapis.com",
+	"crates.io", "index.crates.io", "static.crates.io",
+}
+
+// egressAllowlist is the default list plus what a scheduled run's grant names.
+func (s *Server) egressAllowlist(ctx context.Context, t store.Thread) []string {
+	out := slices.Clone(defaultEgress)
+	if sr, err := s.q.ScheduleRunByThread(ctx, ptext(t.ID)); err == nil {
+		if row, err := s.q.GetSchedule(ctx, sr.ScheduleID); err == nil {
+			out = append(out, scheduleOf(row).Egress...)
+		}
+	}
+	return out
+}
+
+// raiseInInbox puts a card in the Inbox without waiting on it (only the Inbox shows it; the run already went on).
+func (s *Server) raiseInInbox(ctx context.Context, runID string, t store.Thread, ap *pb.Approval, pattern string) {
+	if same, err := s.q.PendingByPattern(ctx, pattern); err == nil && len(same) > 0 {
+		return
+	}
+	ap.Id, ap.Status, ap.Count = ids.New("ap"), "pending", 1
+	ap.CreatedMs = time.Now().UnixMilli()
+	ap.ExpiresMs = time.Now().Add(7 * 24 * time.Hour).UnixMilli()
+	b, _ := jsonOut.Marshal(ap)
+	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
+		ID: ap.Id, RunID: ptext(runID), ThreadID: ptext(t.ID), ProjectID: ptext(t.ProjectID), Pattern: pattern, Body: b,
+		ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs)),
+	}); err != nil {
+		return
+	}
+	s.publishApproval(ctx, ap, store.Thread{})
 }
 
 // worktreeOf finds the run's own folder inside a cwd (…/wt/<run>/…).

@@ -14,6 +14,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/toolsock"
+	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/hook"
 	"example.com/app/services/internal/daemon/sidecar"
 	"example.com/app/services/internal/daemon/spool"
@@ -31,6 +32,7 @@ type run struct {
 	mu       sync.Mutex
 	proc     harness.Process
 	sock     *toolsock.Server
+	egress   *egress.Proxy
 	session  string
 	accepted bool
 	login    string
@@ -72,11 +74,21 @@ func (r *run) start(ctx context.Context) error {
 		return err
 	}
 	if l := res.GetLease(); l != nil {
-		env = l.Env
+		for k, v := range l.Env {
+			env[k] = v
+		}
 		r.login = l.Login
 	}
 	if r.login != "api_key" {
 		r.login = "subscription"
+	}
+	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
+	r.egress, err = egress.Start(r.decideHost, "")
+	if err != nil {
+		return err
+	}
+	for k, v := range r.egress.Env() {
+		env[k] = v
 	}
 	sock := filepath.Join(os.TempDir(), "ad-"+r.id+".sock")
 	r.sock, err = toolsock.Listen(ctx, sock, r.handleSock)
@@ -208,6 +220,9 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 		return
 	default:
 		close(r.ended)
+	}
+	if r.egress != nil {
+		r.egress.Close()
 	}
 	r.mu.Lock()
 	sess := r.session
@@ -344,6 +359,21 @@ func (r *run) ask(ctx context.Context, ap *pb.Approval) (bool, string) {
 	}
 	dec := res.GetApprovalDecision()
 	return dec.GetDecision() == "allow", dec.GetReason()
+}
+
+// networkWait is how long a connection is held while its host waits in the Inbox.
+const networkWait = 2 * time.Minute
+
+// decideHost asks the broker whether the run may reach host. The connection is held up to networkWait; after that
+// it is refused and the card stays in the Inbox for next time.
+func (r *run) decideHost(ctx context.Context, host string) (bool, string) {
+	ctx, cancel := context.WithTimeout(ctx, networkWait)
+	defer cancel()
+	ok, reason := r.ask(ctx, &pb.Approval{Action: "network", Detail: host, Why: "Connect to " + host})
+	if !ok && ctx.Err() != nil {
+		reason = "no answer in the Inbox yet; allow " + host + " there and try again"
+	}
+	return ok, reason
 }
 
 // askInProtocol is for harnesses that raise approvals inside their own protocol (Codex, ACP).

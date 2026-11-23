@@ -352,7 +352,7 @@ function Detail({
               onClick={() => setRule(true)}
               data-testid="always-allow"
             >
-              Always Allow on {envWord[a.env] ?? "Dev"}
+              {a.action === "network" ? "Allow This Host" : "Always Allow"} on {envWord[a.env] ?? "Dev"}
             </button>
           )}
           <span className="sp" />
