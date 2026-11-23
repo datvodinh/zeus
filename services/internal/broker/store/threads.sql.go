@@ -157,7 +157,7 @@ func (q *Queries) CreateRun(ctx context.Context, arg CreateRunParams) (Run, erro
 
 const createThread = `-- name: CreateThread :one
 INSERT INTO threads (id, project_id, parent_id, title, goal, state, needs, harness, provider, model, schedule_label)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound
 `
 
 type CreateThreadParams struct {
@@ -206,6 +206,7 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (Thr
 		&i.ScheduleLabel,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Inbound,
 	)
 	return i, err
 }
@@ -235,7 +236,7 @@ func (q *Queries) GetRun(ctx context.Context, id string) (Run, error) {
 }
 
 const getThread = `-- name: GetThread :one
-SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at FROM threads WHERE id = $1
+SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound FROM threads WHERE id = $1
 `
 
 func (q *Queries) GetThread(ctx context.Context, id string) (Thread, error) {
@@ -258,6 +259,7 @@ func (q *Queries) GetThread(ctx context.Context, id string) (Thread, error) {
 		&i.ScheduleLabel,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Inbound,
 	)
 	return i, err
 }
@@ -342,7 +344,7 @@ func (q *Queries) ListRuns(ctx context.Context, threadID string) ([]ListRunsRow,
 }
 
 const listThreads = `-- name: ListThreads :many
-SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AND harness <> 'script' ORDER BY updated_at DESC
+SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AND harness <> 'script' ORDER BY updated_at DESC
 `
 
 type ListThreadsParams struct {
@@ -376,6 +378,7 @@ func (q *Queries) ListThreads(ctx context.Context, arg ListThreadsParams) ([]Thr
 			&i.ScheduleLabel,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Inbound,
 		); err != nil {
 			return nil, err
 		}
@@ -388,7 +391,7 @@ func (q *Queries) ListThreads(ctx context.Context, arg ListThreadsParams) ([]Thr
 }
 
 const listThreadsByState = `-- name: ListThreadsByState :many
-SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at
+SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at
 `
 
 func (q *Queries) ListThreadsByState(ctx context.Context, dollar_1 []string) ([]Thread, error) {
@@ -417,6 +420,7 @@ func (q *Queries) ListThreadsByState(ctx context.Context, dollar_1 []string) ([]
 			&i.ScheduleLabel,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Inbound,
 		); err != nil {
 			return nil, err
 		}
@@ -519,7 +523,7 @@ func (q *Queries) SetThreadLatest(ctx context.Context, arg SetThreadLatestParams
 }
 
 const setThreadModel = `-- name: SetThreadModel :one
-UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at
+UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound
 `
 
 type SetThreadModelParams struct {
@@ -547,12 +551,13 @@ func (q *Queries) SetThreadModel(ctx context.Context, arg SetThreadModelParams) 
 		&i.ScheduleLabel,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Inbound,
 	)
 	return i, err
 }
 
 const setThreadState = `-- name: SetThreadState :one
-UPDATE threads SET state = $2, reason = $3, fix = $4, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at
+UPDATE threads SET state = $2, reason = $3, fix = $4, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound
 `
 
 type SetThreadStateParams struct {
@@ -587,6 +592,7 @@ func (q *Queries) SetThreadState(ctx context.Context, arg SetThreadStateParams) 
 		&i.ScheduleLabel,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Inbound,
 	)
 	return i, err
 }

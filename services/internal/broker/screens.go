@@ -204,8 +204,16 @@ func (s *Server) createProject(ctx context.Context, who auth.Identity, p *pb.Pro
 	if !slices.Contains([]string{"dev", "staging", "prod"}, env) {
 		return nil, bad("environment is dev, staging or prod")
 	}
+	vis := p.SessionVisibility
+	if vis == "" {
+		vis = "env"
+	}
+	if !slices.Contains([]string{"tree", "env", "project"}, vis) {
+		return nil, bad("session visibility is tree, env or project")
+	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
 		ID: ids.New("p"), Name: name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: env,
+		SessionVisibility: vis,
 	})
 	if err != nil {
 		return nil, err

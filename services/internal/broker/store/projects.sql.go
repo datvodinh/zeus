@@ -41,7 +41,7 @@ func (q *Queries) CountOpenThreads(ctx context.Context) ([]CountOpenThreadsRow, 
 }
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, env
+INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility
 `
 
 type CreateProjectParams struct {
@@ -62,21 +62,23 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.Repos,
 		&i.Machines,
 		&i.Env,
+		&i.SessionVisibility,
 	)
 	return i, err
 }
 
 const createProjectScoped = `-- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, env) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, name, instructions, memory, created_at, repos, machines, env
+INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility
 `
 
 type CreateProjectScopedParams struct {
-	ID           string
-	Name         string
-	Instructions string
-	Repos        []string
-	Machines     []string
-	Env          string
+	ID                string
+	Name              string
+	Instructions      string
+	Repos             []string
+	Machines          []string
+	Env               string
+	SessionVisibility string
 }
 
 func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScopedParams) (Project, error) {
@@ -87,6 +89,7 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		arg.Repos,
 		arg.Machines,
 		arg.Env,
+		arg.SessionVisibility,
 	)
 	var i Project
 	err := row.Scan(
@@ -98,12 +101,13 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		&i.Repos,
 		&i.Machines,
 		&i.Env,
+		&i.SessionVisibility,
 	)
 	return i, err
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, name, instructions, memory, created_at, repos, machines, env FROM projects WHERE id = $1
+SELECT id, name, instructions, memory, created_at, repos, machines, env, session_visibility FROM projects WHERE id = $1
 `
 
 func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
@@ -118,6 +122,7 @@ func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
 		&i.Repos,
 		&i.Machines,
 		&i.Env,
+		&i.SessionVisibility,
 	)
 	return i, err
 }
@@ -173,20 +178,21 @@ func (q *Queries) ListProjectOutputs(ctx context.Context, projectID string) ([]L
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.env, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
+SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.env, p.session_visibility, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
 FROM projects p ORDER BY p.created_at
 `
 
 type ListProjectsRow struct {
-	ID           string
-	Name         string
-	Instructions string
-	Memory       []byte
-	CreatedAt    pgtype.Timestamptz
-	Repos        []string
-	Machines     []string
-	Env          string
-	NeedsYou     int32
+	ID                string
+	Name              string
+	Instructions      string
+	Memory            []byte
+	CreatedAt         pgtype.Timestamptz
+	Repos             []string
+	Machines          []string
+	Env               string
+	SessionVisibility string
+	NeedsYou          int32
 }
 
 func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
@@ -207,6 +213,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 			&i.Repos,
 			&i.Machines,
 			&i.Env,
+			&i.SessionVisibility,
 			&i.NeedsYou,
 		); err != nil {
 			return nil, err

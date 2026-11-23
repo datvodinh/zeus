@@ -26,6 +26,8 @@ pub struct ThreadVm {
     pub updated_ms: i64,
     pub needs_kind: String,
     pub needs_env: String,
+    /// Messages from threads: accept | ask | refuse, or empty for the environment's setting.
+    pub inbound: String,
 }
 
 impl From<&pb::Thread> for ThreadVm {
@@ -49,6 +51,7 @@ impl From<&pb::Thread> for ThreadVm {
             updated_ms: t.updated_ms,
             needs_kind: n.kind,
             needs_env: n.env,
+            inbound: t.inbound.clone(),
         }
     }
 }
@@ -75,6 +78,8 @@ pub struct ApprovalVm {
     pub decided_by: String,
     pub count: i32,
     pub facts: Vec<String>,
+    pub from_thread: String,
+    pub from_title: String,
 }
 
 impl From<&pb::Approval> for ApprovalVm {
@@ -99,6 +104,8 @@ impl From<&pb::Approval> for ApprovalVm {
             decided_by: a.decided_by.clone(),
             count: a.count,
             facts: a.facts.clone(),
+            from_thread: a.from_thread.clone(),
+            from_title: a.from_title.clone(),
         }
     }
 }

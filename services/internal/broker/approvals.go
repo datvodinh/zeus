@@ -267,7 +267,7 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	ap := &pb.Approval{}
 	_ = jsonIn.Unmarshal(row.Body, ap)
 	// Production: Hold to Approve, then the passkey (Face ID / Touch ID) within the last two minutes.
-	if status == "allowed" && ap.Env == "prod" && s.settings(ctx).ApproveProdWith != "hold" && !s.auth.SteppedUp(ctx, who) {
+	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && s.settings(ctx).ApproveProdWith != "hold" && !s.auth.SteppedUp(ctx, who) {
 		return wire.Errf("forbidden", "confirm with your passkey to approve production")
 	}
 	if status == "allowed" && ap.Action == "shell" {
@@ -282,7 +282,10 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	ap.Status = status
 	ap.DecidedBy = who.Name
 	s.audit(ctx, who.UserID, "approval."+res.Decision, map[string]string{"id": res.Id, "scope": res.Scope, "detail": ap.Detail})
-	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" {
+	if ap.Action == "peer_message" {
+		s.peerDecided(ctx, ap, status == "allowed", res.Scope)
+	}
+	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" && ap.Action != "peer_message" {
 		parts := strings.SplitN(row.Pattern, "|", 3)
 		if len(parts) == 3 {
 			rule := policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,
@@ -322,7 +325,7 @@ func (s *Server) finishApproval(ctx context.Context, ap *pb.Approval, status, de
 	if ap.Thread != "" {
 		s.emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 		s.emit(ctx, eventlog.ChatStream(ap.Project), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
-		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" {
+		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" && ap.Action != "peer_message" {
 			s.setThreadState(ctx, t.ID, "working", "", "")
 		}
 	}

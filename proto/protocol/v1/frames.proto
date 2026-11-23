@@ -63,6 +63,7 @@ message Request {
     ScheduleAct schedule_act = 43;
     ScheduleRuns schedule_runs = 44;
     ThreadAct thread_act = 45;
+    ThreadSetInbound thread_set_inbound = 46;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;

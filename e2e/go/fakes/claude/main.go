@@ -67,6 +67,7 @@ type fake struct {
 	turn     int
 	env      map[string]any
 	last     map[string]any
+	vars     map[string]any
 	msgN     int
 	toolN    int
 	ctx      context.Context
@@ -350,14 +351,17 @@ func (f *fake) rateLimit(status string, util float64) {
 		"unifiedWindows": map[string]any{"five_hour": map[string]any{"utilization": util, "resetsAt": reset, "status": status}}}, "session_id": f.session})
 }
 
-var tmpl = regexp.MustCompile(`\{\{(env|last)\.([a-zA-Z0-9_]+)\}\}`)
+var tmpl = regexp.MustCompile(`\{\{(env|last|var)\.([a-zA-Z0-9_]+)\}\}`)
 
 func (f *fake) expand(s string) string {
 	return tmpl.ReplaceAllStringFunc(s, func(m string) string {
 		p := tmpl.FindStringSubmatch(m)
 		src := f.env
-		if p[1] == "last" {
+		switch p[1] {
+		case "last":
 			src = f.last
+		case "var":
+			src = f.vars
 		}
 		if v, ok := src[p[2]]; ok {
 			return fmt.Sprint(v)
@@ -525,6 +529,12 @@ func (f *fake) callMCP(tool string, args map[string]any) {
 	}
 	f.last = map[string]any{}
 	_ = json.Unmarshal([]byte(sb.String()), &f.last)
+	if f.vars == nil {
+		f.vars = map[string]any{}
+	}
+	for k, v := range f.last {
+		f.vars[k] = v
+	}
 	f.record("mcp", map[string]any{"tool": tool, "args": args, "result": sb.String(), "is_error": res.IsError, "images": images})
 	f.toolResult(id, sb.String(), res.IsError)
 }

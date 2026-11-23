@@ -35,6 +35,8 @@ message ProjectCreate {
   repeated string repos = 3;
   repeated string machines = 4;
   string env = 5;
+  // Which threads a thread can see: tree | env (default) | project.
+  string session_visibility = 6;
 }
 
 // RepoList lists repositories the paired machines have, for New Project.
@@ -71,6 +73,12 @@ message ThreadSetModel {
 message ThreadAct {
   string thread = 1;
   string action = 2; // pause | resume
+}
+
+// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
+message ThreadSetInbound {
+  string thread = 1;
+  string inbound = 2;
 }
 
 message ThreadList {
@@ -122,7 +130,7 @@ message ApprovalResolve {
   string id = 1;
   // allow | deny
   string decision = 2;
-  // once | always
+  // once | always | conversation (peer_message: allow the rest of this conversation)
   string scope = 3;
   // For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
   RuleInfo rule = 4;
@@ -300,6 +308,8 @@ message Settings {
   map<string, string> env_defaults = 13;
   // Set once onboarding is finished.
   bool onboarded = 14;
+  // Per environment: messages from other threads accept | ask | refuse (prod defaults to ask).
+  map<string, string> env_inbound = 15;
 }
 
 // CoordinatorHost is one entry in the coordinator's ordered host list.
@@ -407,6 +417,8 @@ message RunInput {
   string text = 2;
   // human | coordinator | peer
   string trust = 3;
+  // Stop the current turn first, then continue with this message.
+  bool steer = 4;
 }
 
 // RunCancel stops a run.

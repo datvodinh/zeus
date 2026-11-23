@@ -6,9 +6,9 @@ test("Defaults by environment: Ask every step on Dev asks even for work inside t
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/approvals`);
-  await app.getByRole("combobox", { name: "dev" }).selectOption("ask_every");
+  await app.getByRole("combobox", { name: "dev", exact: true }).selectOption("ask_every");
   await app.reload();
-  await expect(app.getByRole("combobox", { name: "dev" })).toHaveValue("ask_every");
+  await expect(app.getByRole("combobox", { name: "dev", exact: true })).toHaveValue("ask_every");
   await startThread(app, broker, p, "start: fix the button");
   await expect(app.getByTestId("approval-pointer")).toContainText("Waiting for approval");
   await app.goto(`${broker.url}/inbox`);

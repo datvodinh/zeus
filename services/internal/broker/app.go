@@ -207,6 +207,8 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: us}}}, nil
+	case *pb.Request_ThreadSetInbound:
+		return nil, s.setThreadInbound(ctx, p.ThreadSetInbound.Thread, p.ThreadSetInbound.Inbound, a.who.UserID)
 	case *pb.Request_ScreenWatch:
 		return a.watch(ctx, p.ScreenWatch)
 	case *pb.Request_ScreenControl:

@@ -493,6 +493,9 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 	var args map[string]any
 	_ = json.Unmarshal([]byte(argsJSON), &args)
 	str := func(k string) string { v, _ := args[k].(string); return v }
+	if strings.HasPrefix(tool, "sessions_") {
+		return s.sessionTool(ctx, r, t, tool, args)
+	}
 	switch tool {
 	case "message_coordinator":
 		msg := strings.TrimSpace(str("text"))

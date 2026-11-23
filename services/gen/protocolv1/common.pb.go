@@ -147,9 +147,11 @@ type Project struct {
 	// dev | staging | prod
 	Env string `protobuf:"bytes,8,opt,name=env,proto3" json:"env,omitempty"`
 	// Threads not yet done, for the sidebar count.
-	OpenThreads   int32 `protobuf:"varint,9,opt,name=open_threads,json=openThreads,proto3" json:"open_threads,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	OpenThreads int32 `protobuf:"varint,9,opt,name=open_threads,json=openThreads,proto3" json:"open_threads,omitempty"`
+	// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
+	SessionVisibility string `protobuf:"bytes,10,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -245,6 +247,13 @@ func (x *Project) GetOpenThreads() int32 {
 	return 0
 }
 
+func (x *Project) GetSessionVisibility() string {
+	if x != nil {
+		return x.SessionVisibility
+	}
+	return ""
+}
+
 // Thread is one unit of work started by the coordinator.
 type Thread struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -271,7 +280,9 @@ type Thread struct {
 	// Set when a schedule started it ("Scheduled · daily 8 AM").
 	ScheduleLabel string `protobuf:"bytes,16,opt,name=schedule_label,json=scheduleLabel,proto3" json:"schedule_label,omitempty"`
 	// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
-	PauseReason   string `protobuf:"bytes,17,opt,name=pause_reason,json=pauseReason,proto3" json:"pause_reason,omitempty"`
+	PauseReason string `protobuf:"bytes,17,opt,name=pause_reason,json=pauseReason,proto3" json:"pause_reason,omitempty"`
+	// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
+	Inbound       string `protobuf:"bytes,18,opt,name=inbound,proto3" json:"inbound,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -421,6 +432,13 @@ func (x *Thread) GetScheduleLabel() string {
 func (x *Thread) GetPauseReason() string {
 	if x != nil {
 		return x.PauseReason
+	}
+	return ""
+}
+
+func (x *Thread) GetInbound() string {
+	if x != nil {
+		return x.Inbound
 	}
 	return ""
 }
@@ -993,7 +1011,7 @@ type Approval struct {
 	Machine     string                 `protobuf:"bytes,6,opt,name=machine,proto3" json:"machine,omitempty"`
 	Env         string                 `protobuf:"bytes,7,opt,name=env,proto3" json:"env,omitempty"`
 	Harness     string                 `protobuf:"bytes,8,opt,name=harness,proto3" json:"harness,omitempty"`
-	// shell | file_write | network | cu_action | capability | push | spend | schedule | login
+	// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
 	Action string `protobuf:"bytes,9,opt,name=action,proto3" json:"action,omitempty"`
 	// What exactly: command, path, recipient, amount.
 	Detail string `protobuf:"bytes,10,opt,name=detail,proto3" json:"detail,omitempty"`
@@ -1009,7 +1027,10 @@ type Approval struct {
 	// Identical pending requests collapsed into this one.
 	Count int32 `protobuf:"varint,18,opt,name=count,proto3" json:"count,omitempty"`
 	// "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
-	Facts         []string `protobuf:"bytes,19,rep,name=facts,proto3" json:"facts,omitempty"`
+	Facts []string `protobuf:"bytes,19,rep,name=facts,proto3" json:"facts,omitempty"`
+	// peer_message: the thread that sent it (the card reads "from <title>").
+	FromThread    string `protobuf:"bytes,20,opt,name=from_thread,json=fromThread,proto3" json:"from_thread,omitempty"`
+	FromTitle     string `protobuf:"bytes,21,opt,name=from_title,json=fromTitle,proto3" json:"from_title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1175,6 +1196,20 @@ func (x *Approval) GetFacts() []string {
 		return x.Facts
 	}
 	return nil
+}
+
+func (x *Approval) GetFromThread() string {
+	if x != nil {
+		return x.FromThread
+	}
+	return ""
+}
+
+func (x *Approval) GetFromTitle() string {
+	if x != nil {
+		return x.FromTitle
+	}
+	return ""
 }
 
 // Output is a file, PR, screenshot or link a thread produced.
@@ -2036,7 +2071,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\xf4\x01\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xa3\x02\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2047,7 +2082,9 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05repos\x18\x06 \x03(\tR\x05repos\x12\x1a\n" +
 	"\bmachines\x18\a \x03(\tR\bmachines\x12\x10\n" +
 	"\x03env\x18\b \x01(\tR\x03env\x12!\n" +
-	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\"\xca\x03\n" +
+	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\x12-\n" +
+	"\x12session_visibility\x18\n" +
+	" \x01(\tR\x11sessionVisibility\"\xe4\x03\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
@@ -2068,7 +2105,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"updated_ms\x18\x0f \x01(\x03R\tupdatedMs\x12%\n" +
 	"\x0eschedule_label\x18\x10 \x01(\tR\rscheduleLabel\x12!\n" +
-	"\fpause_reason\x18\x11 \x01(\tR\vpauseReason\"\xea\x01\n" +
+	"\fpause_reason\x18\x11 \x01(\tR\vpauseReason\x12\x18\n" +
+	"\ainbound\x18\x12 \x01(\tR\ainbound\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +
@@ -2123,7 +2161,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06stream\x18\x03 \x01(\tR\x06stream\x12\x12\n" +
 	"\x04path\x18\x04 \x01(\tR\x04path\x12\x12\n" +
 	"\x04blob\x18\x05 \x01(\tR\x04blob\x12\x12\n" +
-	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xe1\x03\n" +
+	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xa1\x04\n" +
 	"\bApproval\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12!\n" +
@@ -2147,7 +2185,11 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"decided_by\x18\x11 \x01(\tR\tdecidedBy\x12\x14\n" +
 	"\x05count\x18\x12 \x01(\x05R\x05count\x12\x14\n" +
-	"\x05facts\x18\x13 \x03(\tR\x05facts\"f\n" +
+	"\x05facts\x18\x13 \x03(\tR\x05facts\x12\x1f\n" +
+	"\vfrom_thread\x18\x14 \x01(\tR\n" +
+	"fromThread\x12\x1d\n" +
+	"\n" +
+	"from_title\x18\x15 \x01(\tR\tfromTitle\"f\n" +
 	"\x06Output\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +

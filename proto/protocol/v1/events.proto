@@ -210,6 +210,12 @@ message PeerMessage {
   // human | coordinator | peer | system, set by the broker
   string trust = 3;
   string text = 4;
+  string id = 5;
+  // notify | ask | steer
+  string mode = 6;
+  string reply_to = 7;
+  string to_thread = 8;
+  string to_title = 9;
 }
 
 // BriefPosted is the daily brief.

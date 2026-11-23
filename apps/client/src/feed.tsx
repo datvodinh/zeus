@@ -111,7 +111,7 @@ function renderRow(
       if (r.author === "human") return <YouMessage text={r.text} />;
       return (
         <CoordinatorMessage
-          who={r.authorName || "Coordinator"}
+          who={r.author === "peer" ? `from ${r.authorName} (peer)` : r.authorName || "Coordinator"}
           time={ctx.head ? clock(r.tsMs) : ""}
           text={r.text}
         >

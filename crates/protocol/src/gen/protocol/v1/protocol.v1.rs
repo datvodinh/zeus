@@ -52,6 +52,9 @@ pub struct Project {
     /// Threads not yet done, for the sidebar count.
     #[prost(int32, tag="9")]
     pub open_threads: i32,
+    /// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
+    #[prost(string, tag="10")]
+    pub session_visibility: ::prost::alloc::string::String,
 }
 /// Thread is one unit of work started by the coordinator.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -97,6 +100,9 @@ pub struct Thread {
     /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
     #[prost(string, tag="17")]
     pub pause_reason: ::prost::alloc::string::String,
+    /// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
+    #[prost(string, tag="18")]
+    pub inbound: ::prost::alloc::string::String,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -239,7 +245,7 @@ pub struct Approval {
     pub env: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
     pub harness: ::prost::alloc::string::String,
-    /// shell | file_write | network | cu_action | capability | push | spend | schedule | login
+    /// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
     #[prost(string, tag="9")]
     pub action: ::prost::alloc::string::String,
     /// What exactly: command, path, recipient, amount.
@@ -267,6 +273,11 @@ pub struct Approval {
     /// "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
     #[prost(string, repeated, tag="19")]
     pub facts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// peer_message: the thread that sent it (the card reads "from <title>").
+    #[prost(string, tag="20")]
+    pub from_thread: ::prost::alloc::string::String,
+    #[prost(string, tag="21")]
+    pub from_title: ::prost::alloc::string::String,
 }
 /// Output is a file, PR, screenshot or link a thread produced.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -763,6 +774,17 @@ pub struct PeerMessage {
     pub trust: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub text: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub id: ::prost::alloc::string::String,
+    /// notify | ask | steer
+    #[prost(string, tag="6")]
+    pub mode: ::prost::alloc::string::String,
+    #[prost(string, tag="7")]
+    pub reply_to: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub to_thread: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub to_title: ::prost::alloc::string::String,
 }
 /// BriefPosted is the daily brief.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -881,6 +903,9 @@ pub struct ProjectCreate {
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, tag="5")]
     pub env: ::prost::alloc::string::String,
+    /// Which threads a thread can see: tree | env (default) | project.
+    #[prost(string, tag="6")]
+    pub session_visibility: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for New Project.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -929,6 +954,14 @@ pub struct ThreadAct {
     /// pause | resume
     #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
+}
+/// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ThreadSetInbound {
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub inbound: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadList {
@@ -998,7 +1031,7 @@ pub struct ApprovalResolve {
     /// allow | deny
     #[prost(string, tag="2")]
     pub decision: ::prost::alloc::string::String,
-    /// once | always
+    /// once | always | conversation (peer_message: allow the rest of this conversation)
     #[prost(string, tag="3")]
     pub scope: ::prost::alloc::string::String,
     /// For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
@@ -1245,6 +1278,9 @@ pub struct Settings {
     /// Set once onboarding is finished.
     #[prost(bool, tag="14")]
     pub onboarded: bool,
+    /// Per environment: messages from other threads accept | ask | refuse (prod defaults to ask).
+    #[prost(map="string, string", tag="15")]
+    pub env_inbound: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
 }
 /// CoordinatorHost is one entry in the coordinator's ordered host list.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1394,6 +1430,9 @@ pub struct RunInput {
     /// human | coordinator | peer
     #[prost(string, tag="3")]
     pub trust: ::prost::alloc::string::String,
+    /// Stop the current turn first, then continue with this message.
+    #[prost(bool, tag="4")]
+    pub steer: bool,
 }
 /// RunCancel stops a run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1718,7 +1757,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 80, 81, 82")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 80, 81, 82")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -1798,6 +1837,8 @@ pub mod request {
         ScheduleRuns(super::ScheduleRuns),
         #[prost(message, tag="45")]
         ThreadAct(super::ThreadAct),
+        #[prost(message, tag="46")]
+        ThreadSetInbound(super::ThreadSetInbound),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),

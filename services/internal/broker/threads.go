@@ -451,9 +451,9 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 	}
 	t = s.setThreadState(ctx, t.ID, state, "", "")
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: summary}}})
+	s.sessionFinished(ctx, t, summary)
 	if t.ParentID.Valid {
 		s.emit(ctx, eventlog.ThreadStream(t.ParentID.String), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: threadPB(t)}}})
-		s.deliverToThread(ctx, t.ParentID.String, fmt.Sprintf("Sub-thread %q finished: %s", t.Title, summary), "system")
 	}
 	s.threadEndedForSchedule(ctx, t, state == "failed", false)
 	if t.Harness != "script" {
@@ -570,6 +570,11 @@ func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name s
 }
 
 func (s *Server) deliverToThread(ctx context.Context, threadID, msg, trust string) {
+	s.deliver(ctx, threadID, msg, trust, false)
+}
+
+// deliver hands a message to a thread: into its running process (steer stops the current turn first), or a new run.
+func (s *Server) deliver(ctx context.Context, threadID, msg, trust string, steer bool) {
 	t, err := s.q.GetThread(ctx, threadID)
 	if err != nil {
 		return
@@ -586,7 +591,7 @@ func (s *Server) deliverToThread(ctx context.Context, threadID, msg, trust strin
 			}
 			ts.inTurn = true
 			ts.mu.Unlock()
-			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Text: msg, Trust: trust}}})
+			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Text: msg, Trust: trust, Steer: steer}}})
 			return
 		}
 	}

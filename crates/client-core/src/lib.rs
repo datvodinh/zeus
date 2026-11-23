@@ -407,6 +407,16 @@ impl Core {
                 ts_ms,
                 output: OutputVm::from(o.output.as_ref()?),
             },
+            Body::PeerMessage(p) => Item::Message {
+                id,
+                ts_ms,
+                author: "peer".into(),
+                author_name: p.from_title.clone(),
+                text: p.text.clone(),
+                thread_refs: vec![p.from_thread.clone()],
+                approval_refs: vec![],
+                outputs: vec![],
+            },
             Body::BriefPosted(b) => Item::Brief {
                 id,
                 ts_ms,

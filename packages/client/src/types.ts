@@ -20,6 +20,7 @@ export interface ThreadVm {
   updatedMs: number;
   needsKind: string;
   needsEnv: string;
+  inbound: string;
 }
 
 export interface ApprovalVm {
@@ -42,6 +43,8 @@ export interface ApprovalVm {
   decidedBy: string;
   count: number;
   facts: string[];
+  fromThread: string;
+  fromTitle: string;
 }
 
 export interface OutputVm {

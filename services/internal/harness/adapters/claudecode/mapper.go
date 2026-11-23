@@ -431,6 +431,17 @@ func title(name string, in map[string]any) string {
 			return "Press " + str(in, "keys")
 		case "computer_scroll":
 			return "Scroll"
+		case "sessions_list", "sessions_describe", "sessions_history":
+			return "Look at other threads"
+		case "sessions_send":
+			return "Message another thread"
+		case "sessions_spawn":
+			if v := str(in, "title"); v != "" {
+				return "Start a sub-thread: " + truncate(v, 50)
+			}
+			return "Start a sub-thread"
+		case "sessions_wait":
+			return "Wait for sub-threads"
 		}
 		return strings.ReplaceAll(t, "_", " ")
 	}

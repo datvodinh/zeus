@@ -40,6 +40,8 @@ message Project {
   string env = 8;
   // Threads not yet done, for the sidebar count.
   int32 open_threads = 9;
+  // Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
+  string session_visibility = 10;
 }
 
 // Thread is one unit of work started by the coordinator.
@@ -68,6 +70,8 @@ message Thread {
   string schedule_label = 16;
   // When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
   string pause_reason = 17;
+  // Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
+  string inbound = 18;
 }
 
 // Run is one agent execution on one machine (Details only).
@@ -157,7 +161,7 @@ message Approval {
   string machine = 6;
   string env = 7;
   string harness = 8;
-  // shell | file_write | network | cu_action | capability | push | spend | schedule | login
+  // shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
   string action = 9;
   // What exactly: command, path, recipient, amount.
   string detail = 10;
@@ -174,6 +178,9 @@ message Approval {
   int32 count = 18;
   // "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
   repeated string facts = 19;
+  // peer_message: the thread that sent it (the card reads "from <title>").
+  string from_thread = 20;
+  string from_title = 21;
 }
 
 // Output is a file, PR, screenshot or link a thread produced.

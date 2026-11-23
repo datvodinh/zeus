@@ -6,12 +6,14 @@ import { Feed } from "../feed.tsx";
 import { Back, Grp, MCell, Mg, Popup, Tbar } from "../kit.tsx";
 import {
   clock,
+  envWord,
   harnessName,
   modelName,
   modelsByProvider,
   navigate,
   toast,
   useClient,
+  useLoad,
   useScreen,
   useView,
   useWide,
@@ -84,10 +86,15 @@ function span(start: number, end: number) {
   return `${clock(start)} – ${end ? clock(end) : "now"}`;
 }
 
+const inboundWord: Record<string, string> = { accept: "Accept", ask: "Ask", refuse: "Refuse" };
+
 function Details({ tv }: { tv: ThreadView }) {
   const c = useClient();
+  const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const t = tv.thread;
   if (!t) return null;
+  const env = t.needsEnv || "dev";
+  const inherited = settings.data?.envInbound?.[env] || (env === "prod" ? "ask" : "accept");
   const last = tv.runs.at(-1);
   const models = modelsByProvider[t.provider] ?? [];
   const current = t.model || last?.model || "";
@@ -115,6 +122,25 @@ function Details({ tv }: { tv: ThreadView }) {
           ) : (
             <span className="v">{modelName(current)}</span>
           )
+        }
+      />
+      <MCell
+        label="Messages from Threads"
+        right={
+          <Popup
+            label="Messages from Threads"
+            value={t.inbound}
+            onChange={(v) =>
+              void c
+                .request("threadSetInbound", { thread: t.id, inbound: v })
+                .catch((e: Error) => toast(e.message))
+            }
+            options={[
+              { value: "", label: `${inboundWord[inherited] ?? inherited} · ${envWord[env] ?? env}` },
+              ...["accept", "ask", "refuse"].map((v) => ({ value: v, label: inboundWord[v] ?? v })),
+            ]}
+            testId="inbound"
+          />
         }
       />
       {tv.runs.map((r) => (

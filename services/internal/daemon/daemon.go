@@ -187,7 +187,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.startRun(ctx, k.RunAssigned)
 	case *pb.Event_RunInput:
 		if r := d.run(k.RunInput.Run); r != nil {
-			go r.input(k.RunInput.Text, k.RunInput.Trust)
+			go r.input(k.RunInput.Text, k.RunInput.Trust, k.RunInput.Steer)
 		}
 	case *pb.Event_RunCancel:
 		if r := d.run(k.RunCancel.Run); r != nil {

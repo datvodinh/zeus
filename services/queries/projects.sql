@@ -15,7 +15,7 @@ SELECT memory FROM projects WHERE id = $1;
 UPDATE projects SET memory = $2 WHERE id = $1;
 
 -- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, env) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;
+INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *;
 
 -- name: CountOpenThreads :many
 SELECT project_id, count(*)::int AS open FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL GROUP BY project_id;

@@ -1,4 +1,4 @@
-// Inbox: the only place approvals happen. Groups Production, Sign In and Dev; the detail has the exact action,
+// Inbox: the only place approvals happen. Groups Production, Sign In, Messages and Dev; the detail has the exact action,
 // Hold to Approve with the passkey for production, Approve for dev, Deny, Ask Why, Always Allow with a rule.
 import type { ApprovalVm, LoginVm } from "@app/client";
 import { stepUp } from "@app/client";
@@ -76,10 +76,12 @@ const monoActions = new Set([
 
 function actionText(a: ApprovalVm): string {
   if (a.action === "pair") return `Add ${a.detail || a.machine}`;
+  if (a.action === "peer_message") return a.why || (a.detail.split("\n")[0] ?? "");
   return a.detail || a.action;
 }
 
 function consequence(a: ApprovalVm): string {
+  if (a.action === "peer_message") return `To ${a.threadTitle}`;
   if (a.action === "schedule") return a.why;
   if (a.why) return a.why;
   return (
@@ -101,6 +103,7 @@ function amountOf(a: ApprovalVm): string | undefined {
 }
 
 function threadWord(a: ApprovalVm) {
+  if (a.action === "peer_message") return `from ${a.fromTitle}`;
   return a.action === "schedule" ? "New schedule" : a.threadTitle;
 }
 
@@ -130,10 +133,12 @@ export function InboxScreen({ id }: { id?: string }) {
   const pending = inbox.pending
     .filter((a) => !held.has(a.id) && match(a))
     .sort((a, b) => b.createdMs - a.createdMs);
-  const prod = pending.filter((a) => a.env === "prod");
-  const staging = pending.filter((a) => a.env === "staging");
-  const dev = pending.filter((a) => a.env !== "prod" && a.env !== "staging");
-  const ordered = [...prod, ...staging, ...dev];
+  const messages = pending.filter((a) => a.action === "peer_message");
+  const asks = pending.filter((a) => a.action !== "peer_message");
+  const prod = asks.filter((a) => a.env === "prod");
+  const staging = asks.filter((a) => a.env === "staging");
+  const dev = asks.filter((a) => a.env !== "prod" && a.env !== "staging");
+  const ordered = [...prod, ...staging, ...messages, ...dev];
   const sel = id
     ? (inbox.pending.find((a) => a.id === id) ?? inbox.decided.find((a) => a.id === id))
     : wide
@@ -188,6 +193,7 @@ export function InboxScreen({ id }: { id?: string }) {
           {prod.length > 0 && <InboxGroup title="Production">{prod.map(row)}</InboxGroup>}
           {staging.length > 0 && <InboxGroup title="Staging">{staging.map(row)}</InboxGroup>}
           {inbox.logins.length > 0 && <InboxGroup title="Sign In">{inbox.logins.map(loginRow)}</InboxGroup>}
+          {messages.length > 0 && <InboxGroup title="Messages">{messages.map(row)}</InboxGroup>}
           {dev.length > 0 && (
             <InboxGroup
               title="Dev"
@@ -205,7 +211,11 @@ export function InboxScreen({ id }: { id?: string }) {
         </div>
         {showDetail && sel && (
           <div className="mdet" data-testid="approval-detail">
-            <Detail key={sel.id} a={sel} held={held.has(sel.id)} send={send} onDone={() => next(sel.id)} />
+            {sel.action === "peer_message" ? (
+              <MessageDetail key={sel.id} a={sel} held={held.has(sel.id)} onDone={() => next(sel.id)} />
+            ) : (
+              <Detail key={sel.id} a={sel} held={held.has(sel.id)} send={send} onDone={() => next(sel.id)} />
+            )}
           </div>
         )}
       </div>
@@ -402,6 +412,101 @@ function Detail({
             onDone();
           }}
         />
+      )}
+    </div>
+  );
+}
+
+/** A message from another thread: the full text, then plain Allow, Allow This Conversation or Deny. */
+function MessageDetail({ a, held, onDone }: { a: ApprovalVm; held: boolean; onDone: () => void }) {
+  const c = useClient();
+  const now = useNow(30000);
+  const [err, setErr] = useState("");
+  const decide = (decision: "allow" | "deny", scope: "once" | "conversation") => async () => {
+    try {
+      await c.request("approvalResolve", { id: a.id, decision, scope });
+      toast(decision === "deny" ? "Denied" : "Allowed");
+      onDone();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  const meta = [a.projectName, `from ${a.fromTitle}`, age(a.createdMs, now)].filter(Boolean).join(" · ");
+  return (
+    <div className="col" style={{ paddingBottom: 40 }}>
+      <ActionHero label="Message" command={actionText(a)} what={consequence(a)} meta={meta} />
+      <div className="icode" data-testid="message-text" style={{ whiteSpace: "pre-wrap" }}>
+        {a.detail}
+      </div>
+      <div className="icode-w">
+        <Grp>
+          <MCell
+            label="From"
+            right={
+              <button
+                type="button"
+                className="v"
+                style={{ color: "#fff" }}
+                onClick={() => navigate(`/t/${a.fromThread}`)}
+              >
+                {a.fromTitle}
+              </button>
+            }
+          />
+          <MCell
+            label="To"
+            right={
+              <button
+                type="button"
+                className="v"
+                style={{ color: "#fff" }}
+                onClick={() => navigate(`/t/${a.thread}`)}
+              >
+                {a.threadTitle}
+              </button>
+            }
+          />
+        </Grp>
+      </div>
+      {err && (
+        <p className="err" style={{ textAlign: "center", marginTop: 14 }} data-testid="approve-error">
+          {err}
+        </p>
+      )}
+      {a.status === "pending" && !held ? (
+        <div className="abtns">
+          <button
+            type="button"
+            className="mbtn lg"
+            onClick={decide("allow", "conversation")}
+            data-testid="allow-conversation"
+          >
+            Allow This Conversation
+          </button>
+          <span className="sp" />
+          <button
+            type="button"
+            className="mbtn lg dest"
+            style={{ width: 110 }}
+            onClick={decide("deny", "once")}
+            data-testid="deny"
+          >
+            Deny
+          </button>
+          <button
+            type="button"
+            className="mbtn pri lg"
+            style={{ width: 160 }}
+            onClick={decide("allow", "once")}
+            data-testid="approve"
+          >
+            Allow
+          </button>
+        </div>
+      ) : (
+        <p className="l2" style={{ textAlign: "center", marginTop: 22 }} data-testid="decided">
+          {a.status === "allowed" ? "Allowed" : a.status === "denied" ? "Denied" : "Expired"}
+        </p>
       )}
     </div>
   );

@@ -367,6 +367,27 @@ function Approvals({ s, save }: { s: Settings; save: Save }) {
           />
         ))}
       </Grp>
+      <Grp head="Messages from threads" testId="env-inbound">
+        {(["dev", "staging", "prod"] as const).map((e) => (
+          <MCell
+            key={e}
+            label={{ dev: "Dev", staging: "Staging", prod: "Prod" }[e]}
+            right={
+              <Popup
+                label={`Messages from threads in ${e}`}
+                value={s.envInbound?.[e] || (e === "prod" ? "ask" : "accept")}
+                onChange={(v) => void save({ envInbound: { ...s.envInbound, [e]: v } })}
+                options={[
+                  { value: "accept", label: "Accept" },
+                  { value: "ask", label: "Ask" },
+                  { value: "refuse", label: "Refuse" },
+                ]}
+                testId={`inbound-${e}`}
+              />
+            }
+          />
+        ))}
+      </Grp>
       {(rules.data?.rules.length ?? 0) > 0 && (
         <Grp head="Standing rules" testId="rules">
           {rules.data?.rules.map((r) => (

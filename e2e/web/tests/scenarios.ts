@@ -66,3 +66,13 @@ export const screenWorker = JSON.stringify({
     },
   ],
 });
+
+/** Two threads that talk: the target works for a while; the sender messages it when told to. */
+export const talkers = JSON.stringify({
+  rules: [
+    { match: ["Can you re-run the export?"], steps: [{ text: "Re-running it." }, { sleep_ms: 2000 }, { text: "Export re-run." }] },
+    { match: ["send now"], steps: [{ mcp: "sessions_send", args: { to: "{{env.to}}", text: "Can you re-run the export?\nThe March one failed.", mode: "notify" } }, { text: "Sent." }] },
+    { match: ["start: export"], steps: [{ text: "Exporting." }, { sleep_ms: 30000 }, { text: "Export ready." }] },
+    { match: ["start: notes"], steps: [{ text: "Ready." }] },
+  ],
+});

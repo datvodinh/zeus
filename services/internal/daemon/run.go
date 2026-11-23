@@ -331,7 +331,7 @@ func (r *run) armIdle() {
 	r.idle = time.AfterFunc(r.d.cfg.IdleAfter, func() { r.stop("idle") })
 }
 
-func (r *run) input(text, trust string) {
+func (r *run) input(text, trust string, steer bool) {
 	r.mu.Lock()
 	if r.idle != nil {
 		r.idle.Stop()
@@ -355,6 +355,9 @@ func (r *run) input(text, trust string) {
 		}
 		p = r.proc
 		r.mu.Unlock()
+	}
+	if steer {
+		_ = p.Interrupt(context.Background())
 	}
 	_ = p.Send(context.Background(), text)
 }

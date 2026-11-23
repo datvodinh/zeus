@@ -1862,8 +1862,14 @@ type PeerMessage struct {
 	FromThread string                 `protobuf:"bytes,1,opt,name=from_thread,json=fromThread,proto3" json:"from_thread,omitempty"`
 	FromTitle  string                 `protobuf:"bytes,2,opt,name=from_title,json=fromTitle,proto3" json:"from_title,omitempty"`
 	// human | coordinator | peer | system, set by the broker
-	Trust         string `protobuf:"bytes,3,opt,name=trust,proto3" json:"trust,omitempty"`
-	Text          string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	Trust string `protobuf:"bytes,3,opt,name=trust,proto3" json:"trust,omitempty"`
+	Text  string `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	Id    string `protobuf:"bytes,5,opt,name=id,proto3" json:"id,omitempty"`
+	// notify | ask | steer
+	Mode          string `protobuf:"bytes,6,opt,name=mode,proto3" json:"mode,omitempty"`
+	ReplyTo       string `protobuf:"bytes,7,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	ToThread      string `protobuf:"bytes,8,opt,name=to_thread,json=toThread,proto3" json:"to_thread,omitempty"`
+	ToTitle       string `protobuf:"bytes,9,opt,name=to_title,json=toTitle,proto3" json:"to_title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1922,6 +1928,41 @@ func (x *PeerMessage) GetTrust() string {
 func (x *PeerMessage) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *PeerMessage) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PeerMessage) GetMode() string {
+	if x != nil {
+		return x.Mode
+	}
+	return ""
+}
+
+func (x *PeerMessage) GetReplyTo() string {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return ""
+}
+
+func (x *PeerMessage) GetToThread() string {
+	if x != nil {
+		return x.ToThread
+	}
+	return ""
+}
+
+func (x *PeerMessage) GetToTitle() string {
+	if x != nil {
+		return x.ToTitle
 	}
 	return ""
 }
@@ -2559,14 +2600,19 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\vOutputAdded\x12+\n" +
 	"\x06output\x18\x01 \x01(\v2\x13.protocol.v1.OutputR\x06output\"?\n" +
 	"\x10SubthreadStarted\x12+\n" +
-	"\x06thread\x18\x01 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\"w\n" +
+	"\x06thread\x18\x01 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\"\xee\x01\n" +
 	"\vPeerMessage\x12\x1f\n" +
 	"\vfrom_thread\x18\x01 \x01(\tR\n" +
 	"fromThread\x12\x1d\n" +
 	"\n" +
 	"from_title\x18\x02 \x01(\tR\tfromTitle\x12\x14\n" +
 	"\x05trust\x18\x03 \x01(\tR\x05trust\x12\x12\n" +
-	"\x04text\x18\x04 \x01(\tR\x04text\"S\n" +
+	"\x04text\x18\x04 \x01(\tR\x04text\x12\x0e\n" +
+	"\x02id\x18\x05 \x01(\tR\x02id\x12\x12\n" +
+	"\x04mode\x18\x06 \x01(\tR\x04mode\x12\x19\n" +
+	"\breply_to\x18\a \x01(\tR\areplyTo\x12\x1b\n" +
+	"\tto_thread\x18\b \x01(\tR\btoThread\x12\x19\n" +
+	"\bto_title\x18\t \x01(\tR\atoTitle\"S\n" +
 	"\vBriefPosted\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x120\n" +
 	"\x05items\x18\x02 \x03(\v2\x1a.protocol.v1.ChecklistStepR\x05items\"A\n" +

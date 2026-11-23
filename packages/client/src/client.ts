@@ -273,15 +273,19 @@ export class Client {
     if (shown) f(shown);
     const n = this.watching.get(run) ?? 0;
     this.watching.set(run, n + 1);
-    if (n === 0) this.startWatch(run);
+    if (n === 0 && !this.live.has(run)) this.startWatch(run);
     return () => {
       set?.delete(f);
       const m = (this.watching.get(run) ?? 1) - 1;
       if (m <= 0) {
         this.watching.delete(run);
         this.frameListeners.delete(run);
-        this.leaveLive(run);
-        void this.request("screenWatch", { run, on: false }).catch(() => {});
+        // Another view of the same screen often mounts right after this one unmounts: stop only if none did.
+        setTimeout(() => {
+          if (this.watching.has(run)) return;
+          this.leaveLive(run);
+          void this.request("screenWatch", { run, on: false }).catch(() => {});
+        }, 1000);
       } else this.watching.set(run, m);
     };
   }

@@ -30,6 +30,15 @@ type Audit struct {
 	Detail []byte
 }
 
+type Conversation struct {
+	ID        string
+	ProjectID string
+	Rounds    int32
+	Allowed   bool
+	Closed    bool
+	CreatedAt pgtype.Timestamptz
+}
+
 type CoordinatorState struct {
 	ProjectID     string
 	HostIndex     int32
@@ -104,15 +113,31 @@ type Passkey struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type PeerMessage struct {
+	ID         string
+	ConvID     string
+	ProjectID  string
+	FromThread string
+	ToThread   string
+	Trust      string
+	Mode       string
+	Text       string
+	ReplyTo    pgtype.Text
+	Hop        int32
+	State      string
+	CreatedAt  pgtype.Timestamptz
+}
+
 type Project struct {
-	ID           string
-	Name         string
-	Instructions string
-	Memory       []byte
-	CreatedAt    pgtype.Timestamptz
-	Repos        []string
-	Machines     []string
-	Env          string
+	ID                string
+	Name              string
+	Instructions      string
+	Memory            []byte
+	CreatedAt         pgtype.Timestamptz
+	Repos             []string
+	Machines          []string
+	Env               string
+	SessionVisibility string
 }
 
 type RecoveryCode struct {
@@ -197,6 +222,7 @@ type Thread struct {
 	ScheduleLabel string
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+	Inbound       string
 }
 
 type UsageMeter struct {

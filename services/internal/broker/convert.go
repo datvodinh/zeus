@@ -27,7 +27,7 @@ func text(t pgtype.Text) string {
 func ptext(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
 
 func projectPB(p store.Project, needsYou int32) *pb.Project {
-	return &pb.Project{Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos, Machines: p.Machines, Env: p.Env}
+	return &pb.Project{Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos, Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility}
 }
 
 func needsFromJSON(b []byte) *pb.Needs {
@@ -41,7 +41,7 @@ func threadPB(t store.Thread) *pb.Thread {
 		Id: t.ID, Project: t.ProjectID, Parent: text(t.ParentID), Title: t.Title, Goal: t.Goal, State: t.State,
 		Reason: t.Reason, Fix: t.Fix, Latest: t.Latest, Needs: needsFromJSON(t.Needs), Harness: t.Harness,
 		Provider: t.Provider, Model: t.Model, CreatedMs: ms(t.CreatedAt), UpdatedMs: ms(t.UpdatedAt),
-		ScheduleLabel: t.ScheduleLabel, PauseReason: pauseReason(t),
+		ScheduleLabel: t.ScheduleLabel, PauseReason: pauseReason(t), Inbound: t.Inbound,
 	}
 }
 

@@ -84,6 +84,7 @@ type Server struct {
 	lease  *lease.Leaser
 	logger *slog.Logger
 	gh     *github.App
+	sw     sessionWaits
 
 	coordToken string
 
