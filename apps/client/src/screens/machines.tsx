@@ -218,6 +218,7 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
   const c = useClient();
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [m.id]);
   const now = useNow(30000);
+  const wide = useWide();
   const leases = (creds.data?.credentials ?? []).flatMap((cr) =>
     cr.leases
       .filter((l) => l.machineName === m.name && Number(l.expiresMs) > now)
@@ -238,6 +239,7 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
       toast((e as Error).message);
     }
   };
+  const outside = wide ? "Run outside the sandbox" : "Run Outside the Sandbox";
   const setHostScripts = async (on: boolean) => {
     try {
       await c.request("machineDecide", {
@@ -289,23 +291,6 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
               .join(", ")}
           />
         </Grp>
-        <Grp head="Scripts">
-          <MCell
-            label="Sandbox"
-            value={m.sandbox ? "Available" : "Not on this computer"}
-            testId="machine-sandbox"
-          />
-          <MCell
-            label="Run outside the sandbox"
-            right={
-              <Toggle
-                on={m.hostScripts}
-                label="Run outside the sandbox"
-                onChange={(v) => void setHostScripts(v)}
-              />
-            }
-          />
-        </Grp>
         {leases.length > 0 && (
           <Grp head="Leased now">
             {leases.map(({ name, l }) => (
@@ -318,6 +303,17 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
             ))}
           </Grp>
         )}
+        <Grp head="Scripts">
+          <MCell
+            label="Sandbox"
+            value={m.sandbox ? "Available" : "Not on this computer"}
+            testId="machine-sandbox"
+          />
+          <MCell
+            label={outside}
+            right={<Toggle on={m.hostScripts} label={outside} onChange={(v) => void setHostScripts(v)} />}
+          />
+        </Grp>
         <div className="row" style={{ gap: 8 }}>
           {confirm ? (
             <>
