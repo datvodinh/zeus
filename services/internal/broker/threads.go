@@ -826,6 +826,9 @@ func (s *Server) agentTool(ctx context.Context, d *daemonSess, c *pb.AgentToolCa
 	if err != nil {
 		return "", err
 	}
+	if c.Tool == "open_pull_request" {
+		return s.openPullRequest(ctx, d, c)
+	}
 	t, err := s.q.GetThread(ctx, r.ThreadID)
 	if err != nil {
 		return "", err

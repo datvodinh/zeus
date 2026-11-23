@@ -2,7 +2,9 @@
 package main
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -14,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/mcpstdio"
 	"example.com/app/services/internal/common/toolsock"
@@ -108,6 +111,31 @@ func main() {
 			return
 		}
 		_, _ = os.Stdout.Write(res.Hook)
+	case "git-credential":
+		_ = fs.Parse(args)
+		if fs.Arg(0) != "get" {
+			return
+		}
+		in := map[string]string{}
+		sc := bufio.NewScanner(os.Stdin)
+		for sc.Scan() && sc.Text() != "" {
+			if k, v, ok := strings.Cut(sc.Text(), "="); ok {
+				in[k] = v
+			}
+		}
+		q, _ := json.Marshal(&pb.GitCredentialGet{Protocol: in["protocol"], Host: in["host"], Path: in["path"]})
+		res, err := toolsock.Call(*sock, toolsock.Request{Op: "git_credential", Args: q}, time.Minute)
+		if err != nil || res.Error != "" {
+			return
+		}
+		var c pb.GitCredential
+		if json.Unmarshal([]byte(res.Text), &c) != nil || c.Password == "" {
+			return
+		}
+		fmt.Printf("username=%s\npassword=%s\n", c.Username, c.Password)
+		if c.ExpiresMs > 0 {
+			fmt.Printf("password_expiry_utc=%d\n", c.ExpiresMs/1000)
+		}
 	case "egress-bridge":
 		listen := fs.String("listen", "127.0.0.1:3128", "address inside the sandbox")
 		to := fs.String("to", "", "the egress proxy's unix socket")

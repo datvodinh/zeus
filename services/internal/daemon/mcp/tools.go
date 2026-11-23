@@ -11,6 +11,9 @@ func AgentTools(computer bool) []m.Tool {
 			Schema: m.Obj(map[string]any{"text": m.Str("the message"), "question": m.Bool("true when you need the person to answer")}, "text")},
 		{Name: "post_progress", Description: "Replace this thread's checklist. States: done, now, todo. Post it when you start and update it as steps finish.",
 			Schema: m.Obj(map[string]any{"checklist": m.Arr(m.Obj(map[string]any{"text": m.Str("step"), "state": m.Str("done | now | todo")}, "text", "state"), "the whole checklist")}, "checklist")},
+		{Name: "open_pull_request", Description: "Open a pull request for a branch you pushed. The person approves it in their Inbox first. Head defaults to the checked-out branch, repo to origin, base to the default branch.",
+			Schema: m.Obj(map[string]any{"title": m.Str("title"), "body": m.Str("description in Markdown"), "head": m.Str("branch you pushed"),
+				"base": m.Str("branch to merge into"), "repo": m.Str("owner/name"), "draft": m.Bool("open as a draft")}, "title")},
 		{Name: "report_output", Description: "Attach an output to this thread: a file you made, a pull request, or a link.",
 			Schema: m.Obj(map[string]any{"kind": m.Str("file | pr | link | screenshot"), "name": m.Str("short name"), "url": m.Str("link or path")}, "name")},
 	}

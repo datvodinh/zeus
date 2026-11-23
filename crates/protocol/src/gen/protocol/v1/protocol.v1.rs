@@ -1453,6 +1453,30 @@ pub struct UsageReport {
     pub usage: ::core::option::Option<Usage>,
 }
 /// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
+/// GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
+/// only for the forge it holds an app for and only for the run's task repositories.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GitCredentialGet {
+    #[prost(string, tag="1")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub protocol: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub host: ::prost::alloc::string::String,
+    /// owner/name(.git) when credential.useHttpPath is on.
+    #[prost(string, tag="4")]
+    pub path: ::prost::alloc::string::String,
+}
+/// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GitCredential {
+    #[prost(string, tag="1")]
+    pub username: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub password: ::prost::alloc::string::String,
+    #[prost(int64, tag="3")]
+    pub expires_ms: i64,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentToolCall {
     #[prost(string, tag="1")]
@@ -1672,7 +1696,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 80, 81, 82")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 80, 81, 82")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -1777,6 +1801,8 @@ pub mod request {
         UsageReport(super::UsageReport),
         #[prost(message, tag="61")]
         AgentTool(super::AgentToolCall),
+        #[prost(message, tag="62")]
+        GitCredentialGet(super::GitCredentialGet),
         /// coordinator
         #[prost(message, tag="80")]
         CoordHello(super::CoordHello),
@@ -1795,7 +1821,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -1854,6 +1880,8 @@ pub mod response {
         ApprovalDecision(super::ApprovalDecision),
         #[prost(message, tag="35")]
         AgentToolResult(super::AgentToolResult),
+        #[prost(message, tag="36")]
+        GitCredential(super::GitCredential),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }

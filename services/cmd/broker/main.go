@@ -46,6 +46,8 @@ func main() {
 	cfg.GitHubClientSecret = os.Getenv("BROKER_GITHUB_CLIENT_SECRET")
 	cfg.GitHubWebURL = os.Getenv("BROKER_GITHUB_WEB_URL")
 	cfg.GitHubAPIURL = os.Getenv("BROKER_GITHUB_API_URL")
+	cfg.GitHubAppID = os.Getenv("BROKER_GITHUB_APP_ID")
+	cfg.GitHubAppKeyFile = os.Getenv("BROKER_GITHUB_APP_KEY_FILE")
 	cfg.AppleClientID = os.Getenv("BROKER_APPLE_CLIENT_ID")
 	cfg.AppleTeamID = os.Getenv("BROKER_APPLE_TEAM_ID")
 	cfg.AppleKeyID = os.Getenv("BROKER_APPLE_KEY_ID")

@@ -28,6 +28,7 @@ type run struct {
 	id       string
 	computer bool
 	spool    *spool.Spool
+	cwd      string
 
 	mu       sync.Mutex
 	proc     harness.Process
@@ -68,6 +69,7 @@ func (r *run) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	r.cwd = cwd
 	env := map[string]string{}
 	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"model"}}}})
 	if err != nil {
@@ -105,6 +107,19 @@ func (r *run) start(ctx context.Context) error {
 		env[k] = v
 	}
 	sock := filepath.Join(os.TempDir(), "ad-"+r.id+".sock")
+	if !r.a.Sandbox {
+		// git asks this daemon for credentials, and the daemon asks the broker: a short-lived token for the task's
+		// repositories only. Helpers from the user's own git config are cleared first.
+		for k, v := range map[string]string{
+			"GIT_CONFIG_COUNT": "3",
+			"GIT_CONFIG_KEY_0": "credential.helper", "GIT_CONFIG_VALUE_0": "",
+			"GIT_CONFIG_KEY_1": "credential.helper", "GIT_CONFIG_VALUE_1": "!" + shellQuote(r.d.cfg.Self) + " git-credential --sock " + shellQuote(sock),
+			"GIT_CONFIG_KEY_2": "credential.useHttpPath", "GIT_CONFIG_VALUE_2": "true",
+			"GIT_TERMINAL_PROMPT": "0",
+		} {
+			env[k] = v
+		}
+	}
 	r.sock, err = toolsock.Listen(ctx, sock, r.handleSock)
 	if err != nil {
 		return err
@@ -354,9 +369,22 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		ap := hook.Approval(r.a.Run.Harness, in)
 		allow, reason := r.ask(ctx, ap)
 		return toolsock.Response{Hook: hook.Output(allow, reason)}
+	case "git_credential":
+		var g pb.GitCredentialGet
+		_ = json.Unmarshal(req.Args, &g)
+		g.Run = r.id
+		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_GitCredentialGet{GitCredentialGet: &g}})
+		if err != nil {
+			return toolsock.Response{Error: err.Error()}
+		}
+		b, _ := json.Marshal(res.GetGitCredential())
+		return toolsock.Response{Text: string(b)}
 	case "tool":
 		if t, ok := strings.CutPrefix(req.Tool, "computer_"); ok {
 			return r.computerTool(ctx, t, req.Args)
+		}
+		if req.Tool == "open_pull_request" {
+			req.Args = r.pullRequestArgs(req.Args)
 		}
 		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: r.id, Tool: req.Tool, ArgsJson: string(req.Args)}}})
 		if err != nil {
@@ -564,4 +592,47 @@ func (r *run) screenInput(in *pb.ScreenInput) {
 	case "scroll":
 		_ = sc.Call(ctx, "scroll", map[string]any{"x": in.X, "y": in.Y, "dy": in.Dy}, nil)
 	}
+}
+
+func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+// pullRequestArgs fills head (the checked-out branch) and repo (origin's owner/name) from the run's folder.
+func (r *run) pullRequestArgs(raw json.RawMessage) json.RawMessage {
+	args := map[string]any{}
+	_ = json.Unmarshal(raw, &args)
+	git := func(a ...string) string {
+		out, err := exec.Command("git", append([]string{"-C", r.cwd}, a...)...).Output()
+		if err != nil {
+			return ""
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if v, _ := args["head"].(string); v == "" {
+		args["head"] = git("rev-parse", "--abbrev-ref", "HEAD")
+	}
+	if v, _ := args["repo"].(string); v == "" {
+		if u := git("remote", "get-url", "origin"); u != "" {
+			args["repo"] = repoOfRemote(u)
+		}
+	}
+	b, _ := json.Marshal(args)
+	return b
+}
+
+// repoOfRemote turns https://host/owner/name.git or git@host:owner/name.git into owner/name.
+func repoOfRemote(u string) string {
+	u = strings.TrimSuffix(strings.TrimSpace(u), ".git")
+	if i := strings.Index(u, "://"); i >= 0 {
+		u = u[i+3:]
+		if j := strings.Index(u, "/"); j >= 0 {
+			u = u[j+1:]
+		}
+	} else if _, after, ok := strings.Cut(u, ":"); ok {
+		u = after
+	}
+	parts := strings.Split(strings.Trim(u, "/"), "/")
+	if len(parts) < 2 {
+		return ""
+	}
+	return parts[len(parts)-2] + "/" + parts[len(parts)-1]
 }

@@ -5333,6 +5333,278 @@ impl<'de> serde::Deserialize<'de> for Frame {
         deserializer.deserialize_struct("protocol.v1.Frame", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for GitCredential {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.username.is_empty() {
+            len += 1;
+        }
+        if !self.password.is_empty() {
+            len += 1;
+        }
+        if self.expires_ms != 0 {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.GitCredential", len)?;
+        if !self.username.is_empty() {
+            struct_ser.serialize_field("username", &self.username)?;
+        }
+        if !self.password.is_empty() {
+            struct_ser.serialize_field("password", &self.password)?;
+        }
+        if self.expires_ms != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("expiresMs", ToString::to_string(&self.expires_ms).as_str())?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for GitCredential {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "username",
+            "password",
+            "expires_ms",
+            "expiresMs",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Username,
+            Password,
+            ExpiresMs,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "username" => Ok(GeneratedField::Username),
+                            "password" => Ok(GeneratedField::Password),
+                            "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = GitCredential;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.GitCredential")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<GitCredential, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut username__ = None;
+                let mut password__ = None;
+                let mut expires_ms__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Username => {
+                            if username__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("username"));
+                            }
+                            username__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Password => {
+                            if password__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("password"));
+                            }
+                            password__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::ExpiresMs => {
+                            if expires_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("expiresMs"));
+                            }
+                            expires_ms__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
+                    }
+                }
+                Ok(GitCredential {
+                    username: username__.unwrap_or_default(),
+                    password: password__.unwrap_or_default(),
+                    expires_ms: expires_ms__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.GitCredential", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for GitCredentialGet {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.run.is_empty() {
+            len += 1;
+        }
+        if !self.protocol.is_empty() {
+            len += 1;
+        }
+        if !self.host.is_empty() {
+            len += 1;
+        }
+        if !self.path.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.GitCredentialGet", len)?;
+        if !self.run.is_empty() {
+            struct_ser.serialize_field("run", &self.run)?;
+        }
+        if !self.protocol.is_empty() {
+            struct_ser.serialize_field("protocol", &self.protocol)?;
+        }
+        if !self.host.is_empty() {
+            struct_ser.serialize_field("host", &self.host)?;
+        }
+        if !self.path.is_empty() {
+            struct_ser.serialize_field("path", &self.path)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for GitCredentialGet {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "run",
+            "protocol",
+            "host",
+            "path",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Run,
+            Protocol,
+            Host,
+            Path,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "run" => Ok(GeneratedField::Run),
+                            "protocol" => Ok(GeneratedField::Protocol),
+                            "host" => Ok(GeneratedField::Host),
+                            "path" => Ok(GeneratedField::Path),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = GitCredentialGet;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.GitCredentialGet")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<GitCredentialGet, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut run__ = None;
+                let mut protocol__ = None;
+                let mut host__ = None;
+                let mut path__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Run => {
+                            if run__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("run"));
+                            }
+                            run__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Protocol => {
+                            if protocol__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("protocol"));
+                            }
+                            protocol__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Host => {
+                            if host__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("host"));
+                            }
+                            host__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Path => {
+                            if path__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("path"));
+                            }
+                            path__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(GitCredentialGet {
+                    run: run__.unwrap_or_default(),
+                    protocol: protocol__.unwrap_or_default(),
+                    host: host__.unwrap_or_default(),
+                    path: path__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.GitCredentialGet", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for Heartbeat {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -9847,6 +10119,9 @@ impl serde::Serialize for Request {
                 request::Params::AgentTool(v) => {
                     struct_ser.serialize_field("agentTool", v)?;
                 }
+                request::Params::GitCredentialGet(v) => {
+                    struct_ser.serialize_field("gitCredentialGet", v)?;
+                }
                 request::Params::CoordHello(v) => {
                     struct_ser.serialize_field("coordHello", v)?;
                 }
@@ -9964,6 +10239,8 @@ impl<'de> serde::Deserialize<'de> for Request {
             "usageReport",
             "agent_tool",
             "agentTool",
+            "git_credential_get",
+            "gitCredentialGet",
             "coord_hello",
             "coordHello",
             "wake_done",
@@ -10025,6 +10302,7 @@ impl<'de> serde::Deserialize<'de> for Request {
             ApprovalAsk,
             UsageReport,
             AgentTool,
+            GitCredentialGet,
             CoordHello,
             WakeDone,
             CoordTool,
@@ -10100,6 +10378,7 @@ impl<'de> serde::Deserialize<'de> for Request {
                             "approvalAsk" | "approval_ask" => Ok(GeneratedField::ApprovalAsk),
                             "usageReport" | "usage_report" => Ok(GeneratedField::UsageReport),
                             "agentTool" | "agent_tool" => Ok(GeneratedField::AgentTool),
+                            "gitCredentialGet" | "git_credential_get" => Ok(GeneratedField::GitCredentialGet),
                             "coordHello" | "coord_hello" => Ok(GeneratedField::CoordHello),
                             "wakeDone" | "wake_done" => Ok(GeneratedField::WakeDone),
                             "coordTool" | "coord_tool" => Ok(GeneratedField::CoordTool),
@@ -10482,6 +10761,13 @@ impl<'de> serde::Deserialize<'de> for Request {
                             params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::AgentTool)
 ;
                         }
+                        GeneratedField::GitCredentialGet => {
+                            if params__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("gitCredentialGet"));
+                            }
+                            params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::GitCredentialGet)
+;
+                        }
                         GeneratedField::CoordHello => {
                             if params__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("coordHello"));
@@ -10626,6 +10912,9 @@ impl serde::Serialize for Response {
                 response::Result::AgentToolResult(v) => {
                     struct_ser.serialize_field("agentToolResult", v)?;
                 }
+                response::Result::GitCredential(v) => {
+                    struct_ser.serialize_field("gitCredential", v)?;
+                }
                 response::Result::CoordToolResult(v) => {
                     struct_ser.serialize_field("coordToolResult", v)?;
                 }
@@ -10678,6 +10967,8 @@ impl<'de> serde::Deserialize<'de> for Response {
             "approvalDecision",
             "agent_tool_result",
             "agentToolResult",
+            "git_credential",
+            "gitCredential",
             "coord_tool_result",
             "coordToolResult",
         ];
@@ -10713,6 +11004,7 @@ impl<'de> serde::Deserialize<'de> for Response {
             Lease,
             ApprovalDecision,
             AgentToolResult,
+            GitCredential,
             CoordToolResult,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -10764,6 +11056,7 @@ impl<'de> serde::Deserialize<'de> for Response {
                             "lease" => Ok(GeneratedField::Lease),
                             "approvalDecision" | "approval_decision" => Ok(GeneratedField::ApprovalDecision),
                             "agentToolResult" | "agent_tool_result" => Ok(GeneratedField::AgentToolResult),
+                            "gitCredential" | "git_credential" => Ok(GeneratedField::GitCredential),
                             "coordToolResult" | "coord_tool_result" => Ok(GeneratedField::CoordToolResult),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -10988,6 +11281,13 @@ impl<'de> serde::Deserialize<'de> for Response {
                                 return Err(serde::de::Error::duplicate_field("agentToolResult"));
                             }
                             result__ = map_.next_value::<::std::option::Option<_>>()?.map(response::Result::AgentToolResult)
+;
+                        }
+                        GeneratedField::GitCredential => {
+                            if result__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("gitCredential"));
+                            }
+                            result__ = map_.next_value::<::std::option::Option<_>>()?.map(response::Result::GitCredential)
 ;
                         }
                         GeneratedField::CoordToolResult => {

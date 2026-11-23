@@ -180,6 +180,7 @@ type Request struct {
 	//	*Request_ApprovalAsk
 	//	*Request_UsageReport
 	//	*Request_AgentTool
+	//	*Request_GitCredentialGet
 	//	*Request_CoordHello
 	//	*Request_WakeDone
 	//	*Request_CoordTool
@@ -678,6 +679,15 @@ func (x *Request) GetAgentTool() *AgentToolCall {
 	return nil
 }
 
+func (x *Request) GetGitCredentialGet() *GitCredentialGet {
+	if x != nil {
+		if x, ok := x.Params.(*Request_GitCredentialGet); ok {
+			return x.GitCredentialGet
+		}
+	}
+	return nil
+}
+
 func (x *Request) GetCoordHello() *CoordHello {
 	if x != nil {
 		if x, ok := x.Params.(*Request_CoordHello); ok {
@@ -903,6 +913,10 @@ type Request_AgentTool struct {
 	AgentTool *AgentToolCall `protobuf:"bytes,61,opt,name=agent_tool,json=agentTool,proto3,oneof"`
 }
 
+type Request_GitCredentialGet struct {
+	GitCredentialGet *GitCredentialGet `protobuf:"bytes,62,opt,name=git_credential_get,json=gitCredentialGet,proto3,oneof"`
+}
+
 type Request_CoordHello struct {
 	// coordinator
 	CoordHello *CoordHello `protobuf:"bytes,80,opt,name=coord_hello,json=coordHello,proto3,oneof"`
@@ -1012,6 +1026,8 @@ func (*Request_UsageReport) isRequest_Params() {}
 
 func (*Request_AgentTool) isRequest_Params() {}
 
+func (*Request_GitCredentialGet) isRequest_Params() {}
+
 func (*Request_CoordHello) isRequest_Params() {}
 
 func (*Request_WakeDone) isRequest_Params() {}
@@ -1052,6 +1068,7 @@ type Response struct {
 	//	*Response_Lease
 	//	*Response_ApprovalDecision
 	//	*Response_AgentToolResult
+	//	*Response_GitCredential
 	//	*Response_CoordToolResult
 	Result        isResponse_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
@@ -1350,6 +1367,15 @@ func (x *Response) GetAgentToolResult() *AgentToolResult {
 	return nil
 }
 
+func (x *Response) GetGitCredential() *GitCredential {
+	if x != nil {
+		if x, ok := x.Result.(*Response_GitCredential); ok {
+			return x.GitCredential
+		}
+	}
+	return nil
+}
+
 func (x *Response) GetCoordToolResult() *CoordToolResult {
 	if x != nil {
 		if x, ok := x.Result.(*Response_CoordToolResult); ok {
@@ -1467,6 +1493,10 @@ type Response_AgentToolResult struct {
 	AgentToolResult *AgentToolResult `protobuf:"bytes,35,opt,name=agent_tool_result,json=agentToolResult,proto3,oneof"`
 }
 
+type Response_GitCredential struct {
+	GitCredential *GitCredential `protobuf:"bytes,36,opt,name=git_credential,json=gitCredential,proto3,oneof"`
+}
+
 type Response_CoordToolResult struct {
 	CoordToolResult *CoordToolResult `protobuf:"bytes,50,opt,name=coord_tool_result,json=coordToolResult,proto3,oneof"`
 }
@@ -1522,6 +1552,8 @@ func (*Response_Lease) isResponse_Result() {}
 func (*Response_ApprovalDecision) isResponse_Result() {}
 
 func (*Response_AgentToolResult) isResponse_Result() {}
+
+func (*Response_GitCredential) isResponse_Result() {}
 
 func (*Response_CoordToolResult) isResponse_Result() {}
 
@@ -1799,7 +1831,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\x03req\x18\x01 \x01(\v2\x14.protocol.v1.RequestH\x00R\x03req\x12)\n" +
 	"\x03res\x18\x02 \x01(\v2\x15.protocol.v1.ResponseH\x00R\x03res\x12*\n" +
 	"\x05event\x18\x03 \x01(\v2\x12.protocol.v1.EventH\x00R\x05eventB\x06\n" +
-	"\x04kind\"\xad\x19\n" +
+	"\x04kind\"\xfc\x19\n" +
 	"\aRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06method\x18\x02 \x01(\tR\x06method\x12\x12\n" +
@@ -1865,13 +1897,14 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\fapproval_ask\x18; \x01(\v2\x18.protocol.v1.ApprovalAskH\x00R\vapprovalAsk\x12=\n" +
 	"\fusage_report\x18< \x01(\v2\x18.protocol.v1.UsageReportH\x00R\vusageReport\x12;\n" +
 	"\n" +
-	"agent_tool\x18= \x01(\v2\x1a.protocol.v1.AgentToolCallH\x00R\tagentTool\x12:\n" +
+	"agent_tool\x18= \x01(\v2\x1a.protocol.v1.AgentToolCallH\x00R\tagentTool\x12M\n" +
+	"\x12git_credential_get\x18> \x01(\v2\x1d.protocol.v1.GitCredentialGetH\x00R\x10gitCredentialGet\x12:\n" +
 	"\vcoord_hello\x18P \x01(\v2\x17.protocol.v1.CoordHelloH\x00R\n" +
 	"coordHello\x124\n" +
 	"\twake_done\x18Q \x01(\v2\x15.protocol.v1.WakeDoneH\x00R\bwakeDone\x12;\n" +
 	"\n" +
 	"coord_tool\x18R \x01(\v2\x1a.protocol.v1.CoordToolCallH\x00R\tcoordToolB\b\n" +
-	"\x06params\"\xdd\f\n" +
+	"\x06params\"\xa2\r\n" +
 	"\bResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12,\n" +
@@ -1904,7 +1937,8 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\x0erun_events_ack\x18  \x01(\v2\x19.protocol.v1.RunEventsAckH\x00R\frunEventsAck\x12*\n" +
 	"\x05lease\x18! \x01(\v2\x12.protocol.v1.LeaseH\x00R\x05lease\x12L\n" +
 	"\x11approval_decision\x18\" \x01(\v2\x1d.protocol.v1.ApprovalDecisionH\x00R\x10approvalDecision\x12J\n" +
-	"\x11agent_tool_result\x18# \x01(\v2\x1c.protocol.v1.AgentToolResultH\x00R\x0fagentToolResult\x12J\n" +
+	"\x11agent_tool_result\x18# \x01(\v2\x1c.protocol.v1.AgentToolResultH\x00R\x0fagentToolResult\x12C\n" +
+	"\x0egit_credential\x18$ \x01(\v2\x1a.protocol.v1.GitCredentialH\x00R\rgitCredential\x12J\n" +
 	"\x11coord_tool_result\x182 \x01(\v2\x1c.protocol.v1.CoordToolResultH\x00R\x0fcoordToolResultB\b\n" +
 	"\x06result\"\xda\x04\n" +
 	"\x05Event\x12=\n" +
@@ -1992,42 +2026,44 @@ var file_protocol_v1_frames_proto_goTypes = []any{
 	(*ApprovalAsk)(nil),      // 50: protocol.v1.ApprovalAsk
 	(*UsageReport)(nil),      // 51: protocol.v1.UsageReport
 	(*AgentToolCall)(nil),    // 52: protocol.v1.AgentToolCall
-	(*CoordHello)(nil),       // 53: protocol.v1.CoordHello
-	(*WakeDone)(nil),         // 54: protocol.v1.WakeDone
-	(*CoordToolCall)(nil),    // 55: protocol.v1.CoordToolCall
-	(*Ok)(nil),               // 56: protocol.v1.Ok
-	(*ProjectResult)(nil),    // 57: protocol.v1.ProjectResult
-	(*Projects)(nil),         // 58: protocol.v1.Projects
-	(*Threads)(nil),          // 59: protocol.v1.Threads
-	(*ThreadDetail)(nil),     // 60: protocol.v1.ThreadDetail
-	(*SetupCode)(nil),        // 61: protocol.v1.SetupCode
-	(*Machines)(nil),         // 62: protocol.v1.Machines
-	(*Approvals)(nil),        // 63: protocol.v1.Approvals
-	(*Credentials)(nil),      // 64: protocol.v1.Credentials
-	(*Usages)(nil),           // 65: protocol.v1.Usages
-	(*Accepted)(nil),         // 66: protocol.v1.Accepted
-	(*StreamEvents)(nil),     // 67: protocol.v1.StreamEvents
-	(*Repos)(nil),            // 68: protocol.v1.Repos
-	(*Rules)(nil),            // 69: protocol.v1.Rules
-	(*Agents)(nil),           // 70: protocol.v1.Agents
-	(*Outputs)(nil),          // 71: protocol.v1.Outputs
-	(*Schedules)(nil),        // 72: protocol.v1.Schedules
-	(*ScheduleHistory)(nil),  // 73: protocol.v1.ScheduleHistory
-	(*Schedule)(nil),         // 74: protocol.v1.Schedule
-	(*PairResult)(nil),       // 75: protocol.v1.PairResult
-	(*HelloResult)(nil),      // 76: protocol.v1.HelloResult
-	(*RunEventsAck)(nil),     // 77: protocol.v1.RunEventsAck
-	(*Lease)(nil),            // 78: protocol.v1.Lease
-	(*ApprovalDecision)(nil), // 79: protocol.v1.ApprovalDecision
-	(*AgentToolResult)(nil),  // 80: protocol.v1.AgentToolResult
-	(*CoordToolResult)(nil),  // 81: protocol.v1.CoordToolResult
-	(*StreamEvent)(nil),      // 82: protocol.v1.StreamEvent
-	(*Challenge)(nil),        // 83: protocol.v1.Challenge
-	(*RunAssigned)(nil),      // 84: protocol.v1.RunAssigned
-	(*RunInput)(nil),         // 85: protocol.v1.RunInput
-	(*RunCancel)(nil),        // 86: protocol.v1.RunCancel
-	(*RunSetModel)(nil),      // 87: protocol.v1.RunSetModel
-	(*Wake)(nil),             // 88: protocol.v1.Wake
+	(*GitCredentialGet)(nil), // 53: protocol.v1.GitCredentialGet
+	(*CoordHello)(nil),       // 54: protocol.v1.CoordHello
+	(*WakeDone)(nil),         // 55: protocol.v1.WakeDone
+	(*CoordToolCall)(nil),    // 56: protocol.v1.CoordToolCall
+	(*Ok)(nil),               // 57: protocol.v1.Ok
+	(*ProjectResult)(nil),    // 58: protocol.v1.ProjectResult
+	(*Projects)(nil),         // 59: protocol.v1.Projects
+	(*Threads)(nil),          // 60: protocol.v1.Threads
+	(*ThreadDetail)(nil),     // 61: protocol.v1.ThreadDetail
+	(*SetupCode)(nil),        // 62: protocol.v1.SetupCode
+	(*Machines)(nil),         // 63: protocol.v1.Machines
+	(*Approvals)(nil),        // 64: protocol.v1.Approvals
+	(*Credentials)(nil),      // 65: protocol.v1.Credentials
+	(*Usages)(nil),           // 66: protocol.v1.Usages
+	(*Accepted)(nil),         // 67: protocol.v1.Accepted
+	(*StreamEvents)(nil),     // 68: protocol.v1.StreamEvents
+	(*Repos)(nil),            // 69: protocol.v1.Repos
+	(*Rules)(nil),            // 70: protocol.v1.Rules
+	(*Agents)(nil),           // 71: protocol.v1.Agents
+	(*Outputs)(nil),          // 72: protocol.v1.Outputs
+	(*Schedules)(nil),        // 73: protocol.v1.Schedules
+	(*ScheduleHistory)(nil),  // 74: protocol.v1.ScheduleHistory
+	(*Schedule)(nil),         // 75: protocol.v1.Schedule
+	(*PairResult)(nil),       // 76: protocol.v1.PairResult
+	(*HelloResult)(nil),      // 77: protocol.v1.HelloResult
+	(*RunEventsAck)(nil),     // 78: protocol.v1.RunEventsAck
+	(*Lease)(nil),            // 79: protocol.v1.Lease
+	(*ApprovalDecision)(nil), // 80: protocol.v1.ApprovalDecision
+	(*AgentToolResult)(nil),  // 81: protocol.v1.AgentToolResult
+	(*GitCredential)(nil),    // 82: protocol.v1.GitCredential
+	(*CoordToolResult)(nil),  // 83: protocol.v1.CoordToolResult
+	(*StreamEvent)(nil),      // 84: protocol.v1.StreamEvent
+	(*Challenge)(nil),        // 85: protocol.v1.Challenge
+	(*RunAssigned)(nil),      // 86: protocol.v1.RunAssigned
+	(*RunInput)(nil),         // 87: protocol.v1.RunInput
+	(*RunCancel)(nil),        // 88: protocol.v1.RunCancel
+	(*RunSetModel)(nil),      // 89: protocol.v1.RunSetModel
+	(*Wake)(nil),             // 90: protocol.v1.Wake
 }
 var file_protocol_v1_frames_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.Frame.req:type_name -> protocol.v1.Request
@@ -2081,52 +2117,54 @@ var file_protocol_v1_frames_proto_depIdxs = []int32{
 	50, // 48: protocol.v1.Request.approval_ask:type_name -> protocol.v1.ApprovalAsk
 	51, // 49: protocol.v1.Request.usage_report:type_name -> protocol.v1.UsageReport
 	52, // 50: protocol.v1.Request.agent_tool:type_name -> protocol.v1.AgentToolCall
-	53, // 51: protocol.v1.Request.coord_hello:type_name -> protocol.v1.CoordHello
-	54, // 52: protocol.v1.Request.wake_done:type_name -> protocol.v1.WakeDone
-	55, // 53: protocol.v1.Request.coord_tool:type_name -> protocol.v1.CoordToolCall
-	4,  // 54: protocol.v1.Response.error:type_name -> protocol.v1.ErrorInfo
-	56, // 55: protocol.v1.Response.done:type_name -> protocol.v1.Ok
-	57, // 56: protocol.v1.Response.project:type_name -> protocol.v1.ProjectResult
-	58, // 57: protocol.v1.Response.projects:type_name -> protocol.v1.Projects
-	59, // 58: protocol.v1.Response.threads:type_name -> protocol.v1.Threads
-	60, // 59: protocol.v1.Response.thread_detail:type_name -> protocol.v1.ThreadDetail
-	61, // 60: protocol.v1.Response.setup_code:type_name -> protocol.v1.SetupCode
-	62, // 61: protocol.v1.Response.machines:type_name -> protocol.v1.Machines
-	63, // 62: protocol.v1.Response.approvals:type_name -> protocol.v1.Approvals
-	64, // 63: protocol.v1.Response.credentials:type_name -> protocol.v1.Credentials
-	65, // 64: protocol.v1.Response.usages:type_name -> protocol.v1.Usages
-	66, // 65: protocol.v1.Response.accepted:type_name -> protocol.v1.Accepted
-	67, // 66: protocol.v1.Response.stream_events:type_name -> protocol.v1.StreamEvents
-	27, // 67: protocol.v1.Response.settings:type_name -> protocol.v1.Settings
-	68, // 68: protocol.v1.Response.repos:type_name -> protocol.v1.Repos
-	69, // 69: protocol.v1.Response.rules:type_name -> protocol.v1.Rules
-	70, // 70: protocol.v1.Response.agents:type_name -> protocol.v1.Agents
-	71, // 71: protocol.v1.Response.outputs:type_name -> protocol.v1.Outputs
-	72, // 72: protocol.v1.Response.schedules:type_name -> protocol.v1.Schedules
-	73, // 73: protocol.v1.Response.schedule_history:type_name -> protocol.v1.ScheduleHistory
-	74, // 74: protocol.v1.Response.schedule:type_name -> protocol.v1.Schedule
-	75, // 75: protocol.v1.Response.pair_result:type_name -> protocol.v1.PairResult
-	76, // 76: protocol.v1.Response.hello:type_name -> protocol.v1.HelloResult
-	77, // 77: protocol.v1.Response.run_events_ack:type_name -> protocol.v1.RunEventsAck
-	78, // 78: protocol.v1.Response.lease:type_name -> protocol.v1.Lease
-	79, // 79: protocol.v1.Response.approval_decision:type_name -> protocol.v1.ApprovalDecision
-	80, // 80: protocol.v1.Response.agent_tool_result:type_name -> protocol.v1.AgentToolResult
-	81, // 81: protocol.v1.Response.coord_tool_result:type_name -> protocol.v1.CoordToolResult
-	82, // 82: protocol.v1.Event.stream_event:type_name -> protocol.v1.StreamEvent
-	48, // 83: protocol.v1.Event.screen_frame:type_name -> protocol.v1.ScreenFrame
-	83, // 84: protocol.v1.Event.challenge:type_name -> protocol.v1.Challenge
-	84, // 85: protocol.v1.Event.run_assigned:type_name -> protocol.v1.RunAssigned
-	85, // 86: protocol.v1.Event.run_input:type_name -> protocol.v1.RunInput
-	86, // 87: protocol.v1.Event.run_cancel:type_name -> protocol.v1.RunCancel
-	87, // 88: protocol.v1.Event.run_set_model:type_name -> protocol.v1.RunSetModel
-	23, // 89: protocol.v1.Event.screen_watch:type_name -> protocol.v1.ScreenWatch
-	25, // 90: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
-	88, // 91: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
-	92, // [92:92] is the sub-list for method output_type
-	92, // [92:92] is the sub-list for method input_type
-	92, // [92:92] is the sub-list for extension type_name
-	92, // [92:92] is the sub-list for extension extendee
-	0,  // [0:92] is the sub-list for field type_name
+	53, // 51: protocol.v1.Request.git_credential_get:type_name -> protocol.v1.GitCredentialGet
+	54, // 52: protocol.v1.Request.coord_hello:type_name -> protocol.v1.CoordHello
+	55, // 53: protocol.v1.Request.wake_done:type_name -> protocol.v1.WakeDone
+	56, // 54: protocol.v1.Request.coord_tool:type_name -> protocol.v1.CoordToolCall
+	4,  // 55: protocol.v1.Response.error:type_name -> protocol.v1.ErrorInfo
+	57, // 56: protocol.v1.Response.done:type_name -> protocol.v1.Ok
+	58, // 57: protocol.v1.Response.project:type_name -> protocol.v1.ProjectResult
+	59, // 58: protocol.v1.Response.projects:type_name -> protocol.v1.Projects
+	60, // 59: protocol.v1.Response.threads:type_name -> protocol.v1.Threads
+	61, // 60: protocol.v1.Response.thread_detail:type_name -> protocol.v1.ThreadDetail
+	62, // 61: protocol.v1.Response.setup_code:type_name -> protocol.v1.SetupCode
+	63, // 62: protocol.v1.Response.machines:type_name -> protocol.v1.Machines
+	64, // 63: protocol.v1.Response.approvals:type_name -> protocol.v1.Approvals
+	65, // 64: protocol.v1.Response.credentials:type_name -> protocol.v1.Credentials
+	66, // 65: protocol.v1.Response.usages:type_name -> protocol.v1.Usages
+	67, // 66: protocol.v1.Response.accepted:type_name -> protocol.v1.Accepted
+	68, // 67: protocol.v1.Response.stream_events:type_name -> protocol.v1.StreamEvents
+	27, // 68: protocol.v1.Response.settings:type_name -> protocol.v1.Settings
+	69, // 69: protocol.v1.Response.repos:type_name -> protocol.v1.Repos
+	70, // 70: protocol.v1.Response.rules:type_name -> protocol.v1.Rules
+	71, // 71: protocol.v1.Response.agents:type_name -> protocol.v1.Agents
+	72, // 72: protocol.v1.Response.outputs:type_name -> protocol.v1.Outputs
+	73, // 73: protocol.v1.Response.schedules:type_name -> protocol.v1.Schedules
+	74, // 74: protocol.v1.Response.schedule_history:type_name -> protocol.v1.ScheduleHistory
+	75, // 75: protocol.v1.Response.schedule:type_name -> protocol.v1.Schedule
+	76, // 76: protocol.v1.Response.pair_result:type_name -> protocol.v1.PairResult
+	77, // 77: protocol.v1.Response.hello:type_name -> protocol.v1.HelloResult
+	78, // 78: protocol.v1.Response.run_events_ack:type_name -> protocol.v1.RunEventsAck
+	79, // 79: protocol.v1.Response.lease:type_name -> protocol.v1.Lease
+	80, // 80: protocol.v1.Response.approval_decision:type_name -> protocol.v1.ApprovalDecision
+	81, // 81: protocol.v1.Response.agent_tool_result:type_name -> protocol.v1.AgentToolResult
+	82, // 82: protocol.v1.Response.git_credential:type_name -> protocol.v1.GitCredential
+	83, // 83: protocol.v1.Response.coord_tool_result:type_name -> protocol.v1.CoordToolResult
+	84, // 84: protocol.v1.Event.stream_event:type_name -> protocol.v1.StreamEvent
+	48, // 85: protocol.v1.Event.screen_frame:type_name -> protocol.v1.ScreenFrame
+	85, // 86: protocol.v1.Event.challenge:type_name -> protocol.v1.Challenge
+	86, // 87: protocol.v1.Event.run_assigned:type_name -> protocol.v1.RunAssigned
+	87, // 88: protocol.v1.Event.run_input:type_name -> protocol.v1.RunInput
+	88, // 89: protocol.v1.Event.run_cancel:type_name -> protocol.v1.RunCancel
+	89, // 90: protocol.v1.Event.run_set_model:type_name -> protocol.v1.RunSetModel
+	23, // 91: protocol.v1.Event.screen_watch:type_name -> protocol.v1.ScreenWatch
+	25, // 92: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
+	90, // 93: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
+	94, // [94:94] is the sub-list for method output_type
+	94, // [94:94] is the sub-list for method input_type
+	94, // [94:94] is the sub-list for extension type_name
+	94, // [94:94] is the sub-list for extension extendee
+	0,  // [0:94] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_frames_proto_init() }
@@ -2191,6 +2229,7 @@ func file_protocol_v1_frames_proto_init() {
 		(*Request_ApprovalAsk)(nil),
 		(*Request_UsageReport)(nil),
 		(*Request_AgentTool)(nil),
+		(*Request_GitCredentialGet)(nil),
 		(*Request_CoordHello)(nil),
 		(*Request_WakeDone)(nil),
 		(*Request_CoordTool)(nil),
@@ -2222,6 +2261,7 @@ func file_protocol_v1_frames_proto_init() {
 		(*Response_Lease)(nil),
 		(*Response_ApprovalDecision)(nil),
 		(*Response_AgentToolResult)(nil),
+		(*Response_GitCredential)(nil),
 		(*Response_CoordToolResult)(nil),
 	}
 	file_protocol_v1_frames_proto_msgTypes[3].OneofWrappers = []any{

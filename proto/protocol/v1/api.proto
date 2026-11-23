@@ -453,6 +453,23 @@ message UsageReport {
 }
 
 // AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
+// GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
+// only for the forge it holds an app for and only for the run's task repositories.
+message GitCredentialGet {
+  string run = 1;
+  string protocol = 2;
+  string host = 3;
+  // owner/name(.git) when credential.useHttpPath is on.
+  string path = 4;
+}
+
+// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
+message GitCredential {
+  string username = 1;
+  string password = 2;
+  int64 expires_ms = 3;
+}
+
 message AgentToolCall {
   string run = 1;
   // message_coordinator | post_progress | ...

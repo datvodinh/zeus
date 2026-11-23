@@ -28,6 +28,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/store"
@@ -65,6 +66,8 @@ type Config struct {
 	// Sign-in. Without SMTP, codes go to <data>/mail-outbox.jsonl (0600) for the operator.
 	SMTPURL, MailFrom                                              string
 	GitHubClientID, GitHubClientSecret, GitHubWebURL, GitHubAPIURL string
+	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker.
+	GitHubAppID, GitHubAppKeyFile                                  string
 	AppleClientID, AppleTeamID, AppleKeyID, AppleKeyFile, AppleURL string
 }
 
@@ -78,6 +81,7 @@ type Server struct {
 	auth   *auth.Auth
 	lease  *lease.Leaser
 	logger *slog.Logger
+	gh     *github.App
 
 	coordToken string
 
@@ -176,11 +180,15 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	if err != nil {
 		return nil, err
 	}
+	gh, err := github.Load(cfg.GitHubAppID, cfg.GitHubAppKeyFile, cfg.GitHubAPIURL, cfg.GitHubWebURL)
+	if err != nil {
+		return nil, err
+	}
 	a.OnGitHubToken = func(ctx context.Context, _ string, token string) error {
 		return leaser.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
 	}
 	s := &Server{
-		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger,
+		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh,
 		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
 		watchers: map[string]map[*appSess]struct{}{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},

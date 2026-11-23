@@ -76,6 +76,7 @@ message Request {
     ApprovalAsk approval_ask = 59;
     UsageReport usage_report = 60;
     AgentToolCall agent_tool = 61;
+    GitCredentialGet git_credential_get = 62;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
@@ -115,6 +116,7 @@ message Response {
     Lease lease = 33;
     ApprovalDecision approval_decision = 34;
     AgentToolResult agent_tool_result = 35;
+    GitCredential git_credential = 36;
     CoordToolResult coord_tool_result = 50;
   }
 }
