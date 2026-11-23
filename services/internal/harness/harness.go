@@ -3,6 +3,7 @@ package harness
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"sync"
@@ -138,3 +139,13 @@ func Names() []string {
 	sort.Strings(out)
 	return out
 }
+
+// Device is a device-code sign-in waiting for the person: open URL and enter Code before Expires.
+type Device struct {
+	Code    string
+	URL     string
+	Expires time.Time
+}
+
+// ErrNoDevice: the harness could not start a device sign-in at all (no code came), as opposed to a code that expired.
+var ErrNoDevice = errors.New("the sign-in could not start")

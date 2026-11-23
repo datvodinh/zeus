@@ -11,7 +11,7 @@ import {
   YouMessage,
 } from "@app/ui";
 import { Fragment, type ReactNode, useState } from "react";
-import { stateLine, ThreadFace } from "./kit.tsx";
+import { OpenSignIn, stateLine, ThreadFace } from "./kit.tsx";
 import { clock, navigate, toast, useClient } from "./lib.tsx";
 
 type Tool = Extract<Item, { type: "tool" }>;
@@ -204,7 +204,7 @@ function renderRow(
 
 function ThreadRow({ t }: { t: ThreadVm }) {
   const inv = t.state === "needs_you";
-  return (
+  const chip = (
     <ThreadChip
       title={t.title}
       status={stateLine(t)}
@@ -212,6 +212,15 @@ function ThreadRow({ t }: { t: ThreadVm }) {
       screen={!inv && <ThreadFace thread={t} />}
       onClick={() => navigate(`/t/${t.id}`)}
     />
+  );
+  if (!(inv && t.signIn)) return chip;
+  return (
+    <div className="col" style={{ gap: 8 }}>
+      {chip}
+      <div className="chips">
+        <OpenSignIn t={t} />
+      </div>
+    </div>
   );
 }
 

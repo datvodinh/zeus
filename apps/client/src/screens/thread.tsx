@@ -3,7 +3,18 @@ import type { ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
 import { useEffect, useState } from "react";
 import { Feed } from "../feed.tsx";
-import { Back, Grp, lastTerminal, MCell, Mg, MoreMenu, Popup, Tbar, TerminalFace } from "../kit.tsx";
+import {
+  Back,
+  Grp,
+  lastTerminal,
+  MCell,
+  Mg,
+  MoreMenu,
+  OpenSignIn,
+  Popup,
+  Tbar,
+  TerminalFace,
+} from "../kit.tsx";
 import {
   clock,
   envWord,
@@ -240,6 +251,11 @@ export function ThreadScreen({ id }: { id: string }) {
             )}
             <Feed items={tv.items} stream={`thread:${id}`} project={project} inThread />
           </div>
+          {t?.state === "needs_you" && t.signIn && (
+            <div className="row" style={{ justifyContent: "center", padding: "6px 0 0" }}>
+              <OpenSignIn t={t} />
+            </div>
+          )}
           {t?.state === "review_ready" && (
             <div className="row" style={{ justifyContent: "center", padding: "6px 0 0" }}>
               <button

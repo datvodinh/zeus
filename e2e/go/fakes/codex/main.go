@@ -268,6 +268,11 @@ func (f *fake) deviceWait(id string) {
 			f.note("account/updated", map[string]any{"authMode": "chatgpt"})
 			return
 		}
+		if exp := filepath.Join(f.stateDir, "codex-device-expire"); os.Remove(exp) == nil {
+			f.record("cx_device_done", map[string]any{"ok": false, "expired": true})
+			f.note("account/login/completed", map[string]any{"loginId": id, "success": false, "error": "The device code expired"})
+			return
+		}
 		if _, err := os.Stat(filepath.Join(f.stateDir, "codex-device-deny")); err == nil {
 			f.record("cx_device_done", map[string]any{"ok": false})
 			f.note("account/login/completed", map[string]any{"loginId": id, "success": false, "error": "The code was denied"})

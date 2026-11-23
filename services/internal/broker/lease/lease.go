@@ -4,6 +4,7 @@ package lease
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -39,9 +40,15 @@ type Grant struct {
 // ErrNoLogin means no subscription token or key is stored; the machine's own login is used.
 var ErrNoLogin = errors.New("no login stored")
 
+// keyEnv is the variable each provider's key goes in for harnesses that take any provider (OpenCode).
+var keyEnv = map[string]string{"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY",
+	"google": "GOOGLE_GENERATIVE_AI_API_KEY", "xai": "XAI_API_KEY", "groq": "GROQ_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
+	"mistral": "MISTRAL_API_KEY", "opencode": "OPENCODE_API_KEY"}
+
 // ModelLogin returns the env a harness needs for its provider, subscription first, then the API key.
-// The Claude token goes only to Claude Code processes.
-func (l *Leaser) ModelLogin(ctx context.Context, harness string, useAPIKey bool) (Grant, error) {
+// The Claude token goes only to Claude Code processes. OpenCode takes the key of the provider its model names
+// ("openrouter/…"); its free models need none.
+func (l *Leaser) ModelLogin(ctx context.Context, harness, model string, useAPIKey bool) (Grant, error) {
 	exp := time.Now().Add(time.Hour)
 	switch harness {
 	case "claude-code":
@@ -66,6 +73,17 @@ func (l *Leaser) ModelLogin(ctx context.Context, harness string, useAPIKey bool)
 		if useAPIKey {
 			if name, env, key, err := l.v.FindNamed(ctx, "api_key", "openai"); err == nil {
 				return Grant{Env: map[string]string{"OPENAI_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
+			}
+		}
+	case "opencode":
+		// On an OpenAI model the machine's ChatGPT sign-in through OpenCode comes first; never the Claude subscription.
+		provider, _, _ := strings.Cut(model, "/")
+		if provider == "openai" && !useAPIKey {
+			break
+		}
+		if v := keyEnv[provider]; v != "" {
+			if name, env, key, err := l.v.FindNamed(ctx, "api_key", provider); err == nil {
+				return Grant{Env: map[string]string{v: string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
 			}
 		}
 	case "gemini-cli":

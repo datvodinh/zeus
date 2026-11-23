@@ -4,7 +4,7 @@ import { Composer } from "@app/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useProjects } from "../ctx.tsx";
 import { Feed } from "../feed.tsx";
-import { Back, Gb, Mg, stateLine, Tbar, ThreadFace } from "../kit.tsx";
+import { Back, Gb, Mg, OpenSignIn, stateLine, Tbar, ThreadFace } from "../kit.tsx";
 import { navigate, toast, useClient, useView, useWide } from "../lib.tsx";
 
 /** Keeps a feed pinned to the bottom while you're at the bottom. */
@@ -28,7 +28,7 @@ export function useStickToBottom(dep: unknown) {
 }
 
 export function ThreadMiniCard({ t }: { t: ThreadVm }) {
-  return (
+  const card = (
     <button
       type="button"
       className="mcard"
@@ -46,6 +46,15 @@ export function ThreadMiniCard({ t }: { t: ThreadVm }) {
         {stateLine(t)}
       </small>
     </button>
+  );
+  if (!(t.state === "needs_you" && t.signIn)) return card;
+  return (
+    <div className="col" style={{ gap: 8 }}>
+      {card}
+      <div className="chips">
+        <OpenSignIn t={t} />
+      </div>
+    </div>
   );
 }
 

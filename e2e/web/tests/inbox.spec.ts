@@ -156,3 +156,29 @@ test("Sign In: a computer's ChatGPT code with Open, gone once you sign in", asyn
   await expect(group).toHaveCount(0, { timeout: 15_000 });
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
 });
+
+test("a Codex thread waiting on the computer's sign-in opens it from the chat card and the thread", async ({ app, broker }) => {
+  const p = await broker.project("Codex web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-08", worker, "dev", [], false, ["FAKE_CODEX_SIGNED_OUT=1"], ["claude-code", "codex"]);
+  await app.goto(`${broker.url}/p/${p}`);
+  const box = app.getByRole("textbox", { name: "Message" });
+  await box.fill("start: codex build");
+  await box.press("Enter");
+  const chip = app.getByTestId("thread-chip").filter({ hasText: "start: codex build" });
+  await expect(chip).toContainText("Waiting for you to sign in to ChatGPT");
+  await expect(chip).not.toContainText("linux-08");
+  await expect(app.getByTestId("chat-inspector").getByTestId("open-sign-in")).toBeVisible();
+  await app.getByTestId("feed").getByTestId("open-sign-in").click();
+  await expect(app).toHaveURL(/\/inbox\/login/);
+  const row = app.getByTestId("inbox-group-sign-in").getByTestId("inbox-row");
+  await expect(row).toHaveClass(/on/);
+  await expect(row).toContainText("linux-08");
+
+  await app.goto(`${broker.url}/p/${p}`);
+  await chip.click();
+  await expect(app.getByTestId("open-sign-in")).toBeVisible();
+  await broker.touch("linux-08", "codex-device-ok");
+  await expect(app.getByTestId("agent-text").last()).toHaveText("Signed in and done.", { timeout: 20_000 });
+  await expect(app.getByTestId("open-sign-in")).toHaveCount(0);
+});

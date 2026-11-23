@@ -285,7 +285,9 @@ type Thread struct {
 	// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
 	Inbound string `protobuf:"bytes,18,opt,name=inbound,proto3" json:"inbound,omitempty"`
 	// A turn is running: the card's live dot. False between turns.
-	Active        bool `protobuf:"varint,19,opt,name=active,proto3" json:"active,omitempty"`
+	Active bool `protobuf:"varint,19,opt,name=active,proto3" json:"active,omitempty"`
+	// While needs_you waits on a computer's sign-in: the Inbox Sign In item to open.
+	SignIn        string `protobuf:"bytes,20,opt,name=sign_in,json=signIn,proto3" json:"sign_in,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -451,6 +453,13 @@ func (x *Thread) GetActive() bool {
 		return x.Active
 	}
 	return false
+}
+
+func (x *Thread) GetSignIn() string {
+	if x != nil {
+		return x.SignIn
+	}
+	return ""
 }
 
 // Run is one agent execution on one machine (Details only).
@@ -2094,7 +2103,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x03env\x18\b \x01(\tR\x03env\x12!\n" +
 	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\x12-\n" +
 	"\x12session_visibility\x18\n" +
-	" \x01(\tR\x11sessionVisibility\"\xfc\x03\n" +
+	" \x01(\tR\x11sessionVisibility\"\x95\x04\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
@@ -2117,7 +2126,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x0eschedule_label\x18\x10 \x01(\tR\rscheduleLabel\x12!\n" +
 	"\fpause_reason\x18\x11 \x01(\tR\vpauseReason\x12\x18\n" +
 	"\ainbound\x18\x12 \x01(\tR\ainbound\x12\x16\n" +
-	"\x06active\x18\x13 \x01(\bR\x06active\"\xea\x01\n" +
+	"\x06active\x18\x13 \x01(\bR\x06active\x12\x17\n" +
+	"\asign_in\x18\x14 \x01(\tR\x06signIn\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +

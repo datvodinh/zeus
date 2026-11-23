@@ -107,6 +107,9 @@ pub struct Thread {
     /// A turn is running: the card's live dot. False between turns.
     #[prost(bool, tag="19")]
     pub active: bool,
+    /// While needs_you waits on a computer's sign-in: the Inbox Sign In item to open.
+    #[prost(string, tag="20")]
+    pub sign_in: ::prost::alloc::string::String,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

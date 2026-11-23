@@ -1,4 +1,6 @@
-package codex
+// Package rpc is the JSON-RPC over stdio that harness protocols use: the Codex app-server (no "jsonrpc" member) and
+// ACP (JSON-RPC 2.0).
+package rpc
 
 import (
 	"bufio"
@@ -10,8 +12,8 @@ import (
 	"sync"
 )
 
-// The app-server speaks JSON-RPC 2.0 without the "jsonrpc" member, one message per line on stdio.
 type message struct {
+	V      string          `json:"jsonrpc,omitempty"`
 	ID     json.RawMessage `json:"id,omitempty"`
 	Method string          `json:"method,omitempty"`
 	Params json.RawMessage `json:"params,omitempty"`
@@ -31,26 +33,33 @@ type reply struct {
 	err    error
 }
 
-// conn is one app-server connection. Notifications are handled in order on the reading goroutine; requests from
+// Conn is one connection. Notifications are handled in order on the reading goroutine; requests from
 // the server (approvals) each get their own goroutine, since an answer can wait on the Inbox.
-type conn struct {
+type Conn struct {
+	v2      bool
 	w       io.Writer
 	wmu     sync.Mutex
 	mu      sync.Mutex
 	next    int64
 	pending map[int64]chan reply
 	closed  bool
-	onNote  func(method string, params json.RawMessage)
-	onReq   func(id json.RawMessage, method string, params json.RawMessage)
+	// OnNote handles notifications; OnRequest handles requests from the other side.
+	OnNote    func(method string, params json.RawMessage)
+	OnRequest func(id json.RawMessage, method string, params json.RawMessage)
 }
 
-func newConn(w io.Writer) *conn {
-	return &conn{w: w, pending: map[int64]chan reply{}}
+// New writes to w; v2 adds "jsonrpc": "2.0" to every message.
+func New(w io.Writer, v2 bool) *Conn {
+	return &Conn{w: w, v2: v2, pending: map[int64]chan reply{}}
 }
 
-var errClosed = errors.New("the Codex app-server exited")
+// ErrClosed: the other side's output ended.
+var ErrClosed = errors.New("the agent process exited")
 
-func (c *conn) write(m any) error {
+func (c *Conn) write(m map[string]any) error {
+	if c.v2 {
+		m["jsonrpc"] = "2.0"
+	}
 	b, err := json.Marshal(m)
 	if err != nil {
 		return err
@@ -61,11 +70,12 @@ func (c *conn) write(m any) error {
 	return err
 }
 
-func (c *conn) call(ctx context.Context, method string, params any, out any) error {
+// Call sends a request and waits for its result, decoded into out.
+func (c *Conn) Call(ctx context.Context, method string, params any, out any) error {
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
-		return errClosed
+		return ErrClosed
 	}
 	c.next++
 	id := c.next
@@ -92,13 +102,14 @@ func (c *conn) call(ctx context.Context, method string, params any, out any) err
 	}
 }
 
-func (c *conn) drop(id int64) {
+func (c *Conn) drop(id int64) {
 	c.mu.Lock()
 	delete(c.pending, id)
 	c.mu.Unlock()
 }
 
-func (c *conn) notify(method string, params any) error {
+// Notify sends a notification.
+func (c *Conn) Notify(method string, params any) error {
 	m := map[string]any{"method": method}
 	if params != nil {
 		m["params"] = params
@@ -106,16 +117,18 @@ func (c *conn) notify(method string, params any) error {
 	return c.write(m)
 }
 
-func (c *conn) respond(id json.RawMessage, result any) {
+// Respond answers a request.
+func (c *Conn) Respond(id json.RawMessage, result any) {
 	_ = c.write(map[string]any{"id": id, "result": result})
 }
 
-func (c *conn) refuse(id json.RawMessage, msg string) {
+// Refuse answers a request with an error.
+func (c *Conn) Refuse(id json.RawMessage, msg string) {
 	_ = c.write(map[string]any{"id": id, "error": rpcError{Code: -32601, Message: msg}})
 }
 
-// read dispatches every line until the server's stdout closes.
-func (c *conn) read(r io.Reader) {
+// Read dispatches every line until r ends.
+func (c *Conn) Read(r io.Reader) {
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 1<<20), 64<<20)
 	for sc.Scan() {
@@ -125,14 +138,14 @@ func (c *conn) read(r io.Reader) {
 		}
 		switch {
 		case m.Method != "" && len(m.ID) > 0:
-			if c.onReq != nil {
-				go c.onReq(m.ID, m.Method, m.Params)
+			if c.OnRequest != nil {
+				go c.OnRequest(m.ID, m.Method, m.Params)
 			} else {
-				c.refuse(m.ID, "not supported")
+				c.Refuse(m.ID, "not supported")
 			}
 		case m.Method != "":
-			if c.onNote != nil {
-				c.onNote(m.Method, m.Params)
+			if c.OnNote != nil {
+				c.OnNote(m.Method, m.Params)
 			}
 		case len(m.ID) > 0:
 			var id int64
@@ -156,7 +169,7 @@ func (c *conn) read(r io.Reader) {
 	c.mu.Lock()
 	c.closed = true
 	for id, ch := range c.pending {
-		ch <- reply{err: errClosed}
+		ch <- reply{err: ErrClosed}
 		delete(c.pending, id)
 	}
 	c.mu.Unlock()

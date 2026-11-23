@@ -196,13 +196,22 @@ func (r *run) start(ctx context.Context) error {
 		spec.HomeDir = filepath.Join(r.d.st.Dir, "homes", r.a.Run.Harness)
 		_ = os.MkdirAll(spec.HomeDir, 0o700)
 	}
-	if r.a.Run.Harness == "codex" {
-		spec.HomeDir = r.d.codexHome()
+	switch r.a.Run.Harness {
+	case "codex":
+		spec.HomeDir = r.d.home("codex")
 		if env[codex.KeyEnv] != "" {
-			spec.HomeDir = r.d.codexKeyHome()
-		} else if err := r.ensureCodexLogin(ctx); err != nil {
+			spec.HomeDir = r.d.home("codex-key")
+		} else if err := r.ensureLogin(ctx, r.d.codexSigner()); err != nil {
 			r.sock.Close()
 			return err
+		}
+	case "opencode":
+		spec.HomeDir = r.d.home("opencode")
+		if provider, _, _ := strings.Cut(r.a.Run.Model, "/"); provider == "openai" && r.login == "subscription" {
+			if err := r.openCodeChatGPT(ctx, env); err != nil {
+				r.sock.Close()
+				return err
+			}
 		}
 	}
 	p, err := a.Start(context.WithoutCancel(ctx), spec)

@@ -216,7 +216,7 @@ func (s *Server) handleCoord(ctx context.Context, c *coordSess, req *pb.Request)
 		return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: res}}}, nil
 	case *pb.Request_LeaseGet:
 		// The host's model login, for the host process only.
-		g, _ := s.lease.ModelLogin(ctx, firstOr(p.LeaseGet.Kinds, "claude-code"), false)
+		g, _ := s.lease.ModelLogin(ctx, firstOr(p.LeaseGet.Kinds, "claude-code"), "", false)
 		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}}}, nil
 	}
 	return nil, wire.Errf("forbidden", "%s is not a coordinator method", req.Method)

@@ -234,6 +234,7 @@ type Thread struct {
 	UpdatedAt     pgtype.Timestamptz
 	Inbound       string
 	InTurn        bool
+	SignIn        string
 }
 
 type UsageMeter struct {

@@ -3,7 +3,6 @@ package daemon
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,33 +10,80 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/harness"
+	"example.com/app/services/internal/harness/adapters/acp"
 	"example.com/app/services/internal/harness/adapters/codex"
 )
 
-// signIn is one device-code sign-in in flight on this machine; runs that need it wait on it together.
+// signIn is one device-code sign-in in flight on this machine; runs that need it wait on it together. While any run
+// waits, an expired or refused code is replaced by a fresh one in the same Inbox item.
 type signIn struct {
-	ready chan struct{}
-	done  chan struct{}
-	once  sync.Once
-	dev   codex.Device
-	err   error
+	ready   chan struct{}
+	done    chan struct{}
+	once    sync.Once
+	mu      sync.Mutex
+	dev     harness.Device
+	waiters int
+	err     error
 }
 
-func (d *Daemon) codexBin() string {
-	if b := d.cfg.HarnessBins["codex"]; b != "" {
+func (f *signIn) code() harness.Device {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.dev
+}
+
+func (f *signIn) wait(n int) {
+	f.mu.Lock()
+	f.waiters += n
+	f.mu.Unlock()
+}
+
+func (f *signIn) waiting() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.waiters > 0
+}
+
+// signer is one harness's ChatGPT sign-in on this machine.
+type signer struct {
+	harness  string
+	bin      string
+	home     string
+	signedIn func(ctx context.Context) (bool, error)
+	device   func(ctx context.Context, onCode func(harness.Device)) error
+}
+
+func (d *Daemon) harnessBin(name string) string {
+	if b := d.cfg.HarnessBins[name]; b != "" {
 		return b
 	}
-	if p, err := exec.LookPath("codex"); err == nil {
+	a, err := harness.Get(name)
+	if err != nil || a.Binary() == "" {
+		return ""
+	}
+	if p, err := exec.LookPath(a.Binary()); err == nil {
 		return p
 	}
 	return ""
 }
 
-// codexHome keeps this machine's ChatGPT sign-in for Codex, apart from the person's own ~/.codex.
-func (d *Daemon) codexHome() string { return filepath.Join(d.st.Dir, "homes", "codex") }
+// home is a harness's own folder on this machine, apart from the person's config.
+func (d *Daemon) home(name string) string { return filepath.Join(d.st.Dir, "homes", name) }
 
-// codexKeyHome is used by runs on the API key, so the key's sign-in never mixes with the subscription's.
-func (d *Daemon) codexKeyHome() string { return filepath.Join(d.st.Dir, "homes", "codex-key") }
+func (d *Daemon) codexSigner() signer {
+	bin, home := d.harnessBin("codex"), d.home("codex")
+	return signer{harness: "codex", bin: bin, home: home,
+		signedIn: func(ctx context.Context) (bool, error) { return codex.SignedIn(ctx, bin, home) },
+		device:   func(ctx context.Context, f func(harness.Device)) error { return codex.DeviceLogin(ctx, bin, home, f) }}
+}
+
+func (d *Daemon) openCodeSigner() signer {
+	bin, home := d.harnessBin("opencode"), d.home("opencode")
+	return signer{harness: "opencode", bin: bin, home: home,
+		signedIn: func(context.Context) (bool, error) { return acp.OpenCodeSignedIn(home), nil },
+		device:   func(ctx context.Context, f func(harness.Device)) error { return acp.OpenCodeLogin(ctx, bin, home, f) }}
+}
 
 func (d *Daemon) report(ctx context.Context, l *pb.LoginReport) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
@@ -47,66 +93,95 @@ func (d *Daemon) report(ctx context.Context, l *pb.LoginReport) {
 	}
 }
 
-// codexSignIn returns the sign-in in flight, starting one when none is.
-func (d *Daemon) codexSignIn(bin string) *signIn {
+// signInFor returns the harness's sign-in in flight, starting one when none is.
+func (d *Daemon) signInFor(s signer) *signIn {
 	d.loginMu.Lock()
 	defer d.loginMu.Unlock()
-	if d.login != nil {
-		return d.login
+	if f := d.logins[s.harness]; f != nil {
+		return f
 	}
 	f := &signIn{ready: make(chan struct{}), done: make(chan struct{})}
-	d.login = f
+	if d.logins == nil {
+		d.logins = map[string]*signIn{}
+	}
+	d.logins[s.harness] = f
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), codex.DeviceTTL+time.Minute)
-		defer cancel()
-		err := codex.DeviceLogin(ctx, bin, d.codexHome(), func(dv codex.Device) {
-			f.dev = dv
-			f.once.Do(func() { close(f.ready) })
-			d.report(ctx, &pb.LoginReport{Harness: "codex", Code: dv.Code, Url: dv.URL, ExpiresMs: dv.Expires.UnixMilli()})
-		})
+		var err error
+		for backoff := 2 * time.Second; ; backoff = min(backoff*2, 30*time.Second) {
+			ctx, cancel := context.WithTimeout(context.Background(), codex.DeviceTTL+time.Minute)
+			err = s.device(ctx, func(dv harness.Device) {
+				f.mu.Lock()
+				f.dev = dv
+				f.mu.Unlock()
+				f.once.Do(func() { close(f.ready) })
+				d.report(ctx, &pb.LoginReport{Harness: s.harness, Code: dv.Code, Url: dv.URL, ExpiresMs: dv.Expires.UnixMilli()})
+			})
+			cancel()
+			if err == nil || errors.Is(err, harness.ErrNoDevice) || !f.waiting() {
+				break
+			}
+			d.log.Warn("sign-in, asking again", "harness", s.harness, "err", err)
+			time.Sleep(backoff)
+		}
 		f.err = err
 		f.once.Do(func() { close(f.ready) })
 		if err != nil {
-			d.log.Warn("codex sign-in", "err", err)
+			d.log.Warn("sign-in", "harness", s.harness, "err", err)
 		}
-		d.report(context.Background(), &pb.LoginReport{Harness: "codex", Done: true, Ok: err == nil})
+		d.report(context.Background(), &pb.LoginReport{Harness: s.harness, Done: true, Ok: err == nil})
 		d.loginMu.Lock()
-		d.login = nil
+		delete(d.logins, s.harness)
 		d.loginMu.Unlock()
 		close(f.done)
 	}()
 	return f
 }
 
-// ensureCodexLogin holds a run until this machine's Codex is signed in to ChatGPT; the code waits in the Inbox.
-func (r *run) ensureCodexLogin(ctx context.Context) error {
-	bin := r.d.codexBin()
-	if bin == "" {
-		return errors.New("codex is not installed on this computer")
+// ensureLogin holds a run until the harness is signed in to ChatGPT on this machine; the code waits in the Inbox.
+// Only stopping the run gives up; ErrNoDevice says the harness cannot sign in here at all.
+func (r *run) ensureLogin(ctx context.Context, s signer) error {
+	if s.bin == "" {
+		return errors.New(s.harness + " is not installed on this computer")
 	}
-	ok, err := codex.SignedIn(ctx, bin, r.d.codexHome())
-	if err != nil {
-		return err
+	for {
+		ok, err := s.signedIn(ctx)
+		if err != nil {
+			return err
+		}
+		if ok {
+			return nil
+		}
+		if err := r.waitSignIn(ctx, s.harness, r.d.signInFor(s)); err != nil {
+			return err
+		}
 	}
-	if ok {
-		return nil
-	}
-	f := r.d.codexSignIn(bin)
+}
+
+func (r *run) waitSignIn(ctx context.Context, name string, f *signIn) error {
+	f.wait(1)
+	defer f.wait(-1)
 	select {
 	case <-f.ready:
 	case <-r.halt:
 		return errors.New("stopped")
 	}
-	if f.dev.Code != "" {
-		r.d.report(ctx, &pb.LoginReport{Harness: "codex", Run: r.id, Code: f.dev.Code, Url: f.dev.URL, ExpiresMs: f.dev.Expires.UnixMilli()})
+	if dv := f.code(); dv.Code != "" {
+		r.d.report(ctx, &pb.LoginReport{Harness: name, Run: r.id, Code: dv.Code, Url: dv.URL, ExpiresMs: dv.Expires.UnixMilli()})
 	}
 	select {
 	case <-f.done:
 	case <-r.halt:
 		return errors.New("stopped")
 	}
+	if errors.Is(f.err, harness.ErrNoDevice) {
+		return f.err
+	}
 	if f.err != nil {
-		return fmt.Errorf("the ChatGPT sign-in for Codex did not finish: %w", f.err)
+		select {
+		case <-time.After(2 * time.Second):
+		case <-r.halt:
+			return errors.New("stopped")
+		}
 	}
 	return nil
 }
@@ -114,9 +189,9 @@ func (r *run) ensureCodexLogin(ctx context.Context) error {
 // offerCodexLogin: the first time this machine connects, a Codex here that is not signed in asks for a sign-in in
 // the Inbox, once.
 func (d *Daemon) offerCodexLogin() {
-	bin := d.codexBin()
+	s := d.codexSigner()
 	marker := filepath.Join(d.st.Dir, "codex-login-offered")
-	if bin == "" {
+	if s.bin == "" {
 		return
 	}
 	if _, err := os.Stat(marker); err == nil {
@@ -124,10 +199,38 @@ func (d *Daemon) offerCodexLogin() {
 	}
 	_ = os.WriteFile(marker, nil, 0o600)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	ok, err := codex.SignedIn(ctx, bin, d.codexHome())
+	ok, err := s.signedIn(ctx)
 	cancel()
 	if err != nil || ok {
 		return
 	}
-	d.codexSignIn(bin)
+	d.signInFor(s)
+}
+
+// openCodeChatGPT: an OpenCode run on an OpenAI model uses this machine's ChatGPT sign-in through OpenCode. Where
+// that sign-in cannot work it is marked unavailable and the run takes the provider API key instead.
+func (r *run) openCodeChatGPT(ctx context.Context, env map[string]string) error {
+	s := r.d.openCodeSigner()
+	unavailable := filepath.Join(s.home, "chatgpt-unavailable")
+	if _, err := os.Stat(unavailable); err != nil {
+		err := r.ensureLogin(ctx, s)
+		if err == nil || !errors.Is(err, harness.ErrNoDevice) {
+			return err
+		}
+		r.d.log.Warn("opencode chatgpt sign-in unavailable", "err", err)
+		_ = os.MkdirAll(s.home, 0o700)
+		_ = os.WriteFile(unavailable, []byte(err.Error()), 0o600)
+	}
+	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"fallback_key"}}}})
+	if err != nil {
+		return nil
+	}
+	for k, v := range res.GetLease().GetEnv() {
+		env[k] = v
+		r.mu.Lock()
+		r.known = append(r.known, []byte(v))
+		r.mu.Unlock()
+	}
+	r.login = "api_key"
+	return nil
 }

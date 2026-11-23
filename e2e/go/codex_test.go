@@ -58,11 +58,36 @@ func TestCodexSignInAndThread(t *testing.T) {
 
 	th := startThread(t, app, pr.Id, "start: openai build")
 	waiting := waitState(t, app, pr.Id, th.Id, "needs_you")
-	if waiting.Reason != "Waiting for you to sign in to ChatGPT on cx" || !strings.Contains(waiting.Fix, "Inbox") {
+	if waiting.Reason != "Waiting for you to sign in to ChatGPT" || waiting.Fix != "" {
 		t.Fatalf("waiting %q / %q", waiting.Reason, waiting.Fix)
 	}
+	stack.Eventually(t, 10*time.Second, "the thread points at the Sign In item", func() bool {
+		th := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail().GetThread()
+		return th.SignIn == "login:codex:"+loginItem(app).Machine
+	})
 	if n := len(calls(m.Calls(), "cx_device_login")); n != 1 {
 		t.Fatalf("one sign-in per computer, got %d", n)
+	}
+	// The code expires while you are away: a fresh one replaces it in the same item and the thread keeps waiting.
+	first := loginItem(app).Code
+	if err := os.WriteFile(filepath.Join(m.FakeDir, "codex-device-expire"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stack.Eventually(t, 30*time.Second, "a fresh code", func() bool {
+		l := loginItem(app)
+		return l != nil && l.Code != "" && l.Code != first
+	})
+	items := map[string]bool{}
+	for _, ev := range app.Events("inbox") {
+		if ev.GetLoginRequired() != nil {
+			items[ev.Id] = true
+		}
+	}
+	if len(items) != 1 {
+		t.Fatalf("Sign In items %v", items)
+	}
+	if st := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail().GetThread(); st.State != "needs_you" {
+		t.Fatalf("after the code expired: %s", st.State)
 	}
 	if err := os.WriteFile(filepath.Join(m.FakeDir, "codex-device-ok"), nil, 0o600); err != nil {
 		t.Fatal(err)
@@ -185,8 +210,8 @@ func TestCodexSignInAndThread(t *testing.T) {
 	if len(starts) != 2 || starts[1]["resumed"] != true || starts[1]["session"] != starts[0]["session"] {
 		t.Fatalf("resume %v", starts)
 	}
-	if n := len(calls(m.Calls(), "cx_device_login")); n != 1 {
-		t.Fatalf("signed in once, got %d sign-ins", n)
+	if n := len(calls(m.Calls(), "cx_device_login")); n != 2 {
+		t.Fatalf("two codes, then signed in for good: got %d", n)
 	}
 }
 

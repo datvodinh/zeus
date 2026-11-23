@@ -30,6 +30,7 @@ pub struct ThreadVm {
     pub inbound: String,
     /// A turn is running (the live dot); false between turns.
     pub active: bool,
+    pub sign_in: String,
 }
 
 impl From<&pb::Thread> for ThreadVm {
@@ -55,6 +56,7 @@ impl From<&pb::Thread> for ThreadVm {
             needs_env: n.env,
             inbound: t.inbound.clone(),
             active: t.active,
+            sign_in: t.sign_in.clone(),
         }
     }
 }

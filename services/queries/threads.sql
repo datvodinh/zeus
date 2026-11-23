@@ -12,7 +12,10 @@ SELECT * FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AN
 SELECT * FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at;
 
 -- name: SetThreadState :one
-UPDATE threads SET state = $2, reason = $3, fix = $4, updated_at = now() WHERE id = $1 RETURNING *;
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', updated_at = now() WHERE id = $1 RETURNING *;
+
+-- name: SetThreadSignIn :one
+UPDATE threads SET sign_in = $2, updated_at = now() WHERE id = $1 RETURNING *;
 
 -- name: SetThreadLatest :exec
 UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1;

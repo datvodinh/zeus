@@ -49,9 +49,9 @@ type Daemon struct {
 	conn   *wire.Conn
 	runs   map[string]*run
 	connCh chan struct{} // closed and replaced on each new connection
-	// loginMu guards login, the device-code sign-in in flight.
+	// loginMu guards logins, the device-code sign-ins in flight per harness.
 	loginMu sync.Mutex
-	login   *signIn
+	logins  map[string]*signIn
 }
 
 // New prepares a paired daemon.

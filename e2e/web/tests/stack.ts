@@ -96,6 +96,7 @@ export class Broker {
     apps: string[] = [],
     hostScripts = false,
     procEnv: string[] = [],
+    harnesses: string[] = ["claude-code", "computer-use"],
   ): Promise<string> {
     const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role: "computer", env } });
     await this.pair(sc.setupCode.code, name, scenario, apps, procEnv);
@@ -105,7 +106,7 @@ export class Broker {
       id = ms.machines.machines?.find((m) => m.name === name)?.id ?? "";
       if (!id) await new Promise((r) => setTimeout(r, 100));
     }
-    await this.do({ machineDecide: { machine: id, decision: "approve", env, harnesses: ["claude-code", "computer-use"] } });
+    await this.do({ machineDecide: { machine: id, decision: "approve", env, harnesses } });
     for (let i = 0; i < 200; i++) {
       const ms = await this.do<{ machines: { machines?: { name: string; online?: boolean }[] } }>({ machineList: {} });
       if (ms.machines.machines?.find((m) => m.name === name)?.online) {

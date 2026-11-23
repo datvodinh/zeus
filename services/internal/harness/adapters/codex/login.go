@@ -4,15 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
+
+	"example.com/app/services/internal/harness"
+	"example.com/app/services/internal/harness/rpc"
 )
 
-// Device is a device-code sign-in waiting for the person: open URL and enter Code before Expires.
-type Device struct {
-	Code    string
-	URL     string
-	Expires time.Time
-}
+// Device is a device-code sign-in waiting for the person.
+type Device = harness.Device
 
 // DeviceTTL is how long ChatGPT keeps a device code.
 const DeviceTTL = 15 * time.Minute
@@ -25,7 +25,7 @@ func SignedIn(ctx context.Context, bin, home string) (bool, error) {
 	}
 	defer srv.kill()
 	var acc account
-	if err := srv.c.call(ctx, "account/read", map[string]any{"refreshToken": false}, &acc); err != nil {
+	if err := srv.c.Call(ctx, "account/read", map[string]any{"refreshToken": false}, &acc); err != nil {
 		return false, srv.why(err)
 	}
 	return acc.signedIn(), nil
@@ -60,7 +60,7 @@ func DeviceLogin(ctx context.Context, bin, home string, onCode func(Device)) err
 		done <- r
 	}, nil)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %v", harness.ErrNoDevice, err)
 	}
 	defer srv.kill()
 	var res struct {
@@ -68,8 +68,8 @@ func DeviceLogin(ctx context.Context, bin, home string, onCode func(Device)) err
 		URL     string `json:"verificationUrl"`
 		Code    string `json:"userCode"`
 	}
-	if err := srv.c.call(ctx, "account/login/start", map[string]any{"type": "chatgptDeviceCode"}, &res); err != nil {
-		return srv.why(err)
+	if err := srv.c.Call(ctx, "account/login/start", map[string]any{"type": "chatgptDeviceCode"}, &res); err != nil {
+		return fmt.Errorf("%w: %v", harness.ErrNoDevice, srv.why(err))
 	}
 	onCode(Device{Code: res.Code, URL: res.URL, Expires: time.Now().Add(DeviceTTL)})
 	wctx, cancel := context.WithTimeout(ctx, DeviceTTL)
@@ -88,13 +88,13 @@ func DeviceLogin(ctx context.Context, bin, home string, onCode func(Device)) err
 			}
 			return nil
 		case <-srv.done:
-			return srv.why(errClosed)
+			return srv.why(rpc.ErrClosed)
 		case <-wctx.Done():
 			if ctx.Err() != nil {
 				return errors.New("the sign-in was stopped")
 			}
 			cctx, c2 := context.WithTimeout(context.Background(), 5*time.Second)
-			_ = srv.c.call(cctx, "account/login/cancel", map[string]any{"loginId": res.LoginID}, nil)
+			_ = srv.c.Call(cctx, "account/login/cancel", map[string]any{"loginId": res.LoginID}, nil)
 			c2()
 			return errors.New("the sign-in code expired")
 		}

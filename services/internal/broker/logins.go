@@ -5,10 +5,11 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/store"
 )
 
-// loginNames are what the Inbox calls each harness's sign-in.
-var loginNames = map[string]string{"codex": "ChatGPT", "grok-build": "Grok", "opencode": "OpenCode"}
+// loginNames are what a thread waiting on each harness's sign-in says; harness names stay in the Inbox row.
+var loginNames = map[string]string{"codex": "ChatGPT", "opencode": "ChatGPT", "grok-build": "Grok"}
 
 // loginReport: a machine's device-code sign-in shows in the Inbox under Sign In until it ends. A run waiting on it
 // leaves its thread needing you.
@@ -36,7 +37,14 @@ func (s *Server) loginReport(ctx context.Context, d *daemonSess, l *pb.LoginRepo
 		return err
 	}
 	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil && (t.State == "working" || t.State == "review_ready") {
-		s.setThreadState(ctx, t.ID, "needs_you", "Waiting for you to sign in to "+what+" on "+name, "Open the code in your Inbox under Sign In")
+		s.setThreadState(ctx, t.ID, "needs_you", "Waiting for you to sign in to "+what, "")
+		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: id}); err == nil {
+			s.emitThreadState(ctx, nt)
+		}
+	} else if err == nil && t.State == "needs_you" && t.SignIn != id {
+		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: id}); err == nil {
+			s.emitThreadState(ctx, nt)
+		}
 	}
 	return nil
 }

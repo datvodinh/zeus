@@ -5,6 +5,7 @@ export const coordinator = JSON.stringify({
   rules: [
     { match: ["chat.message", "start: screen"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "computer" } } }] },
     { match: ["chat.message", "start: deploy"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code", secrets: ["openrouter/api-key"] } } }] },
+    { match: ["chat.message", "start: codex"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code" }, harness: "codex" } }] },
     { match: ["chat.message", "start:"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code" } } }] },
     {
       match: ["chat.message", "which"],
@@ -47,6 +48,7 @@ export const worker = JSON.stringify({
     { match: ["start: tag"], steps: [{ tool: "Bash", input: { command: "git push origin --tags 2>/dev/null; echo tagged", description: "Push the tags" } }, { text: "Tagged." }] },
     { match: ["start: push"], steps: [{ tool: "Bash", input: { command: "git push origin main 2>/dev/null; echo pushed", description: "Push the branch" } }, { text: "Pushed." }] },
     { match: ["Why do you need this"], steps: [{ text: "The old volumes hold Node 20 caches." }] },
+    { match: ["start: codex"], steps: [{ text: "Signed in and done." }] },
     { match: [""], steps: [{ text: "Okay." }] },
   ],
 });

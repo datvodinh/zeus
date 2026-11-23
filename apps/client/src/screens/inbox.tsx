@@ -122,10 +122,13 @@ export function rulePattern(cmd: string): string {
 
 // ---------- screen ----------
 
-export function InboxScreen({ id }: { id?: string }) {
+export function InboxScreen({ id: target }: { id?: string }) {
   const c = useClient();
   const wide = useWide();
   const inbox = useView(["inbox"], (c) => c.core.inbox());
+  // A Sign In item is opened in place in the list: it has no detail pane.
+  const signIn = inbox.logins.find((l) => l.id === target)?.id;
+  const id = signIn ? undefined : target;
   const held = useHeld();
   const [q, setQ] = useState("");
   const now = useNow(30000);
@@ -173,6 +176,7 @@ export function InboxScreen({ id }: { id?: string }) {
       action={`Sign in to ${loginName(l.harness)}`}
       consequence={l.code}
       age=""
+      selected={l.id === signIn}
       open={{ label: "Open", onClick: () => window.open(l.url, "_blank", "noopener") }}
     />
   );
@@ -226,7 +230,13 @@ export function InboxScreen({ id }: { id?: string }) {
 
 function loginName(h: string) {
   return (
-    { codex: "ChatGPT", "claude-code": "Claude", "gemini-cli": "Google", "grok-build": "Grok" }[h] ??
+    {
+      codex: "ChatGPT",
+      opencode: "ChatGPT in OpenCode",
+      "claude-code": "Claude",
+      "gemini-cli": "Google",
+      "grok-build": "Grok",
+    }[h] ??
     harnessName[h] ??
     h
   );

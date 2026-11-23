@@ -16,6 +16,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/harness"
 	"example.com/app/services/internal/harness/procgroup"
+	"example.com/app/services/internal/harness/rpc"
 )
 
 func init() { harness.Register(Adapter{}) }
@@ -37,7 +38,7 @@ const KeyEnv = "OPENAI_API_KEY"
 
 type server struct {
 	cmd    *exec.Cmd
-	c      *conn
+	c      *rpc.Conn
 	stdin  io.WriteCloser
 	stderr *strings.Builder
 	done   chan struct{}
@@ -78,10 +79,10 @@ func launch(ctx context.Context, bin, home string, sandbox []string, env map[str
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start %s: %w", bin, err)
 	}
-	s := &server{cmd: cmd, c: newConn(stdin), stdin: stdin, stderr: &stderr, done: make(chan struct{})}
-	s.c.onNote, s.c.onReq = onNote, onReq
+	s := &server{cmd: cmd, c: rpc.New(stdin, false), stdin: stdin, stderr: &stderr, done: make(chan struct{})}
+	s.c.OnNote, s.c.OnRequest = onNote, onReq
 	go func() {
-		s.c.read(stdout)
+		s.c.Read(stdout)
 		_ = stdin.Close()
 		err := cmd.Wait()
 		if err != nil {
@@ -95,11 +96,11 @@ func launch(ctx context.Context, bin, home string, sandbox []string, env map[str
 	ictx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	init := map[string]any{"clientInfo": map[string]any{"name": "daemon", "version": "1"}, "capabilities": nil}
-	if err := s.c.call(ictx, "initialize", init, nil); err != nil {
+	if err := s.c.Call(ictx, "initialize", init, nil); err != nil {
 		s.kill()
 		return nil, s.why(err)
 	}
-	_ = s.c.notify("initialized", nil)
+	_ = s.c.Notify("initialized", nil)
 	return s, nil
 }
 
@@ -107,7 +108,7 @@ func (s *server) kill() { _ = procgroup.Kill(s.cmd) }
 
 // why prefers what the server printed when a call failed because it exited.
 func (s *server) why(err error) error {
-	if errors.Is(err, errClosed) {
+	if errors.Is(err, rpc.ErrClosed) {
 		select {
 		case <-s.done:
 		case <-time.After(2 * time.Second):
@@ -141,14 +142,14 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	if key := s.Env[KeyEnv]; key != "" {
-		if err := srv.c.call(sctx, "account/login/start", map[string]any{"type": "apiKey", "apiKey": key}, nil); err != nil {
+		if err := srv.c.Call(sctx, "account/login/start", map[string]any{"type": "apiKey", "apiKey": key}, nil); err != nil {
 			srv.kill()
 			return nil, srv.why(err)
 		}
 		p.keyAuth = filepath.Join(s.HomeDir, "auth.json")
 	} else {
 		var acc account
-		if err := srv.c.call(sctx, "account/read", map[string]any{"refreshToken": false}, &acc); err != nil {
+		if err := srv.c.Call(sctx, "account/read", map[string]any{"refreshToken": false}, &acc); err != nil {
 			srv.kill()
 			return nil, srv.why(err)
 		}
@@ -170,11 +171,11 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	err = errors.New("no session")
 	if s.Resume != "" {
 		params["threadId"] = s.Resume
-		err = srv.c.call(sctx, "thread/resume", params, &res)
+		err = srv.c.Call(sctx, "thread/resume", params, &res)
 		delete(params, "threadId")
 	}
 	if err != nil {
-		if err = srv.c.call(sctx, "thread/start", params, &res); err != nil {
+		if err = srv.c.Call(sctx, "thread/start", params, &res); err != nil {
 			srv.kill()
 			return nil, srv.why(err)
 		}
@@ -262,7 +263,7 @@ func (p *proc) start(ctx context.Context, text string) error {
 			ID string `json:"id"`
 		} `json:"turn"`
 	}
-	if err := p.srv.c.call(ctx, "turn/start", params, &res); err != nil {
+	if err := p.srv.c.Call(ctx, "turn/start", params, &res); err != nil {
 		p.mu.Lock()
 		p.active = false
 		p.mu.Unlock()
@@ -292,7 +293,7 @@ func (p *proc) Interrupt(ctx context.Context) error {
 	if !active || id == "" {
 		return nil
 	}
-	return p.srv.c.call(ctx, "turn/interrupt", map[string]any{"threadId": p.thread, "turnId": id}, nil)
+	return p.srv.c.Call(ctx, "turn/interrupt", map[string]any{"threadId": p.thread, "turnId": id}, nil)
 }
 
 func (p *proc) Kill() { p.srv.kill() }
@@ -369,11 +370,11 @@ func (p *proc) request(id json.RawMessage, method string, params json.RawMessage
 	case "item/fileChange/requestApproval":
 		ap = &pb.Approval{Action: "file_write", Detail: strings.Join(p.m.paths(r.ItemID), ", "), Why: r.Reason}
 	default:
-		p.srv.c.refuse(id, method+" is not supported here")
+		p.srv.c.Refuse(id, method+" is not supported here")
 		return
 	}
 	if p.noTools {
-		p.srv.c.respond(id, map[string]any{"decision": "decline"})
+		p.srv.c.Respond(id, map[string]any{"decision": "decline"})
 		return
 	}
 	allow := true
@@ -384,7 +385,7 @@ func (p *proc) request(id json.RawMessage, method string, params json.RawMessage
 	if allow {
 		d = "accept"
 	}
-	p.srv.c.respond(id, map[string]any{"decision": d})
+	p.srv.c.Respond(id, map[string]any{"decision": d})
 }
 
 func lastLines(s string, n int) string {

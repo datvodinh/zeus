@@ -75,6 +75,8 @@ message Thread {
   string inbound = 18;
   // A turn is running: the card's live dot. False between turns.
   bool active = 19;
+  // While needs_you waits on a computer's sign-in: the Inbox Sign In item to open.
+  string sign_in = 20;
 }
 
 // Run is one agent execution on one machine (Details only).

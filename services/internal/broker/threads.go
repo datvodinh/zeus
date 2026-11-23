@@ -895,6 +895,9 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 	if slices.Equal(req.Kinds, []string{"api_key"}) {
 		return s.helperKey(ctx, d, r)
 	}
+	if slices.Equal(req.Kinds, []string{"fallback_key"}) {
+		return s.fallbackKey(ctx, d, r)
+	}
 	useKey := false
 	if u, err := s.q.GetUsage(ctx, r.Harness+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
 		useKey = true
@@ -905,7 +908,7 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 			return nil, wire.Errf("unavailable", "the daily API spend cap is reached; waiting for the limit reset")
 		}
 	}
-	g, err := s.lease.ModelLogin(ctx, r.Harness, useKey)
+	g, err := s.lease.ModelLogin(ctx, r.Harness, r.Model, useKey)
 	if err != nil && !errors.Is(err, lease.ErrNoLogin) {
 		return nil, err
 	}
@@ -927,6 +930,21 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 	return l, nil
 }
 
+// fallbackKey moves a live run onto its provider's API key when its machine cannot use the subscription sign-in.
+func (s *Server) fallbackKey(ctx context.Context, d *daemonSess, r store.Run) (*pb.Lease, error) {
+	if r.State == "finished" || r.State == "failed" {
+		return nil, wire.Errf("forbidden", "this run is over")
+	}
+	g, err := s.lease.ModelLogin(ctx, r.Harness, r.Model, true)
+	if err != nil || g.Login != "api_key" {
+		return nil, wire.Errf("not_found", "no API key for this agent")
+	}
+	s.runLogin.Store(r.ID, g.Login)
+	s.recordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
+	s.audit(ctx, d.id, "lease.fallback_key", map[string]string{"run": r.ID, "key": g.Name})
+	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
+}
+
 // helperKey answers the key helper of a run that is on the API key, while the run is live and under the spend cap.
 func (s *Server) helperKey(ctx context.Context, d *daemonSess, r store.Run) (*pb.Lease, error) {
 	if v, _ := s.runLogin.Load(r.ID); v != "api_key" || r.State == "finished" || r.State == "failed" {
@@ -935,7 +953,7 @@ func (s *Server) helperKey(ctx context.Context, d *daemonSess, r store.Run) (*pb
 	if s.spendCapped(ctx, r.Harness) {
 		return nil, wire.Errf("unavailable", "the daily API spend cap is reached; waiting for the limit reset")
 	}
-	g, err := s.lease.ModelLogin(ctx, r.Harness, true)
+	g, err := s.lease.ModelLogin(ctx, r.Harness, r.Model, true)
 	if err != nil || g.Login != "api_key" {
 		return nil, wire.Errf("not_found", "no API key for this agent")
 	}

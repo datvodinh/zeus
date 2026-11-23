@@ -23,6 +23,7 @@ export interface ThreadVm {
   inbound: string;
   /** A turn is running (the live dot); false between turns. */
   active: boolean;
+  signIn: string;
 }
 
 export interface ApprovalVm {
