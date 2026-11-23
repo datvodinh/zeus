@@ -1,0 +1,27 @@
+name: apple
+
+# macOS minutes cost 10x Linux on private repos: run only when Apple or core paths change.
+on:
+  pull_request:
+    paths: ["apps/apple/**", "crates/client-core/**", "crates/ffi/**", "crates/protocol/**", "design/**", "Cargo.lock"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - name: Cache CoreFFI.xcframework by crate hash
+        uses: actions/cache@v4
+        with:
+          path: apps/apple/Shared/CoreFFI.xcframework
+          key: corefi-${{ hashFiles('crates/**', 'Cargo.lock') }}
+      - run: mise run //apps/apple:core
+      - run: mise run //apps/apple:test
+        env:
+          TUIST_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

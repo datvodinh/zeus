@@ -1,0 +1,6 @@
+[tasks.up]
+description = "Start Postgres, object storage and LiveKit"
+run = "docker compose -f compose.yaml up -d postgres minio livekit"
+
+[tasks.down]
+run = "docker compose -f compose.yaml down"

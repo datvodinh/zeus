@@ -1,0 +1,42 @@
+# Repo map
+
+One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
+code uses neutral names (ADR 0003). Status: scaffold only, no features yet.
+
+| Folder | What | Tool |
+| --- | --- | --- |
+| `contract/` | Interaction contract (objects, states, events, screens). Change only when UI and architecture agree | |
+| `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
+| `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
+| `services/` | One Go module: `cmd/broker`, `cmd/coordinator`, `cmd/daemon`, `internal/*`, migrations, queries | go, sqlc, goose |
+| `sidecars/sandbox/` | Python sandbox sidecar (stdio JSON-RPC over Cua). No keys | uv |
+| `crates/` | `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
+| `packages/` | `@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui` | pnpm |
+| `apps/client/` | Web app and PWA; also the desktop frontend | Vite + React |
+| `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
+| `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
+| `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
+| `tools/` | `affected` (CI lanes), `rename` (product.json), `gen-components` | |
+| `docs/adr/` | One decision per file | |
+
+## Commands
+
+```sh
+mise install                 # every pinned tool
+mise run gen                 # proto + tokens + component contracts (commit the output)
+mise run check               # lint + test every lane that runs on Linux
+mise run //services:test     # one lane
+mise run //deploy:up         # Postgres, object storage, LiveKit
+mise run affected            # lanes your diff touches
+mise run //apps/apple:open   # macOS only: build core, generate Xcode project
+```
+
+## Rules
+
+- Wire types change only in `proto/`, then `mise run gen`. Never hand-edit `services/gen`, `crates/protocol/src/gen`,
+  `packages/protocol/src/gen`, `packages/tokens/tokens.css`, `*.gen.ts`, `*.gen.swift`, `Tokens.swift` or `internal/broker/store`.
+- A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
+- Import boundaries are enforced by depguard and Biome (ADR 0005). Only `lease` imports `vault`; harness adapters never
+  import broker or daemon code; `@app/ui` never imports `@app/client`.
+- No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
+- Each top folder has a short CLAUDE.md with its own commands.

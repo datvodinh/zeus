@@ -1,0 +1,4 @@
+[tasks.build]
+description = "Build the Tauri shell (needs WebKitGTK on Linux)"
+dir = "{{config_root}}/../.."
+run = "cargo build -p desktop --release"

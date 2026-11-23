@@ -1,0 +1,22 @@
+[project]
+name = "sandbox"
+version = "0.0.0"
+description = "Sandbox sidecar: stdio JSON-RPC over the Cua SDK (create, screenshot, click, type, destroy). Holds no keys."
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+sandbox-sidecar = "sandbox.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.14"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

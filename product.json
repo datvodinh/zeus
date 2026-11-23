@@ -1,0 +1,10 @@
+{
+  "$comment": "The only place the product name lives. Code, packages, crates and binaries stay neutral. Change this file, then run `mise run rename`.",
+  "name": "Zeus",
+  "displayName": "Zeus",
+  "goModule": "example.com/app/services",
+  "npmScope": "@app",
+  "bundleIdPrefix": "io.example.app",
+  "binaries": { "broker": "broker", "coordinator": "coordinator", "daemon": "daemon" },
+  "registry": "ghcr.io/OWNER/REPO"
+}

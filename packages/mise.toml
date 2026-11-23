@@ -1,0 +1,8 @@
+[tasks.install]
+dir = "{{config_root}}/.."
+run = "pnpm install --frozen-lockfile=false"
+
+[tasks.check]
+dir = "{{config_root}}/.."
+depends = ["install"]
+run = ["pnpm lint", "pnpm typecheck", "pnpm test"]

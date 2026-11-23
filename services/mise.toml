@@ -1,0 +1,19 @@
+[tasks.build]
+run = "go build -o bin/ ./cmd/..."
+
+[tasks.test]
+run = "go test ./..."
+
+[tasks.lint]
+run = ["go vet ./...", "golangci-lint run ./..."]
+
+[tasks.check]
+depends = ["lint", "test"]
+
+[tasks."sqlc:gen"]
+description = "Regenerate internal/broker/store from migrations + queries"
+run = "sqlc generate"
+
+[tasks.migrate]
+description = "Apply migrations to $DATABASE_URL"
+run = "goose -dir migrations postgres \"$DATABASE_URL\" up"

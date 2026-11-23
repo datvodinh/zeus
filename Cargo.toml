@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/desktop/src-tauri"]
+# The Tauri shell needs WebKitGTK system libraries; the desktop CI lane builds it.
+default-members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+version = "0.0.0"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[workspace.dependencies]
+protocol = { path = "crates/protocol" }
+client-core = { path = "crates/client-core" }
+prost = "0.14"
+pbjson = "0.8"
+serde = { version = "1", features = ["derive"] }
+uniffi = "0.32"
+wasm-bindgen = "0.2"
+tauri = "2"
+tauri-build = "2"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = true

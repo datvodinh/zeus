@@ -1,0 +1,7 @@
+version: 2
+updates:
+  - { package-ecosystem: gomod, directory: /services, schedule: { interval: weekly }, groups: { go: { patterns: ["*"] } } }
+  - { package-ecosystem: cargo, directory: /, schedule: { interval: weekly }, groups: { rust: { patterns: ["*"] } } }
+  - { package-ecosystem: npm, directory: /, schedule: { interval: weekly }, groups: { js: { patterns: ["*"] } } }
+  - { package-ecosystem: uv, directory: /sidecars/sandbox, schedule: { interval: weekly } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }

@@ -1,0 +1,298 @@
+{
+ "version": "0.2",
+ "source": "design/prototype (canvas v22)",
+ "rules": [
+  "Cards only for visual items (live screens, previews); lists for uniform items (Inbox, Agents, Credentials, Settings)",
+  "No helper or description text in app screens",
+  "Icons only on tabs, toolbar buttons, disclosure chevrons and status marks",
+  "Machine and harness names only in thread Details and Settings (contract v1.2)",
+  "Navigation, sheets, tab bar, sidebar and toolbars stay platform-native"
+ ],
+ "components": {
+  "Section": {
+   "props": {
+    "header": "string?",
+    "children": "Cell[]"
+   }
+  },
+  "Cell": {
+   "props": {
+    "title": "string",
+    "subtitle": "string?",
+    "value": "string?",
+    "accessory": "chevron|toggle|radio|none",
+    "mono": "bool",
+    "destructive": "bool",
+    "href": "route?"
+   },
+   "states": [
+    "default",
+    "pressed",
+    "disabled"
+   ]
+  },
+  "InboxRow": {
+   "props": {
+    "project": "string",
+    "thread": "string",
+    "action": "string",
+    "actionMono": "bool",
+    "consequence": "string",
+    "age": "string",
+    "selected": "bool"
+   },
+   "states": [
+    "default",
+    "selected",
+    "removed"
+   ],
+   "notes": "also used for schedule approvals (action = script or goal, consequence = trigger) and sign-in items (code + Open)"
+  },
+  "InboxGroup": {
+   "props": {
+    "title": "Production|Dev|Staging",
+    "approveAll": "bool",
+    "rows": "InboxRow[]"
+   }
+  },
+  "ActionHero": {
+   "props": {
+    "label": "string",
+    "amount": "string?",
+    "command": "string?",
+    "what": "string",
+    "meta": "string"
+   }
+  },
+  "CodeBlock": {
+   "props": {
+    "lines": "string[]",
+    "emphasis": "string?"
+   }
+  },
+  "HoldButton": {
+   "props": {
+    "label": "string",
+    "progress": "0..1",
+    "biometric": "faceid|touchid"
+   },
+   "states": [
+    "idle",
+    "holding",
+    "confirmed"
+   ]
+  },
+  "ProjectCard": {
+   "props": {
+    "name": "string",
+    "status": "string",
+    "needsYou": "int",
+    "strip": "LiveScreen[3]"
+   }
+  },
+  "ThreadCard": {
+   "props": {
+    "title": "string",
+    "state": "working|needs_you|review_ready|done|failed|paused",
+    "latest": "string",
+    "screen": "LiveScreen?"
+   }
+  },
+  "MachineCard": {
+   "props": {
+    "name": "string",
+    "state": "work|idle|off",
+    "screen": "LiveScreen?"
+   }
+  },
+  "LibraryTile": {
+   "props": {
+    "name": "string",
+    "kind": "file|pr|screenshot|link",
+    "thread": "string",
+    "preview": "image?"
+   }
+  },
+  "CoordinatorMessage": {
+   "props": {
+    "time": "string",
+    "text": "string",
+    "children": "(ThreadChip|ApprovalPointer|BriefPin)[]"
+   }
+  },
+  "ThreadChip": {
+   "props": {
+    "title": "string",
+    "state": "ThreadState",
+    "status": "string",
+    "screen": "LiveScreen?",
+    "inverted": "bool"
+   }
+  },
+  "ApprovalPointer": {
+   "props": {
+    "action": "string",
+    "thread": "string"
+   },
+   "notes": "read-only, opens Inbox item"
+  },
+  "BriefPin": {
+   "props": {
+    "items": "{label,state}[]"
+   }
+  },
+  "ChecklistPin": {
+   "props": {
+    "steps": "{text,state:done|now|todo}[]"
+   }
+  },
+  "Composer": {
+   "props": {
+    "placeholder": "string",
+    "draft": "string?"
+   }
+  },
+  "LiveScreen": {
+   "props": {
+    "live": "bool",
+    "caption": "string?",
+    "driving": "bool"
+   },
+   "actions": [
+    "takeOver",
+    "handBack",
+    "pause"
+   ]
+  },
+  "StatusMark": {
+   "props": {
+    "kind": "spinner|live|dot|check"
+   }
+  },
+  "Button": {
+   "props": {
+    "label": "string",
+    "variant": "primary|secondary|destructive",
+    "size": "regular|large"
+   }
+  },
+  "Pill": {
+   "props": {
+    "label": "string",
+    "inverted": "bool"
+   }
+  },
+  "Segmented": {
+   "props": {
+    "options": "string[]",
+    "selected": "int"
+   }
+  },
+  "Toggle": {
+   "props": {
+    "on": "bool"
+   }
+  },
+  "Radio": {
+   "props": {
+    "on": "bool"
+   }
+  },
+  "Sheet": {
+   "props": {
+    "detent": "partial|large",
+    "grabber": "bool",
+    "title": "string"
+   }
+  },
+  "StepDots": {
+   "props": {
+    "count": "int",
+    "current": "int"
+   }
+  },
+  "LeaseBar": {
+   "props": {
+    "remaining": "0..1",
+    "label": "string"
+   }
+  },
+  "Toast": {
+   "props": {
+    "text": "string",
+    "action": "string?"
+   },
+   "notes": "bottom, never over titles"
+  },
+  "LargeTitle": {
+   "props": {
+    "text": "string"
+   }
+  },
+  "GlassButton": {
+   "props": {
+    "icon": "string",
+    "prominent": "bool"
+   }
+  },
+  "GlassCapsule": {
+   "props": {
+    "icons": "string[]"
+   }
+  },
+  "ScheduleRow": {
+   "props": {
+    "name": "string",
+    "nextRun": "string",
+    "lastResult": "string",
+    "on": "bool"
+   }
+  },
+  "ScheduleDetail": {
+   "props": {
+    "name": "string",
+    "trigger": "string",
+    "action": "{kind:agent|script,goal?,script?,timeout}",
+    "where": "string",
+    "grant": "{secrets[],network[],commands[]}",
+    "policy": "{notify,overlap,retries}",
+    "runs": "RunRow[]"
+   },
+   "actions": [
+    "runNow",
+    "pause",
+    "delete"
+   ]
+  },
+  "RunRow": {
+   "props": {
+    "time": "string",
+    "result": "string",
+    "href": "route"
+   }
+  },
+  "RunLog": {
+   "props": {
+    "title": "string",
+    "status": "string",
+    "lines": "string[]"
+   },
+   "actions": [
+    "runAgain"
+   ]
+  },
+  "QuietLine": {
+   "props": {
+    "text": "string"
+   },
+   "notes": "centered l2 line: moves, host switches, API key fallback"
+  }
+ },
+ "platformNative": [
+  "TabBar (iOS: Projects, Inbox, Library, search)",
+  "Sidebar (Mac)",
+  "Toolbar",
+  "NavigationStack/Split view",
+  "Sheet presentation"
+ ]
+}

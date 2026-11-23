@@ -1,0 +1,16 @@
+# Apple lane. Runs on macOS only (Xcode + Tuist); tuist is pinned here so Linux machines skip it.
+[tools]
+tuist = { version = "4", os = ["macos"] }
+
+[tasks.core]
+description = "Build CoreFFI.xcframework + Swift bindings from crates/ffi"
+dir = "{{config_root}}/../.."
+run = "cargo xtask apple"
+
+[tasks.open]
+description = "Build the core, generate the Xcode project and open it"
+depends = ["core"]
+run = ["tuist install", "tuist generate"]
+
+[tasks.test]
+run = ["tuist install", "tuist test"]

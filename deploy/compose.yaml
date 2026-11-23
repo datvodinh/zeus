@@ -1,0 +1,49 @@
+# Local stack for `mise run dev`: Postgres, object storage, LiveKit and the broker.
+# Ports bind to localhost only. Secrets here are dev-only placeholders.
+name: app-dev
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app-dev
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:54329:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 2s
+      retries: 30
+
+  minio:
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: app
+      MINIO_ROOT_PASSWORD: app-dev-secret
+    ports: ["127.0.0.1:9100:9000", "127.0.0.1:9101:9001"]
+    volumes: [blobs:/data]
+
+  livekit:
+    image: livekit/livekit-server:v1.9
+    command: --dev --bind 0.0.0.0
+    ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881"]
+
+  migrate:
+    build: { context: ../services, dockerfile: ../deploy/docker/service.Dockerfile, args: { CMD: migrate } }
+    profiles: [app]
+    command: ["-dir", "/migrations", "postgres", "postgres://app:app-dev@postgres:5432/app?sslmode=disable", "up"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  broker:
+    build: { context: ../services, dockerfile: ../deploy/docker/service.Dockerfile, args: { CMD: broker } }
+    profiles: [app]
+    environment:
+      DATABASE_URL: postgres://app:app-dev@postgres:5432/app?sslmode=disable
+    ports: ["127.0.0.1:8443:8443"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+volumes:
+  pgdata:
+  blobs:

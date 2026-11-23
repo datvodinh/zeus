@@ -1,0 +1,17 @@
+# `mise run //proto:gen` runs this from proto/. Every plugin is local and pinned (mise, go.mod tool, pnpm).
+version: v2
+clean: true
+plugins:
+  # Go -> services/gen/protocolv1
+  - local: ["go", "-C", "../services", "tool", "protoc-gen-go"]
+    out: ../services/gen
+    opt: module=example.com/app/services/gen
+  # Rust (prost + pbjson serde for protojson) -> crates/protocol/src/gen
+  - local: protoc-gen-prost
+    out: ../crates/protocol/src/gen
+  - local: protoc-gen-prost-serde
+    out: ../crates/protocol/src/gen
+  # TypeScript (protobuf-es) -> packages/protocol/src/gen
+  - local: ../packages/protocol/node_modules/.bin/protoc-gen-es
+    out: ../packages/protocol/src/gen
+    opt: target=ts

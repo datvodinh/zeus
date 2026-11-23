@@ -1,0 +1,106 @@
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      lanes: ${{ steps.affected.outputs.lanes }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: affected
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}"
+          if [ "${{ github.event_name }}" = merge_group ] || ! git cat-file -e "$base" 2>/dev/null; then
+            lanes="proto go rust ts python"
+          else
+            lanes="$(tools/affected/affected.sh "$base" | tr '\n' ' ')"
+          fi
+          echo "lanes=$lanes" >> "$GITHUB_OUTPUT"
+          echo "Lanes: $lanes"
+
+  proto:
+    needs: changes
+    if: contains(needs.changes.outputs.lanes, 'proto')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - uses: jdx/mise-action@v3
+      - run: mise run //proto:lint
+      - if: github.event_name == 'pull_request'
+        run: buf breaking proto --against ".git#ref=${{ github.event.pull_request.base.sha }},subdir=proto"
+      - name: Generated code is up to date
+        run: mise run gen:verify
+
+  go:
+    needs: changes
+    if: contains(needs.changes.outputs.lanes, 'go')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-${{ hashFiles('services/go.sum') }}
+      - run: mise run //services:check
+      - run: cd services && govulncheck ./...
+
+  rust:
+    needs: changes
+    if: contains(needs.changes.outputs.lanes, 'rust')
+    runs-on: ubuntu-latest
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - uses: mozilla-actions/sccache-action@v0.0.9
+      - run: mise run //crates:check
+      - run: cargo deny check licenses bans
+      - run: cargo build -p wasm --target wasm32-unknown-unknown
+
+  ts:
+    needs: changes
+    if: contains(needs.changes.outputs.lanes, 'ts')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - run: mise run //packages:check
+      - run: pnpm --filter client build
+
+  python:
+    needs: changes
+    if: contains(needs.changes.outputs.lanes, 'python')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - run: mise run //sidecars/sandbox:check
+
+  # The one required check. Skipped lanes count as passed; failed or cancelled ones do not.
+  summary:
+    if: always()
+    needs: [changes, proto, go, rust, ts, python]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs) }}' | jq -e 'all(.[]; .result == "success" or .result == "skipped")'

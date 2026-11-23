@@ -1,0 +1,13 @@
+{
+  "name": "tools",
+  "description": "Repo tools: token and component generators, parity check.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen:tokens": "style-dictionary build --config ../design/style-dictionary.config.mjs",
+    "gen:components": "node gen-components/gen-components.mjs"
+  },
+  "devDependencies": {
+    "style-dictionary": "catalog:"
+  }
+}

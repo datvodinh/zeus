@@ -1,0 +1,5 @@
+[tasks.gen]
+description = "Tokens (Style Dictionary) and component contracts for React and Swift"
+dir = "{{config_root}}/.."
+depends = ["//packages:install"]
+run = ["pnpm --filter tools gen:tokens", "pnpm --filter tools gen:components"]

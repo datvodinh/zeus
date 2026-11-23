@@ -1,0 +1,66 @@
+name: release
+
+# release-please (manifest mode) keeps one version + changelog per component and opens a release PR for each.
+# Merging that PR tags the repo; the matching job below builds and publishes that component.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      releases: ${{ toJSON(steps.rp.outputs) }}
+      server: ${{ steps.rp.outputs['services--release_created'] }}
+      sidecar: ${{ steps.rp.outputs['sidecars/sandbox--release_created'] }}
+      apple: ${{ steps.rp.outputs['apps/apple--release_created'] }}
+      desktop: ${{ steps.rp.outputs['apps/desktop--release_created'] }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  server:
+    needs: release-please
+    if: needs.release-please.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - run: echo "TODO P1 - ko build broker, coordinator, migrate -> GHCR + cosign + SBOM; GoReleaser for daemon installers"
+
+  sidecar:
+    needs: release-please
+    if: needs.release-please.outputs.sidecar == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - run: cd sidecars/sandbox && uv build
+
+  apple:
+    needs: release-please
+    if: needs.release-please.outputs.apple == 'true'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      # Keys come from repo secrets only. Never commit certificates or .p8 files.
+      - run: echo "TODO Apple phase - tuist generate, then fastlane beta (TestFlight) and a notarized DMG"
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
+  desktop:
+    needs: release-please
+    if: needs.release-please.outputs.desktop == 'true'
+    uses: ./.github/workflows/desktop.yml

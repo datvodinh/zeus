@@ -1,0 +1,28 @@
+packages:
+  - packages/*
+  - apps/client
+  - apps/desktop
+  - tools
+
+# One version of each shared dependency; packages use "catalog:".
+catalog:
+  "@bufbuild/protobuf": 2.17.0
+  "@bufbuild/protoc-gen-es": 2.17.0
+  "@biomejs/biome": 2.6.8
+  "@storybook/react-vite": 10.6.8
+  "@tauri-apps/api": 2.12.5
+  "@tauri-apps/cli": 2.12.6
+  "@types/react": 19.3.0
+  "@types/react-dom": 19.3.0
+  "@vitejs/plugin-react": 6.3.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  storybook: 10.6.8
+  style-dictionary: 5.8.0
+  typescript: 7.0.2
+  vite: 8.3.8
+  vitest: 5.1.1
+
+# Dependencies allowed to run install scripts.
+allowBuilds:
+  esbuild: true

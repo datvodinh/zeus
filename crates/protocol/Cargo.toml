@@ -1,0 +1,15 @@
+[package]
+name = "protocol"
+description = "Wire types generated from proto/protocol/v1 (prost + pbjson for protojson)."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+prost.workspace = true
+pbjson.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

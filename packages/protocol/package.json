@@ -1,0 +1,19 @@
+{
+  "name": "@app/protocol",
+  "description": "Wire types generated from proto/protocol/v1 with protobuf-es. Do not edit src/gen.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "catalog:"
+  },
+  "devDependencies": {
+    "@bufbuild/protoc-gen-es": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "ffi"
+description = "UniFFI bindings of client-core for the Apple app."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+client-core.workspace = true
+uniffi.workspace = true
+
+[lints]
+workspace = true

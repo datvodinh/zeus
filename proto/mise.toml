@@ -1,0 +1,12 @@
+[tasks.gen]
+description = "buf generate into services/gen, crates/protocol, packages/protocol"
+depends = ["//packages:install"]
+run = "buf generate"
+
+[tasks.lint]
+description = "buf lint (and buf breaking against main once the repo has a remote)"
+run = "buf lint"
+
+[tasks.breaking]
+description = "Block removed or renamed fields against main"
+run = "buf breaking --against '../.git#branch=main,subdir=proto'"

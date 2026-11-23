@@ -1,0 +1,53 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        # Only lease may decrypt; gateway, coordinator and everything else go through lease.
+        vault-only-from-lease:
+          files:
+            - "$all"
+            - "!**/internal/broker/lease/**"
+            - "!**/internal/broker/vault/**"
+          deny:
+            - pkg: example.com/app/services/internal/broker/vault
+              desc: only internal/broker/lease may import vault
+        # Harness adapters emit proto events and never reach into the broker or daemon.
+        harness-stays-neutral:
+          files:
+            - "**/internal/harness/**"
+          deny:
+            - pkg: example.com/app/services/internal/broker
+              desc: harness adapters must not import broker packages
+            - pkg: example.com/app/services/internal/daemon
+              desc: harness adapters must not import daemon packages
+        # The daemon runs on user machines and never links broker code.
+        daemon-no-broker:
+          files:
+            - "**/internal/daemon/**"
+            - "**/cmd/daemon/**"
+          deny:
+            - pkg: example.com/app/services/internal/broker
+              desc: the daemon must not import broker packages
+        # Pure packages: no I/O, no database, no network.
+        pure-packages:
+          files:
+            - "**/internal/broker/placement/**"
+            - "**/internal/broker/policy/**"
+            - "**/internal/broker/cronexpr/**"
+          deny:
+            - pkg: net
+              desc: placement, policy and cronexpr are pure
+            - pkg: os
+              desc: placement, policy and cronexpr are pure
+            - pkg: database/sql
+              desc: placement, policy and cronexpr are pure
+            - pkg: example.com/app/services/internal/broker/store
+              desc: placement, policy and cronexpr are pure
+formatters:
+  enable:
+    - gofmt
+    - goimports

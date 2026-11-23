@@ -1,0 +1,21 @@
+[package]
+name = "desktop"
+description = "Tauri 2 shell for Windows and Linux. Commands wrap client-core; no business logic here."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+client-core.workspace = true
+tauri.workspace = true
+
+[lints]
+workspace = true

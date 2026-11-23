@@ -1,0 +1,12 @@
+{
+  "name": "@app/tokens",
+  "description": "Design tokens as CSS variables, generated from design/tokens.json by Style Dictionary.",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  },
+  "files": [
+    "tokens.css"
+  ]
+}

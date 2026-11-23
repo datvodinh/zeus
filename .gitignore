@@ -1,0 +1,26 @@
+# build output
+/target/
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+services/bin/
+packages/client/wasm/
+# Apple: Tuist generates the project
+apps/apple/*.xcodeproj
+apps/apple/*.xcworkspace
+apps/apple/Derived/
+apps/apple/Shared/CoreFFI.xcframework/
+# local env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.key
+.DS_Store

@@ -1,0 +1,44 @@
+// Wire frames on the WebSocket (protojson). One socket per machine or app.
+// Scaffold only: the envelope is here so codegen runs end to end. Message
+// bodies (events, session, placement, approvals, tools, sidecar) land in P1.
+syntax = "proto3";
+
+package protocol.v1;
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// Frame is the only top-level message on the socket.
+message Frame {
+  oneof kind {
+    Request req = 1;
+    Response res = 2;
+    Event event = 3;
+  }
+}
+
+// Request is sent by either side and answered by exactly one Response.
+message Request {
+  string id = 1;
+  string method = 2;
+  // Idempotency key for side effects.
+  string idem = 3;
+}
+
+// Response answers the Request with the same id.
+message Response {
+  string id = 1;
+  bool ok = 2;
+  ErrorInfo error = 3;
+}
+
+// Event is pushed without a request. seq orders events per stream for resume.
+message Event {
+  string event = 1;
+  uint64 seq = 2;
+}
+
+// ErrorInfo describes a failed request.
+message ErrorInfo {
+  string code = 1;
+  string message = 2;
+}

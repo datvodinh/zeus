@@ -1,0 +1,57 @@
+# Pins every tool for every machine and CI runner. `mise install` once, then `mise run <task>`.
+# Folder tasks live in each top folder's mise.toml and run as `mise run //services:test`.
+monorepo_root = true
+
+[settings]
+experimental = true
+
+[env]
+MISE_EXPERIMENTAL = "1"
+
+[tools]
+go = "1.27.4"
+rust = { version = "1.100.0", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+node = "24.22.3"
+pnpm = "12.23.0"
+python = "3.13.18"
+uv = "0.13.9"
+buf = "1.75.0"
+golangci-lint = "2.15.0"
+sqlc = "1.31.1"
+"github:pressly/goose" = "3.30.1"
+cargo-nextest = "0.9.152"
+actionlint = "1.7.12"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
+cargo-deny = "0.22.0"
+"cargo:protoc-gen-prost" = "0.5.0"
+"cargo:protoc-gen-prost-serde" = "0.4.0"
+
+[monorepo]
+config_roots = ["deploy", "services", "crates", "packages", "apps/client", "apps/desktop", "apps/apple", "sidecars/sandbox", "proto", "design"]
+
+[tasks.gen]
+description = "Run every generator (proto, tokens, components)"
+run = ["mise run //proto:gen", "mise run //design:gen"]
+
+[tasks.check]
+description = "Lint and test every lane"
+run = [
+  "mise run //proto:lint",
+  "mise run //services:check",
+  "mise run //crates:check",
+  "mise run //packages:check",
+  "mise run //sidecars/sandbox:check",
+  "actionlint",
+]
+
+[tasks."gen:verify"]
+description = "Fail if generated code is out of date (CI)"
+run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src packages/protocol/src packages/tokens"]
+
+[tasks.affected]
+description = "Print the lanes a diff touches"
+run = "tools/affected/affected.sh"
+
+[tasks.rename]
+description = "Apply product.json (Go module path, binary names) across the repo"
+run = "tools/rename/rename.sh"

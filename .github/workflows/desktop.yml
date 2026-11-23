@@ -1,0 +1,29 @@
+name: desktop
+
+on:
+  pull_request:
+    paths: ["apps/desktop/**", "apps/client/**", "packages/**", "crates/**", "Cargo.*"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: pnpm install --frozen-lockfile
+      - run: cargo clippy -p desktop -- -D warnings
+      # Unsigned until signing is set up (Windows: Trusted Signing; see the release workflow).
+      - run: pnpm --filter desktop build
