@@ -1,0 +1,227 @@
+// Package stack starts the real broker, coordinator and daemons (with the fake harness) for end-to-end tests.
+package stack
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Root is the repository root.
+var Root = func() string {
+	_, f, _, _ := runtime.Caller(0)
+	return filepath.Clean(filepath.Join(filepath.Dir(f), "..", "..", ".."))
+}()
+
+var (
+	buildOnce sync.Once
+	buildErr  error
+	binDir    string
+)
+
+// AdminDB is the dev Postgres from deploy/compose.yaml.
+var AdminDB = envOr("E2E_DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable")
+
+func envOr(k, d string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return d
+}
+
+// Bin returns a built binary path (broker, daemon, coordinator, claude).
+func Bin(t testing.TB, name string) string {
+	buildOnce.Do(build)
+	if buildErr != nil {
+		t.Fatalf("build: %v", buildErr)
+	}
+	return filepath.Join(binDir, name)
+}
+
+func build() {
+	binDir, buildErr = os.MkdirTemp("", "e2e-bin-")
+	if buildErr != nil {
+		return
+	}
+	for _, c := range []struct{ dir, pkg, out string }{
+		{"services", "./cmd/broker", "broker"},
+		{"services", "./cmd/daemon", "daemon"},
+		{"services", "./cmd/coordinator", "coordinator"},
+		{"e2e/go", "./fakes/claude", "claude"},
+	} {
+		cmd := exec.Command("go", "build", "-o", filepath.Join(binDir, c.out), c.pkg)
+		cmd.Dir = filepath.Join(Root, c.dir)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			buildErr = fmt.Errorf("%s: %v\n%s", c.out, err, out)
+			return
+		}
+	}
+	buildErr = ensurePostgres()
+}
+
+func ensurePostgres() error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	c, err := pgx.Connect(ctx, AdminDB)
+	cancel()
+	if err == nil {
+		_ = c.Close(context.Background())
+		return nil
+	}
+	cmd := exec.Command("docker", "compose", "-f", filepath.Join(Root, "deploy", "compose.yaml"), "up", "-d", "--wait", "postgres")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("start postgres: %v\n%s", err, out)
+	}
+	for range 60 {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		c, err := pgx.Connect(ctx, AdminDB)
+		cancel()
+		if err == nil {
+			_ = c.Close(context.Background())
+			return nil
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return fmt.Errorf("postgres did not come up")
+}
+
+// FreshDB creates an empty database and drops it after the test.
+func FreshDB(t testing.TB) string {
+	Bin(t, "broker") // builds and starts Postgres once
+	b := make([]byte, 6)
+	_, _ = rand.Read(b)
+	name := "e2e_" + hex.EncodeToString(b)
+	ctx := context.Background()
+	c, err := pgx.Connect(ctx, AdminDB)
+	if err != nil {
+		t.Fatalf("postgres: %v", err)
+	}
+	defer func() { _ = c.Close(ctx) }()
+	if _, err := c.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+		t.Fatalf("create db: %v", err)
+	}
+	t.Cleanup(func() {
+		c, err := pgx.Connect(ctx, AdminDB)
+		if err != nil {
+			return
+		}
+		defer func() { _ = c.Close(ctx) }()
+		_, _ = c.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
+	})
+	return strings.Replace(AdminDB, "/app?", "/"+name+"?", 1)
+}
+
+// FreePort picks a free localhost port.
+func FreePort(t testing.TB) int {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = l.Close() }()
+	return l.Addr().(*net.TCPAddr).Port
+}
+
+// Proc is a running process with its log.
+type Proc struct {
+	Name string
+	Cmd  *exec.Cmd
+	Log  string
+	done chan struct{}
+	err  error
+}
+
+// Start runs a binary with extra env; it is killed when the test ends and its log is printed if the test failed.
+func Start(t testing.TB, name, bin string, env []string, args ...string) *Proc {
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, name+".log")
+	lf, err := os.Create(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(bin, args...)
+	cmd.Env = append(os.Environ(), env...)
+	cmd.Stdout, cmd.Stderr = lf, lf
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start %s: %v", name, err)
+	}
+	p := &Proc{Name: name, Cmd: cmd, Log: logPath, done: make(chan struct{})}
+	go func() { p.err = cmd.Wait(); _ = lf.Close(); close(p.done) }()
+	t.Cleanup(func() {
+		p.Stop()
+		if t.Failed() || os.Getenv("E2E_LOGS") != "" {
+			b, _ := os.ReadFile(logPath)
+			t.Logf("---- %s log ----\n%s", name, tail(string(b), 120))
+		}
+	})
+	return p
+}
+
+func tail(s string, n int) string {
+	ls := strings.Split(s, "\n")
+	if len(ls) > n {
+		ls = ls[len(ls)-n:]
+	}
+	return strings.Join(ls, "\n")
+}
+
+// Stop ends the process (SIGTERM, then SIGKILL).
+func (p *Proc) Stop() {
+	select {
+	case <-p.done:
+		return
+	default:
+	}
+	_ = p.Cmd.Process.Signal(os.Interrupt)
+	select {
+	case <-p.done:
+	case <-time.After(5 * time.Second):
+		_ = p.Cmd.Process.Kill()
+		<-p.done
+	}
+}
+
+// Kill ends the process at once, like a machine losing power.
+func (p *Proc) Kill() {
+	_ = p.Cmd.Process.Kill()
+	<-p.done
+}
+
+// Wait waits for exit.
+func (p *Proc) Wait(d time.Duration) error {
+	select {
+	case <-p.done:
+		return p.err
+	case <-time.After(d):
+		return fmt.Errorf("%s still running after %s", p.Name, d)
+	}
+}
+
+// Output is the log so far.
+func (p *Proc) Output() string {
+	b, _ := os.ReadFile(p.Log)
+	return string(b)
+}
+
+// Eventually polls until f is true.
+func Eventually(t testing.TB, d time.Duration, what string, f func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(d)
+	for time.Now().Before(deadline) {
+		if f() {
+			return
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatalf("timed out after %s waiting for %s", d, what)
+}

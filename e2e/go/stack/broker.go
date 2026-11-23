@@ -1,0 +1,198 @@
+package stack
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Broker is a running broker on fresh ports and a fresh database.
+type Broker struct {
+	t         testing.TB
+	URL       string // http://localhost:P
+	DaemonURL string // https://localhost:Q
+	DataDir   string
+	DB        string
+	Proc      *Proc
+	httpPort  int
+	dmnPort   int
+	extra     []string
+}
+
+// Options tune timing for tests.
+type Options struct {
+	Heartbeat   time.Duration
+	MoveAfter   time.Duration
+	ApprovalTTL time.Duration
+	WebDir      string
+}
+
+// StartBroker runs a broker.
+func StartBroker(t testing.TB, o Options) *Broker {
+	if o.Heartbeat == 0 {
+		o.Heartbeat = time.Second
+	}
+	if o.MoveAfter == 0 {
+		o.MoveAfter = 3 * time.Second
+	}
+	if o.ApprovalTTL == 0 {
+		o.ApprovalTTL = 2 * time.Minute
+	}
+	b := &Broker{t: t, DataDir: t.TempDir(), DB: FreshDB(t), httpPort: FreePort(t), dmnPort: FreePort(t)}
+	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
+	b.DaemonURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
+	b.extra = []string{"-heartbeat", o.Heartbeat.String(), "-move-after", o.MoveAfter.String(), "-approval-ttl", o.ApprovalTTL.String()}
+	if o.WebDir != "" {
+		b.extra = append(b.extra, "-web", o.WebDir)
+	}
+	b.start()
+	return b
+}
+
+func (b *Broker) start() {
+	args := append([]string{"-data", b.DataDir, "-db", b.DB,
+		"-http", fmt.Sprintf("127.0.0.1:%d", b.httpPort), "-daemon", fmt.Sprintf("127.0.0.1:%d", b.dmnPort),
+		"-public-url", b.URL, "-daemon-url", b.DaemonURL}, b.extra...)
+	b.Proc = Start(b.t, "broker", Bin(b.t, "broker"), nil, args...)
+	Eventually(b.t, 30*time.Second, "broker health", func() bool {
+		r, err := http.Get(b.URL + "/v1/health")
+		if err != nil {
+			return false
+		}
+		_ = r.Body.Close()
+		return r.StatusCode == 200
+	})
+}
+
+// Restart stops and starts the broker on the same ports, data and database.
+func (b *Broker) Restart() {
+	b.Proc.Stop()
+	b.start()
+}
+
+// SetupToken is the owner setup token the broker wrote on first start.
+func (b *Broker) SetupToken() string {
+	v, err := os.ReadFile(filepath.Join(b.DataDir, "owner-setup-token"))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return strings.TrimSpace(string(v))
+}
+
+// Browser is an HTTP client with a cookie jar and a passkey, like one signed-in browser.
+type Browser struct {
+	t       testing.TB
+	b       *Broker
+	HTTP    *http.Client
+	Passkey *Passkey
+}
+
+// NewBrowser makes a browser with a fresh authenticator.
+func (b *Broker) NewBrowser() *Browser {
+	jar, _ := cookiejar.New(nil)
+	return &Browser{t: b.t, b: b, HTTP: &http.Client{Jar: jar, Timeout: 30 * time.Second}, Passkey: NewPasskey("localhost", b.URL)}
+}
+
+// Post sends JSON and returns status and body.
+func (br *Browser) Post(path string, body any) (int, []byte) {
+	var rd io.Reader = http.NoBody
+	if body != nil {
+		j, _ := json.Marshal(body)
+		rd = bytes.NewReader(j)
+	}
+	req, _ := http.NewRequest("POST", br.b.URL+path, rd)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Origin", br.b.URL)
+	res, err := br.HTTP.Do(req)
+	if err != nil {
+		br.t.Fatalf("POST %s: %v", path, err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	out, _ := io.ReadAll(res.Body)
+	return res.StatusCode, out
+}
+
+// Get fetches a path.
+func (br *Browser) Get(path string) (int, []byte) {
+	res, err := br.HTTP.Get(br.b.URL + path)
+	if err != nil {
+		br.t.Fatalf("GET %s: %v", path, err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	out, _ := io.ReadAll(res.Body)
+	return res.StatusCode, out
+}
+
+// Register creates a passkey (first owner with the setup token, or an extra passkey when signed in).
+func (br *Browser) Register(name, setupToken string) (int, []string) {
+	st, opts := br.Post("/v1/auth/register/begin", map[string]string{"name": name, "setupToken": setupToken})
+	if st != 200 {
+		return st, nil
+	}
+	cred, err := br.Passkey.Create(opts)
+	if err != nil {
+		br.t.Fatal(err)
+	}
+	st, body := br.Post("/v1/auth/register/finish", json.RawMessage(cred))
+	var res struct {
+		RecoveryCodes []string `json:"recoveryCodes"`
+	}
+	_ = json.Unmarshal(body, &res)
+	if st != 200 {
+		br.t.Logf("register finish: %d %s", st, body)
+	}
+	return st, res.RecoveryCodes
+}
+
+// SignIn uses the passkey.
+func (br *Browser) SignIn() int {
+	st, opts := br.Post("/v1/auth/login/begin", nil)
+	if st != 200 {
+		return st
+	}
+	cred, err := br.Passkey.Get(opts)
+	if err != nil {
+		br.t.Fatal(err)
+	}
+	st, body := br.Post("/v1/auth/login/finish", json.RawMessage(cred))
+	if st != 200 {
+		br.t.Logf("login finish: %d %s", st, body)
+	}
+	return st
+}
+
+// State reads /v1/auth/state.
+func (br *Browser) State() map[string]any {
+	_, b := br.Get("/v1/auth/state")
+	var m map[string]any
+	_ = json.Unmarshal(b, &m)
+	return m
+}
+
+// Cookie is the session cookie header value.
+func (br *Browser) Cookie() string {
+	u, _ := url.Parse(br.b.URL)
+	var parts []string
+	for _, c := range br.HTTP.Jar.Cookies(u) {
+		parts = append(parts, c.Name+"="+c.Value)
+	}
+	return strings.Join(parts, "; ")
+}
+
+// Owner signs up the owner and opens the app socket.
+func (b *Broker) Owner() (*Browser, *App) {
+	br := b.NewBrowser()
+	if st, codes := br.Register("Dana", b.SetupToken()); st != 200 || len(codes) != 8 {
+		b.t.Fatalf("owner sign-up: status %d, %d recovery codes", st, len(codes))
+	}
+	return br, br.Open()
+}

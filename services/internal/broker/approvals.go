@@ -65,7 +65,7 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 	}
 	var worktree string
 	if strings.HasPrefix(ap.Cwd, "/") {
-		worktree = worktreeOf(ap.Cwd, r.ID)
+		worktree = worktreeOf(ap.Cwd, t.ID)
 	}
 	req := policy.Request{Project: t.ProjectID, Env: m.Env, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree}
 	pattern := policy.Pattern(req)
@@ -84,9 +84,10 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 }
 
 // worktreeOf finds the run's own folder inside a cwd (…/wt/<run>/…).
-func worktreeOf(cwd, run string) string {
-	if i := strings.Index(cwd, "/"+run); i >= 0 {
-		return cwd[:i+len(run)+1]
+// worktreeOf finds the thread's own folder in a path (daemons work in <work>/<thread id>).
+func worktreeOf(cwd, thread string) string {
+	if i := strings.Index(cwd+"/", "/"+thread+"/"); i >= 0 {
+		return cwd[:i+len(thread)+1]
 	}
 	return ""
 }
