@@ -105,6 +105,10 @@ func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resu
 			Runtime: needs.Runtime, Script: t.Harness == "script"},
 		Harness: t.Harness, Available: s.harnessesWithRoom(ctx), Avoid: avoid,
 	}
+	// The computer-use agent only drives computers; code work never lands on it.
+	if needs.Kind != "computer" {
+		req.Available = slices.DeleteFunc(req.Available, func(h string) bool { return h == "computer-use" })
+	}
 	// Only a schedule's script thread runs on the script runner; agents' work never falls back to it.
 	if t.Harness == "script" {
 		req.Available = append(req.Available, "script")
@@ -248,6 +252,10 @@ func (s *Server) harnessesWithRoom(ctx context.Context) []string {
 		if int32(n) >= limit {
 			continue
 		}
+		// The daemon's own computer-use agent runs only on an Anthropic API key under today's cap.
+		if h == "computer-use" && (!s.lease.HasAPIKey(ctx, "anthropic") || s.spendCapped(ctx, h)) {
+			continue
+		}
 		if u, err := s.q.GetUsage(ctx, h+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
 			if !s.lease.HasAPIKey(ctx, providerOf(h, "")) {
 				continue
@@ -367,7 +375,7 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 		case *pb.StreamEvent_TurnEnd:
 			ends = append(ends, b.TurnEnd.Reason)
 			if l, _ := s.runLogin.Load(r.ID); l == "api_key" && b.TurnEnd.CostUsd > 0 {
-				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", SpendTodayUsd: b.TurnEnd.CostUsd})
+				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", Provider: providerOf(r.Harness, t.Model), Usd: b.TurnEnd.CostUsd})
 			}
 		case *pb.StreamEvent_SessionState:
 			if b.SessionState.State == "blocked" && t.State == "working" {
@@ -667,20 +675,28 @@ func (s *Server) threadAct(ctx context.Context, id, action string) error {
 		s.setThreadState(ctx, t.ID, "paused", pausedByYou, "")
 		return nil
 	case "resume":
+		// Placement is serialized, so a resume and a re-place on a new computer or key never both start a run.
+		s.placeMu.Lock()
+		defer s.placeMu.Unlock()
+		t, err := s.q.GetThread(ctx, t.ID)
+		if err != nil {
+			return err
+		}
 		if t.State != "paused" {
 			return bad("the thread is not paused")
 		}
 		if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 			return nil
 		}
-		prompt := "Continue where you stopped. The goal: " + t.Goal
-		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
-			prompt += "\n\nWhere you were: " + prev.Summary
+		prompt := t.Goal
+		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
+			prompt = "Continue where you stopped. The goal: " + t.Goal
+			if prev.Summary != "" {
+				prompt += "\n\nWhere you were: " + prev.Summary
+			}
 		}
 		s.setThreadState(ctx, t.ID, "working", "", "")
 		t, _ = s.q.GetThread(ctx, t.ID)
-		s.placeMu.Lock()
-		defer s.placeMu.Unlock()
 		s.place(ctx, t, nil, prompt)
 		return nil
 	}

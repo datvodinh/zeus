@@ -57,6 +57,11 @@ func (l *Leaser) ModelLogin(ctx context.Context, harness string, useAPIKey bool)
 		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "anthropic"); err == nil {
 			return Grant{Env: map[string]string{"ANTHROPIC_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
 		}
+	case "computer-use":
+		// The daemon's own agent calls the Messages API: an API key only, never the Claude subscription token.
+		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "anthropic"); err == nil {
+			return Grant{Env: map[string]string{"ANTHROPIC_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
+		}
 	case "codex":
 		if useAPIKey {
 			if name, env, key, err := l.v.FindNamed(ctx, "api_key", "openai"); err == nil {

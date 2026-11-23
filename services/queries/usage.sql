@@ -5,10 +5,12 @@ ON CONFLICT (login) DO UPDATE SET provider = $2, utilization = $3, window_name =
 RETURNING *;
 
 -- name: AddSpend :one
-UPDATE usage_meters SET
-  spend_today_usd = CASE WHEN spend_day = current_date THEN spend_today_usd + $2 ELSE $2 END,
+INSERT INTO usage_meters (login, provider, spend_day, spend_today_usd)
+VALUES (@login, @provider, current_date, @usd::double precision)
+ON CONFLICT (login) DO UPDATE SET
+  spend_today_usd = CASE WHEN usage_meters.spend_day = current_date THEN usage_meters.spend_today_usd + @usd::double precision ELSE @usd::double precision END,
   spend_day = current_date, updated_at = now()
-WHERE login = $1 RETURNING *;
+RETURNING *;
 
 -- name: ListUsage :many
 SELECT * FROM usage_meters ORDER BY login;

@@ -79,6 +79,11 @@ func Facts(cfg Config) *pb.Machine {
 		a, _ := harness.Get(n)
 		if bin := cfg.HarnessBins[n]; bin != "" {
 			m.Harnesses = append(m.Harnesses, n)
+		} else if a.Binary() == "" {
+			// Built into the daemon; the computer-use agent needs a screen to drive.
+			if n != "computer-use" || len(cfg.SidecarCmd) > 0 {
+				m.Harnesses = append(m.Harnesses, n)
+			}
 		} else if _, err := exec.LookPath(a.Binary()); err == nil {
 			m.Harnesses = append(m.Harnesses, n)
 		}

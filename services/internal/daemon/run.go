@@ -16,6 +16,7 @@ import (
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/hook"
+	"example.com/app/services/internal/daemon/mcp"
 	"example.com/app/services/internal/daemon/sidecar"
 	"example.com/app/services/internal/daemon/spool"
 	"example.com/app/services/internal/harness"
@@ -150,6 +151,17 @@ func (r *run) start(ctx context.Context) error {
 		Ask:         r.askInProtocol,
 		Timeout:     time.Duration(r.a.TimeoutS) * time.Second,
 		Sandbox:     sandbox,
+	}
+	if r.a.Run.Harness == "computer-use" {
+		// The daemon's own agent: the screen through the same calls Claude Code's computer tools use.
+		for _, t := range mcp.AgentTools(false) {
+			spec.Tools = append(spec.Tools, harness.ToolDef{Name: t.Name, Description: t.Description, Schema: t.Schema})
+		}
+		spec.Call = r.callTool
+		spec.SystemPrompt += "\n\nYou drive the computer with the computer tools. Take a screenshot first, then act."
+		if u := os.Getenv("ANTHROPIC_BASE_URL"); u != "" {
+			env["ANTHROPIC_BASE_URL"] = u
+		}
 	}
 	if r.keyHelper {
 		spec.APIKeyHelper = []string{r.d.cfg.Self, "api-key", "--sock", sock}
@@ -480,7 +492,44 @@ func (r *run) closeSidecar() {
 	}
 }
 
+// callTool runs one tool for an in-process harness: computer actions here, agent tools through the broker.
+func (r *run) callTool(ctx context.Context, name string, input json.RawMessage) (harness.ToolResult, error) {
+	if t, ok := strings.CutPrefix(name, "computer_"); ok {
+		res, w, h := r.computerAct(ctx, t, input)
+		if res.Error != "" {
+			return harness.ToolResult{}, errors.New(res.Error)
+		}
+		return harness.ToolResult{Text: res.Text, Image: res.Image, Width: w, Height: h}, nil
+	}
+	res := r.handleSock(ctx, toolsock.Request{Op: "tool", Tool: name, Args: input})
+	if res.Error != "" {
+		return harness.ToolResult{}, errors.New(res.Error)
+	}
+	return harness.ToolResult{Text: res.Text}, nil
+}
+
 func (r *run) computerTool(ctx context.Context, action string, raw json.RawMessage) toolsock.Response {
+	res, _, _ := r.computerAct(ctx, action, raw)
+	return res
+}
+
+// computerAct asks the policy first, as Claude Code's hook does for its computer tools, then acts and looks.
+func (r *run) computerAct(ctx context.Context, action string, raw json.RawMessage) (toolsock.Response, int, int) {
+	if r.a.Run.Harness == "computer-use" {
+		var in map[string]any
+		_ = json.Unmarshal(raw, &in)
+		ap := hook.Approval(r.a.Run.Harness, hook.Input{Tool: "mcp__agent__computer_" + action, ToolInput: in, Cwd: r.cwd})
+		if ok, why := r.ask(ctx, ap); !ok {
+			if why == "" {
+				why = "not allowed"
+			}
+			return toolsock.Response{Error: "Denied: " + why}, 0, 0
+		}
+	}
+	return r.computerDo(ctx, action, raw)
+}
+
+func (r *run) computerDo(ctx context.Context, action string, raw json.RawMessage) (toolsock.Response, int, int) {
 	var a struct {
 		X, Y, Dy    float64
 		Text, Keys  string
@@ -490,13 +539,13 @@ func (r *run) computerTool(ctx context.Context, action string, raw json.RawMessa
 	// While you drive, the agent waits.
 	for i := 0; r.isDriving(); i++ {
 		if i > 3600 {
-			return toolsock.Response{Error: "the person is still driving the screen"}
+			return toolsock.Response{Error: "the person is still driving the screen"}, 0, 0
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
 	sc, err := r.sandbox(ctx)
 	if err != nil {
-		return toolsock.Response{Error: err.Error()}
+		return toolsock.Response{Error: err.Error()}, 0, 0
 	}
 	switch action {
 	case "screenshot":
@@ -513,19 +562,19 @@ func (r *run) computerTool(ctx context.Context, action string, raw json.RawMessa
 	case "scroll":
 		err = sc.Call(ctx, "scroll", map[string]any{"x": int(a.X), "y": int(a.Y), "dy": int(a.Dy)}, nil)
 	default:
-		return toolsock.Response{Error: "unknown computer action " + action}
+		return toolsock.Response{Error: "unknown computer action " + action}, 0, 0
 	}
 	if err != nil {
-		return toolsock.Response{Error: err.Error()}
+		return toolsock.Response{Error: err.Error()}, 0, 0
 	}
 	time.Sleep(300 * time.Millisecond)
 	jpg, w, h, err := sc.Screenshot(ctx, 70, 1280)
 	if err != nil {
-		return toolsock.Response{Error: err.Error()}
+		return toolsock.Response{Error: err.Error()}, 0, 0
 	}
 	txt := a.Text + a.Keys
 	r.spool.Add(&pb.StreamEvent{TsMs: time.Now().UnixMilli(), Body: &pb.StreamEvent_CuStep{CuStep: &pb.CuStep{Action: action, X: int32(a.X), Y: int32(a.Y), Text: txt}}})
-	return toolsock.Response{Text: fmt.Sprintf("screen %dx%d after %s", w, h, action), Image: jpg}
+	return toolsock.Response{Text: fmt.Sprintf("screen %dx%d after %s", w, h, action), Image: jpg}, w, h
 }
 
 func (r *run) isDriving() bool {

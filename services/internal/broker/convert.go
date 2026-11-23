@@ -108,7 +108,7 @@ func usagePB(u store.UsageMeter, running, maxParallel int32, capUSD float64) *pb
 // providerOf maps a harness (and model) to its provider. A thread's provider is fixed at start.
 func providerOf(harness, model string) string {
 	switch harness {
-	case "claude-code":
+	case "claude-code", "computer-use":
 		return "anthropic"
 	case "codex":
 		return "openai"

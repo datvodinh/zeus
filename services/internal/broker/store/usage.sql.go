@@ -12,19 +12,22 @@ import (
 )
 
 const addSpend = `-- name: AddSpend :one
-UPDATE usage_meters SET
-  spend_today_usd = CASE WHEN spend_day = current_date THEN spend_today_usd + $2 ELSE $2 END,
+INSERT INTO usage_meters (login, provider, spend_day, spend_today_usd)
+VALUES ($1, $2, current_date, $3::double precision)
+ON CONFLICT (login) DO UPDATE SET
+  spend_today_usd = CASE WHEN usage_meters.spend_day = current_date THEN usage_meters.spend_today_usd + $3::double precision ELSE $3::double precision END,
   spend_day = current_date, updated_at = now()
-WHERE login = $1 RETURNING login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at
+RETURNING login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at
 `
 
 type AddSpendParams struct {
-	Login         string
-	SpendTodayUsd float64
+	Login    string
+	Provider string
+	Usd      float64
 }
 
 func (q *Queries) AddSpend(ctx context.Context, arg AddSpendParams) (UsageMeter, error) {
-	row := q.db.QueryRow(ctx, addSpend, arg.Login, arg.SpendTodayUsd)
+	row := q.db.QueryRow(ctx, addSpend, arg.Login, arg.Provider, arg.Usd)
 	var i UsageMeter
 	err := row.Scan(
 		&i.Login,

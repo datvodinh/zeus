@@ -2,6 +2,7 @@ package harness
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"sync"
@@ -38,8 +39,26 @@ type Spec struct {
 	Timeout time.Duration
 	// APIKeyHelper prints the API key on demand (Claude Code apiKeyHelper); the key is then not in Env.
 	APIKeyHelper []string
+	// Tools are agent tools an in-process harness offers its model (the computer-use loop); Call runs one, computer
+	// actions included ("computer_<action>").
+	Tools []ToolDef
+	Call  func(ctx context.Context, name string, input json.RawMessage) (ToolResult, error)
 	// Sandbox is the command a script runs under (bubblewrap and the egress bridge); empty runs it on the host.
 	Sandbox []string
+}
+
+// ToolDef is one tool an in-process harness offers its model.
+type ToolDef struct {
+	Name, Description string
+	Schema            map[string]any
+}
+
+// ToolResult is what a tool returned: text, and for screenshots a JPEG.
+type ToolResult struct {
+	Text  string
+	Image []byte
+	// Size of the screen the image shows.
+	Width, Height int
 }
 
 // MCPServer is one MCP server: streamable HTTP (URL + Headers) where the adapter supports it, else stdio
