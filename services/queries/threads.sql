@@ -59,7 +59,8 @@ WHERE id = $1 RETURNING *;
 UPDATE runs SET native_session = $2 WHERE id = $1;
 
 -- name: SetRunSummary :exec
-UPDATE runs SET summary = $2, native_session = CASE WHEN $3::text = '' THEN native_session ELSE $3 END WHERE id = $1;
+UPDATE runs SET summary = CASE WHEN sqlc.arg(summary)::text = '' THEN summary ELSE sqlc.arg(summary) END,
+  native_session = CASE WHEN sqlc.arg(native)::text = '' THEN native_session ELSE sqlc.arg(native) END WHERE id = sqlc.arg(id);
 
 -- name: AdvanceRunDseq :execrows
 UPDATE runs SET last_dseq = $2 WHERE id = $1 AND last_dseq < $2;

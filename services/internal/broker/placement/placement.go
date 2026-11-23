@@ -209,7 +209,7 @@ func paused(req Request, reasons map[string]int) Decision {
 	case reasons["harness"] > 0:
 		d.Reason = "No agent login has room right now"
 		d.Fix = "It starts when a limit resets, or add an API key as fallback"
-	case reasons["apps"] > 0:
+	case reasons["apps"] > 0 || (len(n.Apps) > 0 && reasons["role"] > 0):
 		d.Reason = "No " + what + " has " + strings.Join(n.Apps, ", ")
 		d.Fix = "Pair a " + what + " with " + strings.Join(n.Apps, ", ")
 	case reasons["secrets"] > 0:

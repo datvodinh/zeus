@@ -76,8 +76,15 @@ func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resu
 		s.logger.Error("candidates", "err", err)
 		return
 	}
+	prefer := needs.Prefer
+	// Resuming on the same machine keeps the harness session.
+	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.MachineID.Valid {
+		if pm, err := s.q.GetMachine(ctx, prev.MachineID.String); err == nil {
+			prefer = append([]string{pm.Name}, prefer...)
+		}
+	}
 	req := placement.Request{
-		Needs:   placement.Needs{Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: needs.Prefer},
+		Needs:   placement.Needs{Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer},
 		Harness: t.Harness, Available: s.harnessesWithRoom(ctx), Avoid: avoid,
 	}
 	d := placement.Place(req, cands)
@@ -285,7 +292,7 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 		case *pb.StreamEvent_TurnEnd:
 			turnEnded = true
 			endReason = b.TurnEnd.Reason
-			if b.TurnEnd.CostUsd > 0 {
+			if l, _ := s.runLogin.Load(r.ID); l == "api_key" && b.TurnEnd.CostUsd > 0 {
 				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", SpendTodayUsd: b.TurnEnd.CostUsd})
 			}
 		case *pb.StreamEvent_SessionState:
@@ -301,9 +308,37 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 		t.Latest = latest
 		s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: threadPB(t)}}})
 	}
-	if turnEnded && endReason != "limited" {
+	if turnEnded && endReason == "limited" {
+		s.limited(ctx, r, t)
+	} else if turnEnded {
 		s.turnDone(ctx, r, t, endReason)
 	}
+}
+
+// limited: the subscription ran out mid-turn. With an API key the thread goes on at once on the key; without one it
+// pauses until the reset and then resumes in the same session.
+func (s *Server) limited(ctx context.Context, r store.Run, t store.Thread) {
+	if d := s.daemonFor(text(r.MachineID)); d != nil {
+		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "limit"}}})
+	}
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.lastAgentText(ctx, t.ID, r.ID)})
+	_, _ = s.q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: "finished"})
+	u, err := s.q.GetUsage(ctx, r.Harness+":subscription")
+	reset := time.Now().Add(time.Hour)
+	if err == nil && u.ResetsAt.Valid {
+		reset = u.ResetsAt.Time
+	}
+	if s.lease.HasAPIKey(ctx, providerOf(r.Harness, "")) && !s.spendCapped(ctx, r.Harness) {
+		s.place(ctx, t, nil, "Continue where you stopped. The goal: "+t.Goal)
+		return
+	}
+	s.setThreadState(ctx, t.ID, "paused", "Waiting for the limit reset at "+reset.Format("15:04"), "Add an API key in Settings to keep going now")
+	time.AfterFunc(time.Until(reset)+time.Second, func() { s.replacePaused(context.Background()) })
+}
+
+func (s *Server) spendCapped(ctx context.Context, harness string) bool {
+	u, err := s.q.GetUsage(ctx, harness+":api_key")
+	return err == nil && u.SpendTodayUsd >= s.settings(ctx).DailySpendCapUsd
 }
 
 // turnDone: the agent finished its turn. The thread is done until someone writes to it again.
@@ -375,7 +410,7 @@ func (s *Server) runFinished(ctx context.Context, d *daemonSess, f *pb.RunFinish
 	if state != "failed" {
 		state = "finished"
 	}
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: f.Summary, Column3: f.NativeSession})
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: f.Summary, Native: f.NativeSession})
 	r, err = s.q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: state})
 	if err != nil {
 		return err
@@ -490,6 +525,8 @@ func (s *Server) resumeRunsOn(ctx context.Context, d *daemonSess) {
 
 // replacePaused tries to place every paused thread again.
 func (s *Server) replacePaused(ctx context.Context) {
+	s.placeMu.Lock()
+	defer s.placeMu.Unlock()
 	ts, err := s.q.ListThreadsByState(ctx, []string{"paused"})
 	if err != nil {
 		return
@@ -499,8 +536,11 @@ func (s *Server) replacePaused(ctx context.Context) {
 			continue
 		}
 		prompt := ""
-		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
-			prompt = t.Goal + "\n\nWhere the last computer stopped: " + prev.Summary
+		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
+			prompt = "Continue where you stopped. The goal: " + t.Goal
+			if prev.Summary != "" {
+				prompt += "\n\nWhere you were: " + prev.Summary
+			}
 		}
 		s.place(ctx, t, nil, prompt)
 	}
@@ -561,6 +601,7 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 	if err != nil && !errors.Is(err, lease.ErrNoLogin) {
 		return nil, err
 	}
+	s.runLogin.Store(r.ID, g.Login)
 	s.audit(ctx, d.id, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
 	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
 }

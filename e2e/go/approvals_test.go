@@ -9,13 +9,6 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-const coordStart = `{"rules":[
- {"match":["chat.message","start:"],"steps":[
-   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
- {"match":["thread."],"steps":[{"text":"noted"}]},
- {"match":["approval."],"steps":[{"text":"noted"}]}
-]}`
-
 const workerApprovals = `{"rules":[
  {"match":["start: push"],"steps":[
    {"tool":"Bash","input":{"command":"git push origin main 2>/dev/null; echo pushed","description":"Push the branch"}},
@@ -28,41 +21,12 @@ const workerApprovals = `{"rules":[
    {"text":"outside step done"}]}
 ]}`
 
-func startThread(t *testing.T, app *stack.App, project, text string) *pb.Thread {
-	t.Helper()
-	seen := map[string]bool{}
-	for _, ev := range app.Events("chat:" + project) {
-		if s := ev.GetThreadStarted(); s != nil {
-			seen[s.Thread.Id] = true
-		}
-	}
-	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: project, Text: text}})
-	ev := app.Wait("chat:"+project, 30*time.Second, "thread for "+text, func(ev *pb.StreamEvent) bool {
-		s := ev.GetThreadStarted()
-		return s != nil && s.Thread.Title == text && !seen[s.Thread.Id]
-	})
-	th := ev.GetThreadStarted().Thread
-	app.Subscribe("thread:" + th.Id)
-	return th
-}
-
-func toolBy(app *stack.App, thread, native string) *pb.ToolCall {
-	var last *pb.ToolCall
-	for _, ev := range app.Events("thread:" + thread) {
-		if tc := ev.GetToolCall(); tc != nil && tc.Tool.GetNative() == native {
-			last = tc
-		}
-	}
-	return last
-}
-
 // Risky steps wait in the Inbox; the thread shows it needs you; allow, deny and "always allow" all reach the worker.
 func TestApprovalsInTheInbox(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Ops"}}).GetProject().GetProject()
+	pr := newProject(t, app, "Ops")
 	chat := "chat:" + pr.Id
-	app.Subscribe(chat, "fleet", "inbox")
 	b.StartCoordinator(coordStart)
 	m := b.Pair(app, stack.MachineOpts{Name: "worker", Role: "code", Scenario: workerApprovals})
 

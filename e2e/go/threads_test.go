@@ -1,0 +1,126 @@
+package e2e
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"example.com/app/e2e/stack"
+	pb "example.com/app/services/gen/protocolv1"
+)
+
+const workerChat = `{"rules":[
+ {"match":["start: chat"],"steps":[{"text":"First turn done."}]},
+ {"match":["Can you add a second line?"],"steps":[{"text":"Added the second line."}]},
+ {"match":["New message: one more thing"],"steps":[{"text":"Resumed and did one more thing."}]},
+ {"match":["start: figma"],"steps":[{"text":"Opened Figma."}]},
+ {"match":["start: model"],"steps":[{"text":"On the first model."}]},
+ {"match":["which model"],"steps":[{"text":"Still here."}]}
+]}`
+
+// You talk to a running thread; it continues in the same session. After the session idles out, a new message
+// resumes it in a new process with the same harness session on the same machine.
+func TestThreadFollowUpAndResume(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Notes")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "laptop", Role: "code", Scenario: workerChat, Idle: 2 * time.Second})
+
+	th := startThread(t, app, pr.Id, "start: chat")
+	waitFinished(t, app, th.Id, 1)
+	// The process is still up: the message goes to the same session as a new turn.
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "Can you add a second line?"}})
+	waitFinished(t, app, th.Id, 2)
+	user := app.Wait("thread:"+th.Id, time.Second, "your message in the thread", func(ev *pb.StreamEvent) bool {
+		return ev.GetUserMessage() != nil
+	})
+	if user.GetUserMessage().Text != "Can you add a second line?" || user.GetUserMessage().AuthorName != "Dana" {
+		t.Fatalf("user message %v", user)
+	}
+	turns := calls(m.Calls(), "turn")
+	starts := calls(m.Calls(), "start")
+	if len(turns) != 2 || len(starts) != 1 || turns[0]["session"] != turns[1]["session"] {
+		t.Fatalf("want 2 turns in one process: %d turns, %d starts", len(turns), len(starts))
+	}
+	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Added the second line." {
+		t.Fatalf("texts %q", txt)
+	}
+	// Wait for the idle exit, then talk again: a new run on the same machine resumes the session.
+	stack.Eventually(t, 20*time.Second, "first run ended", func() bool {
+		rs := runsOf(t, app, th.Id)
+		return len(rs) == 1 && rs[0].State == "finished"
+	})
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "one more thing"}})
+	waitFinished(t, app, th.Id, 3)
+	starts = calls(m.Calls(), "start")
+	if len(starts) != 2 || starts[1]["resume"] != turns[0]["session"] {
+		t.Fatalf("resume: %v", starts)
+	}
+	last := calls(m.Calls(), "turn")[2]["prompt"].(string)
+	if !strings.Contains(last, "Earlier in this thread: Added the second line.") {
+		t.Fatalf("resume prompt %q", last)
+	}
+	rs := runsOf(t, app, th.Id)
+	if len(rs) != 2 || rs[1].MachineName != "laptop" {
+		t.Fatalf("runs %v", rs)
+	}
+	// The thread card ends done with the latest line.
+	card := waitState(t, app, pr.Id, th.Id, "done")
+	if card.Latest == "" {
+		t.Fatal("card has no latest line")
+	}
+}
+
+// A thread that needs an app no computer has pauses with the reason and the fix, and starts by itself when a
+// computer with that app joins.
+func TestPausedUntilAComputerFits(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Design")
+	b.StartCoordinator(coordStart)
+	b.Pair(app, stack.MachineOpts{Name: "server", Role: "code", Scenario: workerChat})
+
+	th := startThread(t, app, pr.Id, "start: figma")
+	paused := waitState(t, app, pr.Id, th.Id, "paused")
+	if !strings.Contains(paused.Reason, "Figma") || paused.Fix == "" {
+		t.Fatalf("paused card: %q / %q", paused.Reason, paused.Fix)
+	}
+	b.Pair(app, stack.MachineOpts{Name: "studio-mac", Role: "computer", Apps: []string{"Figma"}, Scenario: workerChat})
+	waitFinished(t, app, th.Id, 1)
+	rs := runsOf(t, app, th.Id)
+	if len(rs) != 1 || rs[0].MachineName != "studio-mac" {
+		t.Fatalf("runs %v", rs)
+	}
+}
+
+// A thread's model changes within its provider and reaches the running session; another provider is refused.
+func TestModelChangesWithinProvider(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Models")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerChat})
+	th := startThread(t, app, pr.Id, "start: model")
+	waitFinished(t, app, th.Id, 1)
+	app.Do(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Model: "opus"}})
+	if _, err := app.Try(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Model: "gpt-5.5"}}); err == nil || !strings.Contains(err.Error(), "provider") {
+		t.Fatalf("cross-provider model: %v", err)
+	}
+	app.Wait("thread:"+th.Id, 10*time.Second, "model changed", func(ev *pb.StreamEvent) bool {
+		c := ev.GetModelChanged()
+		return c != nil && c.Model == "opus" && c.By == "Dana"
+	})
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "which model"}})
+	waitFinished(t, app, th.Id, 2)
+	if sm := calls(m.Calls(), "set_model"); len(sm) != 1 || sm[0]["model"] != "opus" {
+		t.Fatalf("set_model %v", sm)
+	}
+	if tr := calls(m.Calls(), "turn"); tr[len(tr)-1]["model"] != "opus" {
+		t.Fatalf("second turn model %v", tr[len(tr)-1]["model"])
+	}
+	d := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail()
+	if d.Thread.Model != "opus" || d.Thread.Provider != "anthropic" || d.Thread.Harness != "claude-code" {
+		t.Fatalf("thread details %v", d.Thread)
+	}
+}

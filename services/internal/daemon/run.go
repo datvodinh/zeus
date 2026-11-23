@@ -74,7 +74,7 @@ func (r *run) start(ctx context.Context) error {
 		env = l.Env
 		r.login = l.Login
 	}
-	if r.login == "" {
+	if r.login != "api_key" {
 		r.login = "subscription"
 	}
 	sock := filepath.Join(os.TempDir(), "ad-"+r.id+".sock")

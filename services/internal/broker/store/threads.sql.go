@@ -489,17 +489,18 @@ func (q *Queries) SetRunState(ctx context.Context, arg SetRunStateParams) (Run, 
 }
 
 const setRunSummary = `-- name: SetRunSummary :exec
-UPDATE runs SET summary = $2, native_session = CASE WHEN $3::text = '' THEN native_session ELSE $3 END WHERE id = $1
+UPDATE runs SET summary = CASE WHEN $1::text = '' THEN summary ELSE $1 END,
+  native_session = CASE WHEN $2::text = '' THEN native_session ELSE $2 END WHERE id = $3
 `
 
 type SetRunSummaryParams struct {
-	ID      string
 	Summary string
-	Column3 string
+	Native  string
+	ID      string
 }
 
 func (q *Queries) SetRunSummary(ctx context.Context, arg SetRunSummaryParams) error {
-	_, err := q.db.Exec(ctx, setRunSummary, arg.ID, arg.Summary, arg.Column3)
+	_, err := q.db.Exec(ctx, setRunSummary, arg.Summary, arg.Native, arg.ID)
 	return err
 }
 

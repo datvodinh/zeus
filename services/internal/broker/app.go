@@ -116,7 +116,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
 	case *pb.Request_ThreadSetModel:
-		return nil, s.setThreadModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, "you")
+		return nil, s.setThreadModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, a.who.Name)
 	case *pb.Request_ThreadList:
 		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: p.ThreadList.Project, Column2: p.ThreadList.State})
 		if err != nil {

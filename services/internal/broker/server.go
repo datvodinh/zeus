@@ -78,6 +78,8 @@ type Server struct {
 	approvals map[string]chan *pb.ApprovalDecision
 	wakeKick  chan struct{}
 	inflight  map[string]*coordSess // wake id -> coordinator running it
+	runLogin  sync.Map              // run id -> subscription | api_key (from its last lease)
+	placeMu   sync.Mutex            // one re-placement pass at a time
 }
 
 //go:embed all:migrations

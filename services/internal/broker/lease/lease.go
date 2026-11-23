@@ -44,11 +44,13 @@ func (l *Leaser) ModelLogin(ctx context.Context, harness string, useAPIKey bool)
 	switch harness {
 	case "claude-code":
 		if !useAPIKey {
+			// Subscription first: the stored token, else the machine's own sign-in.
 			if tok, err := l.v.Get(ctx, "claude_token", "claude", ""); err == nil {
 				return Grant{Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": string(tok)}, Login: "subscription", Expires: exp}, nil
 			} else if !errors.Is(err, pgx.ErrNoRows) {
 				return Grant{}, err
 			}
+			break
 		}
 		if key, err := l.v.Find(ctx, "api_key", "anthropic"); err == nil {
 			return Grant{Env: map[string]string{"ANTHROPIC_API_KEY": string(key)}, Login: "api_key", Expires: exp}, nil
@@ -70,7 +72,8 @@ func (l *Leaser) ModelLogin(ctx context.Context, harness string, useAPIKey bool)
 			}
 		}
 	}
-	return Grant{Env: map[string]string{}, Login: "machine", Expires: exp}, ErrNoLogin
+	// The machine's own sign-in (a subscription) is used.
+	return Grant{Env: map[string]string{}, Login: "subscription", Expires: exp}, ErrNoLogin
 }
 
 // HasAPIKey says whether a fallback key exists for a provider.
