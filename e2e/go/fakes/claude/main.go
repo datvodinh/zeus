@@ -31,7 +31,9 @@ type Scenario struct {
 type Rule struct {
 	Match []string `json:"match"`
 	// Once rules run at most once per session.
-	Once  bool   `json:"once"`
+	Once bool `json:"once"`
+	// Model, when set, must equal the session's current model.
+	Model string `json:"model"`
 	Steps []Step `json:"steps"`
 }
 
@@ -247,7 +249,7 @@ func (f *fake) runTurn(prompt string) {
 	var rule *Rule
 	for i := range f.scen.Rules {
 		r := &f.scen.Rules[i]
-		if r.Once && f.used[i] {
+		if (r.Once && f.used[i]) || (r.Model != "" && r.Model != f.model) {
 			continue
 		}
 		ok := true

@@ -1,0 +1,215 @@
+package e2e
+
+import (
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"example.com/app/e2e/stack"
+	pb "example.com/app/services/gen/protocolv1"
+)
+
+const workerLong = `{"rules":[
+ {"match":["start: long","another computer"],"steps":[{"text":"Picked up where it stopped."}]},
+ {"match":["start: long"],"steps":[{"text":"Working on it."},{"sleep_ms":60000},{"text":"never"}]},
+ {"match":["start: steady"],"steps":[
+   {"text":"step one"},{"tool":"Bash","input":{"command":"echo one","description":"First"}},{"sleep_ms":4000},
+   {"tool":"Bash","input":{"command":"echo two","description":"Second"}},{"text":"All steps done."}]}
+]}`
+
+// A machine that goes offline mid-run: after the grace period the thread moves to another computer that fits and
+// goes on from the checkpoint, with a quiet line in the chat.
+func TestRunMovesWhenAMachineDies(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Moves")
+	b.StartCoordinator(coordStart)
+	m1 := b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerLong})
+	m2 := b.Pair(app, stack.MachineOpts{Name: "beta", Role: "code", Scenario: workerLong})
+
+	th := startThread(t, app, pr.Id, "start: long")
+	app.Wait("thread:"+th.Id, 20*time.Second, "first words", func(ev *pb.StreamEvent) bool {
+		return ev.GetAgentMessage() != nil
+	})
+	first := runsOf(t, app, th.Id)[0]
+	victim, other := m1, m2
+	if first.MachineName == "beta" {
+		victim, other = m2, m1
+	}
+	victim.Proc.Kill()
+	mv := app.Wait("thread:"+th.Id, 30*time.Second, "run moved", func(ev *pb.StreamEvent) bool { return ev.GetRunMoved() != nil }).GetRunMoved()
+	if mv.From.MachineName != victim.Name || mv.To.MachineName != other.Name || !strings.Contains(mv.Reason, "offline") {
+		t.Fatalf("moved %v", mv)
+	}
+	app.Wait("chat:"+pr.Id, 5*time.Second, "quiet line", func(ev *pb.StreamEvent) bool {
+		q := ev.GetQuietLine()
+		return q != nil && strings.Contains(q.Text, "moved to another computer")
+	})
+	waitFinished(t, app, th.Id, 1)
+	turns := calls(other.Calls(), "turn")
+	if len(turns) != 1 || !strings.Contains(turns[0]["prompt"].(string), "Working on it.") {
+		t.Fatalf("checkpoint not carried: %v", turns)
+	}
+	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Picked up where it stopped." {
+		t.Fatalf("texts %q", txt)
+	}
+	// Both runs' items stay separate (ids are per run), so nothing merged across machines.
+	ids := map[string]bool{}
+	for _, ev := range app.Events("thread:" + th.Id) {
+		if ev.GetAgentMessage() != nil {
+			ids[strings.SplitN(ev.Id, ":", 2)[0]] = true
+		}
+	}
+	if len(ids) != 2 {
+		t.Fatalf("agent messages from %d runs", len(ids))
+	}
+}
+
+// The broker restarts while a worker is mid-turn: the daemon reconnects, resends what the broker had not stored, and
+// a reconnecting app sees every event exactly once, in order.
+func TestBrokerRestartLosesNothing(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	br, app := b.Owner()
+	pr := newProject(t, app, "Restart")
+	b.StartCoordinator(coordStart)
+	b.Pair(app, stack.MachineOpts{Name: "steady-box", Role: "code", Scenario: workerLong})
+	th := startThread(t, app, pr.Id, "start: steady")
+	app.Wait("thread:"+th.Id, 20*time.Second, "first tool", func(ev *pb.StreamEvent) bool {
+		tc := ev.GetToolCall()
+		return tc != nil && tc.Status == "completed"
+	})
+	b.Restart()
+	app2 := br.Open()
+	app2.Subscribe("thread:"+th.Id, "chat:"+pr.Id)
+	waitFinished(t, app2, th.Id, 1)
+	evs := app2.Events("thread:" + th.Id)
+	for i, ev := range evs {
+		if ev.Seq != uint64(i+1) {
+			t.Fatalf("seq %d at %d", ev.Seq, i)
+		}
+	}
+	started := map[string]int{}
+	for _, ev := range evs {
+		if tc := ev.GetToolCall(); tc != nil && tc.Status == "in_progress" {
+			started[ev.Id]++
+		}
+	}
+	if len(started) != 2 {
+		t.Fatalf("tool calls %v", started)
+	}
+	for id, n := range started {
+		if n != 1 {
+			t.Fatalf("tool %s stored %d times", id, n)
+		}
+	}
+	if txt := app2.Text("thread:" + th.Id); txt[len(txt)-1] != "All steps done." {
+		t.Fatalf("texts %q", txt)
+	}
+}
+
+const workerLimit = `{"rules":[
+ {"match":["start: limit","Continue where you stopped"],"steps":[{"text":"Finished on the key."}]},
+ {"match":["start: limit"],"steps":[{"usage":0.97},{"text":"Halfway."},{"limit":true}]}
+]}`
+
+// The subscription hits its limit mid-thread. Without an API key the thread pauses until the reset; adding a key
+// resumes it at once on the key, and the usage meter shows the limit.
+func TestLimitPausesThenAPIKeyResumes(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Limits")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "lim", Role: "code", Scenario: workerLimit})
+
+	th := startThread(t, app, pr.Id, "start: limit")
+	paused := waitState(t, app, pr.Id, th.Id, "paused")
+	if !strings.Contains(paused.Reason, "limit reset") || !strings.Contains(paused.Fix, "API key") {
+		t.Fatalf("paused %q / %q", paused.Reason, paused.Fix)
+	}
+	app.Wait("fleet", 5*time.Second, "usage limit", func(ev *pb.StreamEvent) bool {
+		u := ev.GetUsage()
+		return u != nil && ev.Kind == "usage.limit" && u.Usage.Login == "claude-code:subscription" && u.Usage.Status == "limited"
+	})
+	app.Wait("thread:"+th.Id, 5*time.Second, "quiet line", func(ev *pb.StreamEvent) bool {
+		q := ev.GetQuietLine()
+		return q != nil && strings.HasPrefix(q.Text, "Waiting for the limit reset at")
+	})
+	const key = "sk-ant-e2e-secret-value-123"
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "anthropic", Value: key}})
+	waitFinished(t, app, th.Id, 1)
+	starts := calls(m.Calls(), "start")
+	if len(starts) != 2 || starts[0]["has_api_key"] != false || starts[1]["has_api_key"] != true || starts[1]["isolated"] != true {
+		t.Fatalf("logins per start: %v", starts)
+	}
+	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Finished on the key." {
+		t.Fatalf("texts %q", txt)
+	}
+	// The key never comes back out: not in the credential list, not in any event, not in the broker log.
+	creds := app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials()
+	if len(creds.GetCredentials()) != 1 || strings.Contains(creds.String(), key) {
+		t.Fatalf("credentials %v", creds)
+	}
+	for _, s := range []string{"thread:" + th.Id, "chat:" + pr.Id, "fleet", "inbox"} {
+		for _, ev := range app.Events(s) {
+			if strings.Contains(ev.String(), key) {
+				t.Fatalf("key leaked into %s", s)
+			}
+		}
+	}
+	if strings.Contains(b.Proc.Output(), key) || strings.Contains(m.Proc.Output(), key) {
+		t.Fatal("key leaked into a log")
+	}
+}
+
+// A stored subscription token reaches workers as their login, in an isolated config folder.
+func TestSubscriptionTokenLease(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Tokens")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "tok", Role: "code", Scenario: workerChat, ExtraEnv: []string{"FAKE_REQUIRE_TOKEN=1"}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "claude_token", Value: "sk-ant-oat01-e2e"}})
+	th := startThread(t, app, pr.Id, "start: chat")
+	waitFinished(t, app, th.Id, 1)
+	st := calls(m.Calls(), "start")[0]
+	if st["has_oauth"] != true || st["has_api_key"] != false || st["isolated"] != true {
+		t.Fatalf("lease %v", st)
+	}
+	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Value: "x"}}); err == nil {
+		t.Fatal("API key without provider accepted")
+	}
+}
+
+// The coordinator's first host hits its limit: the wake reruns on the next host in the list, the chat says the
+// host changed, and the answer still arrives.
+func TestCoordinatorHostFailover(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Hosts")
+	st := app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus", Login: "subscription"}, {Harness: "claude-code", Model: "sonnet", Login: "subscription"}}
+	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
+	c := b.StartCoordinator(`{"rules":[
+	 {"match":["hello there"],"model":"opus","steps":[{"limit":true}]},
+	 {"match":["hello there"],"model":"sonnet","steps":[{"mcp":"post_message","args":{"text":"Answered on the backup host."}}]}
+	]}`)
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello there"}})
+	hc := app.Wait("chat:"+pr.Id, 30*time.Second, "host changed", func(ev *pb.StreamEvent) bool { return ev.GetHostChanged() != nil }).GetHostChanged()
+	if hc.Model != "sonnet" || hc.Reason != "limit" {
+		t.Fatalf("host changed %v", hc)
+	}
+	app.Wait("chat:"+pr.Id, 30*time.Second, "answer", func(ev *pb.StreamEvent) bool {
+		m := ev.GetChatMessage()
+		return m != nil && m.Author == "coordinator" && m.Text == "Answered on the backup host."
+	})
+	turns := calls(c.Calls(), "turn")
+	if len(turns) != 2 || turns[0]["model"] != "opus" || turns[1]["model"] != "sonnet" {
+		t.Fatalf("host turns %v", turns)
+	}
+	// The new host starts fresh with the context pack (it has no session to resume).
+	if !strings.Contains(turns[1]["prompt"].(string), "Project context:") {
+		t.Fatal("backup host got no context pack")
+	}
+	_ = os.Getpid
+}
