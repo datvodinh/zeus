@@ -271,8 +271,7 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 		return
 	}
 	latest := ""
-	turnEnded := false
-	var endReason string
+	var ends []string // one reason per turn that ended in this batch
 	for _, ev := range evs {
 		switch b := ev.Body.(type) {
 		case *pb.StreamEvent_ToolCall:
@@ -290,8 +289,7 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 				}
 			}
 		case *pb.StreamEvent_TurnEnd:
-			turnEnded = true
-			endReason = b.TurnEnd.Reason
+			ends = append(ends, b.TurnEnd.Reason)
 			if l, _ := s.runLogin.Load(r.ID); l == "api_key" && b.TurnEnd.CostUsd > 0 {
 				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", SpendTodayUsd: b.TurnEnd.CostUsd})
 			}
@@ -308,9 +306,12 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 		t.Latest = latest
 		s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: threadPB(t)}}})
 	}
-	if turnEnded && endReason == "limited" {
-		s.limited(ctx, r, t)
-	} else if turnEnded {
+	done, reason := false, ""
+	for _, why := range ends {
+		if why == "limited" {
+			s.limited(ctx, r, t)
+			return
+		}
 		ts := s.turnOf(r.ID)
 		ts.mu.Lock()
 		more := ts.queued > 0
@@ -320,9 +321,10 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 			ts.inTurn = false
 		}
 		ts.mu.Unlock()
-		if !more {
-			s.turnDone(ctx, r, t, endReason)
-		}
+		done, reason = !more, why
+	}
+	if done {
+		s.turnDone(ctx, r, t, reason)
 	}
 }
 
