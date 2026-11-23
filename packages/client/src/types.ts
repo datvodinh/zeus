@@ -1,0 +1,193 @@
+// View models from client-core (crates/client-core/src/view.rs). Every field is always present.
+
+export type ThreadState = "working" | "needs_you" | "review_ready" | "done" | "failed" | "paused";
+
+export interface ThreadVm {
+  id: string;
+  project: string;
+  parent: string;
+  title: string;
+  goal: string;
+  state: ThreadState;
+  reason: string;
+  fix: string;
+  latest: string;
+  harness: string;
+  provider: string;
+  model: string;
+  scheduleLabel: string;
+  createdMs: number;
+  updatedMs: number;
+  needsKind: string;
+  needsEnv: string;
+}
+
+export interface ApprovalVm {
+  id: string;
+  project: string;
+  projectName: string;
+  thread: string;
+  threadTitle: string;
+  machine: string;
+  env: string;
+  harness: string;
+  action: string;
+  detail: string;
+  cwd: string;
+  risk: string;
+  why: string;
+  createdMs: number;
+  expiresMs: number;
+  status: string;
+  decidedBy: string;
+  count: number;
+  facts: string[];
+}
+
+export interface OutputVm {
+  id: string;
+  kind: string;
+  name: string;
+  url: string;
+  blob: string;
+}
+
+export interface MachineVm {
+  id: string;
+  name: string;
+  role: string;
+  env: string;
+  os: string;
+  arch: string;
+  apps: string[];
+  harnesses: string[];
+  status: string;
+  online: boolean;
+  activity: "work" | "idle" | "off";
+  lastSeenMs: number;
+  repos: string[];
+  version: string;
+}
+
+export interface UsageVm {
+  login: string;
+  provider: string;
+  utilization: number;
+  window: string;
+  resetsMs: number;
+  status: string;
+  running: number;
+  maxParallel: number;
+  spendTodayUsd: number;
+  spendCapUsd: number;
+}
+
+export interface StepVm {
+  text: string;
+  state: "done" | "now" | "todo" | string;
+}
+
+export interface ContentVm {
+  type: string;
+  text: string;
+  path: string;
+  diff: string;
+}
+
+export interface RunVm {
+  id: string;
+  machine: string;
+  machineName: string;
+  state: string;
+  harness: string;
+  model: string;
+  startedMs: number;
+  endedMs: number;
+}
+
+interface Base {
+  id: string;
+  tsMs: number;
+}
+
+export type Item =
+  | (Base & {
+      type: "message";
+      author: string;
+      authorName: string;
+      text: string;
+      threadRefs: string[];
+      approvalRefs: string[];
+      outputs: OutputVm[];
+    })
+  | (Base & { type: "you"; text: string; authorName: string })
+  | (Base & { type: "agent"; text: string })
+  | (Base & { type: "thought"; text: string })
+  | (Base & {
+      type: "tool";
+      status: string;
+      category: string;
+      title: string;
+      native: string;
+      input: string;
+      output: string;
+      exitCode: number;
+      content: ContentVm[];
+    })
+  | (Base & { type: "thread"; thread: ThreadVm; sub: boolean })
+  | (Base & { type: "quiet"; text: string })
+  | (Base & { type: "decision"; question: string; options: string[]; recommended: number; chosen: number })
+  | (Base & { type: "approval"; approval: ApprovalVm })
+  | (Base & { type: "question"; text: string; thread: string })
+  | (Base & { type: "finished"; summary: string; failed: boolean; outputs: OutputVm[] })
+  | (Base & { type: "output"; output: OutputVm })
+  | (Base & { type: "brief"; text: string; items: StepVm[] })
+  | (Base & { type: "turnEnd"; reason: string });
+
+export interface ChatView {
+  project: string;
+  items: Item[];
+  threads: ThreadVm[];
+  loaded: boolean;
+}
+
+export interface ScreenVm {
+  run: string;
+  live: boolean;
+  driving: "agent" | "you" | string;
+  caption: string;
+}
+
+export interface ThreadView {
+  thread: ThreadVm | null;
+  plan: StepVm[];
+  items: Item[];
+  runs: RunVm[];
+  screen: ScreenVm | null;
+  outputs: OutputVm[];
+  session: string;
+  loaded: boolean;
+}
+
+export interface LoginVm {
+  id: string;
+  harness: string;
+  machine: string;
+  machineName: string;
+  code: string;
+  url: string;
+  expiresMs: number;
+}
+
+export interface InboxView {
+  pending: ApprovalVm[];
+  logins: LoginVm[];
+  decided: ApprovalVm[];
+  loaded: boolean;
+}
+
+export interface FleetView {
+  machines: MachineVm[];
+  usage: UsageVm[];
+  loaded: boolean;
+}

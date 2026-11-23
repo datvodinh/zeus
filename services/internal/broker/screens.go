@@ -3,6 +3,7 @@ package broker
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -357,6 +358,10 @@ func (s *Server) revokeCredential(ctx context.Context, who auth.Identity, c *pb.
 	for _, run := range runs {
 		if r, err := s.q.GetRun(ctx, run); err == nil && slices.Contains([]string{"starting", "running"}, r.State) {
 			if d := s.daemonFor(text(r.MachineID)); d != nil {
+				// When it stops, the thread goes on in a new run that leases again.
+				s.mu.Lock()
+				s.release[run] = true
+				s.mu.Unlock()
 				_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: "credential revoked"}}})
 			}
 		}
@@ -444,6 +449,11 @@ func (s *Server) scopeMachine(ctx context.Context, who auth.Identity, id, env st
 func usableHarnesses(m store.Machine, has []string, as []*pb.Agent) []string {
 	var out []string
 	for _, h := range has {
+		// Scripts are the daemon's own runner, not an agent you switch on.
+		if h == "script" {
+			out = append(out, h)
+			continue
+		}
 		if len(m.Allowed) > 0 && !slices.Contains(m.Allowed, h) {
 			continue
 		}
@@ -462,7 +472,12 @@ func (s *Server) leaseSecrets(ctx context.Context, d *daemonSess, r store.Run, t
 	if len(needs.Secrets) == 0 {
 		return
 	}
-	creds, err := s.q.ListCredentialsForEnv(ctx, needs.Env)
+	// Credentials are per environment: the computer's environment picks which ones apply.
+	m, err := s.q.GetMachine(ctx, d.id)
+	if err != nil {
+		return
+	}
+	creds, err := s.q.ListCredentialsForEnv(ctx, m.Env)
 	if err != nil {
 		return
 	}
@@ -477,8 +492,7 @@ func (s *Server) leaseSecrets(ctx context.Context, d *daemonSess, r store.Run, t
 			if len(c.Agents) > 0 && !slices.Contains(c.Agents, r.Harness) {
 				continue
 			}
-			if c.AskEachTime {
-				// Asked for in the Inbox before each use; not handed out silently.
+			if c.AskEachTime && !s.askForSecret(ctx, d, m, r, t, c.Name, c.LeaseS) {
 				continue
 			}
 			v, err := s.lease.Named(ctx, c.Kind, c.Name, c.Env)
@@ -503,4 +517,39 @@ func envName(name string) string {
 		}
 	}
 	return b.String()
+}
+
+// askForSecret puts a credential marked Ask each time in the Inbox and waits for your answer.
+func (s *Server) askForSecret(ctx context.Context, d *daemonSess, m store.Machine, r store.Run, t store.Thread, name string, leaseS int32) bool {
+	if leaseS <= 0 {
+		leaseS = 3600
+	}
+	ap := &pb.Approval{
+		Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, Machine: d.id, Env: m.Env, Harness: r.Harness,
+		Action: "secret", Detail: name, Risk: "medium",
+		Why: fmt.Sprintf("Hands this credential to the agent for %s", leaseWords(leaseS)),
+	}
+	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil {
+		ap.ProjectName = pr.Name
+	}
+	dec, err := s.waitInInbox(ctx, r.ID, t, ap, "secret|"+m.Env+"|"+name+"|"+r.ID)
+	return err == nil && dec.GetDecision() == "allow"
+}
+
+func leaseWords(sec int32) string {
+	switch {
+	case sec%86400 == 0:
+		return plural(int(sec/86400), "day")
+	case sec%3600 == 0:
+		return plural(int(sec/3600), "hour")
+	default:
+		return plural(int((sec+59)/60), "minute")
+	}
+}
+
+func plural(n int, w string) string {
+	if n == 1 {
+		return "1 " + w
+	}
+	return fmt.Sprintf("%d %ss", n, w)
 }

@@ -74,6 +74,7 @@ pub struct ApprovalVm {
     pub status: String,
     pub decided_by: String,
     pub count: i32,
+    pub facts: Vec<String>,
 }
 
 impl From<&pb::Approval> for ApprovalVm {
@@ -97,6 +98,7 @@ impl From<&pb::Approval> for ApprovalVm {
             status: a.status.clone(),
             decided_by: a.decided_by.clone(),
             count: a.count,
+            facts: a.facts.clone(),
         }
     }
 }
@@ -113,7 +115,13 @@ pub struct OutputVm {
 
 impl From<&pb::Output> for OutputVm {
     fn from(o: &pb::Output) -> Self {
-        OutputVm { id: o.id.clone(), kind: o.kind.clone(), name: o.name.clone(), url: o.url.clone(), blob: o.blob.clone() }
+        OutputVm {
+            id: o.id.clone(),
+            kind: o.kind.clone(),
+            name: o.name.clone(),
+            url: o.url.clone(),
+            blob: o.blob.clone(),
+        }
     }
 }
 
@@ -236,7 +244,11 @@ impl From<&pb::Run> for RunVm {
 
 /// One row in a chat or thread, tagged by `type`.
 #[derive(Serialize, Clone, Debug, PartialEq)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum Item {
     /// A message from you, the coordinator, a thread or the system.
     Message {
@@ -250,10 +262,23 @@ pub enum Item {
         outputs: Vec<OutputVm>,
     },
     /// Your message inside a thread.
-    You { id: String, ts_ms: i64, text: String, author_name: String },
+    You {
+        id: String,
+        ts_ms: i64,
+        text: String,
+        author_name: String,
+    },
     /// Agent text (markdown).
-    Agent { id: String, ts_ms: i64, text: String },
-    Thought { id: String, ts_ms: i64, text: String },
+    Agent {
+        id: String,
+        ts_ms: i64,
+        text: String,
+    },
+    Thought {
+        id: String,
+        ts_ms: i64,
+        text: String,
+    },
     Tool {
         id: String,
         ts_ms: i64,
@@ -267,16 +292,60 @@ pub enum Item {
         content: Vec<ContentVm>,
     },
     /// A thread card (chat) or sub-thread card (thread).
-    Thread { id: String, ts_ms: i64, thread: ThreadVm, sub: bool },
-    Quiet { id: String, ts_ms: i64, text: String },
-    Decision { id: String, ts_ms: i64, question: String, options: Vec<String>, recommended: i32, chosen: i32 },
+    Thread {
+        id: String,
+        ts_ms: i64,
+        thread: ThreadVm,
+        sub: bool,
+    },
+    Quiet {
+        id: String,
+        ts_ms: i64,
+        text: String,
+    },
+    Decision {
+        id: String,
+        ts_ms: i64,
+        question: String,
+        options: Vec<String>,
+        recommended: i32,
+        chosen: i32,
+    },
     /// Read-only pointer to an Inbox item.
-    Approval { id: String, ts_ms: i64, approval: ApprovalVm },
-    Question { id: String, ts_ms: i64, text: String, thread: String },
-    Finished { id: String, ts_ms: i64, summary: String, failed: bool, outputs: Vec<OutputVm> },
-    Output { id: String, ts_ms: i64, output: OutputVm },
-    Brief { id: String, ts_ms: i64, text: String, items: Vec<StepVm> },
-    TurnEnd { id: String, ts_ms: i64, reason: String },
+    Approval {
+        id: String,
+        ts_ms: i64,
+        approval: ApprovalVm,
+    },
+    Question {
+        id: String,
+        ts_ms: i64,
+        text: String,
+        thread: String,
+    },
+    Finished {
+        id: String,
+        ts_ms: i64,
+        summary: String,
+        failed: bool,
+        outputs: Vec<OutputVm>,
+    },
+    Output {
+        id: String,
+        ts_ms: i64,
+        output: OutputVm,
+    },
+    Brief {
+        id: String,
+        ts_ms: i64,
+        text: String,
+        items: Vec<StepVm>,
+    },
+    TurnEnd {
+        id: String,
+        ts_ms: i64,
+        reason: String,
+    },
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]

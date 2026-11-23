@@ -1,8 +1,4 @@
 [tasks.check]
 dir = "{{config_root}}/.."
-run = ["cargo fmt --all --check", "cargo clippy --all-targets -- -D warnings", "cargo nextest run --no-tests=pass"]
-
-[tasks.test]
-dir = "{{config_root}}/.."
-run = "cargo nextest run --no-tests=pass"
+run = ["cargo fmt --all --check", "cargo clippy --all-targets -- -D warnings"]
 # default-members only; the desktop lane checks apps/desktop/src-tauri

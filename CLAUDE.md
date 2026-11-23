@@ -1,7 +1,7 @@
 # Repo map
 
 One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
-code uses neutral names (ADR 0003). Status: scaffold only, no features yet.
+code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemon, web app); tests are end-to-end only (`e2e/`).
 
 | Folder | What | Tool |
 | --- | --- | --- |
@@ -24,8 +24,9 @@ code uses neutral names (ADR 0003). Status: scaffold only, no features yet.
 ```sh
 mise install                 # every pinned tool
 mise run gen                 # proto + tokens + component contracts (commit the output)
-mise run check               # lint + test every lane that runs on Linux
-mise run //services:test     # one lane
+mise run check               # lint, type-check and build every lane that runs on Linux
+mise run //services:check    # one lane
+mise run e2e                 # every end-to-end test (the only tests): e2e:go, then e2e:web
 mise run //deploy:up         # Postgres, object storage, LiveKit
 mise run affected            # lanes your diff touches
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
@@ -40,3 +41,4 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
   import broker or daemon code; `@app/ui` never imports `@app/client`.
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
+- Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.

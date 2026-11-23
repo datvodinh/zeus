@@ -275,7 +275,7 @@ message ScheduleRun {
   int64 started_ms = 4;
   int64 ended_ms = 5;
   string machine_name = 6;
-  // queued | running | succeeded | failed | missed | skipped
+  // queued | running | succeeded | failed | timed_out | missed | skipped
   string state = 7;
   int32 exit_code = 8;
   string log = 9;

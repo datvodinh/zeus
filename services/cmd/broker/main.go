@@ -31,6 +31,7 @@ func main() {
 	flag.StringVar(&cfg.PublicURL, "public-url", env("BROKER_PUBLIC_URL", "http://localhost:8080"), "app origin (passkey relying party)")
 	flag.StringVar(&cfg.DaemonURL, "daemon-url", env("BROKER_DAEMON_URL", "https://localhost:8443"), "URL machines use to reach the daemon listener")
 	flag.StringVar(&cfg.WebDir, "web", env("BROKER_WEB_DIR", ""), "built web app to serve at /")
+	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
 	flag.DurationVar(&cfg.HeartbeatEvery, "heartbeat", dur("BROKER_HEARTBEAT", 15*time.Second), "daemon heartbeat interval")
 	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")

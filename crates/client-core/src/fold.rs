@@ -25,7 +25,11 @@ impl Stream {
         if ev.seq > self.seq {
             self.seq = ev.seq;
         }
-        let key = if ev.id.is_empty() { format!("seq:{}", ev.seq) } else { ev.id.clone() };
+        let key = if ev.id.is_empty() {
+            format!("seq:{}", ev.seq)
+        } else {
+            ev.id.clone()
+        };
         match self.items.get_mut(&key) {
             Some(old) => merge(old, ev),
             None => {
@@ -46,15 +50,34 @@ fn merge(old: &mut StreamEvent, new: StreamEvent) {
     let first_ts = old.ts_ms;
     let mut new = new;
     match (&mut old.body, new.body.take()) {
-        (Some(Body::ChatMessage(a)), Some(Body::ChatMessage(b))) if b.append => a.text.push_str(&b.text),
-        (Some(Body::AgentMessage(a)), Some(Body::AgentMessage(b))) if b.append => a.text.push_str(&b.text),
+        (Some(Body::ChatMessage(a)), Some(Body::ChatMessage(b))) if b.append => {
+            a.text.push_str(&b.text)
+        }
+        (Some(Body::AgentMessage(a)), Some(Body::AgentMessage(b))) if b.append => {
+            a.text.push_str(&b.text)
+        }
         (Some(Body::Thought(a)), Some(Body::Thought(b))) if b.append => a.text.push_str(&b.text),
         (Some(Body::ToolCall(a)), Some(Body::ToolCall(b))) => {
             if !b.status.is_empty() {
                 a.status = b.status;
             }
-            if b.tool.is_some() {
-                a.tool = b.tool;
+            match (a.tool.as_mut(), b.tool) {
+                (Some(at), Some(bt)) => {
+                    if !bt.category.is_empty() {
+                        at.category = bt.category;
+                    }
+                    if !bt.title.is_empty() {
+                        at.title = bt.title;
+                    }
+                    if !bt.native.is_empty() {
+                        at.native = bt.native;
+                    }
+                    if !bt.input_json.is_empty() {
+                        at.input_json = bt.input_json;
+                    }
+                }
+                (None, Some(bt)) => a.tool = Some(bt),
+                _ => {}
             }
             if !b.content.is_empty() {
                 a.content = b.content;
@@ -69,8 +92,16 @@ fn merge(old: &mut StreamEvent, new: StreamEvent) {
         (body, b) => *body = b,
     }
     old.seq = new.seq.max(old.seq);
-    old.kind = if new.kind.is_empty() { old.kind.clone() } else { new.kind };
-    old.turn = if new.turn.is_empty() { old.turn.clone() } else { new.turn };
+    old.kind = if new.kind.is_empty() {
+        old.kind.clone()
+    } else {
+        new.kind
+    };
+    old.turn = if new.turn.is_empty() {
+        old.turn.clone()
+    } else {
+        new.turn
+    };
     // Keep the first time so a card stays where it first appeared.
     old.ts_ms = if first_ts == 0 { new.ts_ms } else { first_ts };
 }

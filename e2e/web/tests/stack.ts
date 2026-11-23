@@ -1,0 +1,172 @@
+// Test helpers over the web stack's control API, plus fixtures: a fresh broker per test, the owner signed in.
+import { type BrowserContext, test as base, expect, type Page } from "@playwright/test";
+
+const ctl = () => {
+  const u = process.env.WEB_STACK;
+  if (!u) throw new Error("WEB_STACK is not set (run through playwright.config.ts)");
+  return u;
+};
+
+async function call<T>(path: string, body?: unknown, method = "POST"): Promise<T> {
+  const r = await fetch(ctl() + path, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const j = (await r.json()) as T & { error?: string };
+  if (!r.ok) throw new Error(`${path}: ${j.error ?? r.status}`);
+  return j;
+}
+
+export class Broker {
+  constructor(
+    public id: string,
+    public url: string,
+    public daemonURL: string,
+    public setupToken: string,
+  ) {}
+
+  static async start(opts: { github?: boolean; apple?: boolean; args?: string[] } = {}) {
+    const r = await call<{ id: string; url: string; daemonURL: string; setupToken: string }>("/broker", opts);
+    return new Broker(r.id, r.url, r.daemonURL, r.setupToken);
+  }
+
+  /** The latest sign-in code mailed to an address. */
+  /** Stops the broker, its machines and coordinator, and drops its database. */
+  async stop() {
+    await call(`/broker/${this.id}/stop`).catch(() => {});
+  }
+
+  async mailCode(to: string): Promise<string> {
+    for (let i = 0; i < 50; i++) {
+      const r = await call<{ code: string }>(`/broker/${this.id}/mail?to=${encodeURIComponent(to)}`, undefined, "GET");
+      if (r.code) return r.code;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error(`no code mailed to ${to}`);
+  }
+
+  /** Signs the owner up with a software passkey and puts the session cookie in the browser. */
+  async signIn(context: BrowserContext) {
+    const { cookie } = await call<{ cookie: string }>(`/broker/${this.id}/owner`);
+    const u = new URL(this.url);
+    await context.addCookies(
+      cookie
+        .split("; ")
+        .filter(Boolean)
+        .map((kv) => {
+          const i = kv.indexOf("=");
+          return { name: kv.slice(0, i), value: kv.slice(i + 1), domain: u.hostname, path: "/", httpOnly: true, sameSite: "Lax" as const };
+        }),
+    );
+  }
+
+  /** Makes do() act with the session this browser signed in with. */
+  async adopt(context: BrowserContext) {
+    const u = new URL(this.url);
+    const cookie = (await context.cookies(this.url))
+      .filter((c) => c.domain.replace(/^\./, "") === u.hostname)
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
+    await call(`/broker/${this.id}/adopt`, { cookie });
+  }
+
+  /** One app request as the owner (protojson Request without id). */
+  async do<T = Record<string, unknown>>(req: Record<string, unknown>): Promise<T> {
+    return call<T>(`/broker/${this.id}/do`, req);
+  }
+
+  async project(name: string, extra: Record<string, unknown> = {}): Promise<string> {
+    const r = await this.do<{ project: { project: { id: string } } } & { project?: { id: string } }>({ projectCreate: { name, env: "dev", ...extra } });
+    const p = (r as unknown as { project: { project: { id: string } } }).project.project;
+    return p.id;
+  }
+
+  /** Starts `daemon pair` with a setup code (or the whole command the app showed). */
+  async pair(code: string, name: string, scenario = '{"rules":[]}', apps: string[] = []) {
+    await call(`/broker/${this.id}/pair`, { code, name, scenario, apps });
+  }
+
+  /** Creates a code, pairs a machine and approves it with the given environment. */
+  async machine(name: string, scenario = '{"rules":[]}', env = "dev", apps: string[] = []): Promise<string> {
+    const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role: "computer", env } });
+    await this.pair(sc.setupCode.code, name, scenario, apps);
+    let id = "";
+    for (let i = 0; i < 200 && !id; i++) {
+      const ms = await this.do<{ machines: { machines?: { id: string; name: string; status: string }[] } }>({ machineList: {} });
+      id = ms.machines.machines?.find((m) => m.name === name)?.id ?? "";
+      if (!id) await new Promise((r) => setTimeout(r, 100));
+    }
+    await this.do({ machineDecide: { machine: id, decision: "approve", env, harnesses: ["claude-code", "computer-use"] } });
+    for (let i = 0; i < 200; i++) {
+      const ms = await this.do<{ machines: { machines?: { name: string; online?: boolean }[] } }>({ machineList: {} });
+      if (ms.machines.machines?.find((m) => m.name === name)?.online) return id;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    throw new Error(`${name} did not come online`);
+  }
+
+  async scenario(machine: string, scenario: string) {
+    await call(`/broker/${this.id}/machine/${machine}/scenario`, { scenario });
+  }
+
+  async calls(machine: string): Promise<Record<string, unknown>[]> {
+    const r = await call<{ calls: string }>(`/broker/${this.id}/machine/${machine}/calls`, undefined, "GET");
+    return r.calls
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l));
+  }
+
+  async coordinator(scenario: string) {
+    await call(`/broker/${this.id}/coordinator`, { scenario });
+  }
+}
+
+type Fixtures = { broker: Broker; app: Page; newBroker: (opts?: { github?: boolean; apple?: boolean; args?: string[] }) => Promise<Broker> };
+
+export const test = base.extend<Fixtures>({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture signature
+  broker: async ({}, use) => {
+    const b = await Broker.start();
+    await use(b);
+    await b.stop();
+  },
+  /** Brokers a test starts itself (sign-in flows); stopped when the test ends. */
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture signature
+  newBroker: async ({}, use) => {
+    const started: Broker[] = [];
+    await use(async (opts) => {
+      const b = await Broker.start(opts);
+      started.push(b);
+      return b;
+    });
+    await Promise.all(started.map((b) => b.stop()));
+  },
+  /** The app, signed in as the owner, on the broker. */
+  app: async ({ page, context, broker }, use) => {
+    await broker.signIn(context);
+    await page.goto(broker.url);
+    await use(page);
+  },
+});
+
+export { expect };
+
+/** A virtual platform authenticator (Touch ID / Face ID stand-in) that says yes to every prompt. */
+export async function virtualPasskey(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  return {
+    count: async () => (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials.length,
+  };
+}
+
+/** Starts a thread from the chat and opens it. */
+export async function startThread(app: Page, broker: Broker, project: string, text: string) {
+  await app.goto(`${broker.url}/p/${project}`);
+  const box = app.getByRole("textbox", { name: "Message" });
+  await box.fill(text);
+  await box.press("Enter");
+  await app.getByTestId("thread-chip").filter({ hasText: text }).click();
+  await expect(app.getByTestId("title")).toHaveText(text);
+}

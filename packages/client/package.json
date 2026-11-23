@@ -8,13 +8,13 @@
   },
   "scripts": {
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "wasm": "cargo xtask wasm"
   },
   "dependencies": {
-    "@app/protocol": "workspace:*"
+    "@app/protocol": "workspace:*",
+    "@bufbuild/protobuf": "catalog:"
   },
   "devDependencies": {
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "typescript": "catalog:"
   }
 }

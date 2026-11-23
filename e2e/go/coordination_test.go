@@ -2,6 +2,8 @@ package e2e
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -124,8 +126,23 @@ func TestPairingDenyAndRevoke(t *testing.T) {
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "stranger", Role: "code"}}).GetSetupCode()
-	if !strings.HasPrefix(sc.Command, "daemon pair "+b.DaemonURL+" ") || !strings.Contains(sc.Code, "#") {
+	// One line installs the daemon and pairs it: curl … | sh on Mac and Linux, irm … | iex on Windows.
+	if sc.Command != "curl -fsSL "+b.URL+"/v1/install.sh | sh -s -- "+sc.Code || !strings.Contains(sc.Code, "#") {
 		t.Fatalf("setup command %q", sc.Command)
+	}
+	if !strings.Contains(sc.WindowsCommand, "irm "+b.URL+"/v1/install.ps1 | iex") || !strings.Contains(sc.WindowsCommand, sc.Code) {
+		t.Fatalf("windows command %q", sc.WindowsCommand)
+	}
+	for _, f := range []string{"/v1/install.sh", "/v1/install.ps1"} {
+		res, err := http.Get(b.URL + f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if res.StatusCode != 200 || !strings.Contains(string(body), b.DaemonURL) || !strings.Contains(string(body), "/v1/download/daemon-") {
+			t.Fatalf("%s: %d %s", f, res.StatusCode, body)
+		}
 	}
 	m := b.PairPending(stack.MachineOpts{Name: "stranger"}, sc.Code)
 	var id string

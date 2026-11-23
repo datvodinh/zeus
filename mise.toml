@@ -1,5 +1,5 @@
 # Pins every tool for every machine and CI runner. `mise install` once, then `mise run <task>`.
-# Folder tasks live in each top folder's mise.toml and run as `mise run //services:test`.
+# Folder tasks live in each top folder's mise.toml and run as `mise run //services:check`.
 monorepo_root = true
 
 [settings]
@@ -35,7 +35,7 @@ description = "Run every generator (proto, tokens, components)"
 run = ["mise run //proto:gen", "mise run //design:gen"]
 
 [tasks.check]
-description = "Lint and test every lane"
+description = "Lint, type-check and build every lane (tests are end-to-end only: mise run e2e)"
 run = [
   "mise run //proto:lint",
   "mise run //services:check",
@@ -49,10 +49,22 @@ run = [
 description = "Fail if generated code is out of date (CI)"
 run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src packages/protocol/src packages/tokens"]
 
+[tasks.e2e]
+description = "Every end-to-end lane that runs on Linux (the only tests in this repo)"
+run = ["mise run e2e:go", "mise run e2e:web"]
+
 [tasks."e2e:go"]
 description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
 dir = "e2e/go"
-run = "go test -count=1 ./..."
+run = "go test -count=1 -timeout 20m ./..."
+
+[tasks."e2e:web"]
+description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"
+run = [
+  "pnpm --filter @app/client wasm",
+  "pnpm --filter client build",
+  "pnpm --filter e2e-web e2e",
+]
 
 [tasks.affected]
 description = "Print the lanes a diff touches"

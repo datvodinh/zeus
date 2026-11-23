@@ -1860,7 +1860,7 @@ type ScheduleRun struct {
 	StartedMs   int64                  `protobuf:"varint,4,opt,name=started_ms,json=startedMs,proto3" json:"started_ms,omitempty"`
 	EndedMs     int64                  `protobuf:"varint,5,opt,name=ended_ms,json=endedMs,proto3" json:"ended_ms,omitempty"`
 	MachineName string                 `protobuf:"bytes,6,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
-	// queued | running | succeeded | failed | missed | skipped
+	// queued | running | succeeded | failed | timed_out | missed | skipped
 	State         string `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
 	ExitCode      int32  `protobuf:"varint,8,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
 	Log           string `protobuf:"bytes,9,opt,name=log,proto3" json:"log,omitempty"`

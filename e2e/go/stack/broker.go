@@ -2,6 +2,7 @@ package stack
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,6 +14,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Broker is a running broker on fresh ports and a fresh database.
@@ -26,6 +29,7 @@ type Broker struct {
 	httpPort  int
 	dmnPort   int
 	extra     []string
+	env       []string
 }
 
 // Options tune timing for tests.
@@ -34,6 +38,10 @@ type Options struct {
 	MoveAfter   time.Duration
 	ApprovalTTL time.Duration
 	WebDir      string
+	// Env is extra broker environment (sign-in providers, mail).
+	Env []string
+	// Args are extra broker flags.
+	Args []string
 }
 
 // StartBroker runs a broker.
@@ -54,6 +62,8 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.WebDir != "" {
 		b.extra = append(b.extra, "-web", o.WebDir)
 	}
+	b.extra = append(b.extra, o.Args...)
+	b.env = o.Env
 	b.start()
 	return b
 }
@@ -62,7 +72,7 @@ func (b *Broker) start() {
 	args := append([]string{"-data", b.DataDir, "-db", b.DB,
 		"-http", fmt.Sprintf("127.0.0.1:%d", b.httpPort), "-daemon", fmt.Sprintf("127.0.0.1:%d", b.dmnPort),
 		"-public-url", b.URL, "-daemon-url", b.DaemonURL}, b.extra...)
-	b.Proc = Start(b.t, "broker", Bin(b.t, "broker"), nil, args...)
+	b.Proc = Start(b.t, "broker", Bin(b.t, "broker"), b.env, args...)
 	Eventually(b.t, 30*time.Second, "broker health", func() bool {
 		r, err := http.Get(b.URL + "/v1/health")
 		if err != nil {
@@ -79,6 +89,26 @@ func (b *Broker) Restart() {
 	b.start()
 }
 
+// Stop stops the broker process (its data and database stay).
+func (b *Broker) Stop() { b.Proc.Stop() }
+
+// Start starts a stopped broker again on the same ports, data and database.
+func (b *Broker) Start() { b.start() }
+
+// SQL runs a statement on the broker's database, to stand in for the world while the broker is down
+// (for example, time passing). Tests never use it while the broker runs.
+func (b *Broker) SQL(query string, args ...any) {
+	ctx := context.Background()
+	c, err := pgx.Connect(ctx, b.DB)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer func() { _ = c.Close(ctx) }()
+	if _, err := c.Exec(ctx, query, args...); err != nil {
+		b.t.Fatalf("sql: %v", err)
+	}
+}
+
 // SetupToken is the owner setup token the broker wrote on first start.
 func (b *Broker) SetupToken() string {
 	v, err := os.ReadFile(filepath.Join(b.DataDir, "owner-setup-token"))
@@ -86,6 +116,22 @@ func (b *Broker) SetupToken() string {
 		b.t.Fatal(err)
 	}
 	return strings.TrimSpace(string(v))
+}
+
+// MailCode is the latest six-digit sign-in code mailed to an address (from the broker's outbox file).
+func (b *Broker) MailCode(to string) string {
+	raw, _ := os.ReadFile(filepath.Join(b.DataDir, "mail-outbox.jsonl"))
+	code := ""
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		var m struct{ To, Body string }
+		if json.Unmarshal([]byte(line), &m) != nil || !strings.EqualFold(m.To, to) {
+			continue
+		}
+		if i := strings.Index(m.Body, "code is "); i >= 0 && len(m.Body) >= i+14 {
+			code = m.Body[i+8 : i+14]
+		}
+	}
+	return code
 }
 
 // Browser is an HTTP client with a cookie jar and a passkey, like one signed-in browser.
@@ -186,6 +232,18 @@ func (br *Browser) Cookie() string {
 		parts = append(parts, c.Name+"="+c.Value)
 	}
 	return strings.Join(parts, "; ")
+}
+
+// SetCookie puts a session cookie (name=value; …) from a real browser into this one.
+func (br *Browser) SetCookie(cookie string) {
+	u, _ := url.Parse(br.b.URL)
+	var cs []*http.Cookie
+	for _, kv := range strings.Split(cookie, "; ") {
+		if name, value, ok := strings.Cut(kv, "="); ok {
+			cs = append(cs, &http.Cookie{Name: name, Value: value, Path: "/"})
+		}
+	}
+	br.HTTP.Jar.SetCookies(u, cs)
 }
 
 // Owner signs up the owner and opens the app socket.

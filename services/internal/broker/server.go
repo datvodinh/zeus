@@ -48,6 +48,8 @@ type Config struct {
 	DaemonURL string
 	// WebDir holds the built web app. Empty serves nothing at /.
 	WebDir string
+	// DownloadDir holds daemon binaries (daemon-<os>-<arch>[.exe]) that the install scripts fetch.
+	DownloadDir string
 	// Migrate runs goose migrations on start.
 	Migrate bool
 	// Timing knobs (tests shorten them).
@@ -77,17 +79,20 @@ type Server struct {
 
 	coordToken string
 
-	mu        sync.Mutex
-	daemons   map[string]*daemonSess
-	coords    map[*coordSess]struct{}
-	watchers  map[string]map[*appSess]struct{} // run -> apps watching its screen
-	driving   map[string]bool                  // run -> you are driving
-	approvals map[string]chan *pb.ApprovalDecision
-	wakeKick  chan struct{}
-	inflight  map[string]*coordSess // wake id -> coordinator running it
-	runLogin  sync.Map              // run id -> subscription | api_key (from its last lease)
-	placeMu   sync.Mutex            // one re-placement pass at a time
-	turns     sync.Map              // run id -> *turnState
+	mu           sync.Mutex
+	daemons      map[string]*daemonSess
+	coords       map[*coordSess]struct{}
+	watchers     map[string]map[*appSess]struct{} // run -> apps watching its screen
+	driving      map[string]bool                  // run -> you are driving
+	screens      map[string]bool                  // run -> live screen announced
+	lastActivity map[string]string                // machine -> activity last sent to the fleet
+	release      map[string]bool                  // run -> place the thread again when it stops (its credential was revoked)
+	approvals    map[string]chan *pb.ApprovalDecision
+	wakeKick     chan struct{}
+	inflight     map[string]*coordSess // wake id -> coordinator running it
+	runLogin     sync.Map              // run id -> subscription | api_key (from its last lease)
+	placeMu      sync.Mutex            // one re-placement pass at a time
+	turns        sync.Map              // run id -> *turnState
 }
 
 // turnState knows whether a run is mid-turn and how many of your messages are queued behind the current turn,
@@ -172,7 +177,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger,
 		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
-		watchers: map[string]map[*appSess]struct{}{}, driving: map[string]bool{},
+		watchers: map[string]map[*appSess]struct{}{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	if n, _ := q.CountUsers(ctx); n == 0 {
@@ -252,6 +257,8 @@ func (s *Server) appMux() http.Handler {
 	mux.HandleFunc("GET /v1/coordinator", s.serveCoordinator)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installScript))
+	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installPowerShell))
+	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.download))
 	if s.cfg.WebDir != "" {
 		files := http.FileServer(http.Dir(s.cfg.WebDir))
 		mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -321,6 +328,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.checkHeartbeats(ctx)
 		s.expireApprovals(ctx)
 		s.scheduleTick(ctx)
+		s.briefTick(ctx)
 	}
 }
 

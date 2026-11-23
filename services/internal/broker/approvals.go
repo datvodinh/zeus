@@ -21,13 +21,18 @@ import (
 
 // rules returns the defaults plus saved "always allow" rules.
 func (s *Server) rules(ctx context.Context) []policy.Rule {
-	rules := policy.Defaults()
+	st := s.settings(ctx)
+	rules := policy.ForModes(st.EnvDefaults)
 	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
 		var saved []policy.Rule
 		if json.Unmarshal(b, &saved) == nil {
 			// Saved allow rules sit with the allow rules; deny rules still win.
 			rules = append(rules, saved...)
 		}
+	}
+	// The agent toggles are Dev allowances; "Ask every step" on Dev turns them off too.
+	if m := st.EnvDefaults["dev"]; m == "ask_every" {
+		return rules
 	}
 	return append(rules, agentRules(s.agents(ctx))...)
 }
@@ -110,7 +115,24 @@ func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, 
 		b, _ := jsonOut.Marshal(&body)
 		_, _ = s.pool.Exec(ctx, `UPDATE approvals SET body = $2 WHERE id = $1`, head.ID, b)
 		s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
-		return s.await(ctx, runID, head.ID, ch)
+		// This thread waits on the same card: point to it from the thread and chat too.
+		if t.ID != "" && t.ID != body.Thread {
+			s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
+			s.setThreadState(ctx, t.ID, "needs_you", "", "")
+		}
+		d, err := s.await(ctx, runID, head.ID, ch)
+		if t.ID != "" && t.ID != body.Thread {
+			if row, gerr := s.q.GetApproval(ctx, head.ID); gerr == nil {
+				var done pb.Approval
+				_ = jsonIn.Unmarshal(row.Body, &done)
+				done.Status = row.Status
+				s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: &done}}})
+			}
+			if cur, gerr := s.q.GetThread(ctx, t.ID); gerr == nil && cur.State == "needs_you" {
+				s.setThreadState(ctx, t.ID, "working", "", "")
+			}
+		}
+		return d, err
 	}
 	ap.Id = ids.New("ap")
 	ap.Status = "pending"
@@ -208,7 +230,7 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	ap.Status = status
 	ap.DecidedBy = who.Name
 	s.audit(ctx, who.UserID, "approval."+res.Decision, map[string]string{"id": res.Id, "scope": res.Scope, "detail": ap.Detail})
-	if res.Scope == "always" && status == "allowed" {
+	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" {
 		parts := strings.SplitN(row.Pattern, "|", 3)
 		if len(parts) == 3 {
 			rule := policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,

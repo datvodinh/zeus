@@ -1,0 +1,68 @@
+// Scripts for the fake coordinator host and the fake worker harness (e2e/go/fakes/claude).
+
+/** The coordinator: starts a thread for "start: …" messages, answers, and asks a decision on "which". */
+export const coordinator = JSON.stringify({
+  rules: [
+    { match: ["chat.message", "start: screen"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "computer" } } }] },
+    { match: ["chat.message", "start: deploy"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code", secrets: ["openrouter/api-key"] } } }] },
+    { match: ["chat.message", "start:"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code" } } }] },
+    {
+      match: ["chat.message", "which"],
+      steps: [{ mcp: "request_decision", args: { question: "Which Stripe account is canonical for refunds?", options: ["acct_1Nx · US", "acct_9Qa · EU"], recommended: 0 } }],
+    },
+    { match: ["decision.answered"], steps: [{ mcp: "post_message", args: { text: "Using {{env.text}}." } }] },
+    { match: ["chat.message"], steps: [{ mcp: "post_message", args: { text: "Noted." } }] },
+    { match: ["thread.done"], steps: [{ mcp: "post_message", args: { text: "{{env.name}} is done." } }] },
+    { match: ["New event"], steps: [{ text: "noted" }] },
+  ],
+});
+
+/** A code worker: checklist, a failing then passing test run, an edit with a diff, an output, then waits for you. */
+export const worker = JSON.stringify({
+  rules: [
+    { match: ["Continue where you stopped"], steps: [{ text: "Picked up again." }] },
+    {
+      match: ["start: fix"],
+      steps: [
+        { mcp: "post_progress", args: { checklist: [{ text: "Reproduce the bug", state: "done" }, { text: "Fix the handler", state: "now" }, { text: "Open the PR", state: "todo" }] } },
+        { text: "Reproduced. The first listener disables the button, so the second is dropped." },
+        { tool: "Bash", input: { command: "echo '2 failed, 38 passed'", description: "Run the checkout tests" } },
+        { tool: "Write", input: { file_path: "pay.ts", content: "btn.addEventListener('pointerup', submit, { once: true })\n" } },
+        { tool: "Bash", input: { command: "echo '40 passed'", description: "Run them again" } },
+        { mcp: "report_output", args: { kind: "pr", name: "PR #486", url: "https://example.com/pr/486" } },
+        { mcp: "post_progress", args: { checklist: [{ text: "Reproduce the bug", state: "done" }, { text: "Fix the handler", state: "done" }, { text: "Open the PR", state: "done" }] } },
+        { text: "Patched: listen to pointerup only." },
+      ],
+    },
+    { match: ["start: slow"], steps: [{ text: "Working on it." }, { tool: "Bash", input: { command: "echo step one", description: "First" } }, { sleep_ms: 60000 }, { text: "Slow work done." }] },
+    { match: ["start: risky"], steps: [{ tool: "Bash", input: { command: "docker compose down -v", description: "Deletes 3 volumes" } }, { text: "Volumes removed." }] },
+    {
+      match: ["start: deploy"],
+      steps: [
+        { tool: "Bash", input: { command: 'test "$OPENROUTER_API_KEY" = "sk-or-test-1234" && echo has-key || echo no-key', description: "Check the key" } },
+        { text: "Checked the key." },
+        { sleep_ms: 60000 },
+      ],
+    },
+    { match: ["start: tag"], steps: [{ tool: "Bash", input: { command: "git push origin --tags 2>/dev/null; echo tagged", description: "Push the tags" } }, { text: "Tagged." }] },
+    { match: ["start: push"], steps: [{ tool: "Bash", input: { command: "git push origin main 2>/dev/null; echo pushed", description: "Push the branch" } }, { text: "Pushed." }] },
+    { match: ["Why do you need this"], steps: [{ text: "The old volumes hold Node 20 caches." }] },
+    { match: [""], steps: [{ text: "Okay." }] },
+  ],
+});
+
+/** A computer-use worker that clicks and types on the sandbox screen and waits so you can take over. */
+export const screenWorker = JSON.stringify({
+  rules: [
+    {
+      match: ["start: screen"],
+      steps: [
+        { mcp: "computer_screenshot", args: {} },
+        { mcp: "computer_click", args: { x: 300, y: 230, why: "focus the field" } },
+        { mcp: "computer_type", args: { text: "hello from the agent" } },
+        { sleep_ms: 90000 },
+        { text: "Typed it." },
+      ],
+    },
+  ],
+});

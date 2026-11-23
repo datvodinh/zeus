@@ -1,0 +1,324 @@
+package e2e
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"example.com/app/e2e/stack"
+	pb "example.com/app/services/gen/protocolv1"
+	"google.golang.org/protobuf/encoding/protojson"
+)
+
+// TestWebStack serves the web suite (e2e/web): a control API that starts real brokers serving the built web app,
+// pairs daemons with the fake harness, runs the coordinator and seeds state. It runs only with E2E_WEB_STACK set
+// to the file where it writes its address, and ends when the suite posts /stop.
+func TestWebStack(t *testing.T) {
+	out := os.Getenv("E2E_WEB_STACK")
+	if out == "" {
+		t.Skip("run by the web suite")
+	}
+	web := os.Getenv("E2E_WEB_DIR")
+	if web == "" {
+		web = filepath.Join(stack.Root, "apps", "client", "dist")
+	}
+	if _, err := os.Stat(filepath.Join(web, "index.html")); err != nil {
+		t.Fatalf("build the web app first: %v", err)
+	}
+	stack.Bin(t, "broker")
+	ws := &webStack{t: t, web: web, brokers: map[string]*webBroker{}, done: make(chan struct{})}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &http.Server{Handler: ws.routes(), ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = srv.Serve(ln) }()
+	if err := os.WriteFile(out, []byte("http://"+ln.Addr().String()), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ws.done:
+	case <-time.After(55 * time.Minute):
+		ws.once.Do(func() { close(ws.done) })
+	}
+	_ = srv.Close()
+	ws.wg.Wait()
+}
+
+type webStack struct {
+	t       *testing.T
+	web     string
+	mu      sync.Mutex
+	n       int
+	brokers map[string]*webBroker
+	done    chan struct{}
+	once    sync.Once
+	wg      sync.WaitGroup
+}
+
+type webBroker struct {
+	b        *stack.Broker
+	br       *stack.Browser
+	app      *stack.App
+	machines map[string]*stack.Machine
+	coord    *stack.Coordinator
+	github   *stack.FakeGitHub
+	apple    *stack.FakeApple
+	stop     chan struct{}
+	stopOnce sync.Once
+}
+
+func reply(w http.ResponseWriter, v any, err error) {
+	w.Header().Set("Content-Type", "application/json")
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		return
+	}
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func (ws *webStack) get(id string) (*webBroker, error) {
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	b, ok := ws.brokers[id]
+	if !ok {
+		return nil, fmt.Errorf("no broker %s", id)
+	}
+	return b, nil
+}
+
+func (ws *webStack) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /stop", func(w http.ResponseWriter, _ *http.Request) {
+		ws.once.Do(func() { close(ws.done) })
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	// The web test is over: stop its broker, daemons and coordinator, and drop its database.
+	mux.HandleFunc("POST /broker/{id}/stop", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil {
+			wb.stopOnce.Do(func() { close(wb.stop) })
+			ws.mu.Lock()
+			delete(ws.brokers, r.PathValue("id"))
+			ws.mu.Unlock()
+		}
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	// A fresh broker on fresh ports and a fresh database, serving the web app.
+	mux.HandleFunc("POST /broker", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			GitHub bool     `json:"github"`
+			Apple  bool     `json:"apple"`
+			Args   []string `json:"args"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		wb := &webBroker{machines: map[string]*stack.Machine{}, stop: make(chan struct{})}
+		// Each broker lives in its own subtest, so its processes and database go away when the web test ends
+		// (POST /broker/{id}/stop) instead of piling up until the whole suite stops.
+		ready := make(chan error, 1)
+		ws.wg.Add(1)
+		go func() {
+			defer ws.wg.Done()
+			ok := ws.t.Run("broker", func(st *testing.T) {
+				var env []string
+				if in.GitHub {
+					wb.github = stack.StartFakeGitHub(st, stack.GitHubUser{ID: 4242, Login: "dana-gh", Name: "Dana", Email: "dana@example.com"})
+					env = append(env, wb.github.Env()...)
+				}
+				if in.Apple {
+					wb.apple = stack.StartFakeApple(st, "apple-sub-1", "dana@example.com", "Dana")
+					env = append(env, wb.apple.Env()...)
+				}
+				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
+				wb.b = stack.StartBroker(st, stack.Options{WebDir: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second})
+				ready <- nil
+				select {
+				case <-wb.stop:
+				case <-ws.done:
+				}
+				if wb.app != nil {
+					wb.app.Close()
+				}
+			})
+			if !ok {
+				select {
+				case ready <- fmt.Errorf("the broker did not start"):
+				default:
+				}
+			}
+		}()
+		if err := <-ready; err != nil {
+			reply(w, nil, err)
+			return
+		}
+		ws.mu.Lock()
+		ws.n++
+		id := fmt.Sprint(ws.n)
+		ws.brokers[id] = wb
+		ws.mu.Unlock()
+		reply(w, map[string]string{"id": id, "url": wb.b.URL, "daemonURL": wb.b.DaemonURL, "setupToken": wb.b.SetupToken(), "dataDir": wb.b.DataDir}, nil)
+	})
+	mux.HandleFunc("GET /broker/{id}/mail", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		reply(w, map[string]string{"code": wb.b.MailCode(r.URL.Query().Get("to"))}, nil)
+	})
+	// The owner, signed up with a software passkey; returns the session cookie for the browser.
+	mux.HandleFunc("POST /broker/{id}/owner", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		if wb.app == nil {
+			wb.br = wb.b.NewBrowser()
+			if st, _ := wb.br.Register("Dana", wb.b.SetupToken()); st != 200 {
+				reply(w, nil, fmt.Errorf("register: %d", st))
+				return
+			}
+			wb.app = wb.br.Open()
+		}
+		reply(w, map[string]string{"cookie": wb.br.Cookie()}, nil)
+	})
+	// Use the session a real browser signed in with (GitHub, Apple, email) for /do.
+	mux.HandleFunc("POST /broker/{id}/adopt", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		var in struct {
+			Cookie string `json:"cookie"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		wb.br = wb.b.NewBrowser()
+		wb.br.SetCookie(in.Cookie)
+		app, err := wb.br.TryOpen()
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		wb.app = app
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	// One app request as the owner, in protojson.
+	mux.HandleFunc("POST /broker/{id}/do", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil && wb.app == nil {
+			err = fmt.Errorf("make the owner first")
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		var raw json.RawMessage
+		_ = json.NewDecoder(r.Body).Decode(&raw)
+		req := &pb.Request{}
+		if err := protojson.Unmarshal(raw, req); err != nil {
+			reply(w, nil, err)
+			return
+		}
+		req.Id = fmt.Sprintf("web-%d", time.Now().UnixNano())
+		res, err := wb.app.Raw(req)
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		b, _ := protojson.Marshal(res)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(b)
+	})
+	// Pair a machine with the fake harness using a setup code the app showed; it runs once approved.
+	mux.HandleFunc("POST /broker/{id}/pair", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		var in struct {
+			Code     string   `json:"code"`
+			Name     string   `json:"name"`
+			Scenario string   `json:"scenario"`
+			Apps     []string `json:"apps"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		code := in.Code
+		if i := strings.LastIndex(code, " "); i >= 0 {
+			code = code[i+1:]
+		}
+		m := wb.b.PairPending(stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps}, code)
+		ws.mu.Lock()
+		wb.machines[in.Name] = m
+		ws.mu.Unlock()
+		go func() {
+			if err := m.PairWait(5 * time.Minute); err == nil {
+				m.Run()
+			}
+		}()
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	mux.HandleFunc("POST /broker/{id}/machine/{name}/scenario", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		ws.mu.Lock()
+		m := wb.machines[r.PathValue("name")]
+		ws.mu.Unlock()
+		if m == nil {
+			reply(w, nil, fmt.Errorf("no machine %s", r.PathValue("name")))
+			return
+		}
+		var in struct {
+			Scenario string `json:"scenario"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		m.SetScenario(in.Scenario)
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	mux.HandleFunc("GET /broker/{id}/machine/{name}/calls", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		ws.mu.Lock()
+		m := wb.machines[r.PathValue("name")]
+		ws.mu.Unlock()
+		if m == nil {
+			reply(w, nil, fmt.Errorf("no machine %s", r.PathValue("name")))
+			return
+		}
+		reply(w, map[string]string{"calls": m.Calls()}, nil)
+	})
+	mux.HandleFunc("POST /broker/{id}/coordinator", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		var in struct {
+			Scenario string `json:"scenario"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if wb.coord != nil {
+			_ = os.WriteFile(wb.coord.Scenario, []byte(in.Scenario), 0o600)
+		} else {
+			wb.coord = wb.b.StartCoordinator(in.Scenario)
+		}
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	return mux
+}

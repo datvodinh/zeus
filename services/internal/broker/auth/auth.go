@@ -280,6 +280,7 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var codes []string
+	first := isNew
 	if isNew {
 		if n, _ := a.q.CountUsers(ctx); n > 0 {
 			http.Error(w, "this workspace already has an owner", http.StatusForbidden)
@@ -289,6 +290,11 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 			httpErr(w, err)
 			return
 		}
+	} else if pks, err := a.q.ListPasskeys(ctx, u.id); err == nil && len(pks) == 0 {
+		// The first passkey of an owner who signed up with GitHub, Apple or email: it comes with recovery codes too.
+		first = true
+	}
+	if first {
 		for range 8 {
 			code := ids.Token(10)
 			code = code[:4] + "-" + code[4:8] + "-" + code[8:12]

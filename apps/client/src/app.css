@@ -1,0 +1,708 @@
+/* App shell over the board kit (native.css). 700 px and wider copies the Mac boards; narrower, the iPhone boards. */
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--bg, #161618);
+  overflow: hidden;
+}
+#root {
+  --bg: #161618;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  background: #161618;
+  display: flex;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: -0.08px;
+}
+
+/* ---------- wide: Mac layout ---------- */
+.app .side {
+  position: fixed;
+  padding-top: 18px;
+  overflow-y: auto;
+}
+.app .side .proj {
+  font-weight: 600;
+}
+.app .side .sub {
+  padding-left: 28px;
+}
+.app .side .muted {
+  color: var(--l2);
+}
+.app .mmain {
+  position: fixed;
+  left: 252px;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.mscroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+.mlist {
+  overflow-y: auto;
+}
+.mdet {
+  overflow-y: auto;
+}
+.insp {
+  overflow-y: auto;
+}
+.mchat {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.mchat .feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 calc(max(24px, (100% - 680px) / 2)) 96px;
+}
+.mchat .feed .chat {
+  padding-top: 8px;
+}
+.composer {
+  position: absolute;
+  left: calc(max(24px, (100% - 680px) / 2));
+  right: calc(max(24px, (100% - 680px) / 2));
+  bottom: 18px;
+  z-index: 6;
+  min-height: 44px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+}
+.composer textarea {
+  flex: 1;
+  resize: none;
+  font-size: 14px;
+  line-height: 20px;
+  max-height: 160px;
+}
+.composer textarea::placeholder {
+  color: var(--l3);
+}
+.composer .cplus {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--l2);
+}
+.composer .csend {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: #fff;
+  color: #000;
+  display: grid;
+  place-items: center;
+}
+.mgridc {
+  overflow-y: auto;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.ihd-a {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--l1);
+}
+.mlist .irow {
+  cursor: pointer;
+}
+.hold {
+  position: relative;
+  overflow: hidden;
+  min-width: 240px;
+}
+.hold .f {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgb(0 0 0 / 14%);
+}
+.toast {
+  position: fixed;
+  bottom: 28px;
+  z-index: 90;
+}
+.msheet {
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  max-width: calc(100vw - 32px);
+}
+.field-in {
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 6%);
+  padding: 0 12px;
+  font-size: 13px;
+}
+.field-in.mono {
+  font-family: var(--mono);
+}
+.mcell .field-in {
+  background: transparent;
+  padding: 0;
+  text-align: right;
+}
+.popup select {
+  appearance: none;
+  padding-right: 4px;
+  cursor: pointer;
+}
+.popup select option {
+  background: #2f2f33;
+}
+.err {
+  color: var(--red);
+  font-size: 13px;
+}
+.center-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #161618;
+}
+.onb {
+  width: 720px;
+  max-width: calc(100vw - 32px);
+  min-height: 600px;
+  border-radius: 26px;
+  background: #161618;
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 14%),
+    0 40px 100px rgb(0 0 0 / 70%);
+  display: flex;
+  flex-direction: column;
+  padding: 56px 72px 18px;
+  gap: 20px;
+}
+.onb h1 {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 700;
+}
+.onb .foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.onb .stack {
+  width: 320px;
+  max-width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.onb .stack .mbtn {
+  height: 40px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+.onb .stack input {
+  height: 40px;
+  border-radius: 20px;
+  padding: 0 16px;
+  background: rgb(255 255 255 / 4%);
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 18%);
+  font-size: 14px;
+}
+.cmdbox {
+  background: rgb(255 255 255 / 5%);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 19px;
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tabsbar {
+  display: none;
+}
+.mob-only {
+  display: none;
+}
+
+/* ---------- narrow: iPhone layout ---------- */
+@media (max-width: 699px) {
+  .app {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .app .side {
+    display: none;
+  }
+  .app .mmain {
+    left: 0;
+    padding-bottom: 0;
+  }
+  .wide-only {
+    display: none !important;
+  }
+  .mob-only {
+    display: revert;
+  }
+  .tbar {
+    height: 54px;
+  }
+  .mcols {
+    flex-direction: column;
+  }
+  .mlist {
+    width: auto;
+    border: 0;
+    padding: 0 0 110px;
+  }
+  .mlist.hide-mob {
+    display: none;
+  }
+  .mdet.hide-mob {
+    display: none;
+  }
+  .insp {
+    width: auto;
+    border: 0;
+    background: transparent;
+  }
+  .insp.hide-mob {
+    display: none;
+  }
+  .mgridc {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 6px 16px 120px;
+  }
+  .mchat .feed {
+    padding: 0 16px 100px;
+  }
+  .mchat .ctext {
+    font-size: 17px;
+    line-height: 23px;
+  }
+  .composer {
+    left: 12px;
+    right: 12px;
+    bottom: 30px;
+  }
+  .tabsbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    gap: 10px;
+    padding: 0 21px;
+    z-index: 25;
+    align-items: center;
+  }
+  .tabsbar .tabs {
+    flex: 1;
+    height: 62px;
+    border-radius: 31px;
+    display: flex;
+    align-items: center;
+    padding: 4px;
+  }
+  .msheet {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    transform: none;
+    width: auto;
+    border-radius: 38px 38px 48px 48px;
+  }
+  .mdet .ihero {
+    padding: 26px 24px 30px;
+  }
+  .mdet .icode {
+    width: auto;
+    margin: 0 16px 22px;
+  }
+  .onb {
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 64px 16px 34px;
+    max-width: 100vw;
+  }
+  .onb .stack {
+    width: 100%;
+    margin-top: auto;
+  }
+  .onb .stack .mbtn,
+  .onb .stack input {
+    height: 52px;
+    border-radius: 26px;
+    font-size: 17px;
+  }
+}
+
+/* ---------- screen helpers ---------- */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.mdet-grid {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 22px;
+  padding: 6px 24px 40px;
+}
+.abtns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 520px;
+  max-width: calc(100% - 32px);
+  margin: 26px auto 0;
+}
+.icode-w {
+  width: 520px;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+}
+.mdet .icode {
+  max-width: calc(100% - 32px);
+  padding: 14px 18px;
+}
+.setwin-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 20;
+}
+.setwin {
+  width: 640px;
+  max-width: calc(100% - 48px);
+  height: 560px;
+  max-height: calc(100% - 48px);
+  border-radius: 26px;
+  background: #161618;
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 14%),
+    0 40px 100px rgb(0 0 0 / 70%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mfield input::placeholder {
+  color: var(--l2);
+}
+.mg > button[aria-pressed="true"] {
+  color: #fff;
+}
+.insp .grid2 {
+  gap: 10px;
+}
+.feed .chat {
+  padding-left: 0;
+  padding-right: 0;
+}
+@media (max-width: 699px) {
+  .grid2,
+  .mdet-grid {
+    grid-template-columns: 1fr;
+  }
+  .mdet-grid {
+    padding: 6px 16px 120px;
+  }
+  .abtns {
+    flex-wrap: wrap;
+  }
+  .abtns .sp {
+    display: none;
+  }
+  .abtns .mbtn {
+    flex: 1 1 100%;
+    width: auto !important;
+  }
+  .insp {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    background: #161618;
+    padding-bottom: 120px;
+    overflow-y: auto;
+  }
+}
+@media (min-width: 700px) {
+  body:has(.app .side) .toast {
+    left: calc(50% + 126px);
+  }
+}
+@media (max-width: 699px) {
+  .toast {
+    bottom: 104px;
+  }
+}
+.pin .ck.d i .i {
+  color: #000;
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
+}
+.composer textarea:focus-visible {
+  outline: none;
+}
+
+/* ---------- iPhone boards: nav, large titles, grouped cells ---------- */
+.tbar .gbtn.back {
+  width: 34px;
+  height: 34px;
+  margin-right: 6px;
+}
+.seg button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 100px;
+  color: var(--l1);
+}
+.seg button.on {
+  background: var(--bg4);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+@media (max-width: 699px) {
+  .pnav .ttl {
+    padding: 0 110px;
+  }
+  .pnav .ttl .t-hl {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pnav .gbtn,
+  .pnav .gcap {
+    pointer-events: auto;
+  }
+  .pnav .mg {
+    height: 44px;
+    border-radius: 22px;
+    padding: 0 4px;
+  }
+  .pnav .mg > * {
+    height: 44px;
+    min-width: 40px;
+    font-size: 15px;
+  }
+  .pnav .mg .i {
+    width: 20px;
+    height: 20px;
+  }
+  .pseg {
+    padding: 0 16px 16px;
+  }
+  .mh {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    padding: 0 16px 7px;
+  }
+  .mgrp {
+    background: var(--bg2);
+    border-radius: 26px;
+  }
+  .mcell {
+    min-height: 52px;
+    padding: 6px 16px;
+    font-size: 17px;
+    gap: 14px;
+  }
+  .mcell + .mcell::before {
+    left: 16px;
+    right: 0;
+    background: var(--sep);
+  }
+  .mcell .v {
+    font-size: 17px;
+  }
+  .mcell .tg {
+    width: 63px;
+    height: 28px;
+    border-radius: 14px;
+  }
+  .mcell .tg::after {
+    width: 37px;
+    height: 24px;
+    border-radius: 12px;
+  }
+  .mcell .tg.on::after {
+    left: 24px;
+  }
+  .mcell select,
+  .mcell .popup {
+    font-size: 17px;
+  }
+  .igrp,
+  .mrows {
+    background: var(--bg2);
+    border-radius: 26px;
+    overflow: hidden;
+    margin: 0 16px 24px;
+  }
+  .mlist .ihd {
+    padding: 10px 20px;
+    font-size: 20px;
+    line-height: 25px;
+    font-weight: 700;
+    letter-spacing: -0.45px;
+    color: var(--l1);
+  }
+  .mlist .ihd .ihd-a {
+    margin-left: auto;
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--l2);
+  }
+  .mlist .irow {
+    padding: 14px 18px 15px;
+    gap: 3px;
+    border-radius: 0;
+  }
+  .mlist .irow + .irow::before {
+    left: 18px;
+    right: 0;
+    background: var(--sep);
+  }
+  .mlist .irow .m,
+  .mlist .irow .c {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .mlist .irow .a {
+    font-size: 19px;
+    line-height: 25px;
+  }
+  .mlist .irow .a.mono {
+    font-size: 16px;
+  }
+  .mlist .irow .open {
+    right: 16px;
+    height: 34px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+  .mrows .mrow {
+    border-radius: 0;
+    padding: 10px 16px;
+    min-height: 60px;
+    position: relative;
+  }
+  .mrows .mrow + .mrow::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 0;
+    height: 0.5px;
+    background: var(--sep);
+  }
+  .mrows .mrow b {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .mrows .mrow small {
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+.pdet {
+  padding: 6px 32px 40px;
+}
+@media (max-width: 699px) {
+  .pdet {
+    padding: 0 16px 120px;
+    max-width: none !important;
+  }
+}
+.vs {
+  overflow-y: auto;
+  min-height: 0;
+}
+.vs > * {
+  flex-shrink: 0;
+}
+@media (max-width: 699px) {
+  .mlist {
+    width: auto !important;
+  }
+  .mrows:empty {
+    display: none;
+  }
+  .abtns .mbtn {
+    height: 52px;
+    border-radius: 26px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .mcell .popup {
+    background: transparent;
+    color: var(--l2);
+    font-size: 17px;
+    padding: 0;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .mcell .popup > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mcell > span:first-child {
+    flex-shrink: 0;
+    max-width: 60%;
+  }
+  .pnav .seg {
+    width: 220px;
+  }
+}

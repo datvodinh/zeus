@@ -1,8 +1,5 @@
-// Scaffold only. P1 picks the backend at runtime: the wasm build of client-core
-// (packages/client/wasm, from `cargo xtask wasm`) or Tauri commands on desktop.
-
-export type Backend = "wasm" | "tauri";
-
-export function detectBackend(): Backend {
-  return typeof globalThis !== "undefined" && "__TAURI_INTERNALS__" in globalThis ? "tauri" : "wasm";
-}
+// One TypeScript API over client-core: the wasm build in the browser (Tauri reuses the same web build).
+export * from "./auth.ts";
+export * from "./client.ts";
+export { Core, loadCore } from "./core.ts";
+export * from "./types.ts";

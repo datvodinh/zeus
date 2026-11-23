@@ -25,6 +25,8 @@ type Rule struct {
 	Action []string `json:"action,omitempty"`
 	// Glob patterns over the command or path, "|" separated.
 	Cmd string `json:"cmd,omitempty"`
+	// Glob patterns the rule never matches.
+	Except string `json:"except,omitempty"`
 	// Only inside the run's own worktree.
 	InWorktree bool `json:"inWorktree,omitempty"`
 	// Hosts for network rules; "@egress-allowlist" means the grant's allowlist.
@@ -73,18 +75,52 @@ type Result struct {
 	Risk string
 }
 
-// Defaults are the starting rules from the architecture.
-func Defaults() []Rule {
-	return []Rule{
-		{Effect: Deny, Action: []string{"shell"}, Cmd: "rm -rf /|rm -rf /*|rm -rf ~*|git push --force*|git push -f*|mkfs*|dd if=*of=/dev/*", AlwaysBlocked: true, Note: "destructive"},
-		{Effect: Allow, Env: []string{"dev"}, Action: []string{"shell", "file_write", "file_read"}, InWorktree: true},
-		{Effect: Allow, Action: []string{"file_read", "search"}},
-		{Effect: Allow, Action: []string{"network"}, Host: []string{"@egress-allowlist"}},
-		{Effect: Allow, Action: []string{"capability"}, Env: []string{"prod"}, ReadOnly: true, After: "first_approval_per_thread"},
-		{Effect: Allow, Env: []string{"dev"}, Action: []string{"cu_action"}},
-		{Effect: Ask, Env: []string{"prod"}},
-		{Effect: Ask, Action: []string{"push", "spend", "cu_action:send", "cu_action:buy", "cu_action:delete", "schedule", "login"}},
+// Defaults are the starting rules from the architecture, with each environment's default mode.
+func Defaults() []Rule { return ForModes(nil) }
+
+// DefaultModes: what each environment asks for when Settings has not changed it.
+var DefaultModes = map[string]string{"dev": "ask_risky", "staging": "ask_installs", "prod": "ask_every"}
+
+// InstallsAndDeploys are the commands "Ask for installs and deploys" keeps asking for.
+const InstallsAndDeploys = "npm install*|npm i *|npm ci*|pnpm install*|pnpm add *|yarn add *|yarn install*|pip install *|uv add *|uv sync*|cargo add *|cargo install *|go get *|go install *|brew install *|apt-get install *|apt install *|sudo *|" +
+	"*deploy*|kubectl apply*|kubectl rollout*|helm install*|helm upgrade*|terraform apply*|docker push*|npm publish*|vercel *|wrangler *|fly *|mise run *deploy*"
+
+// ForModes builds the rules for Settings › Defaults by environment:
+// ask_risky allows work inside the thread's folder, ask_installs does too but asks for installs and deploys,
+// ask_every asks for every step. Production always asks for every step.
+func ForModes(modes map[string]string) []Rule {
+	mode := func(env string) string {
+		if env == "prod" {
+			return "ask_every"
+		}
+		if m := modes[env]; m != "" {
+			return m
+		}
+		return DefaultModes[env]
 	}
+	rules := []Rule{
+		{Effect: Deny, Action: []string{"shell"}, Cmd: "rm -rf /|rm -rf /*|rm -rf ~*|git push --force*|git push -f*|mkfs*|dd if=*of=/dev/*", AlwaysBlocked: true, Note: "destructive"},
+	}
+	for _, env := range []string{"dev", "staging"} {
+		switch mode(env) {
+		case "ask_risky":
+			rules = append(rules, Rule{Effect: Allow, Env: []string{env}, Action: []string{"shell", "file_write", "file_read"}, InWorktree: true, Note: env + ": ask for risky steps"})
+		case "ask_installs":
+			rules = append(rules, Rule{Effect: Allow, Env: []string{env}, Action: []string{"shell", "file_write", "file_read"}, InWorktree: true, Except: InstallsAndDeploys, Note: env + ": ask for installs and deploys"})
+		}
+	}
+	rules = append(rules,
+		Rule{Effect: Allow, Action: []string{"file_read", "search"}},
+		Rule{Effect: Allow, Action: []string{"network"}, Host: []string{"@egress-allowlist"}},
+		Rule{Effect: Allow, Action: []string{"capability"}, Env: []string{"prod"}, ReadOnly: true, After: "first_approval_per_thread"},
+	)
+	if mode("dev") != "ask_every" {
+		rules = append(rules, Rule{Effect: Allow, Env: []string{"dev"}, Action: []string{"cu_action"}})
+	}
+	return append(rules,
+		Rule{Effect: Ask, Env: []string{"prod"}},
+		Rule{Effect: Ask, Action: []string{"push", "spend", "cu_action:send", "cu_action:buy", "cu_action:delete", "schedule", "login"}},
+	)
 }
 
 // Decide applies the rules. Saved rules (always-allow) are checked with the allow rules.
@@ -117,6 +153,9 @@ func matches(r *Rule, q Request) bool {
 		return false
 	}
 	if r.Cmd != "" && !globAny(r.Cmd, q.Detail) {
+		return false
+	}
+	if r.Except != "" && globAny(r.Except, q.Detail) {
 		return false
 	}
 	if r.InWorktree && !inside(q.Worktree, q.Cwd, q.Detail, q.Action) {

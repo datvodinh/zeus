@@ -106,6 +106,8 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
+	case *pb.Request_ThreadAct:
+		return nil, s.threadAct(ctx, p.ThreadAct.Thread, p.ThreadAct.Action)
 	case *pb.Request_ThreadSetModel:
 		return nil, s.setThreadModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, a.who.Name)
 	case *pb.Request_ThreadList:
@@ -355,8 +357,9 @@ func (s *Server) createSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (
 	}); err != nil {
 		return nil, err
 	}
-	cmd := "daemon pair " + strings.TrimRight(s.cfg.DaemonURL, "/") + " " + code + "#" + s.ca.Fingerprint()
-	return &pb.SetupCode{Code: code + "#" + s.ca.Fingerprint(), Command: cmd, ExpiresMs: exp.UnixMilli()}, nil
+	full := code + "#" + s.ca.Fingerprint()
+	unix, win := s.pairCommands(full)
+	return &pb.SetupCode{Code: full, Command: unix, WindowsCommand: win, ExpiresMs: exp.UnixMilli()}, nil
 }
 
 func (s *Server) machines(ctx context.Context) ([]*pb.Machine, error) {
@@ -404,6 +407,8 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 			d.conn.Close("revoked")
 		}
 		s.notifyPairDenied(id)
+		// A removed machine does not come back: its runs move now.
+		s.moveRunsOff(ctx, id, "the computer was removed")
 	}
 	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
 	// An approved approval item for this pairing clears from the Inbox.

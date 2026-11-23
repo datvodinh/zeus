@@ -1,0 +1,143 @@
+package broker
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/store"
+)
+
+// briefTick posts each project's daily brief (Settings › Approvals › Daily brief) once a day, in the hour after its
+// time in your time zone. It says what is working, what needs you, what finished, and the topics you picked.
+func (s *Server) briefTick(ctx context.Context) {
+	st := s.settings(ctx)
+	if st.BriefTime == "" {
+		return
+	}
+	loc, err := time.LoadLocation(st.TimeZone)
+	if err != nil {
+		loc = time.UTC
+	}
+	now := time.Now().In(loc)
+	at, err := time.ParseInLocation("2006-01-02 15:04", now.Format("2006-01-02")+" "+st.BriefTime, loc)
+	if err != nil || now.Before(at) || now.Sub(at) >= time.Hour {
+		return
+	}
+	day := now.Format("2006-01-02")
+	projects, err := s.q.ListProjects(ctx)
+	if err != nil {
+		return
+	}
+	for _, p := range projects {
+		key := "brief.last." + p.ID
+		if b, err := s.q.GetSetting(ctx, key); err == nil && string(b) == `"`+day+`"` {
+			continue
+		}
+		_ = s.q.PutSetting(ctx, store.PutSettingParams{Key: key, Value: []byte(`"` + day + `"`)})
+		b := s.composeBrief(ctx, p.ID, st.BriefTopics, at.Add(-24*time.Hour))
+		s.emit(ctx, eventlog.ChatStream(p.ID), &pb.StreamEvent{Id: "brief:" + day, Kind: "brief.posted", Body: &pb.StreamEvent_BriefPosted{BriefPosted: b}})
+	}
+}
+
+func (s *Server) composeBrief(ctx context.Context, project string, topics []string, since time.Time) *pb.BriefPosted {
+	var items []*pb.ChecklistStep
+	add := func(state, format string, a ...any) {
+		items = append(items, &pb.ChecklistStep{Text: fmt.Sprintf(format, a...), State: state})
+	}
+	if slices.Contains(topics, "threads") {
+		threads, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})
+		working := 0
+		for _, t := range threads {
+			switch t.State {
+			case "needs_you", "paused", "failed":
+				add("now", "%s · %s", t.Title, map[string]string{"needs_you": "needs you", "paused": "paused", "failed": "failed"}[t.State])
+			case "working":
+				working++
+			case "done":
+				if t.UpdatedAt.Valid && t.UpdatedAt.Time.After(since) {
+					add("done", "%s · done", t.Title)
+				}
+			}
+		}
+		if working > 0 {
+			add("todo", "%s working", plural(working, "thread"))
+		}
+	}
+	if slices.Contains(topics, "approvals") {
+		n := 0
+		if aps, err := s.pendingApprovals(ctx); err == nil {
+			for _, a := range aps {
+				if a.Project == project {
+					n++
+				}
+			}
+		}
+		if n > 0 {
+			add("now", "%s waiting in the Inbox", plural(n, "approval"))
+		}
+	}
+	if slices.Contains(topics, "usage") {
+		if us, err := s.usages(ctx); err == nil {
+			for _, u := range us {
+				if !strings.HasSuffix(u.Login, ":subscription") {
+					continue
+				}
+				add("todo", "%s · %d%% of the %s limit", loginWord(u.Login), int(u.Utilization*100+0.5), windowWord(u.Window))
+			}
+		}
+	}
+	if slices.Contains(topics, "schedules") {
+		rows, _ := s.q.ListSchedules(ctx, project)
+		for _, r := range rows {
+			var sc pb.Schedule
+			if jsonIn.Unmarshal(r.Body, &sc) != nil {
+				continue
+			}
+			runs, _ := s.q.ListScheduleRuns(ctx, r.ID)
+			var ok, failed int
+			for _, x := range runs {
+				if !x.ForAt.Valid || x.ForAt.Time.Before(since) {
+					continue
+				}
+				switch x.State {
+				case "succeeded":
+					ok++
+				case "failed", "timed_out":
+					failed++
+				}
+			}
+			switch {
+			case failed > 0:
+				add("now", "%s failed %s", sc.Name, plural(failed, "time"))
+			case ok > 0:
+				add("done", "%s ran %s", sc.Name, plural(ok, "time"))
+			}
+		}
+	}
+	if len(items) == 0 {
+		add("done", "Nothing needs you")
+	}
+	return &pb.BriefPosted{Text: "Morning brief", Items: items}
+}
+
+func loginWord(login string) string {
+	switch harnessOfLogin(login) {
+	case "claude-code", "computer-use":
+		return "Claude subscription"
+	case "codex":
+		return "ChatGPT"
+	}
+	return harnessOfLogin(login)
+}
+
+func windowWord(w string) string {
+	if w == "7d" || w == "week" {
+		return "weekly"
+	}
+	return "5-hour"
+}

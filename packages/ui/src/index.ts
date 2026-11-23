@@ -1,3 +1,4 @@
-// Components land here one per design/components.json entry, each with a story per
-// fixture in design/fixtures/<Component>/. contract.gen.ts is written by tools/gen-components.
+// Presentational components from design/components.json. Never imports @app/client.
+export * from "./components.tsx";
 export type { ComponentName } from "./contract.gen.ts";
+export { type IconName, iconPaths } from "./icons.ts";

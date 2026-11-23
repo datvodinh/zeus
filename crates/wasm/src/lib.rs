@@ -28,7 +28,9 @@ impl Core {
 
     /// Folds one stream event (protojson). Returns the changed stream, or undefined for a duplicate.
     pub fn ingest(&mut self, json: &str) -> Result<Option<String>, JsError> {
-        self.0.ingest_json(json).map_err(|e| JsError::new(&e.to_string()))
+        self.0
+            .ingest_json(json)
+            .map_err(|e| JsError::new(&e.to_string()))
     }
 
     #[wasm_bindgen(js_name = markLoaded)]
@@ -43,7 +45,12 @@ impl Core {
 
     /// `[{stream, sinceSeq}]` as JSON.
     pub fn cursors(&self) -> String {
-        let v: Vec<_> = self.0.cursors().into_iter().map(|(s, q)| serde_json::json!({"stream": s, "sinceSeq": q.to_string()})).collect();
+        let v: Vec<_> = self
+            .0
+            .cursors()
+            .into_iter()
+            .map(|(s, q)| serde_json::json!({"stream": s, "sinceSeq": q.to_string()}))
+            .collect();
         serde_json::Value::Array(v).to_string()
     }
 

@@ -67,6 +67,12 @@ message ThreadSetModel {
 }
 
 // ThreadList lists a project's threads.
+// ThreadAct pauses a thread (its run stops; it waits until you resume) or resumes it.
+message ThreadAct {
+  string thread = 1;
+  string action = 2; // pause | resume
+}
+
 message ThreadList {
   string project = 1;
   string state = 2;
@@ -532,6 +538,8 @@ message SetupCode {
   string code = 1;
   string command = 2;
   int64 expires_ms = 3;
+  // The one-liner for Windows (PowerShell); command is for macOS and Linux.
+  string windows_command = 4;
 }
 
 // Machines returns the fleet.

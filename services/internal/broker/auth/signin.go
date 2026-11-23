@@ -150,7 +150,7 @@ func (a *Auth) mail(to, subject, body string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	b, _ := json.Marshal(map[string]string{"to": to, "subject": subject, "body": body, "at": time.Now().UTC().Format(time.RFC3339)})
 	_, err = f.Write(append(b, '\n'))
 	return err
@@ -349,6 +349,10 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
+		if a.ownerCount(ctx) == 0 {
+			a.back(w, r, "error:open the setup link the broker printed to claim this workspace")
+			return
+		}
 		a.back(w, r, "error:this GitHub account isn't linked to the workspace owner")
 		return
 	}
@@ -374,7 +378,7 @@ func (a *Auth) githubToken(ctx context.Context, code string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	var out struct {
 		AccessToken string `json:"access_token"`
 		Error       string `json:"error"`
@@ -395,7 +399,7 @@ func getJSON(ctx context.Context, u, token string, v any) error {
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %s", u, res.Status)
 	}
@@ -473,6 +477,10 @@ func (a *Auth) appleCallback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
+		if a.ownerCount(ctx) == 0 {
+			a.back(w, r, "error:open the setup link the broker printed to claim this workspace")
+			return
+		}
 		a.back(w, r, "error:this Apple ID isn't linked to the workspace owner")
 		return
 	}
@@ -503,7 +511,7 @@ func (a *Auth) appleVerify(ctx context.Context, code string) (sub, email string,
 	if err != nil {
 		return "", "", err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	var tok struct {
 		IDToken string `json:"id_token"`
 	}
@@ -565,7 +573,7 @@ func appleKeys(ctx context.Context, u string) (map[string]*rsa.PublicKey, error)
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	var set struct {
 		Keys []struct {
 			Kid string `json:"kid"`

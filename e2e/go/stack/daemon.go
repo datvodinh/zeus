@@ -35,6 +35,8 @@ type MachineOpts struct {
 	ExtraEnv []string
 	Sidecar  string // sidecar command; default the drawn test screen
 	Idle     time.Duration
+	// Bins override harness executables (harness=path), e.g. a broken script runner.
+	Bins map[string]string
 }
 
 // Pair pairs a new machine through the Inbox and starts its daemon.
@@ -82,6 +84,9 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 		idle = time.Minute
 	}
 	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-sidecar", sidecar, "-idle", idle.String()}
+	for k, v := range o.Bins {
+		m.args = append(m.args, "-harness-bin", k+"="+v)
+	}
 	for _, a := range o.Apps {
 		m.args = append(m.args, "-app", a)
 	}

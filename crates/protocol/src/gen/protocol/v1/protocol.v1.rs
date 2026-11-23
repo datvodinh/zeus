@@ -429,7 +429,7 @@ pub struct ScheduleRun {
     pub ended_ms: i64,
     #[prost(string, tag="6")]
     pub machine_name: ::prost::alloc::string::String,
-    /// queued | running | succeeded | failed | missed | skipped
+    /// queued | running | succeeded | failed | timed_out | missed | skipped
     #[prost(string, tag="7")]
     pub state: ::prost::alloc::string::String,
     #[prost(int32, tag="8")]
@@ -891,6 +891,15 @@ pub struct ThreadSetModel {
     pub model: ::prost::alloc::string::String,
 }
 /// ThreadList lists a project's threads.
+/// ThreadAct pauses a thread (its run stops; it waits until you resume) or resumes it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ThreadAct {
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    /// pause | resume
+    #[prost(string, tag="2")]
+    pub action: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadList {
     #[prost(string, tag="1")]
@@ -1530,6 +1539,9 @@ pub struct SetupCode {
     pub command: ::prost::alloc::string::String,
     #[prost(int64, tag="3")]
     pub expires_ms: i64,
+    /// The one-liner for Windows (PowerShell); command is for macOS and Linux.
+    #[prost(string, tag="4")]
+    pub windows_command: ::prost::alloc::string::String,
 }
 /// Machines returns the fleet.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1624,7 +1636,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 80, 81, 82")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 80, 81, 82")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -1702,6 +1714,8 @@ pub mod request {
         ScheduleAct(super::ScheduleAct),
         #[prost(message, tag="44")]
         ScheduleRuns(super::ScheduleRuns),
+        #[prost(message, tag="45")]
+        ThreadAct(super::ThreadAct),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),

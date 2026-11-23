@@ -1,0 +1,79 @@
+import { coordinator, worker } from "./scenarios.ts";
+import { expect, startThread, test } from "./stack.ts";
+
+test("Defaults by environment: Ask every step on Dev asks even for work inside the thread's folder", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/settings/approvals`);
+  await app.getByRole("combobox", { name: "dev" }).selectOption("ask_every");
+  await app.reload();
+  await expect(app.getByRole("combobox", { name: "dev" })).toHaveValue("ask_every");
+  await startThread(app, broker, p, "start: fix the button");
+  await expect(app.getByTestId("approval-pointer")).toContainText("Waiting for approval");
+  await app.goto(`${broker.url}/inbox`);
+  await expect(app.getByTestId("inbox-row").first()).toContainText("echo '2 failed, 38 passed'");
+});
+
+test("Approve production with Hold: no passkey needed", async ({ app, broker }) => {
+  const p = await broker.project("Payments", { env: "prod" });
+  await broker.coordinator(coordinator);
+  await broker.machine("prod-01", worker, "prod");
+  await app.goto(`${broker.url}/settings/approvals`);
+  await app.getByTestId("approve-prod-with").selectOption("hold");
+  await expect(app.getByTestId("approve-prod-with")).toHaveValue("hold");
+  await startThread(app, broker, p, "start: push to prod");
+  await app.goto(`${broker.url}/inbox`);
+  await app.getByTestId("inbox-row").first().click();
+  const hold = app.getByTestId("hold-to-approve");
+  const box = await hold.boundingBox();
+  if (!box) throw new Error("no hold button");
+  await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await app.mouse.down();
+  await app.waitForTimeout(1100);
+  await app.mouse.up();
+  await expect(app.getByTestId("approve-error")).toHaveCount(0);
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
+});
+
+test("Threads at once per subscription: the next thread waits until one stops", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/settings/advanced`);
+  await app.getByRole("combobox", { name: "Threads at once" }).selectOption("1");
+  await startThread(app, broker, p, "start: slow one");
+  await startThread(app, broker, p, "start: slow two");
+  await expect(app.getByTestId("thread-feed")).not.toContainText("Working on it.");
+  await app.goto(`${broker.url}/p/${p}`);
+  await expect(app.getByTestId("chat-inspector")).toContainText("Needs you");
+  // Pausing the first frees the slot: the second starts.
+  await app.getByTestId("thread-card").filter({ hasText: "start: slow one" }).click();
+  await app.getByTestId("pause").click();
+  await expect(app.getByTestId("resume")).toBeVisible();
+  await app.goto(`${broker.url}/p/${p}`);
+  await app.getByTestId("thread-chip").filter({ hasText: "start: slow two" }).click();
+  await expect(app.getByTestId("agent-text").first()).toHaveText("Working on it.", { timeout: 20_000 });
+});
+
+test("Model for new threads, and the daily brief posts in the chat at its time", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/settings/general`);
+  await app.getByRole("combobox", { name: "Model for new threads" }).selectOption("haiku");
+  await startThread(app, broker, p, "start: slow one");
+  await expect(app.getByTestId("model")).toHaveValue("haiku");
+
+  await app.goto(`${broker.url}/settings/approvals`);
+  await app.getByRole("combobox", { name: "Brief topics" }).selectOption("threads,approvals,usage,schedules");
+  const hour = `${String(new Date().getUTCHours()).padStart(2, "0")}:00`;
+  await app.getByTestId("brief-time").selectOption(hour);
+  await app.goto(`${broker.url}/p/${p}`);
+  const brief = app.getByTestId("brief");
+  await expect(brief).toContainText("Morning brief", { timeout: 10_000 });
+  await expect(brief).toContainText("1 thread working");
+  // Once a day.
+  await app.reload();
+  await expect(app.getByTestId("brief")).toHaveCount(1);
+});

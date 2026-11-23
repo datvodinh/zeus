@@ -9738,6 +9738,9 @@ impl serde::Serialize for Request {
                 request::Params::ScheduleRuns(v) => {
                     struct_ser.serialize_field("scheduleRuns", v)?;
                 }
+                request::Params::ThreadAct(v) => {
+                    struct_ser.serialize_field("threadAct", v)?;
+                }
                 request::Params::PairJoin(v) => {
                     struct_ser.serialize_field("pairJoin", v)?;
                 }
@@ -9866,6 +9869,8 @@ impl<'de> serde::Deserialize<'de> for Request {
             "scheduleAct",
             "schedule_runs",
             "scheduleRuns",
+            "thread_act",
+            "threadAct",
             "pair_join",
             "pairJoin",
             "pair_prove",
@@ -9937,6 +9942,7 @@ impl<'de> serde::Deserialize<'de> for Request {
             ScheduleSet,
             ScheduleAct,
             ScheduleRuns,
+            ThreadAct,
             PairJoin,
             PairProve,
             DaemonHello,
@@ -10011,6 +10017,7 @@ impl<'de> serde::Deserialize<'de> for Request {
                             "scheduleSet" | "schedule_set" => Ok(GeneratedField::ScheduleSet),
                             "scheduleAct" | "schedule_act" => Ok(GeneratedField::ScheduleAct),
                             "scheduleRuns" | "schedule_runs" => Ok(GeneratedField::ScheduleRuns),
+                            "threadAct" | "thread_act" => Ok(GeneratedField::ThreadAct),
                             "pairJoin" | "pair_join" => Ok(GeneratedField::PairJoin),
                             "pairProve" | "pair_prove" => Ok(GeneratedField::PairProve),
                             "daemonHello" | "daemon_hello" => Ok(GeneratedField::DaemonHello),
@@ -10312,6 +10319,13 @@ impl<'de> serde::Deserialize<'de> for Request {
                                 return Err(serde::de::Error::duplicate_field("scheduleRuns"));
                             }
                             params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::ScheduleRuns)
+;
+                        }
+                        GeneratedField::ThreadAct => {
+                            if params__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("threadAct"));
+                            }
+                            params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::ThreadAct)
 ;
                         }
                         GeneratedField::PairJoin => {
@@ -15584,6 +15598,9 @@ impl serde::Serialize for SetupCode {
         if self.expires_ms != 0 {
             len += 1;
         }
+        if !self.windows_command.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.SetupCode", len)?;
         if !self.code.is_empty() {
             struct_ser.serialize_field("code", &self.code)?;
@@ -15595,6 +15612,9 @@ impl serde::Serialize for SetupCode {
             #[allow(clippy::needless_borrow)]
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("expiresMs", ToString::to_string(&self.expires_ms).as_str())?;
+        }
+        if !self.windows_command.is_empty() {
+            struct_ser.serialize_field("windowsCommand", &self.windows_command)?;
         }
         struct_ser.end()
     }
@@ -15610,6 +15630,8 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
             "command",
             "expires_ms",
             "expiresMs",
+            "windows_command",
+            "windowsCommand",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -15617,6 +15639,7 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
             Code,
             Command,
             ExpiresMs,
+            WindowsCommand,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -15641,6 +15664,7 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
                             "code" => Ok(GeneratedField::Code),
                             "command" => Ok(GeneratedField::Command),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
+                            "windowsCommand" | "windows_command" => Ok(GeneratedField::WindowsCommand),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -15663,6 +15687,7 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
                 let mut code__ = None;
                 let mut command__ = None;
                 let mut expires_ms__ = None;
+                let mut windows_command__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Code => {
@@ -15685,12 +15710,19 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::WindowsCommand => {
+                            if windows_command__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("windowsCommand"));
+                            }
+                            windows_command__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(SetupCode {
                     code: code__.unwrap_or_default(),
                     command: command__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
+                    windows_command: windows_command__.unwrap_or_default(),
                 })
             }
         }
@@ -17294,6 +17326,114 @@ impl<'de> serde::Deserialize<'de> for Thread {
             }
         }
         deserializer.deserialize_struct("protocol.v1.Thread", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for ThreadAct {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.thread.is_empty() {
+            len += 1;
+        }
+        if !self.action.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.ThreadAct", len)?;
+        if !self.thread.is_empty() {
+            struct_ser.serialize_field("thread", &self.thread)?;
+        }
+        if !self.action.is_empty() {
+            struct_ser.serialize_field("action", &self.action)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for ThreadAct {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "thread",
+            "action",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Thread,
+            Action,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "thread" => Ok(GeneratedField::Thread),
+                            "action" => Ok(GeneratedField::Action),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = ThreadAct;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.ThreadAct")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<ThreadAct, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut thread__ = None;
+                let mut action__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Thread => {
+                            if thread__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("thread"));
+                            }
+                            thread__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Action => {
+                            if action__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("action"));
+                            }
+                            action__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(ThreadAct {
+                    thread: thread__.unwrap_or_default(),
+                    action: action__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.ThreadAct", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for ThreadDetail {

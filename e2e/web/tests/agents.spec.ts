@@ -1,0 +1,82 @@
+import { coordinator, worker } from "./scenarios.ts";
+import { expect, startThread, test } from "./stack.ts";
+
+test("Add an Agent limited to one computer: threads run there, and its Dev toggles decide what asks", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await broker.machine("linux-03", worker);
+  await app.goto(`${broker.url}/agents`);
+  await app.getByTestId("add-agent").click();
+  await app.getByTestId("harness-claude-code").click();
+  await app.getByTestId("sheet-primary").click();
+  await expect(app.getByTestId("add-agent-sheet")).toContainText("Claude subscription");
+  await app.getByTestId("sheet-primary").click();
+  await app.getByRole("switch", { name: "linux-02" }).click();
+  await app.getByTestId("sheet-primary").click();
+  await expect(app.getByTestId("toast")).toContainText("Claude Code added");
+  const d = app.getByTestId("agent-detail");
+  await expect(d).toContainText("Runs on");
+  await expect(d).toContainText("linux-03");
+  await expect(d).not.toContainText("linux-02");
+  await expect(app.getByRole("switch", { name: "Edit files and open PRs" })).toHaveAttribute("aria-checked", "true");
+
+  // Opening PRs is allowed on Dev without asking: the push runs straight away, on linux-03.
+  await startThread(app, broker, p, "start: push one");
+  await expect(app.getByTestId("details")).toContainText("linux-03");
+  await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.");
+  await expect(app.getByTestId("approval-pointer")).toHaveCount(0);
+
+  // Turn it off: the next push asks in the Inbox.
+  await app.goto(`${broker.url}/agents`);
+  await app.getByTestId("agent-row").first().click();
+  await app.getByRole("switch", { name: "Edit files and open PRs" }).click();
+  await expect(app.getByRole("switch", { name: "Edit files and open PRs" })).toHaveAttribute("aria-checked", "false");
+  await startThread(app, broker, p, "start: push two");
+  await expect(app.getByTestId("approval-pointer")).toContainText("Waiting for approval");
+});
+
+test("the agent's model is the model of its new threads", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/agents`);
+  await app.getByTestId("add-agent").click();
+  await app.getByTestId("harness-claude-code").click();
+  await app.getByTestId("sheet-primary").click();
+  await app.getByTestId("sheet-primary").click();
+  await app.getByTestId("sheet-primary").click();
+  await app.getByTestId("agent-model").selectOption("opus");
+  await expect(app.getByTestId("agent-row").first()).toContainText("Claude Opus 5");
+  await startThread(app, broker, p, "start: push one");
+  await expect(app.getByTestId("model")).toHaveValue("opus");
+  const calls = await broker.calls("linux-02");
+  expect(JSON.stringify(calls)).toContain('"opus"');
+});
+
+test("coordinator hosts: add one, reorder with the keyboard, remove, and it stays after a reload", async ({ app, broker }) => {
+  await broker.project("Billing web");
+  await app.goto(`${broker.url}/agents/coordinator`);
+  const hosts = app.getByTestId("host");
+  await expect(hosts).toHaveCount(1);
+  await expect(hosts.first()).toContainText("Claude Code");
+  await app.getByTestId("add-host").click();
+  await app.getByRole("combobox", { name: "Agent" }).selectOption("codex");
+  await app.getByTestId("sheet-primary").click();
+  await expect(hosts).toHaveCount(2);
+  await expect(hosts.nth(1)).toContainText("Codex");
+  await expect(hosts.nth(1)).toContainText("ChatGPT");
+  await hosts.nth(1).focus();
+  await app.keyboard.press("ArrowUp");
+  await expect(hosts.first()).toContainText("Codex");
+  await app.reload();
+  await expect(app.getByTestId("host").first()).toContainText("Codex");
+  await expect(app.getByTestId("agent-list")).toContainText("Codex");
+  await app.getByTestId("host").first().click();
+  await app.getByRole("button", { name: "Remove Host" }).click();
+  await expect(app.getByTestId("host")).toHaveCount(1);
+  await expect(app.getByTestId("host").first()).toContainText("Claude Code");
+  await app.getByRole("switch", { name: "Switch on limit or error" }).click();
+  await app.reload();
+  await expect(app.getByRole("switch", { name: "Switch on limit or error" })).toHaveAttribute("aria-checked", "false");
+});

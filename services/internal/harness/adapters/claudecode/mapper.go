@@ -454,6 +454,7 @@ func contentOf(name string, in map[string]any) []*pb.Content {
 }
 
 func diff(old, nu string) string {
+	old, nu = strings.TrimSuffix(old, "\n"), strings.TrimSuffix(nu, "\n")
 	var sb strings.Builder
 	if old != "" {
 		for _, l := range strings.Split(old, "\n") {

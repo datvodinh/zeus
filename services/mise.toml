@@ -1,14 +1,15 @@
 [tasks.build]
 run = "go build -o bin/ ./cmd/..."
 
-[tasks.test]
-run = "go test ./..."
+[tasks.compile]
+description = "Compile every package (tests are end-to-end only, in e2e/go)"
+run = "go build ./..."
 
 [tasks.lint]
 run = ["go vet ./...", "golangci-lint run ./..."]
 
 [tasks.check]
-depends = ["lint", "test"]
+depends = ["lint", "compile"]
 
 [tasks."sqlc:gen"]
 description = "Regenerate internal/broker/store from migrations + queries"

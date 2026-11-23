@@ -1122,7 +1122,7 @@ export type ScheduleRun = Message<"protocol.v1.ScheduleRun"> & {
   machineName: string;
 
   /**
-   * queued | running | succeeded | failed | missed | skipped
+   * queued | running | succeeded | failed | timed_out | missed | skipped
    *
    * @generated from field: string state = 7;
    */

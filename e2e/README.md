@@ -5,7 +5,9 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
 - `go/`: the broker, the coordinator service and paired daemons on fresh ports and a fresh database. A fake Claude Code CLI
   (`go/fakes/claude`) speaks the real stream-json protocol, runs the real approval hook and calls the real agent MCP
   server, following a per-test scenario. A software passkey signs the owner in. Run `mise run e2e:go`.
-- `web/`: Playwright against the built web app with a virtual authenticator.
+- `web/`: Playwright against the built web app on real brokers (started by `go/` TestWebStack), at Mac width
+  (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
+  core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
 - `apple/`: XCUITest flows (run on a Mac).
 
 Postgres comes from `deploy/compose.yaml` (`docker compose up -d postgres`); each test creates and drops its own database.

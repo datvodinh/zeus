@@ -124,3 +124,57 @@ func TestModelChangesWithinProvider(t *testing.T) {
 		t.Fatalf("thread details %v", d.Thread)
 	}
 }
+
+const workerPause = `{"rules":[
+ {"match":["Continue where you stopped","Where you were: Halfway through the report."],"steps":[{"text":"Picked up and finished the report."}]},
+ {"match":["start: report"],"steps":[{"text":"Halfway through the report."},{"sleep_ms":60000},{"text":"never"}]}
+]}`
+
+// Pause stops the run and keeps where it was; Resume places it again with that summary; ended threads refuse both.
+func TestPauseAndResume(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Notes")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "laptop", Role: "code", Scenario: workerPause})
+
+	th := startThread(t, app, pr.Id, "start: report")
+	app.Wait("thread:"+th.Id, 30*time.Second, "first line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Halfway through the report."
+	})
+	if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "resume"}}); err == nil {
+		t.Fatal("resumed a working thread")
+	}
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "pause"}})
+	card := waitState(t, app, pr.Id, th.Id, "paused")
+	if card.Reason != "Paused by you" {
+		t.Fatalf("paused card %+v", card)
+	}
+	stack.Eventually(t, 10*time.Second, "run stopped", func() bool {
+		rs := runsOf(t, app, th.Id)
+		return len(rs) == 1 && rs[0].State == "finished"
+	})
+	time.Sleep(time.Second)
+	if card := waitState(t, app, pr.Id, th.Id, "paused"); card.State != "paused" {
+		t.Fatal("pause did not stick")
+	}
+
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "resume"}})
+	app.Wait("thread:"+th.Id, 30*time.Second, "resumed line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Picked up and finished the report."
+	})
+	waitState(t, app, pr.Id, th.Id, "done")
+	if rs := runsOf(t, app, th.Id); len(rs) != 2 || rs[1].MachineName != "laptop" {
+		t.Fatalf("runs %v", rs)
+	}
+	if !strings.Contains(m.Calls(), "Where you were: Halfway through the report.") {
+		t.Fatal("resume prompt lost the summary")
+	}
+	for _, act := range []string{"pause", "resume", "explode"} {
+		if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: act}}); err == nil {
+			t.Fatalf("%s on a done thread", act)
+		}
+	}
+}

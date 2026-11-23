@@ -503,7 +503,11 @@ func (s *Server) threadEndedForSchedule(ctx context.Context, t store.Thread, fai
 		exit = 1
 	}
 	state := "succeeded"
-	if failed {
+	switch {
+	case failed && exit == 124 && t.Harness == "script":
+		// The script runner stops a script at the schedule's time limit and reports exit 124.
+		state = "timed_out"
+	case failed:
 		state = "failed"
 	}
 	s.finishScheduleRun(ctx, sr.ID, state, exit, log)
@@ -566,7 +570,7 @@ func (s *Server) scriptResult(ctx context.Context, thread string) (int32, string
 
 // notifySchedule posts in chat per the schedule's notify setting: always, on_failure (default), never or digest.
 func (s *Server) notifySchedule(ctx context.Context, sc *pb.Schedule, runID, state string, exit int32) {
-	failed := state == "failed"
+	failed := state != "succeeded"
 	switch sc.Notify {
 	case "never", "digest":
 		return
@@ -577,7 +581,9 @@ func (s *Server) notifySchedule(ctx context.Context, sc *pb.Schedule, runID, sta
 		}
 	}
 	text := sc.Name + " finished."
-	if failed {
+	if state == "timed_out" {
+		text = fmt.Sprintf("%s timed out after %ds.", sc.Name, sc.TimeoutS)
+	} else if failed {
 		text = sc.Name + " failed."
 		if exit != 0 {
 			text = fmt.Sprintf("%s failed (exit %d).", sc.Name, exit)
