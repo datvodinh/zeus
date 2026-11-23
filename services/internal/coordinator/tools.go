@@ -15,6 +15,27 @@ func Tools() []m.Tool {
 		"secrets": m.Arr(m.Str("secret name"), "secrets the work needs"),
 		"prefer":  m.Arr(m.Str("machine name"), "preferred computers, e.g. from an @mention"),
 	})
+	schedule := map[string]any{
+		"id":        m.Str("schedule id (update only)"),
+		"name":      m.Str("short name, e.g. Nightly invoice sync"),
+		"kind":      m.Str("script | agent"),
+		"cron":      m.Str("5-field cron in tz, e.g. 0 2 * * * (one of cron, every, at)"),
+		"every":     m.Str("interval like 15m or 6h"),
+		"at":        m.Str("RFC 3339 time for a single run"),
+		"tz":        m.Str("IANA zone; default the workspace zone"),
+		"run":       m.Str("script: the command or script path, run in the repo"),
+		"goal":      m.Str("agent: the brief for each run's thread"),
+		"env":       m.Str("dev | staging | prod"),
+		"machine":   m.Str("pin to a machine name (optional)"),
+		"secrets":   m.Arr(m.Str("credential name"), "secrets the run may lease"),
+		"egress":    m.Arr(m.Str("host glob"), "hosts it may reach"),
+		"commands":  m.Arr(m.Str("command"), "commands it may run"),
+		"overlap":   m.Str("skip | queue | replace | allow (default skip)"),
+		"catchup":   m.Str("none | latest:1h | all:6h (default latest:1h)"),
+		"retries":   m.Num("retries on infrastructure failure (default 2)"),
+		"timeout_s": m.Num("time limit in seconds (default 600)"),
+		"notify":    m.Str("always | on_failure | never | digest (default on_failure)"),
+	}
 	return []m.Tool{
 		{Name: "post_message", Description: "Reply to the person in the project chat. Lead with the outcome or the ask.",
 			Schema: m.Obj(map[string]any{"text": m.Str("markdown"), "thread_refs": m.Arr(m.Str("thread id"), "threads this message is about")}, "text")},
@@ -41,6 +62,15 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"path": m.Str("file name"), "text": m.Str("content")}, "path", "text")},
 		{Name: "usage", Description: "Subscription and API usage, limits and spend.", Schema: m.Obj(map[string]any{})},
 		{Name: "fleet", Description: "The project's computers: role, environment, online, busy.", Schema: m.Obj(map[string]any{})},
+		{Name: "schedule_create", Description: "Create a schedule that runs a script or an agent thread on a trigger. It waits for the person's approval in the Inbox, showing exactly what it may do.",
+			Schema: m.Obj(schedule, "name", "kind")},
+		{Name: "schedule_update", Description: "Change a schedule. Widening what it may do needs approval again.",
+			Schema: m.Obj(schedule, "id")},
+		{Name: "schedule_list", Description: "List the project's schedules with their last run.", Schema: m.Obj(map[string]any{})},
+		{Name: "schedule_runs", Description: "A schedule's run history with exit codes and logs.",
+			Schema: m.Obj(map[string]any{"id": m.Str("schedule id")}, "id")},
+		{Name: "schedule_run_now", Description: "Run a schedule now.", Schema: m.Obj(map[string]any{"id": m.Str("schedule id")}, "id")},
+		{Name: "schedule_pause", Description: "Pause a schedule. Only the person can delete one.", Schema: m.Obj(map[string]any{"id": m.Str("schedule id")}, "id")},
 	}
 }
 

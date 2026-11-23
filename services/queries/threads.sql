@@ -6,7 +6,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *;
 SELECT * FROM threads WHERE id = $1;
 
 -- name: ListThreads :many
-SELECT * FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) ORDER BY updated_at DESC;
+SELECT * FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AND harness <> 'script' ORDER BY updated_at DESC;
 
 -- name: ListThreadsByState :many
 SELECT * FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at;

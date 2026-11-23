@@ -32,6 +32,17 @@ message Unsubscribe {
 message ProjectCreate {
   string name = 1;
   string instructions = 2;
+  repeated string repos = 3;
+  repeated string machines = 4;
+  string env = 5;
+}
+
+// RepoList lists repositories the paired machines have, for New Project.
+message RepoList {}
+
+// Repos returns owner/name strings.
+message Repos {
+  repeated string repos = 1;
 }
 
 // ProjectList lists projects.
@@ -87,8 +98,12 @@ message MachineList {}
 // MachineDecide approves or revokes a machine.
 message MachineDecide {
   string machine = 1;
-  // approve | revoke
+  // approve | revoke | update
   string decision = 2;
+  // dev | staging | prod (approve and update)
+  string env = 3;
+  // Agents to install and allow on it (harness names); empty keeps what it has.
+  repeated string harnesses = 4;
 }
 
 // ApprovalList lists pending Inbox items.
@@ -101,17 +116,46 @@ message ApprovalResolve {
   string decision = 2;
   // once | always
   string scope = 3;
+  // For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+  RuleInfo rule = 4;
+}
+
+// RuleList lists standing rules.
+message RuleList {}
+
+// RuleDelete removes a standing rule.
+message RuleDelete {
+  string id = 1;
+}
+
+// Rules returns standing rules.
+message Rules {
+  repeated RuleInfo rules = 1;
 }
 
 // CredentialSet stores a secret or login token. Values are write-only.
 message CredentialSet {
-  // claude_token | api_key | secret
+  // claude_token | api_key | env_var | ssh_key | login | github_token
   string kind = 1;
   string name = 2;
   string env = 3;
   string provider = 4;
+  // Empty keeps the stored value (scope changes only).
   string value = 5;
   int64 expires_ms = 6;
+  // Who can use it: machine names and harnesses; empty = any.
+  repeated string machines = 7;
+  repeated string agents = 8;
+  int32 lease_s = 9;
+  bool ask_each_time = 10;
+}
+
+// CredentialRevoke ends every live lease of a credential; with delete, removes it too.
+message CredentialRevoke {
+  string kind = 1;
+  string name = 2;
+  string env = 3;
+  bool delete = 4;
 }
 
 // CredentialList returns names only.
@@ -143,6 +187,74 @@ message ScreenInput {
   int32 dy = 6;
 }
 
+// AgentList lists configured agents.
+message AgentList {}
+
+// AgentSet adds or updates an agent (empty id adds).
+message AgentSet {
+  Agent agent = 1;
+}
+
+// AgentDelete removes an agent.
+message AgentDelete {
+  string id = 1;
+}
+
+// Agents returns configured agents.
+message Agents {
+  repeated Agent agents = 1;
+}
+
+// OutputList lists a project's outputs for the Library.
+message OutputList {
+  string project = 1;
+}
+
+// OutputItem is one Library tile.
+message OutputItem {
+  Output output = 1;
+  string thread = 2;
+  string thread_title = 3;
+  int64 created_ms = 4;
+}
+
+// Outputs returns Library tiles, newest first.
+message Outputs {
+  repeated OutputItem outputs = 1;
+}
+
+// ScheduleList lists a project's schedules.
+message ScheduleList {
+  string project = 1;
+}
+
+// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
+message ScheduleSet {
+  Schedule schedule = 1;
+}
+
+// ScheduleAct runs, pauses, resumes or deletes a schedule.
+message ScheduleAct {
+  string id = 1;
+  // run_now | pause | resume | delete
+  string action = 2;
+}
+
+// ScheduleRuns lists a schedule's history.
+message ScheduleRuns {
+  string id = 1;
+}
+
+// Schedules returns schedules.
+message Schedules {
+  repeated Schedule schedules = 1;
+}
+
+// ScheduleHistory returns runs, newest first.
+message ScheduleHistory {
+  repeated ScheduleRun runs = 1;
+}
+
 // SettingsGet returns workspace settings.
 message SettingsGet {}
 
@@ -153,6 +265,21 @@ message Settings {
   double daily_spend_cap_usd = 3;
   string time_zone = 4;
   string default_worker_model = 5;
+  // Coordinator failover.
+  bool switch_on_limit = 6;
+  bool switch_back_after_reset = 7;
+  // Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
+  string brief_time = 8;
+  repeated string brief_topics = 9;
+  // hold_passkey | hold
+  string approve_prod_with = 10;
+  bool approvals_on_phone = 11;
+  // "22:00-07:00" or empty.
+  string quiet_hours = 12;
+  // Per environment: ask_risky | ask_installs | ask_every.
+  map<string, string> env_defaults = 13;
+  // Set once onboarding is finished.
+  bool onboarded = 14;
 }
 
 // CoordinatorHost is one entry in the coordinator's ordered host list.
@@ -219,6 +346,8 @@ message RunAssigned {
   string resume_session = 4;
   string task_token = 5;
   string project_instructions = 6;
+  // Script runs: the time limit in seconds.
+  int32 timeout_s = 7;
 }
 
 // RunAccept confirms the daemon started the run.
@@ -423,6 +552,13 @@ message CredentialInfo {
   string provider = 4;
   int64 expires_ms = 5;
   int64 updated_ms = 6;
+  repeated string machines = 7;
+  repeated string agents = 8;
+  int32 lease_s = 9;
+  bool ask_each_time = 10;
+  repeated LeaseInfo leases = 11;
+  // Last characters of the value, for recognition (never the value).
+  string hint = 12;
 }
 
 // Credentials returns names only.

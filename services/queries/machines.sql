@@ -25,3 +25,6 @@ UPDATE machines SET last_seen = now(), version = $2, facts = $3, os = $4, arch =
 
 -- name: SeenMachine :exec
 UPDATE machines SET last_seen = now() WHERE id = $1;
+
+-- name: SetMachineScope :one
+UPDATE machines SET env = $2, allowed = $3 WHERE id = $1 RETURNING *;

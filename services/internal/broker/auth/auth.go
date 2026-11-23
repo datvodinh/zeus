@@ -32,8 +32,12 @@ type Auth struct {
 	wa         *webauthn.WebAuthn
 	setupToken string
 	secure     bool
+	cfg        Config
 	mu         sync.Mutex
 	ceremonies map[string]ceremony
+	oauth      map[string]oauthState
+	// OnGitHubToken stores the repository token from Connect GitHub (the broker puts it in the vault).
+	OnGitHubToken func(ctx context.Context, userID, token string) error
 }
 
 type ceremony struct {
@@ -41,6 +45,7 @@ type ceremony struct {
 	userID  string
 	name    string
 	expires time.Time
+	stepUp  bool
 }
 
 // Config for the relying party.
@@ -49,6 +54,13 @@ type Config struct {
 	Origins    []string
 	SetupToken string
 	Secure     bool
+	// PublicURL is the app origin, for OAuth redirects.
+	PublicURL string
+	// Mail sends sign-in codes. Nil writes them to MailOutbox (a 0600 file the operator reads).
+	Mail       func(to, subject, body string) error
+	MailOutbox string
+	GitHub     GitHubConfig
+	Apple      AppleConfig
 }
 
 // New builds the auth service.
@@ -57,7 +69,7 @@ func New(q *store.Queries, cfg Config) (*Auth, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Auth{q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, ceremonies: map[string]ceremony{}}, nil
+	return &Auth{q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{}}, nil
 }
 
 type user struct {
@@ -94,6 +106,8 @@ func (a *Auth) loadUser(ctx context.Context, id string) (*user, error) {
 type Identity struct {
 	UserID string
 	Name   string
+	// Session is the web session's token hash, for step-up checks.
+	Session []byte
 }
 
 type ctxKey struct{}
@@ -110,11 +124,35 @@ func (a *Auth) Check(r *http.Request) (Identity, bool) {
 	if err != nil || c.Value == "" {
 		return Identity{}, false
 	}
-	row, err := a.q.GetWebSession(r.Context(), hashToken(c.Value))
-	if err != nil {
+	h := hashToken(c.Value)
+	row, err := a.q.GetWebSessionFull(r.Context(), h)
+	if err != nil || !row.MfaOk {
 		return Identity{}, false
 	}
-	return Identity{UserID: row.UserID, Name: row.Name}, true
+	return Identity{UserID: row.UserID, Name: row.Name, Session: h}, true
+}
+
+// partial is a session that passed its first factor and still needs the passkey.
+func (a *Auth) partial(r *http.Request) (string, []byte, bool) {
+	c, err := r.Cookie(CookieName)
+	if err != nil || c.Value == "" {
+		return "", nil, false
+	}
+	h := hashToken(c.Value)
+	row, err := a.q.GetWebSessionFull(r.Context(), h)
+	if err != nil || row.MfaOk {
+		return "", nil, false
+	}
+	return row.UserID, h, true
+}
+
+// SteppedUp says the session confirmed with a passkey in the last two minutes, or the owner has no passkey yet.
+func (a *Auth) SteppedUp(ctx context.Context, id Identity) bool {
+	if n, err := a.q.CountPasskeys(ctx, id.UserID); err == nil && n == 0 {
+		return true
+	}
+	row, err := a.q.GetWebSessionFull(ctx, id.Session)
+	return err == nil && row.StepupAt.Valid && time.Since(row.StepupAt.Time) < 2*time.Minute
 }
 
 // Require wraps a handler so only a signed-in member reaches it.
@@ -138,12 +176,38 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/login/finish", a.loginFinish)
 	mux.HandleFunc("POST /v1/auth/recover", a.recover)
 	mux.HandleFunc("POST /v1/auth/logout", a.logout)
+	mux.HandleFunc("POST /v1/auth/email/start", a.emailStart)
+	mux.HandleFunc("POST /v1/auth/email/finish", a.emailFinish)
+	mux.HandleFunc("GET /v1/auth/github/start", a.githubStart)
+	mux.HandleFunc("GET /v1/auth/github/callback", a.githubCallback)
+	mux.HandleFunc("GET /v1/auth/apple/start", a.appleStart)
+	mux.HandleFunc("POST /v1/auth/apple/callback", a.appleCallback)
+	mux.HandleFunc("POST /v1/auth/stepup/begin", a.stepUpBegin)
+	mux.HandleFunc("POST /v1/auth/stepup/finish", a.stepUpFinish)
 }
 
 func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
-	n, _ := a.q.CountUsers(r.Context())
+	ctx := r.Context()
+	n, _ := a.q.CountUsers(ctx)
 	id, ok := a.Check(r)
-	writeJSON(w, map[string]any{"setup": n == 0, "signedIn": ok, "name": id.Name})
+	out := map[string]any{
+		"setup": n == 0, "signedIn": ok, "name": id.Name,
+		"providers": map[string]bool{"email": true, "github": a.cfg.GitHub.ClientID != "", "apple": a.cfg.Apple.ClientID != ""},
+	}
+	if uid, _, pending := a.partial(r); pending {
+		out["needPasskey"] = true
+		_ = uid
+	}
+	if ok {
+		pk, _ := a.q.CountPasskeys(ctx, id.UserID)
+		out["passkeys"] = pk
+		if u, err := a.q.GetUser(ctx, id.UserID); err == nil {
+			out["email"] = text(u.Email)
+			out["github"] = u.GithubLogin
+			out["apple"] = u.AppleSub.Valid
+		}
+	}
+	writeJSON(w, out)
 }
 
 type registerReq struct {
@@ -273,6 +337,11 @@ func (a *Auth) loginFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	b, _ := json.Marshal(cred)
 	_ = a.q.UpdatePasskey(ctx, store.UpdatePasskeyParams{ID: cred.ID, Credential: b})
+	if uid, h, pending := a.partial(r); pending && uid == found.id {
+		_ = a.q.SetSessionMFA(ctx, h)
+		writeJSON(w, map[string]any{"ok": true, "name": found.name})
+		return
+	}
 	if err := a.startSession(w, r, found.id); err != nil {
 		httpErr(w, err)
 		return
@@ -306,12 +375,20 @@ func (a *Auth) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Auth) startSession(w http.ResponseWriter, r *http.Request, uid string) error {
+	return a.startSessionMFA(w, r, uid, true)
+}
+
+// startSessionMFA starts a session; with mfaOK false it only lets the passkey step finish it.
+func (a *Auth) startSessionMFA(w http.ResponseWriter, r *http.Request, uid string, mfaOK bool) error {
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	tok := base64.RawURLEncoding.EncodeToString(b)
 	exp := time.Now().Add(30 * 24 * time.Hour)
-	if err := a.q.CreateWebSession(r.Context(), store.CreateWebSessionParams{
-		TokenHash: hashToken(tok), UserID: uid, ExpiresAt: pgtype.Timestamptz{Time: exp, Valid: true},
+	if !mfaOK {
+		exp = time.Now().Add(10 * time.Minute)
+	}
+	if err := a.q.CreateWebSessionMFA(r.Context(), store.CreateWebSessionMFAParams{
+		TokenHash: hashToken(tok), UserID: uid, ExpiresAt: pgtype.Timestamptz{Time: exp, Valid: true}, MfaOk: mfaOK,
 	}); err != nil {
 		return err
 	}

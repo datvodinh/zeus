@@ -95,3 +95,13 @@ func (v *Vault) Find(ctx context.Context, kind, provider string) ([]byte, error)
 	}
 	return v.OpenSealed(c.Kind+"/"+c.Name+"/"+c.Env, c.ValueSealed)
 }
+
+// FindNamed is Find plus the credential's name and environment, for lease records.
+func (v *Vault) FindNamed(ctx context.Context, kind, provider string) (name, env string, value []byte, err error) {
+	c, err := v.q.FindCredentialSealed(ctx, store.FindCredentialSealedParams{Kind: kind, Provider: provider})
+	if err != nil {
+		return "", "", nil, err
+	}
+	value, err = v.OpenSealed(c.Kind+"/"+c.Name+"/"+c.Env, c.ValueSealed)
+	return c.Name, c.Env, value, err
+}

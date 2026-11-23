@@ -32,6 +32,8 @@ type Grant struct {
 	Env     map[string]string
 	Login   string
 	Expires time.Time
+	// The stored credential behind it (empty for the machine's own sign-in), for the lease record.
+	Kind, Name, CredEnv string
 }
 
 // ErrNoLogin means no subscription token or key is stored; the machine's own login is used.
@@ -46,29 +48,29 @@ func (l *Leaser) ModelLogin(ctx context.Context, harness string, useAPIKey bool)
 		if !useAPIKey {
 			// Subscription first: the stored token, else the machine's own sign-in.
 			if tok, err := l.v.Get(ctx, "claude_token", "claude", ""); err == nil {
-				return Grant{Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": string(tok)}, Login: "subscription", Expires: exp}, nil
+				return Grant{Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": string(tok)}, Login: "subscription", Expires: exp, Kind: "claude_token", Name: "claude"}, nil
 			} else if !errors.Is(err, pgx.ErrNoRows) {
 				return Grant{}, err
 			}
 			break
 		}
-		if key, err := l.v.Find(ctx, "api_key", "anthropic"); err == nil {
-			return Grant{Env: map[string]string{"ANTHROPIC_API_KEY": string(key)}, Login: "api_key", Expires: exp}, nil
+		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "anthropic"); err == nil {
+			return Grant{Env: map[string]string{"ANTHROPIC_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
 		}
 	case "codex":
 		if useAPIKey {
-			if key, err := l.v.Find(ctx, "api_key", "openai"); err == nil {
-				return Grant{Env: map[string]string{"OPENAI_API_KEY": string(key)}, Login: "api_key", Expires: exp}, nil
+			if name, env, key, err := l.v.FindNamed(ctx, "api_key", "openai"); err == nil {
+				return Grant{Env: map[string]string{"OPENAI_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
 			}
 		}
 	case "gemini-cli":
-		if key, err := l.v.Find(ctx, "api_key", "google"); err == nil {
-			return Grant{Env: map[string]string{"GEMINI_API_KEY": string(key)}, Login: "api_key", Expires: exp}, nil
+		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "google"); err == nil {
+			return Grant{Env: map[string]string{"GEMINI_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
 		}
 	case "grok-build":
 		if useAPIKey {
-			if key, err := l.v.Find(ctx, "api_key", "xai"); err == nil {
-				return Grant{Env: map[string]string{"XAI_API_KEY": string(key)}, Login: "api_key", Expires: exp}, nil
+			if name, env, key, err := l.v.FindNamed(ctx, "api_key", "xai"); err == nil {
+				return Grant{Env: map[string]string{"XAI_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
 			}
 		}
 	}
@@ -94,5 +96,11 @@ func (l *Leaser) Put(ctx context.Context, kind, name, env, provider, value strin
 // Secret reads one environment secret for a task lease.
 func (l *Leaser) Secret(ctx context.Context, name, env string) (string, error) {
 	b, err := l.v.Get(ctx, "secret", name, env)
+	return string(b), err
+}
+
+// Named reads one stored credential by kind, name and environment for a task lease.
+func (l *Leaser) Named(ctx context.Context, kind, name, env string) (string, error) {
+	b, err := l.v.Get(ctx, kind, name, env)
 	return string(b), err
 }

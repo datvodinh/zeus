@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/common.proto.
  */
 export const file_protocol_v1_common: GenFile = /*@__PURE__*/
-  fileDesc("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");
+  fileDesc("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CgR0ZXh0GAEgASgJEg0KBXN0YXRlGAIgASgJIrwBCgVBZ2VudBIKCgJpZBgBIAEoCRIPCgdoYXJuZXNzGAIgASgJEg0KBW1vZGVsGAMgASgJEg0KBWxvZ2luGAQgASgJEhEKCWxvZ2luX2VudhgFIAEoCRIQCghtYWNoaW5lcxgGIAMoCRIUCgxtYXhfcGFyYWxsZWwYByABKAUSEgoKYXV0b190ZXN0cxgIIAEoCBISCgphdXRvX2VkaXRzGAkgASgIEhUKDWF1dG9fcGFja2FnZXMYCiABKAgiogEKCFJ1bGVJbmZvEgoKAmlkGAEgASgJEg8KB3BhdHRlcm4YAiABKAkSDgoGYWN0aW9uGAMgASgJEg8KB2hhcm5lc3MYBCABKAkSCwoDZW52GAUgASgJEg8KB3Byb2plY3QYBiABKAkSEgoKZXhwaXJlc19tcxgHIAEoAxISCgpjcmVhdGVkX2J5GAggASgJEhIKCmNyZWF0ZWRfbXMYCSABKAMifAoJTGVhc2VJbmZvEgsKA3J1bhgBIAEoCRIUCgxtYWNoaW5lX25hbWUYAiABKAkSDwoHaGFybmVzcxgDIAEoCRIUCgx0aHJlYWRfdGl0bGUYBCABKAkSEQoJaXNzdWVkX21zGAUgASgDEhIKCmV4cGlyZXNfbXMYBiABKAMiwgMKCFNjaGVkdWxlEgoKAmlkGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEbmFtZRgDIAEoCRIMCgRjcm9uGAQgASgJEg0KBWV2ZXJ5GAUgASgJEg0KBWF0X21zGAYgASgDEgoKAnR6GAcgASgJEgwKBGtpbmQYCCABKAkSCwoDcnVuGAkgASgJEgwKBGdvYWwYCiABKAkSEQoJdGltZW91dF9zGAsgASgFEgsKA2VudhgMIAEoCRIPCgdtYWNoaW5lGA0gASgJEg8KB3NlY3JldHMYDiADKAkSDgoGZWdyZXNzGA8gAygJEhAKCGNvbW1hbmRzGBAgAygJEg8KB292ZXJsYXAYESABKAkSDwoHY2F0Y2h1cBgSIAEoCRIPCgdyZXRyaWVzGBMgASgFEg4KBm5vdGlmeRgUIAEoCRINCgVzdGF0ZRgVIAEoCRISCgpjcmVhdGVkX2J5GBYgASgJEhMKC2FwcHJvdmVkX2J5GBcgASgJEhMKC25leHRfcnVuX21zGBggASgDEhIKCmxhc3Rfc3RhdGUYGSABKAkSEwoLbGFzdF9ydW5fbXMYGiABKAMSDQoFbGFiZWwYGyABKAkixwEKC1NjaGVkdWxlUnVuEgoKAmlkGAEgASgJEhAKCHNjaGVkdWxlGAIgASgJEg4KBmZvcl9tcxgDIAEoAxISCgpzdGFydGVkX21zGAQgASgDEhAKCGVuZGVkX21zGAUgASgDEhQKDG1hY2hpbmVfbmFtZRgGIAEoCRINCgVzdGF0ZRgHIAEoCRIRCglleGl0X2NvZGUYCCABKAUSCwoDbG9nGAkgASgJEg8KB2F0dGVtcHQYCiABKAUSDgoGdGhyZWFkGAsgASgJQjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM");
 
 /**
  * Needs is what a thread asks of a computer. Placement filters and ranks machines by it.
@@ -104,6 +104,34 @@ export type Project = Message<"protocol.v1.Project"> & {
    * @generated from field: int32 needs_you = 5;
    */
   needsYou: number;
+
+  /**
+   * Repositories the project works in (owner/name).
+   *
+   * @generated from field: repeated string repos = 6;
+   */
+  repos: string[];
+
+  /**
+   * Machines the project may use (names); empty = all.
+   *
+   * @generated from field: repeated string machines = 7;
+   */
+  machines: string[];
+
+  /**
+   * dev | staging | prod
+   *
+   * @generated from field: string env = 8;
+   */
+  env: string;
+
+  /**
+   * Threads not yet done, for the sidebar count.
+   *
+   * @generated from field: int32 open_threads = 9;
+   */
+  openThreads: number;
 };
 
 /**
@@ -629,6 +657,13 @@ export type Approval = Message<"protocol.v1.Approval"> & {
    * @generated from field: int32 count = 18;
    */
   count: number;
+
+  /**
+   * "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
+   *
+   * @generated from field: repeated string facts = 19;
+   */
+  facts: string[];
 };
 
 /**
@@ -704,4 +739,420 @@ export type ChecklistStep = Message<"protocol.v1.ChecklistStep"> & {
  */
 export const ChecklistStepSchema: GenMessage<ChecklistStep> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 10);
+
+/**
+ * Agent is one configured worker harness: which model and login it uses, where it may run, and what it may do
+ * on dev without asking.
+ *
+ * @generated from message protocol.v1.Agent
+ */
+export type Agent = Message<"protocol.v1.Agent"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * claude-code | codex | opencode | computer-use | gemini-cli | grok
+   *
+   * @generated from field: string harness = 2;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: string model = 3;
+   */
+  model: string;
+
+  /**
+   * "subscription" or a credential name (api key).
+   *
+   * @generated from field: string login = 4;
+   */
+  login: string;
+
+  /**
+   * @generated from field: string login_env = 5;
+   */
+  loginEnv: string;
+
+  /**
+   * Machine names; empty = any that has the harness.
+   *
+   * @generated from field: repeated string machines = 6;
+   */
+  machines: string[];
+
+  /**
+   * @generated from field: int32 max_parallel = 7;
+   */
+  maxParallel: number;
+
+  /**
+   * @generated from field: bool auto_tests = 8;
+   */
+  autoTests: boolean;
+
+  /**
+   * @generated from field: bool auto_edits = 9;
+   */
+  autoEdits: boolean;
+
+  /**
+   * @generated from field: bool auto_packages = 10;
+   */
+  autoPackages: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.Agent.
+ * Use `create(AgentSchema)` to create a new message.
+ */
+export const AgentSchema: GenMessage<Agent> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_common, 11);
+
+/**
+ * RuleInfo is a standing "always allow" rule.
+ *
+ * @generated from message protocol.v1.RuleInfo
+ */
+export type RuleInfo = Message<"protocol.v1.RuleInfo"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * Glob over the command or path.
+   *
+   * @generated from field: string pattern = 2;
+   */
+  pattern: string;
+
+  /**
+   * @generated from field: string action = 3;
+   */
+  action: string;
+
+  /**
+   * Harness; empty = any agent.
+   *
+   * @generated from field: string harness = 4;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: string env = 5;
+   */
+  env: string;
+
+  /**
+   * @generated from field: string project = 6;
+   */
+  project: string;
+
+  /**
+   * @generated from field: int64 expires_ms = 7;
+   */
+  expiresMs: bigint;
+
+  /**
+   * @generated from field: string created_by = 8;
+   */
+  createdBy: string;
+
+  /**
+   * @generated from field: int64 created_ms = 9;
+   */
+  createdMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.RuleInfo.
+ * Use `create(RuleInfoSchema)` to create a new message.
+ */
+export const RuleInfoSchema: GenMessage<RuleInfo> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_common, 12);
+
+/**
+ * LeaseInfo is one live credential lease.
+ *
+ * @generated from message protocol.v1.LeaseInfo
+ */
+export type LeaseInfo = Message<"protocol.v1.LeaseInfo"> & {
+  /**
+   * @generated from field: string run = 1;
+   */
+  run: string;
+
+  /**
+   * @generated from field: string machine_name = 2;
+   */
+  machineName: string;
+
+  /**
+   * @generated from field: string harness = 3;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: string thread_title = 4;
+   */
+  threadTitle: string;
+
+  /**
+   * @generated from field: int64 issued_ms = 5;
+   */
+  issuedMs: bigint;
+
+  /**
+   * @generated from field: int64 expires_ms = 6;
+   */
+  expiresMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.LeaseInfo.
+ * Use `create(LeaseInfoSchema)` to create a new message.
+ */
+export const LeaseInfoSchema: GenMessage<LeaseInfo> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_common, 13);
+
+/**
+ * Schedule runs an agent thread or a script on a trigger.
+ *
+ * @generated from message protocol.v1.Schedule
+ */
+export type Schedule = Message<"protocol.v1.Schedule"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * cron expression, "every 15m" or an RFC 3339 time for once.
+   *
+   * @generated from field: string cron = 4;
+   */
+  cron: string;
+
+  /**
+   * @generated from field: string every = 5;
+   */
+  every: string;
+
+  /**
+   * @generated from field: int64 at_ms = 6;
+   */
+  atMs: bigint;
+
+  /**
+   * @generated from field: string tz = 7;
+   */
+  tz: string;
+
+  /**
+   * script | agent
+   *
+   * @generated from field: string kind = 8;
+   */
+  kind: string;
+
+  /**
+   * Script path or agent goal.
+   *
+   * @generated from field: string run = 9;
+   */
+  run: string;
+
+  /**
+   * @generated from field: string goal = 10;
+   */
+  goal: string;
+
+  /**
+   * @generated from field: int32 timeout_s = 11;
+   */
+  timeoutS: number;
+
+  /**
+   * Placement: env and machine.
+   *
+   * @generated from field: string env = 12;
+   */
+  env: string;
+
+  /**
+   * @generated from field: string machine = 13;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: repeated string secrets = 14;
+   */
+  secrets: string[];
+
+  /**
+   * @generated from field: repeated string egress = 15;
+   */
+  egress: string[];
+
+  /**
+   * @generated from field: repeated string commands = 16;
+   */
+  commands: string[];
+
+  /**
+   * skip | queue | replace | allow
+   *
+   * @generated from field: string overlap = 17;
+   */
+  overlap: string;
+
+  /**
+   * none | latest:1h | all:1h
+   *
+   * @generated from field: string catchup = 18;
+   */
+  catchup: string;
+
+  /**
+   * @generated from field: int32 retries = 19;
+   */
+  retries: number;
+
+  /**
+   * always | on_failure | never | digest
+   *
+   * @generated from field: string notify = 20;
+   */
+  notify: string;
+
+  /**
+   * pending_approval | active | paused
+   *
+   * @generated from field: string state = 21;
+   */
+  state: string;
+
+  /**
+   * @generated from field: string created_by = 22;
+   */
+  createdBy: string;
+
+  /**
+   * @generated from field: string approved_by = 23;
+   */
+  approvedBy: string;
+
+  /**
+   * @generated from field: int64 next_run_ms = 24;
+   */
+  nextRunMs: bigint;
+
+  /**
+   * Last run, for the list.
+   *
+   * @generated from field: string last_state = 25;
+   */
+  lastState: string;
+
+  /**
+   * @generated from field: int64 last_run_ms = 26;
+   */
+  lastRunMs: bigint;
+
+  /**
+   * @generated from field: string label = 27;
+   */
+  label: string;
+};
+
+/**
+ * Describes the message protocol.v1.Schedule.
+ * Use `create(ScheduleSchema)` to create a new message.
+ */
+export const ScheduleSchema: GenMessage<Schedule> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_common, 14);
+
+/**
+ * ScheduleRun is one firing.
+ *
+ * @generated from message protocol.v1.ScheduleRun
+ */
+export type ScheduleRun = Message<"protocol.v1.ScheduleRun"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string schedule = 2;
+   */
+  schedule: string;
+
+  /**
+   * @generated from field: int64 for_ms = 3;
+   */
+  forMs: bigint;
+
+  /**
+   * @generated from field: int64 started_ms = 4;
+   */
+  startedMs: bigint;
+
+  /**
+   * @generated from field: int64 ended_ms = 5;
+   */
+  endedMs: bigint;
+
+  /**
+   * @generated from field: string machine_name = 6;
+   */
+  machineName: string;
+
+  /**
+   * queued | running | succeeded | failed | missed | skipped
+   *
+   * @generated from field: string state = 7;
+   */
+  state: string;
+
+  /**
+   * @generated from field: int32 exit_code = 8;
+   */
+  exitCode: number;
+
+  /**
+   * @generated from field: string log = 9;
+   */
+  log: string;
+
+  /**
+   * @generated from field: int32 attempt = 10;
+   */
+  attempt: number;
+
+  /**
+   * @generated from field: string thread = 11;
+   */
+  thread: string;
+};
+
+/**
+ * Describes the message protocol.v1.ScheduleRun.
+ * Use `create(ScheduleRunSchema)` to create a new message.
+ */
+export const ScheduleRunSchema: GenMessage<ScheduleRun> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_common, 15);
 

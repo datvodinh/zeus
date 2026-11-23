@@ -443,6 +443,8 @@ name = "client-core"
 version = "0.0.0"
 dependencies = [
  "protocol",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4370,6 +4372,8 @@ name = "wasm"
 version = "0.0.0"
 dependencies = [
  "client-core",
+ "serde",
+ "serde_json",
  "wasm-bindgen",
 ]
 

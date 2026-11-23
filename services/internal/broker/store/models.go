@@ -45,6 +45,18 @@ type Credential struct {
 	ValueSealed []byte
 	ExpiresAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
+	Machines    []string
+	Agents      []string
+	LeaseS      int32
+	AskEachTime bool
+	Hint        string
+}
+
+type EmailCode struct {
+	Email     string
+	CodeHash  []byte
+	Attempts  int32
+	ExpiresAt pgtype.Timestamptz
 }
 
 type Event struct {
@@ -54,6 +66,19 @@ type Event struct {
 	Kind   string
 	Ts     pgtype.Timestamptz
 	Body   []byte
+}
+
+type Lease struct {
+	ID        string
+	Kind      string
+	Name      string
+	Env       string
+	RunID     string
+	MachineID pgtype.Text
+	Harness   string
+	IssuedAt  pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	RevokedAt pgtype.Timestamptz
 }
 
 type Machine struct {
@@ -69,6 +94,7 @@ type Machine struct {
 	LastSeen  pgtype.Timestamptz
 	Version   string
 	CreatedAt pgtype.Timestamptz
+	Allowed   []string
 }
 
 type Passkey struct {
@@ -84,6 +110,9 @@ type Project struct {
 	Instructions string
 	Memory       []byte
 	CreatedAt    pgtype.Timestamptz
+	Repos        []string
+	Machines     []string
+	Env          string
 }
 
 type RecoveryCode struct {
@@ -105,6 +134,30 @@ type Run struct {
 	StartedAt     pgtype.Timestamptz
 	EndedAt       pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
+}
+
+type Schedule struct {
+	ID        string
+	ProjectID string
+	Body      []byte
+	State     string
+	NextRunAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
+type ScheduleRun struct {
+	ID         string
+	ScheduleID string
+	ForAt      pgtype.Timestamptz
+	State      string
+	Attempt    int32
+	MachineID  pgtype.Text
+	ThreadID   pgtype.Text
+	ExitCode   int32
+	Log        string
+	StartedAt  pgtype.Timestamptz
+	EndedAt    pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
 }
 
 type Setting struct {
@@ -159,9 +212,13 @@ type UsageMeter struct {
 }
 
 type User struct {
-	ID        string
-	Name      string
-	CreatedAt pgtype.Timestamptz
+	ID          string
+	Name        string
+	CreatedAt   pgtype.Timestamptz
+	Email       pgtype.Text
+	GithubID    pgtype.Text
+	GithubLogin string
+	AppleSub    pgtype.Text
 }
 
 type Wake struct {
@@ -181,4 +238,6 @@ type WebSession struct {
 	UserID    string
 	ExpiresAt pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
+	MfaOk     bool
+	StepupAt  pgtype.Timestamptz
 }

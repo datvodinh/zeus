@@ -13,7 +13,7 @@ import (
 
 const createMachine = `-- name: CreateMachine :one
 INSERT INTO machines (id, name, role, env, os, arch, facts, public_key, status)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending') RETURNING id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending') RETURNING id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed
 `
 
 type CreateMachineParams struct {
@@ -52,6 +52,7 @@ func (q *Queries) CreateMachine(ctx context.Context, arg CreateMachineParams) (M
 		&i.LastSeen,
 		&i.Version,
 		&i.CreatedAt,
+		&i.Allowed,
 	)
 	return i, err
 }
@@ -80,7 +81,7 @@ func (q *Queries) CreateSetupCode(ctx context.Context, arg CreateSetupCodeParams
 }
 
 const getMachine = `-- name: GetMachine :one
-SELECT id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at FROM machines WHERE id = $1
+SELECT id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed FROM machines WHERE id = $1
 `
 
 func (q *Queries) GetMachine(ctx context.Context, id string) (Machine, error) {
@@ -99,12 +100,13 @@ func (q *Queries) GetMachine(ctx context.Context, id string) (Machine, error) {
 		&i.LastSeen,
 		&i.Version,
 		&i.CreatedAt,
+		&i.Allowed,
 	)
 	return i, err
 }
 
 const getMachineByKey = `-- name: GetMachineByKey :one
-SELECT id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at FROM machines WHERE public_key = $1
+SELECT id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed FROM machines WHERE public_key = $1
 `
 
 func (q *Queries) GetMachineByKey(ctx context.Context, publicKey []byte) (Machine, error) {
@@ -123,12 +125,13 @@ func (q *Queries) GetMachineByKey(ctx context.Context, publicKey []byte) (Machin
 		&i.LastSeen,
 		&i.Version,
 		&i.CreatedAt,
+		&i.Allowed,
 	)
 	return i, err
 }
 
 const listMachines = `-- name: ListMachines :many
-SELECT id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at FROM machines WHERE status <> 'revoked' ORDER BY created_at
+SELECT id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed FROM machines WHERE status <> 'revoked' ORDER BY created_at
 `
 
 func (q *Queries) ListMachines(ctx context.Context) ([]Machine, error) {
@@ -153,6 +156,7 @@ func (q *Queries) ListMachines(ctx context.Context) ([]Machine, error) {
 			&i.LastSeen,
 			&i.Version,
 			&i.CreatedAt,
+			&i.Allowed,
 		); err != nil {
 			return nil, err
 		}
@@ -192,8 +196,39 @@ func (q *Queries) SeenMachine(ctx context.Context, id string) error {
 	return err
 }
 
+const setMachineScope = `-- name: SetMachineScope :one
+UPDATE machines SET env = $2, allowed = $3 WHERE id = $1 RETURNING id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed
+`
+
+type SetMachineScopeParams struct {
+	ID      string
+	Env     string
+	Allowed []string
+}
+
+func (q *Queries) SetMachineScope(ctx context.Context, arg SetMachineScopeParams) (Machine, error) {
+	row := q.db.QueryRow(ctx, setMachineScope, arg.ID, arg.Env, arg.Allowed)
+	var i Machine
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Role,
+		&i.Env,
+		&i.Os,
+		&i.Arch,
+		&i.Facts,
+		&i.PublicKey,
+		&i.Status,
+		&i.LastSeen,
+		&i.Version,
+		&i.CreatedAt,
+		&i.Allowed,
+	)
+	return i, err
+}
+
 const setMachineStatus = `-- name: SetMachineStatus :one
-UPDATE machines SET status = $2 WHERE id = $1 RETURNING id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at
+UPDATE machines SET status = $2 WHERE id = $1 RETURNING id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed
 `
 
 type SetMachineStatusParams struct {
@@ -217,6 +252,7 @@ func (q *Queries) SetMachineStatus(ctx context.Context, arg SetMachineStatusPara
 		&i.LastSeen,
 		&i.Version,
 		&i.CreatedAt,
+		&i.Allowed,
 	)
 	return i, err
 }

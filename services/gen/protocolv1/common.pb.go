@@ -129,7 +129,15 @@ type Project struct {
 	Instructions string                 `protobuf:"bytes,3,opt,name=instructions,proto3" json:"instructions,omitempty"`
 	CreatedMs    int64                  `protobuf:"varint,4,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	// Thread states waiting on you, for the sidebar badge.
-	NeedsYou      int32 `protobuf:"varint,5,opt,name=needs_you,json=needsYou,proto3" json:"needs_you,omitempty"`
+	NeedsYou int32 `protobuf:"varint,5,opt,name=needs_you,json=needsYou,proto3" json:"needs_you,omitempty"`
+	// Repositories the project works in (owner/name).
+	Repos []string `protobuf:"bytes,6,rep,name=repos,proto3" json:"repos,omitempty"`
+	// Machines the project may use (names); empty = all.
+	Machines []string `protobuf:"bytes,7,rep,name=machines,proto3" json:"machines,omitempty"`
+	// dev | staging | prod
+	Env string `protobuf:"bytes,8,opt,name=env,proto3" json:"env,omitempty"`
+	// Threads not yet done, for the sidebar count.
+	OpenThreads   int32 `protobuf:"varint,9,opt,name=open_threads,json=openThreads,proto3" json:"open_threads,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -195,6 +203,34 @@ func (x *Project) GetCreatedMs() int64 {
 func (x *Project) GetNeedsYou() int32 {
 	if x != nil {
 		return x.NeedsYou
+	}
+	return 0
+}
+
+func (x *Project) GetRepos() []string {
+	if x != nil {
+		return x.Repos
+	}
+	return nil
+}
+
+func (x *Project) GetMachines() []string {
+	if x != nil {
+		return x.Machines
+	}
+	return nil
+}
+
+func (x *Project) GetEnv() string {
+	if x != nil {
+		return x.Env
+	}
+	return ""
+}
+
+func (x *Project) GetOpenThreads() int32 {
+	if x != nil {
+		return x.OpenThreads
 	}
 	return 0
 }
@@ -934,7 +970,9 @@ type Approval struct {
 	Status    string `protobuf:"bytes,16,opt,name=status,proto3" json:"status,omitempty"`
 	DecidedBy string `protobuf:"bytes,17,opt,name=decided_by,json=decidedBy,proto3" json:"decided_by,omitempty"`
 	// Identical pending requests collapsed into this one.
-	Count         int32 `protobuf:"varint,18,opt,name=count,proto3" json:"count,omitempty"`
+	Count int32 `protobuf:"varint,18,opt,name=count,proto3" json:"count,omitempty"`
+	// "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
+	Facts         []string `protobuf:"bytes,19,rep,name=facts,proto3" json:"facts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1095,6 +1133,13 @@ func (x *Approval) GetCount() int32 {
 	return 0
 }
 
+func (x *Approval) GetFacts() []string {
+	if x != nil {
+		return x.Facts
+	}
+	return nil
+}
+
 // Output is a file, PR, screenshot or link a thread produced.
 type Output struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1227,6 +1272,711 @@ func (x *ChecklistStep) GetState() string {
 	return ""
 }
 
+// Agent is one configured worker harness: which model and login it uses, where it may run, and what it may do
+// on dev without asking.
+type Agent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// claude-code | codex | opencode | computer-use | gemini-cli | grok
+	Harness string `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
+	Model   string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	// "subscription" or a credential name (api key).
+	Login    string `protobuf:"bytes,4,opt,name=login,proto3" json:"login,omitempty"`
+	LoginEnv string `protobuf:"bytes,5,opt,name=login_env,json=loginEnv,proto3" json:"login_env,omitempty"`
+	// Machine names; empty = any that has the harness.
+	Machines      []string `protobuf:"bytes,6,rep,name=machines,proto3" json:"machines,omitempty"`
+	MaxParallel   int32    `protobuf:"varint,7,opt,name=max_parallel,json=maxParallel,proto3" json:"max_parallel,omitempty"`
+	AutoTests     bool     `protobuf:"varint,8,opt,name=auto_tests,json=autoTests,proto3" json:"auto_tests,omitempty"`
+	AutoEdits     bool     `protobuf:"varint,9,opt,name=auto_edits,json=autoEdits,proto3" json:"auto_edits,omitempty"`
+	AutoPackages  bool     `protobuf:"varint,10,opt,name=auto_packages,json=autoPackages,proto3" json:"auto_packages,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Agent) Reset() {
+	*x = Agent{}
+	mi := &file_protocol_v1_common_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Agent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Agent) ProtoMessage() {}
+
+func (x *Agent) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Agent.ProtoReflect.Descriptor instead.
+func (*Agent) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Agent) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Agent) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *Agent) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+func (x *Agent) GetLogin() string {
+	if x != nil {
+		return x.Login
+	}
+	return ""
+}
+
+func (x *Agent) GetLoginEnv() string {
+	if x != nil {
+		return x.LoginEnv
+	}
+	return ""
+}
+
+func (x *Agent) GetMachines() []string {
+	if x != nil {
+		return x.Machines
+	}
+	return nil
+}
+
+func (x *Agent) GetMaxParallel() int32 {
+	if x != nil {
+		return x.MaxParallel
+	}
+	return 0
+}
+
+func (x *Agent) GetAutoTests() bool {
+	if x != nil {
+		return x.AutoTests
+	}
+	return false
+}
+
+func (x *Agent) GetAutoEdits() bool {
+	if x != nil {
+		return x.AutoEdits
+	}
+	return false
+}
+
+func (x *Agent) GetAutoPackages() bool {
+	if x != nil {
+		return x.AutoPackages
+	}
+	return false
+}
+
+// RuleInfo is a standing "always allow" rule.
+type RuleInfo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Glob over the command or path.
+	Pattern string `protobuf:"bytes,2,opt,name=pattern,proto3" json:"pattern,omitempty"`
+	Action  string `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"`
+	// Harness; empty = any agent.
+	Harness       string `protobuf:"bytes,4,opt,name=harness,proto3" json:"harness,omitempty"`
+	Env           string `protobuf:"bytes,5,opt,name=env,proto3" json:"env,omitempty"`
+	Project       string `protobuf:"bytes,6,opt,name=project,proto3" json:"project,omitempty"`
+	ExpiresMs     int64  `protobuf:"varint,7,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	CreatedBy     string `protobuf:"bytes,8,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedMs     int64  `protobuf:"varint,9,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RuleInfo) Reset() {
+	*x = RuleInfo{}
+	mi := &file_protocol_v1_common_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RuleInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RuleInfo) ProtoMessage() {}
+
+func (x *RuleInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RuleInfo.ProtoReflect.Descriptor instead.
+func (*RuleInfo) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *RuleInfo) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RuleInfo) GetPattern() string {
+	if x != nil {
+		return x.Pattern
+	}
+	return ""
+}
+
+func (x *RuleInfo) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *RuleInfo) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *RuleInfo) GetEnv() string {
+	if x != nil {
+		return x.Env
+	}
+	return ""
+}
+
+func (x *RuleInfo) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *RuleInfo) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
+func (x *RuleInfo) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *RuleInfo) GetCreatedMs() int64 {
+	if x != nil {
+		return x.CreatedMs
+	}
+	return 0
+}
+
+// LeaseInfo is one live credential lease.
+type LeaseInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	MachineName   string                 `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	Harness       string                 `protobuf:"bytes,3,opt,name=harness,proto3" json:"harness,omitempty"`
+	ThreadTitle   string                 `protobuf:"bytes,4,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
+	IssuedMs      int64                  `protobuf:"varint,5,opt,name=issued_ms,json=issuedMs,proto3" json:"issued_ms,omitempty"`
+	ExpiresMs     int64                  `protobuf:"varint,6,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LeaseInfo) Reset() {
+	*x = LeaseInfo{}
+	mi := &file_protocol_v1_common_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LeaseInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LeaseInfo) ProtoMessage() {}
+
+func (x *LeaseInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LeaseInfo.ProtoReflect.Descriptor instead.
+func (*LeaseInfo) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *LeaseInfo) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetMachineName() string {
+	if x != nil {
+		return x.MachineName
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetThreadTitle() string {
+	if x != nil {
+		return x.ThreadTitle
+	}
+	return ""
+}
+
+func (x *LeaseInfo) GetIssuedMs() int64 {
+	if x != nil {
+		return x.IssuedMs
+	}
+	return 0
+}
+
+func (x *LeaseInfo) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
+// Schedule runs an agent thread or a script on a trigger.
+type Schedule struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Project string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	Name    string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// cron expression, "every 15m" or an RFC 3339 time for once.
+	Cron  string `protobuf:"bytes,4,opt,name=cron,proto3" json:"cron,omitempty"`
+	Every string `protobuf:"bytes,5,opt,name=every,proto3" json:"every,omitempty"`
+	AtMs  int64  `protobuf:"varint,6,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	Tz    string `protobuf:"bytes,7,opt,name=tz,proto3" json:"tz,omitempty"`
+	// script | agent
+	Kind string `protobuf:"bytes,8,opt,name=kind,proto3" json:"kind,omitempty"`
+	// Script path or agent goal.
+	Run      string `protobuf:"bytes,9,opt,name=run,proto3" json:"run,omitempty"`
+	Goal     string `protobuf:"bytes,10,opt,name=goal,proto3" json:"goal,omitempty"`
+	TimeoutS int32  `protobuf:"varint,11,opt,name=timeout_s,json=timeoutS,proto3" json:"timeout_s,omitempty"`
+	// Placement: env and machine.
+	Env      string   `protobuf:"bytes,12,opt,name=env,proto3" json:"env,omitempty"`
+	Machine  string   `protobuf:"bytes,13,opt,name=machine,proto3" json:"machine,omitempty"`
+	Secrets  []string `protobuf:"bytes,14,rep,name=secrets,proto3" json:"secrets,omitempty"`
+	Egress   []string `protobuf:"bytes,15,rep,name=egress,proto3" json:"egress,omitempty"`
+	Commands []string `protobuf:"bytes,16,rep,name=commands,proto3" json:"commands,omitempty"`
+	// skip | queue | replace | allow
+	Overlap string `protobuf:"bytes,17,opt,name=overlap,proto3" json:"overlap,omitempty"`
+	// none | latest:1h | all:1h
+	Catchup string `protobuf:"bytes,18,opt,name=catchup,proto3" json:"catchup,omitempty"`
+	Retries int32  `protobuf:"varint,19,opt,name=retries,proto3" json:"retries,omitempty"`
+	// always | on_failure | never | digest
+	Notify string `protobuf:"bytes,20,opt,name=notify,proto3" json:"notify,omitempty"`
+	// pending_approval | active | paused
+	State      string `protobuf:"bytes,21,opt,name=state,proto3" json:"state,omitempty"`
+	CreatedBy  string `protobuf:"bytes,22,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	ApprovedBy string `protobuf:"bytes,23,opt,name=approved_by,json=approvedBy,proto3" json:"approved_by,omitempty"`
+	NextRunMs  int64  `protobuf:"varint,24,opt,name=next_run_ms,json=nextRunMs,proto3" json:"next_run_ms,omitempty"`
+	// Last run, for the list.
+	LastState     string `protobuf:"bytes,25,opt,name=last_state,json=lastState,proto3" json:"last_state,omitempty"`
+	LastRunMs     int64  `protobuf:"varint,26,opt,name=last_run_ms,json=lastRunMs,proto3" json:"last_run_ms,omitempty"`
+	Label         string `protobuf:"bytes,27,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Schedule) Reset() {
+	*x = Schedule{}
+	mi := &file_protocol_v1_common_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Schedule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Schedule) ProtoMessage() {}
+
+func (x *Schedule) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Schedule.ProtoReflect.Descriptor instead.
+func (*Schedule) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *Schedule) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Schedule) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *Schedule) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Schedule) GetCron() string {
+	if x != nil {
+		return x.Cron
+	}
+	return ""
+}
+
+func (x *Schedule) GetEvery() string {
+	if x != nil {
+		return x.Every
+	}
+	return ""
+}
+
+func (x *Schedule) GetAtMs() int64 {
+	if x != nil {
+		return x.AtMs
+	}
+	return 0
+}
+
+func (x *Schedule) GetTz() string {
+	if x != nil {
+		return x.Tz
+	}
+	return ""
+}
+
+func (x *Schedule) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *Schedule) GetRun() string {
+	if x != nil {
+		return x.Run
+	}
+	return ""
+}
+
+func (x *Schedule) GetGoal() string {
+	if x != nil {
+		return x.Goal
+	}
+	return ""
+}
+
+func (x *Schedule) GetTimeoutS() int32 {
+	if x != nil {
+		return x.TimeoutS
+	}
+	return 0
+}
+
+func (x *Schedule) GetEnv() string {
+	if x != nil {
+		return x.Env
+	}
+	return ""
+}
+
+func (x *Schedule) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *Schedule) GetSecrets() []string {
+	if x != nil {
+		return x.Secrets
+	}
+	return nil
+}
+
+func (x *Schedule) GetEgress() []string {
+	if x != nil {
+		return x.Egress
+	}
+	return nil
+}
+
+func (x *Schedule) GetCommands() []string {
+	if x != nil {
+		return x.Commands
+	}
+	return nil
+}
+
+func (x *Schedule) GetOverlap() string {
+	if x != nil {
+		return x.Overlap
+	}
+	return ""
+}
+
+func (x *Schedule) GetCatchup() string {
+	if x != nil {
+		return x.Catchup
+	}
+	return ""
+}
+
+func (x *Schedule) GetRetries() int32 {
+	if x != nil {
+		return x.Retries
+	}
+	return 0
+}
+
+func (x *Schedule) GetNotify() string {
+	if x != nil {
+		return x.Notify
+	}
+	return ""
+}
+
+func (x *Schedule) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Schedule) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *Schedule) GetApprovedBy() string {
+	if x != nil {
+		return x.ApprovedBy
+	}
+	return ""
+}
+
+func (x *Schedule) GetNextRunMs() int64 {
+	if x != nil {
+		return x.NextRunMs
+	}
+	return 0
+}
+
+func (x *Schedule) GetLastState() string {
+	if x != nil {
+		return x.LastState
+	}
+	return ""
+}
+
+func (x *Schedule) GetLastRunMs() int64 {
+	if x != nil {
+		return x.LastRunMs
+	}
+	return 0
+}
+
+func (x *Schedule) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+// ScheduleRun is one firing.
+type ScheduleRun struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Schedule    string                 `protobuf:"bytes,2,opt,name=schedule,proto3" json:"schedule,omitempty"`
+	ForMs       int64                  `protobuf:"varint,3,opt,name=for_ms,json=forMs,proto3" json:"for_ms,omitempty"`
+	StartedMs   int64                  `protobuf:"varint,4,opt,name=started_ms,json=startedMs,proto3" json:"started_ms,omitempty"`
+	EndedMs     int64                  `protobuf:"varint,5,opt,name=ended_ms,json=endedMs,proto3" json:"ended_ms,omitempty"`
+	MachineName string                 `protobuf:"bytes,6,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	// queued | running | succeeded | failed | missed | skipped
+	State         string `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
+	ExitCode      int32  `protobuf:"varint,8,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	Log           string `protobuf:"bytes,9,opt,name=log,proto3" json:"log,omitempty"`
+	Attempt       int32  `protobuf:"varint,10,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	Thread        string `protobuf:"bytes,11,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleRun) Reset() {
+	*x = ScheduleRun{}
+	mi := &file_protocol_v1_common_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleRun) ProtoMessage() {}
+
+func (x *ScheduleRun) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleRun.ProtoReflect.Descriptor instead.
+func (*ScheduleRun) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ScheduleRun) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ScheduleRun) GetSchedule() string {
+	if x != nil {
+		return x.Schedule
+	}
+	return ""
+}
+
+func (x *ScheduleRun) GetForMs() int64 {
+	if x != nil {
+		return x.ForMs
+	}
+	return 0
+}
+
+func (x *ScheduleRun) GetStartedMs() int64 {
+	if x != nil {
+		return x.StartedMs
+	}
+	return 0
+}
+
+func (x *ScheduleRun) GetEndedMs() int64 {
+	if x != nil {
+		return x.EndedMs
+	}
+	return 0
+}
+
+func (x *ScheduleRun) GetMachineName() string {
+	if x != nil {
+		return x.MachineName
+	}
+	return ""
+}
+
+func (x *ScheduleRun) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *ScheduleRun) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *ScheduleRun) GetLog() string {
+	if x != nil {
+		return x.Log
+	}
+	return ""
+}
+
+func (x *ScheduleRun) GetAttempt() int32 {
+	if x != nil {
+		return x.Attempt
+	}
+	return 0
+}
+
+func (x *ScheduleRun) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
 var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
@@ -1239,14 +1989,18 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x03env\x18\x04 \x01(\tR\x03env\x12\x12\n" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
-	"\x06prefer\x18\a \x03(\tR\x06prefer\"\x8d\x01\n" +
+	"\x06prefer\x18\a \x03(\tR\x06prefer\"\xf4\x01\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
 	"\finstructions\x18\x03 \x01(\tR\finstructions\x12\x1d\n" +
 	"\n" +
 	"created_ms\x18\x04 \x01(\x03R\tcreatedMs\x12\x1b\n" +
-	"\tneeds_you\x18\x05 \x01(\x05R\bneedsYou\"\xa7\x03\n" +
+	"\tneeds_you\x18\x05 \x01(\x05R\bneedsYou\x12\x14\n" +
+	"\x05repos\x18\x06 \x03(\tR\x05repos\x12\x1a\n" +
+	"\bmachines\x18\a \x03(\tR\bmachines\x12\x10\n" +
+	"\x03env\x18\b \x01(\tR\x03env\x12!\n" +
+	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\"\xa7\x03\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
@@ -1319,7 +2073,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06stream\x18\x03 \x01(\tR\x06stream\x12\x12\n" +
 	"\x04path\x18\x04 \x01(\tR\x04path\x12\x12\n" +
 	"\x04blob\x18\x05 \x01(\tR\x04blob\x12\x12\n" +
-	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xcb\x03\n" +
+	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xe1\x03\n" +
 	"\bApproval\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12!\n" +
@@ -1342,7 +2096,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06status\x18\x10 \x01(\tR\x06status\x12\x1d\n" +
 	"\n" +
 	"decided_by\x18\x11 \x01(\tR\tdecidedBy\x12\x14\n" +
-	"\x05count\x18\x12 \x01(\x05R\x05count\"f\n" +
+	"\x05count\x18\x12 \x01(\x05R\x05count\x12\x14\n" +
+	"\x05facts\x18\x13 \x03(\tR\x05facts\"f\n" +
 	"\x06Output\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
@@ -1351,7 +2106,88 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04blob\x18\x05 \x01(\tR\x04blob\"9\n" +
 	"\rChecklistStep\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\tR\x05stateB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\x05state\x18\x02 \x01(\tR\x05state\"\x9c\x02\n" +
+	"\x05Agent\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aharness\x18\x02 \x01(\tR\aharness\x12\x14\n" +
+	"\x05model\x18\x03 \x01(\tR\x05model\x12\x14\n" +
+	"\x05login\x18\x04 \x01(\tR\x05login\x12\x1b\n" +
+	"\tlogin_env\x18\x05 \x01(\tR\bloginEnv\x12\x1a\n" +
+	"\bmachines\x18\x06 \x03(\tR\bmachines\x12!\n" +
+	"\fmax_parallel\x18\a \x01(\x05R\vmaxParallel\x12\x1d\n" +
+	"\n" +
+	"auto_tests\x18\b \x01(\bR\tautoTests\x12\x1d\n" +
+	"\n" +
+	"auto_edits\x18\t \x01(\bR\tautoEdits\x12#\n" +
+	"\rauto_packages\x18\n" +
+	" \x01(\bR\fautoPackages\"\xef\x01\n" +
+	"\bRuleInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\apattern\x18\x02 \x01(\tR\apattern\x12\x16\n" +
+	"\x06action\x18\x03 \x01(\tR\x06action\x12\x18\n" +
+	"\aharness\x18\x04 \x01(\tR\aharness\x12\x10\n" +
+	"\x03env\x18\x05 \x01(\tR\x03env\x12\x18\n" +
+	"\aproject\x18\x06 \x01(\tR\aproject\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\a \x01(\x03R\texpiresMs\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\b \x01(\tR\tcreatedBy\x12\x1d\n" +
+	"\n" +
+	"created_ms\x18\t \x01(\x03R\tcreatedMs\"\xb9\x01\n" +
+	"\tLeaseInfo\x12\x10\n" +
+	"\x03run\x18\x01 \x01(\tR\x03run\x12!\n" +
+	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12\x18\n" +
+	"\aharness\x18\x03 \x01(\tR\aharness\x12!\n" +
+	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x1b\n" +
+	"\tissued_ms\x18\x05 \x01(\x03R\bissuedMs\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\x99\x05\n" +
+	"\bSchedule\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04cron\x18\x04 \x01(\tR\x04cron\x12\x14\n" +
+	"\x05every\x18\x05 \x01(\tR\x05every\x12\x13\n" +
+	"\x05at_ms\x18\x06 \x01(\x03R\x04atMs\x12\x0e\n" +
+	"\x02tz\x18\a \x01(\tR\x02tz\x12\x12\n" +
+	"\x04kind\x18\b \x01(\tR\x04kind\x12\x10\n" +
+	"\x03run\x18\t \x01(\tR\x03run\x12\x12\n" +
+	"\x04goal\x18\n" +
+	" \x01(\tR\x04goal\x12\x1b\n" +
+	"\ttimeout_s\x18\v \x01(\x05R\btimeoutS\x12\x10\n" +
+	"\x03env\x18\f \x01(\tR\x03env\x12\x18\n" +
+	"\amachine\x18\r \x01(\tR\amachine\x12\x18\n" +
+	"\asecrets\x18\x0e \x03(\tR\asecrets\x12\x16\n" +
+	"\x06egress\x18\x0f \x03(\tR\x06egress\x12\x1a\n" +
+	"\bcommands\x18\x10 \x03(\tR\bcommands\x12\x18\n" +
+	"\aoverlap\x18\x11 \x01(\tR\aoverlap\x12\x18\n" +
+	"\acatchup\x18\x12 \x01(\tR\acatchup\x12\x18\n" +
+	"\aretries\x18\x13 \x01(\x05R\aretries\x12\x16\n" +
+	"\x06notify\x18\x14 \x01(\tR\x06notify\x12\x14\n" +
+	"\x05state\x18\x15 \x01(\tR\x05state\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\x16 \x01(\tR\tcreatedBy\x12\x1f\n" +
+	"\vapproved_by\x18\x17 \x01(\tR\n" +
+	"approvedBy\x12\x1e\n" +
+	"\vnext_run_ms\x18\x18 \x01(\x03R\tnextRunMs\x12\x1d\n" +
+	"\n" +
+	"last_state\x18\x19 \x01(\tR\tlastState\x12\x1e\n" +
+	"\vlast_run_ms\x18\x1a \x01(\x03R\tlastRunMs\x12\x14\n" +
+	"\x05label\x18\x1b \x01(\tR\x05label\"\xa4\x02\n" +
+	"\vScheduleRun\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
+	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x15\n" +
+	"\x06for_ms\x18\x03 \x01(\x03R\x05forMs\x12\x1d\n" +
+	"\n" +
+	"started_ms\x18\x04 \x01(\x03R\tstartedMs\x12\x19\n" +
+	"\bended_ms\x18\x05 \x01(\x03R\aendedMs\x12!\n" +
+	"\fmachine_name\x18\x06 \x01(\tR\vmachineName\x12\x14\n" +
+	"\x05state\x18\a \x01(\tR\x05state\x12\x1b\n" +
+	"\texit_code\x18\b \x01(\x05R\bexitCode\x12\x10\n" +
+	"\x03log\x18\t \x01(\tR\x03log\x12\x18\n" +
+	"\aattempt\x18\n" +
+	" \x01(\x05R\aattempt\x12\x16\n" +
+	"\x06thread\x18\v \x01(\tR\x06threadB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_common_proto_rawDescOnce sync.Once
@@ -1365,7 +2201,7 @@ func file_protocol_v1_common_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_common_proto_rawDescData
 }
 
-var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_protocol_v1_common_proto_goTypes = []any{
 	(*Needs)(nil),         // 0: protocol.v1.Needs
 	(*Project)(nil),       // 1: protocol.v1.Project
@@ -1378,6 +2214,11 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*Approval)(nil),      // 8: protocol.v1.Approval
 	(*Output)(nil),        // 9: protocol.v1.Output
 	(*ChecklistStep)(nil), // 10: protocol.v1.ChecklistStep
+	(*Agent)(nil),         // 11: protocol.v1.Agent
+	(*RuleInfo)(nil),      // 12: protocol.v1.RuleInfo
+	(*LeaseInfo)(nil),     // 13: protocol.v1.LeaseInfo
+	(*Schedule)(nil),      // 14: protocol.v1.Schedule
+	(*ScheduleRun)(nil),   // 15: protocol.v1.ScheduleRun
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	0, // 0: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
@@ -1399,7 +2240,7 @@ func file_protocol_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_common_proto_rawDesc), len(file_protocol_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -1,0 +1,346 @@
+//! View models: what each screen draws, built from folded streams. Every field is always present so UIs never
+//! guess defaults. Serialized as camelCase JSON for the web and Tauri; Swift gets the same structs over UniFFI.
+
+use serde::Serialize;
+
+use protocol::v1 as pb;
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ThreadVm {
+    pub id: String,
+    pub project: String,
+    pub parent: String,
+    pub title: String,
+    pub goal: String,
+    /// working | needs_you | review_ready | done | failed | paused
+    pub state: String,
+    pub reason: String,
+    pub fix: String,
+    pub latest: String,
+    pub harness: String,
+    pub provider: String,
+    pub model: String,
+    pub schedule_label: String,
+    pub created_ms: i64,
+    pub updated_ms: i64,
+    pub needs_kind: String,
+    pub needs_env: String,
+}
+
+impl From<&pb::Thread> for ThreadVm {
+    fn from(t: &pb::Thread) -> Self {
+        let n = t.needs.clone().unwrap_or_default();
+        ThreadVm {
+            id: t.id.clone(),
+            project: t.project.clone(),
+            parent: t.parent.clone(),
+            title: t.title.clone(),
+            goal: t.goal.clone(),
+            state: t.state.clone(),
+            reason: t.reason.clone(),
+            fix: t.fix.clone(),
+            latest: t.latest.clone(),
+            harness: t.harness.clone(),
+            provider: t.provider.clone(),
+            model: t.model.clone(),
+            schedule_label: t.schedule_label.clone(),
+            created_ms: t.created_ms,
+            updated_ms: t.updated_ms,
+            needs_kind: n.kind,
+            needs_env: n.env,
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ApprovalVm {
+    pub id: String,
+    pub project: String,
+    pub project_name: String,
+    pub thread: String,
+    pub thread_title: String,
+    pub machine: String,
+    pub env: String,
+    pub harness: String,
+    pub action: String,
+    pub detail: String,
+    pub cwd: String,
+    pub risk: String,
+    pub why: String,
+    pub created_ms: i64,
+    pub expires_ms: i64,
+    pub status: String,
+    pub decided_by: String,
+    pub count: i32,
+}
+
+impl From<&pb::Approval> for ApprovalVm {
+    fn from(a: &pb::Approval) -> Self {
+        ApprovalVm {
+            id: a.id.clone(),
+            project: a.project.clone(),
+            project_name: a.project_name.clone(),
+            thread: a.thread.clone(),
+            thread_title: a.thread_title.clone(),
+            machine: a.machine.clone(),
+            env: a.env.clone(),
+            harness: a.harness.clone(),
+            action: a.action.clone(),
+            detail: a.detail.clone(),
+            cwd: a.cwd.clone(),
+            risk: a.risk.clone(),
+            why: a.why.clone(),
+            created_ms: a.created_ms,
+            expires_ms: a.expires_ms,
+            status: a.status.clone(),
+            decided_by: a.decided_by.clone(),
+            count: a.count,
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct OutputVm {
+    pub id: String,
+    pub kind: String,
+    pub name: String,
+    pub url: String,
+    pub blob: String,
+}
+
+impl From<&pb::Output> for OutputVm {
+    fn from(o: &pb::Output) -> Self {
+        OutputVm { id: o.id.clone(), kind: o.kind.clone(), name: o.name.clone(), url: o.url.clone(), blob: o.blob.clone() }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MachineVm {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub env: String,
+    pub os: String,
+    pub arch: String,
+    pub apps: Vec<String>,
+    pub harnesses: Vec<String>,
+    pub status: String,
+    pub online: bool,
+    pub activity: String,
+    pub last_seen_ms: i64,
+    pub repos: Vec<String>,
+    pub version: String,
+}
+
+impl From<&pb::Machine> for MachineVm {
+    fn from(m: &pb::Machine) -> Self {
+        MachineVm {
+            id: m.id.clone(),
+            name: m.name.clone(),
+            role: m.role.clone(),
+            env: m.env.clone(),
+            os: m.os.clone(),
+            arch: m.arch.clone(),
+            apps: m.apps.clone(),
+            harnesses: m.harnesses.clone(),
+            status: m.status.clone(),
+            online: m.online,
+            activity: m.activity.clone(),
+            last_seen_ms: m.last_seen_ms,
+            repos: m.repos.clone(),
+            version: m.version.clone(),
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageVm {
+    pub login: String,
+    pub provider: String,
+    pub utilization: f64,
+    pub window: String,
+    pub resets_ms: i64,
+    pub status: String,
+    pub running: i32,
+    pub max_parallel: i32,
+    pub spend_today_usd: f64,
+    pub spend_cap_usd: f64,
+}
+
+impl From<&pb::Usage> for UsageVm {
+    fn from(u: &pb::Usage) -> Self {
+        UsageVm {
+            login: u.login.clone(),
+            provider: u.provider.clone(),
+            utilization: u.utilization,
+            window: u.window.clone(),
+            resets_ms: u.resets_ms,
+            status: u.status.clone(),
+            running: u.running,
+            max_parallel: u.max_parallel,
+            spend_today_usd: u.spend_today_usd,
+            spend_cap_usd: u.spend_cap_usd,
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct StepVm {
+    pub text: String,
+    /// done | now | todo
+    pub state: String,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ContentVm {
+    pub r#type: String,
+    pub text: String,
+    pub path: String,
+    pub diff: String,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RunVm {
+    pub id: String,
+    pub machine: String,
+    pub machine_name: String,
+    pub state: String,
+    pub harness: String,
+    pub model: String,
+    pub started_ms: i64,
+    pub ended_ms: i64,
+}
+
+impl From<&pb::Run> for RunVm {
+    fn from(r: &pb::Run) -> Self {
+        RunVm {
+            id: r.id.clone(),
+            machine: r.machine.clone(),
+            machine_name: r.machine_name.clone(),
+            state: r.state.clone(),
+            harness: r.harness.clone(),
+            model: r.model.clone(),
+            started_ms: r.started_ms,
+            ended_ms: r.ended_ms,
+        }
+    }
+}
+
+/// One row in a chat or thread, tagged by `type`.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Item {
+    /// A message from you, the coordinator, a thread or the system.
+    Message {
+        id: String,
+        ts_ms: i64,
+        author: String,
+        author_name: String,
+        text: String,
+        thread_refs: Vec<String>,
+        approval_refs: Vec<String>,
+        outputs: Vec<OutputVm>,
+    },
+    /// Your message inside a thread.
+    You { id: String, ts_ms: i64, text: String, author_name: String },
+    /// Agent text (markdown).
+    Agent { id: String, ts_ms: i64, text: String },
+    Thought { id: String, ts_ms: i64, text: String },
+    Tool {
+        id: String,
+        ts_ms: i64,
+        status: String,
+        category: String,
+        title: String,
+        native: String,
+        input: String,
+        output: String,
+        exit_code: i32,
+        content: Vec<ContentVm>,
+    },
+    /// A thread card (chat) or sub-thread card (thread).
+    Thread { id: String, ts_ms: i64, thread: ThreadVm, sub: bool },
+    Quiet { id: String, ts_ms: i64, text: String },
+    Decision { id: String, ts_ms: i64, question: String, options: Vec<String>, recommended: i32, chosen: i32 },
+    /// Read-only pointer to an Inbox item.
+    Approval { id: String, ts_ms: i64, approval: ApprovalVm },
+    Question { id: String, ts_ms: i64, text: String, thread: String },
+    Finished { id: String, ts_ms: i64, summary: String, failed: bool, outputs: Vec<OutputVm> },
+    Output { id: String, ts_ms: i64, output: OutputVm },
+    Brief { id: String, ts_ms: i64, text: String, items: Vec<StepVm> },
+    TurnEnd { id: String, ts_ms: i64, reason: String },
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatView {
+    pub project: String,
+    pub items: Vec<Item>,
+    /// The project's threads, newest first, for the inspector.
+    pub threads: Vec<ThreadVm>,
+    pub loaded: bool,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenVm {
+    pub run: String,
+    pub live: bool,
+    /// agent | you
+    pub driving: String,
+    pub caption: String,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ThreadView {
+    pub thread: Option<ThreadVm>,
+    pub plan: Vec<StepVm>,
+    pub items: Vec<Item>,
+    pub runs: Vec<RunVm>,
+    pub screen: Option<ScreenVm>,
+    pub outputs: Vec<OutputVm>,
+    /// starting | running | idle | blocked | ended
+    pub session: String,
+    pub loaded: bool,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginVm {
+    pub id: String,
+    pub harness: String,
+    pub machine: String,
+    pub machine_name: String,
+    pub code: String,
+    pub url: String,
+    pub expires_ms: i64,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct InboxView {
+    /// Pending approvals, newest first.
+    pub pending: Vec<ApprovalVm>,
+    /// Device-code sign-ins waiting on you.
+    pub logins: Vec<LoginVm>,
+    /// Recently decided, newest first (for Undo and history).
+    pub decided: Vec<ApprovalVm>,
+    pub loaded: bool,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FleetView {
+    pub machines: Vec<MachineVm>,
+    pub usage: Vec<UsageVm>,
+    pub loaded: bool,
+}

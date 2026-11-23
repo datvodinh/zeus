@@ -13,3 +13,15 @@ SELECT memory FROM projects WHERE id = $1;
 
 -- name: SetProjectMemory :exec
 UPDATE projects SET memory = $2 WHERE id = $1;
+
+-- name: CreateProjectScoped :one
+INSERT INTO projects (id, name, instructions, repos, machines, env) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;
+
+-- name: CountOpenThreads :many
+SELECT project_id, count(*)::int AS open FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL GROUP BY project_id;
+
+-- name: ListProjectOutputs :many
+SELECT e.body, e.ts, t.id AS thread_id, t.title AS thread_title
+FROM events e JOIN threads t ON e.stream = 'thread:' || t.id
+WHERE t.project_id = $1 AND e.id LIKE 'out:%'
+ORDER BY e.ts DESC LIMIT 500;

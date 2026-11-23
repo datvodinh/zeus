@@ -29,6 +29,14 @@ message Project {
   int64 created_ms = 4;
   // Thread states waiting on you, for the sidebar badge.
   int32 needs_you = 5;
+  // Repositories the project works in (owner/name).
+  repeated string repos = 6;
+  // Machines the project may use (names); empty = all.
+  repeated string machines = 7;
+  // dev | staging | prod
+  string env = 8;
+  // Threads not yet done, for the sidebar count.
+  int32 open_threads = 9;
 }
 
 // Thread is one unit of work started by the coordinator.
@@ -155,6 +163,8 @@ message Approval {
   string decided_by = 17;
   // Identical pending requests collapsed into this one.
   int32 count = 18;
+  // "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
+  repeated string facts = 19;
 }
 
 // Output is a file, PR, screenshot or link a thread produced.
@@ -172,4 +182,103 @@ message ChecklistStep {
   string text = 1;
   // done | now | todo
   string state = 2;
+}
+
+// Agent is one configured worker harness: which model and login it uses, where it may run, and what it may do
+// on dev without asking.
+message Agent {
+  string id = 1;
+  // claude-code | codex | opencode | computer-use | gemini-cli | grok
+  string harness = 2;
+  string model = 3;
+  // "subscription" or a credential name (api key).
+  string login = 4;
+  string login_env = 5;
+  // Machine names; empty = any that has the harness.
+  repeated string machines = 6;
+  int32 max_parallel = 7;
+  bool auto_tests = 8;
+  bool auto_edits = 9;
+  bool auto_packages = 10;
+}
+
+// RuleInfo is a standing "always allow" rule.
+message RuleInfo {
+  string id = 1;
+  // Glob over the command or path.
+  string pattern = 2;
+  string action = 3;
+  // Harness; empty = any agent.
+  string harness = 4;
+  string env = 5;
+  string project = 6;
+  int64 expires_ms = 7;
+  string created_by = 8;
+  int64 created_ms = 9;
+}
+
+// LeaseInfo is one live credential lease.
+message LeaseInfo {
+  string run = 1;
+  string machine_name = 2;
+  string harness = 3;
+  string thread_title = 4;
+  int64 issued_ms = 5;
+  int64 expires_ms = 6;
+}
+
+// Schedule runs an agent thread or a script on a trigger.
+message Schedule {
+  string id = 1;
+  string project = 2;
+  string name = 3;
+  // cron expression, "every 15m" or an RFC 3339 time for once.
+  string cron = 4;
+  string every = 5;
+  int64 at_ms = 6;
+  string tz = 7;
+  // script | agent
+  string kind = 8;
+  // Script path or agent goal.
+  string run = 9;
+  string goal = 10;
+  int32 timeout_s = 11;
+  // Placement: env and machine.
+  string env = 12;
+  string machine = 13;
+  repeated string secrets = 14;
+  repeated string egress = 15;
+  repeated string commands = 16;
+  // skip | queue | replace | allow
+  string overlap = 17;
+  // none | latest:1h | all:1h
+  string catchup = 18;
+  int32 retries = 19;
+  // always | on_failure | never | digest
+  string notify = 20;
+  // pending_approval | active | paused
+  string state = 21;
+  string created_by = 22;
+  string approved_by = 23;
+  int64 next_run_ms = 24;
+  // Last run, for the list.
+  string last_state = 25;
+  int64 last_run_ms = 26;
+  string label = 27;
+}
+
+// ScheduleRun is one firing.
+message ScheduleRun {
+  string id = 1;
+  string schedule = 2;
+  int64 for_ms = 3;
+  int64 started_ms = 4;
+  int64 ended_ms = 5;
+  string machine_name = 6;
+  // queued | running | succeeded | failed | missed | skipped
+  string state = 7;
+  int32 exit_code = 8;
+  string log = 9;
+  int32 attempt = 10;
+  string thread = 11;
 }

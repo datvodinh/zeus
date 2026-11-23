@@ -17,7 +17,6 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/store"
-	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -84,23 +83,15 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		a.unsubscribe(p.Unsubscribe.Streams)
 		return nil, nil
 	case *pb.Request_ProjectCreate:
-		name := strings.TrimSpace(p.ProjectCreate.Name)
-		if name == "" {
-			return nil, bad("a project needs a name")
-		}
-		pr, err := s.q.CreateProject(ctx, store.CreateProjectParams{ID: ids.New("p"), Name: name, Instructions: p.ProjectCreate.Instructions})
+		pr, err := s.createProject(ctx, a.who, p.ProjectCreate)
 		if err != nil {
 			return nil, err
 		}
-		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: projectPB(pr, 0)}}}, nil
+		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
 	case *pb.Request_ProjectList:
-		rows, err := s.q.ListProjects(ctx)
+		out, err := s.projectList(ctx)
 		if err != nil {
 			return nil, err
-		}
-		out := &pb.Projects{}
-		for _, r := range rows {
-			out.Projects = append(out.Projects, projectPB(store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions, CreatedAt: r.CreatedAt}, r.NeedsYou))
 		}
 		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
 	case *pb.Request_ChatSend:
@@ -148,7 +139,16 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Machines{Machines: &pb.Machines{Machines: ms}}}, nil
 	case *pb.Request_MachineDecide:
-		return nil, s.decideMachine(ctx, a.who, p.MachineDecide.Machine, p.MachineDecide.Decision)
+		md := p.MachineDecide
+		if md.Decision == "update" || (md.Decision == "approve" && (md.Env != "" || md.Harnesses != nil)) {
+			if err := s.scopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses); err != nil {
+				return nil, err
+			}
+			if md.Decision == "update" {
+				return nil, nil
+			}
+		}
+		return nil, s.decideMachine(ctx, a.who, md.Machine, md.Decision)
 	case *pb.Request_ApprovalList:
 		ap, err := s.pendingApprovals(ctx)
 		if err != nil {
@@ -160,15 +160,43 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_CredentialSet:
 		return nil, s.setCredential(ctx, a.who, p.CredentialSet)
 	case *pb.Request_CredentialList:
-		rows, err := s.q.ListCredentialNames(ctx)
+		out, err := s.credentialList(ctx)
 		if err != nil {
 			return nil, err
 		}
-		out := &pb.Credentials{}
-		for _, r := range rows {
-			out.Credentials = append(out.Credentials, &pb.CredentialInfo{Kind: r.Kind, Name: r.Name, Env: r.Env, Provider: r.Provider, ExpiresMs: ms(r.ExpiresAt), UpdatedMs: ms(r.UpdatedAt)})
-		}
 		return &pb.Response{Result: &pb.Response_Credentials{Credentials: out}}, nil
+	case *pb.Request_CredentialRevoke:
+		return nil, s.revokeCredential(ctx, a.who, p.CredentialRevoke)
+	case *pb.Request_RepoList:
+		rs, err := s.repoList(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Repos{Repos: &pb.Repos{Repos: rs}}}, nil
+	case *pb.Request_RuleList:
+		return &pb.Response{Result: &pb.Response_Rules{Rules: &pb.Rules{Rules: s.ruleList(ctx)}}}, nil
+	case *pb.Request_RuleDelete:
+		return nil, s.deleteRule(ctx, a.who, p.RuleDelete.Id)
+	case *pb.Request_AgentList:
+		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents(ctx)}}}, nil
+	case *pb.Request_AgentSet:
+		if _, err := s.setAgent(ctx, a.who, p.AgentSet.Agent); err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents(ctx)}}}, nil
+	case *pb.Request_AgentDelete:
+		if err := s.deleteAgent(ctx, a.who, p.AgentDelete.Id); err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents(ctx)}}}, nil
+	case *pb.Request_OutputList:
+		out, err := s.outputList(ctx, p.OutputList.Project)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Outputs{Outputs: out}}, nil
+	case *pb.Request_ScheduleList, *pb.Request_ScheduleSet, *pb.Request_ScheduleAct, *pb.Request_ScheduleRuns:
+		return s.scheduleRequest(ctx, a.who, req)
 	case *pb.Request_UsageList:
 		us, err := s.usages(ctx)
 		if err != nil {
@@ -198,6 +226,8 @@ func (a *appSess) subscribe(ctx context.Context, sub *pb.Subscribe) error {
 			return bad("unknown stream %q", c.Stream)
 		}
 	}
+	// The response follows each stream's replay, so a client knows when it has caught up.
+	var ready []chan struct{}
 	for _, c := range sub.Streams {
 		a.unsubscribe([]string{c.Stream})
 		ch := make(chan *pb.StreamEvent, 1024)
@@ -207,7 +237,17 @@ func (a *appSess) subscribe(ctx context.Context, sub *pb.Subscribe) error {
 		a.subs[c.Stream] = ch
 		a.stop[c.Stream] = cancel
 		a.mu.Unlock()
-		go a.pump(sctx, c.Stream, c.SinceSeq, ch)
+		r := make(chan struct{})
+		ready = append(ready, r)
+		go a.pump(sctx, c.Stream, c.SinceSeq, ch, r)
+	}
+	for _, r := range ready {
+		select {
+		case <-r:
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(10 * time.Second):
+		}
 	}
 	return nil
 }
@@ -216,7 +256,7 @@ func validStream(st string) bool {
 	return st == eventlog.InboxStream || st == eventlog.FleetStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:")
 }
 
-func (a *appSess) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent) {
+func (a *appSess) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent, ready chan struct{}) {
 	last := since
 	replay := func() bool {
 		for {
@@ -235,7 +275,9 @@ func (a *appSess) pump(ctx context.Context, stream string, since uint64, live ch
 			}
 		}
 	}
-	if !replay() {
+	ok := replay()
+	close(ready)
+	if !ok {
 		return
 	}
 	for {
@@ -369,49 +411,13 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 	return nil
 }
 
-func (s *Server) setCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
-	if strings.TrimSpace(c.Value) == "" {
-		return bad("empty value")
-	}
-	name := c.Name
-	switch c.Kind {
-	case "claude_token":
-		name, c.Provider = "claude", "anthropic"
-		if c.ExpiresMs == 0 {
-			// setup-token lasts about a year.
-			c.ExpiresMs = time.Now().AddDate(1, 0, 0).UnixMilli()
-		}
-	case "api_key":
-		if c.Provider == "" {
-			return bad("an API key needs its provider")
-		}
-		if name == "" {
-			name = c.Provider
-		}
-	case "secret":
-		if name == "" || c.Env == "" {
-			return bad("a secret needs a name and an environment")
-		}
-	default:
-		return bad("unknown credential kind")
-	}
-	var exp time.Time
-	if c.ExpiresMs > 0 {
-		exp = time.UnixMilli(c.ExpiresMs)
-	}
-	if err := s.lease.Put(ctx, c.Kind, name, c.Env, c.Provider, strings.TrimSpace(c.Value), exp); err != nil {
-		return err
-	}
-	s.audit(ctx, who.UserID, "credential.set", map[string]string{"kind": c.Kind, "name": name, "env": c.Env})
-	// New login: paused threads waiting on a login may fit now.
-	go s.replacePaused(context.WithoutCancel(ctx))
-	return nil
-}
-
 func (s *Server) settings(ctx context.Context) *pb.Settings {
 	st := &pb.Settings{
 		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus", Login: "subscription"}},
 		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC", DefaultWorkerModel: "sonnet",
+		SwitchOnLimit: true, SwitchBackAfterReset: true, BriefTime: "08:00", BriefTopics: []string{"threads", "approvals"},
+		ApproveProdWith: "hold_passkey", ApprovalsOnPhone: true, QuietHours: "22:00-07:00",
+		EnvDefaults: map[string]string{"dev": "ask_risky", "staging": "ask_installs", "prod": "ask_every"},
 	}
 	if b, err := s.q.GetSetting(ctx, "workspace"); err == nil {
 		_ = jsonIn.Unmarshal(b, st)

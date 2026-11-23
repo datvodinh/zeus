@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 )
@@ -33,6 +34,8 @@ type Spec struct {
 	Ask func(ctx context.Context, a *pb.Approval) (allow bool, reason string)
 	// AllowedTools limits the harness's own tools ("" entry = none). Nil keeps the harness default.
 	AllowedTools []string
+	// Timeout bounds a script run (0 = the adapter's default).
+	Timeout time.Duration
 }
 
 // MCPServer is one stdio MCP server.

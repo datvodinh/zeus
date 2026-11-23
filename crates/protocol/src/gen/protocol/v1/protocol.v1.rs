@@ -36,6 +36,18 @@ pub struct Project {
     /// Thread states waiting on you, for the sidebar badge.
     #[prost(int32, tag="5")]
     pub needs_you: i32,
+    /// Repositories the project works in (owner/name).
+    #[prost(string, repeated, tag="6")]
+    pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Machines the project may use (names); empty = all.
+    #[prost(string, repeated, tag="7")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// dev | staging | prod
+    #[prost(string, tag="8")]
+    pub env: ::prost::alloc::string::String,
+    /// Threads not yet done, for the sidebar count.
+    #[prost(int32, tag="9")]
+    pub open_threads: i32,
 }
 /// Thread is one unit of work started by the coordinator.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -239,6 +251,9 @@ pub struct Approval {
     /// Identical pending requests collapsed into this one.
     #[prost(int32, tag="18")]
     pub count: i32,
+    /// "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
+    #[prost(string, repeated, tag="19")]
+    pub facts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Output is a file, PR, screenshot or link a thread produced.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -263,6 +278,168 @@ pub struct ChecklistStep {
     /// done | now | todo
     #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
+}
+/// Agent is one configured worker harness: which model and login it uses, where it may run, and what it may do
+/// on dev without asking.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Agent {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// claude-code | codex | opencode | computer-use | gemini-cli | grok
+    #[prost(string, tag="2")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub model: ::prost::alloc::string::String,
+    /// "subscription" or a credential name (api key).
+    #[prost(string, tag="4")]
+    pub login: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub login_env: ::prost::alloc::string::String,
+    /// Machine names; empty = any that has the harness.
+    #[prost(string, repeated, tag="6")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(int32, tag="7")]
+    pub max_parallel: i32,
+    #[prost(bool, tag="8")]
+    pub auto_tests: bool,
+    #[prost(bool, tag="9")]
+    pub auto_edits: bool,
+    #[prost(bool, tag="10")]
+    pub auto_packages: bool,
+}
+/// RuleInfo is a standing "always allow" rule.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RuleInfo {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// Glob over the command or path.
+    #[prost(string, tag="2")]
+    pub pattern: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub action: ::prost::alloc::string::String,
+    /// Harness; empty = any agent.
+    #[prost(string, tag="4")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub env: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(int64, tag="7")]
+    pub expires_ms: i64,
+    #[prost(string, tag="8")]
+    pub created_by: ::prost::alloc::string::String,
+    #[prost(int64, tag="9")]
+    pub created_ms: i64,
+}
+/// LeaseInfo is one live credential lease.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeaseInfo {
+    #[prost(string, tag="1")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub machine_name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub thread_title: ::prost::alloc::string::String,
+    #[prost(int64, tag="5")]
+    pub issued_ms: i64,
+    #[prost(int64, tag="6")]
+    pub expires_ms: i64,
+}
+/// Schedule runs an agent thread or a script on a trigger.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Schedule {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub name: ::prost::alloc::string::String,
+    /// cron expression, "every 15m" or an RFC 3339 time for once.
+    #[prost(string, tag="4")]
+    pub cron: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub every: ::prost::alloc::string::String,
+    #[prost(int64, tag="6")]
+    pub at_ms: i64,
+    #[prost(string, tag="7")]
+    pub tz: ::prost::alloc::string::String,
+    /// script | agent
+    #[prost(string, tag="8")]
+    pub kind: ::prost::alloc::string::String,
+    /// Script path or agent goal.
+    #[prost(string, tag="9")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(string, tag="10")]
+    pub goal: ::prost::alloc::string::String,
+    #[prost(int32, tag="11")]
+    pub timeout_s: i32,
+    /// Placement: env and machine.
+    #[prost(string, tag="12")]
+    pub env: ::prost::alloc::string::String,
+    #[prost(string, tag="13")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="14")]
+    pub secrets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="15")]
+    pub egress: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="16")]
+    pub commands: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// skip | queue | replace | allow
+    #[prost(string, tag="17")]
+    pub overlap: ::prost::alloc::string::String,
+    /// none | latest:1h | all:1h
+    #[prost(string, tag="18")]
+    pub catchup: ::prost::alloc::string::String,
+    #[prost(int32, tag="19")]
+    pub retries: i32,
+    /// always | on_failure | never | digest
+    #[prost(string, tag="20")]
+    pub notify: ::prost::alloc::string::String,
+    /// pending_approval | active | paused
+    #[prost(string, tag="21")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(string, tag="22")]
+    pub created_by: ::prost::alloc::string::String,
+    #[prost(string, tag="23")]
+    pub approved_by: ::prost::alloc::string::String,
+    #[prost(int64, tag="24")]
+    pub next_run_ms: i64,
+    /// Last run, for the list.
+    #[prost(string, tag="25")]
+    pub last_state: ::prost::alloc::string::String,
+    #[prost(int64, tag="26")]
+    pub last_run_ms: i64,
+    #[prost(string, tag="27")]
+    pub label: ::prost::alloc::string::String,
+}
+/// ScheduleRun is one firing.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScheduleRun {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub schedule: ::prost::alloc::string::String,
+    #[prost(int64, tag="3")]
+    pub for_ms: i64,
+    #[prost(int64, tag="4")]
+    pub started_ms: i64,
+    #[prost(int64, tag="5")]
+    pub ended_ms: i64,
+    #[prost(string, tag="6")]
+    pub machine_name: ::prost::alloc::string::String,
+    /// queued | running | succeeded | failed | missed | skipped
+    #[prost(string, tag="7")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(int32, tag="8")]
+    pub exit_code: i32,
+    #[prost(string, tag="9")]
+    pub log: ::prost::alloc::string::String,
+    #[prost(int32, tag="10")]
+    pub attempt: i32,
+    #[prost(string, tag="11")]
+    pub thread: ::prost::alloc::string::String,
 }
 /// StreamEvent is stored once in the event log and fanned out to subscribers.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -668,6 +845,22 @@ pub struct ProjectCreate {
     pub name: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub instructions: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="3")]
+    pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="4")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="5")]
+    pub env: ::prost::alloc::string::String,
+}
+/// RepoList lists repositories the paired machines have, for New Project.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RepoList {
+}
+/// Repos returns owner/name strings.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Repos {
+    #[prost(string, repeated, tag="1")]
+    pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// ProjectList lists projects.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -741,9 +934,15 @@ pub struct MachineList {
 pub struct MachineDecide {
     #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
-    /// approve | revoke
+    /// approve | revoke | update
     #[prost(string, tag="2")]
     pub decision: ::prost::alloc::string::String,
+    /// dev | staging | prod (approve and update)
+    #[prost(string, tag="3")]
+    pub env: ::prost::alloc::string::String,
+    /// Agents to install and allow on it (harness names); empty keeps what it has.
+    #[prost(string, repeated, tag="4")]
+    pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// ApprovalList lists pending Inbox items.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -760,11 +959,30 @@ pub struct ApprovalResolve {
     /// once | always
     #[prost(string, tag="3")]
     pub scope: ::prost::alloc::string::String,
+    /// For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+    #[prost(message, optional, tag="4")]
+    pub rule: ::core::option::Option<RuleInfo>,
+}
+/// RuleList lists standing rules.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RuleList {
+}
+/// RuleDelete removes a standing rule.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RuleDelete {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// Rules returns standing rules.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Rules {
+    #[prost(message, repeated, tag="1")]
+    pub rules: ::prost::alloc::vec::Vec<RuleInfo>,
 }
 /// CredentialSet stores a secret or login token. Values are write-only.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CredentialSet {
-    /// claude_token | api_key | secret
+    /// claude_token | api_key | env_var | ssh_key | login | github_token
     #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
@@ -773,10 +991,32 @@ pub struct CredentialSet {
     pub env: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub provider: ::prost::alloc::string::String,
+    /// Empty keeps the stored value (scope changes only).
     #[prost(string, tag="5")]
     pub value: ::prost::alloc::string::String,
     #[prost(int64, tag="6")]
     pub expires_ms: i64,
+    /// Who can use it: machine names and harnesses; empty = any.
+    #[prost(string, repeated, tag="7")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="8")]
+    pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(int32, tag="9")]
+    pub lease_s: i32,
+    #[prost(bool, tag="10")]
+    pub ask_each_time: bool,
+}
+/// CredentialRevoke ends every live lease of a credential; with delete, removes it too.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CredentialRevoke {
+    #[prost(string, tag="1")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub env: ::prost::alloc::string::String,
+    #[prost(bool, tag="4")]
+    pub delete: bool,
 }
 /// CredentialList returns names only.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -819,6 +1059,91 @@ pub struct ScreenInput {
     #[prost(int32, tag="6")]
     pub dy: i32,
 }
+/// AgentList lists configured agents.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AgentList {
+}
+/// AgentSet adds or updates an agent (empty id adds).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AgentSet {
+    #[prost(message, optional, tag="1")]
+    pub agent: ::core::option::Option<Agent>,
+}
+/// AgentDelete removes an agent.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AgentDelete {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// Agents returns configured agents.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Agents {
+    #[prost(message, repeated, tag="1")]
+    pub agents: ::prost::alloc::vec::Vec<Agent>,
+}
+/// OutputList lists a project's outputs for the Library.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OutputList {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+}
+/// OutputItem is one Library tile.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OutputItem {
+    #[prost(message, optional, tag="1")]
+    pub output: ::core::option::Option<Output>,
+    #[prost(string, tag="2")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub thread_title: ::prost::alloc::string::String,
+    #[prost(int64, tag="4")]
+    pub created_ms: i64,
+}
+/// Outputs returns Library tiles, newest first.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Outputs {
+    #[prost(message, repeated, tag="1")]
+    pub outputs: ::prost::alloc::vec::Vec<OutputItem>,
+}
+/// ScheduleList lists a project's schedules.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScheduleList {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+}
+/// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScheduleSet {
+    #[prost(message, optional, tag="1")]
+    pub schedule: ::core::option::Option<Schedule>,
+}
+/// ScheduleAct runs, pauses, resumes or deletes a schedule.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScheduleAct {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// run_now | pause | resume | delete
+    #[prost(string, tag="2")]
+    pub action: ::prost::alloc::string::String,
+}
+/// ScheduleRuns lists a schedule's history.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScheduleRuns {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// Schedules returns schedules.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Schedules {
+    #[prost(message, repeated, tag="1")]
+    pub schedules: ::prost::alloc::vec::Vec<Schedule>,
+}
+/// ScheduleHistory returns runs, newest first.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScheduleHistory {
+    #[prost(message, repeated, tag="1")]
+    pub runs: ::prost::alloc::vec::Vec<ScheduleRun>,
+}
 /// SettingsGet returns workspace settings.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SettingsGet {
@@ -836,6 +1161,30 @@ pub struct Settings {
     pub time_zone: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub default_worker_model: ::prost::alloc::string::String,
+    /// Coordinator failover.
+    #[prost(bool, tag="6")]
+    pub switch_on_limit: bool,
+    #[prost(bool, tag="7")]
+    pub switch_back_after_reset: bool,
+    /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
+    #[prost(string, tag="8")]
+    pub brief_time: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="9")]
+    pub brief_topics: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// hold_passkey | hold
+    #[prost(string, tag="10")]
+    pub approve_prod_with: ::prost::alloc::string::String,
+    #[prost(bool, tag="11")]
+    pub approvals_on_phone: bool,
+    /// "22:00-07:00" or empty.
+    #[prost(string, tag="12")]
+    pub quiet_hours: ::prost::alloc::string::String,
+    /// Per environment: ask_risky | ask_installs | ask_every.
+    #[prost(map="string, string", tag="13")]
+    pub env_defaults: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Set once onboarding is finished.
+    #[prost(bool, tag="14")]
+    pub onboarded: bool,
 }
 /// CoordinatorHost is one entry in the coordinator's ordered host list.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -927,6 +1276,9 @@ pub struct RunAssigned {
     pub task_token: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
     pub project_instructions: ::prost::alloc::string::String,
+    /// Script runs: the time limit in seconds.
+    #[prost(int32, tag="7")]
+    pub timeout_s: i32,
 }
 /// RunAccept confirms the daemon started the run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1192,7 +1544,7 @@ pub struct Approvals {
     pub approvals: ::prost::alloc::vec::Vec<Approval>,
 }
 /// CredentialInfo is a credential name without its value.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CredentialInfo {
     #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
@@ -1206,6 +1558,19 @@ pub struct CredentialInfo {
     pub expires_ms: i64,
     #[prost(int64, tag="6")]
     pub updated_ms: i64,
+    #[prost(string, repeated, tag="7")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="8")]
+    pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(int32, tag="9")]
+    pub lease_s: i32,
+    #[prost(bool, tag="10")]
+    pub ask_each_time: bool,
+    #[prost(message, repeated, tag="11")]
+    pub leases: ::prost::alloc::vec::Vec<LeaseInfo>,
+    /// Last characters of the value, for recognition (never the value).
+    #[prost(string, tag="12")]
+    pub hint: ::prost::alloc::string::String,
 }
 /// Credentials returns names only.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1259,7 +1624,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 80, 81, 82")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 80, 81, 82")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -1313,6 +1678,30 @@ pub mod request {
         SettingsGet(super::SettingsGet),
         #[prost(message, tag="32")]
         SettingsSet(super::Settings),
+        #[prost(message, tag="33")]
+        RepoList(super::RepoList),
+        #[prost(message, tag="34")]
+        RuleList(super::RuleList),
+        #[prost(message, tag="35")]
+        RuleDelete(super::RuleDelete),
+        #[prost(message, tag="36")]
+        CredentialRevoke(super::CredentialRevoke),
+        #[prost(message, tag="37")]
+        AgentList(super::AgentList),
+        #[prost(message, tag="38")]
+        AgentSet(super::AgentSet),
+        #[prost(message, tag="39")]
+        AgentDelete(super::AgentDelete),
+        #[prost(message, tag="40")]
+        OutputList(super::OutputList),
+        #[prost(message, tag="41")]
+        ScheduleList(super::ScheduleList),
+        #[prost(message, tag="42")]
+        ScheduleSet(super::ScheduleSet),
+        #[prost(message, tag="43")]
+        ScheduleAct(super::ScheduleAct),
+        #[prost(message, tag="44")]
+        ScheduleRuns(super::ScheduleRuns),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),
@@ -1356,7 +1745,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 30, 31, 32, 33, 34, 35, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -1389,6 +1778,20 @@ pub mod response {
         StreamEvents(super::StreamEvents),
         #[prost(message, tag="22")]
         Settings(super::Settings),
+        #[prost(message, tag="23")]
+        Repos(super::Repos),
+        #[prost(message, tag="24")]
+        Rules(super::Rules),
+        #[prost(message, tag="25")]
+        Agents(super::Agents),
+        #[prost(message, tag="26")]
+        Outputs(super::Outputs),
+        #[prost(message, tag="27")]
+        Schedules(super::Schedules),
+        #[prost(message, tag="28")]
+        ScheduleHistory(super::ScheduleHistory),
+        #[prost(message, tag="29")]
+        Schedule(super::Schedule),
         #[prost(message, tag="30")]
         PairResult(super::PairResult),
         #[prost(message, tag="31")]

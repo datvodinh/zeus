@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,7 +29,7 @@ func (s *Server) rules(ctx context.Context) []policy.Rule {
 			rules = append(rules, saved...)
 		}
 	}
-	return rules
+	return append(rules, agentRules(s.agents(ctx))...)
 }
 
 func (s *Server) saveRule(ctx context.Context, r policy.Rule) {
@@ -67,7 +68,7 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 	if strings.HasPrefix(ap.Cwd, "/") {
 		worktree = worktreeOf(ap.Cwd, t.ID)
 	}
-	req := policy.Request{Project: t.ProjectID, Env: m.Env, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree}
+	req := policy.Request{Project: t.ProjectID, Env: m.Env, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree, Harness: r.Harness, NowMs: time.Now().UnixMilli()}
 	pattern := policy.Pattern(req)
 	req.ApprovedInThread = s.approvedInThread(ctx, t.ID, pattern)
 	res := policy.Decide(s.rules(ctx), req)
@@ -191,6 +192,10 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	}
 	ap := &pb.Approval{}
 	_ = jsonIn.Unmarshal(row.Body, ap)
+	// Production: Hold to Approve, then the passkey (Face ID / Touch ID) within the last two minutes.
+	if status == "allowed" && ap.Env == "prod" && s.settings(ctx).ApproveProdWith != "hold" && !s.auth.SteppedUp(ctx, who) {
+		return wire.Errf("forbidden", "confirm with your passkey to approve production")
+	}
 	if status == "allowed" && ap.Action == "shell" {
 		if r := policy.Decide(policy.Defaults(), policy.Request{Env: ap.Env, Action: ap.Action, Detail: ap.Detail}); r.Rule != nil && r.Rule.AlwaysBlocked {
 			return wire.Errf("forbidden", "this action is always blocked, even when approved")
@@ -206,10 +211,30 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	if res.Scope == "always" && status == "allowed" {
 		parts := strings.SplitN(row.Pattern, "|", 3)
 		if len(parts) == 3 {
-			s.saveRule(ctx, policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name})
+			rule := policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,
+				ID: ids.New("rule"), CreatedBy: who.Name, CreatedMs: time.Now().UnixMilli()}
+			if rs := res.Rule; rs != nil {
+				if strings.TrimSpace(rs.Pattern) != "" {
+					rule.Cmd = strings.TrimSpace(rs.Pattern)
+				}
+				if rs.Env != "" {
+					rule.Env = []string{rs.Env}
+				}
+				if rs.Harness != "" {
+					rule.Harness = []string{rs.Harness}
+				}
+				rule.ExpiresMs = rs.ExpiresMs
+			}
+			// Production is never always-allowed.
+			if !slices.Contains(rule.Env, "prod") {
+				s.saveRule(ctx, rule)
+			}
 		}
 	}
 	s.finishApproval(ctx, ap, status, "Denied in the Inbox")
+	if strings.HasPrefix(row.Pattern, "schedule:") {
+		s.scheduleDecided(ctx, row.Pattern, status, who.Name)
+	}
 	// Pairing approvals approve the machine itself.
 	if ap.Action == "pair" {
 		_ = s.decideMachine(ctx, who, ap.Machine, map[string]string{"allowed": "approve", "denied": "revoke"}[status])

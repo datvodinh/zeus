@@ -105,6 +105,7 @@ func (r *run) start(ctx context.Context) error {
 		MCP:         &harness.MCPServer{Name: "agent", Command: r.d.cfg.Self, Args: mcpArgs},
 		HookCommand: []string{r.d.cfg.Self, "hook", "--sock", sock},
 		Ask:         r.askInProtocol,
+		Timeout:     time.Duration(r.a.TimeoutS) * time.Second,
 	}
 	if len(env) > 0 {
 		spec.HomeDir = filepath.Join(r.d.st.Dir, "homes", r.a.Run.Harness)

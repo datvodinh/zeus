@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,6 +29,9 @@ type startThreadArgs struct {
 	Harness string
 	Model   string
 	Label   string
+	// Set when a schedule started it. Hidden threads (scripts) post no card and wake no coordinator.
+	ScheduleRun string
+	Hidden      bool
 }
 
 // startThread creates a thread, posts its card and places it.
@@ -40,6 +44,14 @@ func (s *Server) startThread(ctx context.Context, a startThreadArgs) (*pb.Thread
 	}
 	if a.Needs.Kind == "" {
 		a.Needs.Kind = "code"
+	}
+	if pr, err := s.q.GetProject(ctx, a.Project); err == nil {
+		if a.Needs.Env == "" {
+			a.Needs.Env = pr.Env
+		}
+		if a.Needs.Repo == "" && len(pr.Repos) == 1 {
+			a.Needs.Repo = pr.Repos[0]
+		}
 	}
 	if a.Needs.Env == "" {
 		a.Needs.Env = "dev"
@@ -62,7 +74,12 @@ func (s *Server) startThread(ctx context.Context, a startThreadArgs) (*pb.Thread
 	if a.Parent != "" {
 		s.emit(ctx, eventlog.ThreadStream(a.Parent), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: tp}}})
 	}
-	s.emit(ctx, eventlog.ChatStream(a.Project), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
+	if !a.Hidden {
+		s.emit(ctx, eventlog.ChatStream(a.Project), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
+	}
+	if a.ScheduleRun != "" {
+		_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: a.ScheduleRun, State: "running", ThreadID: ptext(t.ID)})
+	}
 	s.place(ctx, t, nil, "")
 	t, _ = s.q.GetThread(ctx, t.ID)
 	return threadPB(t), nil
@@ -85,7 +102,11 @@ func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resu
 	}
 	req := placement.Request{
 		Needs:   placement.Needs{Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer},
-		Harness: t.Harness, Available: s.harnessesWithRoom(ctx), Avoid: avoid,
+		Harness: t.Harness, Available: append(s.harnessesWithRoom(ctx), "script"), Avoid: avoid,
+	}
+	// A project limited to some machines places only there.
+	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil && len(pr.Machines) > 0 {
+		cands = slices.DeleteFunc(cands, func(m placement.Machine) bool { return !slices.Contains(pr.Machines, m.Name) })
 	}
 	d := placement.Place(req, cands)
 	if d.Paused {
@@ -132,10 +153,14 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 	if _, err := s.q.SetRunState(ctx, store.SetRunStateParams{ID: run.ID, State: "starting"}); err != nil {
 		return
 	}
-	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: &pb.RunAssigned{
+	ra := &pb.RunAssigned{
 		Run: runPB(run, d.name), Thread: threadPB(t), Prompt: prompt, ResumeSession: resume,
 		ProjectInstructions: pr.Instructions,
-	}}}
+	}
+	if run.Harness == "script" {
+		ra.Prompt, ra.ResumeSession, ra.TimeoutS = t.Goal, "", s.scheduleTimeout(ctx, t.ID)
+	}
+	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
 	if err := d.conn.Push(ctx, ev); err != nil {
 		_, _ = s.q.SetRunState(ctx, store.SetRunStateParams{ID: run.ID, State: "queued"})
 	}
@@ -160,6 +185,7 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 	if err != nil {
 		return nil, err
 	}
+	agents := s.agents(ctx)
 	var out []placement.Machine
 	for _, m := range rows {
 		f := factsOf(m)
@@ -172,7 +198,7 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 			capacity = 4
 		}
 		out = append(out, placement.Machine{
-			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos,
+			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: usableHarnesses(m, f.Harnesses, agents), Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
 		})
 	}
@@ -182,10 +208,15 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 // harnessesWithRoom lists harnesses whose login can take another run (parallel cap, limits, fallback key).
 func (s *Server) harnessesWithRoom(ctx context.Context) []string {
 	st := s.settings(ctx)
+	agents := s.agents(ctx)
 	var out []string
-	for _, h := range []string{"claude-code", "codex", "opencode", "gemini-cli", "grok-build"} {
+	for _, h := range knownHarnesses {
 		n, _ := s.q.CountActiveRunsByHarness(ctx, h)
-		if int32(n) >= st.MaxParallelPerSubscription {
+		limit := st.MaxParallelPerSubscription
+		if a := agentFor(agents, h); a != nil && a.MaxParallel > 0 {
+			limit = a.MaxParallel
+		}
+		if int32(n) >= limit {
 			continue
 		}
 		if u, err := s.q.GetUsage(ctx, h+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
@@ -205,7 +236,9 @@ func (s *Server) setThreadState(ctx context.Context, id, state, reason, fix stri
 	}
 	tp := threadPB(t)
 	s.emit(ctx, eventlog.ThreadStream(id), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
-	s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + id, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	if t.Harness != "script" {
+		s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + id, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	}
 	return t
 }
 
@@ -304,7 +337,9 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 	if latest != "" && latest != t.Latest {
 		_ = s.q.SetThreadLatest(ctx, store.SetThreadLatestParams{ID: t.ID, Latest: latest})
 		t.Latest = latest
-		s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: threadPB(t)}}})
+		if t.Harness != "script" {
+			s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: threadPB(t)}}})
+		}
 	}
 	done, reason := false, ""
 	for _, why := range ends {
@@ -369,7 +404,10 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 		s.emit(ctx, eventlog.ThreadStream(t.ParentID.String), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: threadPB(t)}}})
 		s.deliverToThread(ctx, t.ParentID.String, fmt.Sprintf("Sub-thread %q finished: %s", t.Title, summary), "system")
 	}
-	s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, summary))
+	s.threadEndedForSchedule(ctx, t, state == "failed", false)
+	if t.Harness != "script" {
+		s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, summary))
+	}
 	// A subscription slot or machine slot just freed up.
 	go s.replacePaused(context.WithoutCancel(ctx))
 }
@@ -442,7 +480,10 @@ func (s *Server) runFinished(ctx context.Context, d *daemonSess, f *pb.RunFinish
 	if state == "failed" && t.State == "working" {
 		t = s.setThreadState(ctx, t.ID, "failed", f.Error, "")
 		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: "thread.failed", Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: f.Error}}})
-		s.wake(ctx, t.ProjectID, "thread.failed", envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
+		s.threadEndedForSchedule(ctx, t, true, true)
+		if t.Harness != "script" {
+			s.wake(ctx, t.ProjectID, "thread.failed", envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
+		}
 	}
 	go s.replacePaused(context.WithoutCancel(ctx))
 	return nil
@@ -622,6 +663,13 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 		return nil, err
 	}
 	s.runLogin.Store(r.ID, g.Login)
+	s.recordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
+	if g.Env == nil {
+		g.Env = map[string]string{}
+	}
+	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
+		s.leaseSecrets(ctx, d, r, t, g.Env)
+	}
 	s.audit(ctx, d.id, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
 	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
 }

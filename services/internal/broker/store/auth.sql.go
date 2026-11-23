@@ -40,6 +40,26 @@ func (q *Queries) AddRecoveryCode(ctx context.Context, arg AddRecoveryCodeParams
 	return err
 }
 
+const bumpEmailCode = `-- name: BumpEmailCode :exec
+UPDATE email_codes SET attempts = attempts + 1 WHERE email = lower($1)
+`
+
+func (q *Queries) BumpEmailCode(ctx context.Context, lower string) error {
+	_, err := q.db.Exec(ctx, bumpEmailCode, lower)
+	return err
+}
+
+const countPasskeys = `-- name: CountPasskeys :one
+SELECT count(*)::int FROM passkeys WHERE user_id = $1
+`
+
+func (q *Queries) CountPasskeys(ctx context.Context, userID string) (int32, error) {
+	row := q.db.QueryRow(ctx, countPasskeys, userID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countUsers = `-- name: CountUsers :one
 SELECT count(*) FROM users
 `
@@ -65,6 +85,31 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	return err
 }
 
+const createUserWith = `-- name: CreateUserWith :exec
+INSERT INTO users (id, name, email, github_id, github_login, apple_sub) VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type CreateUserWithParams struct {
+	ID          string
+	Name        string
+	Email       pgtype.Text
+	GithubID    pgtype.Text
+	GithubLogin string
+	AppleSub    pgtype.Text
+}
+
+func (q *Queries) CreateUserWith(ctx context.Context, arg CreateUserWithParams) error {
+	_, err := q.db.Exec(ctx, createUserWith,
+		arg.ID,
+		arg.Name,
+		arg.Email,
+		arg.GithubID,
+		arg.GithubLogin,
+		arg.AppleSub,
+	)
+	return err
+}
+
 const createWebSession = `-- name: CreateWebSession :exec
 INSERT INTO web_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)
 `
@@ -80,6 +125,36 @@ func (q *Queries) CreateWebSession(ctx context.Context, arg CreateWebSessionPara
 	return err
 }
 
+const createWebSessionMFA = `-- name: CreateWebSessionMFA :exec
+INSERT INTO web_sessions (token_hash, user_id, expires_at, mfa_ok) VALUES ($1, $2, $3, $4)
+`
+
+type CreateWebSessionMFAParams struct {
+	TokenHash []byte
+	UserID    string
+	ExpiresAt pgtype.Timestamptz
+	MfaOk     bool
+}
+
+func (q *Queries) CreateWebSessionMFA(ctx context.Context, arg CreateWebSessionMFAParams) error {
+	_, err := q.db.Exec(ctx, createWebSessionMFA,
+		arg.TokenHash,
+		arg.UserID,
+		arg.ExpiresAt,
+		arg.MfaOk,
+	)
+	return err
+}
+
+const deleteEmailCode = `-- name: DeleteEmailCode :exec
+DELETE FROM email_codes WHERE email = lower($1)
+`
+
+func (q *Queries) DeleteEmailCode(ctx context.Context, lower string) error {
+	_, err := q.db.Exec(ctx, deleteEmailCode, lower)
+	return err
+}
+
 const deleteWebSession = `-- name: DeleteWebSession :exec
 DELETE FROM web_sessions WHERE token_hash = $1
 `
@@ -90,24 +165,56 @@ func (q *Queries) DeleteWebSession(ctx context.Context, tokenHash []byte) error 
 }
 
 const firstUser = `-- name: FirstUser :one
-SELECT id, name, created_at FROM users ORDER BY created_at LIMIT 1
+SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users ORDER BY created_at LIMIT 1
 `
 
 func (q *Queries) FirstUser(ctx context.Context) (User, error) {
 	row := q.db.QueryRow(ctx, firstUser)
 	var i User
-	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Email,
+		&i.GithubID,
+		&i.GithubLogin,
+		&i.AppleSub,
+	)
+	return i, err
+}
+
+const getEmailCode = `-- name: GetEmailCode :one
+SELECT email, code_hash, attempts, expires_at FROM email_codes WHERE email = lower($1)
+`
+
+func (q *Queries) GetEmailCode(ctx context.Context, lower string) (EmailCode, error) {
+	row := q.db.QueryRow(ctx, getEmailCode, lower)
+	var i EmailCode
+	err := row.Scan(
+		&i.Email,
+		&i.CodeHash,
+		&i.Attempts,
+		&i.ExpiresAt,
+	)
 	return i, err
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, created_at FROM users WHERE id = $1
+SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id string) (User, error) {
 	row := q.db.QueryRow(ctx, getUser, id)
 	var i User
-	err := row.Scan(&i.ID, &i.Name, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Email,
+		&i.GithubID,
+		&i.GithubLogin,
+		&i.AppleSub,
+	)
 	return i, err
 }
 
@@ -126,6 +233,59 @@ func (q *Queries) GetWebSession(ctx context.Context, tokenHash []byte) (GetWebSe
 	var i GetWebSessionRow
 	err := row.Scan(&i.UserID, &i.Name)
 	return i, err
+}
+
+const getWebSessionFull = `-- name: GetWebSessionFull :one
+SELECT s.user_id, s.mfa_ok, s.stepup_at, u.name FROM web_sessions s JOIN users u ON u.id = s.user_id
+WHERE s.token_hash = $1 AND s.expires_at > now()
+`
+
+type GetWebSessionFullRow struct {
+	UserID   string
+	MfaOk    bool
+	StepupAt pgtype.Timestamptz
+	Name     string
+}
+
+func (q *Queries) GetWebSessionFull(ctx context.Context, tokenHash []byte) (GetWebSessionFullRow, error) {
+	row := q.db.QueryRow(ctx, getWebSessionFull, tokenHash)
+	var i GetWebSessionFullRow
+	err := row.Scan(
+		&i.UserID,
+		&i.MfaOk,
+		&i.StepupAt,
+		&i.Name,
+	)
+	return i, err
+}
+
+const linkApple = `-- name: LinkApple :exec
+UPDATE users SET apple_sub = $2 WHERE id = $1
+`
+
+type LinkAppleParams struct {
+	ID       string
+	AppleSub pgtype.Text
+}
+
+func (q *Queries) LinkApple(ctx context.Context, arg LinkAppleParams) error {
+	_, err := q.db.Exec(ctx, linkApple, arg.ID, arg.AppleSub)
+	return err
+}
+
+const linkGitHub = `-- name: LinkGitHub :exec
+UPDATE users SET github_id = $2, github_login = $3 WHERE id = $1
+`
+
+type LinkGitHubParams struct {
+	ID          string
+	GithubID    pgtype.Text
+	GithubLogin string
+}
+
+func (q *Queries) LinkGitHub(ctx context.Context, arg LinkGitHubParams) error {
+	_, err := q.db.Exec(ctx, linkGitHub, arg.ID, arg.GithubID, arg.GithubLogin)
+	return err
 }
 
 const listPasskeys = `-- name: ListPasskeys :many
@@ -157,6 +317,54 @@ func (q *Queries) ListPasskeys(ctx context.Context, userID string) ([]Passkey, e
 	return items, nil
 }
 
+const putEmailCode = `-- name: PutEmailCode :exec
+INSERT INTO email_codes (email, code_hash, attempts, expires_at) VALUES (lower($1), $2, 0, $3)
+ON CONFLICT (email) DO UPDATE SET code_hash = $2, attempts = 0, expires_at = $3
+`
+
+type PutEmailCodeParams struct {
+	Lower     string
+	CodeHash  []byte
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) PutEmailCode(ctx context.Context, arg PutEmailCodeParams) error {
+	_, err := q.db.Exec(ctx, putEmailCode, arg.Lower, arg.CodeHash, arg.ExpiresAt)
+	return err
+}
+
+const setSessionMFA = `-- name: SetSessionMFA :exec
+UPDATE web_sessions SET mfa_ok = true WHERE token_hash = $1
+`
+
+func (q *Queries) SetSessionMFA(ctx context.Context, tokenHash []byte) error {
+	_, err := q.db.Exec(ctx, setSessionMFA, tokenHash)
+	return err
+}
+
+const setSessionStepUp = `-- name: SetSessionStepUp :exec
+UPDATE web_sessions SET stepup_at = now() WHERE token_hash = $1
+`
+
+func (q *Queries) SetSessionStepUp(ctx context.Context, tokenHash []byte) error {
+	_, err := q.db.Exec(ctx, setSessionStepUp, tokenHash)
+	return err
+}
+
+const setUserEmail = `-- name: SetUserEmail :exec
+UPDATE users SET email = $2 WHERE id = $1
+`
+
+type SetUserEmailParams struct {
+	ID    string
+	Email pgtype.Text
+}
+
+func (q *Queries) SetUserEmail(ctx context.Context, arg SetUserEmailParams) error {
+	_, err := q.db.Exec(ctx, setUserEmail, arg.ID, arg.Email)
+	return err
+}
+
 const updatePasskey = `-- name: UpdatePasskey :exec
 UPDATE passkeys SET credential = $2 WHERE id = $1
 `
@@ -180,4 +388,61 @@ func (q *Queries) UseRecoveryCode(ctx context.Context, codeHash []byte) (string,
 	var user_id string
 	err := row.Scan(&user_id)
 	return user_id, err
+}
+
+const userByApple = `-- name: UserByApple :one
+SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE apple_sub = $1
+`
+
+func (q *Queries) UserByApple(ctx context.Context, appleSub pgtype.Text) (User, error) {
+	row := q.db.QueryRow(ctx, userByApple, appleSub)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Email,
+		&i.GithubID,
+		&i.GithubLogin,
+		&i.AppleSub,
+	)
+	return i, err
+}
+
+const userByEmail = `-- name: UserByEmail :one
+SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE lower(email) = lower($1)
+`
+
+func (q *Queries) UserByEmail(ctx context.Context, lower string) (User, error) {
+	row := q.db.QueryRow(ctx, userByEmail, lower)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Email,
+		&i.GithubID,
+		&i.GithubLogin,
+		&i.AppleSub,
+	)
+	return i, err
+}
+
+const userByGitHub = `-- name: UserByGitHub :one
+SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE github_id = $1
+`
+
+func (q *Queries) UserByGitHub(ctx context.Context, githubID pgtype.Text) (User, error) {
+	row := q.db.QueryRow(ctx, userByGitHub, githubID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.CreatedAt,
+		&i.Email,
+		&i.GithubID,
+		&i.GithubLogin,
+		&i.AppleSub,
+	)
+	return i, err
 }

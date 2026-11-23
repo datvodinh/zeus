@@ -342,7 +342,7 @@ func (q *Queries) ListRuns(ctx context.Context, threadID string) ([]ListRunsRow,
 }
 
 const listThreads = `-- name: ListThreads :many
-SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) ORDER BY updated_at DESC
+SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AND harness <> 'script' ORDER BY updated_at DESC
 `
 
 type ListThreadsParams struct {

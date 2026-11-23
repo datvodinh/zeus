@@ -7,8 +7,10 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Accepted, AgentToolCall, AgentToolResult, ApprovalAsk, ApprovalDecision, ApprovalList, ApprovalResolve, Approvals, Challenge, ChatSend, CoordHello, CoordToolCall, CoordToolResult, CredentialList, Credentials, CredentialSet, DaemonHello, DecisionAnswer, Heartbeat, HelloResult, Lease, LeaseGet, MachineDecide, MachineList, Machines, Ok, PairJoin, PairProve, PairResult, ProjectCreate, ProjectList, ProjectResult, Projects, RunAccept, RunAssigned, RunCancel, RunEvents, RunEventsAck, RunFinish, RunInput, RunSetModel, ScreenControl, ScreenFrame, ScreenInput, ScreenWatch, Settings, SettingsGet, SetupCode, SetupCodeCreate, StreamEvents, Subscribe, ThreadDetail, ThreadGet, ThreadList, Threads, ThreadSend, ThreadSetModel, Unsubscribe, UsageList, UsageReport, Usages, Wake, WakeDone } from "./api_pb";
+import type { Accepted, AgentDelete, AgentList, Agents, AgentSet, AgentToolCall, AgentToolResult, ApprovalAsk, ApprovalDecision, ApprovalList, ApprovalResolve, Approvals, Challenge, ChatSend, CoordHello, CoordToolCall, CoordToolResult, CredentialList, CredentialRevoke, Credentials, CredentialSet, DaemonHello, DecisionAnswer, Heartbeat, HelloResult, Lease, LeaseGet, MachineDecide, MachineList, Machines, Ok, OutputList, Outputs, PairJoin, PairProve, PairResult, ProjectCreate, ProjectList, ProjectResult, Projects, RepoList, Repos, RuleDelete, RuleList, Rules, RunAccept, RunAssigned, RunCancel, RunEvents, RunEventsAck, RunFinish, RunInput, RunSetModel, ScheduleAct, ScheduleHistory, ScheduleList, ScheduleRuns, Schedules, ScheduleSet, ScreenControl, ScreenFrame, ScreenInput, ScreenWatch, Settings, SettingsGet, SetupCode, SetupCodeCreate, StreamEvents, Subscribe, ThreadDetail, ThreadGet, ThreadList, Threads, ThreadSend, ThreadSetModel, Unsubscribe, UsageList, UsageReport, Usages, Wake, WakeDone } from "./api_pb";
 import { file_protocol_v1_api } from "./api_pb";
+import type { Schedule } from "./common_pb";
+import { file_protocol_v1_common } from "./common_pb";
 import type { StreamEvent } from "./events_pb";
 import { file_protocol_v1_events } from "./events_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -17,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/frames.proto.
  */
 export const file_protocol_v1_frames: GenFile = /*@__PURE__*/
-  fileDesc("Chhwcm90b2NvbC92MS9mcmFtZXMucHJvdG8SC3Byb3RvY29sLnYxIn8KBUZyYW1lEiMKA3JlcRgBIAEoCzIULnByb3RvY29sLnYxLlJlcXVlc3RIABIkCgNyZXMYAiABKAsyFS5wcm90b2NvbC52MS5SZXNwb25zZUgAEiMKBWV2ZW50GAMgASgLMhIucHJvdG9jb2wudjEuRXZlbnRIAEIGCgRraW5kIpsPCgdSZXF1ZXN0EgoKAmlkGAEgASgJEg4KBm1ldGhvZBgCIAEoCRIMCgRpZGVtGAMgASgJEisKCXN1YnNjcmliZRgKIAEoCzIWLnByb3RvY29sLnYxLlN1YnNjcmliZUgAEi8KC3Vuc3Vic2NyaWJlGAsgASgLMhgucHJvdG9jb2wudjEuVW5zdWJzY3JpYmVIABI0Cg5wcm9qZWN0X2NyZWF0ZRgMIAEoCzIaLnByb3RvY29sLnYxLlByb2plY3RDcmVhdGVIABIwCgxwcm9qZWN0X2xpc3QYDSABKAsyGC5wcm90b2NvbC52MS5Qcm9qZWN0TGlzdEgAEioKCWNoYXRfc2VuZBgOIAEoCzIVLnByb3RvY29sLnYxLkNoYXRTZW5kSAASLgoLdGhyZWFkX3NlbmQYDyABKAsyFy5wcm90b2NvbC52MS5UaHJlYWRTZW5kSAASNwoQdGhyZWFkX3NldF9tb2RlbBgQIAEoCzIbLnByb3RvY29sLnYxLlRocmVhZFNldE1vZGVsSAASLgoLdGhyZWFkX2xpc3QYESABKAsyFy5wcm90b2NvbC52MS5UaHJlYWRMaXN0SAASLAoKdGhyZWFkX2dldBgSIAEoCzIWLnByb3RvY29sLnYxLlRocmVhZEdldEgAEjYKD2RlY2lzaW9uX2Fuc3dlchgTIAEoCzIbLnByb3RvY29sLnYxLkRlY2lzaW9uQW5zd2VySAASOQoRc2V0dXBfY29kZV9jcmVhdGUYFCABKAsyHC5wcm90b2NvbC52MS5TZXR1cENvZGVDcmVhdGVIABIwCgxtYWNoaW5lX2xpc3QYFSABKAsyGC5wcm90b2NvbC52MS5NYWNoaW5lTGlzdEgAEjQKDm1hY2hpbmVfZGVjaWRlGBYgASgLMhoucHJvdG9jb2wudjEuTWFjaGluZURlY2lkZUgAEjIKDWFwcHJvdmFsX2xpc3QYFyABKAsyGS5wcm90b2NvbC52MS5BcHByb3ZhbExpc3RIABI4ChBhcHByb3ZhbF9yZXNvbHZlGBggASgLMhwucHJvdG9jb2wudjEuQXBwcm92YWxSZXNvbHZlSAASNAoOY3JlZGVudGlhbF9zZXQYGSABKAsyGi5wcm90b2NvbC52MS5DcmVkZW50aWFsU2V0SAASNgoPY3JlZGVudGlhbF9saXN0GBogASgLMhsucHJvdG9jb2wudjEuQ3JlZGVudGlhbExpc3RIABIsCgp1c2FnZV9saXN0GBsgASgLMhYucHJvdG9jb2wudjEuVXNhZ2VMaXN0SAASMAoMc2NyZWVuX3dhdGNoGBwgASgLMhgucHJvdG9jb2wudjEuU2NyZWVuV2F0Y2hIABI0Cg5zY3JlZW5fY29udHJvbBgdIAEoCzIaLnByb3RvY29sLnYxLlNjcmVlbkNvbnRyb2xIABIwCgxzY3JlZW5faW5wdXQYHiABKAsyGC5wcm90b2NvbC52MS5TY3JlZW5JbnB1dEgAEjAKDHNldHRpbmdzX2dldBgfIAEoCzIYLnByb3RvY29sLnYxLlNldHRpbmdzR2V0SAASLQoMc2V0dGluZ3Nfc2V0GCAgASgLMhUucHJvdG9jb2wudjEuU2V0dGluZ3NIABIqCglwYWlyX2pvaW4YMiABKAsyFS5wcm90b2NvbC52MS5QYWlySm9pbkgAEiwKCnBhaXJfcHJvdmUYMyABKAsyFi5wcm90b2NvbC52MS5QYWlyUHJvdmVIABIwCgxkYWVtb25faGVsbG8YNCABKAsyGC5wcm90b2NvbC52MS5EYWVtb25IZWxsb0gAEisKCWhlYXJ0YmVhdBg1IAEoCzIWLnByb3RvY29sLnYxLkhlYXJ0YmVhdEgAEiwKCnJ1bl9hY2NlcHQYNiABKAsyFi5wcm90b2NvbC52MS5SdW5BY2NlcHRIABIsCgpydW5fZXZlbnRzGDcgASgLMhYucHJvdG9jb2wudjEuUnVuRXZlbnRzSAASLAoKcnVuX2ZpbmlzaBg4IAEoCzIWLnByb3RvY29sLnYxLlJ1bkZpbmlzaEgAEjAKDHNjcmVlbl9mcmFtZRg5IAEoCzIYLnByb3RvY29sLnYxLlNjcmVlbkZyYW1lSAASKgoJbGVhc2VfZ2V0GDogASgLMhUucHJvdG9jb2wudjEuTGVhc2VHZXRIABIwCgxhcHByb3ZhbF9hc2sYOyABKAsyGC5wcm90b2NvbC52MS5BcHByb3ZhbEFza0gAEjAKDHVzYWdlX3JlcG9ydBg8IAEoCzIYLnByb3RvY29sLnYxLlVzYWdlUmVwb3J0SAASMAoKYWdlbnRfdG9vbBg9IAEoCzIaLnByb3RvY29sLnYxLkFnZW50VG9vbENhbGxIABIuCgtjb29yZF9oZWxsbxhQIAEoCzIXLnByb3RvY29sLnYxLkNvb3JkSGVsbG9IABIqCgl3YWtlX2RvbmUYUSABKAsyFS5wcm90b2NvbC52MS5XYWtlRG9uZUgAEjAKCmNvb3JkX3Rvb2wYUiABKAsyGi5wcm90b2NvbC52MS5Db29yZFRvb2xDYWxsSABCCAoGcGFyYW1zIvoHCghSZXNwb25zZRIKCgJpZBgBIAEoCRIKCgJvaxgCIAEoCBIlCgVlcnJvchgDIAEoCzIWLnByb3RvY29sLnYxLkVycm9ySW5mbxIfCgRkb25lGAogASgLMg8ucHJvdG9jb2wudjEuT2tIABItCgdwcm9qZWN0GAsgASgLMhoucHJvdG9jb2wudjEuUHJvamVjdFJlc3VsdEgAEikKCHByb2plY3RzGAwgASgLMhUucHJvdG9jb2wudjEuUHJvamVjdHNIABInCgd0aHJlYWRzGA0gASgLMhQucHJvdG9jb2wudjEuVGhyZWFkc0gAEjIKDXRocmVhZF9kZXRhaWwYDiABKAsyGS5wcm90b2NvbC52MS5UaHJlYWREZXRhaWxIABIsCgpzZXR1cF9jb2RlGA8gASgLMhYucHJvdG9jb2wudjEuU2V0dXBDb2RlSAASKQoIbWFjaGluZXMYECABKAsyFS5wcm90b2NvbC52MS5NYWNoaW5lc0gAEisKCWFwcHJvdmFscxgRIAEoCzIWLnByb3RvY29sLnYxLkFwcHJvdmFsc0gAEi8KC2NyZWRlbnRpYWxzGBIgASgLMhgucHJvdG9jb2wudjEuQ3JlZGVudGlhbHNIABIlCgZ1c2FnZXMYEyABKAsyEy5wcm90b2NvbC52MS5Vc2FnZXNIABIpCghhY2NlcHRlZBgUIAEoCzIVLnByb3RvY29sLnYxLkFjY2VwdGVkSAASMgoNc3RyZWFtX2V2ZW50cxgVIAEoCzIZLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50c0gAEikKCHNldHRpbmdzGBYgASgLMhUucHJvdG9jb2wudjEuU2V0dGluZ3NIABIuCgtwYWlyX3Jlc3VsdBgeIAEoCzIXLnByb3RvY29sLnYxLlBhaXJSZXN1bHRIABIpCgVoZWxsbxgfIAEoCzIYLnByb3RvY29sLnYxLkhlbGxvUmVzdWx0SAASMwoOcnVuX2V2ZW50c19hY2sYICABKAsyGS5wcm90b2NvbC52MS5SdW5FdmVudHNBY2tIABIjCgVsZWFzZRghIAEoCzISLnByb3RvY29sLnYxLkxlYXNlSAASOgoRYXBwcm92YWxfZGVjaXNpb24YIiABKAsyHS5wcm90b2NvbC52MS5BcHByb3ZhbERlY2lzaW9uSAASOQoRYWdlbnRfdG9vbF9yZXN1bHQYIyABKAsyHC5wcm90b2NvbC52MS5BZ2VudFRvb2xSZXN1bHRIABI5ChFjb29yZF90b29sX3Jlc3VsdBgyIAEoCzIcLnByb3RvY29sLnYxLkNvb3JkVG9vbFJlc3VsdEgAQggKBnJlc3VsdCLmAwoFRXZlbnQSMAoMc3RyZWFtX2V2ZW50GAEgASgLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnRIABIwCgxzY3JlZW5fZnJhbWUYAiABKAsyGC5wcm90b2NvbC52MS5TY3JlZW5GcmFtZUgAEisKCWNoYWxsZW5nZRgDIAEoCzIWLnByb3RvY29sLnYxLkNoYWxsZW5nZUgAEjAKDHJ1bl9hc3NpZ25lZBgKIAEoCzIYLnByb3RvY29sLnYxLlJ1bkFzc2lnbmVkSAASKgoJcnVuX2lucHV0GAsgASgLMhUucHJvdG9jb2wudjEuUnVuSW5wdXRIABIsCgpydW5fY2FuY2VsGAwgASgLMhYucHJvdG9jb2wudjEuUnVuQ2FuY2VsSAASMQoNcnVuX3NldF9tb2RlbBgNIAEoCzIYLnByb3RvY29sLnYxLlJ1blNldE1vZGVsSAASMAoMc2NyZWVuX3dhdGNoGA4gASgLMhgucHJvdG9jb2wudjEuU2NyZWVuV2F0Y2hIABIwCgxzY3JlZW5faW5wdXQYDyABKAsyGC5wcm90b2NvbC52MS5TY3JlZW5JbnB1dEgAEiEKBHdha2UYFCABKAsyES5wcm90b2NvbC52MS5XYWtlSABCBgoEa2luZCIqCglFcnJvckluZm8SDAoEY29kZRgBIAEoCRIPCgdtZXNzYWdlGAIgASgJQjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_api, file_protocol_v1_events]);
+  fileDesc("Chhwcm90b2NvbC92MS9mcmFtZXMucHJvdG8SC3Byb3RvY29sLnYxIn8KBUZyYW1lEiMKA3JlcRgBIAEoCzIULnByb3RvY29sLnYxLlJlcXVlc3RIABIkCgNyZXMYAiABKAsyFS5wcm90b2NvbC52MS5SZXNwb25zZUgAEiMKBWV2ZW50GAMgASgLMhIucHJvdG9jb2wudjEuRXZlbnRIAEIGCgRraW5kIucTCgdSZXF1ZXN0EgoKAmlkGAEgASgJEg4KBm1ldGhvZBgCIAEoCRIMCgRpZGVtGAMgASgJEisKCXN1YnNjcmliZRgKIAEoCzIWLnByb3RvY29sLnYxLlN1YnNjcmliZUgAEi8KC3Vuc3Vic2NyaWJlGAsgASgLMhgucHJvdG9jb2wudjEuVW5zdWJzY3JpYmVIABI0Cg5wcm9qZWN0X2NyZWF0ZRgMIAEoCzIaLnByb3RvY29sLnYxLlByb2plY3RDcmVhdGVIABIwCgxwcm9qZWN0X2xpc3QYDSABKAsyGC5wcm90b2NvbC52MS5Qcm9qZWN0TGlzdEgAEioKCWNoYXRfc2VuZBgOIAEoCzIVLnByb3RvY29sLnYxLkNoYXRTZW5kSAASLgoLdGhyZWFkX3NlbmQYDyABKAsyFy5wcm90b2NvbC52MS5UaHJlYWRTZW5kSAASNwoQdGhyZWFkX3NldF9tb2RlbBgQIAEoCzIbLnByb3RvY29sLnYxLlRocmVhZFNldE1vZGVsSAASLgoLdGhyZWFkX2xpc3QYESABKAsyFy5wcm90b2NvbC52MS5UaHJlYWRMaXN0SAASLAoKdGhyZWFkX2dldBgSIAEoCzIWLnByb3RvY29sLnYxLlRocmVhZEdldEgAEjYKD2RlY2lzaW9uX2Fuc3dlchgTIAEoCzIbLnByb3RvY29sLnYxLkRlY2lzaW9uQW5zd2VySAASOQoRc2V0dXBfY29kZV9jcmVhdGUYFCABKAsyHC5wcm90b2NvbC52MS5TZXR1cENvZGVDcmVhdGVIABIwCgxtYWNoaW5lX2xpc3QYFSABKAsyGC5wcm90b2NvbC52MS5NYWNoaW5lTGlzdEgAEjQKDm1hY2hpbmVfZGVjaWRlGBYgASgLMhoucHJvdG9jb2wudjEuTWFjaGluZURlY2lkZUgAEjIKDWFwcHJvdmFsX2xpc3QYFyABKAsyGS5wcm90b2NvbC52MS5BcHByb3ZhbExpc3RIABI4ChBhcHByb3ZhbF9yZXNvbHZlGBggASgLMhwucHJvdG9jb2wudjEuQXBwcm92YWxSZXNvbHZlSAASNAoOY3JlZGVudGlhbF9zZXQYGSABKAsyGi5wcm90b2NvbC52MS5DcmVkZW50aWFsU2V0SAASNgoPY3JlZGVudGlhbF9saXN0GBogASgLMhsucHJvdG9jb2wudjEuQ3JlZGVudGlhbExpc3RIABIsCgp1c2FnZV9saXN0GBsgASgLMhYucHJvdG9jb2wudjEuVXNhZ2VMaXN0SAASMAoMc2NyZWVuX3dhdGNoGBwgASgLMhgucHJvdG9jb2wudjEuU2NyZWVuV2F0Y2hIABI0Cg5zY3JlZW5fY29udHJvbBgdIAEoCzIaLnByb3RvY29sLnYxLlNjcmVlbkNvbnRyb2xIABIwCgxzY3JlZW5faW5wdXQYHiABKAsyGC5wcm90b2NvbC52MS5TY3JlZW5JbnB1dEgAEjAKDHNldHRpbmdzX2dldBgfIAEoCzIYLnByb3RvY29sLnYxLlNldHRpbmdzR2V0SAASLQoMc2V0dGluZ3Nfc2V0GCAgASgLMhUucHJvdG9jb2wudjEuU2V0dGluZ3NIABIqCglyZXBvX2xpc3QYISABKAsyFS5wcm90b2NvbC52MS5SZXBvTGlzdEgAEioKCXJ1bGVfbGlzdBgiIAEoCzIVLnByb3RvY29sLnYxLlJ1bGVMaXN0SAASLgoLcnVsZV9kZWxldGUYIyABKAsyFy5wcm90b2NvbC52MS5SdWxlRGVsZXRlSAASOgoRY3JlZGVudGlhbF9yZXZva2UYJCABKAsyHS5wcm90b2NvbC52MS5DcmVkZW50aWFsUmV2b2tlSAASLAoKYWdlbnRfbGlzdBglIAEoCzIWLnByb3RvY29sLnYxLkFnZW50TGlzdEgAEioKCWFnZW50X3NldBgmIAEoCzIVLnByb3RvY29sLnYxLkFnZW50U2V0SAASMAoMYWdlbnRfZGVsZXRlGCcgASgLMhgucHJvdG9jb2wudjEuQWdlbnREZWxldGVIABIuCgtvdXRwdXRfbGlzdBgoIAEoCzIXLnByb3RvY29sLnYxLk91dHB1dExpc3RIABIyCg1zY2hlZHVsZV9saXN0GCkgASgLMhkucHJvdG9jb2wudjEuU2NoZWR1bGVMaXN0SAASMAoMc2NoZWR1bGVfc2V0GCogASgLMhgucHJvdG9jb2wudjEuU2NoZWR1bGVTZXRIABIwCgxzY2hlZHVsZV9hY3QYKyABKAsyGC5wcm90b2NvbC52MS5TY2hlZHVsZUFjdEgAEjIKDXNjaGVkdWxlX3J1bnMYLCABKAsyGS5wcm90b2NvbC52MS5TY2hlZHVsZVJ1bnNIABIqCglwYWlyX2pvaW4YMiABKAsyFS5wcm90b2NvbC52MS5QYWlySm9pbkgAEiwKCnBhaXJfcHJvdmUYMyABKAsyFi5wcm90b2NvbC52MS5QYWlyUHJvdmVIABIwCgxkYWVtb25faGVsbG8YNCABKAsyGC5wcm90b2NvbC52MS5EYWVtb25IZWxsb0gAEisKCWhlYXJ0YmVhdBg1IAEoCzIWLnByb3RvY29sLnYxLkhlYXJ0YmVhdEgAEiwKCnJ1bl9hY2NlcHQYNiABKAsyFi5wcm90b2NvbC52MS5SdW5BY2NlcHRIABIsCgpydW5fZXZlbnRzGDcgASgLMhYucHJvdG9jb2wudjEuUnVuRXZlbnRzSAASLAoKcnVuX2ZpbmlzaBg4IAEoCzIWLnByb3RvY29sLnYxLlJ1bkZpbmlzaEgAEjAKDHNjcmVlbl9mcmFtZRg5IAEoCzIYLnByb3RvY29sLnYxLlNjcmVlbkZyYW1lSAASKgoJbGVhc2VfZ2V0GDogASgLMhUucHJvdG9jb2wudjEuTGVhc2VHZXRIABIwCgxhcHByb3ZhbF9hc2sYOyABKAsyGC5wcm90b2NvbC52MS5BcHByb3ZhbEFza0gAEjAKDHVzYWdlX3JlcG9ydBg8IAEoCzIYLnByb3RvY29sLnYxLlVzYWdlUmVwb3J0SAASMAoKYWdlbnRfdG9vbBg9IAEoCzIaLnByb3RvY29sLnYxLkFnZW50VG9vbENhbGxIABIuCgtjb29yZF9oZWxsbxhQIAEoCzIXLnByb3RvY29sLnYxLkNvb3JkSGVsbG9IABIqCgl3YWtlX2RvbmUYUSABKAsyFS5wcm90b2NvbC52MS5XYWtlRG9uZUgAEjAKCmNvb3JkX3Rvb2wYUiABKAsyGi5wcm90b2NvbC52MS5Db29yZFRvb2xDYWxsSABCCAoGcGFyYW1zIqYKCghSZXNwb25zZRIKCgJpZBgBIAEoCRIKCgJvaxgCIAEoCBIlCgVlcnJvchgDIAEoCzIWLnByb3RvY29sLnYxLkVycm9ySW5mbxIfCgRkb25lGAogASgLMg8ucHJvdG9jb2wudjEuT2tIABItCgdwcm9qZWN0GAsgASgLMhoucHJvdG9jb2wudjEuUHJvamVjdFJlc3VsdEgAEikKCHByb2plY3RzGAwgASgLMhUucHJvdG9jb2wudjEuUHJvamVjdHNIABInCgd0aHJlYWRzGA0gASgLMhQucHJvdG9jb2wudjEuVGhyZWFkc0gAEjIKDXRocmVhZF9kZXRhaWwYDiABKAsyGS5wcm90b2NvbC52MS5UaHJlYWREZXRhaWxIABIsCgpzZXR1cF9jb2RlGA8gASgLMhYucHJvdG9jb2wudjEuU2V0dXBDb2RlSAASKQoIbWFjaGluZXMYECABKAsyFS5wcm90b2NvbC52MS5NYWNoaW5lc0gAEisKCWFwcHJvdmFscxgRIAEoCzIWLnByb3RvY29sLnYxLkFwcHJvdmFsc0gAEi8KC2NyZWRlbnRpYWxzGBIgASgLMhgucHJvdG9jb2wudjEuQ3JlZGVudGlhbHNIABIlCgZ1c2FnZXMYEyABKAsyEy5wcm90b2NvbC52MS5Vc2FnZXNIABIpCghhY2NlcHRlZBgUIAEoCzIVLnByb3RvY29sLnYxLkFjY2VwdGVkSAASMgoNc3RyZWFtX2V2ZW50cxgVIAEoCzIZLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50c0gAEikKCHNldHRpbmdzGBYgASgLMhUucHJvdG9jb2wudjEuU2V0dGluZ3NIABIjCgVyZXBvcxgXIAEoCzISLnByb3RvY29sLnYxLlJlcG9zSAASIwoFcnVsZXMYGCABKAsyEi5wcm90b2NvbC52MS5SdWxlc0gAEiUKBmFnZW50cxgZIAEoCzITLnByb3RvY29sLnYxLkFnZW50c0gAEicKB291dHB1dHMYGiABKAsyFC5wcm90b2NvbC52MS5PdXRwdXRzSAASKwoJc2NoZWR1bGVzGBsgASgLMhYucHJvdG9jb2wudjEuU2NoZWR1bGVzSAASOAoQc2NoZWR1bGVfaGlzdG9yeRgcIAEoCzIcLnByb3RvY29sLnYxLlNjaGVkdWxlSGlzdG9yeUgAEikKCHNjaGVkdWxlGB0gASgLMhUucHJvdG9jb2wudjEuU2NoZWR1bGVIABIuCgtwYWlyX3Jlc3VsdBgeIAEoCzIXLnByb3RvY29sLnYxLlBhaXJSZXN1bHRIABIpCgVoZWxsbxgfIAEoCzIYLnByb3RvY29sLnYxLkhlbGxvUmVzdWx0SAASMwoOcnVuX2V2ZW50c19hY2sYICABKAsyGS5wcm90b2NvbC52MS5SdW5FdmVudHNBY2tIABIjCgVsZWFzZRghIAEoCzISLnByb3RvY29sLnYxLkxlYXNlSAASOgoRYXBwcm92YWxfZGVjaXNpb24YIiABKAsyHS5wcm90b2NvbC52MS5BcHByb3ZhbERlY2lzaW9uSAASOQoRYWdlbnRfdG9vbF9yZXN1bHQYIyABKAsyHC5wcm90b2NvbC52MS5BZ2VudFRvb2xSZXN1bHRIABI5ChFjb29yZF90b29sX3Jlc3VsdBgyIAEoCzIcLnByb3RvY29sLnYxLkNvb3JkVG9vbFJlc3VsdEgAQggKBnJlc3VsdCLmAwoFRXZlbnQSMAoMc3RyZWFtX2V2ZW50GAEgASgLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnRIABIwCgxzY3JlZW5fZnJhbWUYAiABKAsyGC5wcm90b2NvbC52MS5TY3JlZW5GcmFtZUgAEisKCWNoYWxsZW5nZRgDIAEoCzIWLnByb3RvY29sLnYxLkNoYWxsZW5nZUgAEjAKDHJ1bl9hc3NpZ25lZBgKIAEoCzIYLnByb3RvY29sLnYxLlJ1bkFzc2lnbmVkSAASKgoJcnVuX2lucHV0GAsgASgLMhUucHJvdG9jb2wudjEuUnVuSW5wdXRIABIsCgpydW5fY2FuY2VsGAwgASgLMhYucHJvdG9jb2wudjEuUnVuQ2FuY2VsSAASMQoNcnVuX3NldF9tb2RlbBgNIAEoCzIYLnByb3RvY29sLnYxLlJ1blNldE1vZGVsSAASMAoMc2NyZWVuX3dhdGNoGA4gASgLMhgucHJvdG9jb2wudjEuU2NyZWVuV2F0Y2hIABIwCgxzY3JlZW5faW5wdXQYDyABKAsyGC5wcm90b2NvbC52MS5TY3JlZW5JbnB1dEgAEiEKBHdha2UYFCABKAsyES5wcm90b2NvbC52MS5XYWtlSABCBgoEa2luZCIqCglFcnJvckluZm8SDAoEY29kZRgBIAEoCRIPCgdtZXNzYWdlGAIgASgJQjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_api, file_protocol_v1_common, file_protocol_v1_events]);
 
 /**
  * Frame is the only top-level message on the socket.
@@ -224,6 +226,78 @@ export type Request = Message<"protocol.v1.Request"> & {
     case: "settingsSet";
   } | {
     /**
+     * @generated from field: protocol.v1.RepoList repo_list = 33;
+     */
+    value: RepoList;
+    case: "repoList";
+  } | {
+    /**
+     * @generated from field: protocol.v1.RuleList rule_list = 34;
+     */
+    value: RuleList;
+    case: "ruleList";
+  } | {
+    /**
+     * @generated from field: protocol.v1.RuleDelete rule_delete = 35;
+     */
+    value: RuleDelete;
+    case: "ruleDelete";
+  } | {
+    /**
+     * @generated from field: protocol.v1.CredentialRevoke credential_revoke = 36;
+     */
+    value: CredentialRevoke;
+    case: "credentialRevoke";
+  } | {
+    /**
+     * @generated from field: protocol.v1.AgentList agent_list = 37;
+     */
+    value: AgentList;
+    case: "agentList";
+  } | {
+    /**
+     * @generated from field: protocol.v1.AgentSet agent_set = 38;
+     */
+    value: AgentSet;
+    case: "agentSet";
+  } | {
+    /**
+     * @generated from field: protocol.v1.AgentDelete agent_delete = 39;
+     */
+    value: AgentDelete;
+    case: "agentDelete";
+  } | {
+    /**
+     * @generated from field: protocol.v1.OutputList output_list = 40;
+     */
+    value: OutputList;
+    case: "outputList";
+  } | {
+    /**
+     * @generated from field: protocol.v1.ScheduleList schedule_list = 41;
+     */
+    value: ScheduleList;
+    case: "scheduleList";
+  } | {
+    /**
+     * @generated from field: protocol.v1.ScheduleSet schedule_set = 42;
+     */
+    value: ScheduleSet;
+    case: "scheduleSet";
+  } | {
+    /**
+     * @generated from field: protocol.v1.ScheduleAct schedule_act = 43;
+     */
+    value: ScheduleAct;
+    case: "scheduleAct";
+  } | {
+    /**
+     * @generated from field: protocol.v1.ScheduleRuns schedule_runs = 44;
+     */
+    value: ScheduleRuns;
+    case: "scheduleRuns";
+  } | {
+    /**
      * daemon
      *
      * @generated from field: protocol.v1.PairJoin pair_join = 50;
@@ -428,6 +502,48 @@ export type Response = Message<"protocol.v1.Response"> & {
      */
     value: Settings;
     case: "settings";
+  } | {
+    /**
+     * @generated from field: protocol.v1.Repos repos = 23;
+     */
+    value: Repos;
+    case: "repos";
+  } | {
+    /**
+     * @generated from field: protocol.v1.Rules rules = 24;
+     */
+    value: Rules;
+    case: "rules";
+  } | {
+    /**
+     * @generated from field: protocol.v1.Agents agents = 25;
+     */
+    value: Agents;
+    case: "agents";
+  } | {
+    /**
+     * @generated from field: protocol.v1.Outputs outputs = 26;
+     */
+    value: Outputs;
+    case: "outputs";
+  } | {
+    /**
+     * @generated from field: protocol.v1.Schedules schedules = 27;
+     */
+    value: Schedules;
+    case: "schedules";
+  } | {
+    /**
+     * @generated from field: protocol.v1.ScheduleHistory schedule_history = 28;
+     */
+    value: ScheduleHistory;
+    case: "scheduleHistory";
+  } | {
+    /**
+     * @generated from field: protocol.v1.Schedule schedule = 29;
+     */
+    value: Schedule;
+    case: "schedule";
   } | {
     /**
      * @generated from field: protocol.v1.PairResult pair_result = 30;

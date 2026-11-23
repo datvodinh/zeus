@@ -5,6 +5,7 @@ syntax = "proto3";
 package protocol.v1;
 
 import "protocol/v1/api.proto";
+import "protocol/v1/common.proto";
 import "protocol/v1/events.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
@@ -49,6 +50,18 @@ message Request {
     ScreenInput screen_input = 30;
     SettingsGet settings_get = 31;
     Settings settings_set = 32;
+    RepoList repo_list = 33;
+    RuleList rule_list = 34;
+    RuleDelete rule_delete = 35;
+    CredentialRevoke credential_revoke = 36;
+    AgentList agent_list = 37;
+    AgentSet agent_set = 38;
+    AgentDelete agent_delete = 39;
+    OutputList output_list = 40;
+    ScheduleList schedule_list = 41;
+    ScheduleSet schedule_set = 42;
+    ScheduleAct schedule_act = 43;
+    ScheduleRuns schedule_runs = 44;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;
@@ -88,6 +101,13 @@ message Response {
     Accepted accepted = 20;
     StreamEvents stream_events = 21;
     Settings settings = 22;
+    Repos repos = 23;
+    Rules rules = 24;
+    Agents agents = 25;
+    Outputs outputs = 26;
+    Schedules schedules = 27;
+    ScheduleHistory schedule_history = 28;
+    Schedule schedule = 29;
     PairResult pair_result = 30;
     HelloResult hello = 31;
     RunEventsAck run_events_ack = 32;

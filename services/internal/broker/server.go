@@ -55,6 +55,13 @@ type Config struct {
 	OfflineAfter   time.Duration
 	MoveAfter      time.Duration
 	ApprovalTTL    time.Duration
+	// ScheduleJitter delays runs due on the hour by up to this much; ScheduleRetryBackoff spaces retries.
+	ScheduleJitter       time.Duration
+	ScheduleRetryBackoff time.Duration
+	// Sign-in. Without SMTP, codes go to <data>/mail-outbox.jsonl (0600) for the operator.
+	SMTPURL, MailFrom                                              string
+	GitHubClientID, GitHubClientSecret, GitHubWebURL, GitHubAPIURL string
+	AppleClientID, AppleTeamID, AppleKeyID, AppleKeyFile, AppleURL string
 }
 
 // Server is the broker.
@@ -113,6 +120,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	if cfg.ApprovalTTL == 0 {
 		cfg.ApprovalTTL = 30 * time.Minute
 	}
+	if cfg.ScheduleRetryBackoff == 0 {
+		cfg.ScheduleRetryBackoff = 30 * time.Second
+	}
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return nil, err
 	}
@@ -148,10 +158,16 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	a, err := auth.New(q, auth.Config{
 		RPID: pu.Hostname(), Origins: []string{strings.TrimRight(cfg.PublicURL, "/")},
-		SetupToken: setupToken, Secure: pu.Scheme == "https",
+		SetupToken: setupToken, Secure: pu.Scheme == "https", PublicURL: cfg.PublicURL,
+		Mail: smtpMailer(cfg.SMTPURL, cfg.MailFrom), MailOutbox: filepath.Join(cfg.DataDir, "mail-outbox.jsonl"),
+		GitHub: auth.GitHubConfig{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL},
+		Apple:  auth.AppleConfig{ClientID: cfg.AppleClientID, TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, KeyFile: cfg.AppleKeyFile, URL: cfg.AppleURL},
 	})
 	if err != nil {
 		return nil, err
+	}
+	a.OnGitHubToken = func(ctx context.Context, _ string, token string) error {
+		return leaser.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
 	}
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger,
@@ -160,7 +176,8 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		approvals: map[string]chan *pb.ApprovalDecision{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	if n, _ := q.CountUsers(ctx); n == 0 {
-		logger.Info("no owner yet: open the app and use the owner setup token", "file", filepath.Join(cfg.DataDir, "owner-setup-token"))
+		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
+		logger.Info("no owner yet: open the setup link to claim this workspace", "url", strings.TrimRight(cfg.PublicURL, "/")+"/#setup="+setupToken)
 	}
 	return s, nil
 }
@@ -303,6 +320,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		}
 		s.checkHeartbeats(ctx)
 		s.expireApprovals(ctx)
+		s.scheduleTick(ctx)
 	}
 }
 

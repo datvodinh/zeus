@@ -38,6 +38,12 @@ type Rule struct {
 	// Blocked even when approved (shown as such in the Inbox).
 	AlwaysBlocked bool   `json:"alwaysBlocked,omitempty"`
 	Note          string `json:"note,omitempty"`
+	// Saved rules: id, agent (harness) scope and expiry (unix ms, 0 = never).
+	ID        string   `json:"id,omitempty"`
+	Harness   []string `json:"harness,omitempty"`
+	ExpiresMs int64    `json:"expiresMs,omitempty"`
+	CreatedBy string   `json:"createdBy,omitempty"`
+	CreatedMs int64    `json:"createdMs,omitempty"`
 }
 
 // Request is one normalized permission request.
@@ -54,6 +60,9 @@ type Request struct {
 	ApprovedInThread bool
 	// Hosts the run's grant allows.
 	EgressAllowlist []string
+	Harness         string
+	// Now in unix ms, for rule expiry (0 skips the check).
+	NowMs int64
 }
 
 // Result of a decision.
@@ -93,6 +102,12 @@ func Decide(rules []Rule, req Request) Result {
 
 func matches(r *Rule, q Request) bool {
 	if r.Project != "" && r.Project != q.Project {
+		return false
+	}
+	if r.ExpiresMs > 0 && q.NowMs > 0 && q.NowMs >= r.ExpiresMs {
+		return false
+	}
+	if len(r.Harness) > 0 && !slices.Contains(r.Harness, q.Harness) {
 		return false
 	}
 	if len(r.Env) > 0 && !slices.Contains(r.Env, q.Env) {
