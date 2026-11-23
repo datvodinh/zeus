@@ -117,9 +117,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "bad scenario:", err)
 		os.Exit(1)
 	}
+	helperKey := ""
 	if settings != "" {
 		var s struct {
-			Hooks struct {
+			APIKeyHelper string `json:"apiKeyHelper"`
+			Hooks        struct {
 				PreToolUse []struct {
 					Hooks []struct {
 						Command string `json:"command"`
@@ -130,6 +132,15 @@ func main() {
 		if b, err := os.ReadFile(settings); err == nil && json.Unmarshal(b, &s) == nil && len(s.Hooks.PreToolUse) > 0 && len(s.Hooks.PreToolUse[0].Hooks) > 0 {
 			f.hook = s.Hooks.PreToolUse[0].Hooks[0].Command
 		}
+		if s.APIKeyHelper != "" {
+			// Like Claude Code: the key comes from the helper's stdout.
+			out, err := exec.Command("sh", "-c", s.APIKeyHelper).Output()
+			if err != nil {
+				helperKey = "error"
+			} else {
+				helperKey = strings.TrimSpace(string(out))
+			}
+		}
 	}
 	if mcpConfig != "" {
 		f.connectMCP(mcpConfig)
@@ -137,7 +148,8 @@ func main() {
 	// Which logins reached the process (never their values).
 	f.record("start", map[string]any{"args": os.Args[1:], "resume": resume, "system": appendSys, "tools": tools, "allowed": allowed, "model": model,
 		"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "has_api_key": os.Getenv("ANTHROPIC_API_KEY") != "", "isolated": os.Getenv("CLAUDE_CONFIG_DIR") != "",
-		"oauth_hash": hashOf(os.Getenv("CLAUDE_CODE_OAUTH_TOKEN")), "api_key_hash": hashOf(os.Getenv("ANTHROPIC_API_KEY"))})
+		"oauth_hash": hashOf(os.Getenv("CLAUDE_CODE_OAUTH_TOKEN")), "api_key_hash": hashOf(os.Getenv("ANTHROPIC_API_KEY")),
+		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey)})
 	in := bufio.NewScanner(os.Stdin)
 	in.Buffer(make([]byte, 1<<20), 16<<20)
 	for in.Scan() {

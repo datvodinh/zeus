@@ -23,12 +23,13 @@ import (
 
 // run is one harness session on this machine.
 type run struct {
-	d        *Daemon
-	a        *pb.RunAssigned
-	id       string
-	computer bool
-	spool    *spool.Spool
-	cwd      string
+	d         *Daemon
+	a         *pb.RunAssigned
+	id        string
+	computer  bool
+	spool     *spool.Spool
+	cwd       string
+	keyHelper bool
 
 	mu       sync.Mutex
 	proc     harness.Process
@@ -80,6 +81,7 @@ func (r *run) start(ctx context.Context) error {
 			env[k] = v
 		}
 		r.login = l.Login
+		r.keyHelper = l.KeyHelper
 	}
 	if r.login != "api_key" {
 		r.login = "subscription"
@@ -148,6 +150,10 @@ func (r *run) start(ctx context.Context) error {
 		Ask:         r.askInProtocol,
 		Timeout:     time.Duration(r.a.TimeoutS) * time.Second,
 		Sandbox:     sandbox,
+	}
+	if r.keyHelper {
+		spec.APIKeyHelper = []string{r.d.cfg.Self, "api-key", "--sock", sock}
+		env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"] = "300000"
 	}
 	if len(env) > 0 {
 		spec.HomeDir = filepath.Join(r.d.st.Dir, "homes", r.a.Run.Harness)
@@ -369,6 +375,12 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		ap := hook.Approval(r.a.Run.Harness, in)
 		allow, reason := r.ask(ctx, ap)
 		return toolsock.Response{Hook: hook.Output(allow, reason)}
+	case "api_key":
+		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"api_key"}}}})
+		if err != nil {
+			return toolsock.Response{Error: err.Error()}
+		}
+		return toolsock.Response{Text: res.GetLease().GetEnv()["ANTHROPIC_API_KEY"]}
 	case "git_credential":
 		var g pb.GitCredentialGet
 		_ = json.Unmarshal(req.Args, &g)

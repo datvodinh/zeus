@@ -421,7 +421,7 @@ message ScreenFrame {
 // LeaseGet asks for a run's short-lived credentials.
 message LeaseGet {
   string run = 1;
-  // claude_token | api_key | git
+  // model (the run's login and secrets) | api_key (only the key, for the key helper)
   repeated string kinds = 2;
 }
 
@@ -431,6 +431,9 @@ message Lease {
   int64 expires_ms = 2;
   // subscription | api_key
   string login = 3;
+  // The API key is not in env: the harness reads it through the daemon's key helper (Claude Code apiKeyHelper),
+  // which asks the broker each time, so the key stays out of the process environment and stops with the run.
+  bool key_helper = 4;
 }
 
 // ApprovalAsk blocks until the policy or you decide.

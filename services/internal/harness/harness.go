@@ -36,6 +36,8 @@ type Spec struct {
 	AllowedTools []string
 	// Timeout bounds a script run (0 = the adapter's default).
 	Timeout time.Duration
+	// APIKeyHelper prints the API key on demand (Claude Code apiKeyHelper); the key is then not in Env.
+	APIKeyHelper []string
 	// Sandbox is the command a script runs under (bubblewrap and the egress bridge); empty runs it on the host.
 	Sandbox []string
 }

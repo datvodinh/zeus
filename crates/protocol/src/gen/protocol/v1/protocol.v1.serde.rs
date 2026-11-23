@@ -5989,6 +5989,9 @@ impl serde::Serialize for Lease {
         if !self.login.is_empty() {
             len += 1;
         }
+        if self.key_helper {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Lease", len)?;
         if !self.env.is_empty() {
             struct_ser.serialize_field("env", &self.env)?;
@@ -6000,6 +6003,9 @@ impl serde::Serialize for Lease {
         }
         if !self.login.is_empty() {
             struct_ser.serialize_field("login", &self.login)?;
+        }
+        if self.key_helper {
+            struct_ser.serialize_field("keyHelper", &self.key_helper)?;
         }
         struct_ser.end()
     }
@@ -6015,6 +6021,8 @@ impl<'de> serde::Deserialize<'de> for Lease {
             "expires_ms",
             "expiresMs",
             "login",
+            "key_helper",
+            "keyHelper",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -6022,6 +6030,7 @@ impl<'de> serde::Deserialize<'de> for Lease {
             Env,
             ExpiresMs,
             Login,
+            KeyHelper,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -6046,6 +6055,7 @@ impl<'de> serde::Deserialize<'de> for Lease {
                             "env" => Ok(GeneratedField::Env),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
                             "login" => Ok(GeneratedField::Login),
+                            "keyHelper" | "key_helper" => Ok(GeneratedField::KeyHelper),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -6068,6 +6078,7 @@ impl<'de> serde::Deserialize<'de> for Lease {
                 let mut env__ = None;
                 let mut expires_ms__ = None;
                 let mut login__ = None;
+                let mut key_helper__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Env => {
@@ -6092,12 +6103,19 @@ impl<'de> serde::Deserialize<'de> for Lease {
                             }
                             login__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::KeyHelper => {
+                            if key_helper__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("keyHelper"));
+                            }
+                            key_helper__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Lease {
                     env: env__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
                     login: login__.unwrap_or_default(),
+                    key_helper: key_helper__.unwrap_or_default(),
                 })
             }
         }

@@ -111,6 +111,14 @@ func main() {
 			return
 		}
 		_, _ = os.Stdout.Write(res.Hook)
+	case "api-key":
+		_ = fs.Parse(args)
+		res, err := toolsock.Call(*sock, toolsock.Request{Op: "api_key"}, time.Minute)
+		if err != nil || res.Error != "" || res.Text == "" {
+			fmt.Fprintln(os.Stderr, "no API key for this run")
+			os.Exit(1)
+		}
+		fmt.Println(res.Text)
 	case "git-credential":
 		_ = fs.Parse(args)
 		if fs.Arg(0) != "get" {

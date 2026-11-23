@@ -3463,7 +3463,7 @@ func (x *ScreenFrame) GetFrame() uint64 {
 type LeaseGet struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Run   string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
-	// claude_token | api_key | git
+	// model (the run's login and secrets) | api_key (only the key, for the key helper)
 	Kinds         []string `protobuf:"bytes,2,rep,name=kinds,proto3" json:"kinds,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3519,7 +3519,10 @@ type Lease struct {
 	Env       map[string]string      `protobuf:"bytes,1,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	ExpiresMs int64                  `protobuf:"varint,2,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
 	// subscription | api_key
-	Login         string `protobuf:"bytes,3,opt,name=login,proto3" json:"login,omitempty"`
+	Login string `protobuf:"bytes,3,opt,name=login,proto3" json:"login,omitempty"`
+	// The API key is not in env: the harness reads it through the daemon's key helper (Claude Code apiKeyHelper),
+	// which asks the broker each time, so the key stays out of the process environment and stops with the run.
+	KeyHelper     bool `protobuf:"varint,4,opt,name=key_helper,json=keyHelper,proto3" json:"key_helper,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3573,6 +3576,13 @@ func (x *Lease) GetLogin() string {
 		return x.Login
 	}
 	return ""
+}
+
+func (x *Lease) GetKeyHelper() bool {
+	if x != nil {
+		return x.KeyHelper
+	}
+	return false
 }
 
 // ApprovalAsk blocks until the policy or you decide.
@@ -5251,12 +5261,14 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x05frame\x18\x05 \x01(\x04R\x05frame\"2\n" +
 	"\bLeaseGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
-	"\x05kinds\x18\x02 \x03(\tR\x05kinds\"\xa3\x01\n" +
+	"\x05kinds\x18\x02 \x03(\tR\x05kinds\"\xc2\x01\n" +
 	"\x05Lease\x12-\n" +
 	"\x03env\x18\x01 \x03(\v2\x1b.protocol.v1.Lease.EnvEntryR\x03env\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x02 \x01(\x03R\texpiresMs\x12\x14\n" +
-	"\x05login\x18\x03 \x01(\tR\x05login\x1a6\n" +
+	"\x05login\x18\x03 \x01(\tR\x05login\x12\x1d\n" +
+	"\n" +
+	"key_helper\x18\x04 \x01(\bR\tkeyHelper\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"R\n" +

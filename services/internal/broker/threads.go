@@ -754,6 +754,9 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 	if err != nil {
 		return nil, err
 	}
+	if slices.Equal(req.Kinds, []string{"api_key"}) {
+		return s.helperKey(ctx, d, r)
+	}
 	useKey := false
 	if u, err := s.q.GetUsage(ctx, r.Harness+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
 		useKey = true
@@ -777,7 +780,29 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 		s.leaseSecrets(ctx, d, r, t, g.Env)
 	}
 	s.audit(ctx, d.id, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
-	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
+	l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
+	// Claude Code on the key reads it through apiKeyHelper, never from its environment.
+	if g.Login == "api_key" && r.Harness == "claude-code" {
+		delete(l.Env, "ANTHROPIC_API_KEY")
+		l.KeyHelper = true
+	}
+	return l, nil
+}
+
+// helperKey answers the key helper of a run that is on the API key, while the run is live and under the spend cap.
+func (s *Server) helperKey(ctx context.Context, d *daemonSess, r store.Run) (*pb.Lease, error) {
+	if v, _ := s.runLogin.Load(r.ID); v != "api_key" || r.State == "finished" || r.State == "failed" {
+		return nil, wire.Errf("forbidden", "this run is not on an API key")
+	}
+	if s.spendCapped(ctx, r.Harness) {
+		return nil, wire.Errf("unavailable", "the daily API spend cap is reached; waiting for the limit reset")
+	}
+	g, err := s.lease.ModelLogin(ctx, r.Harness, true)
+	if err != nil || g.Login != "api_key" {
+		return nil, wire.Errf("not_found", "no API key for this agent")
+	}
+	s.audit(ctx, d.id, "lease.api_key", map[string]string{"run": r.ID, "key": g.Name})
+	return &pb.Lease{Env: map[string]string{"ANTHROPIC_API_KEY": g.Env["ANTHROPIC_API_KEY"]}, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
 }
 
 // usageReport updates one meter and, on a limit, notes it in the thread.

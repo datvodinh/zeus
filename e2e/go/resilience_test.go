@@ -1,7 +1,11 @@
 package e2e
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -120,7 +124,7 @@ func TestLimitPausesThenAPIKeyResumes(t *testing.T) {
 	_, app := b.Owner()
 	pr := newProject(t, app, "Limits")
 	b.StartCoordinator(coordStart)
-	m := b.Pair(app, stack.MachineOpts{Name: "lim", Role: "code", Scenario: workerLimit})
+	m := b.Pair(app, stack.MachineOpts{Name: "lim", Role: "code", Scenario: workerLimit, Idle: 3 * time.Second})
 
 	th := startThread(t, app, pr.Id, "start: limit")
 	paused := waitState(t, app, pr.Id, th.Id, "paused")
@@ -139,9 +143,33 @@ func TestLimitPausesThenAPIKeyResumes(t *testing.T) {
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "anthropic", Value: key}})
 	waitFinished(t, app, th.Id, 1)
 	starts := calls(m.Calls(), "start")
-	if len(starts) != 2 || starts[0]["has_api_key"] != false || starts[1]["has_api_key"] != true || starts[1]["isolated"] != true {
+	// Only the login switches: the same session resumes, and the key comes through apiKeyHelper, not the environment.
+	sum := sha256.Sum256([]byte(key))
+	if len(starts) != 2 || starts[0]["has_api_key"] != false || starts[0]["key_helper"] != false ||
+		starts[1]["has_api_key"] != false || starts[1]["key_helper"] != true || starts[1]["helper_key_hash"] != hex.EncodeToString(sum[:4]) ||
+		starts[1]["isolated"] != true || starts[1]["resume"] == "" {
 		t.Fatalf("logins per start: %v", starts)
 	}
+	// While the session is open the helper answers; once the run is over it gives nothing.
+	cfg := calls(m.Calls(), "start")[1]["args"].([]any)
+	helper := ""
+	for i, a := range cfg {
+		if a == "--settings" {
+			var st struct {
+				APIKeyHelper string `json:"apiKeyHelper"`
+			}
+			b, _ := os.ReadFile(cfg[i+1].(string))
+			_ = json.Unmarshal(b, &st)
+			helper = st.APIKeyHelper
+		}
+	}
+	if out, err := exec.Command("sh", "-c", helper).Output(); err != nil || strings.TrimSpace(string(out)) != key {
+		t.Fatalf("helper during the run: %v", err)
+	}
+	stack.Eventually(t, 20*time.Second, "the helper stops when the idle session closes", func() bool {
+		out, err := exec.Command("sh", "-c", helper).Output()
+		return err != nil && len(out) == 0
+	})
 	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Finished on the key." {
 		t.Fatalf("texts %q", txt)
 	}

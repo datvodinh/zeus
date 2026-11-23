@@ -1412,7 +1412,7 @@ pub struct ScreenFrame {
 pub struct LeaseGet {
     #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    /// claude_token | api_key | git
+    /// model (the run's login and secrets) | api_key (only the key, for the key helper)
     #[prost(string, repeated, tag="2")]
     pub kinds: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
@@ -1426,6 +1426,10 @@ pub struct Lease {
     /// subscription | api_key
     #[prost(string, tag="3")]
     pub login: ::prost::alloc::string::String,
+    /// The API key is not in env: the harness reads it through the daemon's key helper (Claude Code apiKeyHelper),
+    /// which asks the broker each time, so the key stays out of the process environment and stops with the run.
+    #[prost(bool, tag="4")]
+    pub key_helper: bool,
 }
 /// ApprovalAsk blocks until the policy or you decide.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
