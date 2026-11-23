@@ -18,6 +18,8 @@ message StreamEvent {
   string turn = 5;
   // Event kind name from the contract (thread.started, tool_call, ...). Mirrors the body.
   string kind = 6;
+  // chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
+  string visibility = 7;
   oneof body {
     ChatMessage chat_message = 10;
     ThreadStarted thread_started = 11;
@@ -48,6 +50,7 @@ message StreamEvent {
     QuietLine quiet_line = 36;
     Decision decision = 37;
     UserMessage user_message = 38;
+    ScheduleEvent schedule_event = 39;
     Other other = 99;
   }
 }
@@ -258,4 +261,11 @@ message QuietLine {
 message Other {
   string harness = 1;
   string raw_json = 2;
+}
+
+// ScheduleEvent is one change on a project's schedules stream (schedule.created, schedule.run_finished, ...).
+// The kind names it; run is set for run events. Run logs stay on the run's own thread stream.
+message ScheduleEvent {
+  Schedule schedule = 1;
+  ScheduleRun run = 2;
 }

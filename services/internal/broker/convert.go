@@ -41,7 +41,19 @@ func threadPB(t store.Thread) *pb.Thread {
 		Id: t.ID, Project: t.ProjectID, Parent: text(t.ParentID), Title: t.Title, Goal: t.Goal, State: t.State,
 		Reason: t.Reason, Fix: t.Fix, Latest: t.Latest, Needs: needsFromJSON(t.Needs), Harness: t.Harness,
 		Provider: t.Provider, Model: t.Model, CreatedMs: ms(t.CreatedAt), UpdatedMs: ms(t.UpdatedAt),
-		ScheduleLabel: t.ScheduleLabel,
+		ScheduleLabel: t.ScheduleLabel, PauseReason: pauseReason(t),
+	}
+}
+
+// pauseReason: user when you paused it, no_computer when nothing fits (no machine, or no login headroom).
+func pauseReason(t store.Thread) string {
+	switch {
+	case t.State != "paused":
+		return ""
+	case t.Reason == pausedByYou:
+		return "user"
+	default:
+		return "no_computer"
 	}
 }
 

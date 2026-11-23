@@ -80,6 +80,7 @@ func TestScriptSchedules(t *testing.T) {
 	b.StartCoordinator(coordSchedules)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code"})
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Name: "openrouter/api-key", Env: "dev", Value: "sk-or-test-1234"}})
+	app.Subscribe("schedules:" + pr.Id)
 
 	// 1. A script that succeeds, with its secret in the environment and never in the log.
 	ok := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Backup", Every: "6h", Kind: "script", Notify: "always",
@@ -101,6 +102,15 @@ func TestScriptSchedules(t *testing.T) {
 	if sc := getSchedule(t, app, pr.Id, ok.Id); sc.LastState != "succeeded" {
 		t.Fatalf("list last state %q", sc.LastState)
 	}
+	// The Schedules screen follows the project's schedules stream: each change in order, runs without their logs.
+	if got := scheduleKinds(app, pr.Id, ok.Id); got != "schedule.created,schedule.fired,schedule.run_started,schedule.run_finished" {
+		t.Fatalf("schedule events %s", got)
+	}
+	for _, ev := range app.Events("schedules:" + pr.Id) {
+		if r := ev.GetScheduleEvent().GetRun(); r != nil && r.Log != "" {
+			t.Fatal("a run log on the schedules stream")
+		}
+	}
 
 	// 2. A script that fails: its own exit code is reported and it is not retried.
 	bad := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Lint", Every: "6h", Kind: "script", Run: "echo boom; exit 3"})
@@ -119,10 +129,13 @@ func TestScriptSchedules(t *testing.T) {
 	slow := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Slow", Every: "6h", Kind: "script", Run: "echo start; sleep 30", TimeoutS: 1})
 	_, _ = actSchedule(app, slow.Id, "run_now")
 	runs = waitRuns(t, app, slow.Id, "slow timed out", func(r []*pb.ScheduleRun) bool { return len(r) == 1 && r[0].State == "timed_out" })
-	if runs[0].ExitCode != 124 || runs[0].EndedMs-runs[0].StartedMs > 15000 {
+	if runs[0].ExitCode != 124 || runs[0].EndedMs == 0 || runs[0].EndedMs-runs[0].StartedMs > 15000 {
 		t.Fatalf("timed out run %+v", runs[0])
 	}
 	chatSays(t, app, pr.Id, "Slow timed out after 1s.")
+	if got := scheduleKinds(app, pr.Id, slow.Id); !strings.HasSuffix(got, "schedule.run_timed_out") {
+		t.Fatalf("slow events %s", got)
+	}
 
 	// 4. Overlap "skip": a second firing while one runs is recorded as skipped.
 	skip := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Sync", Every: "6h", Kind: "script", Run: "sleep 4; echo synced", Notify: "never"})
@@ -170,6 +183,9 @@ func TestScriptSchedules(t *testing.T) {
 	if _, err := actSchedule(app, ok.Id, "delete"); err != nil {
 		t.Fatal(err)
 	}
+	stack.Eventually(t, 5*time.Second, "pause, resume and delete events", func() bool {
+		return strings.HasSuffix(scheduleKinds(app, pr.Id, ok.Id), "schedule.paused,schedule.updated,schedule.deleted")
+	})
 	for _, sc := range app.Do(&pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{Project: pr.Id}}).GetSchedules().GetSchedules() {
 		if sc.Id == ok.Id {
 			t.Fatal("deleted schedule still listed")
@@ -313,10 +329,14 @@ func TestScheduleRetriesAndCatchup(t *testing.T) {
 	app = br.Open()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 
+	app.Subscribe("schedules:" + pr.Id)
 	runs = waitRuns(t, app, none.Id, "none: missed", func(r []*pb.ScheduleRun) bool { return len(r) >= 1 })
 	time.Sleep(3 * time.Second)
 	if runs = scheduleRuns(app, none.Id); states(runs) != "missed" {
 		t.Fatalf("catchup none history %s", states(runs))
+	}
+	if got := scheduleKinds(app, pr.Id, none.Id); !strings.HasSuffix(got, "schedule.missed") {
+		t.Fatalf("missed events %s", got)
 	}
 	if next := getSchedule(t, app, pr.Id, none.Id).NextRunMs; next < time.Now().UnixMilli() {
 		t.Fatalf("next run still in the past: %d", next)
@@ -338,4 +358,15 @@ func TestScheduleRetriesAndCatchup(t *testing.T) {
 	if age := time.Now().UnixMilli() - ran.ForMs; ran.ForMs <= missed.ForMs || age > (3*time.Hour+time.Minute).Milliseconds() {
 		t.Fatalf("caught up the wrong time: missed %d ran %d", missed.ForMs, ran.ForMs)
 	}
+}
+
+// scheduleKinds lists one schedule's event kinds on the project's schedules stream, in order.
+func scheduleKinds(app *stack.App, project, id string) string {
+	var out []string
+	for _, ev := range app.Events("schedules:" + project) {
+		if e := ev.GetScheduleEvent(); e != nil && e.Schedule.GetId() == id {
+			out = append(out, ev.Kind)
+		}
+	}
+	return strings.Join(out, ",")
 }

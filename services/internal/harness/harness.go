@@ -38,9 +38,12 @@ type Spec struct {
 	Timeout time.Duration
 }
 
-// MCPServer is one stdio MCP server.
+// MCPServer is one MCP server: streamable HTTP (URL + Headers) where the adapter supports it, else stdio
+// (Command + Args), the shim for hosts whose remote MCP support is unverified. A server may offer both.
 type MCPServer struct {
 	Name    string
+	URL     string
+	Headers map[string]string
 	Command string
 	Args    []string
 	Env     map[string]string

@@ -57,6 +57,8 @@ type Config struct {
 	OfflineAfter   time.Duration
 	MoveAfter      time.Duration
 	ApprovalTTL    time.Duration
+	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
+	Retention time.Duration
 	// ScheduleJitter delays runs due on the hour by up to this much; ScheduleRetryBackoff spaces retries.
 	ScheduleJitter       time.Duration
 	ScheduleRetryBackoff time.Duration
@@ -121,6 +123,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.MoveAfter == 0 {
 		cfg.MoveAfter = time.Minute
+	}
+	if cfg.Retention == 0 {
+		cfg.Retention = 30 * 24 * time.Hour
 	}
 	if cfg.ApprovalTTL == 0 {
 		cfg.ApprovalTTL = 30 * time.Minute
@@ -319,6 +324,7 @@ func (s *Server) daemonServer() (*http.Server, error) {
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
+	var lastCompact time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -329,6 +335,32 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.expireApprovals(ctx)
 		s.scheduleTick(ctx)
 		s.briefTick(ctx)
+		if time.Since(lastCompact) > time.Hour {
+			lastCompact = time.Now()
+			s.compactEvents(ctx)
+		}
+	}
+}
+
+// compactEvents drops superseded events (streamed deltas, terminal chunks, earlier states of the same item) older
+// than the retention window. The latest event of every id stays, so a thread still replays its final messages,
+// tool summaries, outputs and approvals for as long as it exists.
+func (s *Server) compactEvents(ctx context.Context) {
+	for {
+		tag, err := s.pool.Exec(ctx, `DELETE FROM events WHERE ctid IN (
+  SELECT e.ctid FROM events e WHERE e.ts < now() - make_interval(secs => $1)
+    AND EXISTS (SELECT 1 FROM events f WHERE f.stream = e.stream AND f.id = e.id AND f.seq > e.seq)
+  LIMIT 5000)`, s.cfg.Retention.Seconds())
+		if err != nil {
+			s.logger.Error("compact events", "err", err)
+			return
+		}
+		if tag.RowsAffected() > 0 {
+			s.logger.Info("compacted events", "rows", tag.RowsAffected())
+		}
+		if tag.RowsAffected() < 5000 {
+			return
+		}
 	}
 }
 

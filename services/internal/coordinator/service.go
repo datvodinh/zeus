@@ -16,6 +16,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
+	"example.com/app/services/internal/common/mcpstdio"
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/harness"
@@ -141,13 +142,27 @@ func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 		return
 	}
 	defer srv.Close()
+	// Streamable HTTP on localhost with a token for this wake only; the stdio shim stays for other hosts.
+	hs, err := mcpstdio.ListenHTTP("coordinator", Tools(), func(tctx context.Context, tool string, args json.RawMessage) toolsock.Response {
+		res, err := conn.Call(tctx, &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: w.Id, Project: w.Project, Tool: tool, ArgsJson: string(args)}}})
+		if err != nil {
+			return toolsock.Response{Error: err.Error()}
+		}
+		return toolsock.Response{Text: res.GetCoordToolResult().GetResultJson()}
+	})
+	if err != nil {
+		done.Error = err.Error()
+		return
+	}
+	defer hs.Close()
 	prompt := wakePrompt(w)
 	wctx, cancel := context.WithTimeout(ctx, s.cfg.WakeTimeout)
 	defer cancel()
 	spec := harness.Spec{
 		Binary: s.cfg.HarnessBins[host.Harness], Cwd: s.cfg.WorkDir, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
 		SystemPrompt: brief, Env: env, AllowedTools: append([]string{""}, ToolNames()...),
-		MCP: &harness.MCPServer{Name: "coordinator", Command: s.cfg.Self, Args: []string{"mcp", "--sock", sock}},
+		MCP: &harness.MCPServer{Name: "coordinator", URL: hs.URL, Headers: map[string]string{"Authorization": "Bearer " + hs.Token},
+			Command: s.cfg.Self, Args: []string{"mcp", "--sock", sock}},
 	}
 	p, err := a.Start(wctx, spec)
 	if err != nil {

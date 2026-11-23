@@ -63,6 +63,8 @@ message Thread {
   int64 updated_ms = 15;
   // Set when a schedule started it ("Scheduled · daily 8 AM").
   string schedule_label = 16;
+  // When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+  string pause_reason = 17;
 }
 
 // Run is one agent execution on one machine (Details only).

@@ -255,7 +255,7 @@ func (a *appSess) subscribe(ctx context.Context, sub *pb.Subscribe) error {
 }
 
 func validStream(st string) bool {
-	return st == eventlog.InboxStream || st == eventlog.FleetStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:")
+	return st == eventlog.InboxStream || st == eventlog.FleetStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:")
 }
 
 func (a *appSess) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent, ready chan struct{}) {

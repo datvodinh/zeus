@@ -322,7 +322,7 @@ const updateScheduleRun = `-- name: UpdateScheduleRun :exec
 UPDATE schedule_runs SET state = $2, machine_id = coalesce($4, machine_id), thread_id = coalesce($5, thread_id),
   exit_code = $3, log = CASE WHEN $6::text = '' THEN log ELSE $6::text END,
   started_at = coalesce(started_at, CASE WHEN $2 = 'running' THEN now() END),
-  ended_at = CASE WHEN $2 IN ('succeeded', 'failed', 'missed', 'skipped') THEN now() ELSE ended_at END
+  ended_at = CASE WHEN $2 IN ('succeeded', 'failed', 'timed_out', 'missed', 'skipped') THEN now() ELSE ended_at END
 WHERE id = $1
 `
 

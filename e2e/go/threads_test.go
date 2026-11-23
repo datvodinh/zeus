@@ -83,7 +83,7 @@ func TestPausedUntilAComputerFits(t *testing.T) {
 
 	th := startThread(t, app, pr.Id, "start: figma")
 	paused := waitState(t, app, pr.Id, th.Id, "paused")
-	if !strings.Contains(paused.Reason, "Figma") || paused.Fix == "" {
+	if !strings.Contains(paused.Reason, "Figma") || paused.Fix == "" || paused.PauseReason != "no_computer" {
 		t.Fatalf("paused card: %q / %q", paused.Reason, paused.Fix)
 	}
 	b.Pair(app, stack.MachineOpts{Name: "studio-mac", Role: "computer", Apps: []string{"Figma"}, Scenario: workerChat})
@@ -148,7 +148,7 @@ func TestPauseAndResume(t *testing.T) {
 	}
 	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "pause"}})
 	card := waitState(t, app, pr.Id, th.Id, "paused")
-	if card.Reason != "Paused by you" {
+	if card.Reason != "Paused by you" || card.PauseReason != "user" {
 		t.Fatalf("paused card %+v", card)
 	}
 	stack.Eventually(t, 10*time.Second, "run stopped", func() bool {
@@ -171,6 +171,16 @@ func TestPauseAndResume(t *testing.T) {
 	}
 	if !strings.Contains(m.Calls(), "Where you were: Halfway through the report.") {
 		t.Fatal("resume prompt lost the summary")
+	}
+	// Placement and moves show only in Details; the conversation shows the agent's words.
+	for _, ev := range app.Events("thread:" + th.Id) {
+		want := "chat"
+		if ev.GetRunPlaced() != nil || ev.GetRunMoved() != nil || ev.GetSessionState() != nil {
+			want = "details"
+		}
+		if ev.Visibility != want {
+			t.Fatalf("%s visibility %q", ev.Kind, ev.Visibility)
+		}
 	}
 	for _, act := range []string{"pause", "resume", "explode"} {
 		if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: act}}); err == nil {

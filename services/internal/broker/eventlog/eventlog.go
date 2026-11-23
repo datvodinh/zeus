@@ -22,6 +22,9 @@ import (
 func ChatStream(project string) string  { return "chat:" + project }
 func ThreadStream(thread string) string { return "thread:" + thread }
 
+// SchedulesStream carries a project's schedule.* events.
+func SchedulesStream(project string) string { return "schedules:" + project }
+
 const (
 	InboxStream = "inbox"
 	FleetStream = "fleet"
@@ -76,8 +79,11 @@ var kindNames = map[protoreflect.Name]string{
 	"output_added": "output.added", "subthread_started": "subthread.started", "peer_message": "peer_message",
 	"brief_posted": "brief.posted", "computer": "computer", "usage": "usage.updated", "login_required": "login.required",
 	"host_changed": "coordinator.host_changed", "model_changed": "thread.model_changed", "quiet_line": "quiet_line",
-	"decision": "decision", "other": "other",
+	"decision": "decision", "schedule_event": "schedule.event", "other": "other",
 }
+
+// detailsOnly are the kinds shown only in Details, never in the conversation.
+var detailsOnly = map[string]bool{"run.placed": true, "run.moved": true, "session_state": true, "usage.updated": true, "computer": true, "thread.model_changed": true}
 
 // Append stores one event at the stream's next seq and publishes it. Kind and id default from the body.
 func (l *Log) Append(ctx context.Context, stream string, ev *pb.StreamEvent) (*pb.StreamEvent, error) {
@@ -108,6 +114,12 @@ func (l *Log) AppendMany(ctx context.Context, stream string, evs []*pb.StreamEve
 		ev.Seq = uint64(seq)
 		if ev.Kind == "" {
 			ev.Kind = KindOf(ev)
+		}
+		if ev.Visibility == "" {
+			ev.Visibility = "chat"
+			if detailsOnly[KindOf(ev)] {
+				ev.Visibility = "details"
+			}
 		}
 		if ev.Id == "" {
 			ev.Id = ids.New("ev")

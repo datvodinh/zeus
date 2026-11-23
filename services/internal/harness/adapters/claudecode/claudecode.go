@@ -60,7 +60,10 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	}
 	// Only our MCP server: never the account's own connectors.
 	mcp := map[string]any{"mcpServers": map[string]any{}}
-	if s.MCP != nil {
+	switch {
+	case s.MCP != nil && s.MCP.URL != "":
+		mcp["mcpServers"] = map[string]any{s.MCP.Name: map[string]any{"type": "http", "url": s.MCP.URL, "headers": s.MCP.Headers}}
+	case s.MCP != nil:
 		mcp["mcpServers"] = map[string]any{s.MCP.Name: map[string]any{"type": "stdio", "command": s.MCP.Command, "args": s.MCP.Args, "env": s.MCP.Env}}
 	}
 	mcpFile := filepath.Join(dir, "mcp.json")

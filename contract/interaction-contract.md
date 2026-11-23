@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.8
+# Zeus interaction contract v1.9
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -36,7 +36,7 @@ Hidden from users unless they open Details: session ids, seq, sandbox ids, token
 
 ## 2. States (one enum everywhere)
 
-Thread: `working` · `needs_you` · `review_ready` · `done` · `failed` · `paused` (no computer fits; card says why and how to fix)
+Thread: `working` · `needs_you` · `review_ready` · `done` · `failed` · `paused` (reason `user`: you paused it, Resume carries the last summary; or `no_computer`: card says why and how to fix)
 Run (Details only): `queued` · `starting` · `running` · `handing_off` · `finished` · `failed`
 
 ## 3. Coordinator behaviors
@@ -49,7 +49,7 @@ Run (Details only): `queued` · `starting` · `running` · `handing_off` · `fin
 6. On finish/failure: one short summary with output chips and a link to the thread.
 7. On computer offline or move: one note in plain words ("moved to another computer"); the computer name is in thread Details.
 8. Never approves anything, holds no secrets, runs no long work itself.
-9. Proactive: sends a daily brief (event `brief.posted`) and otherwise messages you only when something needs you. Frequency and topics are set in project settings.
+9. Proactive: the broker posts a daily brief (event `brief.posted`); the coordinator and otherwise messages you only when something needs you. Frequency and topics are set in project settings.
 10. Approval items show the exact action (command, recipient, amount). Policy can mark actions as always blocked, even when approved.
 
 ## 4. Placement
@@ -85,14 +85,14 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `output.added` | Chips on the message and thread header |
 | `subthread.started` | Child card inside the parent thread |
 | `peer_message` | Thread view, labeled "from <thread> (peer)" |
-| `brief.posted` | Coordinator chat message plus push; summary of threads, needs-you items, outputs |
+| `brief.posted` | Chat message from the broker plus push; summary of threads, needs-you items, outputs |
 | `computer.joined` / `computer.offline` | Settings > Machines; coordinator can use a new computer right away |
 
-UI state = events folded in `seq` order, merged by `id` (architecture page, "Live session view").
+Seq is per stream (each session; each project chat is its own stream). Clients subscribe with a cursor per stream. UI state = each stream's events folded in `seq` order, merged by `id` (architecture page, "Live session view").
 
 ## 6. Screens
 
-iPhone: tabs Projects, Inbox, Library, plus search. Settings (Machines, Agents, Credentials) behind the avatar. A project opens to its coordinator chat; Threads from the toolbar. Thread detail: conversation, checklist, collapsed tools/diffs, live computer, take over, sub-threads, composer, Details.
+iPhone: tabs Projects, Inbox, Library, Search. Settings is a plain list (Machines, Agents, Credentials, environments) behind the avatar; no Notifications tab. A project opens to its coordinator chat; Threads from the toolbar. Thread detail: conversation, checklist, collapsed tools/diffs, live computer, take over, sub-threads, composer, Details.
 
 Mac: sidebar of projects (Chat, Threads, Library under each), then one Inbox entry for the whole workspace, then Machines (with add/pair flow), Agents, Credentials. A project opens to its chat; opening a thread swaps the main view; the inspector shows running thread cards with live screens.
 
@@ -128,8 +128,19 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - Screens: Schedules per project (list: name, next run in your time zone, last result, on/off). Schedule detail: trigger in words ("Every day at 2:00 AM"), action, where, grant, policy, run history. Run detail: log (terminal) or link to its thread. Run now, pause.
 - Results: agent runs open a thread with a "Scheduled · daily 8 AM" label. Script runs live in the schedule's history. Notify: on failure (default), always, never, or digest (in the daily brief). Failures: one coordinator line with the log.
 - Unattended runs never auto-approve: anything outside the grant becomes an Inbox item; the run waits until its timeout, then fails.
-- Events: `schedule.created`, `schedule.approval_required`, `schedule.updated`, `schedule.paused`, `schedule.fired`, `schedule.run_started`, `schedule.run_finished`, `schedule.run_failed`, `schedule.missed`.
+- Events: `schedule.created`, `schedule.approval_required`, `schedule.updated`, `schedule.paused`, `schedule.fired`, `schedule.run_started`, `schedule.run_finished`, `schedule.run_failed`, `schedule.run_timed_out`, `schedule.missed`.
 - Coordinator tools: `schedule_create`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause`, `schedule_update`; `schedule_delete` is the user's only.
+
+## 12. P1 as built (implementation thread, 2026-11-23)
+- Sign-in: GitHub, Apple or email first; passkey second factor. Passkey step-up for production approvals, valid 2 minutes per session. An owner's first passkey issues 8 recovery codes.
+- Pairing a production computer is a production approval (needs step-up). Install: `curl -fsSL …/install.sh | sh -s -- <code>` or `irm …/install.ps1 | iex`, served with the daemon downloads.
+- Environment default modes in Settings: `ask_risky`, `ask_installs`, `ask_every`; prod is always `ask_every`.
+- Credentials set to "ask each time" raise `secret` approvals; never always-allowable.
+- Live screen: `screen.frame` events over the broker socket in P1; LiveKit from P2.
+- Coordinator model login is leased from the vault per wake, like workers.
+- Threads: Pause / Resume (resume carries the last summary).
+- Schedule run states add `timed_out` (exit 124 at the time limit).
+- Dropped: Settings Notifications tab.
 
 ## 7. Resolved questions
 
@@ -149,3 +160,4 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.6: section 10, harness-agnostic coordinator with host failover.
 - v1.7: section 11 schedules (agent and script runs, approvals, events); placement renamed from scheduler.
 - v1.8: coordinator switches provider; threads switch model only (same provider); `set_thread_model`, `thread.model_changed`.
+- v1.9: aligned with P1 as built (section 12): per-stream seq and cursors, screen.frame in P1, vault-leased coordinator login, passkey step-up, env modes, secret approvals, pause/resume, timed_out, broker-posted brief, Search tab, no Notifications tab.

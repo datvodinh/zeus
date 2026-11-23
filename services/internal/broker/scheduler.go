@@ -155,8 +155,14 @@ func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule, fr
 	if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 		return nil, err
 	}
-	if needsApproval {
+	switch {
+	case needsApproval:
 		s.askScheduleApproval(ctx, sc)
+		s.scheduleChanged(ctx, "schedule.approval_required", sc)
+	case old == nil:
+		s.scheduleChanged(ctx, "schedule.created", sc)
+	default:
+		s.scheduleChanged(ctx, "schedule.updated", sc)
 	}
 	return sc, nil
 }
@@ -259,6 +265,7 @@ func (s *Server) scheduleDecided(ctx context.Context, pattern, status, by string
 		sc.State = "paused"
 	}
 	_ = s.putSchedule(ctx, sc, trig, time.Now())
+	s.scheduleChanged(ctx, map[bool]string{true: "schedule.updated", false: "schedule.paused"}[status == "allowed"], sc)
 	if status == "allowed" {
 		s.emit(ctx, eventlog.ChatStream(sc.Project), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: fmt.Sprintf("Schedule %q is on, %s", sc.Name, sc.Label)}}})
 	}
@@ -304,6 +311,15 @@ func (s *Server) actSchedule(ctx context.Context, by, id, action string, mayDele
 		return nil, bad("action is run_now, pause, resume or delete")
 	}
 	s.audit(ctx, by, "schedule."+action, map[string]string{"id": id})
+	switch action {
+	case "pause":
+		s.scheduleChanged(ctx, "schedule.paused", sc)
+	case "resume":
+		s.scheduleChanged(ctx, "schedule.updated", sc)
+	case "delete":
+		sc.State = "deleted"
+		s.scheduleChanged(ctx, "schedule.deleted", sc)
+	}
 	return sc, nil
 }
 
@@ -342,6 +358,7 @@ func (s *Server) scheduleTick(ctx context.Context) {
 		forAt time.Time
 	}
 	var fires []fire
+	var missed []string
 	for _, row := range due {
 		sc := scheduleOf(row)
 		trig, err := triggerOf(sc)
@@ -355,7 +372,10 @@ func (s *Server) scheduleTick(ctx context.Context) {
 		switch {
 		case late > window:
 			// Too old: recorded as missed, never run.
-			_, _ = q.AddScheduleRun(ctx, store.AddScheduleRunParams{ID: ids.New("sr"), ScheduleID: sc.Id, ForAt: tsz(forAt), State: "missed", Attempt: 1})
+			missedID := ids.New("sr")
+			if _, err := q.AddScheduleRun(ctx, store.AddScheduleRunParams{ID: missedID, ScheduleID: sc.Id, ForAt: tsz(forAt), State: "missed", Attempt: 1}); err == nil {
+				missed = append(missed, missedID)
+			}
 			if mode == "all" {
 				next = trig.Next(forAt)
 			} else {
@@ -381,6 +401,9 @@ func (s *Server) scheduleTick(ctx context.Context) {
 	}
 	if tx.Commit(ctx) != nil {
 		return
+	}
+	for _, id := range missed {
+		s.scheduleRunChanged(ctx, id, "schedule.missed")
 	}
 	for _, f := range fires {
 		delay := time.Duration(0)
@@ -459,6 +482,7 @@ func (s *Server) recordRun(ctx context.Context, sc *pb.Schedule, forAt time.Time
 		// Already recorded (another replica, or a duplicate Run Now in the same instant).
 		return store.ScheduleRun{}, false
 	}
+	s.scheduleRunChanged(ctx, sr.ID, "schedule.fired")
 	return sr, true
 }
 
@@ -479,6 +503,7 @@ func (s *Server) startScheduleRun(ctx context.Context, sc *pb.Schedule, sr store
 		return
 	}
 	_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: sr.ID, State: "running", ThreadID: ptext(t.Id)})
+	s.scheduleRunChanged(ctx, sr.ID, "schedule.run_started")
 }
 
 func (s *Server) cancelScheduleRun(ctx context.Context, r store.ScheduleRun, why string) {
@@ -544,6 +569,7 @@ func (s *Server) finishScheduleRun(ctx context.Context, id, state string, exit i
 			_, _ = s.pool.Exec(ctx, `UPDATE schedule_runs SET machine_id = $2 WHERE id = $1`, id, r.MachineID.String)
 		}
 	}
+	s.scheduleRunChanged(ctx, id, finishedKind(state))
 }
 
 // scriptResult reads the exit code and output of a script thread's last tool call.
@@ -639,4 +665,41 @@ func scheduleArg(project string, args map[string]any) *pb.Schedule {
 		sc.Retries = int32(v)
 	}
 	return sc
+}
+
+// ---------- events (Schedules screen, live) ----------
+
+// scheduleChanged puts a schedule change on its project's schedules stream.
+func (s *Server) scheduleChanged(ctx context.Context, kind string, sc *pb.Schedule) {
+	s.emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{Id: "sch:" + sc.Id, Kind: kind,
+		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc}}})
+}
+
+// scheduleRunChanged puts a run's state on its project's schedules stream (its log stays on the run's thread).
+func (s *Server) scheduleRunChanged(ctx context.Context, runID, kind string) {
+	r, err := s.q.GetScheduleRun(ctx, runID)
+	if err != nil {
+		return
+	}
+	row, err := s.q.GetSchedule(ctx, r.ScheduleID)
+	if err != nil {
+		return
+	}
+	sc := scheduleOf(row)
+	sc.LastState, sc.LastRunMs = r.State, ms(r.ForAt)
+	run := &pb.ScheduleRun{Id: r.ID, Schedule: r.ScheduleID, ForMs: ms(r.ForAt), StartedMs: ms(r.StartedAt), EndedMs: ms(r.EndedAt),
+		MachineName: s.machineName(ctx, text(r.MachineID)), State: r.State, ExitCode: r.ExitCode, Attempt: r.Attempt, Thread: text(r.ThreadID)}
+	s.emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{Id: "run:" + r.ID, Kind: kind,
+		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc, Run: run}}})
+}
+
+// finishedKind names the event for a run's end state.
+func finishedKind(state string) string {
+	switch state {
+	case "succeeded":
+		return "schedule.run_finished"
+	case "timed_out":
+		return "schedule.run_timed_out"
+	}
+	return "schedule.run_failed"
 }

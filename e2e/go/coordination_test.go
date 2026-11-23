@@ -110,6 +110,21 @@ func TestCoordinatorTools(t *testing.T) {
 			t.Fatalf("coordinator host tools: %v / %v", call["allowed"], call["tools"])
 		}
 	}
+	// The host reaches the coordinator tools over streamable HTTP on localhost; without the wake's token it is refused.
+	for _, call := range calls(c.Calls(), "mcp_connect") {
+		if call["type"] != "http" || call["error"] != nil {
+			t.Fatalf("coordinator MCP connect %v", call)
+		}
+	}
+	probes := calls(c.Calls(), "mcp_probe")
+	if len(probes) == 0 {
+		t.Fatal("no MCP probe recorded")
+	}
+	for _, p := range probes {
+		if p["status"] != float64(401) || p["local"] != true {
+			t.Fatalf("MCP without the token: %v", p)
+		}
+	}
 }
 
 func anyStr(xs []any) []string {

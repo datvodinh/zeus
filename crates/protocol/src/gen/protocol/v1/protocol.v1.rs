@@ -90,6 +90,9 @@ pub struct Thread {
     /// Set when a schedule started it ("Scheduled · daily 8 AM").
     #[prost(string, tag="16")]
     pub schedule_label: ::prost::alloc::string::String,
+    /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+    #[prost(string, tag="17")]
+    pub pause_reason: ::prost::alloc::string::String,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -458,7 +461,10 @@ pub struct StreamEvent {
     /// Event kind name from the contract (thread.started, tool_call, ...). Mirrors the body.
     #[prost(string, tag="6")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 99")]
+    /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
+    #[prost(string, tag="7")]
+    pub visibility: ::prost::alloc::string::String,
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -523,6 +529,8 @@ pub mod stream_event {
         Decision(super::Decision),
         #[prost(message, tag="38")]
         UserMessage(super::UserMessage),
+        #[prost(message, tag="39")]
+        ScheduleEvent(super::ScheduleEvent),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -812,6 +820,15 @@ pub struct Other {
     pub harness: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub raw_json: ::prost::alloc::string::String,
+}
+/// ScheduleEvent is one change on a project's schedules stream (schedule.created, schedule.run_finished, ...).
+/// The kind names it; run is set for run events. Run logs stay on the run's own thread stream.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScheduleEvent {
+    #[prost(message, optional, tag="1")]
+    pub schedule: ::core::option::Option<Schedule>,
+    #[prost(message, optional, tag="2")]
+    pub run: ::core::option::Option<ScheduleRun>,
 }
 // ---------- app ----------
 

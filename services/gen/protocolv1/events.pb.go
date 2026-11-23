@@ -35,6 +35,8 @@ type StreamEvent struct {
 	Turn string `protobuf:"bytes,5,opt,name=turn,proto3" json:"turn,omitempty"`
 	// Event kind name from the contract (thread.started, tool_call, ...). Mirrors the body.
 	Kind string `protobuf:"bytes,6,opt,name=kind,proto3" json:"kind,omitempty"`
+	// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
+	Visibility string `protobuf:"bytes,7,opt,name=visibility,proto3" json:"visibility,omitempty"`
 	// Types that are valid to be assigned to Body:
 	//
 	//	*StreamEvent_ChatMessage
@@ -66,6 +68,7 @@ type StreamEvent struct {
 	//	*StreamEvent_QuietLine
 	//	*StreamEvent_Decision
 	//	*StreamEvent_UserMessage
+	//	*StreamEvent_ScheduleEvent
 	//	*StreamEvent_Other
 	Body          isStreamEvent_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
@@ -140,6 +143,13 @@ func (x *StreamEvent) GetTurn() string {
 func (x *StreamEvent) GetKind() string {
 	if x != nil {
 		return x.Kind
+	}
+	return ""
+}
+
+func (x *StreamEvent) GetVisibility() string {
+	if x != nil {
+		return x.Visibility
 	}
 	return ""
 }
@@ -412,6 +422,15 @@ func (x *StreamEvent) GetUserMessage() *UserMessage {
 	return nil
 }
 
+func (x *StreamEvent) GetScheduleEvent() *ScheduleEvent {
+	if x != nil {
+		if x, ok := x.Body.(*StreamEvent_ScheduleEvent); ok {
+			return x.ScheduleEvent
+		}
+	}
+	return nil
+}
+
 func (x *StreamEvent) GetOther() *Other {
 	if x != nil {
 		if x, ok := x.Body.(*StreamEvent_Other); ok {
@@ -541,6 +560,10 @@ type StreamEvent_UserMessage struct {
 	UserMessage *UserMessage `protobuf:"bytes,38,opt,name=user_message,json=userMessage,proto3,oneof"`
 }
 
+type StreamEvent_ScheduleEvent struct {
+	ScheduleEvent *ScheduleEvent `protobuf:"bytes,39,opt,name=schedule_event,json=scheduleEvent,proto3,oneof"`
+}
+
 type StreamEvent_Other struct {
 	Other *Other `protobuf:"bytes,99,opt,name=other,proto3,oneof"`
 }
@@ -602,6 +625,8 @@ func (*StreamEvent_QuietLine) isStreamEvent_Body() {}
 func (*StreamEvent_Decision) isStreamEvent_Body() {}
 
 func (*StreamEvent_UserMessage) isStreamEvent_Body() {}
+
+func (*StreamEvent_ScheduleEvent) isStreamEvent_Body() {}
 
 func (*StreamEvent_Other) isStreamEvent_Body() {}
 
@@ -2349,18 +2374,75 @@ func (x *Other) GetRawJson() string {
 	return ""
 }
 
+// ScheduleEvent is one change on a project's schedules stream (schedule.created, schedule.run_finished, ...).
+// The kind names it; run is set for run events. Run logs stay on the run's own thread stream.
+type ScheduleEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Schedule      *Schedule              `protobuf:"bytes,1,opt,name=schedule,proto3" json:"schedule,omitempty"`
+	Run           *ScheduleRun           `protobuf:"bytes,2,opt,name=run,proto3" json:"run,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScheduleEvent) Reset() {
+	*x = ScheduleEvent{}
+	mi := &file_protocol_v1_events_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScheduleEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScheduleEvent) ProtoMessage() {}
+
+func (x *ScheduleEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_events_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScheduleEvent.ProtoReflect.Descriptor instead.
+func (*ScheduleEvent) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *ScheduleEvent) GetSchedule() *Schedule {
+	if x != nil {
+		return x.Schedule
+	}
+	return nil
+}
+
+func (x *ScheduleEvent) GetRun() *ScheduleRun {
+	if x != nil {
+		return x.Run
+	}
+	return nil
+}
+
 var File_protocol_v1_events_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xa4\x0f\n" +
+	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\x89\x10\n" +
 	"\vStreamEvent\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x0e\n" +
 	"\x02id\x18\x03 \x01(\tR\x02id\x12\x13\n" +
 	"\x05ts_ms\x18\x04 \x01(\x03R\x04tsMs\x12\x12\n" +
 	"\x04turn\x18\x05 \x01(\tR\x04turn\x12\x12\n" +
-	"\x04kind\x18\x06 \x01(\tR\x04kind\x12=\n" +
+	"\x04kind\x18\x06 \x01(\tR\x04kind\x12\x1e\n" +
+	"\n" +
+	"visibility\x18\a \x01(\tR\n" +
+	"visibility\x12=\n" +
 	"\fchat_message\x18\n" +
 	" \x01(\v2\x18.protocol.v1.ChatMessageH\x00R\vchatMessage\x12C\n" +
 	"\x0ethread_started\x18\v \x01(\v2\x1a.protocol.v1.ThreadStartedH\x00R\rthreadStarted\x12=\n" +
@@ -2392,7 +2474,8 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
 	"quiet_line\x18$ \x01(\v2\x16.protocol.v1.QuietLineH\x00R\tquietLine\x123\n" +
 	"\bdecision\x18% \x01(\v2\x15.protocol.v1.DecisionH\x00R\bdecision\x12=\n" +
-	"\fuser_message\x18& \x01(\v2\x18.protocol.v1.UserMessageH\x00R\vuserMessage\x12*\n" +
+	"\fuser_message\x18& \x01(\v2\x18.protocol.v1.UserMessageH\x00R\vuserMessage\x12C\n" +
+	"\x0eschedule_event\x18' \x01(\v2\x1a.protocol.v1.ScheduleEventH\x00R\rscheduleEvent\x12*\n" +
 	"\x05other\x18c \x01(\v2\x12.protocol.v1.OtherH\x00R\x05otherB\x06\n" +
 	"\x04body\"\xe7\x01\n" +
 	"\vChatMessage\x12\x16\n" +
@@ -2511,7 +2594,10 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x04text\x18\x01 \x01(\tR\x04text\"<\n" +
 	"\x05Other\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x19\n" +
-	"\braw_json\x18\x02 \x01(\tR\arawJsonB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\braw_json\x18\x02 \x01(\tR\arawJson\"n\n" +
+	"\rScheduleEvent\x121\n" +
+	"\bschedule\x18\x01 \x01(\v2\x15.protocol.v1.ScheduleR\bschedule\x12*\n" +
+	"\x03run\x18\x02 \x01(\v2\x18.protocol.v1.ScheduleRunR\x03runB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_events_proto_rawDescOnce sync.Once
@@ -2525,7 +2611,7 @@ func file_protocol_v1_events_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_events_proto_rawDescData
 }
 
-var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_protocol_v1_events_proto_goTypes = []any{
 	(*StreamEvent)(nil),       // 0: protocol.v1.StreamEvent
 	(*ChatMessage)(nil),       // 1: protocol.v1.ChatMessage
@@ -2558,15 +2644,18 @@ var file_protocol_v1_events_proto_goTypes = []any{
 	(*ModelChanged)(nil),      // 28: protocol.v1.ModelChanged
 	(*QuietLine)(nil),         // 29: protocol.v1.QuietLine
 	(*Other)(nil),             // 30: protocol.v1.Other
-	(*Output)(nil),            // 31: protocol.v1.Output
-	(*Thread)(nil),            // 32: protocol.v1.Thread
-	(*Run)(nil),               // 33: protocol.v1.Run
-	(*ChecklistStep)(nil),     // 34: protocol.v1.ChecklistStep
-	(*ToolInfo)(nil),          // 35: protocol.v1.ToolInfo
-	(*Content)(nil),           // 36: protocol.v1.Content
-	(*Approval)(nil),          // 37: protocol.v1.Approval
-	(*Machine)(nil),           // 38: protocol.v1.Machine
-	(*Usage)(nil),             // 39: protocol.v1.Usage
+	(*ScheduleEvent)(nil),     // 31: protocol.v1.ScheduleEvent
+	(*Output)(nil),            // 32: protocol.v1.Output
+	(*Thread)(nil),            // 33: protocol.v1.Thread
+	(*Run)(nil),               // 34: protocol.v1.Run
+	(*ChecklistStep)(nil),     // 35: protocol.v1.ChecklistStep
+	(*ToolInfo)(nil),          // 36: protocol.v1.ToolInfo
+	(*Content)(nil),           // 37: protocol.v1.Content
+	(*Approval)(nil),          // 38: protocol.v1.Approval
+	(*Machine)(nil),           // 39: protocol.v1.Machine
+	(*Usage)(nil),             // 40: protocol.v1.Usage
+	(*Schedule)(nil),          // 41: protocol.v1.Schedule
+	(*ScheduleRun)(nil),       // 42: protocol.v1.ScheduleRun
 }
 var file_protocol_v1_events_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.StreamEvent.chat_message:type_name -> protocol.v1.ChatMessage
@@ -2598,30 +2687,33 @@ var file_protocol_v1_events_proto_depIdxs = []int32{
 	29, // 26: protocol.v1.StreamEvent.quiet_line:type_name -> protocol.v1.QuietLine
 	18, // 27: protocol.v1.StreamEvent.decision:type_name -> protocol.v1.Decision
 	2,  // 28: protocol.v1.StreamEvent.user_message:type_name -> protocol.v1.UserMessage
-	30, // 29: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
-	31, // 30: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
-	32, // 31: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
-	32, // 32: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
-	33, // 33: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
-	33, // 34: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
-	33, // 35: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
-	34, // 36: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
-	35, // 37: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
-	36, // 38: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
-	37, // 39: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
-	37, // 40: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
-	32, // 41: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
-	31, // 42: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
-	31, // 43: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
-	32, // 44: protocol.v1.SubthreadStarted.thread:type_name -> protocol.v1.Thread
-	34, // 45: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
-	38, // 46: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
-	39, // 47: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
-	48, // [48:48] is the sub-list for method output_type
-	48, // [48:48] is the sub-list for method input_type
-	48, // [48:48] is the sub-list for extension type_name
-	48, // [48:48] is the sub-list for extension extendee
-	0,  // [0:48] is the sub-list for field type_name
+	31, // 29: protocol.v1.StreamEvent.schedule_event:type_name -> protocol.v1.ScheduleEvent
+	30, // 30: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
+	32, // 31: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
+	33, // 32: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
+	33, // 33: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
+	34, // 34: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
+	34, // 35: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
+	34, // 36: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
+	35, // 37: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
+	36, // 38: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
+	37, // 39: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
+	38, // 40: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
+	38, // 41: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
+	33, // 42: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
+	32, // 43: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
+	32, // 44: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
+	33, // 45: protocol.v1.SubthreadStarted.thread:type_name -> protocol.v1.Thread
+	35, // 46: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
+	39, // 47: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
+	40, // 48: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
+	41, // 49: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
+	42, // 50: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
+	51, // [51:51] is the sub-list for method output_type
+	51, // [51:51] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_events_proto_init() }
@@ -2660,6 +2752,7 @@ func file_protocol_v1_events_proto_init() {
 		(*StreamEvent_QuietLine)(nil),
 		(*StreamEvent_Decision)(nil),
 		(*StreamEvent_UserMessage)(nil),
+		(*StreamEvent_ScheduleEvent)(nil),
 		(*StreamEvent_Other)(nil),
 	}
 	type x struct{}
@@ -2668,7 +2761,7 @@ func file_protocol_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_events_proto_rawDesc), len(file_protocol_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   31,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

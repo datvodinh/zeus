@@ -26,7 +26,7 @@ ON CONFLICT (schedule_id, for_at, attempt) DO NOTHING RETURNING *;
 UPDATE schedule_runs SET state = $2, machine_id = coalesce(sqlc.narg(machine_id), machine_id), thread_id = coalesce(sqlc.narg(thread_id), thread_id),
   exit_code = $3, log = CASE WHEN sqlc.arg(log)::text = '' THEN log ELSE sqlc.arg(log)::text END,
   started_at = coalesce(started_at, CASE WHEN $2 = 'running' THEN now() END),
-  ended_at = CASE WHEN $2 IN ('succeeded', 'failed', 'missed', 'skipped') THEN now() ELSE ended_at END
+  ended_at = CASE WHEN $2 IN ('succeeded', 'failed', 'timed_out', 'missed', 'skipped') THEN now() ELSE ended_at END
 WHERE id = $1;
 
 -- name: GetScheduleRun :one

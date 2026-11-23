@@ -260,6 +260,8 @@ type Thread struct {
 	UpdatedMs int64  `protobuf:"varint,15,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
 	// Set when a schedule started it ("Scheduled · daily 8 AM").
 	ScheduleLabel string `protobuf:"bytes,16,opt,name=schedule_label,json=scheduleLabel,proto3" json:"schedule_label,omitempty"`
+	// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+	PauseReason   string `protobuf:"bytes,17,opt,name=pause_reason,json=pauseReason,proto3" json:"pause_reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -402,6 +404,13 @@ func (x *Thread) GetUpdatedMs() int64 {
 func (x *Thread) GetScheduleLabel() string {
 	if x != nil {
 		return x.ScheduleLabel
+	}
+	return ""
+}
+
+func (x *Thread) GetPauseReason() string {
+	if x != nil {
+		return x.PauseReason
 	}
 	return ""
 }
@@ -2000,7 +2009,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05repos\x18\x06 \x03(\tR\x05repos\x12\x1a\n" +
 	"\bmachines\x18\a \x03(\tR\bmachines\x12\x10\n" +
 	"\x03env\x18\b \x01(\tR\x03env\x12!\n" +
-	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\"\xa7\x03\n" +
+	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\"\xca\x03\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
@@ -2020,7 +2029,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"created_ms\x18\x0e \x01(\x03R\tcreatedMs\x12\x1d\n" +
 	"\n" +
 	"updated_ms\x18\x0f \x01(\x03R\tupdatedMs\x12%\n" +
-	"\x0eschedule_label\x18\x10 \x01(\tR\rscheduleLabel\"\xea\x01\n" +
+	"\x0eschedule_label\x18\x10 \x01(\tR\rscheduleLabel\x12!\n" +
+	"\fpause_reason\x18\x11 \x01(\tR\vpauseReason\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +

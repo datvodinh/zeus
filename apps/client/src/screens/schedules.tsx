@@ -1,7 +1,7 @@
 // Schedules: list with on/off, detail (action, grant and policy, runs), a run's log, and New Schedule.
 import type { Schedule, ScheduleRun } from "@app/protocol";
 import { RunLog, ScheduleRow, Segmented, Sheet } from "@app/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Back, Field, Gb, Grp, MCell, Popup, SearchField, SheetFoot, Tbar } from "../kit.tsx";
 import { dayTime, envWord, navigate, toast, useClient, useLoad, useView, useWide } from "../lib.tsx";
 import { PhoneTabs } from "./threads.tsx";
@@ -46,19 +46,13 @@ function lastWord(s: Schedule) {
 export function SchedulesScreen({ project, id, run }: { project: string; id?: string; run?: string }) {
   const c = useClient();
   const wide = useWide();
-  // Schedule state changes arrive as chat cards; reload on chat activity.
-  const chatLen = useView([`chat:${project}`], (c) => c.core.chat(project).items.length);
-  const list = useLoad((c) => c.call("scheduleList", { project }, "schedules"), [project, chatLen]);
+  // Every schedule change and run state arrives on the project's schedules stream; reload when it moves.
+  const stream = `schedules:${project}`;
+  const head = useView([stream], (c) => c.core.cursors().find((x) => x.stream === stream)?.sinceSeq ?? "0");
+  const list = useLoad((c) => c.call("scheduleList", { project }, "schedules"), [project, head]);
   const [q, setQ] = useState("");
   const [add, setAdd] = useState(false);
   const items = (list.data?.schedules ?? []).filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
-  // Script runs post nothing to chat: check again while one is running.
-  const running = (list.data?.schedules ?? []).some((s) => s.lastState === "running");
-  useEffect(() => {
-    if (!running) return;
-    const t = setInterval(list.reload, 1500);
-    return () => clearInterval(t);
-  }, [running, list.reload]);
   const sel = id ? items.find((s) => s.id === id) : wide ? items[0] : undefined;
   const act = async (sid: string, action: string) => {
     try {
@@ -266,7 +260,10 @@ function RunDetail({
   project: string;
   onRunAgain: () => void;
 }) {
-  const runs = useLoad((c) => c.call("scheduleRuns", { id: s.id }, "scheduleHistory"), [s.id, runId]);
+  const runs = useLoad(
+    (c) => c.call("scheduleRuns", { id: s.id }, "scheduleHistory"),
+    [s.id, runId, s.lastState],
+  );
   const r = runs.data?.runs.find((x) => x.id === runId);
   if (!r) return null;
   return (
