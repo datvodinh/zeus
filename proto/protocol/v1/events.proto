@@ -1,0 +1,261 @@
+// Stream events: the one shape every surface folds. UI state = events folded in seq order, merged by id.
+// Streams: "chat:<project>", "thread:<thread>", "inbox", "fleet". The broker assigns seq per stream.
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// StreamEvent is stored once in the event log and fanned out to subscribers.
+message StreamEvent {
+  string stream = 1;
+  uint64 seq = 2;
+  // Merge key: a later event with the same id updates the earlier one in place.
+  string id = 3;
+  int64 ts_ms = 4;
+  string turn = 5;
+  // Event kind name from the contract (thread.started, tool_call, ...). Mirrors the body.
+  string kind = 6;
+  oneof body {
+    ChatMessage chat_message = 10;
+    ThreadStarted thread_started = 11;
+    ThreadState thread_state = 12;
+    RunPlaced run_placed = 13;
+    RunMoved run_moved = 14;
+    PlanUpdate plan = 15;
+    AgentMessage agent_message = 16;
+    Thought thought = 17;
+    ToolCall tool_call = 18;
+    TurnEnd turn_end = 19;
+    SessionState session_state = 20;
+    CuStep cu_step = 21;
+    ScreenInfo screen = 22;
+    ApprovalRequested approval_requested = 23;
+    ApprovalResolved approval_resolved = 24;
+    Question question = 25;
+    ThreadFinished thread_finished = 26;
+    OutputAdded output_added = 27;
+    SubthreadStarted subthread_started = 28;
+    PeerMessage peer_message = 29;
+    BriefPosted brief_posted = 30;
+    ComputerChanged computer = 31;
+    UsageUpdated usage = 32;
+    LoginRequired login_required = 33;
+    HostChanged host_changed = 34;
+    ModelChanged model_changed = 35;
+    QuietLine quiet_line = 36;
+    Decision decision = 37;
+    UserMessage user_message = 38;
+    Other other = 99;
+  }
+}
+
+// ChatMessage is a message in a project chat or a thread, from you or the coordinator.
+message ChatMessage {
+  // human | coordinator | thread | system
+  string author = 1;
+  string author_name = 2;
+  string text = 3;
+  // Thread cards and pointers shown under the message.
+  repeated string thread_refs = 4;
+  repeated string approval_refs = 5;
+  repeated Output outputs = 6;
+  // Streaming: append text to the message with the same id.
+  bool append = 7;
+}
+
+// UserMessage is your message inside a thread.
+message UserMessage {
+  string text = 1;
+  string author_name = 2;
+}
+
+// ThreadStarted posts a card in chat and Threads.
+message ThreadStarted {
+  Thread thread = 1;
+}
+
+// ThreadState updates the card state, list and badge.
+message ThreadState {
+  Thread thread = 1;
+}
+
+// RunPlaced fills thread Details ("Running on mac-mini").
+message RunPlaced {
+  Run run = 1;
+  string reason = 2;
+}
+
+// RunMoved is shown as "moved to another computer".
+message RunMoved {
+  Run from = 1;
+  Run to = 2;
+  string reason = 3;
+}
+
+// PlanUpdate pins the checklist above the thread.
+message PlanUpdate {
+  repeated ChecklistStep steps = 1;
+}
+
+// AgentMessage streams a markdown bubble.
+message AgentMessage {
+  string text = 1;
+  bool append = 2;
+}
+
+// Thought is a collapsed "Thinking" row.
+message Thought {
+  string text = 1;
+  bool append = 2;
+}
+
+// ToolCall is a tool row; updates with the same id change status and output.
+message ToolCall {
+  // pending | in_progress | completed | failed
+  string status = 1;
+  ToolInfo tool = 2;
+  repeated Content content = 3;
+  int32 exit_code = 4;
+  string output = 5;
+}
+
+// TurnEnd draws a turn divider and feeds the usage meter.
+message TurnEnd {
+  int64 input_tokens = 1;
+  int64 output_tokens = 2;
+  double cost_usd = 3;
+  int64 duration_ms = 4;
+  // completed | error | interrupted | limited
+  string reason = 5;
+}
+
+// SessionState is the status pill.
+message SessionState {
+  // starting | running | idle | blocked | ended
+  string state = 1;
+}
+
+// CuStep is one computer-use action with its screenshot, for the filmstrip.
+message CuStep {
+  // click | double_click | type | key | scroll | drag | screenshot
+  string action = 1;
+  int32 x = 2;
+  int32 y = 3;
+  string text = 4;
+  string screenshot_blob = 5;
+}
+
+// ScreenInfo says a run has a live screen and who drives it.
+message ScreenInfo {
+  string run = 1;
+  bool live = 2;
+  // agent | you
+  string driving = 3;
+  int32 width = 4;
+  int32 height = 5;
+}
+
+// ApprovalRequested adds an Inbox row; chat and thread show a read-only pointer.
+message ApprovalRequested {
+  Approval approval = 1;
+}
+
+// ApprovalResolved clears the Inbox row.
+message ApprovalResolved {
+  Approval approval = 1;
+}
+
+// Question is relayed as a coordinator chat message.
+message Question {
+  string text = 1;
+  string thread = 2;
+}
+
+// Decision is a choice for you, answered inline.
+message Decision {
+  string question = 1;
+  repeated string options = 2;
+  int32 recommended = 3;
+  // Index chosen, -1 while open.
+  int32 chosen = 4;
+}
+
+// ThreadFinished is a coordinator summary with output chips.
+message ThreadFinished {
+  Thread thread = 1;
+  string summary = 2;
+  repeated Output outputs = 3;
+}
+
+// OutputAdded adds a chip to the message and thread header.
+message OutputAdded {
+  Output output = 1;
+}
+
+// SubthreadStarted is a child card inside the parent thread.
+message SubthreadStarted {
+  Thread thread = 1;
+}
+
+// PeerMessage is labeled "from <thread> (peer)".
+message PeerMessage {
+  string from_thread = 1;
+  string from_title = 2;
+  // human | coordinator | peer | system, set by the broker
+  string trust = 3;
+  string text = 4;
+}
+
+// BriefPosted is the daily brief.
+message BriefPosted {
+  string text = 1;
+  repeated ChecklistStep items = 2;
+}
+
+// ComputerChanged is computer.joined / computer.offline / computer.updated.
+message ComputerChanged {
+  Machine machine = 1;
+}
+
+// UsageUpdated is usage.updated / usage.limit.
+message UsageUpdated {
+  Usage usage = 1;
+}
+
+// LoginRequired is an Inbox item for a device-code login, or login.expiring.
+message LoginRequired {
+  string harness = 1;
+  string machine = 2;
+  string machine_name = 3;
+  string code = 4;
+  string url = 5;
+  int64 expires_ms = 6;
+}
+
+// HostChanged is coordinator.host_changed.
+message HostChanged {
+  string harness = 1;
+  string model = 2;
+  int64 until_ms = 3;
+  string reason = 4;
+}
+
+// ModelChanged is thread.model_changed.
+message ModelChanged {
+  string model = 1;
+  string by = 2;
+}
+
+// QuietLine is a centered note: moves, host switches, API key fallback.
+message QuietLine {
+  string text = 1;
+}
+
+// Other keeps any native event an adapter does not map. Never dropped.
+message Other {
+  string harness = 1;
+  string raw_json = 2;
+}

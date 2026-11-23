@@ -12,5 +12,5 @@ RUN if [ "$CMD" = migrate ]; then go install github.com/pressly/goose/v3/cmd/goo
 FROM gcr.io/distroless/static-debian12
 ARG CMD=broker
 COPY --from=build /out /app
-COPY --from=build /src/migrations /migrations
+COPY --from=build /src/internal/broker/migrations /migrations
 ENTRYPOINT ["/app"]

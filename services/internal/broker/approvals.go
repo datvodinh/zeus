@@ -1,0 +1,286 @@
+package broker
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/policy"
+	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/wire"
+)
+
+// rules returns the defaults plus saved "always allow" rules.
+func (s *Server) rules(ctx context.Context) []policy.Rule {
+	rules := policy.Defaults()
+	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
+		var saved []policy.Rule
+		if json.Unmarshal(b, &saved) == nil {
+			// Saved allow rules sit with the allow rules; deny rules still win.
+			rules = append(rules, saved...)
+		}
+	}
+	return rules
+}
+
+func (s *Server) saveRule(ctx context.Context, r policy.Rule) {
+	var saved []policy.Rule
+	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
+		_ = json.Unmarshal(b, &saved)
+	}
+	saved = append(saved, r)
+	b, _ := json.Marshal(saved)
+	_ = s.q.PutSetting(ctx, store.PutSettingParams{Key: "policy.saved", Value: b})
+}
+
+// askApproval: policy first (milliseconds); anything left waits in the Inbox until you decide or it expires (deny).
+func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
+	r, err := s.ownRun(ctx, d, ask.Run)
+	if err != nil {
+		return nil, err
+	}
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return nil, err
+	}
+	m, _ := s.q.GetMachine(ctx, d.id)
+	ap := ask.Approval
+	if ap == nil {
+		return nil, bad("no approval")
+	}
+	ap.Env = m.Env
+	ap.Machine = d.id
+	ap.Harness = r.Harness
+	ap.Project, ap.Thread, ap.ThreadTitle = t.ProjectID, t.ID, t.Title
+	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil {
+		ap.ProjectName = pr.Name
+	}
+	var worktree string
+	if strings.HasPrefix(ap.Cwd, "/") {
+		worktree = worktreeOf(ap.Cwd, r.ID)
+	}
+	req := policy.Request{Project: t.ProjectID, Env: m.Env, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree}
+	pattern := policy.Pattern(req)
+	req.ApprovedInThread = s.approvedInThread(ctx, t.ID, pattern)
+	res := policy.Decide(s.rules(ctx), req)
+	ap.Risk = res.Risk
+	switch res.Effect {
+	case policy.Allow:
+		s.audit(ctx, "policy", "approval.allow", map[string]string{"run": r.ID, "detail": ap.Detail})
+		return &pb.ApprovalDecision{Decision: "allow"}, nil
+	case policy.Deny:
+		s.audit(ctx, "policy", "approval.deny", map[string]string{"run": r.ID, "detail": ap.Detail})
+		return &pb.ApprovalDecision{Decision: "deny", Reason: "Blocked by policy: this action is never allowed"}, nil
+	}
+	return s.waitInInbox(ctx, r.ID, t, ap, pattern)
+}
+
+// worktreeOf finds the run's own folder inside a cwd (…/wt/<run>/…).
+func worktreeOf(cwd, run string) string {
+	if i := strings.Index(cwd, "/"+run); i >= 0 {
+		return cwd[:i+len(run)+1]
+	}
+	return ""
+}
+
+func (s *Server) approvedInThread(ctx context.Context, thread, pattern string) bool {
+	var n int
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM approvals WHERE thread_id = $1 AND pattern = $2 AND status = 'allowed'`, thread, pattern).Scan(&n)
+	return n > 0
+}
+
+func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, ap *pb.Approval, pattern string) (*pb.ApprovalDecision, error) {
+	// Identical pending requests collapse into one card with a count.
+	if same, err := s.q.PendingByPattern(ctx, pattern); err == nil && len(same) > 0 {
+		head := same[0]
+		ch := s.waiter(head.ID)
+		var body pb.Approval
+		_ = jsonIn.Unmarshal(head.Body, &body)
+		body.Count = int32(len(same) + 1)
+		b, _ := jsonOut.Marshal(&body)
+		_, _ = s.pool.Exec(ctx, `UPDATE approvals SET body = $2 WHERE id = $1`, head.ID, b)
+		s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
+		return s.await(ctx, runID, head.ID, ch)
+	}
+	ap.Id = ids.New("ap")
+	ap.Status = "pending"
+	ap.Count = 1
+	ap.CreatedMs = time.Now().UnixMilli()
+	ap.ExpiresMs = time.Now().Add(s.cfg.ApprovalTTL).UnixMilli()
+	b, _ := jsonOut.Marshal(ap)
+	ch := s.waiter(ap.Id)
+	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
+		ID: ap.Id, RunID: ptext(runID), ThreadID: ptext(t.ID), ProjectID: ptext(t.ProjectID), Pattern: pattern, Body: b,
+		ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs)),
+	}); err != nil {
+		return nil, err
+	}
+	s.publishApproval(ctx, ap, t)
+	return s.await(ctx, runID, ap.Id, ch)
+}
+
+func (s *Server) publishApproval(ctx context.Context, ap *pb.Approval, t store.Thread) {
+	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
+	if t.ID == "" {
+		return
+	}
+	// Read-only pointers in the thread and in chat; approving happens only in the Inbox.
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
+	s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
+	s.setThreadState(ctx, t.ID, "needs_you", "", "")
+	s.wake(ctx, t.ProjectID, "approval.requested", envelope("approval.requested", ap.Id, "thread", "relay", t.Title, ap.Action+": "+ap.Detail))
+}
+
+func (s *Server) waiter(id string) chan *pb.ApprovalDecision {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ch := s.approvals[id]
+	if ch == nil {
+		ch = make(chan *pb.ApprovalDecision, 64)
+		s.approvals[id] = ch
+	}
+	return ch
+}
+
+func (s *Server) await(ctx context.Context, runID, id string, ch chan *pb.ApprovalDecision) (*pb.ApprovalDecision, error) {
+	select {
+	case d := <-ch:
+		// Re-broadcast for other waiters on the same collapsed card.
+		select {
+		case ch <- d:
+		default:
+		}
+		return d, nil
+	case <-ctx.Done():
+		return &pb.ApprovalDecision{Decision: "deny", Reason: "The machine lost its connection to the broker"}, nil
+	}
+}
+
+func (s *Server) pendingApprovals(ctx context.Context) ([]*pb.Approval, error) {
+	rows, err := s.q.PendingApprovals(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*pb.Approval, 0, len(rows))
+	for _, r := range rows {
+		a := &pb.Approval{}
+		_ = jsonIn.Unmarshal(r.Body, a)
+		out = append(out, a)
+	}
+	return out, nil
+}
+
+// resolveApproval: only a member, only from the Inbox. A session can never call this.
+func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb.ApprovalResolve) error {
+	status := map[string]string{"allow": "allowed", "deny": "denied"}[res.Decision]
+	if status == "" {
+		return bad("decision is allow or deny")
+	}
+	row, err := s.q.GetApproval(ctx, res.Id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return wire.Errf("not_found", "no such approval")
+	}
+	ap := &pb.Approval{}
+	_ = jsonIn.Unmarshal(row.Body, ap)
+	if status == "allowed" && ap.Action == "shell" {
+		if r := policy.Decide(policy.Defaults(), policy.Request{Env: ap.Env, Action: ap.Action, Detail: ap.Detail}); r.Rule != nil && r.Rule.AlwaysBlocked {
+			return wire.Errf("forbidden", "this action is always blocked, even when approved")
+		}
+	}
+	row, err = s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: res.Id, Status: status, DecidedBy: ptext(who.UserID)})
+	if err != nil {
+		return wire.Errf("conflict", "already decided")
+	}
+	ap.Status = status
+	ap.DecidedBy = who.Name
+	s.audit(ctx, who.UserID, "approval."+res.Decision, map[string]string{"id": res.Id, "scope": res.Scope, "detail": ap.Detail})
+	if res.Scope == "always" && status == "allowed" {
+		parts := strings.SplitN(row.Pattern, "|", 3)
+		if len(parts) == 3 {
+			s.saveRule(ctx, policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name})
+		}
+	}
+	s.finishApproval(ctx, ap, status, "Denied in the Inbox")
+	// Pairing approvals approve the machine itself.
+	if ap.Action == "pair" {
+		_ = s.decideMachine(ctx, who, ap.Machine, map[string]string{"allowed": "approve", "denied": "revoke"}[status])
+	}
+	return nil
+}
+
+func (s *Server) finishApproval(ctx context.Context, ap *pb.Approval, status, denyReason string) {
+	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
+	if ap.Thread != "" {
+		s.emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
+		s.emit(ctx, eventlog.ChatStream(ap.Project), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
+		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" {
+			s.setThreadState(ctx, t.ID, "working", "", "")
+		}
+	}
+	dec := &pb.ApprovalDecision{Decision: "allow"}
+	if status != "allowed" {
+		dec = &pb.ApprovalDecision{Decision: "deny", Reason: denyReason}
+	}
+	s.mu.Lock()
+	ch := s.approvals[ap.Id]
+	delete(s.approvals, ap.Id)
+	s.mu.Unlock()
+	if ch != nil {
+		ch <- dec
+	}
+}
+
+func (s *Server) expireApprovals(ctx context.Context) {
+	rows, err := s.q.ExpireApprovals(ctx)
+	if err != nil {
+		return
+	}
+	for _, r := range rows {
+		ap := &pb.Approval{}
+		_ = jsonIn.Unmarshal(r.Body, ap)
+		ap.Status = "expired"
+		s.finishApproval(ctx, ap, "expired", "No answer in time, so it was denied")
+	}
+}
+
+// requestPairApproval puts "approve this new machine" in the Inbox.
+func (s *Server) requestPairApproval(ctx context.Context, m store.Machine) {
+	ap := &pb.Approval{
+		Id: ids.New("ap"), Machine: m.ID, Env: m.Env, Action: "pair", Detail: m.Name + " (" + m.Os + ", " + m.Role + ")",
+		Risk: "medium", Why: "A new computer asked to join with a setup code", Status: "pending", Count: 1,
+		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(15 * time.Minute).UnixMilli(),
+	}
+	b, _ := jsonOut.Marshal(ap)
+	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{ID: ap.Id, Pattern: "pair|" + m.ID, Body: b, ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs))}); err != nil {
+		s.logger.Error("pair approval", "err", err)
+		return
+	}
+	s.publishApproval(ctx, ap, store.Thread{})
+	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + m.ID, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
+}
+
+// clearPairingApproval resolves the pairing card when the machine was decided from Machines instead.
+func (s *Server) clearPairingApproval(ctx context.Context, machine, status string) {
+	rows, err := s.q.PendingByPattern(ctx, "pair|"+machine)
+	if err != nil {
+		return
+	}
+	st := map[string]string{"approved": "allowed", "revoked": "denied"}[status]
+	for _, r := range rows {
+		if _, err := s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: r.ID, Status: st}); err != nil {
+			continue
+		}
+		ap := &pb.Approval{}
+		_ = jsonIn.Unmarshal(r.Body, ap)
+		ap.Status = st
+		s.finishApproval(ctx, ap, st, "")
+	}
+}

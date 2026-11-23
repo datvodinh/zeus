@@ -1,3 +1,6 @@
-"""Sandbox sidecar. The Cua SDK is added (pinned) when the computer-use loop lands."""
+"""Sandbox sidecar: stdio JSON-RPC over the Cua SDK.
 
-__version__ = "0.0.0"
+Holds no keys; the daemon checks policy before every action.
+"""
+
+__version__ = "0.1.0"

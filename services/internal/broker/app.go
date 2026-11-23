@@ -1,0 +1,509 @@
+package broker
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/jackc/pgx/v5"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/pairing"
+	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/wire"
+)
+
+// appSess is one signed-in app socket.
+type appSess struct {
+	s    *Server
+	conn *wire.Conn
+	who  auth.Identity
+	mu   sync.Mutex
+	subs map[string]chan *pb.StreamEvent
+	stop map[string]context.CancelFunc
+}
+
+func (s *Server) serveApp(w http.ResponseWriter, r *http.Request) {
+	who, _ := auth.FromContext(r.Context())
+	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: originPatterns(s.cfg.PublicURL)})
+	if err != nil {
+		return
+	}
+	a := &appSess{s: s, conn: wire.New(ws), who: who, subs: map[string]chan *pb.StreamEvent{}, stop: map[string]context.CancelFunc{}}
+	a.conn.OnRequest = a.handle
+	ctx := context.WithoutCancel(r.Context())
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	_ = a.conn.Serve(ctx)
+	a.closeAll()
+}
+
+func originPatterns(public string) []string {
+	p := strings.TrimPrefix(strings.TrimPrefix(public, "https://"), "http://")
+	return []string{strings.TrimRight(p, "/")}
+}
+
+func (a *appSess) closeAll() {
+	a.mu.Lock()
+	for st, ch := range a.subs {
+		a.s.log.Unsubscribe(st, ch)
+		a.stop[st]()
+	}
+	a.subs = map[string]chan *pb.StreamEvent{}
+	a.mu.Unlock()
+	a.s.mu.Lock()
+	var runs []string
+	for run, ws := range a.s.watchers {
+		if _, ok := ws[a]; ok {
+			delete(ws, a)
+			runs = append(runs, run)
+		}
+	}
+	a.s.mu.Unlock()
+	for _, run := range runs {
+		a.s.updateScreenWatch(context.Background(), run)
+	}
+}
+
+func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
+
+func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	s := a.s
+	switch p := req.Params.(type) {
+	case *pb.Request_Subscribe:
+		return nil, a.subscribe(ctx, p.Subscribe)
+	case *pb.Request_Unsubscribe:
+		a.unsubscribe(p.Unsubscribe.Streams)
+		return nil, nil
+	case *pb.Request_ProjectCreate:
+		name := strings.TrimSpace(p.ProjectCreate.Name)
+		if name == "" {
+			return nil, bad("a project needs a name")
+		}
+		pr, err := s.q.CreateProject(ctx, store.CreateProjectParams{ID: ids.New("p"), Name: name, Instructions: p.ProjectCreate.Instructions})
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: projectPB(pr, 0)}}}, nil
+	case *pb.Request_ProjectList:
+		rows, err := s.q.ListProjects(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out := &pb.Projects{}
+		for _, r := range rows {
+			out.Projects = append(out.Projects, projectPB(store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions, CreatedAt: r.CreatedAt}, r.NeedsYou))
+		}
+		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
+	case *pb.Request_ChatSend:
+		id, err := s.userChat(ctx, a.who, p.ChatSend.Project, p.ChatSend.Text)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
+	case *pb.Request_ThreadSend:
+		id, err := s.messageThread(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
+	case *pb.Request_ThreadSetModel:
+		return nil, s.setThreadModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, "you")
+	case *pb.Request_ThreadList:
+		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: p.ThreadList.Project, Column2: p.ThreadList.State})
+		if err != nil {
+			return nil, err
+		}
+		out := &pb.Threads{}
+		for _, t := range ts {
+			out.Threads = append(out.Threads, threadPB(t))
+		}
+		return &pb.Response{Result: &pb.Response_Threads{Threads: out}}, nil
+	case *pb.Request_ThreadGet:
+		d, err := s.threadDetail(ctx, p.ThreadGet.Thread)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
+	case *pb.Request_DecisionAnswer:
+		return nil, s.answerDecision(ctx, a.who, p.DecisionAnswer)
+	case *pb.Request_SetupCodeCreate:
+		sc, err := s.createSetupCode(ctx, p.SetupCodeCreate)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_SetupCode{SetupCode: sc}}, nil
+	case *pb.Request_MachineList:
+		ms, err := s.machines(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Machines{Machines: &pb.Machines{Machines: ms}}}, nil
+	case *pb.Request_MachineDecide:
+		return nil, s.decideMachine(ctx, a.who, p.MachineDecide.Machine, p.MachineDecide.Decision)
+	case *pb.Request_ApprovalList:
+		ap, err := s.pendingApprovals(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: ap}}}, nil
+	case *pb.Request_ApprovalResolve:
+		return nil, s.resolveApproval(ctx, a.who, p.ApprovalResolve)
+	case *pb.Request_CredentialSet:
+		return nil, s.setCredential(ctx, a.who, p.CredentialSet)
+	case *pb.Request_CredentialList:
+		rows, err := s.q.ListCredentialNames(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out := &pb.Credentials{}
+		for _, r := range rows {
+			out.Credentials = append(out.Credentials, &pb.CredentialInfo{Kind: r.Kind, Name: r.Name, Env: r.Env, Provider: r.Provider, ExpiresMs: ms(r.ExpiresAt), UpdatedMs: ms(r.UpdatedAt)})
+		}
+		return &pb.Response{Result: &pb.Response_Credentials{Credentials: out}}, nil
+	case *pb.Request_UsageList:
+		us, err := s.usages(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: us}}}, nil
+	case *pb.Request_ScreenWatch:
+		a.watch(ctx, p.ScreenWatch.Run, p.ScreenWatch.On)
+		return nil, nil
+	case *pb.Request_ScreenControl:
+		return nil, s.screenControl(ctx, p.ScreenControl.Run, p.ScreenControl.TakeOver)
+	case *pb.Request_ScreenInput:
+		return nil, s.screenInput(ctx, p.ScreenInput)
+	case *pb.Request_SettingsGet:
+		st := s.settings(ctx)
+		return &pb.Response{Result: &pb.Response_Settings{Settings: st}}, nil
+	case *pb.Request_SettingsSet:
+		return &pb.Response{Result: &pb.Response_Settings{Settings: p.SettingsSet}}, s.saveSettings(ctx, p.SettingsSet)
+	}
+	return nil, wire.Errf("forbidden", "%s is not an app method", req.Method)
+}
+
+// subscribe replays each stream from since_seq to its head, then forwards live events in order.
+func (a *appSess) subscribe(ctx context.Context, sub *pb.Subscribe) error {
+	for _, c := range sub.Streams {
+		if !validStream(c.Stream) {
+			return bad("unknown stream %q", c.Stream)
+		}
+	}
+	for _, c := range sub.Streams {
+		a.unsubscribe([]string{c.Stream})
+		ch := make(chan *pb.StreamEvent, 1024)
+		a.s.log.Subscribe(c.Stream, ch)
+		sctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+		a.mu.Lock()
+		a.subs[c.Stream] = ch
+		a.stop[c.Stream] = cancel
+		a.mu.Unlock()
+		go a.pump(sctx, c.Stream, c.SinceSeq, ch)
+	}
+	return nil
+}
+
+func validStream(st string) bool {
+	return st == eventlog.InboxStream || st == eventlog.FleetStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:")
+}
+
+func (a *appSess) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent) {
+	last := since
+	replay := func() bool {
+		for {
+			evs, err := a.s.log.Since(ctx, stream, last, 500)
+			if err != nil {
+				return false
+			}
+			for _, ev := range evs {
+				if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
+					return false
+				}
+				last = ev.Seq
+			}
+			if len(evs) < 500 {
+				return true
+			}
+		}
+	}
+	if !replay() {
+		return
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-a.conn.Closed():
+			return
+		case ev := <-live:
+			if ev.Seq <= last {
+				continue
+			}
+			if ev.Seq != last+1 {
+				// A gap (dropped while busy): read it from the log.
+				if !replay() {
+					return
+				}
+				continue
+			}
+			if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
+				return
+			}
+			last = ev.Seq
+		}
+	}
+}
+
+func (a *appSess) unsubscribe(streams []string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, st := range streams {
+		if ch, ok := a.subs[st]; ok {
+			a.s.log.Unsubscribe(st, ch)
+			a.stop[st]()
+			delete(a.subs, st)
+			delete(a.stop, st)
+		}
+	}
+}
+
+// userChat posts your message in project chat and wakes the coordinator.
+func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text string) (string, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", bad("empty message")
+	}
+	pr, err := s.q.GetProject(ctx, project)
+	if err != nil {
+		return "", wire.Errf("not_found", "no such project")
+	}
+	ev := s.emit(ctx, eventlog.ChatStream(pr.ID), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
+		Author: "human", AuthorName: who.Name, Text: text,
+	}}})
+	s.wake(ctx, pr.ID, "chat.message", envelope("chat.message", ev.Id, "human", "principal", who.Name, text))
+	return ev.Id, nil
+}
+
+func (s *Server) createSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error) {
+	role := req.Role
+	if role == "" {
+		role = "computer"
+	}
+	if role != "computer" && role != "code" && role != "capability" {
+		return nil, bad("role is computer, code or capability")
+	}
+	env := req.Env
+	if env == "" {
+		env = "dev"
+	}
+	name := strings.TrimSpace(req.Name)
+	code := pairing.NewCode()
+	exp := time.Now().Add(10 * time.Minute)
+	if err := s.q.CreateSetupCode(ctx, store.CreateSetupCodeParams{
+		CodeHash: pairing.HashCode(code), Name: name, Role: role, Env: env, ExpiresAt: tsz(exp),
+	}); err != nil {
+		return nil, err
+	}
+	cmd := "daemon pair " + strings.TrimRight(s.cfg.DaemonURL, "/") + " " + code + "#" + s.ca.Fingerprint()
+	return &pb.SetupCode{Code: code + "#" + s.ca.Fingerprint(), Command: cmd, ExpiresMs: exp.UnixMilli()}, nil
+}
+
+func (s *Server) machines(ctx context.Context) ([]*pb.Machine, error) {
+	rows, err := s.q.ListMachines(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*pb.Machine, 0, len(rows))
+	for _, m := range rows {
+		out = append(out, s.machineView(ctx, m))
+	}
+	return out, nil
+}
+
+func (s *Server) machineView(ctx context.Context, m store.Machine) *pb.Machine {
+	s.mu.Lock()
+	_, online := s.daemons[m.ID]
+	s.mu.Unlock()
+	runs, _ := s.q.ActiveRunsOnMachine(ctx, ptext(m.ID))
+	return machinePB(m, online, len(runs))
+}
+
+func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decision string) error {
+	var status string
+	switch decision {
+	case "approve":
+		status = "approved"
+	case "revoke":
+		status = "revoked"
+	default:
+		return bad("decision is approve or revoke")
+	}
+	m, err := s.q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: id, Status: status})
+	if err != nil {
+		return wire.Errf("not_found", "no such machine")
+	}
+	s.audit(ctx, who.UserID, "machine."+decision, map[string]string{"machine": id, "name": m.Name})
+	if status == "approved" {
+		s.notifyPairApproved(id)
+	} else {
+		s.mu.Lock()
+		d := s.daemons[id]
+		s.mu.Unlock()
+		if d != nil {
+			d.conn.Close("revoked")
+		}
+		s.notifyPairDenied(id)
+	}
+	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
+	// An approved approval item for this pairing clears from the Inbox.
+	s.clearPairingApproval(ctx, id, status)
+	return nil
+}
+
+func (s *Server) setCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
+	if strings.TrimSpace(c.Value) == "" {
+		return bad("empty value")
+	}
+	name := c.Name
+	switch c.Kind {
+	case "claude_token":
+		name, c.Provider = "claude", "anthropic"
+		if c.ExpiresMs == 0 {
+			// setup-token lasts about a year.
+			c.ExpiresMs = time.Now().AddDate(1, 0, 0).UnixMilli()
+		}
+	case "api_key":
+		if c.Provider == "" {
+			return bad("an API key needs its provider")
+		}
+		if name == "" {
+			name = c.Provider
+		}
+	case "secret":
+		if name == "" || c.Env == "" {
+			return bad("a secret needs a name and an environment")
+		}
+	default:
+		return bad("unknown credential kind")
+	}
+	var exp time.Time
+	if c.ExpiresMs > 0 {
+		exp = time.UnixMilli(c.ExpiresMs)
+	}
+	if err := s.lease.Put(ctx, c.Kind, name, c.Env, c.Provider, strings.TrimSpace(c.Value), exp); err != nil {
+		return err
+	}
+	s.audit(ctx, who.UserID, "credential.set", map[string]string{"kind": c.Kind, "name": name, "env": c.Env})
+	// New login: paused threads waiting on a login may fit now.
+	go s.replacePaused(context.WithoutCancel(ctx))
+	return nil
+}
+
+func (s *Server) settings(ctx context.Context) *pb.Settings {
+	st := &pb.Settings{
+		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus", Login: "subscription"}},
+		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC", DefaultWorkerModel: "sonnet",
+	}
+	if b, err := s.q.GetSetting(ctx, "workspace"); err == nil {
+		_ = jsonIn.Unmarshal(b, st)
+	}
+	return st
+}
+
+func (s *Server) saveSettings(ctx context.Context, st *pb.Settings) error {
+	if len(st.CoordinatorHosts) == 0 {
+		return bad("the coordinator needs at least one host")
+	}
+	if st.MaxParallelPerSubscription <= 0 {
+		st.MaxParallelPerSubscription = 3
+	}
+	b, err := jsonOut.Marshal(st)
+	if err != nil {
+		return err
+	}
+	return s.q.PutSetting(ctx, store.PutSettingParams{Key: "workspace", Value: b})
+}
+
+func (s *Server) answerDecision(ctx context.Context, who auth.Identity, ans *pb.DecisionAnswer) error {
+	evs, err := s.log.Since(ctx, ans.Stream, 0, 100000)
+	if err != nil {
+		return err
+	}
+	var d *pb.Decision
+	for _, ev := range evs {
+		if ev.Id == ans.Id && ev.GetDecision() != nil {
+			d = ev.GetDecision()
+		}
+	}
+	if d == nil {
+		return wire.Errf("not_found", "no such decision")
+	}
+	if d.Chosen >= 0 {
+		return wire.Errf("conflict", "already answered")
+	}
+	if ans.Chosen < 0 || int(ans.Chosen) >= len(d.Options) {
+		return bad("no such option")
+	}
+	d.Chosen = ans.Chosen
+	s.emit(ctx, ans.Stream, &pb.StreamEvent{Id: ans.Id, Body: &pb.StreamEvent_Decision{Decision: d}})
+	if strings.HasPrefix(ans.Stream, "chat:") {
+		project := strings.TrimPrefix(ans.Stream, "chat:")
+		s.wake(ctx, project, "decision.answered", envelope("decision.answered", ans.Id, "human", "principal", who.Name,
+			"Answered \""+d.Question+"\": "+d.Options[ans.Chosen]))
+	}
+	return nil
+}
+
+func (s *Server) threadDetail(ctx context.Context, id string) (*pb.ThreadDetail, error) {
+	t, err := s.q.GetThread(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, wire.Errf("not_found", "no such thread")
+	} else if err != nil {
+		return nil, err
+	}
+	rs, err := s.q.ListRuns(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	d := &pb.ThreadDetail{Thread: threadPB(t)}
+	for _, r := range rs {
+		d.Runs = append(d.Runs, runPB(store.Run{ID: r.ID, ThreadID: r.ThreadID, MachineID: r.MachineID, State: r.State, Harness: r.Harness, Model: r.Model, StartedAt: r.StartedAt, EndedAt: r.EndedAt}, r.MachineName))
+	}
+	return d, nil
+}
+
+func (s *Server) usages(ctx context.Context) ([]*pb.Usage, error) {
+	rows, err := s.q.ListUsage(ctx)
+	if err != nil {
+		return nil, err
+	}
+	st := s.settings(ctx)
+	var out []*pb.Usage
+	for _, u := range rows {
+		n, _ := s.q.CountActiveRunsByHarness(ctx, harnessOfLogin(u.Login))
+		out = append(out, usagePB(u, int32(n), st.MaxParallelPerSubscription, st.DailySpendCapUsd))
+	}
+	return out, nil
+}
+
+func harnessOfLogin(login string) string {
+	if i := strings.Index(login, ":"); i > 0 {
+		return login[:i]
+	}
+	return login
+}
+
+// envelope is the text a coordinator host reads for one wake.
+func envelope(kind, id, from, trust, name, text string) string {
+	b, _ := json.Marshal(map[string]string{"kind": kind, "id": id, "from": from, "trust": trust, "name": name, "text": text})
+	return string(b)
+}

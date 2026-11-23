@@ -1,0 +1,230 @@
+// Package placement picks a computer and agent for a thread's needs: filter, then rank. Pure, no I/O.
+package placement
+
+import (
+	"slices"
+	"sort"
+	"strings"
+)
+
+// Needs mirrors protocol.v1.Needs.
+type Needs struct {
+	Kind    string
+	OS      string
+	Apps    []string
+	Env     string
+	Repo    string
+	Secrets []string
+	Prefer  []string
+}
+
+// Machine is a placement candidate.
+type Machine struct {
+	ID        string
+	Name      string
+	Role      string
+	Env       string
+	OS        string
+	Apps      []string
+	Harnesses []string
+	Repos     []string
+	Secrets   []string
+	Online    bool
+	Approved  bool
+	Running   int
+	Capacity  int
+}
+
+// Decision is where a thread runs, or why it is paused and how to fix it.
+type Decision struct {
+	Machine string
+	Harness string
+	Reason  string
+	Paused  bool
+	Fix     string
+}
+
+// Request is one placement question.
+type Request struct {
+	Needs Needs
+	// Harness fixed by the thread (a move keeps it), or empty for any.
+	Harness string
+	// Harnesses with headroom on their login, in preference order. Empty means any the machine has.
+	Available []string
+	// Machines to avoid (the one a run just left).
+	Avoid []string
+}
+
+// Place filters the candidates, ranks the rest and returns the best.
+func Place(req Request, machines []Machine) Decision {
+	n := req.Needs
+	kind := n.Kind
+	if kind == "" {
+		kind = "code"
+	}
+	var fits []Machine
+	reasons := map[string]int{}
+	for _, m := range machines {
+		switch {
+		case !m.Approved:
+			continue
+		case slices.Contains(req.Avoid, m.ID):
+			reasons["avoid"]++
+		case !m.Online:
+			reasons["offline"]++
+		case !roleFits(kind, m.Role):
+			reasons["role"]++
+		case n.Env != "" && m.Env != n.Env:
+			reasons["env"]++
+		case n.OS != "" && !strings.EqualFold(n.OS, m.OS):
+			reasons["os"]++
+		case !containsAll(m.Apps, n.Apps):
+			reasons["apps"]++
+		case !containsAll(m.Secrets, n.Secrets):
+			reasons["secrets"]++
+		case kind != "capability" && pickHarness(req, m) == "":
+			reasons["harness"]++
+		case m.Capacity > 0 && m.Running >= m.Capacity:
+			reasons["busy"]++
+		default:
+			fits = append(fits, m)
+		}
+	}
+	if len(fits) == 0 {
+		return paused(req, reasons)
+	}
+	sort.SliceStable(fits, func(i, j int) bool { return better(n, fits[i], fits[j]) })
+	best := fits[0]
+	d := Decision{Machine: best.ID, Harness: pickHarness(req, best)}
+	switch {
+	case slices.Contains(n.Prefer, best.Name):
+		d.Reason = "your preferred computer"
+	case n.Repo != "" && slices.Contains(best.Repos, n.Repo):
+		d.Reason = "has the repo and is " + idleWord(best)
+	case len(fits) == 1:
+		d.Reason = "the only computer that fits"
+	default:
+		d.Reason = idleWord(best) + " and fits"
+	}
+	return d
+}
+
+func idleWord(m Machine) string {
+	if m.Running == 0 {
+		return "idle"
+	}
+	return "least busy"
+}
+
+func better(n Needs, a, b Machine) bool {
+	pa, pb := prefIndex(n.Prefer, a.Name), prefIndex(n.Prefer, b.Name)
+	if pa != pb {
+		return pa < pb
+	}
+	if n.Repo != "" {
+		ra, rb := slices.Contains(a.Repos, n.Repo), slices.Contains(b.Repos, n.Repo)
+		if ra != rb {
+			return ra
+		}
+	}
+	if (a.Running == 0) != (b.Running == 0) {
+		return a.Running == 0
+	}
+	if a.Running != b.Running {
+		return a.Running < b.Running
+	}
+	// Lowest cost: a code worker is cheaper than a computer worker for code work.
+	if a.Role != b.Role {
+		return a.Role == "code"
+	}
+	return a.Name < b.Name
+}
+
+func prefIndex(prefer []string, name string) int {
+	if i := slices.Index(prefer, name); i >= 0 {
+		return i
+	}
+	return len(prefer)
+}
+
+func roleFits(kind, role string) bool {
+	switch kind {
+	case "computer":
+		return role == "computer"
+	case "code":
+		return role == "code" || role == "computer"
+	case "capability":
+		return role == "capability"
+	}
+	return false
+}
+
+func pickHarness(req Request, m Machine) string {
+	if req.Harness != "" {
+		if slices.Contains(m.Harnesses, req.Harness) && (len(req.Available) == 0 || slices.Contains(req.Available, req.Harness)) {
+			return req.Harness
+		}
+		return ""
+	}
+	if len(req.Available) > 0 {
+		for _, h := range req.Available {
+			if slices.Contains(m.Harnesses, h) {
+				return h
+			}
+		}
+		return ""
+	}
+	if len(m.Harnesses) > 0 {
+		return m.Harnesses[0]
+	}
+	return ""
+}
+
+func containsAll(have, want []string) bool {
+	for _, w := range want {
+		if !slices.ContainsFunc(have, func(h string) bool { return strings.EqualFold(h, w) }) {
+			return false
+		}
+	}
+	return true
+}
+
+func paused(req Request, reasons map[string]int) Decision {
+	n := req.Needs
+	what := "computer"
+	if n.OS != "" {
+		what = map[string]string{"macos": "Mac", "linux": "Linux computer", "windows": "Windows PC"}[strings.ToLower(n.OS)]
+		if what == "" {
+			what = n.OS + " computer"
+		}
+	}
+	d := Decision{Paused: true}
+	switch {
+	case reasons["offline"] > 0 && reasons["os"] == 0 && reasons["apps"] == 0:
+		d.Reason = "No " + what + " is online"
+		d.Fix = "Turn on a paired " + what + ", and the thread starts by itself"
+	case reasons["busy"] > 0:
+		d.Reason = "Every " + what + " that fits is busy"
+		d.Fix = "It starts when one frees up"
+	case reasons["harness"] > 0:
+		d.Reason = "No agent login has room right now"
+		d.Fix = "It starts when a limit resets, or add an API key as fallback"
+	case reasons["apps"] > 0:
+		d.Reason = "No " + what + " has " + strings.Join(n.Apps, ", ")
+		d.Fix = "Pair a " + what + " with " + strings.Join(n.Apps, ", ")
+	case reasons["secrets"] > 0:
+		d.Reason = "No computer holds the credentials it needs"
+		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Credentials"
+	case n.Kind == "capability":
+		d.Reason = "No capability node fits"
+		d.Fix = "Pair a capability node for " + n.Env
+	default:
+		d.Reason = "No " + what + " fits"
+		if n.Env != "" {
+			d.Fix = "Pair a " + what + " for " + n.Env
+		} else {
+			d.Fix = "Pair a " + what
+		}
+	}
+	return d
+}

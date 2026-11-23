@@ -1,9 +1,11 @@
-// Wire frames on the WebSocket (protojson). One socket per machine or app.
-// Scaffold only: the envelope is here so codegen runs end to end. Message
-// bodies (events, session, placement, approvals, tools, sidecar) land in P1.
+// Wire frames on the WebSocket (protojson). One socket per machine, app or coordinator.
+// Three frame types: req / res / event. Requests carry idempotency keys for side effects.
 syntax = "proto3";
 
 package protocol.v1;
+
+import "protocol/v1/api.proto";
+import "protocol/v1/events.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
 
@@ -16,12 +18,55 @@ message Frame {
   }
 }
 
-// Request is sent by either side and answered by exactly one Response.
+// Request is answered by exactly one Response with the same id.
 message Request {
   string id = 1;
+  // Method name, e.g. chat.send. Mirrors the params case.
   string method = 2;
-  // Idempotency key for side effects.
   string idem = 3;
+  oneof params {
+    // app
+    Subscribe subscribe = 10;
+    Unsubscribe unsubscribe = 11;
+    ProjectCreate project_create = 12;
+    ProjectList project_list = 13;
+    ChatSend chat_send = 14;
+    ThreadSend thread_send = 15;
+    ThreadSetModel thread_set_model = 16;
+    ThreadList thread_list = 17;
+    ThreadGet thread_get = 18;
+    DecisionAnswer decision_answer = 19;
+    SetupCodeCreate setup_code_create = 20;
+    MachineList machine_list = 21;
+    MachineDecide machine_decide = 22;
+    ApprovalList approval_list = 23;
+    ApprovalResolve approval_resolve = 24;
+    CredentialSet credential_set = 25;
+    CredentialList credential_list = 26;
+    UsageList usage_list = 27;
+    ScreenWatch screen_watch = 28;
+    ScreenControl screen_control = 29;
+    ScreenInput screen_input = 30;
+    SettingsGet settings_get = 31;
+    Settings settings_set = 32;
+    // daemon
+    PairJoin pair_join = 50;
+    PairProve pair_prove = 51;
+    DaemonHello daemon_hello = 52;
+    Heartbeat heartbeat = 53;
+    RunAccept run_accept = 54;
+    RunEvents run_events = 55;
+    RunFinish run_finish = 56;
+    ScreenFrame screen_frame = 57;
+    LeaseGet lease_get = 58;
+    ApprovalAsk approval_ask = 59;
+    UsageReport usage_report = 60;
+    AgentToolCall agent_tool = 61;
+    // coordinator
+    CoordHello coord_hello = 80;
+    WakeDone wake_done = 81;
+    CoordToolCall coord_tool = 82;
+  }
 }
 
 // Response answers the Request with the same id.
@@ -29,16 +74,49 @@ message Response {
   string id = 1;
   bool ok = 2;
   ErrorInfo error = 3;
+  oneof result {
+    Ok done = 10;
+    ProjectResult project = 11;
+    Projects projects = 12;
+    Threads threads = 13;
+    ThreadDetail thread_detail = 14;
+    SetupCode setup_code = 15;
+    Machines machines = 16;
+    Approvals approvals = 17;
+    Credentials credentials = 18;
+    Usages usages = 19;
+    Accepted accepted = 20;
+    StreamEvents stream_events = 21;
+    Settings settings = 22;
+    PairResult pair_result = 30;
+    HelloResult hello = 31;
+    RunEventsAck run_events_ack = 32;
+    Lease lease = 33;
+    ApprovalDecision approval_decision = 34;
+    AgentToolResult agent_tool_result = 35;
+    CoordToolResult coord_tool_result = 50;
+  }
 }
 
-// Event is pushed without a request. seq orders events per stream for resume.
+// Event is pushed without a request.
 message Event {
-  string event = 1;
-  uint64 seq = 2;
+  oneof kind {
+    StreamEvent stream_event = 1;
+    ScreenFrame screen_frame = 2;
+    Challenge challenge = 3;
+    RunAssigned run_assigned = 10;
+    RunInput run_input = 11;
+    RunCancel run_cancel = 12;
+    RunSetModel run_set_model = 13;
+    ScreenWatch screen_watch = 14;
+    ScreenInput screen_input = 15;
+    Wake wake = 20;
+  }
 }
 
 // ErrorInfo describes a failed request.
 message ErrorInfo {
+  // bad_request | unauthorized | forbidden | not_found | conflict | unavailable | internal
   string code = 1;
   string message = 2;
 }

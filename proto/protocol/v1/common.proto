@@ -1,0 +1,175 @@
+// Shared records. States are strings with the exact values of contract/interaction-contract.md section 2,
+// so JSON on the wire reads the same as the contract.
+syntax = "proto3";
+
+package protocol.v1;
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// Needs is what a thread asks of a computer. Placement filters and ranks machines by it.
+message Needs {
+  // computer | code | capability
+  string kind = 1;
+  // macos | linux | windows (empty: any)
+  string os = 2;
+  repeated string apps = 3;
+  // dev | staging | prod
+  string env = 4;
+  string repo = 5;
+  repeated string secrets = 6;
+  // Preferred machine names, from project settings or an @mention. A constraint, never a picker.
+  repeated string prefer = 7;
+}
+
+// Project is one goal with its own coordinator chat.
+message Project {
+  string id = 1;
+  string name = 2;
+  string instructions = 3;
+  int64 created_ms = 4;
+  // Thread states waiting on you, for the sidebar badge.
+  int32 needs_you = 5;
+}
+
+// Thread is one unit of work started by the coordinator.
+message Thread {
+  string id = 1;
+  string project = 2;
+  string parent = 3;
+  string title = 4;
+  string goal = 5;
+  // working | needs_you | review_ready | done | failed | paused
+  string state = 6;
+  // Why the thread is paused and how to fix it.
+  string reason = 7;
+  string fix = 8;
+  // Latest line for the card.
+  string latest = 9;
+  Needs needs = 10;
+  // Fixed at start (Details only).
+  string harness = 11;
+  string provider = 12;
+  // Changeable within the provider.
+  string model = 13;
+  int64 created_ms = 14;
+  int64 updated_ms = 15;
+  // Set when a schedule started it ("Scheduled · daily 8 AM").
+  string schedule_label = 16;
+}
+
+// Run is one agent execution on one machine (Details only).
+message Run {
+  string id = 1;
+  string thread = 2;
+  string machine = 3;
+  string machine_name = 4;
+  // queued | starting | running | handing_off | finished | failed
+  string state = 5;
+  string harness = 6;
+  string model = 7;
+  int64 started_ms = 8;
+  int64 ended_ms = 9;
+}
+
+// Machine is a paired computer or capability node.
+message Machine {
+  string id = 1;
+  string name = 2;
+  // computer | code | capability
+  string role = 3;
+  string env = 4;
+  string os = 5;
+  string arch = 6;
+  repeated string apps = 7;
+  repeated string harnesses = 8;
+  // pending | approved | revoked
+  string status = 9;
+  bool online = 10;
+  // work | idle | off
+  string activity = 11;
+  int64 last_seen_ms = 12;
+  repeated string repos = 13;
+  string version = 14;
+}
+
+// Usage is one meter per subscription or API key.
+message Usage {
+  // e.g. claude-subscription, anthropic-api
+  string login = 1;
+  string provider = 2;
+  // 0..1 of the tightest window
+  double utilization = 3;
+  string window = 4;
+  int64 resets_ms = 5;
+  // allowed | limited
+  string status = 6;
+  int32 running = 7;
+  int32 max_parallel = 8;
+  double spend_today_usd = 9;
+  double spend_cap_usd = 10;
+}
+
+// ToolCall is one harness tool call, mapped to a category.
+message ToolInfo {
+  // read | edit | execute | search | fetch | mcp | computer | other
+  string category = 1;
+  string title = 2;
+  // Harness-native tool name, Details only.
+  string native = 3;
+  string input_json = 4;
+}
+
+// Content attached to a tool call or message.
+message Content {
+  // text | terminal | diff | image
+  string type = 1;
+  string text = 2;
+  string stream = 3;
+  string path = 4;
+  string blob = 5;
+  string diff = 6;
+}
+
+// Approval is a normalized permission request (architecture, Approvals).
+message Approval {
+  string id = 1;
+  string project = 2;
+  string project_name = 3;
+  string thread = 4;
+  string thread_title = 5;
+  string machine = 6;
+  string env = 7;
+  string harness = 8;
+  // shell | file_write | network | cu_action | capability | push | spend | schedule | login
+  string action = 9;
+  // What exactly: command, path, recipient, amount.
+  string detail = 10;
+  string cwd = 11;
+  // low | medium | high
+  string risk = 12;
+  string why = 13;
+  int64 created_ms = 14;
+  int64 expires_ms = 15;
+  // pending | allowed | denied | expired
+  string status = 16;
+  string decided_by = 17;
+  // Identical pending requests collapsed into this one.
+  int32 count = 18;
+}
+
+// Output is a file, PR, screenshot or link a thread produced.
+message Output {
+  string id = 1;
+  // file | pr | screenshot | link
+  string kind = 2;
+  string name = 3;
+  string url = 4;
+  string blob = 5;
+}
+
+// ChecklistStep is one line of a thread plan.
+message ChecklistStep {
+  string text = 1;
+  // done | now | todo
+  string state = 2;
+}

@@ -1,0 +1,699 @@
+package broker
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/lease"
+	"example.com/app/services/internal/broker/placement"
+	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/wire"
+)
+
+// startThreadArgs is what the coordinator's start_thread asks for.
+type startThreadArgs struct {
+	Project string
+	Parent  string
+	Title   string
+	Goal    string
+	Needs   *pb.Needs
+	Harness string
+	Model   string
+	Label   string
+}
+
+// startThread creates a thread, posts its card and places it.
+func (s *Server) startThread(ctx context.Context, a startThreadArgs) (*pb.Thread, error) {
+	if strings.TrimSpace(a.Title) == "" || strings.TrimSpace(a.Goal) == "" {
+		return nil, bad("a thread needs a title and a goal")
+	}
+	if a.Needs == nil {
+		a.Needs = &pb.Needs{}
+	}
+	if a.Needs.Kind == "" {
+		a.Needs.Kind = "code"
+	}
+	if a.Needs.Env == "" {
+		a.Needs.Env = "dev"
+	}
+	st := s.settings(ctx)
+	model := a.Model
+	if model == "" {
+		model = st.DefaultWorkerModel
+	}
+	needs, _ := jsonOut.Marshal(a.Needs)
+	t, err := s.q.CreateThread(ctx, store.CreateThreadParams{
+		ID: ids.New("th"), ProjectID: a.Project, ParentID: ptext(a.Parent), Title: a.Title, Goal: a.Goal, State: "working",
+		Needs: needs, Harness: a.Harness, Provider: "", Model: model, ScheduleLabel: a.Label,
+	})
+	if err != nil {
+		return nil, err
+	}
+	tp := threadPB(t)
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
+	if a.Parent != "" {
+		s.emit(ctx, eventlog.ThreadStream(a.Parent), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: tp}}})
+	}
+	s.emit(ctx, eventlog.ChatStream(a.Project), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
+	s.place(ctx, t, nil, "")
+	t, _ = s.q.GetThread(ctx, t.ID)
+	return threadPB(t), nil
+}
+
+// place finds a computer for a thread and assigns a run, or pauses the thread with the reason and the fix.
+func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) {
+	needs := needsFromJSON(t.Needs)
+	cands, err := s.candidates(ctx)
+	if err != nil {
+		s.logger.Error("candidates", "err", err)
+		return
+	}
+	req := placement.Request{
+		Needs:   placement.Needs{Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: needs.Prefer},
+		Harness: t.Harness, Available: s.harnessesWithRoom(ctx), Avoid: avoid,
+	}
+	d := placement.Place(req, cands)
+	if d.Paused {
+		s.setThreadState(ctx, t.ID, "paused", d.Reason, d.Fix)
+		return
+	}
+	harness := d.Harness
+	if t.Harness == "" {
+		// The harness and provider are fixed by the first placement.
+		provider := providerOf(harness, t.Model)
+		if _, err := s.pool.Exec(ctx, `UPDATE threads SET harness = $2, provider = $3 WHERE id = $1`, t.ID, harness, provider); err != nil {
+			s.logger.Error("fix harness", "err", err)
+		}
+		t.Harness, t.Provider = harness, provider
+	}
+	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: ptext(d.Machine), State: "queued", Harness: harness, Model: t.Model})
+	if err != nil {
+		s.logger.Error("create run", "err", err)
+		return
+	}
+	m, _ := s.q.GetMachine(ctx, d.Machine)
+	if t.State != "working" {
+		s.setThreadState(ctx, t.ID, "working", "", "")
+	}
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + run.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(run, m.Name), Reason: d.Reason}}})
+	s.assign(ctx, run, t, resumePrompt)
+}
+
+// assign pushes a queued run to its machine.
+func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resumePrompt string) {
+	d := s.daemonFor(text(run.MachineID))
+	if d == nil {
+		return
+	}
+	pr, _ := s.q.GetProject(ctx, t.ProjectID)
+	prompt := resumePrompt
+	if prompt == "" {
+		prompt = t.Goal
+	}
+	resume := ""
+	if prev, err := s.previousRun(ctx, t.ID, run.ID); err == nil && text(prev.MachineID) == text(run.MachineID) {
+		resume = prev.NativeSession
+	}
+	if _, err := s.q.SetRunState(ctx, store.SetRunStateParams{ID: run.ID, State: "starting"}); err != nil {
+		return
+	}
+	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: &pb.RunAssigned{
+		Run: runPB(run, d.name), Thread: threadPB(t), Prompt: prompt, ResumeSession: resume,
+		ProjectInstructions: pr.Instructions,
+	}}}
+	if err := d.conn.Push(ctx, ev); err != nil {
+		_, _ = s.q.SetRunState(ctx, store.SetRunStateParams{ID: run.ID, State: "queued"})
+	}
+}
+
+func (s *Server) previousRun(ctx context.Context, thread, except string) (store.Run, error) {
+	rs, err := s.q.ListRuns(ctx, thread)
+	if err != nil {
+		return store.Run{}, err
+	}
+	for i := len(rs) - 1; i >= 0; i-- {
+		if rs[i].ID != except {
+			r := rs[i]
+			return store.Run{ID: r.ID, MachineID: r.MachineID, NativeSession: r.NativeSession, Summary: r.Summary}, nil
+		}
+	}
+	return store.Run{}, pgx.ErrNoRows
+}
+
+func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
+	rows, err := s.q.ListMachines(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []placement.Machine
+	for _, m := range rows {
+		f := factsOf(m)
+		s.mu.Lock()
+		_, online := s.daemons[m.ID]
+		s.mu.Unlock()
+		runs, _ := s.q.ActiveRunsOnMachine(ctx, ptext(m.ID))
+		capacity := f.Capacity
+		if capacity == 0 {
+			capacity = 4
+		}
+		out = append(out, placement.Machine{
+			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos,
+			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: len(runs), Capacity: capacity,
+		})
+	}
+	return out, nil
+}
+
+// harnessesWithRoom lists harnesses whose login can take another run (parallel cap, limits, fallback key).
+func (s *Server) harnessesWithRoom(ctx context.Context) []string {
+	st := s.settings(ctx)
+	var out []string
+	for _, h := range []string{"claude-code", "codex", "opencode", "gemini-cli", "grok-build"} {
+		n, _ := s.q.CountActiveRunsByHarness(ctx, h)
+		if int32(n) >= st.MaxParallelPerSubscription {
+			continue
+		}
+		if u, err := s.q.GetUsage(ctx, h+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
+			if !s.lease.HasAPIKey(ctx, providerOf(h, "")) {
+				continue
+			}
+		}
+		out = append(out, h)
+	}
+	return out
+}
+
+func (s *Server) setThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
+	t, err := s.q.SetThreadState(ctx, store.SetThreadStateParams{ID: id, State: state, Reason: reason, Fix: fix})
+	if err != nil {
+		return t
+	}
+	tp := threadPB(t)
+	s.emit(ctx, eventlog.ThreadStream(id), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + id, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	return t
+}
+
+func (s *Server) runAccepted(ctx context.Context, d *daemonSess, a *pb.RunAccept) error {
+	r, err := s.ownRun(ctx, d, a.Run)
+	if err != nil {
+		return err
+	}
+	if r.State == "finished" || r.State == "failed" {
+		return wire.Errf("conflict", "run already ended")
+	}
+	if a.NativeSession != "" {
+		_ = s.q.SetRunNative(ctx, store.SetRunNativeParams{ID: r.ID, NativeSession: a.NativeSession})
+	}
+	r, err = s.q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: "running"})
+	if err != nil {
+		return err
+	}
+	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r, d.name)}}})
+	return nil
+}
+
+// runEvents stores a batch once (deduped by dseq) and updates the thread from it.
+func (s *Server) runEvents(ctx context.Context, d *daemonSess, b *pb.RunEvents) (uint64, error) {
+	r, err := s.ownRun(ctx, d, b.Run)
+	if err != nil {
+		return 0, err
+	}
+	upto := b.FirstDseq + uint64(len(b.Events)) - 1
+	if len(b.Events) == 0 || upto <= uint64(r.LastDseq) {
+		return uint64(r.LastDseq), nil
+	}
+	skip := 0
+	if uint64(r.LastDseq) >= b.FirstDseq {
+		skip = int(uint64(r.LastDseq) - b.FirstDseq + 1)
+	} else if uint64(r.LastDseq)+1 < b.FirstDseq {
+		// A gap: ask the daemon to resend from its spool.
+		return uint64(r.LastDseq), nil
+	}
+	evs := b.Events[skip:]
+	for _, ev := range evs {
+		ev.Stream, ev.Seq = "", 0
+		if ev.Id == "" {
+			ev.Id = ids.New("ev")
+		}
+		// Ids are per run so a moved thread never merges two runs' items.
+		ev.Id = r.ID + ":" + ev.Id
+	}
+	if _, err := s.log.AppendMany(ctx, eventlog.ThreadStream(r.ThreadID), evs); err != nil {
+		return uint64(r.LastDseq), err
+	}
+	if _, err := s.q.AdvanceRunDseq(ctx, store.AdvanceRunDseqParams{ID: r.ID, LastDseq: int64(upto)}); err != nil {
+		return uint64(r.LastDseq), err
+	}
+	s.afterRunEvents(ctx, r, evs)
+	return upto, nil
+}
+
+// afterRunEvents keeps the card's latest line and state in step with the run.
+func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return
+	}
+	latest := ""
+	turnEnded := false
+	var endReason string
+	for _, ev := range evs {
+		switch b := ev.Body.(type) {
+		case *pb.StreamEvent_ToolCall:
+			if b.ToolCall.Tool != nil && b.ToolCall.Tool.Title != "" {
+				latest = b.ToolCall.Tool.Title
+			}
+		case *pb.StreamEvent_AgentMessage:
+			if !b.AgentMessage.Append && b.AgentMessage.Text != "" {
+				latest = firstLine(b.AgentMessage.Text)
+			}
+		case *pb.StreamEvent_Plan:
+			for _, st := range b.Plan.Steps {
+				if st.State == "now" {
+					latest = st.Text
+				}
+			}
+		case *pb.StreamEvent_TurnEnd:
+			turnEnded = true
+			endReason = b.TurnEnd.Reason
+			if b.TurnEnd.CostUsd > 0 {
+				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", SpendTodayUsd: b.TurnEnd.CostUsd})
+			}
+		case *pb.StreamEvent_SessionState:
+			if b.SessionState.State == "blocked" && t.State == "working" {
+				t = s.setThreadState(ctx, t.ID, "needs_you", "", "")
+			} else if b.SessionState.State == "running" && t.State == "needs_you" {
+				t = s.setThreadState(ctx, t.ID, "working", "", "")
+			}
+		}
+	}
+	if latest != "" && latest != t.Latest {
+		_ = s.q.SetThreadLatest(ctx, store.SetThreadLatestParams{ID: t.ID, Latest: latest})
+		t.Latest = latest
+		s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: threadPB(t)}}})
+	}
+	if turnEnded && endReason != "limited" {
+		s.turnDone(ctx, r, t, endReason)
+	}
+}
+
+// turnDone: the agent finished its turn. The thread is done until someone writes to it again.
+func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reason string) {
+	summary := s.lastAgentText(ctx, t.ID, r.ID)
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
+	state := "done"
+	kind := "thread.done"
+	if reason == "error" {
+		state, kind = "failed", "thread.failed"
+	}
+	t = s.setThreadState(ctx, t.ID, state, "", "")
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: summary}}})
+	if t.ParentID.Valid {
+		s.emit(ctx, eventlog.ThreadStream(t.ParentID.String), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: threadPB(t)}}})
+		s.deliverToThread(ctx, t.ParentID.String, fmt.Sprintf("Sub-thread %q finished: %s", t.Title, summary), "system")
+	}
+	s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, summary))
+}
+
+func (s *Server) lastAgentText(ctx context.Context, thread, run string) string {
+	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"agent_message"}, 400)
+	if err != nil {
+		return ""
+	}
+	// Rebuild the last message of this run from its deltas.
+	var lastID string
+	texts := map[string]string{}
+	for _, ev := range evs {
+		if !strings.HasPrefix(ev.Id, run+":") {
+			continue
+		}
+		m := ev.GetAgentMessage()
+		if m == nil {
+			continue
+		}
+		if m.Append {
+			texts[ev.Id] += m.Text
+		} else {
+			texts[ev.Id] = m.Text
+		}
+		lastID = ev.Id
+	}
+	return strings.TrimSpace(texts[lastID])
+}
+
+func firstLine(s string) string {
+	s = strings.TrimSpace(s)
+	if i := strings.IndexByte(s, '\n'); i > 0 {
+		s = s[:i]
+	}
+	if len(s) > 140 {
+		s = s[:137] + "..."
+	}
+	return s
+}
+
+func (s *Server) runFinished(ctx context.Context, d *daemonSess, f *pb.RunFinish) error {
+	r, err := s.ownRun(ctx, d, f.Run)
+	if err != nil {
+		return err
+	}
+	if r.State == "finished" || r.State == "failed" {
+		return nil
+	}
+	state := f.State
+	if state != "failed" {
+		state = "finished"
+	}
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: f.Summary, Column3: f.NativeSession})
+	r, err = s.q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: state})
+	if err != nil {
+		return err
+	}
+	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r, d.name)}}})
+	for _, o := range f.Outputs {
+		if o.Id == "" {
+			o.Id = ids.New("out")
+		}
+		s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
+	}
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return nil
+	}
+	if state == "failed" && t.State == "working" {
+		t = s.setThreadState(ctx, t.ID, "failed", f.Error, "")
+		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: "thread.failed", Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: f.Error}}})
+		s.wake(ctx, t.ProjectID, "thread.failed", envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
+	}
+	go s.replacePaused(context.WithoutCancel(ctx))
+	return nil
+}
+
+// messageThread is your message (or the coordinator's) to a thread: into the running process, or a new run.
+func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name string) (string, error) {
+	msg = strings.TrimSpace(msg)
+	if msg == "" {
+		return "", bad("empty message")
+	}
+	t, err := s.q.GetThread(ctx, threadID)
+	if err != nil {
+		return "", wire.Errf("not_found", "no such thread")
+	}
+	ev := s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: msg, AuthorName: name}}})
+	s.deliverToThread(ctx, t.ID, msg, trust)
+	return ev.Id, nil
+}
+
+func (s *Server) deliverToThread(ctx context.Context, threadID, msg, trust string) {
+	t, err := s.q.GetThread(ctx, threadID)
+	if err != nil {
+		return
+	}
+	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+		if d := s.daemonFor(text(run.MachineID)); d != nil && (run.State == "running" || run.State == "starting") {
+			if t.State != "working" {
+				s.setThreadState(ctx, t.ID, "working", "", "")
+			}
+			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Text: msg, Trust: trust}}})
+			return
+		}
+	}
+	// No live process: a new run resumes the thread (same machine preferred through the resume session).
+	prompt := msg
+	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
+		prompt = "Earlier in this thread: " + prev.Summary + "\n\nNew message: " + msg
+	}
+	s.place(ctx, t, nil, prompt)
+}
+
+func (s *Server) setThreadModel(ctx context.Context, threadID, model, by string) error {
+	t, err := s.q.GetThread(ctx, threadID)
+	if err != nil {
+		return wire.Errf("not_found", "no such thread")
+	}
+	model = strings.TrimSpace(model)
+	if model == "" {
+		return bad("empty model")
+	}
+	if t.Provider != "" && !sameProvider(t.Harness, t.Provider, model) {
+		return wire.Errf("forbidden", "a thread keeps its provider (%s); pick one of its models", t.Provider)
+	}
+	if _, err := s.q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model}); err != nil {
+		return err
+	}
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_ModelChanged{ModelChanged: &pb.ModelChanged{Model: model, By: by}}})
+	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+		_ = s.q.SetRunModel(ctx, store.SetRunModelParams{ID: run.ID, Model: model})
+		if d := s.daemonFor(text(run.MachineID)); d != nil {
+			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunSetModel{RunSetModel: &pb.RunSetModel{Run: run.ID, Model: model}}})
+		}
+	}
+	return nil
+}
+
+// reconcileRuns: the daemon's running list against ours. Runs we moved away get cancelled.
+func (s *Server) reconcileRuns(ctx context.Context, d *daemonSess, running []string) {
+	for _, id := range running {
+		r, err := s.q.GetRun(ctx, id)
+		if err != nil || text(r.MachineID) != d.id || r.State == "finished" || r.State == "failed" {
+			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
+		}
+	}
+}
+
+// resumeRunsOn re-sends queued or starting runs to a machine that just connected.
+func (s *Server) resumeRunsOn(ctx context.Context, d *daemonSess) {
+	runs, err := s.q.ActiveRunsOnMachine(ctx, ptext(d.id))
+	if err != nil {
+		return
+	}
+	for _, r := range runs {
+		if r.State == "queued" || r.State == "starting" {
+			t, err := s.q.GetThread(ctx, r.ThreadID)
+			if err == nil {
+				s.assign(ctx, r, t, "")
+			}
+		}
+	}
+}
+
+// replacePaused tries to place every paused thread again.
+func (s *Server) replacePaused(ctx context.Context) {
+	ts, err := s.q.ListThreadsByState(ctx, []string{"paused"})
+	if err != nil {
+		return
+	}
+	for _, t := range ts {
+		if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+			continue
+		}
+		prompt := ""
+		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
+			prompt = t.Goal + "\n\nWhere the last computer stopped: " + prev.Summary
+		}
+		s.place(ctx, t, nil, prompt)
+	}
+}
+
+// moveRunsOff re-places every active run of a machine from its last checkpoint.
+func (s *Server) moveRunsOff(ctx context.Context, machine, reason string) {
+	runs, err := s.q.ActiveRunsOnMachine(ctx, ptext(machine))
+	if err != nil {
+		return
+	}
+	for _, r := range runs {
+		s.moveRun(ctx, r, reason)
+	}
+}
+
+func (s *Server) moveRun(ctx context.Context, r store.Run, reason string) {
+	from, _ := s.q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: "handing_off"})
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return
+	}
+	checkpoint := s.lastAgentText(ctx, t.ID, r.ID)
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: checkpoint})
+	_, _ = s.q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: "failed"})
+	prompt := t.Goal
+	if checkpoint != "" {
+		prompt += "\n\nYou are continuing on another computer. Where the last one stopped: " + checkpoint
+	}
+	fromM, _ := s.q.GetMachine(ctx, text(r.MachineID))
+	s.place(ctx, t, []string{text(r.MachineID)}, prompt)
+	to, err := s.q.ActiveRunForThread(ctx, t.ID)
+	if err != nil {
+		return
+	}
+	toM, _ := s.q.GetMachine(ctx, text(to.MachineID))
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "move:" + r.ID, Body: &pb.StreamEvent_RunMoved{RunMoved: &pb.RunMoved{From: runPB(from, fromM.Name), To: runPB(to, toM.Name), Reason: reason}}})
+	s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: fmt.Sprintf("%s moved to another computer, nothing lost", t.Title)}}})
+}
+
+// runLease hands a run its model login (subscription first, API key as fallback) and its task token.
+func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) (*pb.Lease, error) {
+	r, err := s.ownRun(ctx, d, req.Run)
+	if err != nil {
+		return nil, err
+	}
+	useKey := false
+	if u, err := s.q.GetUsage(ctx, r.Harness+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
+		useKey = true
+	}
+	if useKey {
+		st := s.settings(ctx)
+		if u, err := s.q.GetUsage(ctx, r.Harness+":api_key"); err == nil && u.SpendTodayUsd >= st.DailySpendCapUsd {
+			return nil, wire.Errf("unavailable", "the daily API spend cap is reached; waiting for the limit reset")
+		}
+	}
+	g, err := s.lease.ModelLogin(ctx, r.Harness, useKey)
+	if err != nil && !errors.Is(err, lease.ErrNoLogin) {
+		return nil, err
+	}
+	s.audit(ctx, d.id, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
+	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
+}
+
+// usageReport updates one meter and, on a limit, notes it in the thread.
+func (s *Server) usageReport(ctx context.Context, u *pb.UsageReport) {
+	if u.Usage == nil {
+		return
+	}
+	login := u.Usage.Login
+	if login == "" {
+		return
+	}
+	var resets = tsz(time.UnixMilli(u.Usage.ResetsMs))
+	if u.Usage.ResetsMs == 0 {
+		resets.Valid = false
+	}
+	prev, _ := s.q.GetUsage(ctx, login)
+	m, err := s.q.UpsertUsage(ctx, store.UpsertUsageParams{Login: login, Provider: u.Usage.Provider, Utilization: u.Usage.Utilization, WindowName: u.Usage.Window, ResetsAt: resets, Status: u.Usage.Status})
+	if err != nil {
+		return
+	}
+	st := s.settings(ctx)
+	n, _ := s.q.CountActiveRunsByHarness(ctx, harnessOfLogin(login))
+	kind := "usage.updated"
+	if m.Status == "limited" {
+		kind = "usage.limit"
+	}
+	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "usage:" + login, Kind: kind, Body: &pb.StreamEvent_Usage{Usage: &pb.UsageUpdated{Usage: usagePB(m, int32(n), st.MaxParallelPerSubscription, st.DailySpendCapUsd)}}})
+	if m.Status == "limited" && prev.Status != "limited" && u.Run != "" {
+		if r, err := s.q.GetRun(ctx, u.Run); err == nil {
+			until := ""
+			if m.ResetsAt.Valid {
+				until = m.ResetsAt.Time.Format("15:04")
+			}
+			line := "Waiting for the limit reset at " + until
+			if s.lease.HasAPIKey(ctx, providerOf(r.Harness, "")) {
+				line = "Using the API key until " + until
+			}
+			s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: line}}})
+		}
+	}
+}
+
+// agentTool runs a session's agent MCP tool call (P1: message_coordinator, post_progress, report_output).
+func (s *Server) agentTool(ctx context.Context, d *daemonSess, c *pb.AgentToolCall) (string, error) {
+	r, err := s.ownRun(ctx, d, c.Run)
+	if err != nil {
+		return "", err
+	}
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return "", err
+	}
+	return s.runAgentTool(ctx, r, t, c.Tool, c.ArgsJson)
+}
+
+// screen relay
+
+func (a *appSess) watch(ctx context.Context, run string, on bool) {
+	s := a.s
+	s.mu.Lock()
+	w := s.watchers[run]
+	if w == nil {
+		w = map[*appSess]struct{}{}
+		s.watchers[run] = w
+	}
+	if on {
+		w[a] = struct{}{}
+	} else {
+		delete(w, a)
+	}
+	s.mu.Unlock()
+	s.updateScreenWatch(ctx, run)
+}
+
+func (s *Server) updateScreenWatch(ctx context.Context, run string) {
+	r, err := s.q.GetRun(ctx, run)
+	if err != nil {
+		return
+	}
+	s.mu.Lock()
+	on := len(s.watchers[run]) > 0
+	s.mu.Unlock()
+	if d := s.daemonFor(text(r.MachineID)); d != nil {
+		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run, On: on}}})
+	}
+}
+
+func (s *Server) relayFrame(ctx context.Context, f *pb.ScreenFrame) {
+	s.mu.Lock()
+	var to []*appSess
+	for a := range s.watchers[f.Run] {
+		to = append(to, a)
+	}
+	s.mu.Unlock()
+	for _, a := range to {
+		_ = a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenFrame{ScreenFrame: f}})
+	}
+}
+
+func (s *Server) screenControl(ctx context.Context, run string, takeOver bool) error {
+	r, err := s.q.GetRun(ctx, run)
+	if err != nil {
+		return wire.Errf("not_found", "no such run")
+	}
+	d := s.daemonFor(text(r.MachineID))
+	if d == nil {
+		return wire.Errf("unavailable", "the computer is offline")
+	}
+	s.mu.Lock()
+	s.driving[run] = takeOver
+	s.mu.Unlock()
+	driving := "agent"
+	if takeOver {
+		driving = "you"
+	}
+	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: r.ID + ":screen", Body: &pb.StreamEvent_Screen{Screen: &pb.ScreenInfo{Run: run, Live: true, Driving: driving}}})
+	return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run, Action: map[bool]string{true: "take_over", false: "hand_back"}[takeOver]}}})
+}
+
+func (s *Server) screenInput(ctx context.Context, in *pb.ScreenInput) error {
+	s.mu.Lock()
+	driving := s.driving[in.Run]
+	s.mu.Unlock()
+	if !driving {
+		return wire.Errf("conflict", "take over first")
+	}
+	r, err := s.q.GetRun(ctx, in.Run)
+	if err != nil {
+		return wire.Errf("not_found", "no such run")
+	}
+	d := s.daemonFor(text(r.MachineID))
+	if d == nil {
+		return wire.Errf("unavailable", "the computer is offline")
+	}
+	return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: in}})
+}

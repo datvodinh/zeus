@@ -1,0 +1,508 @@
+package broker
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/wire"
+)
+
+// coordSess is the coordinator service's socket. It holds no secrets and can't approve anything.
+type coordSess struct {
+	conn *wire.Conn
+	busy int
+}
+
+func (s *Server) serveCoordinator(w http.ResponseWriter, r *http.Request) {
+	tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if subtle.ConstantTimeCompare([]byte(tok), []byte(s.coordToken)) != 1 {
+		http.Error(w, "bad coordinator token", http.StatusUnauthorized)
+		return
+	}
+	ws, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	c := &coordSess{conn: wire.New(ws)}
+	c.conn.OnRequest = func(ctx context.Context, req *pb.Request) (*pb.Response, error) { return s.handleCoord(ctx, c, req) }
+	s.mu.Lock()
+	s.coords[c] = struct{}{}
+	s.mu.Unlock()
+	s.kickWakes()
+	ctx := context.WithoutCancel(r.Context())
+	_ = c.conn.Serve(ctx)
+	s.mu.Lock()
+	delete(s.coords, c)
+	var lost []string
+	for id, cs := range s.inflight {
+		if cs == c {
+			lost = append(lost, id)
+			delete(s.inflight, id)
+		}
+	}
+	s.mu.Unlock()
+	for _, id := range lost {
+		_ = s.q.RequeueWake(context.Background(), id)
+	}
+	s.kickWakes()
+}
+
+func (s *Server) kickWakes() {
+	select {
+	case s.wakeKick <- struct{}{}:
+	default:
+	}
+}
+
+// wake queues one coordinator turn for a project.
+func (s *Server) wake(ctx context.Context, project, kind, env string) {
+	if _, err := s.q.EnqueueWake(ctx, store.EnqueueWakeParams{ID: ids.New("wk"), ProjectID: project, Kind: kind, Envelope: env}); err != nil {
+		s.logger.Error("enqueue wake", "err", err)
+		return
+	}
+	s.kickWakes()
+}
+
+// wakeLoop hands queued wakes to a connected coordinator, one running wake per project.
+func (s *Server) wakeLoop(ctx context.Context) {
+	t := time.NewTicker(2 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.wakeKick:
+		case <-t.C:
+		}
+		for {
+			c := s.pickCoordinator()
+			if c == nil {
+				break
+			}
+			w, err := s.q.ClaimWake(ctx)
+			if err != nil {
+				break
+			}
+			wk, err := s.buildWake(ctx, w)
+			if err != nil {
+				_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
+				continue
+			}
+			s.mu.Lock()
+			s.inflight[w.ID] = c
+			c.busy++
+			s.mu.Unlock()
+			if err := c.conn.Push(ctx, &pb.Event{Kind: &pb.Event_Wake{Wake: wk}}); err != nil {
+				s.mu.Lock()
+				delete(s.inflight, w.ID)
+				c.busy--
+				s.mu.Unlock()
+				_ = s.q.RequeueWake(ctx, w.ID)
+				break
+			}
+		}
+	}
+}
+
+func (s *Server) pickCoordinator() *coordSess {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var best *coordSess
+	for c := range s.coords {
+		if best == nil || c.busy < best.busy {
+			best = c
+		}
+	}
+	return best
+}
+
+// buildWake adds the host to use and, for a new host, the context pack.
+func (s *Server) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, error) {
+	st := s.settings(ctx)
+	cs, _ := s.q.GetCoordinatorState(ctx, w.ProjectID)
+	idx := int(cs.HostIndex)
+	// Switch back to the primary once its limit has reset.
+	if idx > 0 && cs.SwitchedUntil.Valid && time.Now().After(cs.SwitchedUntil.Time) {
+		idx = 0
+		cs.HostSession = ""
+		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: 0, HostSession: "", SwitchedUntil: pgtype.Timestamptz{}})
+		h := st.CoordinatorHosts[0]
+		s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: h.Harness, Model: h.Model, Reason: "limit reset"}}})
+	}
+	if idx >= len(st.CoordinatorHosts) {
+		idx = 0
+	}
+	wk := &pb.Wake{Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: st.CoordinatorHosts[idx], ResumeSession: cs.HostSession}
+	if cs.HostSession == "" {
+		pack, err := s.contextPack(ctx, w.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		wk.ContextPack = pack
+	}
+	return wk, nil
+}
+
+// contextPack: project instructions, memory, open threads, items waiting on you, the last 50 chat messages.
+func (s *Server) contextPack(ctx context.Context, project string) (string, error) {
+	pr, err := s.q.GetProject(ctx, project)
+	if err != nil {
+		return "", err
+	}
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "Project: %s\n", pr.Name)
+	if pr.Instructions != "" {
+		fmt.Fprintf(&sb, "Instructions:\n%s\n", pr.Instructions)
+	}
+	var mem map[string]string
+	_ = json.Unmarshal(pr.Memory, &mem)
+	if len(mem) > 0 {
+		sb.WriteString("Memory files:\n")
+		for k, v := range mem {
+			fmt.Fprintf(&sb, "--- %s\n%s\n", k, v)
+		}
+	}
+	ts, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})
+	if len(ts) > 0 {
+		sb.WriteString("Threads:\n")
+		for _, t := range ts {
+			fmt.Fprintf(&sb, "- %s %q [%s] %s\n", t.ID, t.Title, t.State, t.Latest)
+		}
+	}
+	if aps, err := s.pendingApprovals(ctx); err == nil {
+		for _, a := range aps {
+			if a.Project == project {
+				fmt.Fprintf(&sb, "Waiting on you in the Inbox: %s %s (%s)\n", a.Action, a.Detail, a.ThreadTitle)
+			}
+		}
+	}
+	evs, _ := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 50)
+	if len(evs) > 0 {
+		sb.WriteString("Recent chat:\n")
+		for _, ev := range evs {
+			m := ev.GetChatMessage()
+			if m != nil && !m.Append {
+				fmt.Fprintf(&sb, "[%s %s] %s\n", m.Author, ev.Id, m.Text)
+			}
+		}
+	}
+	return sb.String(), nil
+}
+
+func (s *Server) handleCoord(ctx context.Context, c *coordSess, req *pb.Request) (*pb.Response, error) {
+	switch p := req.Params.(type) {
+	case *pb.Request_CoordHello:
+		return nil, nil
+	case *pb.Request_WakeDone:
+		s.wakeDone(ctx, c, p.WakeDone)
+		return nil, nil
+	case *pb.Request_CoordTool:
+		res, err := s.coordTool(ctx, p.CoordTool)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: res}}}, nil
+	case *pb.Request_LeaseGet:
+		// The host's model login, for the host process only.
+		g, _ := s.lease.ModelLogin(ctx, firstOr(p.LeaseGet.Kinds, "claude-code"), false)
+		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}}}, nil
+	}
+	return nil, wire.Errf("forbidden", "%s is not a coordinator method", req.Method)
+}
+
+func firstOr(xs []string, d string) string {
+	if len(xs) > 0 {
+		return xs[0]
+	}
+	return d
+}
+
+// wakeDone records the host session, or fails over to the next host on a limit or repeated error.
+func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
+	s.mu.Lock()
+	if _, ok := s.inflight[d.Wake]; ok {
+		delete(s.inflight, d.Wake)
+		c.busy--
+	}
+	s.mu.Unlock()
+	w, err := s.q.GetWake(ctx, d.Wake)
+	if err != nil {
+		return
+	}
+	cs, _ := s.q.GetCoordinatorState(ctx, w.ProjectID)
+	switch d.Outcome {
+	case "ok":
+		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "done"})
+		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: cs.HostIndex, HostSession: d.HostSession, SwitchedUntil: cs.SwitchedUntil})
+	case "limit", "error":
+		if d.Outcome == "error" && w.Attempts < 2 {
+			_ = s.q.RequeueWake(ctx, w.ID)
+			break
+		}
+		st := s.settings(ctx)
+		next := int(cs.HostIndex) + 1
+		if next >= len(st.CoordinatorHosts) {
+			_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
+			s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "The coordinator can't answer right now: every host is at its limit"}}})
+			break
+		}
+		until := time.Now().Add(time.Hour)
+		if d.Usage != nil && d.Usage.ResetsMs > 0 {
+			until = time.UnixMilli(d.Usage.ResetsMs)
+		}
+		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: int32(next), HostSession: "", SwitchedUntil: tsz(until)})
+		h := st.CoordinatorHosts[next]
+		s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: h.Harness, Model: h.Model, UntilMs: until.UnixMilli(), Reason: d.Outcome}}})
+		_ = s.q.RequeueWake(ctx, w.ID)
+	default:
+		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
+	}
+	s.kickWakes()
+}
+
+// coordTool executes one coordinator MCP tool for the wake's project.
+func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string, error) {
+	project := call.Project
+	if w, err := s.q.GetWake(ctx, call.Wake); err == nil {
+		project = w.ProjectID
+	}
+	var args map[string]any
+	if call.ArgsJson != "" {
+		if err := json.Unmarshal([]byte(call.ArgsJson), &args); err != nil {
+			return "", bad("args are not JSON")
+		}
+	}
+	str := func(k string) string { v, _ := args[k].(string); return v }
+	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
+	switch call.Tool {
+	case "post_message":
+		msg := strings.TrimSpace(str("text"))
+		if msg == "" {
+			return "", bad("text is empty")
+		}
+		cm := &pb.ChatMessage{Author: "coordinator", AuthorName: "Coordinator", Text: msg}
+		cm.ThreadRefs = append(cm.ThreadRefs, anyStrings(args["thread_refs"])...)
+		ev := s.emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})
+		return out(map[string]string{"message": ev.Id})
+	case "start_thread":
+		needs := &pb.Needs{}
+		if n, ok := args["needs"]; ok {
+			b, _ := json.Marshal(n)
+			_ = jsonIn.Unmarshal(b, needs)
+		}
+		t, err := s.startThread(ctx, startThreadArgs{Project: project, Parent: str("parent"), Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model")})
+		if err != nil {
+			return "", err
+		}
+		return out(map[string]string{"thread": t.Id, "state": t.State, "reason": t.Reason, "fix": t.Fix})
+	case "message_thread":
+		id, err := s.messageThread(ctx, str("thread"), str("text"), "coordinator", "Coordinator")
+		if err != nil {
+			return "", err
+		}
+		return out(map[string]string{"message": id})
+	case "list_threads":
+		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project, Column2: str("state")})
+		if err != nil {
+			return "", err
+		}
+		var list []map[string]string
+		for _, t := range ts {
+			list = append(list, map[string]string{"thread": t.ID, "title": t.Title, "state": t.State, "latest": t.Latest})
+		}
+		return out(map[string]any{"threads": list})
+	case "read_thread":
+		return s.readThread(ctx, str("thread"), uint64(num(args["since"])))
+	case "request_decision":
+		var opts []string
+		opts = append(opts, anyStrings(args["options"])...)
+		if len(opts) < 2 {
+			return "", bad("a decision needs at least two options")
+		}
+		ev := s.emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_Decision{Decision: &pb.Decision{Question: str("question"), Options: opts, Recommended: int32(num(args["recommended"])), Chosen: -1}}})
+		return out(map[string]string{"decision": ev.Id})
+	case "set_thread_model":
+		if err := s.setThreadModel(ctx, str("thread"), str("model"), "coordinator"); err != nil {
+			return "", err
+		}
+		return out(map[string]bool{"ok": true})
+	case "resolve_thread":
+		t := s.setThreadState(ctx, str("thread"), "done", "", "")
+		return out(map[string]string{"state": t.State})
+	case "resume_thread":
+		t, err := s.q.GetThread(ctx, str("thread"))
+		if err != nil {
+			return "", wire.Errf("not_found", "no such thread")
+		}
+		s.place(ctx, t, nil, "")
+		return out(map[string]bool{"ok": true})
+	case "memory_read":
+		mem := s.memory(ctx, project)
+		if p := str("path"); p != "" {
+			return out(map[string]string{"path": p, "text": mem[p]})
+		}
+		var names []string
+		for k := range mem {
+			names = append(names, k)
+		}
+		return out(map[string]any{"files": names})
+	case "memory_write":
+		mem := s.memory(ctx, project)
+		mem[str("path")] = str("text")
+		b, _ := json.Marshal(mem)
+		if err := s.q.SetProjectMemory(ctx, store.SetProjectMemoryParams{ID: project, Memory: b}); err != nil {
+			return "", err
+		}
+		return out(map[string]bool{"ok": true})
+	case "usage":
+		us, err := s.usages(ctx)
+		if err != nil {
+			return "", err
+		}
+		b, _ := jsonOut.Marshal(&pb.Usages{Usages: us})
+		return string(b), nil
+	case "fleet":
+		ms, err := s.machines(ctx)
+		if err != nil {
+			return "", err
+		}
+		var list []map[string]any
+		for _, m := range ms {
+			list = append(list, map[string]any{"name": m.Name, "role": m.Role, "env": m.Env, "os": m.Os, "online": m.Online, "activity": m.Activity, "apps": m.Apps})
+		}
+		return out(map[string]any{"machines": list})
+	}
+	return "", wire.Errf("not_found", "unknown tool %s", call.Tool)
+}
+
+func (s *Server) memory(ctx context.Context, project string) map[string]string {
+	mem := map[string]string{}
+	if b, err := s.q.GetProjectMemory(ctx, project); err == nil {
+		_ = json.Unmarshal(b, &mem)
+	}
+	return mem
+}
+
+// readThread summarizes a thread's events for the coordinator (summary detail: messages, plan, tool titles, state).
+func (s *Server) readThread(ctx context.Context, thread string, since uint64) (string, error) {
+	t, err := s.q.GetThread(ctx, thread)
+	if err != nil {
+		return "", wire.Errf("not_found", "no such thread")
+	}
+	evs, err := s.log.Since(ctx, eventlog.ThreadStream(thread), since, 2000)
+	if err != nil {
+		return "", err
+	}
+	texts := map[string]string{}
+	var order []string
+	var lines []string
+	var last uint64
+	for _, ev := range evs {
+		last = ev.Seq
+		switch b := ev.Body.(type) {
+		case *pb.StreamEvent_AgentMessage:
+			if _, ok := texts[ev.Id]; !ok {
+				order = append(order, ev.Id)
+				lines = append(lines, "\x00"+ev.Id)
+			}
+			if b.AgentMessage.Append {
+				texts[ev.Id] += b.AgentMessage.Text
+			} else {
+				texts[ev.Id] = b.AgentMessage.Text
+			}
+		case *pb.StreamEvent_UserMessage:
+			lines = append(lines, "you: "+b.UserMessage.Text)
+		case *pb.StreamEvent_ToolCall:
+			if b.ToolCall.Status == "in_progress" && b.ToolCall.Tool != nil {
+				lines = append(lines, "tool: "+b.ToolCall.Tool.Title)
+			}
+		case *pb.StreamEvent_Plan:
+			var steps []string
+			for _, st := range b.Plan.Steps {
+				steps = append(steps, "["+st.State+"] "+st.Text)
+			}
+			lines = append(lines, "plan: "+strings.Join(steps, "; "))
+		}
+	}
+	for i, l := range lines {
+		if strings.HasPrefix(l, "\x00") {
+			lines[i] = "agent: " + texts[l[1:]]
+		}
+	}
+	_ = order
+	b, _ := json.Marshal(map[string]any{"thread": t.ID, "title": t.Title, "state": t.State, "next_seq": last, "messages": lines})
+	return string(b), nil
+}
+
+// runAgentTool: the agent MCP tools a session may call through its daemon.
+func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, tool, argsJSON string) (string, error) {
+	var args map[string]any
+	_ = json.Unmarshal([]byte(argsJSON), &args)
+	str := func(k string) string { v, _ := args[k].(string); return v }
+	switch tool {
+	case "message_coordinator":
+		msg := strings.TrimSpace(str("text"))
+		if msg == "" {
+			return "", bad("text is empty")
+		}
+		kind := "thread.message"
+		if v, _ := args["question"].(bool); v {
+			kind = "question"
+			s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_Question{Question: &pb.Question{Text: msg, Thread: t.ID}}})
+			s.setThreadState(ctx, t.ID, "needs_you", "", "")
+		}
+		s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, msg))
+		return `{"ok":true}`, nil
+	case "post_progress":
+		var steps []*pb.ChecklistStep
+		if raw, ok := args["checklist"].([]any); ok {
+			for _, it := range raw {
+				m, _ := it.(map[string]any)
+				txt, _ := m["text"].(string)
+				st, _ := m["state"].(string)
+				if st == "" {
+					st = "todo"
+				}
+				steps = append(steps, &pb.ChecklistStep{Text: txt, State: st})
+			}
+		}
+		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: r.ID + ":plan", Body: &pb.StreamEvent_Plan{Plan: &pb.PlanUpdate{Steps: steps}}})
+		return `{"ok":true}`, nil
+	case "report_output":
+		o := &pb.Output{Id: ids.New("out"), Kind: str("kind"), Name: str("name"), Url: str("url")}
+		if o.Kind == "" {
+			o.Kind = "link"
+		}
+		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
+		return `{"ok":true}`, nil
+	}
+	return "", wire.Errf("not_found", "unknown agent tool %s", tool)
+}
+
+func anyStrings(v any) []string {
+	arr, _ := v.([]any)
+	var out []string
+	for _, x := range arr {
+		if s, ok := x.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func num(v any) float64 {
+	f, _ := v.(float64)
+	return f
+}

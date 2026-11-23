@@ -4,7 +4,181 @@
 
 package store
 
-type SchemaInfo struct {
-	ID   int32
-	Note string
+import (
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type Approval struct {
+	ID        string
+	RunID     pgtype.Text
+	ThreadID  pgtype.Text
+	ProjectID pgtype.Text
+	Pattern   string
+	Body      []byte
+	Status    string
+	DecidedBy pgtype.Text
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	DecidedAt pgtype.Timestamptz
+}
+
+type Audit struct {
+	ID     int64
+	Ts     pgtype.Timestamptz
+	Actor  string
+	Action string
+	Detail []byte
+}
+
+type CoordinatorState struct {
+	ProjectID     string
+	HostIndex     int32
+	HostSession   string
+	SwitchedUntil pgtype.Timestamptz
+}
+
+type Credential struct {
+	Kind        string
+	Name        string
+	Env         string
+	Provider    string
+	ValueSealed []byte
+	ExpiresAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+}
+
+type Event struct {
+	Stream string
+	Seq    int64
+	ID     string
+	Kind   string
+	Ts     pgtype.Timestamptz
+	Body   []byte
+}
+
+type Machine struct {
+	ID        string
+	Name      string
+	Role      string
+	Env       string
+	Os        string
+	Arch      string
+	Facts     []byte
+	PublicKey []byte
+	Status    string
+	LastSeen  pgtype.Timestamptz
+	Version   string
+	CreatedAt pgtype.Timestamptz
+}
+
+type Passkey struct {
+	ID         []byte
+	UserID     string
+	Credential []byte
+	CreatedAt  pgtype.Timestamptz
+}
+
+type Project struct {
+	ID           string
+	Name         string
+	Instructions string
+	Memory       []byte
+	CreatedAt    pgtype.Timestamptz
+}
+
+type RecoveryCode struct {
+	UserID   string
+	CodeHash []byte
+	UsedAt   pgtype.Timestamptz
+}
+
+type Run struct {
+	ID            string
+	ThreadID      string
+	MachineID     pgtype.Text
+	State         string
+	Harness       string
+	Model         string
+	NativeSession string
+	Summary       string
+	LastDseq      int64
+	StartedAt     pgtype.Timestamptz
+	EndedAt       pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+}
+
+type Setting struct {
+	Key   string
+	Value []byte
+}
+
+type SetupCode struct {
+	CodeHash  []byte
+	Name      string
+	Role      string
+	Env       string
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
+	MachineID pgtype.Text
+}
+
+type StreamHead struct {
+	Stream string
+	Seq    int64
+}
+
+type Thread struct {
+	ID            string
+	ProjectID     string
+	ParentID      pgtype.Text
+	Title         string
+	Goal          string
+	State         string
+	Reason        string
+	Fix           string
+	Latest        string
+	Needs         []byte
+	Harness       string
+	Provider      string
+	Model         string
+	ScheduleLabel string
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type UsageMeter struct {
+	Login         string
+	Provider      string
+	Utilization   float64
+	WindowName    string
+	ResetsAt      pgtype.Timestamptz
+	Status        string
+	SpendDay      pgtype.Date
+	SpendTodayUsd float64
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type User struct {
+	ID        string
+	Name      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type Wake struct {
+	ID        string
+	ProjectID string
+	Kind      string
+	Envelope  string
+	State     string
+	Attempts  int32
+	CreatedAt pgtype.Timestamptz
+	StartedAt pgtype.Timestamptz
+	DoneAt    pgtype.Timestamptz
+}
+
+type WebSession struct {
+	TokenHash []byte
+	UserID    string
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
 }

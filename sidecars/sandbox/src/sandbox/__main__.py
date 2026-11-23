@@ -1,12 +1,85 @@
-"""Entry point: the daemon starts this over stdio. Scaffold only."""
+"""stdio JSON-RPC: one request per line in, one response per line out. The daemon owns this process."""
 
+from __future__ import annotations
+
+import asyncio
+import base64
+import io
+import json
 import sys
 
+from PIL import Image
+
 from sandbox import __version__
+from sandbox.backends import Backend, CuaBackend, FakeBackend
+
+
+def to_jpeg(data: bytes, quality: int, max_w: int) -> tuple[bytes, int, int]:
+    im = Image.open(io.BytesIO(data))
+    w, h = im.size
+    if im.format == "JPEG" and w <= max_w:
+        return data, w, h
+    im = im.convert("RGB")
+    if w > max_w:
+        im = im.resize((max_w, round(h * max_w / w)))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=quality)
+    return buf.getvalue(), w, h
+
+
+async def handle(b: Backend, method: str, p: dict) -> dict:
+    if method == "start":
+        return await b.start()
+    if method == "screenshot":
+        jpg, w, h = to_jpeg(await b.screenshot(), int(p.get("quality", 70)), int(p.get("max_width", 1280)))
+        return {"jpeg": base64.b64encode(jpg).decode(), "width": w, "height": h}
+    if method == "click":
+        await b.click(int(p["x"]), int(p["y"]), p.get("button", "left"))
+    elif method == "type":
+        await b.type(p["text"])
+    elif method == "key":
+        await b.key(p["keys"])
+    elif method == "scroll":
+        await b.scroll(int(p.get("x", 640)), int(p.get("y", 400)), int(p.get("dy", 3)))
+    elif method == "shell":
+        return await b.shell(p["cmd"])
+    elif method == "stop":
+        await b.stop()
+    elif method == "version":
+        return {"version": __version__}
+    else:
+        raise ValueError(f"unknown method {method}")
+    return {}
+
+
+async def serve(backend: Backend) -> None:
+    loop = asyncio.get_running_loop()
+    reader = asyncio.StreamReader()
+    await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
+    lock = asyncio.Lock()
+    while True:
+        line = await reader.readline()
+        if not line:
+            break
+        try:
+            req = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        async with lock:
+            try:
+                out = await handle(backend, req.get("method", ""), req.get("params") or {})
+                res = {"id": req.get("id"), "result": out}
+            except Exception as e:  # noqa: BLE001 - every failure goes back to the daemon as an error
+                res = {"id": req.get("id"), "error": str(e)}
+        sys.stdout.write(json.dumps(res) + "\n")
+        sys.stdout.flush()
+    await backend.stop()
 
 
 def main() -> int:
-    print(f"sandbox sidecar {__version__}", file=sys.stderr)
+    kind = sys.argv[1] if len(sys.argv) > 1 else "cua"
+    backend: Backend = FakeBackend() if kind == "fake" else CuaBackend()
+    asyncio.run(serve(backend))
     return 0
 
 

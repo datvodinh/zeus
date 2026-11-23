@@ -1,13 +1,63 @@
 // Command broker is the broker: gateway, pairing, registry, event log, approvals, placement and scheduler.
-// Scaffold only: it prints its version and exits.
 package main
 
 import (
+	"context"
+	"flag"
 	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
+	"example.com/app/services/internal/broker"
 	"example.com/app/services/internal/common"
 )
 
+func env(k, d string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return d
+}
+
 func main() {
-	fmt.Println("broker", common.Version)
+	var cfg broker.Config
+	flag.StringVar(&cfg.DataDir, "data", env("BROKER_DATA_DIR", "./data"), "directory for keys and tokens")
+	flag.StringVar(&cfg.DatabaseURL, "db", env("DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"), "Postgres URL")
+	flag.StringVar(&cfg.HTTPAddr, "http", env("BROKER_HTTP_ADDR", "127.0.0.1:8080"), "app, auth and coordinator listener")
+	flag.StringVar(&cfg.DaemonAddr, "daemon", env("BROKER_DAEMON_ADDR", "127.0.0.1:8443"), "pairing and daemon TLS listener")
+	flag.StringVar(&cfg.PublicURL, "public-url", env("BROKER_PUBLIC_URL", "http://localhost:8080"), "app origin (passkey relying party)")
+	flag.StringVar(&cfg.DaemonURL, "daemon-url", env("BROKER_DAEMON_URL", "https://localhost:8443"), "URL machines use to reach the daemon listener")
+	flag.StringVar(&cfg.WebDir, "web", env("BROKER_WEB_DIR", ""), "built web app to serve at /")
+	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
+	flag.DurationVar(&cfg.HeartbeatEvery, "heartbeat", dur("BROKER_HEARTBEAT", 15*time.Second), "daemon heartbeat interval")
+	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")
+	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
+	version := flag.Bool("version", false, "print the version")
+	flag.Parse()
+	if *version {
+		fmt.Println("broker", common.Version)
+		return
+	}
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	s, err := broker.New(ctx, cfg, logger)
+	if err != nil {
+		logger.Error("start", "err", err)
+		os.Exit(1)
+	}
+	if err := s.Run(ctx); err != nil {
+		logger.Error("run", "err", err)
+		os.Exit(1)
+	}
+}
+
+func dur(k string, d time.Duration) time.Duration {
+	if v, err := time.ParseDuration(os.Getenv(k)); err == nil {
+		return v
+	}
+	return d
 }

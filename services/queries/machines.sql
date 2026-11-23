@@ -1,0 +1,27 @@
+-- name: CreateSetupCode :exec
+INSERT INTO setup_codes (code_hash, name, role, env, expires_at) VALUES ($1, $2, $3, $4, $5);
+
+-- name: RedeemSetupCode :one
+UPDATE setup_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING *;
+
+-- name: CreateMachine :one
+INSERT INTO machines (id, name, role, env, os, arch, facts, public_key, status)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending') RETURNING *;
+
+-- name: GetMachine :one
+SELECT * FROM machines WHERE id = $1;
+
+-- name: GetMachineByKey :one
+SELECT * FROM machines WHERE public_key = $1;
+
+-- name: ListMachines :many
+SELECT * FROM machines WHERE status <> 'revoked' ORDER BY created_at;
+
+-- name: SetMachineStatus :one
+UPDATE machines SET status = $2 WHERE id = $1 RETURNING *;
+
+-- name: TouchMachine :exec
+UPDATE machines SET last_seen = now(), version = $2, facts = $3, os = $4, arch = $5 WHERE id = $1;
+
+-- name: SeenMachine :exec
+UPDATE machines SET last_seen = now() WHERE id = $1;

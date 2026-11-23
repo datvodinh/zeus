@@ -16,4 +16,4 @@ run = "sqlc generate"
 
 [tasks.migrate]
 description = "Apply migrations to $DATABASE_URL"
-run = "goose -dir migrations postgres \"$DATABASE_URL\" up"
+run = "goose -dir internal/broker/migrations postgres \"$DATABASE_URL\" up"

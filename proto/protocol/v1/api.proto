@@ -1,0 +1,446 @@
+// Request, response and push bodies for the three socket roles: app (user), daemon (machine), coordinator (service).
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+import "protocol/v1/events.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// ---------- app ----------
+
+// StreamCursor resumes one stream after since_seq (0 = from the start or the last snapshot).
+message StreamCursor {
+  string stream = 1;
+  uint64 since_seq = 2;
+}
+
+// Subscribe replays each stream to its head, then streams live.
+message Subscribe {
+  repeated StreamCursor streams = 1;
+  // full | summary
+  string detail = 2;
+}
+
+// Unsubscribe stops streams.
+message Unsubscribe {
+  repeated string streams = 1;
+}
+
+// ProjectCreate makes a project with its coordinator chat.
+message ProjectCreate {
+  string name = 1;
+  string instructions = 2;
+}
+
+// ProjectList lists projects.
+message ProjectList {}
+
+// ChatSend posts your message in a project chat. The coordinator wakes on it.
+message ChatSend {
+  string project = 1;
+  string text = 2;
+}
+
+// ThreadSend talks to a thread directly.
+message ThreadSend {
+  string thread = 1;
+  string text = 2;
+}
+
+// ThreadSetModel changes a thread's model within its provider.
+message ThreadSetModel {
+  string thread = 1;
+  string model = 2;
+}
+
+// ThreadList lists a project's threads.
+message ThreadList {
+  string project = 1;
+  string state = 2;
+}
+
+// ThreadGet returns a thread with its runs (Details).
+message ThreadGet {
+  string thread = 1;
+}
+
+// DecisionAnswer answers a decision card.
+message DecisionAnswer {
+  string stream = 1;
+  string id = 2;
+  int32 chosen = 3;
+}
+
+// SetupCodeCreate starts pairing a machine.
+message SetupCodeCreate {
+  string name = 1;
+  // computer | code | capability
+  string role = 2;
+  string env = 3;
+}
+
+// MachineList lists the fleet.
+message MachineList {}
+
+// MachineDecide approves or revokes a machine.
+message MachineDecide {
+  string machine = 1;
+  // approve | revoke
+  string decision = 2;
+}
+
+// ApprovalList lists pending Inbox items.
+message ApprovalList {}
+
+// ApprovalResolve answers an Inbox item. Only members can; never a session.
+message ApprovalResolve {
+  string id = 1;
+  // allow | deny
+  string decision = 2;
+  // once | always
+  string scope = 3;
+}
+
+// CredentialSet stores a secret or login token. Values are write-only.
+message CredentialSet {
+  // claude_token | api_key | secret
+  string kind = 1;
+  string name = 2;
+  string env = 3;
+  string provider = 4;
+  string value = 5;
+  int64 expires_ms = 6;
+}
+
+// CredentialList returns names only.
+message CredentialList {}
+
+// UsageList returns one meter per login.
+message UsageList {}
+
+// ScreenWatch starts or stops frames for a run's live screen.
+message ScreenWatch {
+  string run = 1;
+  bool on = 2;
+}
+
+// ScreenControl takes over or hands back a live screen.
+message ScreenControl {
+  string run = 1;
+  bool take_over = 2;
+}
+
+// ScreenInput is your mouse or keyboard input while you drive.
+message ScreenInput {
+  string run = 1;
+  // click | type | key | scroll
+  string action = 2;
+  int32 x = 3;
+  int32 y = 4;
+  string text = 5;
+  int32 dy = 6;
+}
+
+// SettingsGet returns workspace settings.
+message SettingsGet {}
+
+// Settings are workspace and coordinator settings.
+message Settings {
+  repeated CoordinatorHost coordinator_hosts = 1;
+  int32 max_parallel_per_subscription = 2;
+  double daily_spend_cap_usd = 3;
+  string time_zone = 4;
+  string default_worker_model = 5;
+}
+
+// CoordinatorHost is one entry in the coordinator's ordered host list.
+message CoordinatorHost {
+  string harness = 1;
+  string model = 2;
+  string login = 3;
+}
+
+// ---------- daemon ----------
+
+// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
+message Challenge {
+  string nonce = 1;
+}
+
+// PairJoin redeems a setup code.
+message PairJoin {
+  string code = 1;
+  // Ed25519 public key, base64.
+  string public_key = 2;
+  Machine facts = 3;
+}
+
+// PairProve answers the challenge during pairing.
+message PairProve {
+  string signature = 1;
+}
+
+// PairResult is returned once you approve the machine.
+message PairResult {
+  string machine_id = 1;
+  string cert_pem = 2;
+  string ca_pem = 3;
+  string daemon_url = 4;
+}
+
+// DaemonHello opens an approved machine's session.
+message DaemonHello {
+  string signature = 1;
+  string version = 2;
+  Machine facts = 3;
+}
+
+// HelloResult carries the machine record and a renewed client certificate.
+message HelloResult {
+  Machine machine = 1;
+  string cert_pem = 2;
+  int32 heartbeat_s = 3;
+}
+
+// Heartbeat every 15 s; two missed = offline.
+message Heartbeat {
+  repeated string runs = 1;
+}
+
+// RunAssigned pushes a run to a machine.
+message RunAssigned {
+  Run run = 1;
+  Thread thread = 2;
+  // First user message of the run (goal + context on a move).
+  string prompt = 3;
+  // Harness session to resume after a move or model change.
+  string resume_session = 4;
+  string task_token = 5;
+  string project_instructions = 6;
+}
+
+// RunAccept confirms the daemon started the run.
+message RunAccept {
+  string run = 1;
+  string native_session = 2;
+}
+
+// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
+message RunEvents {
+  string run = 1;
+  uint64 first_dseq = 2;
+  repeated StreamEvent events = 3;
+}
+
+// RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
+message RunEventsAck {
+  uint64 upto_dseq = 1;
+}
+
+// RunFinish ends a run.
+message RunFinish {
+  string run = 1;
+  // finished | failed
+  string state = 2;
+  string summary = 3;
+  repeated Output outputs = 4;
+  string native_session = 5;
+  string error = 6;
+}
+
+// RunInput delivers your message (or the coordinator's) to a running thread.
+message RunInput {
+  string run = 1;
+  string text = 2;
+  // human | coordinator | peer
+  string trust = 3;
+}
+
+// RunCancel stops a run.
+message RunCancel {
+  string run = 1;
+  string reason = 2;
+}
+
+// RunSetModel applies at the next turn boundary.
+message RunSetModel {
+  string run = 1;
+  string model = 2;
+}
+
+// ScreenFrame is one JPEG frame of a run's screen. Not stored in the log.
+message ScreenFrame {
+  string run = 1;
+  bytes jpeg = 2;
+  int32 width = 3;
+  int32 height = 4;
+  uint64 frame = 5;
+}
+
+// LeaseGet asks for a run's short-lived credentials.
+message LeaseGet {
+  string run = 1;
+  // claude_token | api_key | git
+  repeated string kinds = 2;
+}
+
+// Lease is environment variables for one process, plus when they expire.
+message Lease {
+  map<string, string> env = 1;
+  int64 expires_ms = 2;
+  // subscription | api_key
+  string login = 3;
+}
+
+// ApprovalAsk blocks until the policy or you decide.
+message ApprovalAsk {
+  string run = 1;
+  Approval approval = 2;
+}
+
+// ApprovalDecision answers ApprovalAsk.
+message ApprovalDecision {
+  // allow | deny
+  string decision = 1;
+  string reason = 2;
+}
+
+// UsageReport is a harness rate-limit sample.
+message UsageReport {
+  string run = 1;
+  Usage usage = 2;
+}
+
+// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
+message AgentToolCall {
+  string run = 1;
+  // message_coordinator | post_progress | ...
+  string tool = 2;
+  string args_json = 3;
+}
+
+// AgentToolResult answers AgentToolCall.
+message AgentToolResult {
+  string result_json = 1;
+}
+
+// ---------- coordinator ----------
+
+// CoordHello opens the coordinator service's session.
+message CoordHello {
+  string token = 1;
+  string version = 2;
+}
+
+// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
+message Wake {
+  string id = 1;
+  string project = 2;
+  // chat.message | thread.done | thread.failed | question | approval.requested | brief | schedule.fired | ...
+  string kind = 3;
+  // The envelope text the host reads.
+  string envelope = 4;
+  // Context pack for a new host: instructions, memory, open threads, last chat messages.
+  string context_pack = 5;
+  // Host session to resume while the same host stays in use.
+  string resume_session = 6;
+  CoordinatorHost host = 7;
+}
+
+// WakeDone ends a wake.
+message WakeDone {
+  string wake = 1;
+  string host_session = 2;
+  // ok | limit | error
+  string outcome = 3;
+  string error = 4;
+  Usage usage = 5;
+}
+
+// CoordToolCall is one coordinator MCP tool call, executed by the broker.
+message CoordToolCall {
+  string wake = 1;
+  string project = 2;
+  string tool = 3;
+  string args_json = 4;
+}
+
+// CoordToolResult answers CoordToolCall.
+message CoordToolResult {
+  string result_json = 1;
+}
+
+// ---------- results ----------
+
+// Ok is an empty success.
+message Ok {}
+
+// ProjectResult returns one project.
+message ProjectResult {
+  Project project = 1;
+}
+
+// Projects returns many.
+message Projects {
+  repeated Project projects = 1;
+}
+
+// Threads returns many.
+message Threads {
+  repeated Thread threads = 1;
+}
+
+// ThreadDetail returns a thread and its runs.
+message ThreadDetail {
+  Thread thread = 1;
+  repeated Run runs = 2;
+}
+
+// SetupCode is shown once on the pairing screen.
+message SetupCode {
+  string code = 1;
+  string command = 2;
+  int64 expires_ms = 3;
+}
+
+// Machines returns the fleet.
+message Machines {
+  repeated Machine machines = 1;
+}
+
+// Approvals returns Inbox items.
+message Approvals {
+  repeated Approval approvals = 1;
+}
+
+// CredentialInfo is a credential name without its value.
+message CredentialInfo {
+  string kind = 1;
+  string name = 2;
+  string env = 3;
+  string provider = 4;
+  int64 expires_ms = 5;
+  int64 updated_ms = 6;
+}
+
+// Credentials returns names only.
+message Credentials {
+  repeated CredentialInfo credentials = 1;
+}
+
+// Usages returns meters.
+message Usages {
+  repeated Usage usages = 1;
+}
+
+// Accepted acknowledges a message with its event id.
+message Accepted {
+  string id = 1;
+}
+
+// StreamEvents is a replay or history page.
+message StreamEvents {
+  repeated StreamEvent events = 1;
+}

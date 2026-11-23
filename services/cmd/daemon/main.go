@@ -1,13 +1,122 @@
-// Command daemon is the daemon on every machine: run, pair, mcp, hook, credhelper and egress subcommands.
-// Scaffold only: it prints its version and exits.
+// Command daemon runs on every machine: pair, run, and the hook and mcp helpers each harness session starts.
 package main
 
 import (
+	"context"
+	"flag"
 	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
 
 	"example.com/app/services/internal/common"
+	"example.com/app/services/internal/common/mcpstdio"
+	"example.com/app/services/internal/common/toolsock"
+	"example.com/app/services/internal/daemon"
+	"example.com/app/services/internal/daemon/hook"
+	"example.com/app/services/internal/daemon/mcp"
+	_ "example.com/app/services/internal/harness/adapters/claudecode"
 )
 
+type multi []string
+
+func (m *multi) String() string     { return strings.Join(*m, ",") }
+func (m *multi) Set(v string) error { *m = append(*m, v); return nil }
+
+func pairs(m multi) map[string]string {
+	out := map[string]string{}
+	for _, kv := range m {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+func defaultState() string {
+	if v := os.Getenv("DAEMON_STATE_DIR"); v != "" {
+		return v
+	}
+	d, err := os.UserConfigDir()
+	if err != nil {
+		d = "."
+	}
+	return filepath.Join(d, "app-daemon")
+}
+
+func usage() {
+	fmt.Fprintln(os.Stderr, `usage:
+  daemon pair <daemon-url> <setup-code#fingerprint>   pair this machine (approve it in the Inbox)
+  daemon run                                          connect and take work
+  daemon version`)
+	os.Exit(2)
+}
+
 func main() {
-	fmt.Println("daemon", common.Version)
+	if len(os.Args) < 2 {
+		usage()
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	sub, args := os.Args[1], os.Args[2:]
+	fs := flag.NewFlagSet(sub, flag.ExitOnError)
+	state := fs.String("state", defaultState(), "state directory (machine key, certificate)")
+	var repos, apps, bins multi
+	fs.Var(&repos, "repo", "name=path of a checkout threads may work in (repeatable)")
+	fs.Var(&apps, "app", "an app this computer can drive (repeatable)")
+	fs.Var(&bins, "harness-bin", "harness=path overriding a harness executable (repeatable)")
+	work := fs.String("work", "", "folder for per-thread work (default <state>/work)")
+	sidecarCmd := fs.String("sidecar", os.Getenv("DAEMON_SIDECAR"), "command that starts the sandbox sidecar")
+	idle := fs.Duration("idle", 10*time.Minute, "close a session's process this long after its last turn")
+	sock := fs.String("sock", "", "session socket (hook, mcp)")
+	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
+	cfg := func() daemon.Config {
+		return daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), IdleAfter: *idle}
+	}
+	switch sub {
+	case "version":
+		fmt.Println("daemon", common.Version)
+	case "pair":
+		_ = fs.Parse(args)
+		if fs.NArg() != 2 {
+			usage()
+		}
+		st, err := daemon.Open(*state)
+		check(err)
+		check(daemon.Pair(ctx, st, fs.Arg(0), fs.Arg(1), daemon.Facts(cfg()), func(s string) { fmt.Println(s) }))
+	case "run":
+		_ = fs.Parse(args)
+		st, err := daemon.Open(*state)
+		check(err)
+		d, err := daemon.New(st, cfg(), log)
+		check(err)
+		check(d.Run(ctx))
+	case "hook":
+		_ = fs.Parse(args)
+		in, _ := io.ReadAll(os.Stdin)
+		res, err := toolsock.Call(*sock, toolsock.Request{Op: "hook", Hook: in}, 31*time.Minute)
+		if err != nil {
+			_, _ = os.Stdout.Write(hook.Output(false, "The approval service is unreachable: "+err.Error()))
+			return
+		}
+		_, _ = os.Stdout.Write(res.Hook)
+	case "mcp":
+		_ = fs.Parse(args)
+		check(mcpstdio.Serve(ctx, "agent", mcp.AgentTools(*computer), *sock))
+	default:
+		usage()
+	}
+}
+
+func check(err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
 }

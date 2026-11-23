@@ -1,0 +1,313 @@
+package broker
+
+import (
+	"context"
+	"crypto/tls"
+	"embed"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/lease"
+	"example.com/app/services/internal/broker/pairing"
+	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/common/ids"
+)
+
+// Config is the broker's runtime configuration.
+type Config struct {
+	DataDir     string
+	DatabaseURL string
+	// HTTPAddr serves the web app, the app socket, auth and the coordinator socket (put TLS in front in production).
+	HTTPAddr string
+	// DaemonAddr serves pairing and the mutual-TLS daemon socket.
+	DaemonAddr string
+	// PublicURL is the app origin, e.g. https://agents.example.com (also the passkey relying party).
+	PublicURL string
+	// DaemonURL is how machines reach DaemonAddr, e.g. https://agents.example.com:8443.
+	DaemonURL string
+	// WebDir holds the built web app. Empty serves nothing at /.
+	WebDir string
+	// Migrate runs goose migrations on start.
+	Migrate bool
+	// Timing knobs (tests shorten them).
+	HeartbeatEvery time.Duration
+	OfflineAfter   time.Duration
+	MoveAfter      time.Duration
+	ApprovalTTL    time.Duration
+}
+
+// Server is the broker.
+type Server struct {
+	cfg    Config
+	pool   *pgxpool.Pool
+	q      *store.Queries
+	log    *eventlog.Log
+	ca     *pairing.CA
+	auth   *auth.Auth
+	lease  *lease.Leaser
+	logger *slog.Logger
+
+	coordToken string
+
+	mu        sync.Mutex
+	daemons   map[string]*daemonSess
+	coords    map[*coordSess]struct{}
+	watchers  map[string]map[*appSess]struct{} // run -> apps watching its screen
+	driving   map[string]bool                  // run -> you are driving
+	approvals map[string]chan *pb.ApprovalDecision
+	wakeKick  chan struct{}
+	inflight  map[string]*coordSess // wake id -> coordinator running it
+}
+
+//go:embed all:migrations
+var migrationsFS embed.FS
+
+// New opens the database, runs migrations and loads keys.
+func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) {
+	if cfg.HeartbeatEvery == 0 {
+		cfg.HeartbeatEvery = 15 * time.Second
+	}
+	if cfg.OfflineAfter == 0 {
+		cfg.OfflineAfter = 2 * cfg.HeartbeatEvery
+	}
+	if cfg.MoveAfter == 0 {
+		cfg.MoveAfter = time.Minute
+	}
+	if cfg.ApprovalTTL == 0 {
+		cfg.ApprovalTTL = 30 * time.Minute
+	}
+	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
+		return nil, err
+	}
+	if cfg.Migrate {
+		if err := migrate(cfg.DatabaseURL); err != nil {
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+	}
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	q := store.New(pool)
+	ca, err := pairing.LoadOrCreateCA(cfg.DataDir)
+	if err != nil {
+		return nil, err
+	}
+	leaser, err := lease.Open(cfg.DataDir, q)
+	if err != nil {
+		return nil, err
+	}
+	setupToken, err := readOrCreate(filepath.Join(cfg.DataDir, "owner-setup-token"), ids.Token(12))
+	if err != nil {
+		return nil, err
+	}
+	coordToken, err := readOrCreate(filepath.Join(cfg.DataDir, "coordinator-token"), ids.Token(24))
+	if err != nil {
+		return nil, err
+	}
+	pu, err := url.Parse(cfg.PublicURL)
+	if err != nil {
+		return nil, err
+	}
+	a, err := auth.New(q, auth.Config{
+		RPID: pu.Hostname(), Origins: []string{strings.TrimRight(cfg.PublicURL, "/")},
+		SetupToken: setupToken, Secure: pu.Scheme == "https",
+	})
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{
+		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger,
+		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
+		watchers: map[string]map[*appSess]struct{}{}, driving: map[string]bool{},
+		approvals: map[string]chan *pb.ApprovalDecision{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
+	}
+	if n, _ := q.CountUsers(ctx); n == 0 {
+		logger.Info("no owner yet: open the app and use the owner setup token", "file", filepath.Join(cfg.DataDir, "owner-setup-token"))
+	}
+	return s, nil
+}
+
+func readOrCreate(path, fresh string) (string, error) {
+	if b, err := os.ReadFile(path); err == nil {
+		return strings.TrimSpace(string(b)), nil
+	}
+	if err := os.WriteFile(path, []byte(fresh+"\n"), 0o600); err != nil {
+		return "", err
+	}
+	return fresh, nil
+}
+
+func migrate(dsn string) error {
+	cfg, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		return err
+	}
+	db := stdlib.OpenDB(*cfg)
+	defer func() { _ = db.Close() }()
+	sub, err := fs.Sub(migrationsFS, "migrations")
+	if err != nil {
+		return err
+	}
+	goose.SetBaseFS(sub)
+	goose.SetLogger(goose.NopLogger())
+	if err := goose.SetDialect("postgres"); err != nil {
+		return err
+	}
+	return goose.Up(db, ".")
+}
+
+// Run serves both listeners until ctx ends.
+func (s *Server) Run(ctx context.Context) error {
+	_ = s.q.RequeueRunningWakes(ctx)
+	appSrv := &http.Server{Addr: s.cfg.HTTPAddr, Handler: s.appMux(), ReadHeaderTimeout: 10 * time.Second}
+	dmn, err := s.daemonServer()
+	if err != nil {
+		return err
+	}
+	errc := make(chan error, 2)
+	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
+	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
+	go s.wakeLoop(ctx)
+	go s.housekeeping(ctx)
+	s.logger.Info("broker listening", "app", s.cfg.HTTPAddr, "daemon", s.cfg.DaemonAddr)
+	select {
+	case <-ctx.Done():
+	case err := <-errc:
+		return err
+	}
+	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = appSrv.Shutdown(sctx)
+	_ = dmn.Shutdown(sctx)
+	s.pool.Close()
+	return nil
+}
+
+func serve(_ *http.Server, f func() error) error {
+	if err := f(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+func (s *Server) appMux() http.Handler {
+	mux := http.NewServeMux()
+	s.auth.Routes(mux)
+	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.serveApp)))
+	mux.HandleFunc("GET /v1/coordinator", s.serveCoordinator)
+	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installScript))
+	if s.cfg.WebDir != "" {
+		files := http.FileServer(http.Dir(s.cfg.WebDir))
+		mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// Single-page app: unknown paths get index.html.
+			p := filepath.Join(s.cfg.WebDir, filepath.Clean(r.URL.Path))
+			if st, err := os.Stat(p); err != nil || st.IsDir() && r.URL.Path != "/" {
+				http.ServeFile(w, r, filepath.Join(s.cfg.WebDir, "index.html"))
+				return
+			}
+			files.ServeHTTP(w, r)
+		}))
+	}
+	return securityHeaders(mux)
+}
+
+func securityHeaders(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "same-origin")
+		w.Header().Set("X-Frame-Options", "DENY")
+		h.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) daemonServer() (*http.Server, error) {
+	u, err := url.Parse(s.cfg.DaemonURL)
+	if err != nil {
+		return nil, err
+	}
+	hosts := []string{u.Hostname(), "localhost", "127.0.0.1"}
+	certPEM, key, err := s.ca.ServerCert(hosts)
+	if err != nil {
+		return nil, err
+	}
+	blk, _ := pem.Decode(certPEM)
+	if blk == nil {
+		return nil, errors.New("server certificate is not PEM")
+	}
+	leaf := tls.Certificate{Certificate: [][]byte{blk.Bytes, s.ca.Cert.Raw}, PrivateKey: key}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/pair", s.servePair)
+	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
+	return &http.Server{
+		Addr:              s.cfg.DaemonAddr,
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		TLSConfig: &tls.Config{
+			MinVersion:   tls.VersionTLS13,
+			Certificates: []tls.Certificate{leaf},
+			// Pairing has no client certificate yet; /v1/daemon requires one and verifies it in the handler,
+			// so a machine that was away past its 24 h certificate can still come back and renew it.
+			ClientAuth: tls.RequestClientCert,
+		},
+	}, nil
+}
+
+// housekeeping marks machines offline, moves runs off machines that stay away and expires approvals.
+func (s *Server) housekeeping(ctx context.Context) {
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		s.checkHeartbeats(ctx)
+		s.expireApprovals(ctx)
+	}
+}
+
+func (s *Server) audit(ctx context.Context, actor, action string, detail any) {
+	b, _ := json.Marshal(detail)
+	_ = s.q.Audit(ctx, store.AuditParams{Actor: actor, Action: action, Detail: b})
+}
+
+var (
+	jsonIn  = protojson.UnmarshalOptions{DiscardUnknown: true}
+	jsonOut = protojson.MarshalOptions{}
+)
+
+func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	out, err := s.log.Append(ctx, stream, ev)
+	if err != nil {
+		s.logger.Error("append event", "stream", stream, "err", err)
+		return ev
+	}
+	return out
+}
+
+// ListenAddr helps tests that bind port 0.
+func ListenAddr(l net.Listener) string { return l.Addr().String() }

@@ -1,0 +1,203 @@
+// Package eventlog appends stream events with a per-stream seq and fans them out to live subscribers.
+// UI state is these events folded in seq order, merged by id; replay and live use the same path.
+package eventlog
+
+import (
+	"context"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/reflect/protoreflect"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/common/ids"
+)
+
+// Stream names.
+func ChatStream(project string) string  { return "chat:" + project }
+func ThreadStream(thread string) string { return "thread:" + thread }
+
+const (
+	InboxStream = "inbox"
+	FleetStream = "fleet"
+)
+
+// Log is the event log.
+type Log struct {
+	pool  *pgxpool.Pool
+	mu    sync.Mutex
+	locks map[string]*sync.Mutex
+	smu   sync.RWMutex
+	subs  map[string]map[chan *pb.StreamEvent]struct{}
+}
+
+// New returns a log over the pool.
+func New(pool *pgxpool.Pool) *Log {
+	return &Log{pool: pool, locks: map[string]*sync.Mutex{}, subs: map[string]map[chan *pb.StreamEvent]struct{}{}}
+}
+
+func (l *Log) lock(stream string) *sync.Mutex {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	m := l.locks[stream]
+	if m == nil {
+		m = &sync.Mutex{}
+		l.locks[stream] = m
+	}
+	return m
+}
+
+var (
+	jsonOut = protojson.MarshalOptions{}
+	jsonIn  = protojson.UnmarshalOptions{DiscardUnknown: true}
+)
+
+// KindOf names an event from its body: chat_message -> chat.message, tool_call stays tool_call.
+func KindOf(ev *pb.StreamEvent) string {
+	m := ev.ProtoReflect()
+	fd := m.WhichOneof(m.Descriptor().Oneofs().ByName("body"))
+	if fd == nil {
+		return "other"
+	}
+	return kindNames[fd.Name()]
+}
+
+var kindNames = map[protoreflect.Name]string{
+	"chat_message": "chat.message", "user_message": "user.message", "thread_started": "thread.started",
+	"thread_state": "thread.state", "run_placed": "run.placed", "run_moved": "run.moved", "plan": "plan",
+	"agent_message": "agent_message", "thought": "thought", "tool_call": "tool_call", "turn_end": "turn_end",
+	"session_state": "session_state", "cu_step": "cu_step", "screen": "screen", "approval_requested": "approval.requested",
+	"approval_resolved": "approval.resolved", "question": "question", "thread_finished": "thread.finished",
+	"output_added": "output.added", "subthread_started": "subthread.started", "peer_message": "peer_message",
+	"brief_posted": "brief.posted", "computer": "computer", "usage": "usage.updated", "login_required": "login.required",
+	"host_changed": "coordinator.host_changed", "model_changed": "thread.model_changed", "quiet_line": "quiet_line",
+	"decision": "decision", "other": "other",
+}
+
+// Append stores one event at the stream's next seq and publishes it. Kind and id default from the body.
+func (l *Log) Append(ctx context.Context, stream string, ev *pb.StreamEvent) (*pb.StreamEvent, error) {
+	evs, err := l.AppendMany(ctx, stream, []*pb.StreamEvent{ev})
+	if err != nil {
+		return nil, err
+	}
+	return evs[0], nil
+}
+
+// AppendMany stores events in order in one transaction.
+func (l *Log) AppendMany(ctx context.Context, stream string, evs []*pb.StreamEvent) ([]*pb.StreamEvent, error) {
+	m := l.lock(stream)
+	m.Lock()
+	defer m.Unlock()
+	tx, err := l.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := store.New(tx)
+	for _, ev := range evs {
+		seq, err := q.NextSeq(ctx, stream)
+		if err != nil {
+			return nil, err
+		}
+		ev.Stream = stream
+		ev.Seq = uint64(seq)
+		if ev.Kind == "" {
+			ev.Kind = KindOf(ev)
+		}
+		if ev.Id == "" {
+			ev.Id = ids.New("ev")
+		}
+		if ev.TsMs == 0 {
+			ev.TsMs = time.Now().UnixMilli()
+		}
+		body, err := jsonOut.Marshal(ev)
+		if err != nil {
+			return nil, err
+		}
+		if err := q.InsertEvent(ctx, store.InsertEventParams{
+			Stream: stream, Seq: seq, ID: ev.Id, Kind: ev.Kind,
+			Ts: pgtype.Timestamptz{Time: time.UnixMilli(ev.TsMs), Valid: true}, Body: body,
+		}); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	for _, ev := range evs {
+		l.publish(ev)
+	}
+	return evs, nil
+}
+
+// Since returns up to limit events after seq.
+func (l *Log) Since(ctx context.Context, stream string, seq uint64, limit int) ([]*pb.StreamEvent, error) {
+	rows, err := store.New(l.pool).EventsSince(ctx, store.EventsSinceParams{Stream: stream, Seq: int64(seq), Limit: int32(limit)})
+	if err != nil {
+		return nil, err
+	}
+	return decode(rows)
+}
+
+// Last returns the last n events of the given kinds, oldest first.
+func (l *Log) Last(ctx context.Context, stream string, kinds []string, n int) ([]*pb.StreamEvent, error) {
+	rows, err := store.New(l.pool).LastEvents(ctx, store.LastEventsParams{Stream: stream, Column2: kinds, Limit: int32(n)})
+	if err != nil {
+		return nil, err
+	}
+	return decode(rows)
+}
+
+// Head is the stream's last seq.
+func (l *Log) Head(ctx context.Context, stream string) (uint64, error) {
+	s, err := store.New(l.pool).StreamHead(ctx, stream)
+	return uint64(s), err
+}
+
+func decode(rows []store.Event) ([]*pb.StreamEvent, error) {
+	out := make([]*pb.StreamEvent, 0, len(rows))
+	for _, r := range rows {
+		ev := &pb.StreamEvent{}
+		if err := jsonIn.Unmarshal(r.Body, ev); err != nil {
+			return nil, err
+		}
+		out = append(out, ev)
+	}
+	return out, nil
+}
+
+// Subscribe registers a channel for live events of a stream.
+func (l *Log) Subscribe(stream string, ch chan *pb.StreamEvent) {
+	l.smu.Lock()
+	defer l.smu.Unlock()
+	s := l.subs[stream]
+	if s == nil {
+		s = map[chan *pb.StreamEvent]struct{}{}
+		l.subs[stream] = s
+	}
+	s[ch] = struct{}{}
+}
+
+// Unsubscribe removes a channel.
+func (l *Log) Unsubscribe(stream string, ch chan *pb.StreamEvent) {
+	l.smu.Lock()
+	defer l.smu.Unlock()
+	delete(l.subs[stream], ch)
+}
+
+func (l *Log) publish(ev *pb.StreamEvent) {
+	l.smu.RLock()
+	defer l.smu.RUnlock()
+	for ch := range l.subs[ev.Stream] {
+		select {
+		case ch <- ev:
+		default:
+			// A slow subscriber resubscribes with since_seq and loses nothing.
+		}
+	}
+}

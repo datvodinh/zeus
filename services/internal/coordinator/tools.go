@@ -1,0 +1,54 @@
+package coordinator
+
+import (
+	m "example.com/app/services/internal/common/mcpstdio"
+)
+
+// Tools are the coordinator's MCP tools. The coordinator holds no secrets and cannot approve anything.
+func Tools() []m.Tool {
+	needs := m.Obj(map[string]any{
+		"kind":    m.Str("computer | code | capability"),
+		"os":      m.Str("macos | linux | windows, empty for any"),
+		"apps":    m.Arr(m.Str("app"), "apps the computer must have"),
+		"env":     m.Str("dev | staging | prod"),
+		"repo":    m.Str("repository name"),
+		"secrets": m.Arr(m.Str("secret name"), "secrets the work needs"),
+		"prefer":  m.Arr(m.Str("machine name"), "preferred computers, e.g. from an @mention"),
+	})
+	return []m.Tool{
+		{Name: "post_message", Description: "Reply to the person in the project chat. Lead with the outcome or the ask.",
+			Schema: m.Obj(map[string]any{"text": m.Str("markdown"), "thread_refs": m.Arr(m.Str("thread id"), "threads this message is about")}, "text")},
+		{Name: "start_thread", Description: "Start a thread for a piece of work. The broker picks the computer from needs; you never pick one.",
+			Schema: m.Obj(map[string]any{"title": m.Str("3-6 words, verb first"), "goal": m.Str("the full brief for the worker"), "needs": needs,
+				"harness": m.Str("optional harness, e.g. claude-code"), "model": m.Str("optional model"), "parent": m.Str("parent thread id for a sub-thread")}, "title", "goal")},
+		{Name: "message_thread", Description: "Send a running or finished thread a message (it resumes if needed).",
+			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "text": m.Str("message")}, "thread", "text")},
+		{Name: "list_threads", Description: "List the project's threads with state and latest line.",
+			Schema: m.Obj(map[string]any{"state": m.Str("optional filter: working | needs_you | review_ready | done | failed | paused")})},
+		{Name: "read_thread", Description: "Read a thread's messages, tools and checklist.",
+			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "since": m.Num("only after this seq")}, "thread")},
+		{Name: "request_decision", Description: "Put a choice in front of the person as a card. Recommend one option.",
+			Schema: m.Obj(map[string]any{"question": m.Str("question"), "options": m.Arr(m.Str("option"), "2-4 options"), "recommended": m.Num("index of the recommended option")}, "question", "options")},
+		{Name: "set_thread_model", Description: "Change a thread's model within its provider.",
+			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "model": m.Str("model")}, "thread", "model")},
+		{Name: "resolve_thread", Description: "Mark a thread done when nothing is left for anyone.",
+			Schema: m.Obj(map[string]any{"thread": m.Str("thread id")}, "thread")},
+		{Name: "resume_thread", Description: "Place a paused or failed thread again.",
+			Schema: m.Obj(map[string]any{"thread": m.Str("thread id")}, "thread")},
+		{Name: "memory_read", Description: "Read project memory. Without path, lists files.",
+			Schema: m.Obj(map[string]any{"path": m.Str("file name")})},
+		{Name: "memory_write", Description: "Write a project memory file (one subject per file).",
+			Schema: m.Obj(map[string]any{"path": m.Str("file name"), "text": m.Str("content")}, "path", "text")},
+		{Name: "usage", Description: "Subscription and API usage, limits and spend.", Schema: m.Obj(map[string]any{})},
+		{Name: "fleet", Description: "The project's computers: role, environment, online, busy.", Schema: m.Obj(map[string]any{})},
+	}
+}
+
+// ToolNames are the allowed tool names for the host harness.
+func ToolNames() []string {
+	var out []string
+	for _, t := range Tools() {
+		out = append(out, "mcp__coordinator__"+t.Name)
+	}
+	return out
+}

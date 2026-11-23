@@ -1,0 +1,110 @@
+package harness
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"sync"
+
+	pb "example.com/app/services/gen/protocolv1"
+)
+
+// Spec says how to start one session.
+type Spec struct {
+	// Binary overrides the harness executable (tests point it at a fake).
+	Binary string
+	Cwd    string
+	Model  string
+	// Prompt is the first user message.
+	Prompt string
+	// Resume is a native session id to continue.
+	Resume string
+	// SystemPrompt is appended to the harness's own.
+	SystemPrompt string
+	// Env is added to the process environment (leased credentials, never logged).
+	Env map[string]string
+	// HomeDir isolates the harness's config (CLAUDE_CONFIG_DIR, CODEX_HOME) when set.
+	HomeDir string
+	// MCP is a stdio MCP server the session gets as "agent" (or "coordinator" for hosts).
+	MCP *MCPServer
+	// HookCommand answers Claude Code PreToolUse hooks (stdin JSON in, decision JSON out).
+	HookCommand []string
+	// Ask decides a permission request raised inside the harness protocol (Codex, ACP).
+	Ask func(ctx context.Context, a *pb.Approval) (allow bool, reason string)
+	// AllowedTools limits the harness's own tools ("" entry = none). Nil keeps the harness default.
+	AllowedTools []string
+}
+
+// MCPServer is one stdio MCP server.
+type MCPServer struct {
+	Name    string
+	Command string
+	Args    []string
+	Env     map[string]string
+}
+
+// Item is one thing a session produced: a stream event, a usage sample, or its native session id.
+type Item struct {
+	Event   *pb.StreamEvent
+	Usage   *pb.Usage
+	Session string
+}
+
+// Process is a running session.
+type Process interface {
+	// Items closes when the process exits.
+	Items() <-chan Item
+	// Send starts a new turn, or steers the current one, with a user message.
+	Send(ctx context.Context, text string) error
+	// SetModel takes effect at the next turn.
+	SetModel(ctx context.Context, model string) error
+	// Interrupt stops the current turn and keeps the session.
+	Interrupt(ctx context.Context) error
+	// Kill ends the process.
+	Kill()
+	// Wait returns when the process has exited.
+	Wait() error
+}
+
+// Adapter starts sessions of one harness.
+type Adapter interface {
+	Name() string
+	// Binary is the default executable name, used to detect the harness on a machine.
+	Binary() string
+	Start(ctx context.Context, s Spec) (Process, error)
+}
+
+var (
+	mu       sync.Mutex
+	adapters = map[string]Adapter{}
+)
+
+// Register makes an adapter available by name.
+func Register(a Adapter) {
+	mu.Lock()
+	defer mu.Unlock()
+	adapters[a.Name()] = a
+}
+
+// Get returns a registered adapter.
+func Get(name string) (Adapter, error) {
+	mu.Lock()
+	defer mu.Unlock()
+	a, ok := adapters[name]
+	if !ok {
+		return nil, fmt.Errorf("no harness adapter %q", name)
+	}
+	return a, nil
+}
+
+// Names lists registered adapters.
+func Names() []string {
+	mu.Lock()
+	defer mu.Unlock()
+	var out []string
+	for n := range adapters {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}

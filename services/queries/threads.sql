@@ -1,0 +1,62 @@
+-- name: CreateThread :one
+INSERT INTO threads (id, project_id, parent_id, title, goal, state, needs, harness, provider, model, schedule_label)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *;
+
+-- name: GetThread :one
+SELECT * FROM threads WHERE id = $1;
+
+-- name: ListThreads :many
+SELECT * FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) ORDER BY updated_at DESC;
+
+-- name: ListThreadsByState :many
+SELECT * FROM threads WHERE state = ANY($1::text[]) ORDER BY created_at;
+
+-- name: SetThreadState :one
+UPDATE threads SET state = $2, reason = $3, fix = $4, updated_at = now() WHERE id = $1 RETURNING *;
+
+-- name: SetThreadLatest :exec
+UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1;
+
+-- name: SetThreadModel :one
+UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING *;
+
+-- name: CreateRun :one
+INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;
+
+-- name: GetRun :one
+SELECT * FROM runs WHERE id = $1;
+
+-- name: ListRuns :many
+SELECT r.*, coalesce(m.name, '')::text AS machine_name FROM runs r LEFT JOIN machines m ON m.id = r.machine_id
+WHERE r.thread_id = $1 ORDER BY r.created_at;
+
+-- name: ActiveRunForThread :one
+SELECT * FROM runs WHERE thread_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off')
+ORDER BY created_at DESC LIMIT 1;
+
+-- name: LastRunForThread :one
+SELECT * FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1;
+
+-- name: ActiveRunsOnMachine :many
+SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off');
+
+-- name: CountActiveRunsByHarness :one
+SELECT count(*) FROM runs WHERE harness = $1 AND state IN ('starting', 'running');
+
+-- name: SetRunState :one
+UPDATE runs SET state = $2,
+  started_at = CASE WHEN $2 = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
+  ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
+WHERE id = $1 RETURNING *;
+
+-- name: SetRunNative :exec
+UPDATE runs SET native_session = $2 WHERE id = $1;
+
+-- name: SetRunSummary :exec
+UPDATE runs SET summary = $2, native_session = CASE WHEN $3::text = '' THEN native_session ELSE $3 END WHERE id = $1;
+
+-- name: AdvanceRunDseq :execrows
+UPDATE runs SET last_dseq = $2 WHERE id = $1 AND last_dseq < $2;
+
+-- name: SetRunModel :exec
+UPDATE runs SET model = $2 WHERE id = $1;
