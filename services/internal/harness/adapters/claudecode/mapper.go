@@ -414,36 +414,7 @@ func title(name string, in map[string]any) string {
 		return "Run a helper: " + truncate(str(in, "description"), 60)
 	}
 	if t, ok := strings.CutPrefix(name, "mcp__agent__"); ok {
-		switch t {
-		case "message_coordinator":
-			return "Message the coordinator"
-		case "post_progress":
-			return "Update the checklist"
-		case "report_output":
-			return "Attach " + str(in, "name")
-		case "computer_screenshot":
-			return "Look at the screen"
-		case "computer_click":
-			return fmt.Sprintf("Click at %v, %v", in["x"], in["y"])
-		case "computer_type":
-			return "Type " + truncate(str(in, "text"), 40)
-		case "computer_key":
-			return "Press " + str(in, "keys")
-		case "computer_scroll":
-			return "Scroll"
-		case "sessions_list", "sessions_describe", "sessions_history":
-			return "Look at other threads"
-		case "sessions_send":
-			return "Message another thread"
-		case "sessions_spawn":
-			if v := str(in, "title"); v != "" {
-				return "Start a sub-thread: " + truncate(v, 50)
-			}
-			return "Start a sub-thread"
-		case "sessions_wait":
-			return "Wait for sub-threads"
-		}
-		return strings.ReplaceAll(t, "_", " ")
+		return harness.AgentToolTitle(t, in)
 	}
 	if rest, ok := strings.CutPrefix(name, "mcp__"); ok {
 		server, tool, _ := strings.Cut(rest, "__")

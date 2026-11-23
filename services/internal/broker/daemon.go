@@ -326,6 +326,8 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 	case *pb.Request_UsageReport:
 		s.usageReport(ctx, p.UsageReport)
 		return nil, nil
+	case *pb.Request_LoginReport:
+		return nil, s.loginReport(ctx, d, p.LoginReport)
 	case *pb.Request_GitCredentialGet:
 		c, err := s.gitCredential(ctx, d, p.GitCredentialGet)
 		if err != nil {

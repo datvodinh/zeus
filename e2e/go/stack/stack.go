@@ -60,6 +60,7 @@ func build() {
 		{"services", "./cmd/daemon", "daemon"},
 		{"services", "./cmd/coordinator", "coordinator"},
 		{"e2e/go", "./fakes/claude", "claude"},
+		{"e2e/go", "./fakes/codex", "codex"},
 	} {
 		cmd := exec.Command("go", "build", "-o", filepath.Join(binDir, c.out), c.pkg)
 		cmd.Dir = filepath.Join(Root, c.dir)

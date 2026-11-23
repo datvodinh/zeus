@@ -38,7 +38,7 @@ func Approval(harness string, in Input) *pb.Approval {
 	case "Bash":
 		a.Action, a.Detail = "shell", s(ti, "command")
 		a.Why = s(ti, "description")
-		if pushes(a.Detail) {
+		if Pushes(a.Detail) {
 			a.Action = "push"
 		}
 	case "Write", "Edit", "MultiEdit":
@@ -86,8 +86,8 @@ func Output(allow bool, reason string) []byte {
 	return b
 }
 
-// pushes spots commands that publish work outside the machine.
-func pushes(cmd string) bool {
+// Pushes spots commands that publish work outside the machine.
+func Pushes(cmd string) bool {
 	for _, p := range []string{"git push", "gh pr merge", "gh release create", "npm publish", "cargo publish"} {
 		if strings.Contains(cmd, p) {
 			return true

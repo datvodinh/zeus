@@ -21,6 +21,7 @@ import (
 	"example.com/app/services/internal/daemon/sidecar"
 	"example.com/app/services/internal/daemon/spool"
 	"example.com/app/services/internal/harness"
+	"example.com/app/services/internal/harness/adapters/codex"
 )
 
 // run is one harness session on this machine.
@@ -32,6 +33,8 @@ type run struct {
 	spool     *spool.Spool
 	cwd       string
 	keyHelper bool
+	// halt closes when the run is told to stop.
+	halt chan struct{}
 
 	mu       sync.Mutex
 	proc     harness.Process
@@ -60,7 +63,7 @@ type run struct {
 }
 
 func newRun(d *Daemon, a *pb.RunAssigned) *run {
-	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), scReady: make(chan struct{}), watchCh: make(chan *pb.ScreenWatch, 4)}
+	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), halt: make(chan struct{}), scReady: make(chan struct{}), watchCh: make(chan *pb.ScreenWatch, 4)}
 	r.computer = a.Thread.GetNeeds().GetKind() == "computer"
 	return r
 }
@@ -192,6 +195,15 @@ func (r *run) start(ctx context.Context) error {
 	if len(env) > 0 {
 		spec.HomeDir = filepath.Join(r.d.st.Dir, "homes", r.a.Run.Harness)
 		_ = os.MkdirAll(spec.HomeDir, 0o700)
+	}
+	if r.a.Run.Harness == "codex" {
+		spec.HomeDir = r.d.codexHome()
+		if env[codex.KeyEnv] != "" {
+			spec.HomeDir = r.d.codexKeyHome()
+		} else if err := r.ensureCodexLogin(ctx); err != nil {
+			r.sock.Close()
+			return err
+		}
 	}
 	p, err := a.Start(context.WithoutCancel(ctx), spec)
 	if err != nil {
@@ -404,6 +416,7 @@ func (r *run) stop(reason string) {
 	r.mu.Lock()
 	if r.stopped == "" {
 		r.stopped = reason
+		close(r.halt)
 	}
 	p := r.proc
 	r.mu.Unlock()
@@ -485,6 +498,12 @@ func (r *run) decideHost(ctx context.Context, host string) (bool, string) {
 // askInProtocol is for harnesses that raise approvals inside their own protocol (Codex, ACP).
 func (r *run) askInProtocol(ctx context.Context, ap *pb.Approval) (bool, string) {
 	ap.Harness = r.a.Run.Harness
+	if ap.Cwd == "" {
+		ap.Cwd = r.cwd
+	}
+	if ap.Action == "shell" && hook.Pushes(ap.Detail) {
+		ap.Action = "push"
+	}
 	return r.ask(ctx, ap)
 }
 

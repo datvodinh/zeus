@@ -25,6 +25,7 @@ import (
 	"example.com/app/services/internal/daemon/hook"
 	"example.com/app/services/internal/daemon/mcp"
 	_ "example.com/app/services/internal/harness/adapters/claudecode"
+	_ "example.com/app/services/internal/harness/adapters/codex"
 	_ "example.com/app/services/internal/harness/adapters/computeruse"
 	_ "example.com/app/services/internal/harness/adapters/script"
 )

@@ -49,6 +49,9 @@ type Daemon struct {
 	conn   *wire.Conn
 	runs   map[string]*run
 	connCh chan struct{} // closed and replaced on each new connection
+	// loginMu guards login, the device-code sign-in in flight.
+	loginMu sync.Mutex
+	login   *signIn
 }
 
 // New prepares a paired daemon.
@@ -241,6 +244,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	d.connCh = make(chan struct{})
 	d.mu.Unlock()
 	d.log.Info("connected", "machine", d.st.MachineID)
+	go d.offerCodexLogin()
 	go d.heartbeat(ctx, conn, every)
 }
 

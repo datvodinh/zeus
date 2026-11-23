@@ -78,6 +78,7 @@ message Request {
     UsageReport usage_report = 60;
     AgentToolCall agent_tool = 61;
     GitCredentialGet git_credential_get = 62;
+    LoginReport login_report = 63;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;

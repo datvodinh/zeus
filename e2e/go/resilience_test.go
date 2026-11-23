@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -240,4 +241,45 @@ func TestCoordinatorHostFailover(t *testing.T) {
 		t.Fatal("backup host got no context pack")
 	}
 	_ = os.Getpid
+}
+
+// The coordinator is not tied to one harness: when Claude hits its limit the wake reruns on Codex, which reaches the
+// coordinator tools over streamable HTTP with the wake's token and has no shell or web search of its own.
+func TestCoordinatorFailsOverToCodex(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Hosts")
+	st := app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus", Login: "subscription"}, {Harness: "codex", Model: "gpt-5.5", Login: "subscription"}}
+	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
+	c := b.StartCoordinator(`{"rules":[
+	 {"match":["hello there"],"model":"opus","steps":[{"limit":true}]},
+	 {"match":["hello there"],"model":"gpt-5.5","steps":[{"cmd":"rm -rf /tmp/x"},{"mcp":"post_message","args":{"text":"Answered on Codex."}}]}
+	]}`)
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello there"}})
+	hc := app.Wait("chat:"+pr.Id, 30*time.Second, "host changed", func(ev *pb.StreamEvent) bool { return ev.GetHostChanged() != nil }).GetHostChanged()
+	if hc.Harness != "codex" || hc.Model != "gpt-5.5" || hc.Reason != "limit" {
+		t.Fatalf("host changed %v", hc)
+	}
+	app.Wait("chat:"+pr.Id, 30*time.Second, "answer", func(ev *pb.StreamEvent) bool {
+		m := ev.GetChatMessage()
+		return m != nil && m.Author == "coordinator" && m.Text == "Answered on Codex."
+	})
+	starts := calls(c.Calls(), "cx_start")
+	if len(starts) != 1 || !strings.Contains(starts[0]["instructions"].(string), "coordinator of a project") {
+		t.Fatalf("codex host %v", starts)
+	}
+	cfg, _ := starts[0]["config"].(map[string]any)
+	srv, _ := cfg["mcp_servers"].(map[string]any)["coordinator"].(map[string]any)
+	hdr, _ := srv["http_headers"].(map[string]any)
+	if u, _ := srv["url"].(string); !strings.HasPrefix(u, "http://127.0.0.1:") || !strings.HasPrefix(fmt.Sprint(hdr["Authorization"]), "Bearer ") {
+		t.Fatalf("coordinator MCP over HTTP %v", srv)
+	}
+	if tools, _ := cfg["tools"].(map[string]any); tools["web_search"] != false {
+		t.Fatalf("web search left on: %v", cfg)
+	}
+	ap := calls(c.Calls(), "cx_approval")
+	if len(ap) != 1 || ap[0]["decision"] != "decline" || len(calls(c.Calls(), "exec")) != 0 {
+		t.Fatalf("the host ran a command: %v", ap)
+	}
 }

@@ -4,7 +4,8 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
 
 - `go/`: the broker, the coordinator service and paired daemons on fresh ports and a fresh database. A fake Claude Code CLI
   (`go/fakes/claude`) speaks the real stream-json protocol, runs the real approval hook and calls the real agent MCP
-  server, following a per-test scenario. A software passkey signs the owner in. Run `mise run e2e:go`.
+  server, following a per-test scenario. A fake Codex (`go/fakes/codex`) does the same over the app-server JSON-RPC:
+  device and API key sign-in in `CODEX_HOME`, thread start and resume, turns, approvals as server requests. A software passkey signs the owner in. Run `mise run e2e:go`.
 - `web/`: Playwright against the built web app on real brokers (started by `go/` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
@@ -26,5 +27,7 @@ test on loopback ports (`go/stack/livekit.go`). The sidecar publishes the screen
 Fake Claude scenarios: rules match the prompt by substring, first match wins, so put rules for messages before
 `start:` rules (peer and resume prompts quote thread titles). Besides text, tools and MCP calls, a step can sleep
 (`sleep_ms`, cut short by an interrupt, which is how steer is tested), hit the usage limit (`limit`), crash (`fail`) or
-end the turn and then exit (`exit`, a process that closes between turns). Moves are tested with real git: a bare
+end the turn and then exit (`exit`, a process that closes between turns). Fake Codex steps use `cmd` and `write`
+instead of tools (each asks for approval); it is signed in unless `FAKE_CODEX_SIGNED_OUT` is set, and a device sign-in
+finishes when the test creates `codex-device-ok` (or `codex-device-deny`) in the machine's fake folder. Moves are tested with real git: a bare
 origin and one clone per machine (`moves_test.go`), and the broker's sealed checkpoints under `<data>/blobs`.

@@ -79,8 +79,13 @@ export class Broker {
   }
 
   /** Starts `daemon pair` with a setup code (or the whole command the app showed). */
-  async pair(code: string, name: string, scenario = '{"rules":[]}', apps: string[] = []) {
-    await call(`/broker/${this.id}/pair`, { code, name, scenario, apps });
+  async pair(code: string, name: string, scenario = '{"rules":[]}', apps: string[] = [], env: string[] = []) {
+    await call(`/broker/${this.id}/pair`, { code, name, scenario, apps, env });
+  }
+
+  /** Creates a file in a machine's fake harness folder (the fake Codex reads codex-device-ok as a finished sign-in). */
+  async touch(machine: string, file: string) {
+    await call(`/broker/${this.id}/machine/${machine}/touch`, { file });
   }
 
   /** Creates a code, pairs a machine and approves it with the given environment. */
@@ -90,9 +95,10 @@ export class Broker {
     env = "dev",
     apps: string[] = [],
     hostScripts = false,
+    procEnv: string[] = [],
   ): Promise<string> {
     const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role: "computer", env } });
-    await this.pair(sc.setupCode.code, name, scenario, apps);
+    await this.pair(sc.setupCode.code, name, scenario, apps, procEnv);
     let id = "";
     for (let i = 0; i < 200 && !id; i++) {
       const ms = await this.do<{ machines: { machines?: { id: string; name: string; status: string }[] } }>({ machineList: {} });

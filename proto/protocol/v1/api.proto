@@ -496,6 +496,19 @@ message ApprovalDecision {
 }
 
 // UsageReport is a harness rate-limit sample.
+// LoginReport is a device-code sign-in on this machine (login.required in the Inbox), or its end.
+message LoginReport {
+  string harness = 1;
+  string code = 2;
+  string url = 3;
+  int64 expires_ms = 4;
+  // done ends the sign-in: ok when it worked.
+  bool done = 5;
+  bool ok = 6;
+  // run is the run waiting on it, if any.
+  string run = 7;
+}
+
 message UsageReport {
   string run = 1;
   Usage usage = 2;

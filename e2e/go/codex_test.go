@@ -1,0 +1,248 @@
+package e2e
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"example.com/app/e2e/stack"
+	pb "example.com/app/services/gen/protocolv1"
+)
+
+const workerCodex = `{"rules":[
+ {"match":["push it"],"steps":[{"cmd":"git push origin main"},{"text":"The push was refused."}]},
+ {"match":["wait long"],"steps":[{"text":"Waiting."},{"sleep_ms":20000},{"text":"Never said."}]},
+ {"match":["say hi"],"steps":[{"text":"Hi after the steer."}]},
+ {"match":["again"],"steps":[{"text":"Back in the same session."}]},
+ {"match":["start: openai"],"steps":[
+   {"todo":[{"content":"Build it","status":"in_progress"},{"content":"Write notes","status":"pending"}]},
+   {"think":"Plan the build."},
+   {"cmd":"echo built > out.txt && cat out.txt"},
+   {"write":{"path":"notes.md","content":"# Notes\nbuilt by codex\n"}},
+   {"mcp":"report_output","args":{"kind":"file","name":"notes.md","url":"notes.md"}},
+   {"usage":0.4},
+   {"todo":[{"content":"Build it","status":"completed"},{"content":"Write notes","status":"completed"}]},
+   {"text":"Built and wrote the notes."}]}
+]}`
+
+func loginItem(app *stack.App) *pb.LoginRequired {
+	var last *pb.LoginRequired
+	for _, ev := range app.Events("inbox") {
+		if l := ev.GetLoginRequired(); l != nil {
+			last = l
+		}
+	}
+	return last
+}
+
+// A computer whose Codex is not signed in asks for a ChatGPT sign-in in the Inbox when it joins; a Codex thread waits
+// on it, needing you, and runs once you finish: checklist, reasoning, a command and a file edit through approvals,
+// the agent tools over MCP, usage. A push is denied in the Inbox, a steer interrupts the turn, and after the idle
+// process closes a new message resumes the same Codex thread.
+func TestCodexSignInAndThread(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Codex")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "cx", Role: "code", Scenario: workerCodex, Idle: 3 * time.Second, ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1"}})
+
+	app.Wait("inbox", 30*time.Second, "sign-in offered when the computer joins", func(ev *pb.StreamEvent) bool {
+		l := ev.GetLoginRequired()
+		return l != nil && ev.Kind == "login.required" && l.Harness == "codex" && l.MachineName == "cx" && strings.HasPrefix(l.Code, "FAKE-") &&
+			l.Url == "https://auth.openai.com/codex/device" && l.ExpiresMs > time.Now().UnixMilli()
+	})
+
+	th := startThread(t, app, pr.Id, "start: openai build")
+	waiting := waitState(t, app, pr.Id, th.Id, "needs_you")
+	if waiting.Reason != "Waiting for you to sign in to ChatGPT on cx" || !strings.Contains(waiting.Fix, "Inbox") {
+		t.Fatalf("waiting %q / %q", waiting.Reason, waiting.Fix)
+	}
+	if n := len(calls(m.Calls(), "cx_device_login")); n != 1 {
+		t.Fatalf("one sign-in per computer, got %d", n)
+	}
+	if err := os.WriteFile(filepath.Join(m.FakeDir, "codex-device-ok"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stack.Eventually(t, 20*time.Second, "the Sign In item clears", func() bool {
+		l := loginItem(app)
+		return l != nil && l.Code == "" && l.ExpiresMs != 0
+	})
+	idle := waitIdle(t, app, pr.Id, th.Id)
+	if idle.State != "review_ready" {
+		t.Fatalf("after the turn: %s", idle.State)
+	}
+
+	starts := calls(m.Calls(), "cx_start")
+	if len(starts) != 1 {
+		t.Fatalf("starts %v", starts)
+	}
+	st := starts[0]
+	if st["approval"] != "untrusted" || st["sandbox"] != "danger-full-access" || !strings.Contains(st["instructions"].(string), "start: openai build") ||
+		!strings.HasSuffix(st["home"].(string), filepath.Join("homes", "codex")) || st["has_openai_env"] != false {
+		t.Fatalf("thread start %v", st)
+	}
+	if names, _ := st["mcp"].([]any); len(names) != 1 || names[0] != "agent" {
+		t.Fatalf("only the agent MCP server: %v", st["mcp"])
+	}
+	if tc := toolBy(app, th.Id, "shell"); tc == nil || tc.Status != "completed" || !strings.Contains(tc.Output, "built") || tc.Tool.Category != "execute" {
+		t.Fatalf("command %+v", tc)
+	}
+	if tc := toolBy(app, th.Id, "apply_patch"); tc == nil || tc.Status != "completed" || tc.Tool.Title != "Edit notes.md" || len(tc.Content) != 1 || !strings.Contains(tc.Content[0].Diff, "+built by codex") {
+		t.Fatalf("edit %+v", tc)
+	}
+	if tc := toolBy(app, th.Id, "mcp__agent__report_output"); tc == nil || tc.Status != "completed" || tc.Tool.Title != "Attach notes.md" {
+		t.Fatalf("agent tool %+v", tc)
+	}
+	var plan *pb.PlanUpdate
+	var thought string
+	for _, ev := range app.Events("thread:" + th.Id) {
+		if p := ev.GetPlan(); p != nil {
+			plan = p
+		}
+		if th := ev.GetThought(); th != nil {
+			thought = th.Text
+		}
+	}
+	if plan == nil || len(plan.Steps) != 2 || plan.Steps[0].State != "done" || plan.Steps[1].Text != "Write notes" || thought != "Plan the build." {
+		t.Fatalf("plan %v thought %q", plan, thought)
+	}
+	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Built and wrote the notes." {
+		t.Fatalf("texts %q", txt)
+	}
+	app.Wait("fleet", 10*time.Second, "usage meter", func(ev *pb.StreamEvent) bool {
+		u := ev.GetUsage()
+		return u != nil && u.Usage.Login == "codex:subscription" && u.Usage.Provider == "openai" && u.Usage.Utilization > 0.39 && u.Usage.Utilization < 0.41
+	})
+	var outputs int
+	for _, ev := range app.Events("thread:" + th.Id) {
+		if o := ev.GetOutputAdded(); o != nil && o.Output.GetName() == "notes.md" {
+			outputs++
+		}
+	}
+	if outputs != 1 {
+		t.Fatalf("outputs %d", outputs)
+	}
+
+	// A push from Codex is an Inbox card like any other harness's; denying it declines the command.
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "push it"}})
+	req := app.Wait("inbox", 30*time.Second, "push approval", func(ev *pb.StreamEvent) bool {
+		a := ev.GetApprovalRequested()
+		return a != nil && a.Approval.Thread == th.Id
+	}).GetApprovalRequested().Approval
+	if req.Action != "push" || req.Detail != "git push origin main" || req.Harness != "codex" || req.Cwd == "" {
+		t.Fatalf("card %+v", req)
+	}
+	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: req.Id, Decision: "deny", Scope: "once"}})
+	stack.Eventually(t, 30*time.Second, "the push is declined", func() bool {
+		tc := toolBy(app, th.Id, "shell")
+		return tc != nil && tc.Tool.Title == "git push origin main" && tc.Status == "failed"
+	})
+	ap := calls(m.Calls(), "cx_approval")
+	if last := ap[len(ap)-1]; last["command"] != "git push origin main" || last["decision"] != "decline" {
+		t.Fatalf("approvals %v", ap)
+	}
+	waitIdle(t, app, pr.Id, th.Id)
+
+	// You steer a long turn: Codex is interrupted and the new message runs next.
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "wait long"}})
+	stack.Eventually(t, 20*time.Second, "the long turn runs", func() bool {
+		txt := app.Text("thread:" + th.Id)
+		return txt[len(txt)-1] == "Waiting."
+	})
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "say hi", Steer: true}})
+	stack.Eventually(t, 20*time.Second, "the steer runs", func() bool {
+		txt := app.Text("thread:" + th.Id)
+		return txt[len(txt)-1] == "Hi after the steer."
+	})
+	if len(calls(m.Calls(), "cx_interrupt")) != 1 || len(calls(m.Calls(), "cx_turn_refused")) != 0 {
+		t.Fatalf("interrupts %v", calls(m.Calls(), "cx_interrupt"))
+	}
+	for _, s := range app.Text("thread:" + th.Id) {
+		if s == "Never said." {
+			t.Fatal("the interrupted turn went on")
+		}
+	}
+
+	// The idle process closes; a new message resumes the same Codex thread.
+	stack.Eventually(t, 30*time.Second, "idle process closed", func() bool {
+		for _, r := range runsOf(t, app, th.Id) {
+			if r.State == "running" || r.State == "starting" {
+				return false
+			}
+		}
+		return true
+	})
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "again"}})
+	stack.Eventually(t, 30*time.Second, "resumed", func() bool {
+		txt := app.Text("thread:" + th.Id)
+		return txt[len(txt)-1] == "Back in the same session."
+	})
+	starts = calls(m.Calls(), "cx_start")
+	if len(starts) != 2 || starts[1]["resumed"] != true || starts[1]["session"] != starts[0]["session"] {
+		t.Fatalf("resume %v", starts)
+	}
+	if n := len(calls(m.Calls(), "cx_device_login")); n != 1 {
+		t.Fatalf("signed in once, got %d sign-ins", n)
+	}
+}
+
+const workerCodexLimit = `{"rules":[
+ {"match":["Continue where you stopped"],"steps":[{"text":"Finished on the key."}]},
+ {"match":["start: openai limit"],"steps":[{"text":"Starting."},{"limit":true}]}
+]}`
+
+// The ChatGPT plan hits its limit: Codex threads wait for the reset, and an OpenAI API key carries them on at once.
+// The key signs Codex in over its protocol in a separate home, never through the environment, and leaves no sign-in
+// behind when the process ends.
+func TestCodexLimitThenAPIKey(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Codex limits")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "cxl", Role: "code", Scenario: workerCodexLimit, Idle: 2 * time.Second})
+
+	th := startThread(t, app, pr.Id, "start: openai limit")
+	paused := waitState(t, app, pr.Id, th.Id, "paused")
+	if !strings.Contains(paused.Reason, "limit reset") {
+		t.Fatalf("paused %q", paused.Reason)
+	}
+	app.Wait("fleet", 10*time.Second, "usage limit", func(ev *pb.StreamEvent) bool {
+		u := ev.GetUsage()
+		return u != nil && u.Usage.Login == "codex:subscription" && u.Usage.Status == "limited"
+	})
+	const key = "sk-proj-e2eOpenAIsecretValue0123456789"
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "openai", Value: key}})
+	stack.Eventually(t, 30*time.Second, "finished on the key", func() bool {
+		txt := app.Text("thread:" + th.Id)
+		return len(txt) > 0 && txt[len(txt)-1] == "Finished on the key."
+	})
+	sum := sha256.Sum256([]byte(key))
+	keys := calls(m.Calls(), "cx_api_key")
+	if len(keys) != 1 || keys[0]["hash"] != hex.EncodeToString(sum[:4]) || !strings.HasSuffix(keys[0]["home"].(string), filepath.Join("homes", "codex-key")) {
+		t.Fatalf("api key sign-in %v", keys)
+	}
+	for _, l := range calls(m.Calls(), "cx_launch") {
+		if l["has_openai_env"] != false {
+			t.Fatalf("the key reached the environment: %v", l)
+		}
+	}
+	auth := filepath.Join(m.State, "homes", "codex-key", "auth.json")
+	stack.Eventually(t, 30*time.Second, "no key sign-in left once the process ends", func() bool {
+		_, err := os.Stat(auth)
+		return os.IsNotExist(err)
+	})
+	for _, s := range []string{"thread:" + th.Id, "chat:" + pr.Id, "fleet", "inbox"} {
+		for _, ev := range app.Events(s) {
+			if strings.Contains(ev.String(), key) {
+				t.Fatalf("key leaked into %s", s)
+			}
+		}
+	}
+	if strings.Contains(b.Proc.Output(), key) || strings.Contains(m.Proc.Output(), key) {
+		t.Fatal("key leaked into a log")
+	}
+}

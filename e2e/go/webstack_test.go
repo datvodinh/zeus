@@ -260,13 +260,14 @@ func (ws *webStack) routes() http.Handler {
 			Name     string   `json:"name"`
 			Scenario string   `json:"scenario"`
 			Apps     []string `json:"apps"`
+			Env      []string `json:"env"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		code := in.Code
 		if i := strings.LastIndex(code, " "); i >= 0 {
 			code = code[i+1:]
 		}
-		m := wb.b.PairPending(stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps}, code)
+		m := wb.b.PairPending(stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env}, code)
 		ws.mu.Lock()
 		wb.machines[in.Name] = m
 		ws.mu.Unlock()
@@ -296,6 +297,25 @@ func (ws *webStack) routes() http.Handler {
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		m.SetScenario(in.Scenario)
 		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	mux.HandleFunc("POST /broker/{id}/machine/{name}/touch", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		ws.mu.Lock()
+		m := wb.machines[r.PathValue("name")]
+		ws.mu.Unlock()
+		var in struct {
+			File string `json:"file"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if m == nil || in.File == "" || strings.ContainsAny(in.File, "/\\") {
+			reply(w, nil, fmt.Errorf("no machine %s or bad file", r.PathValue("name")))
+			return
+		}
+		reply(w, map[string]bool{"ok": true}, os.WriteFile(filepath.Join(m.FakeDir, in.File), nil, 0o600))
 	})
 	mux.HandleFunc("GET /broker/{id}/machine/{name}/calls", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))

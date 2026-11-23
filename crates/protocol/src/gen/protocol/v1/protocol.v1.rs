@@ -1541,6 +1541,26 @@ pub struct ApprovalDecision {
     pub reason: ::prost::alloc::string::String,
 }
 /// UsageReport is a harness rate-limit sample.
+/// LoginReport is a device-code sign-in on this machine (login.required in the Inbox), or its end.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginReport {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub code: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(int64, tag="4")]
+    pub expires_ms: i64,
+    /// done ends the sign-in: ok when it worked.
+    #[prost(bool, tag="5")]
+    pub done: bool,
+    #[prost(bool, tag="6")]
+    pub ok: bool,
+    /// run is the run waiting on it, if any.
+    #[prost(string, tag="7")]
+    pub run: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UsageReport {
     #[prost(string, tag="1")]
@@ -1792,7 +1812,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 80, 81, 82")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 80, 81, 82")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -1901,6 +1921,8 @@ pub mod request {
         AgentTool(super::AgentToolCall),
         #[prost(message, tag="62")]
         GitCredentialGet(super::GitCredentialGet),
+        #[prost(message, tag="63")]
+        LoginReport(super::LoginReport),
         /// coordinator
         #[prost(message, tag="80")]
         CoordHello(super::CoordHello),

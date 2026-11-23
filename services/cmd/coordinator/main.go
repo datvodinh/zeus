@@ -15,6 +15,7 @@ import (
 	"example.com/app/services/internal/common/mcpstdio"
 	"example.com/app/services/internal/coordinator"
 	_ "example.com/app/services/internal/harness/adapters/claudecode"
+	_ "example.com/app/services/internal/harness/adapters/codex"
 )
 
 type multi []string

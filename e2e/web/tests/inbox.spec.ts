@@ -135,3 +135,24 @@ test("Approve All approves every dev request, and identical requests share one r
     await expect(app.getByTestId("agent-text").last()).toHaveText(said, { timeout: 30_000 });
   }
 });
+
+test("Sign In: a computer's ChatGPT code with Open, gone once you sign in", async ({ app, broker }) => {
+  await broker.project("Signing in");
+  await broker.machine("linux-07", '{"rules":[]}', "dev", [], false, ["FAKE_CODEX_SIGNED_OUT=1"]);
+  await app.goto(`${broker.url}/inbox`);
+  const group = app.getByTestId("inbox-group-sign-in");
+  await expect(group).toBeVisible();
+  const row = group.getByTestId("inbox-row");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("linux-07");
+  await expect(row).toContainText("Sign in to ChatGPT");
+  await expect(row).toContainText(/FAKE-[A-Z0-9]{4}/);
+  await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+  await app.context().route("https://auth.openai.com/**", (r) => r.fulfill({ body: "sign in" }));
+  const popup = app.waitForEvent("popup");
+  await row.getByRole("button", { name: "Open" }).click();
+  expect((await popup).url()).toContain("auth.openai.com/codex/device");
+  await broker.touch("linux-07", "codex-device-ok");
+  await expect(group).toHaveCount(0, { timeout: 15_000 });
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+});
