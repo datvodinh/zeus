@@ -1,0 +1,12 @@
+# End-to-end tests
+
+Only end-to-end tests live in this repo: they start the real binaries and drive them the way people and machines do.
+
+- `go/`: the broker, the coordinator service and paired daemons on fresh ports and a fresh database. A fake Claude Code CLI
+  (`go/fakes/claude`) speaks the real stream-json protocol, runs the real approval hook and calls the real agent MCP
+  server, following a per-test scenario. A software passkey signs the owner in. Run `mise run e2e:go`.
+- `web/`: Playwright against the built web app with a virtual authenticator.
+- `apple/`: XCUITest flows (run on a Mac).
+
+Postgres comes from `deploy/compose.yaml` (`docker compose up -d postgres`); each test creates and drops its own database.
+Set `E2E_LOGS=1` to print every process log.

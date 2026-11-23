@@ -48,6 +48,11 @@ run = [
 description = "Fail if generated code is out of date (CI)"
 run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src packages/protocol/src packages/tokens"]
 
+[tasks."e2e:go"]
+description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
+dir = "e2e/go"
+run = "go test -count=1 ./..."
+
 [tasks.affected]
 description = "Print the lanes a diff touches"
 run = "tools/affected/affected.sh"
