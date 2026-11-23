@@ -91,11 +91,25 @@ func (q *Queries) AdvanceRunDseq(ctx context.Context, arg AdvanceRunDseqParams) 
 }
 
 const countActiveRunsByHarness = `-- name: CountActiveRunsByHarness :one
-SELECT count(*) FROM runs WHERE harness = $1 AND state IN ('starting', 'running')
+SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
+WHERE r.harness = $1 AND r.state IN ('starting', 'running') AND t.state IN ('working', 'needs_you')
 `
 
+// Busy runs only: a session idling after its turn holds no subscription slot.
 func (q *Queries) CountActiveRunsByHarness(ctx context.Context, harness string) (int64, error) {
 	row := q.db.QueryRow(ctx, countActiveRunsByHarness, harness)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countBusyRunsOnMachine = `-- name: CountBusyRunsOnMachine :one
+SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
+WHERE r.machine_id = $1 AND r.state IN ('queued', 'starting', 'running', 'handing_off') AND t.state IN ('working', 'needs_you', 'paused')
+`
+
+func (q *Queries) CountBusyRunsOnMachine(ctx context.Context, machineID pgtype.Text) (int64, error) {
+	row := q.db.QueryRow(ctx, countBusyRunsOnMachine, machineID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err

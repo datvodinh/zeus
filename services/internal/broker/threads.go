@@ -159,14 +159,14 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 		s.mu.Lock()
 		_, online := s.daemons[m.ID]
 		s.mu.Unlock()
-		runs, _ := s.q.ActiveRunsOnMachine(ctx, ptext(m.ID))
+		busy, _ := s.q.CountBusyRunsOnMachine(ctx, ptext(m.ID))
 		capacity := f.Capacity
 		if capacity == 0 {
 			capacity = 4
 		}
 		out = append(out, placement.Machine{
 			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos,
-			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: len(runs), Capacity: capacity,
+			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
 		})
 	}
 	return out, nil
@@ -322,6 +322,8 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 		s.deliverToThread(ctx, t.ParentID.String, fmt.Sprintf("Sub-thread %q finished: %s", t.Title, summary), "system")
 	}
 	s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, summary))
+	// A subscription slot or machine slot just freed up.
+	go s.replacePaused(context.WithoutCancel(ctx))
 }
 
 func (s *Server) lastAgentText(ctx context.Context, thread, run string) string {

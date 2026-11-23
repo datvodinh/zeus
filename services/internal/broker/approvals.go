@@ -218,6 +218,7 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 }
 
 func (s *Server) finishApproval(ctx context.Context, ap *pb.Approval, status, denyReason string) {
+	s.logger.Info("approval decided", "id", ap.Id, "status", status, "action", ap.Action)
 	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 	if ap.Thread != "" {
 		s.emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})

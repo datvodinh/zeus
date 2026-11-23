@@ -41,7 +41,13 @@ SELECT * FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1;
 SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off');
 
 -- name: CountActiveRunsByHarness :one
-SELECT count(*) FROM runs WHERE harness = $1 AND state IN ('starting', 'running');
+-- Busy runs only: a session idling after its turn holds no subscription slot.
+SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
+WHERE r.harness = $1 AND r.state IN ('starting', 'running') AND t.state IN ('working', 'needs_you');
+
+-- name: CountBusyRunsOnMachine :one
+SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
+WHERE r.machine_id = $1 AND r.state IN ('queued', 'starting', 'running', 'handing_off') AND t.state IN ('working', 'needs_you', 'paused');
 
 -- name: SetRunState :one
 UPDATE runs SET state = $2,
