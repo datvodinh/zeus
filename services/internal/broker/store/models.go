@@ -30,6 +30,16 @@ type Audit struct {
 	Detail []byte
 }
 
+type Checkpoint struct {
+	ID        string
+	ThreadID  string
+	RunID     string
+	MachineID pgtype.Text
+	Size      int64
+	Meta      []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type Conversation struct {
 	ID        string
 	ProjectID string
@@ -223,6 +233,7 @@ type Thread struct {
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
 	Inbound       string
+	InTurn        bool
 }
 
 type UsageMeter struct {

@@ -60,6 +60,8 @@ message ChatSend {
 message ThreadSend {
   string thread = 1;
   string text = 2;
+  // Into the running turn now instead of after it (Claude Code is interrupted first).
+  bool steer = 3;
 }
 
 // ThreadSetModel changes a thread's model within its provider.
@@ -380,12 +382,32 @@ message RunAssigned {
   int32 timeout_s = 7;
   // Script runs: run inside the sandbox (no network but the egress proxy); false runs it on the host.
   bool sandbox = 8;
+  // The thread's work from another computer, to restore before starting (GET /v1/checkpoints/{run}).
+  Checkpoint checkpoint = 9;
+}
+
+// Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
+message Checkpoint {
+  string id = 1;
+  // What the archive holds: {"kind":"git"|"files","base","branch","repo","pushed"}.
+  string meta_json = 2;
+  int64 size = 3;
+  string from_machine = 4;
+}
+
+// RunPushBranch asks the daemon to push the thread's work to origin (a checkpoint too big to carry, approved in the
+// Inbox), so a move can fetch it.
+message RunPushBranch {
+  string run = 1;
+  string branch = 2;
 }
 
 // RunAccept confirms the daemon started the run.
 message RunAccept {
   string run = 1;
   string native_session = 2;
+  // The work from the last computer could not be restored; the run started from the base branch.
+  string restore_error = 3;
 }
 
 // RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.

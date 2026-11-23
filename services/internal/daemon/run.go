@@ -14,6 +14,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/toolsock"
+	"example.com/app/services/internal/daemon/checkpoint"
 	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/hook"
 	"example.com/app/services/internal/daemon/mcp"
@@ -51,6 +52,11 @@ type run struct {
 	driving bool
 	watchCh chan *pb.ScreenWatch
 	frame   uint64
+
+	ckMu       sync.Mutex
+	known      [][]byte          // secret values this run was given; checkpoints leave out files holding them
+	env        map[string]string // the harness environment (git credentials for a work-branch push)
+	restoreErr string
 }
 
 func newRun(d *Daemon, a *pb.RunAssigned) *run {
@@ -80,6 +86,7 @@ func (r *run) start(ctx context.Context) error {
 	if l := res.GetLease(); l != nil {
 		for k, v := range l.Env {
 			env[k] = v
+			r.known = append(r.known, []byte(v))
 		}
 		r.login = l.Login
 		r.keyHelper = l.KeyHelper
@@ -130,6 +137,9 @@ func (r *run) start(ctx context.Context) error {
 			env[k] = v
 		}
 	}
+	r.mu.Lock()
+	r.env = env
+	r.mu.Unlock()
 	r.sock, err = toolsock.Listen(ctx, sock, r.handleSock)
 	if err != nil {
 		return err
@@ -150,8 +160,13 @@ func (r *run) start(ctx context.Context) error {
 	if r.computer {
 		mcpArgs = append(mcpArgs, "--computer")
 	}
+	prompt := r.a.Prompt
+	if r.restoreErr != "" {
+		prompt = "Note: the work from the last computer could not be restored (" + r.restoreErr + "), so this folder starts " +
+			"from the base branch. Redo what the checklist and summary below say was done.\n\n" + prompt
+	}
 	spec := harness.Spec{
-		Binary: r.d.cfg.HarnessBins[r.a.Run.Harness], Cwd: cwd, Model: r.a.Run.Model, Prompt: r.a.Prompt, Resume: r.a.ResumeSession,
+		Binary: r.d.cfg.HarnessBins[r.a.Run.Harness], Cwd: cwd, Model: r.a.Run.Model, Prompt: prompt, Resume: r.a.ResumeSession,
 		SystemPrompt: sys, Env: env,
 		MCP:         &harness.MCPServer{Name: "agent", Command: r.d.cfg.Self, Args: mcpArgs},
 		HookCommand: []string{r.d.cfg.Self, "hook", "--sock", sock},
@@ -197,25 +212,38 @@ func (r *run) start(ctx context.Context) error {
 	return nil
 }
 
-// workdir: a git worktree of the named repo per thread, or a plain folder per thread.
+// workdir: a git worktree of the named repo per thread, or a plain folder per thread. A thread that comes from
+// another computer gets its work restored from the checkpoint first.
 func (r *run) workdir() (string, error) {
 	base := filepath.Join(r.d.cfg.WorkDir, r.a.Thread.Id)
 	repo := r.a.Thread.GetNeeds().GetRepo()
-	if src, ok := r.d.cfg.Repos[repo]; ok && repo != "" {
-		if _, err := os.Stat(filepath.Join(base, ".git")); err == nil {
-			return base, nil
+	src, hasRepo := r.d.cfg.Repos[repo]
+	hasRepo = hasRepo && repo != ""
+	if hasRepo {
+		if _, err := os.Stat(filepath.Join(src, ".git")); err != nil {
+			return src, nil
 		}
-		if _, err := os.Stat(filepath.Join(src, ".git")); err == nil {
-			_ = os.MkdirAll(filepath.Dir(base), 0o700)
-			out, err := exec.Command("git", "-C", src, "worktree", "add", "-B", "thread/"+r.a.Thread.Id, base).CombinedOutput()
-			if err != nil {
-				return "", fmt.Errorf("git worktree: %s", strings.TrimSpace(string(out)))
-			}
-			return base, nil
-		}
-		return src, nil
 	}
-	return base, os.MkdirAll(base, 0o700)
+	if r.a.Checkpoint != nil && r.a.Run.Harness != "script" {
+		_ = os.MkdirAll(filepath.Dir(base), 0o700)
+		r.restoreErr = r.restore(base)
+		return base, nil
+	}
+	if !hasRepo {
+		return base, os.MkdirAll(base, 0o700)
+	}
+	if _, err := os.Stat(filepath.Join(base, ".git")); err == nil {
+		return base, nil
+	}
+	_ = os.MkdirAll(filepath.Dir(base), 0o700)
+	out, err := exec.Command("git", "-C", src, "worktree", "add", "-B", "thread/"+r.a.Thread.Id, base).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("git worktree: %s", strings.TrimSpace(string(out)))
+	}
+	if head, err := exec.Command("git", "-C", base, "rev-parse", "HEAD").Output(); err == nil {
+		_ = os.WriteFile(checkpoint.BaseFile(base), head, 0o600)
+	}
+	return base, nil
 }
 
 func (r *run) pump(ctx context.Context) {
@@ -231,7 +259,7 @@ func (r *run) pump(ctx context.Context) {
 			r.accepted = true
 			r.mu.Unlock()
 			if first {
-				if _, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_RunAccept{RunAccept: &pb.RunAccept{Run: r.id, NativeSession: it.Session}}}); err != nil {
+				if _, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_RunAccept{RunAccept: &pb.RunAccept{Run: r.id, NativeSession: it.Session, RestoreError: r.restoreErr}}}); err != nil {
 					r.d.log.Warn("run accept", "run", r.id, "err", err)
 				}
 			}
@@ -242,6 +270,7 @@ func (r *run) pump(ctx context.Context) {
 			r.spool.Add(it.Event)
 			if it.Event.GetTurnEnd() != nil {
 				r.armIdle()
+				go r.saveCheckpoint(ctx)
 			}
 		}
 	}

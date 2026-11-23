@@ -135,6 +135,7 @@ message Event {
     RunSetModel run_set_model = 13;
     ScreenWatch screen_watch = 14;
     ScreenInput screen_input = 15;
+    RunPushBranch run_push_branch = 16;
     Wake wake = 20;
   }
 }

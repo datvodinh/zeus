@@ -66,6 +66,7 @@ const monoActions = new Set([
   "shell",
   "secret",
   "push",
+  "push_branch",
   "file_write",
   "file_read",
   "network",
@@ -351,7 +352,11 @@ function Detail({
       )}
       {a.status === "pending" && !held ? (
         <div className="abtns">
-          {prod || a.action === "schedule" || a.action === "pair" || a.action === "secret" ? (
+          {prod ||
+          a.action === "schedule" ||
+          a.action === "pair" ||
+          a.action === "secret" ||
+          a.action === "push_branch" ? (
             <button type="button" className="mbtn lg" onClick={askWhy} data-testid="ask-why">
               Ask Why
             </button>

@@ -308,7 +308,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		return out(map[string]string{"thread": t.Id, "state": t.State, "reason": t.Reason, "fix": t.Fix})
 	case "message_thread":
-		id, err := s.messageThread(ctx, str("thread"), str("text"), "coordinator", "Coordinator")
+		id, err := s.messageThread(ctx, str("thread"), str("text"), "coordinator", "Coordinator", args["steer"] == true)
 		if err != nil {
 			return "", err
 		}
@@ -339,7 +339,16 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		return out(map[string]bool{"ok": true})
 	case "resolve_thread":
-		t := s.setThreadState(ctx, str("thread"), "done", "", "")
+		t, err := s.resolveThread(ctx, str("thread"))
+		if err != nil {
+			return "", err
+		}
+		return out(map[string]string{"state": t.State})
+	case "reopen_thread":
+		t, err := s.reopenThread(ctx, str("thread"))
+		if err != nil {
+			return "", err
+		}
 		return out(map[string]string{"state": t.State})
 	case "resume_thread":
 		t, err := s.q.GetThread(ctx, str("thread"))

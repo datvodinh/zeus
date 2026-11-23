@@ -57,18 +57,15 @@ func envOf(t store.Thread) string {
 }
 
 func (s *Server) sessionStatus(ctx context.Context, t store.Thread) string {
-	if (t.State == "done" || t.State == "review_ready") && !s.finished(ctx, t) {
-		return "idle"
-	}
-	switch t.State {
-	case "working":
-		return "working"
-	case "needs_you":
+	switch {
+	case t.State == "needs_you":
 		return "blocked"
-	case "done", "review_ready":
+	case t.State == "done":
 		return "done"
-	case "failed":
+	case t.State == "failed":
 		return "failed"
+	case t.State == "working" && t.InTurn:
+		return "working"
 	default:
 		return "idle"
 	}
@@ -153,17 +150,10 @@ func (s *Server) visibleTo(ctx context.Context, from, to store.Thread) bool {
 	}
 }
 
-// finished: a failed thread, or a done one whose process has closed. A done thread still running is idle, and a
-// message wakes it.
-func (s *Server) finished(ctx context.Context, t store.Thread) bool {
-	if t.State == "failed" {
-		return true
-	}
-	if t.State != "done" && t.State != "review_ready" {
-		return false
-	}
-	_, err := s.q.ActiveRunForThread(ctx, t.ID)
-	return err != nil
+// finished: resolved or failed, whatever its process is doing. A message to it is kept and shown, not woken on.
+// An idle thread (between turns, process open or closed) is woken.
+func (s *Server) finished(_ context.Context, t store.Thread) bool {
+	return t.State == "done" || t.State == "failed"
 }
 
 func (s *Server) sessionCard(ctx context.Context, t store.Thread) map[string]any {
@@ -467,7 +457,7 @@ func (s *Server) sessionSend(ctx context.Context, from store.Thread, args map[st
 		return out(map[string]any{"msg_id": m.ID, "status": "held", "reason": fmt.Sprintf("%q asks the person before reading messages; it waits in their Inbox", target.Title)})
 	case "stored":
 		s.showPeerMessage(ctx, from, target, m)
-		return out(map[string]any{"msg_id": m.ID, "status": "stored", "reason": fmt.Sprintf("%q has finished; the message is kept but does not wake it", target.Title)})
+		return out(map[string]any{"msg_id": m.ID, "status": "stored", "reason": fmt.Sprintf("%q is %s; the message is kept but does not wake it", target.Title, map[string]string{"done": "resolved", "failed": "failed"}[target.State])})
 	}
 	var wait chan store.PeerMessage
 	waitS := time.Duration(num(args["wait_s"])) * time.Second
@@ -655,12 +645,8 @@ func (s *Server) sessionWait(ctx context.Context, t store.Thread, args map[strin
 		if err != nil {
 			return "", err
 		}
-		if o.State == "done" || o.State == "failed" || o.State == "review_ready" {
-			summary := ""
-			if lr, err := s.q.LastRunForThread(ctx, o.ID); err == nil {
-				summary = lr.Summary
-			}
-			b, _ := json.Marshal(map[string]string{"status": "finished", "id": o.ID, "state": o.State, "summary": cut(summary)})
+		if st := s.sessionStatus(ctx, o); st == "done" || st == "failed" || (st == "idle" && o.State != "paused") {
+			b, _ := json.Marshal(map[string]string{"status": "finished", "id": o.ID, "state": st, "summary": cut(s.lastSummary(ctx, o.ID))})
 			return string(b), nil
 		}
 	}
@@ -706,15 +692,16 @@ func (s *Server) waitersFor(finished string) []string {
 	return out
 }
 
-// sessionFinished tells the parent once, and anyone waiting on it.
-func (s *Server) sessionFinished(ctx context.Context, t store.Thread, summary string) {
-	tail, _ := json.Marshal(map[string]string{"finished": t.ID, "state": t.State})
+// sessionFinished tells anyone waiting on it, and the parent when its turn ended (not again when it is resolved).
+func (s *Server) sessionFinished(ctx context.Context, t store.Thread, summary string, parent bool) {
+	st := s.sessionStatus(ctx, t)
+	tail, _ := json.Marshal(map[string]string{"finished": t.ID, "state": st})
 	note := fmt.Sprintf("Sub-thread %q (%s) finished: %s\n%s", t.Title, t.ID, summary, tail)
 	waiting := s.waitersFor(t.ID)
-	if t.ParentID.Valid && !slices.Contains(waiting, t.ParentID.String) {
+	if parent && t.ParentID.Valid && !slices.Contains(waiting, t.ParentID.String) {
 		s.deliver(ctx, t.ParentID.String, note, "system", false)
 	}
 	for _, w := range waiting {
-		s.deliver(ctx, w, fmt.Sprintf("sessions_wait: %q (%s) %s: %s\n%s", t.Title, t.ID, t.State, summary, tail), "system", false)
+		s.deliver(ctx, w, fmt.Sprintf("sessions_wait: %q (%s) %s: %s\n%s", t.Title, t.ID, st, summary, tail), "system", false)
 	}
 }

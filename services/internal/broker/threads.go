@@ -142,9 +142,7 @@ func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resu
 	}
 	m, _ := s.q.GetMachine(ctx, d.Machine)
 	s.machineChanged(ctx, d.Machine)
-	if t.State != "working" {
-		s.setThreadState(ctx, t.ID, "working", "", "")
-	}
+	s.setTurn(ctx, t.ID, "working", true)
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + run.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(run, m.Name), Reason: d.Reason}}})
 	s.assign(ctx, run, t, resumePrompt)
 }
@@ -169,7 +167,7 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 	}
 	ra := &pb.RunAssigned{
 		Run: runPB(run, d.name), Thread: threadPB(t), Prompt: prompt, ResumeSession: resume,
-		ProjectInstructions: pr.Instructions,
+		ProjectInstructions: pr.Instructions, Checkpoint: s.checkpointFor(ctx, t, run),
 	}
 	if run.Harness == "script" {
 		sc := s.scheduleOfThread(ctx, t.ID)
@@ -267,16 +265,97 @@ func (s *Server) harnessesWithRoom(ctx context.Context) []string {
 }
 
 func (s *Server) setThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
+	if state == "paused" || state == "done" || state == "failed" {
+		_, _ = s.q.SetThreadInTurn(ctx, store.SetThreadInTurnParams{ID: id, InTurn: false})
+	}
 	t, err := s.q.SetThreadState(ctx, store.SetThreadStateParams{ID: id, State: state, Reason: reason, Fix: fix})
 	if err != nil {
 		return t
 	}
-	tp := threadPB(t)
-	s.emit(ctx, eventlog.ThreadStream(id), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
-	if t.Harness != "script" {
-		s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + id, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
-	}
+	s.emitThreadState(ctx, t)
 	return t
+}
+
+func (s *Server) emitThreadState(ctx context.Context, t store.Thread) {
+	tp := threadPB(t)
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	if t.Harness != "script" {
+		s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	}
+}
+
+// setTurn moves a thread into a turn (working, live dot) or between turns (working or review_ready, no dot).
+func (s *Server) setTurn(ctx context.Context, id, state string, inTurn bool) store.Thread {
+	prev, err := s.q.GetThread(ctx, id)
+	if err != nil {
+		return prev
+	}
+	if prev.InTurn == inTurn && prev.State == state && prev.Reason == "" && prev.Fix == "" {
+		return prev
+	}
+	if prev.InTurn != inTurn {
+		_, _ = s.q.SetThreadInTurn(ctx, store.SetThreadInTurnParams{ID: id, InTurn: inTurn})
+	}
+	return s.setThreadState(ctx, id, state, "", "")
+}
+
+// idleState is what a thread between turns shows: review_ready when it left outputs, else working.
+func (s *Server) idleState(ctx context.Context, id string) string {
+	if evs, err := s.log.Last(ctx, eventlog.ThreadStream(id), []string{"output.added"}, 1); err == nil && len(evs) > 0 {
+		return "review_ready"
+	}
+	return "working"
+}
+
+// resolveThread: the thread is done, by you or the coordinator. Its process closes; a message to it is kept and shown,
+// and only you or the coordinator reopen it.
+func (s *Server) resolveThread(ctx context.Context, id string) (store.Thread, error) {
+	t, err := s.q.GetThread(ctx, id)
+	if err != nil {
+		return t, wire.Errf("not_found", "no such thread")
+	}
+	if t.State == "done" {
+		return t, nil
+	}
+	t = s.setThreadState(ctx, t.ID, "done", "", "")
+	s.closeRun(ctx, t, "resolved")
+	s.sessionFinished(ctx, t, s.lastSummary(ctx, t.ID), false)
+	go s.replacePaused(context.WithoutCancel(ctx))
+	return t, nil
+}
+
+// reopenThread: a resolved thread goes back between turns; the next message starts a run from its checkpoint.
+func (s *Server) reopenThread(ctx context.Context, id string) (store.Thread, error) {
+	t, err := s.q.GetThread(ctx, id)
+	if err != nil {
+		return t, wire.Errf("not_found", "no such thread")
+	}
+	if t.State != "done" && t.State != "failed" {
+		return t, bad("the thread is not resolved")
+	}
+	return s.setTurn(ctx, t.ID, s.idleState(ctx, t.ID), false), nil
+}
+
+// closeRun ends the thread's live process, if any.
+func (s *Server) closeRun(ctx context.Context, t store.Thread, why string) {
+	r, err := s.q.ActiveRunForThread(ctx, t.ID)
+	if err != nil {
+		return
+	}
+	if d := s.daemonFor(text(r.MachineID)); d != nil {
+		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: why}}})
+	}
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.lastAgentText(ctx, t.ID, r.ID)})
+	if r2, err := s.setRunState(ctx, r.ID, "finished"); err == nil {
+		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + r2.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r2, s.machineName(ctx, text(r2.MachineID)))}}})
+	}
+}
+
+func (s *Server) lastSummary(ctx context.Context, thread string) string {
+	if lr, err := s.q.LastRunForThread(ctx, thread); err == nil {
+		return lr.Summary
+	}
+	return ""
 }
 
 func (s *Server) runAccepted(ctx context.Context, d *daemonSess, a *pb.RunAccept) error {
@@ -289,6 +368,11 @@ func (s *Server) runAccepted(ctx context.Context, d *daemonSess, a *pb.RunAccept
 	}
 	if a.NativeSession != "" {
 		_ = s.q.SetRunNative(ctx, store.SetRunNativeParams{ID: r.ID, NativeSession: a.NativeSession})
+	}
+	if a.RestoreError != "" {
+		s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "restore:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
+			Text: "The work from the last computer could not be restored, so this run started from the base branch with the checklist and summary"}}})
+		s.audit(ctx, d.id, "checkpoint.restore_failed", map[string]string{"run": r.ID, "error": a.RestoreError})
 	}
 	r, err = s.setRunState(ctx, r.ID, "running")
 	if err != nil {
@@ -441,17 +525,37 @@ func (s *Server) spendCapped(ctx context.Context, harness string) bool {
 }
 
 // turnDone: the agent finished its turn. The thread is done until someone writes to it again.
+// turnDone: the agent finished its turn. The thread is idle (between turns) until someone writes to it; it is done
+// only when resolved.
 func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reason string) {
+	// A turn cut short by pause, resolve or a move belongs to a run we already ended; the thread keeps its state.
+	if cur, err := s.q.GetRun(ctx, r.ID); err == nil && (cur.State == "finished" || cur.State == "failed") && reason != "exit" {
+		return
+	}
+	if cur, err := s.q.GetThread(ctx, t.ID); err == nil && (cur.State == "paused" || cur.State == "done") {
+		return
+	}
 	summary := s.lastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
-	state := "done"
-	kind := "thread.done"
-	if reason == "error" {
+	state, kind := "", "thread.idle"
+	switch {
+	case reason == "error":
 		state, kind = "failed", "thread.failed"
+		t = s.setThreadState(ctx, t.ID, state, "", "")
+	case t.Harness == "script":
+		// A script has no conversation to come back to: its run is the whole thread.
+		state, kind = "done", "thread.done"
+		t = s.setThreadState(ctx, t.ID, state, "", "")
+	default:
+		nt, err := s.q.EndTurn(ctx, store.EndTurnParams{ID: t.ID, State: s.idleState(ctx, t.ID)})
+		if err != nil {
+			return
+		}
+		t = nt
+		s.emitThreadState(ctx, t)
 	}
-	t = s.setThreadState(ctx, t.ID, state, "", "")
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: summary}}})
-	s.sessionFinished(ctx, t, summary)
+	s.sessionFinished(ctx, t, summary, true)
 	if t.ParentID.Valid {
 		s.emit(ctx, eventlog.ThreadStream(t.ParentID.String), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: threadPB(t)}}})
 	}
@@ -550,12 +654,17 @@ func (s *Server) runFinished(ctx context.Context, d *daemonSess, f *pb.RunFinish
 		s.placeMu.Unlock()
 		return nil
 	}
+	if state != "failed" && t.InTurn && (t.State == "working" || t.State == "needs_you") {
+		s.turns.Delete(r.ID)
+		s.turnDone(ctx, r, t, "exit")
+		return nil
+	}
 	go s.replacePaused(context.WithoutCancel(ctx))
 	return nil
 }
 
 // messageThread is your message (or the coordinator's) to a thread: into the running process, or a new run.
-func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name string) (string, error) {
+func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name string, steer bool) (string, error) {
 	msg = strings.TrimSpace(msg)
 	if msg == "" {
 		return "", bad("empty message")
@@ -565,12 +674,8 @@ func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name s
 		return "", wire.Errf("not_found", "no such thread")
 	}
 	ev := s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: msg, AuthorName: name}}})
-	s.deliverToThread(ctx, t.ID, msg, trust)
+	s.deliver(ctx, t.ID, msg, trust, steer)
 	return ev.Id, nil
-}
-
-func (s *Server) deliverToThread(ctx context.Context, threadID, msg, trust string) {
-	s.deliver(ctx, threadID, msg, trust, false)
 }
 
 // deliver hands a message to a thread: into its running process (steer stops the current turn first), or a new run.
@@ -581,9 +686,7 @@ func (s *Server) deliver(ctx context.Context, threadID, msg, trust string, steer
 	}
 	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 		if d := s.daemonFor(text(run.MachineID)); d != nil && (run.State == "running" || run.State == "starting") {
-			if t.State != "working" {
-				s.setThreadState(ctx, t.ID, "working", "", "")
-			}
+			s.setTurn(ctx, t.ID, "working", true)
 			ts := s.turnOf(run.ID)
 			ts.mu.Lock()
 			if ts.inTurn {
@@ -598,7 +701,11 @@ func (s *Server) deliver(ctx context.Context, threadID, msg, trust string, steer
 	// No live process: a new run resumes the thread (same machine preferred through the resume session).
 	prompt := msg
 	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
-		prompt = "Earlier in this thread: " + prev.Summary + "\n\nNew message: " + msg
+		prompt = "Earlier in this thread: " + prev.Summary
+		if cl := s.checklistText(ctx, t.ID); cl != "" {
+			prompt += "\n\nYour checklist so far:\n" + cl
+		}
+		prompt += "\n\nNew message: " + msg
 	}
 	s.place(ctx, t, nil, prompt)
 }
@@ -668,16 +775,9 @@ func (s *Server) threadAct(ctx context.Context, id, action string) error {
 		if t.State == "done" || t.State == "failed" {
 			return bad("the thread already ended")
 		}
-		if r, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
-			if d := s.daemonFor(text(r.MachineID)); d != nil {
-				_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "paused"}}})
-			}
-			_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.lastAgentText(ctx, t.ID, r.ID)})
-			if r2, err := s.setRunState(ctx, r.ID, "finished"); err == nil {
-				s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + r2.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r2, s.machineName(ctx, text(r2.MachineID)))}}})
-			}
-		}
+		// Paused first, so the turn the cancel cuts short cannot put it back between turns.
 		s.setThreadState(ctx, t.ID, "paused", pausedByYou, "")
+		s.closeRun(ctx, t, "paused")
 		return nil
 	case "resume":
 		// Placement is serialized, so a resume and a re-place on a new computer or key never both start a run.
@@ -704,8 +804,14 @@ func (s *Server) threadAct(ctx context.Context, id, action string) error {
 		t, _ = s.q.GetThread(ctx, t.ID)
 		s.place(ctx, t, nil, prompt)
 		return nil
+	case "resolve":
+		_, err := s.resolveThread(ctx, t.ID)
+		return err
+	case "reopen":
+		_, err := s.reopenThread(ctx, t.ID)
+		return err
 	}
-	return bad("action is pause or resume")
+	return bad("action is pause, resume, resolve or reopen")
 }
 
 // replacePaused tries to place every paused thread again.
@@ -751,12 +857,23 @@ func (s *Server) moveRun(ctx context.Context, r store.Run, reason string) {
 	if err != nil {
 		return
 	}
-	checkpoint := s.lastAgentText(ctx, t.ID, r.ID)
-	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: checkpoint})
+	summary := s.lastAgentText(ctx, t.ID, r.ID)
+	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
+	if !t.InTurn {
+		// Between turns there is nothing to carry on with now: the run closes, and the next message starts the thread
+		// on another computer from its last checkpoint.
+		if r2, err := s.setRunState(ctx, r.ID, "finished"); err == nil {
+			s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + r2.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r2, s.machineName(ctx, text(r2.MachineID)))}}})
+		}
+		return
+	}
 	_, _ = s.setRunState(ctx, r.ID, "failed")
-	prompt := t.Goal
-	if checkpoint != "" {
-		prompt += "\n\nYou are continuing on another computer. Where the last one stopped: " + checkpoint
+	prompt := t.Goal + "\n\nYou are continuing on another computer."
+	if summary != "" {
+		prompt += " Where the last one stopped: " + summary
+	}
+	if cl := s.checklistText(ctx, t.ID); cl != "" {
+		prompt += "\n\nYour checklist so far:\n" + cl
 	}
 	fromM, _ := s.q.GetMachine(ctx, text(r.MachineID))
 	s.place(ctx, t, []string{text(r.MachineID)}, prompt)

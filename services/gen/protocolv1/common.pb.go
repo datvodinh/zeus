@@ -262,7 +262,8 @@ type Thread struct {
 	Parent  string                 `protobuf:"bytes,3,opt,name=parent,proto3" json:"parent,omitempty"`
 	Title   string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
 	Goal    string                 `protobuf:"bytes,5,opt,name=goal,proto3" json:"goal,omitempty"`
-	// working | needs_you | review_ready | done | failed | paused
+	// working | needs_you | review_ready | done | failed | paused. Done means resolved (by you or the coordinator);
+	// between turns a thread stays working (no live dot) or review_ready when it left outputs.
 	State string `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
 	// Why the thread is paused and how to fix it.
 	Reason string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
@@ -282,7 +283,9 @@ type Thread struct {
 	// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
 	PauseReason string `protobuf:"bytes,17,opt,name=pause_reason,json=pauseReason,proto3" json:"pause_reason,omitempty"`
 	// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
-	Inbound       string `protobuf:"bytes,18,opt,name=inbound,proto3" json:"inbound,omitempty"`
+	Inbound string `protobuf:"bytes,18,opt,name=inbound,proto3" json:"inbound,omitempty"`
+	// A turn is running: the card's live dot. False between turns.
+	Active        bool `protobuf:"varint,19,opt,name=active,proto3" json:"active,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -441,6 +444,13 @@ func (x *Thread) GetInbound() string {
 		return x.Inbound
 	}
 	return ""
+}
+
+func (x *Thread) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
 }
 
 // Run is one agent execution on one machine (Details only).
@@ -2084,7 +2094,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x03env\x18\b \x01(\tR\x03env\x12!\n" +
 	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\x12-\n" +
 	"\x12session_visibility\x18\n" +
-	" \x01(\tR\x11sessionVisibility\"\xe4\x03\n" +
+	" \x01(\tR\x11sessionVisibility\"\xfc\x03\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
@@ -2106,7 +2116,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"updated_ms\x18\x0f \x01(\x03R\tupdatedMs\x12%\n" +
 	"\x0eschedule_label\x18\x10 \x01(\tR\rscheduleLabel\x12!\n" +
 	"\fpause_reason\x18\x11 \x01(\tR\vpauseReason\x12\x18\n" +
-	"\ainbound\x18\x12 \x01(\tR\ainbound\"\xea\x01\n" +
+	"\ainbound\x18\x12 \x01(\tR\ainbound\x12\x16\n" +
+	"\x06active\x18\x13 \x01(\bR\x06active\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +

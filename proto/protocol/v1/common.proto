@@ -51,7 +51,8 @@ message Thread {
   string parent = 3;
   string title = 4;
   string goal = 5;
-  // working | needs_you | review_ready | done | failed | paused
+  // working | needs_you | review_ready | done | failed | paused. Done means resolved (by you or the coordinator);
+  // between turns a thread stays working (no live dot) or review_ready when it left outputs.
   string state = 6;
   // Why the thread is paused and how to fix it.
   string reason = 7;
@@ -72,6 +73,8 @@ message Thread {
   string pause_reason = 17;
   // Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
   string inbound = 18;
+  // A turn is running: the card's live dot. False between turns.
+  bool active = 19;
 }
 
 // Run is one agent execution on one machine (Details only).

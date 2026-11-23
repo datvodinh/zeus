@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -39,6 +40,8 @@ func main() {
 	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
 	flag.DurationVar(&cfg.ScheduleJitter, "schedule-jitter", dur("BROKER_SCHEDULE_JITTER", time.Minute), "random delay for schedules due on the hour")
 	flag.DurationVar(&cfg.ScheduleRetryBackoff, "schedule-retry", dur("BROKER_SCHEDULE_RETRY", 30*time.Second), "delay before retrying a failed scheduled run")
+	flag.Int64Var(&cfg.CheckpointMaxBytes, "checkpoint-max", num("BROKER_CHECKPOINT_MAX_BYTES", 200<<20), "largest checkpoint a move carries; bigger asks to push a work branch")
+	flag.DurationVar(&cfg.CheckpointKeep, "checkpoint-keep", dur("BROKER_CHECKPOINT_KEEP", 7*24*time.Hour), "keep a resolved thread's checkpoints this long")
 	// Sign-in providers switch on when configured. Secrets come from the environment only.
 	cfg.SMTPURL = os.Getenv("BROKER_SMTP_URL")
 	cfg.MailFrom = env("BROKER_MAIL_FROM", "")
@@ -78,6 +81,13 @@ func main() {
 
 func dur(k string, d time.Duration) time.Duration {
 	if v, err := time.ParseDuration(os.Getenv(k)); err == nil {
+		return v
+	}
+	return d
+}
+
+func num(k string, d int64) int64 {
+	if v, err := strconv.ParseInt(os.Getenv(k), 10, 64); err == nil && v > 0 {
 		return v
 	}
 	return d

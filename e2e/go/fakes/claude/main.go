@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -52,26 +53,32 @@ type Step struct {
 	Fail    string              `json:"fail,omitempty"`
 	// Usage sends a rate_limit_event with this utilization.
 	Usage float64 `json:"usage,omitempty"`
+	// Exit ends the turn and then the process (a crash or timeout between turns).
+	Exit bool `json:"exit,omitempty"`
 }
 
 type fake struct {
-	out      *bufio.Writer
-	session  string
-	model    string
-	cwd      string
-	hook     string
-	mcpName  string
-	mcp      *mcp.ClientSession
-	scen     Scenario
-	used     map[int]bool
-	turn     int
-	env      map[string]any
-	last     map[string]any
-	vars     map[string]any
-	msgN     int
-	toolN    int
-	ctx      context.Context
-	stateDir string
+	out     *bufio.Writer
+	session string
+	model   string
+	cwd     string
+	hook    string
+	mcpName string
+	mcp     *mcp.ClientSession
+	scen    Scenario
+	used    map[int]bool
+	outMu   sync.Mutex
+	recMu   sync.Mutex
+	// interrupt is signalled by a control_request interrupt from stdin.
+	interrupt chan struct{}
+	turn      int
+	env       map[string]any
+	last      map[string]any
+	vars      map[string]any
+	msgN      int
+	toolN     int
+	ctx       context.Context
+	stateDir  string
 }
 
 func main() {
@@ -100,7 +107,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Not logged in")
 		os.Exit(1)
 	}
-	f := &fake{out: bufio.NewWriter(os.Stdout), model: model, used: map[int]bool{}, last: map[string]any{}, ctx: context.Background()}
+	f := &fake{out: bufio.NewWriter(os.Stdout), model: model, used: map[int]bool{}, interrupt: make(chan struct{}, 1), last: map[string]any{}, ctx: context.Background()}
 	f.cwd, _ = os.Getwd()
 	f.stateDir = os.Getenv("FAKE_STATE")
 	f.session = resume
@@ -153,7 +160,32 @@ func main() {
 		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey)})
 	in := bufio.NewScanner(os.Stdin)
 	in.Buffer(make([]byte, 1<<20), 16<<20)
-	for in.Scan() {
+	// stdin is read alongside the turn, so an interrupt lands while a step is still sleeping.
+	lines := make(chan []byte, 64)
+	go func() {
+		for in.Scan() {
+			b := append([]byte(nil), in.Bytes()...)
+			var l struct {
+				Type    string `json:"type"`
+				Request struct {
+					Subtype string `json:"subtype"`
+				} `json:"request"`
+				RequestID string `json:"request_id"`
+			}
+			if json.Unmarshal(b, &l) == nil && l.Type == "control_request" && l.Request.Subtype == "interrupt" {
+				f.record("interrupt", map[string]any{})
+				f.emit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": l.RequestID}})
+				select {
+				case f.interrupt <- struct{}{}:
+				default:
+				}
+				continue
+			}
+			lines <- b
+		}
+		close(lines)
+	}()
+	for b := range lines {
 		var l struct {
 			Type    string `json:"type"`
 			Request struct {
@@ -167,7 +199,7 @@ func main() {
 				} `json:"content"`
 			} `json:"message"`
 		}
-		if json.Unmarshal(in.Bytes(), &l) != nil {
+		if json.Unmarshal(b, &l) != nil {
 			continue
 		}
 		switch l.Type {
@@ -202,6 +234,8 @@ func (f *fake) record(kind string, v map[string]any) {
 	if f.stateDir == "" {
 		return
 	}
+	f.recMu.Lock()
+	defer f.recMu.Unlock()
 	v["kind"], v["session"], v["ts"] = kind, f.session, time.Now().UnixMilli()
 	b, _ := json.Marshal(v)
 	fh, err := os.OpenFile(filepath.Join(f.stateDir, "calls.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
@@ -270,12 +304,18 @@ func (t headerRT) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func (f *fake) emit(v any) {
+	f.outMu.Lock()
+	defer f.outMu.Unlock()
 	b, _ := json.Marshal(v)
 	_, _ = f.out.Write(append(b, '\n'))
 	_ = f.out.Flush()
 }
 
 func (f *fake) runTurn(prompt string) {
+	select {
+	case <-f.interrupt:
+	default:
+	}
 	f.turn++
 	f.record("turn", map[string]any{"prompt": prompt, "model": f.model})
 	f.env = map[string]any{}
@@ -314,7 +354,13 @@ func (f *fake) runTurn(prompt string) {
 	for _, s := range rule.Steps {
 		switch {
 		case s.SleepMs > 0:
-			time.Sleep(time.Duration(s.SleepMs) * time.Millisecond)
+			select {
+			case <-time.After(time.Duration(s.SleepMs) * time.Millisecond):
+			case <-f.interrupt:
+				f.record("interrupted", map[string]any{})
+				f.result(start, false, "")
+				return
+			}
 		case s.Text != "":
 			f.text(f.expand(s.Text))
 		case s.Think != "":
@@ -340,6 +386,11 @@ func (f *fake) runTurn(prompt string) {
 			fmt.Fprintln(os.Stderr, s.Fail)
 			_ = f.out.Flush()
 			os.Exit(1)
+		case s.Exit:
+			f.result(start, false, "")
+			_ = f.out.Flush()
+			time.Sleep(300 * time.Millisecond)
+			os.Exit(0)
 		}
 	}
 	f.result(start, false, "")

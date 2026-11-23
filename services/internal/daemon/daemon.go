@@ -201,6 +201,10 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		if r := d.run(k.ScreenWatch.Run); r != nil {
 			r.watch(k.ScreenWatch)
 		}
+	case *pb.Event_RunPushBranch:
+		if r := d.run(k.RunPushBranch.Run); r != nil {
+			go r.pushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
+		}
 	case *pb.Event_ScreenInput:
 		if r := d.run(k.ScreenInput.Run); r != nil {
 			go r.screenInput(k.ScreenInput)

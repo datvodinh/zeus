@@ -3,7 +3,7 @@ import type { ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
 import { useEffect, useState } from "react";
 import { Feed } from "../feed.tsx";
-import { Back, Grp, MCell, Mg, Popup, Tbar } from "../kit.tsx";
+import { Back, Grp, lastTerminal, MCell, Mg, MoreMenu, Popup, Tbar, TerminalFace } from "../kit.tsx";
 import {
   clock,
   envWord,
@@ -19,26 +19,6 @@ import {
   useWide,
 } from "../lib.tsx";
 import { ThreadMiniCard, useStickToBottom } from "./chat.tsx";
-
-function lastTerminal(tv: ThreadView): { caption: string; lines: string[] } {
-  for (let i = tv.items.length - 1; i >= 0; i--) {
-    const it = tv.items[i];
-    if (it?.type !== "tool" || it.native.startsWith("mcp__")) continue;
-    let cmd = it.title;
-    try {
-      cmd = (JSON.parse(it.input || "{}") as { command?: string }).command ?? it.title;
-    } catch {}
-    const out = (it.output || it.content.map((c) => c.text).join("\n")).trimEnd().split("\n").slice(-7);
-    return {
-      caption: `${it.status === "in_progress" || it.status === "pending" ? "Running" : "Ran"} ${cmd}`.slice(
-        0,
-        60,
-      ),
-      lines: out,
-    };
-  }
-  return { caption: "", lines: [] };
-}
 
 function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
   const sc = tv.screen;
@@ -57,29 +37,7 @@ function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
     );
   const term = lastTerminal(tv);
   if (!term.caption) return null;
-  return (
-    <div className="scr" style={{ borderRadius: 12 }} data-testid="terminal-face">
-      <div className="term" style={{ gap: 2, padding: "4%", overflow: "hidden" }}>
-        {term.lines.map((l, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
-          <span
-            key={i}
-            className="mono"
-            style={{
-              fontSize: 10,
-              lineHeight: "14px",
-              color: "var(--l2)",
-              whiteSpace: "pre",
-              overflow: "hidden",
-            }}
-          >
-            {l}
-          </span>
-        ))}
-      </div>
-      <span className="cap">{term.caption}</span>
-    </div>
-  );
+  return <TerminalFace term={term} />;
 }
 
 function span(start: number, end: number) {
@@ -98,9 +56,14 @@ function Details({ tv }: { tv: ThreadView }) {
   const last = tv.runs.at(-1);
   const models = modelsByProvider[t.provider] ?? [];
   const current = t.model || last?.model || "";
+  const moved = [...tv.runs]
+    .reverse()
+    .map((r, i, rs) => [rs[i + 1]?.machineName, r.machineName])
+    .find(([a, b]) => a && b && a !== b);
   return (
     <Grp head="Details" testId="details">
       <MCell label="Running on" value={last?.machineName ?? "—"} />
+      {moved && <MCell label={`Moved from ${moved[0]} to ${moved[1]}`} testId="moved" />}
       <MCell label="Agent" value={harnessName[t.harness] ?? t.harness} />
       <MCell
         label="Model"
@@ -181,7 +144,8 @@ function Controls({ tv }: { tv: ThreadView }) {
           Resume
         </button>
       ) : (
-        t.state === "working" && (
+        t.state === "working" &&
+        t.active && (
           <button
             type="button"
             className="mbtn"
@@ -218,23 +182,49 @@ export function ThreadScreen({ id }: { id: string }) {
     }
   };
   const showInsp = wide || details;
+  const act = async (action: "resolve" | "reopen", undo = true) => {
+    try {
+      await c.request("threadAct", { thread: id, action });
+      if (undo)
+        toast(
+          action === "resolve" ? "Resolved" : "Reopened",
+          "Undo",
+          () => void act(action === "resolve" ? "reopen" : "resolve", false),
+        );
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+  const done = t?.state === "done";
   return (
     <>
       <Tbar
         title={t?.title ?? ""}
         left={<Back to={back} />}
         right={
-          <Mg
-            items={[
-              {
-                icon: "panel",
-                label: "Details",
-                on: showInsp,
-                onClick: () => setDetails(!details),
-                testId: "toggle-details",
-              },
-            ]}
-          />
+          <>
+            <Mg
+              items={[
+                {
+                  icon: "panel",
+                  label: "Details",
+                  on: showInsp,
+                  onClick: () => setDetails(!details),
+                  testId: "toggle-details",
+                },
+              ]}
+            />
+            {t && (
+              <MoreMenu
+                testId="thread-more"
+                items={[
+                  done
+                    ? { label: "Reopen", onClick: () => void act("reopen"), testId: "reopen" }
+                    : { label: "Resolve", onClick: () => void act("resolve"), testId: "resolve" },
+                ]}
+              />
+            )}
+          </>
         }
       />
       <div className="mcols">
@@ -250,6 +240,19 @@ export function ThreadScreen({ id }: { id: string }) {
             )}
             <Feed items={tv.items} stream={`thread:${id}`} project={project} inThread />
           </div>
+          {t?.state === "review_ready" && (
+            <div className="row" style={{ justifyContent: "center", padding: "6px 0 0" }}>
+              <button
+                type="button"
+                className="mbtn"
+                style={{ borderRadius: 999, padding: "0 16px" }}
+                onClick={() => void act("resolve")}
+                data-testid="resolve-capsule"
+              >
+                Resolve
+              </button>
+            </div>
+          )}
           <Composer onSend={send} />
         </div>
         {showInsp && (

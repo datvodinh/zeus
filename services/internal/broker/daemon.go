@@ -146,10 +146,11 @@ func (s *Server) notifyPairDenied(id string) {
 }
 
 // serveDaemon: mutual TLS, then the nonce signed with the same key, then the session.
-func (s *Server) serveDaemon(w http.ResponseWriter, r *http.Request) {
+// certMachine is the approved machine behind the request's client certificate (a lapsed one within the grace
+// period still counts, so a machine can come back and renew it).
+func (s *Server) certMachine(r *http.Request) (store.Machine, ed25519.PublicKey, int, string) {
 	if r.TLS == nil || len(r.TLS.PeerCertificates) == 0 {
-		http.Error(w, "client certificate required", http.StatusUnauthorized)
-		return
+		return store.Machine{}, nil, http.StatusUnauthorized, "client certificate required"
 	}
 	leaf := r.TLS.PeerCertificates[0]
 	at := time.Now()
@@ -157,20 +158,26 @@ func (s *Server) serveDaemon(w http.ResponseWriter, r *http.Request) {
 		at = leaf.NotAfter.Add(-time.Minute)
 	}
 	if _, err := leaf.Verify(x509.VerifyOptions{Roots: s.ca.Pool(), CurrentTime: at, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}); err != nil {
-		http.Error(w, "certificate not from this broker", http.StatusUnauthorized)
-		return
+		return store.Machine{}, nil, http.StatusUnauthorized, "certificate not from this broker"
 	}
 	pub, ok := leaf.PublicKey.(ed25519.PublicKey)
 	if !ok {
-		http.Error(w, "machine keys are Ed25519", http.StatusUnauthorized)
+		return store.Machine{}, nil, http.StatusUnauthorized, "machine keys are Ed25519"
+	}
+	m, err := s.q.GetMachineByKey(r.Context(), pub)
+	if err != nil || m.ID != leaf.Subject.CommonName || m.Status != "approved" {
+		return store.Machine{}, nil, http.StatusForbidden, "machine not approved"
+	}
+	return m, pub, 0, ""
+}
+
+func (s *Server) serveDaemon(w http.ResponseWriter, r *http.Request) {
+	m, pub, code, why := s.certMachine(r)
+	if code != 0 {
+		http.Error(w, why, code)
 		return
 	}
 	ctx := context.WithoutCancel(r.Context())
-	m, err := s.q.GetMachineByKey(ctx, pub)
-	if err != nil || m.ID != leaf.Subject.CommonName || m.Status != "approved" {
-		http.Error(w, "machine not approved", http.StatusForbidden)
-		return
-	}
 	ws, err := websocket.Accept(w, r, nil)
 	if err != nil {
 		return

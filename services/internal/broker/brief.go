@@ -58,9 +58,9 @@ func (s *Server) composeBrief(ctx context.Context, project string, topics []stri
 				add("now", "%s · %s", t.Title, map[string]string{"needs_you": "needs you", "paused": "paused", "failed": "failed"}[t.State])
 			case "working":
 				working++
-			case "done":
+			case "done", "review_ready":
 				if t.UpdatedAt.Valid && t.UpdatedAt.Time.After(since) {
-					add("done", "%s · done", t.Title)
+					add("done", "%s · %s", t.Title, map[string]string{"done": "done", "review_ready": "ready for review"}[t.State])
 				}
 			}
 		}

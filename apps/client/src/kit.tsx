@@ -1,8 +1,65 @@
 // Mac-board building blocks (tbar, glass groups, grouped cells, popups) shared by the screens.
-import type { ThreadVm } from "@app/client";
+import type { ThreadView, ThreadVm } from "@app/client";
 import { Icon, type IconName, LiveScreen } from "@app/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { navigate, useScreen, useView, useWide } from "./lib.tsx";
+
+export function lastTerminal(tv: ThreadView): { caption: string; lines: string[] } {
+  for (let i = tv.items.length - 1; i >= 0; i--) {
+    const it = tv.items[i];
+    if (it?.type !== "tool" || it.native.startsWith("mcp__")) continue;
+    let cmd = it.title;
+    try {
+      cmd = (JSON.parse(it.input || "{}") as { command?: string }).command ?? it.title;
+    } catch {}
+    const out = (it.output || it.content.map((c) => c.text).join("\n")).trimEnd().split("\n").slice(-7);
+    return {
+      caption: `${it.status === "in_progress" || it.status === "pending" ? "Running" : "Ran"} ${cmd}`.slice(
+        0,
+        60,
+      ),
+      lines: out,
+    };
+  }
+  return { caption: "", lines: [] };
+}
+
+export function TerminalFace({
+  term,
+  busy,
+  small,
+}: {
+  term: { caption: string; lines: string[] };
+  busy?: boolean;
+  small?: boolean;
+}) {
+  return (
+    <div className="scr" style={{ borderRadius: small ? 10 : 12 }} data-testid="terminal-face">
+      <div className="term" style={{ gap: 2, padding: "4%", overflow: "hidden" }}>
+        {term.lines.map((l, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+          <span
+            key={i}
+            className="mono"
+            style={{
+              fontSize: small ? 8 : 10,
+              lineHeight: small ? "11px" : "14px",
+              color: "var(--l2)",
+              whiteSpace: "pre",
+              overflow: "hidden",
+            }}
+          >
+            {l}
+          </span>
+        ))}
+      </div>
+      {!small && <span className="cap">{term.caption}</span>}
+      {busy && (
+        <span className="spin" style={{ position: "absolute", right: 8, top: 8 }} data-testid="face-spin" />
+      )}
+    </div>
+  );
+}
 
 /** The toolbar. On a phone: a nav row of round glass buttons with the title centered, or (large) the iOS large title below it. */
 export function Tbar({
@@ -158,6 +215,58 @@ export function Mg({ items }: { items: MgItem[] }) {
           {it.show || !it.icon ? it.label : <Icon name={it.icon} />}
         </button>
       ))}
+    </span>
+  );
+}
+
+/** The "…" menu: a glass button that opens a short list of actions under it. */
+export function MoreMenu({
+  items,
+  testId,
+}: {
+  items: { label: string; onClick: () => void; testId?: string }[];
+  testId?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [hover, setHover] = useState(-1);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const t = setTimeout(() => window.addEventListener("click", close), 0);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("click", close);
+    };
+  }, [open]);
+  return (
+    <span style={{ position: "relative" }}>
+      <Mg items={[{ icon: "more", label: "More", on: open, onClick: () => setOpen(!open), testId }]} />
+      {open && (
+        <div
+          className="mmenu"
+          role="menu"
+          style={{ right: 0, top: "calc(100% + 6px)" }}
+          data-testid="more-menu"
+        >
+          {items.map((it, i) => (
+            <div
+              key={it.label}
+              role="menuitem"
+              tabIndex={-1}
+              className={hover === i ? "on" : undefined}
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(-1)}
+              onClick={() => {
+                setOpen(false);
+                it.onClick();
+              }}
+              data-testid={it.testId}
+            >
+              {it.label}
+            </div>
+          ))}
+        </div>
+      )}
     </span>
   );
 }
@@ -378,14 +487,27 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-/** A thread's face: its live screen when it has one, otherwise a state mark. Keeps the thread stream while shown. */
+/** A thread's face: its screen (live while a turn runs, its last frame held between turns), a code thread's last
+ * terminal output, otherwise a state mark. The spinner and LIVE show only while a turn runs. Keeps the thread stream
+ * while shown. */
 export function ThreadFace({ thread, live = true }: { thread: ThreadVm; live?: boolean }) {
-  const v = useView([`thread:${thread.id}`], (c) => c.core.thread(thread.id).screen);
+  const tv = useView([`thread:${thread.id}`], (c) => c.core.thread(thread.id));
+  const v = tv.screen;
+  const turn = thread.active && thread.state === "working";
   const frame = useScreen(v?.run, live && !!v?.live);
   if (thread.state === "paused") return <Icon name="pause" size="l" />;
   if (v && (frame || !v.live))
-    return <LiveScreen src={frame?.url} video={frame?.video} live={!!v.live && !!frame} />;
-  if (thread.state === "working") return <span className="spin" />;
+    return (
+      <LiveScreen
+        src={frame?.url}
+        video={frame?.video}
+        live={turn && !!v.live && !!frame}
+        frozen={!thread.active}
+      />
+    );
+  const term = lastTerminal(tv);
+  if (term.caption && thread.state !== "done") return <TerminalFace term={term} busy={turn} small />;
+  if (thread.state === "working") return turn ? <span className="spin" /> : null;
   if (thread.state === "needs_you" || thread.state === "failed") return <Icon name="warn" size="l" />;
   return <Icon name="check" size="l" />;
 }

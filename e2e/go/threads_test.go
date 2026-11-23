@@ -65,8 +65,8 @@ func TestThreadFollowUpAndResume(t *testing.T) {
 	if len(rs) != 2 || rs[1].MachineName != "laptop" {
 		t.Fatalf("runs %v", rs)
 	}
-	// The thread card ends done with the latest line.
-	card := waitState(t, app, pr.Id, th.Id, "done")
+	// Between turns the card shows the latest line, with no live dot.
+	card := waitIdle(t, app, pr.Id, th.Id)
 	if card.Latest == "" {
 		t.Fatal("card has no latest line")
 	}
@@ -130,7 +130,7 @@ const workerPause = `{"rules":[
  {"match":["start: report"],"steps":[{"text":"Halfway through the report."},{"sleep_ms":60000},{"text":"never"}]}
 ]}`
 
-// Pause stops the run and keeps where it was; Resume places it again with that summary; ended threads refuse both.
+// Pause stops the run and keeps where it was; Resume places it again with that summary; resolved threads refuse both.
 func TestPauseAndResume(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -165,7 +165,7 @@ func TestPauseAndResume(t *testing.T) {
 		a := ev.GetAgentMessage()
 		return a != nil && a.Text == "Picked up and finished the report."
 	})
-	waitState(t, app, pr.Id, th.Id, "done")
+	waitIdle(t, app, pr.Id, th.Id)
 	if rs := runsOf(t, app, th.Id); len(rs) != 2 || rs[1].MachineName != "laptop" {
 		t.Fatalf("runs %v", rs)
 	}
@@ -182,9 +182,11 @@ func TestPauseAndResume(t *testing.T) {
 			t.Fatalf("%s visibility %q", ev.Kind, ev.Visibility)
 		}
 	}
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "resolve"}})
+	waitState(t, app, pr.Id, th.Id, "done")
 	for _, act := range []string{"pause", "resume", "explode"} {
 		if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: act}}); err == nil {
-			t.Fatalf("%s on a done thread", act)
+			t.Fatalf("%s on a resolved thread", act)
 		}
 	}
 }

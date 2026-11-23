@@ -43,11 +43,12 @@ SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'ru
 -- name: CountActiveRunsByHarness :one
 -- Busy runs only: a session idling after its turn holds no subscription slot.
 SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
-WHERE r.harness = $1 AND r.state IN ('starting', 'running') AND t.state IN ('working', 'needs_you');
+WHERE r.harness = $1 AND r.state IN ('starting', 'running') AND t.in_turn;
 
 -- name: CountBusyRunsOnMachine :one
 SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
-WHERE r.machine_id = $1 AND r.state IN ('queued', 'starting', 'running', 'handing_off') AND t.state IN ('working', 'needs_you', 'paused');
+-- A process idling between turns does not make its computer busy.
+WHERE r.machine_id = $1 AND r.state IN ('queued', 'starting', 'running', 'handing_off') AND t.in_turn;
 
 -- name: SetRunState :one
 UPDATE runs SET state = $2,
@@ -67,3 +68,11 @@ UPDATE runs SET last_dseq = $2 WHERE id = $1 AND last_dseq < $2;
 
 -- name: SetRunModel :exec
 UPDATE runs SET model = $2 WHERE id = $1;
+
+-- name: SetThreadInTurn :one
+UPDATE threads SET in_turn = $2, updated_at = now() WHERE id = $1 RETURNING *;
+
+-- name: EndTurn :one
+-- Between turns, unless the thread was paused, resolved or failed meanwhile.
+UPDATE threads SET state = $2, in_turn = false, reason = '', fix = '', updated_at = now()
+WHERE id = $1 AND state IN ('working', 'needs_you', 'review_ready') RETURNING *;

@@ -27,7 +27,7 @@ func TestCoordinatorTools(t *testing.T) {
 	   {"mcp":"start_thread","args":{"title":"Set up Postgres","goal":"Set up Postgres","needs":{"kind":"code"}}},
 	   {"mcp":"message_thread","args":{"thread":"{{last.thread}}","text":"Use version 18."}},
 	   {"mcp":"post_message","args":{"text":"Going with Postgres."}}]},
-	 {"match":["thread.done"],"steps":[
+	 {"match":["thread.idle"],"steps":[
 	   {"mcp":"list_threads","args":{}},
 	   {"mcp":"read_thread","args":{"thread":"{{env.id}}"}},
 	   {"mcp":"fleet","args":{}},
@@ -65,15 +65,15 @@ func TestCoordinatorTools(t *testing.T) {
 		m := ev.GetChatMessage()
 		return m != nil && m.Text == "Read it: Database: Postgres"
 	})
-	// Your second message queued behind the first turn, so the thread reported done once, after both.
+	// Your second message queued behind the first turn, so the thread went idle once, after both.
 	done := 0
 	for _, call := range calls(c.Calls(), "turn") {
-		if strings.Contains(call["prompt"].(string), "thread.done") {
+		if strings.Contains(call["prompt"].(string), "thread.idle") {
 			done++
 		}
 	}
 	if done != 1 {
-		t.Fatalf("thread.done woke the coordinator %d times", done)
+		t.Fatalf("thread.idle woke the coordinator %d times", done)
 	}
 	// The worker got the coordinator's message labelled as from the coordinator.
 	var sawLabel bool

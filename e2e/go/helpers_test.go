@@ -85,6 +85,21 @@ func waitState(t *testing.T, app *stack.App, project, thread, state string) *pb.
 	return th
 }
 
+// waitIdle waits for the thread to be between turns: working or review_ready with no live dot.
+func waitIdle(t *testing.T, app *stack.App, project, thread string) *pb.Thread {
+	t.Helper()
+	var th *pb.Thread
+	app.Wait("chat:"+project, 60*time.Second, "thread idle", func(ev *pb.StreamEvent) bool {
+		s := ev.GetThreadState()
+		if s != nil && s.Thread.Id == thread && !s.Thread.Active && (s.Thread.State == "working" || s.Thread.State == "review_ready") {
+			th = s.Thread
+			return true
+		}
+		return false
+	})
+	return th
+}
+
 // calls parses the fake harness's records of one kind.
 func calls(raw, kind string) []map[string]any {
 	var out []map[string]any

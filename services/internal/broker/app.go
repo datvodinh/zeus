@@ -103,7 +103,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
 	case *pb.Request_ThreadSend:
-		id, err := s.messageThread(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name)
+		id, err := s.messageThread(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name, p.ThreadSend.Steer)
 		if err != nil {
 			return nil, err
 		}

@@ -12,13 +12,14 @@ import (
 )
 
 // The coordinator starts a thread from your chat message, a worker on a paired machine does it with tools and its
-// checklist, the thread finishes, and the coordinator reports back in the chat.
+// checklist, the turn ends with the thread ready for review, and the coordinator reports back and resolves it.
 const coordBasic = `{"rules":[
  {"match":["chat.message","Write hello"],"steps":[
    {"mcp":"start_thread","args":{"title":"Write hello file","goal":"Create hello.txt containing hi","needs":{"kind":"code"}}},
    {"mcp":"post_message","args":{"text":"Started a thread to write the file.","thread_refs":["{{last.thread}}"]}}]},
- {"match":["thread.done"],"steps":[
-   {"mcp":"post_message","args":{"text":"Done: {{env.text}}"}}]}
+ {"match":["thread.idle"],"steps":[
+   {"mcp":"post_message","args":{"text":"Done: {{env.text}}"}},
+   {"mcp":"resolve_thread","args":{"thread":"{{env.id}}"}}]}
 ]}`
 
 const workerBasic = `{"rules":[
@@ -101,7 +102,7 @@ func TestChatToThreadToReport(t *testing.T) {
 		t.Fatalf("agent text folded wrong: %q", texts)
 	}
 	fin := app.Wait(ts, time.Second, "", func(ev *pb.StreamEvent) bool { return ev.GetThreadFinished() != nil })
-	if fin.GetThreadFinished().Summary != "Wrote hello.txt with hi in it." || fin.Kind != "thread.done" {
+	if fin.GetThreadFinished().Summary != "Wrote hello.txt with hi in it." || fin.Kind != "thread.idle" {
 		t.Fatalf("finished: %v", fin)
 	}
 	// The file is in the thread's own work folder on the machine.
@@ -109,10 +110,23 @@ func TestChatToThreadToReport(t *testing.T) {
 	if err != nil || string(b2) != "hi" {
 		t.Fatalf("file on machine: %q %v", b2, err)
 	}
-	// The card in the chat goes done, and the coordinator reports the summary.
-	app.Wait(chat, 10*time.Second, "card done", func(ev *pb.StreamEvent) bool {
+	// Between turns the card shows ready for review (it left an output) with no live dot; it was live while working.
+	app.Wait(chat, 10*time.Second, "card live", func(ev *pb.StreamEvent) bool {
 		s := ev.GetThreadState()
-		return s != nil && s.Thread.Id == th.Id && s.Thread.State == "done"
+		return s != nil && s.Thread.Id == th.Id && s.Thread.State == "working" && s.Thread.Active
+	})
+	app.Wait(chat, 10*time.Second, "card review ready", func(ev *pb.StreamEvent) bool {
+		s := ev.GetThreadState()
+		return s != nil && s.Thread.Id == th.Id && s.Thread.State == "review_ready" && !s.Thread.Active
+	})
+	// The coordinator resolves it: done, and its process closes.
+	app.Wait(chat, 30*time.Second, "card done", func(ev *pb.StreamEvent) bool {
+		s := ev.GetThreadState()
+		return s != nil && s.Thread.Id == th.Id && s.Thread.State == "done" && !s.Thread.Active
+	})
+	app.Wait(ts, 10*time.Second, "run closed", func(ev *pb.StreamEvent) bool {
+		r := ev.GetRunPlaced()
+		return r != nil && r.Run.State == "finished"
 	})
 	app.Wait(chat, 30*time.Second, "report", func(ev *pb.StreamEvent) bool {
 		c := ev.GetChatMessage()

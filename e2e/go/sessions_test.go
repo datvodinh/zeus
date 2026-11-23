@@ -38,7 +38,7 @@ func TestSessionsAskSpawnAndWait(t *testing.T) {
 	app.Subscribe("thread:" + sub.Id)
 	stack.Eventually(t, 60*time.Second, "lead woken by the finished helper", func() bool {
 		txt := app.Text("thread:" + lead.Id)
-		return len(txt) > 0 && strings.HasPrefix(txt[len(txt)-1], "Helper done: "+sub.Id+" done")
+		return len(txt) > 0 && strings.HasPrefix(txt[len(txt)-1], "Helper done: "+sub.Id+" idle")
 	})
 
 	all := m.Calls() + "\n" + m2.Calls()

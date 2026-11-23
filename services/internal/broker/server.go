@@ -27,6 +27,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/blob"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/lease"
@@ -69,7 +70,11 @@ type Config struct {
 	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker.
 	GitHubAppID, GitHubAppKeyFile string
 	// LiveKit carries live screens as WebRTC video when set; screen.frame over the socket otherwise.
-	LiveKitURL, LiveKitKey, LiveKitSecret                          string
+	LiveKitURL, LiveKitKey, LiveKitSecret string
+	// Checkpoints: the largest archive carried by a move (bigger asks to push a work branch), and how long a
+	// resolved thread's checkpoints are kept.
+	CheckpointMaxBytes                                             int64
+	CheckpointKeep                                                 time.Duration
 	AppleClientID, AppleTeamID, AppleKeyID, AppleKeyFile, AppleURL string
 }
 
@@ -85,6 +90,7 @@ type Server struct {
 	logger *slog.Logger
 	gh     *github.App
 	sw     sessionWaits
+	blobs  *blob.Store
 
 	coordToken string
 
@@ -133,6 +139,12 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.Retention == 0 {
 		cfg.Retention = 30 * 24 * time.Hour
+	}
+	if cfg.CheckpointMaxBytes == 0 {
+		cfg.CheckpointMaxBytes = 200 << 20
+	}
+	if cfg.CheckpointKeep == 0 {
+		cfg.CheckpointKeep = 7 * 24 * time.Hour
 	}
 	if cfg.ApprovalTTL == 0 {
 		cfg.ApprovalTTL = 30 * time.Minute
@@ -183,6 +195,10 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	if err != nil {
 		return nil, err
 	}
+	blobs, err := blob.Open(filepath.Join(cfg.DataDir, "blobs"))
+	if err != nil {
+		return nil, err
+	}
 	gh, err := github.Load(cfg.GitHubAppID, cfg.GitHubAppKeyFile, cfg.GitHubAPIURL, cfg.GitHubWebURL)
 	if err != nil {
 		return nil, err
@@ -191,7 +207,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		return leaser.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
 	}
 	s := &Server{
-		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh,
+		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs,
 		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
 		watchers: map[string]map[*appSess]bool{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
@@ -317,6 +333,8 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/pair", s.servePair)
 	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
+	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpointPut)
+	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpointGet)
 	return &http.Server{
 		Addr:              s.cfg.DaemonAddr,
 		Handler:           mux,
@@ -346,6 +364,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.expireApprovals(ctx)
 		s.scheduleTick(ctx)
 		s.briefTick(ctx)
+		s.sweepCheckpoints(ctx)
 		if time.Since(lastCompact) > time.Hour {
 			lastCompact = time.Now()
 			s.compactEvents(ctx)

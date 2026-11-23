@@ -28,6 +28,8 @@ pub struct ThreadVm {
     pub needs_env: String,
     /// Messages from threads: accept | ask | refuse, or empty for the environment's setting.
     pub inbound: String,
+    /// A turn is running (the live dot); false between turns.
+    pub active: bool,
 }
 
 impl From<&pb::Thread> for ThreadVm {
@@ -52,6 +54,7 @@ impl From<&pb::Thread> for ThreadVm {
             needs_kind: n.kind,
             needs_env: n.env,
             inbound: t.inbound.clone(),
+            active: t.active,
         }
     }
 }

@@ -285,7 +285,10 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	if ap.Action == "peer_message" {
 		s.peerDecided(ctx, ap, status == "allowed", res.Scope)
 	}
-	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" && ap.Action != "peer_message" {
+	if ap.Action == "push_branch" {
+		s.pushDecided(ctx, ap, status == "allowed")
+	}
+	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" && ap.Action != "peer_message" && ap.Action != "push_branch" {
 		parts := strings.SplitN(row.Pattern, "|", 3)
 		if len(parts) == 3 {
 			rule := policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,
@@ -325,7 +328,7 @@ func (s *Server) finishApproval(ctx context.Context, ap *pb.Approval, status, de
 	if ap.Thread != "" {
 		s.emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 		s.emit(ctx, eventlog.ChatStream(ap.Project), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
-		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" && ap.Action != "peer_message" {
+		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" && ap.Action != "peer_message" && ap.Action != "push_branch" {
 			s.setThreadState(ctx, t.ID, "working", "", "")
 		}
 	}

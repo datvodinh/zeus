@@ -78,6 +78,8 @@ test("threads grid filters by state and opens a thread", async ({ app, broker })
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: fix Safari checkout");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.", { timeout: 60_000 });
+  await app.getByTestId("resolve-capsule").click();
+  await expect(app.getByTestId("resolve-capsule")).toHaveCount(0);
   await startThread(app, broker, p, "start: slow job");
   await app.goto(`${broker.url}/p/${p}/threads`);
   const grid = app.getByTestId("threads-grid");
@@ -91,4 +93,39 @@ test("threads grid filters by state and opens a thread", async ({ app, broker })
   await app.getByTestId("filter-all").click();
   await grid.getByTestId("thread-card").filter({ hasText: "slow" }).click();
   await expect(app.getByTestId("title")).toHaveText("start: slow job");
+});
+
+test("a turn that ends leaves the thread ready for review; you resolve it, undo, and reopen it", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await startThread(app, broker, p, "start: fix Safari checkout");
+  await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.", { timeout: 60_000 });
+
+  // Between turns: ready for review with the Resolve capsule above the composer, and no spinner on its card.
+  const capsule = app.getByTestId("resolve-capsule");
+  await expect(capsule).toBeVisible();
+  await expect(capsule).toHaveText("Resolve");
+  await app.goto(`${broker.url}/p/${p}/threads`);
+  const card = app.getByTestId("threads-grid").getByTestId("thread-card");
+  await expect(card).toContainText("start: fix Safari checkout");
+  await expect(card.locator(".spin")).toHaveCount(0);
+  await expect(card.getByTestId("terminal-face")).toBeVisible();
+  await card.click();
+
+  // Resolve from the capsule, then Undo from the toast: back to ready for review.
+  await capsule.click();
+  await expect(capsule).toHaveCount(0);
+  await expect(app.getByTestId("toast")).toContainText("Resolved");
+  await app.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
+  await expect(capsule).toBeVisible();
+
+  // Resolve from the "…" menu; it then offers Reopen, which brings the thread back.
+  await app.getByTestId("thread-more").click();
+  await app.getByTestId("resolve").click();
+  await expect(capsule).toHaveCount(0);
+  await app.getByTestId("thread-more").click();
+  await expect(app.getByTestId("resolve")).toHaveCount(0);
+  await app.getByTestId("reopen").click();
+  await expect(capsule).toBeVisible();
 });

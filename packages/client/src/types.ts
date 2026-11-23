@@ -21,6 +21,8 @@ export interface ThreadVm {
   needsKind: string;
   needsEnv: string;
   inbound: string;
+  /** A turn is running (the live dot); false between turns. */
+  active: boolean;
 }
 
 export interface ApprovalVm {

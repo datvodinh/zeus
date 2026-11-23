@@ -69,7 +69,8 @@ pub struct Thread {
     pub title: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub goal: ::prost::alloc::string::String,
-    /// working | needs_you | review_ready | done | failed | paused
+    /// working | needs_you | review_ready | done | failed | paused. Done means resolved (by you or the coordinator);
+    /// between turns a thread stays working (no live dot) or review_ready when it left outputs.
     #[prost(string, tag="6")]
     pub state: ::prost::alloc::string::String,
     /// Why the thread is paused and how to fix it.
@@ -103,6 +104,9 @@ pub struct Thread {
     /// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
     #[prost(string, tag="18")]
     pub inbound: ::prost::alloc::string::String,
+    /// A turn is running: the card's live dot. False between turns.
+    #[prost(bool, tag="19")]
+    pub active: bool,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -936,6 +940,9 @@ pub struct ThreadSend {
     pub thread: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
+    /// Into the running turn now instead of after it (Claude Code is interrupted first).
+    #[prost(bool, tag="3")]
+    pub steer: bool,
 }
 /// ThreadSetModel changes a thread's model within its provider.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1378,6 +1385,31 @@ pub struct RunAssigned {
     /// Script runs: run inside the sandbox (no network but the egress proxy); false runs it on the host.
     #[prost(bool, tag="8")]
     pub sandbox: bool,
+    /// The thread's work from another computer, to restore before starting (GET /v1/checkpoints/{run}).
+    #[prost(message, optional, tag="9")]
+    pub checkpoint: ::core::option::Option<Checkpoint>,
+}
+/// Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Checkpoint {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// What the archive holds: {"kind":"git"|"files","base","branch","repo","pushed"}.
+    #[prost(string, tag="2")]
+    pub meta_json: ::prost::alloc::string::String,
+    #[prost(int64, tag="3")]
+    pub size: i64,
+    #[prost(string, tag="4")]
+    pub from_machine: ::prost::alloc::string::String,
+}
+/// RunPushBranch asks the daemon to push the thread's work to origin (a checkpoint too big to carry, approved in the
+/// Inbox), so a move can fetch it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RunPushBranch {
+    #[prost(string, tag="1")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub branch: ::prost::alloc::string::String,
 }
 /// RunAccept confirms the daemon started the run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1386,6 +1418,9 @@ pub struct RunAccept {
     pub run: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub native_session: ::prost::alloc::string::String,
+    /// The work from the last computer could not be restored; the run started from the base branch.
+    #[prost(string, tag="3")]
+    pub restore_error: ::prost::alloc::string::String,
 }
 /// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1954,7 +1989,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 20")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 20")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -1979,6 +2014,8 @@ pub mod event {
         ScreenWatch(super::ScreenWatch),
         #[prost(message, tag="15")]
         ScreenInput(super::ScreenInput),
+        #[prost(message, tag="16")]
+        RunPushBranch(super::RunPushBranch),
         #[prost(message, tag="20")]
         Wake(super::Wake),
     }

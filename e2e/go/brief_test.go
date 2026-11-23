@@ -24,9 +24,10 @@ func TestDailyBrief(t *testing.T) {
 	b.StartCoordinator(coordStart)
 	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: workerBrief, HostScripts: true})
 
-	// Something to report: a finished thread, one waiting on a push, a schedule that ran.
+	// Something to report: a resolved thread, one waiting on a push, a schedule that ran.
 	done := startThread(t, app, pr.Id, "start: notes")
 	waitFinished(t, app, done.Id, 1)
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: done.Id, Action: "resolve"}})
 	push := startThread(t, app, pr.Id, "start: push")
 	waitState(t, app, pr.Id, push.Id, "needs_you")
 	sc := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Backup", Every: "6h", Kind: "script", Run: "echo ok", Notify: "never"})

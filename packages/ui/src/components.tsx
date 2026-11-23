@@ -292,12 +292,15 @@ export function LiveScreen({
   caption,
   driving,
   placeholder,
+  frozen,
   onClick,
   onInput,
   className,
   style,
 }: {
   src?: string | null;
+  /** Between turns: the last frame held still (video paused, image kept). */
+  frozen?: boolean;
   /** The screen as WebRTC video; shown instead of src. */
   video?: MediaStream | null;
   live: boolean;
@@ -318,9 +321,17 @@ export function LiveScreen({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
+  const held = useRef<string | null | undefined>(src);
+  if (!frozen || !held.current) held.current = src;
+  const shown = frozen ? held.current : src;
   useEffect(() => {
     if (vid.current && vid.current.srcObject !== (video ?? null)) vid.current.srcObject = video ?? null;
   }, [video]);
+  useEffect(() => {
+    if (!vid.current) return;
+    if (frozen) vid.current.pause();
+    else void vid.current.play().catch(() => {});
+  }, [frozen]);
   const toScreen = (clientX: number, clientY: number) => {
     const el = ref.current?.querySelector("img, video");
     if (!el) return { x: 0, y: 0 };
@@ -351,6 +362,7 @@ export function LiveScreen({
       style={style}
       tabIndex={onInput ? 0 : undefined}
       data-testid="live-screen"
+      data-frozen={frozen ? "" : undefined}
       onClick={(e) => {
         if (onInput) onInput({ action: "click", ...toScreen(e.clientX, e.clientY) });
         else onClick?.();
@@ -372,9 +384,9 @@ export function LiveScreen({
           data-testid="live-video"
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
         />
-      ) : src ? (
+      ) : shown ? (
         <img
-          src={src}
+          src={shown}
           alt=""
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
           draggable={false}

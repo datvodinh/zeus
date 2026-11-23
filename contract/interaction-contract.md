@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.9
+# Zeus interaction contract v1.15
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -81,14 +81,15 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `approval.requested` | Inbox badge and row (with project label); read-only card linking to the Inbox in chat and in the thread |
 | `approval.resolved` | Inbox row clears; thread continues |
 | `question` | Coordinator chat message (and in the thread) |
-| `thread.done` / `thread.failed` | Coordinator summary with output chips |
+| `thread.idle` | Turn ended: card stops its spinner (`Thread.active` false), state stays working or review_ready; coordinator reports it and resolves once the goal is met |
+| `thread.failed` | Coordinator summary with output chips (`thread.done` is for script runs only) |
 | `output.added` | Chips on the message and thread header |
 | `subthread.started` | Child card inside the parent thread |
 | `peer_message` | Thread view, labeled "from <thread> (peer)" |
 | `brief.posted` | Chat message from the broker plus push; summary of threads, needs-you items, outputs |
 | `computer.joined` / `computer.offline` | Settings > Machines; coordinator can use a new computer right away |
 
-Seq is per stream (each session; each project chat is its own stream). Clients subscribe with a cursor per stream. UI state = each stream's events folded in `seq` order, merged by `id` (architecture page, "Live session view").
+Seq is per stream. Stream names: `chat:<project>`, `thread:<id>`, `schedules:<project>`. Clients subscribe with a cursor per stream. UI state = each stream's events folded in `seq` order, merged by `id` (architecture page, "Live session view").
 
 ## 6. Screens
 
@@ -128,7 +129,7 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - Screens: Schedules per project (list: name, next run in your time zone, last result, on/off). Schedule detail: trigger in words ("Every day at 2:00 AM"), action, where, grant, policy, run history. Run detail: log (terminal) or link to its thread. Run now, pause.
 - Results: agent runs open a thread with a "Scheduled · daily 8 AM" label. Script runs live in the schedule's history. Notify: on failure (default), always, never, or digest (in the daily brief). Failures: one coordinator line with the log.
 - Unattended runs never auto-approve: anything outside the grant becomes an Inbox item; the run waits until its timeout, then fails.
-- Events: `schedule.created`, `schedule.approval_required`, `schedule.updated`, `schedule.paused`, `schedule.fired`, `schedule.run_started`, `schedule.run_finished`, `schedule.run_failed`, `schedule.run_timed_out`, `schedule.missed`.
+- Events: `schedule.created`, `schedule.approval_required`, `schedule.updated`, `schedule.paused`, `schedule.deleted`, `schedule.fired`, `schedule.run_started`, `schedule.run_finished`, `schedule.run_failed`, `schedule.run_timed_out`, `schedule.missed`.
 - Coordinator tools: `schedule_create`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause`, `schedule_update`; `schedule_delete` is the user's only.
 
 ## 12. P1 as built (implementation thread, 2026-11-23)
@@ -136,11 +137,17 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - Pairing a production computer is a production approval (needs step-up). Install: `curl -fsSL …/install.sh | sh -s -- <code>` or `irm …/install.ps1 | iex`, served with the daemon downloads.
 - Environment default modes in Settings: `ask_risky`, `ask_installs`, `ask_every`; prod is always `ask_every`.
 - Credentials set to "ask each time" raise `secret` approvals; never always-allowable.
-- Live screen: `screen.frame` events over the broker socket in P1; LiveKit from P2.
+- P3 decisions (2026-11-23): a session card is a thread (id = thread id; capability nodes keep n_ ids); status from thread state (needs_you→blocked, paused→idle with reason). Every send mode wakes an idle session; notify = no reply, next turn boundary; ask = reply expected (wait_s ≤300, else `pending` and a later reply_to message); steer = into the active turn (Claude Code: interrupt + resume), only coordinator, parent or you. Inbound hold: env default (prod hold), per-thread override in Details, only you loosen; Inbox card Allow / Allow this conversation / Deny. Visibility tree | env (default) | project. sessions_wait returns at once; the broker wakes the thread with the first result or a timeout notice.
+- Session protocol (built, ad19589): `ThreadSetInbound{thread, inbound: accept|ask|refuse|""}`; `Thread.inbound`, `Settings.env_inbound`; Approval `from_thread`, `from_title`, action `peer_message`; `ApprovalResolve.scope` adds `conversation` (sets conversations.allowed); `Project.session_visibility` tree|env|project; PeerMessage `id, mode, reply_to, to_thread, to_title`; `RunInput.steer`. Inbound value is `ask` (was "hold"). Peer cards skip the prod passkey. Coordinator can only tighten inbound (no tool yet).
+- Finished vs idle (built): a turn ending makes the thread idle; wire state stays working or review_ready, and `Thread.active` (19, DB `threads.in_turn`) is true only during a turn (spinner only then). `done` = resolved only (coordinator `resolve_thread` or `ThreadAct resolve`), which closes the process; `ThreadAct reopen` / `reopen_thread` return a resolved or failed thread to idle, and a message from you or the coordinator reopens it implicitly. Finished = resolved or failed: peer messages are stored and shown (send result `stored`). An idle thread with a closed process is woken by a new run resuming with "Earlier in this thread: <summary>". sessions_wait and parent notices fire at turn end; resolving notifies waiters only. Subscription slots count only threads in a turn. Steer: coordinator (`message_thread steer:true`), you (`ThreadSend.steer`, API for now), peers only for their own children.
+- Moves (building): at each turn end the daemon uploads a git bundle (branch + uncommitted tracked and non-ignored files, never ignored files or scanner hits), encrypted with the project key, max ~200 MB (over that: Inbox card to push a work branch); latest 3 kept, deleted 7 days after resolve. The new machine restores it, with checklist and summary in the resume prompt; a failed restore starts from origin's base branch with a note. No push to origin.
+- Live screen (built): app sends `ScreenWatch{on}`; if LiveKit is configured the broker answers `ScreenLive{url, token, room}` with a subscribe-only token for room `screen-<run>`, and the computer publishes a VP8 screen-share track. If room or video is not up within 10 s, the app re-sends `ScreenWatch{on, frames:true}` and gets JPEG `ScreenFrame`s over the socket; the daemon also falls back to frames when it cannot reach LiveKit. Take over and input stay on the broker socket. Web does this now; Apple clients use the LiveKit Swift SDK the same way.
 - Coordinator model login is leased from the vault per wake, like workers.
 - Threads: Pause / Resume (resume carries the last summary).
 - Schedule run states add `timed_out` (exit 124 at the time limit).
 - Dropped: Settings Notifications tab.
+- P2 decisions (2026-11-23): PRs via an `open_pull_request` agent tool run by the broker (no GH_TOKEN to agents). Egress to an unlisted host holds up to 2 min for an Inbox network card ("allow once" / "allow this host for <env>"), refused at once for unattended runs. A Claude Code thread at its subscription limit keeps Claude Code and switches only its login to the API key. Schedule events stream on `schedules:<project>`.
+- Script sandbox (built): scheduled scripts run in bubblewrap (no network namespace, read-only file system, home and daemon state hidden, run folder writable); the only way out is the egress proxy over a bound unix socket. `Schedule.runtime` is `sandbox`, `host` or empty; empty prefers sandbox and falls back to host only on a computer with `host_scripts` on (a per-computer setting; the daemon reports `Machine.sandbox`). If nothing fits, the run waits: "No computer can run this script in a sandbox" / "No computer allows scripts outside a sandbox". Switching a schedule to `host` counts as a widened grant and needs Inbox approval.
 
 ## 7. Resolved questions
 
@@ -161,3 +168,9 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.7: section 11 schedules (agent and script runs, approvals, events); placement renamed from scheduler.
 - v1.8: coordinator switches provider; threads switch model only (same provider); `set_thread_model`, `thread.model_changed`.
 - v1.9: aligned with P1 as built (section 12): per-stream seq and cursors, screen.frame in P1, vault-leased coordinator login, passkey step-up, env modes, secret approvals, pause/resume, timed_out, broker-posted brief, Search tab, no Notifications tab.
+- v1.10: stream names as built (`chat:<project>`, `thread:<id>`, `schedules:<project>`); `schedule.deleted` event.
+- v1.11: script sandbox as built (runtime sandbox/host/empty, per-computer host_scripts, waiting reasons, host switch needs approval).
+- v1.12: live screen via LiveKit as built (ScreenWatch/ScreenLive, 10 s fallback to JPEG frames, input on the socket).
+- v1.13: P3 session-protocol decisions (cards = threads, send modes, inbound hold override, sessions_wait).
+- v1.14: session protocol wire as built; hold renamed ask; done only when resolved, idle between turns.
+- v1.15: state machine as built (thread.idle, Thread.active, reopen, steer rights); moves via encrypted git bundle.

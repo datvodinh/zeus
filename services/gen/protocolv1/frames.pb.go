@@ -1603,6 +1603,7 @@ type Event struct {
 	//	*Event_RunSetModel
 	//	*Event_ScreenWatch
 	//	*Event_ScreenInput
+	//	*Event_RunPushBranch
 	//	*Event_Wake
 	Kind          isEvent_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
@@ -1727,6 +1728,15 @@ func (x *Event) GetScreenInput() *ScreenInput {
 	return nil
 }
 
+func (x *Event) GetRunPushBranch() *RunPushBranch {
+	if x != nil {
+		if x, ok := x.Kind.(*Event_RunPushBranch); ok {
+			return x.RunPushBranch
+		}
+	}
+	return nil
+}
+
 func (x *Event) GetWake() *Wake {
 	if x != nil {
 		if x, ok := x.Kind.(*Event_Wake); ok {
@@ -1776,6 +1786,10 @@ type Event_ScreenInput struct {
 	ScreenInput *ScreenInput `protobuf:"bytes,15,opt,name=screen_input,json=screenInput,proto3,oneof"`
 }
 
+type Event_RunPushBranch struct {
+	RunPushBranch *RunPushBranch `protobuf:"bytes,16,opt,name=run_push_branch,json=runPushBranch,proto3,oneof"`
+}
+
 type Event_Wake struct {
 	Wake *Wake `protobuf:"bytes,20,opt,name=wake,proto3,oneof"`
 }
@@ -1797,6 +1811,8 @@ func (*Event_RunSetModel) isEvent_Kind() {}
 func (*Event_ScreenWatch) isEvent_Kind() {}
 
 func (*Event_ScreenInput) isEvent_Kind() {}
+
+func (*Event_RunPushBranch) isEvent_Kind() {}
 
 func (*Event_Wake) isEvent_Kind() {}
 
@@ -1975,7 +1991,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\vscreen_live\x18% \x01(\v2\x17.protocol.v1.ScreenLiveH\x00R\n" +
 	"screenLive\x12J\n" +
 	"\x11coord_tool_result\x182 \x01(\v2\x1c.protocol.v1.CoordToolResultH\x00R\x0fcoordToolResultB\b\n" +
-	"\x06result\"\xda\x04\n" +
+	"\x06result\"\xa0\x05\n" +
 	"\x05Event\x12=\n" +
 	"\fstream_event\x18\x01 \x01(\v2\x18.protocol.v1.StreamEventH\x00R\vstreamEvent\x12=\n" +
 	"\fscreen_frame\x18\x02 \x01(\v2\x18.protocol.v1.ScreenFrameH\x00R\vscreenFrame\x126\n" +
@@ -1987,7 +2003,8 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"run_cancel\x18\f \x01(\v2\x16.protocol.v1.RunCancelH\x00R\trunCancel\x12>\n" +
 	"\rrun_set_model\x18\r \x01(\v2\x18.protocol.v1.RunSetModelH\x00R\vrunSetModel\x12=\n" +
 	"\fscreen_watch\x18\x0e \x01(\v2\x18.protocol.v1.ScreenWatchH\x00R\vscreenWatch\x12=\n" +
-	"\fscreen_input\x18\x0f \x01(\v2\x18.protocol.v1.ScreenInputH\x00R\vscreenInput\x12'\n" +
+	"\fscreen_input\x18\x0f \x01(\v2\x18.protocol.v1.ScreenInputH\x00R\vscreenInput\x12D\n" +
+	"\x0frun_push_branch\x18\x10 \x01(\v2\x1a.protocol.v1.RunPushBranchH\x00R\rrunPushBranch\x12'\n" +
 	"\x04wake\x18\x14 \x01(\v2\x11.protocol.v1.WakeH\x00R\x04wakeB\x06\n" +
 	"\x04kind\"9\n" +
 	"\tErrorInfo\x12\x12\n" +
@@ -2100,7 +2117,8 @@ var file_protocol_v1_frames_proto_goTypes = []any{
 	(*RunInput)(nil),         // 89: protocol.v1.RunInput
 	(*RunCancel)(nil),        // 90: protocol.v1.RunCancel
 	(*RunSetModel)(nil),      // 91: protocol.v1.RunSetModel
-	(*Wake)(nil),             // 92: protocol.v1.Wake
+	(*RunPushBranch)(nil),    // 92: protocol.v1.RunPushBranch
+	(*Wake)(nil),             // 93: protocol.v1.Wake
 }
 var file_protocol_v1_frames_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.Frame.req:type_name -> protocol.v1.Request
@@ -2198,12 +2216,13 @@ var file_protocol_v1_frames_proto_depIdxs = []int32{
 	91, // 92: protocol.v1.Event.run_set_model:type_name -> protocol.v1.RunSetModel
 	23, // 93: protocol.v1.Event.screen_watch:type_name -> protocol.v1.ScreenWatch
 	25, // 94: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
-	92, // 95: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
-	96, // [96:96] is the sub-list for method output_type
-	96, // [96:96] is the sub-list for method input_type
-	96, // [96:96] is the sub-list for extension type_name
-	96, // [96:96] is the sub-list for extension extendee
-	0,  // [0:96] is the sub-list for field type_name
+	92, // 95: protocol.v1.Event.run_push_branch:type_name -> protocol.v1.RunPushBranch
+	93, // 96: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
+	97, // [97:97] is the sub-list for method output_type
+	97, // [97:97] is the sub-list for method input_type
+	97, // [97:97] is the sub-list for extension type_name
+	97, // [97:97] is the sub-list for extension extendee
+	0,  // [0:97] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_frames_proto_init() }
@@ -2315,6 +2334,7 @@ func file_protocol_v1_frames_proto_init() {
 		(*Event_RunSetModel)(nil),
 		(*Event_ScreenWatch)(nil),
 		(*Event_ScreenInput)(nil),
+		(*Event_RunPushBranch)(nil),
 		(*Event_Wake)(nil),
 	}
 	type x struct{}
