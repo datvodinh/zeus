@@ -383,7 +383,8 @@ export function ThreadFace({ thread, live = true }: { thread: ThreadVm; live?: b
   const v = useView([`thread:${thread.id}`], (c) => c.core.thread(thread.id).screen);
   const frame = useScreen(v?.run, live && !!v?.live);
   if (thread.state === "paused") return <Icon name="pause" size="l" />;
-  if (v && (frame || !v.live)) return <LiveScreen src={frame?.url} live={!!v.live && !!frame} />;
+  if (v && (frame || !v.live))
+    return <LiveScreen src={frame?.url} video={frame?.video} live={!!v.live && !!frame} />;
   if (thread.state === "working") return <span className="spin" />;
   if (thread.state === "needs_you" || thread.state === "failed") return <Icon name="warn" size="l" />;
   return <Icon name="check" size="l" />;

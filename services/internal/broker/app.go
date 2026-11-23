@@ -17,11 +17,13 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
 
 // appSess is one signed-in app socket.
 type appSess struct {
+	id   string
 	s    *Server
 	conn *wire.Conn
 	who  auth.Identity
@@ -36,7 +38,7 @@ func (s *Server) serveApp(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	a := &appSess{s: s, conn: wire.New(ws), who: who, subs: map[string]chan *pb.StreamEvent{}, stop: map[string]context.CancelFunc{}}
+	a := &appSess{id: ids.New("v"), s: s, conn: wire.New(ws), who: who, subs: map[string]chan *pb.StreamEvent{}, stop: map[string]context.CancelFunc{}}
 	a.conn.OnRequest = a.handle
 	ctx := context.WithoutCancel(r.Context())
 	ctx, cancel := context.WithCancel(ctx)
@@ -206,8 +208,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: us}}}, nil
 	case *pb.Request_ScreenWatch:
-		a.watch(ctx, p.ScreenWatch.Run, p.ScreenWatch.On)
-		return nil, nil
+		return a.watch(ctx, p.ScreenWatch)
 	case *pb.Request_ScreenControl:
 		return nil, s.screenControl(ctx, p.ScreenControl.Run, p.ScreenControl.TakeOver)
 	case *pb.Request_ScreenInput:

@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@app/protocol": "workspace:*",
-    "@bufbuild/protobuf": "catalog:"
+    "@bufbuild/protobuf": "catalog:",
+    "livekit-client": "catalog:"
   },
   "devDependencies": {
     "typescript": "catalog:"

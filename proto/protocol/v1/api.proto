@@ -172,10 +172,22 @@ message CredentialList {}
 // UsageList returns one meter per login.
 message UsageList {}
 
-// ScreenWatch starts or stops frames for a run's live screen.
+// ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
+// daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
 message ScreenWatch {
   string run = 1;
   bool on = 2;
+  bool frames = 3;
+  // Broker to daemon only: where to publish, and a publish-only room token.
+  string livekit_url = 4;
+  string livekit_token = 5;
+}
+
+// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
+message ScreenLive {
+  string url = 1;
+  string token = 2;
+  string room = 3;
 }
 
 // ScreenControl takes over or hands back a live screen.

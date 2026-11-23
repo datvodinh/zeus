@@ -115,9 +115,11 @@ func (ws *webStack) routes() http.Handler {
 	// A fresh broker on fresh ports and a fresh database, serving the web app.
 	mux.HandleFunc("POST /broker", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			GitHub bool     `json:"github"`
-			Apple  bool     `json:"apple"`
-			Args   []string `json:"args"`
+			GitHub      bool     `json:"github"`
+			Apple       bool     `json:"apple"`
+			LiveKit     bool     `json:"livekit"`
+			LiveKitDown bool     `json:"livekitDown"`
+			Args        []string `json:"args"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		wb := &webBroker{machines: map[string]*stack.Machine{}, stop: make(chan struct{})}
@@ -136,6 +138,13 @@ func (ws *webStack) routes() http.Handler {
 				if in.Apple {
 					wb.apple = stack.StartFakeApple(st, "apple-sub-1", "dana@example.com", "Dana")
 					env = append(env, wb.apple.Env()...)
+				}
+				if in.LiveKit {
+					env = append(env, stack.StartLiveKit(st).Env()...)
+				}
+				if in.LiveKitDown {
+					env = append(env, "BROKER_LIVEKIT_URL=ws://127.0.0.1:"+fmt.Sprint(stack.FreePort(st)), "BROKER_LIVEKIT_API_KEY=k",
+						"BROKER_LIVEKIT_API_SECRET=e2e-livekit-secret-0123456789abcdef0123456789")
 				}
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
 				wb.b = stack.StartBroker(st, stack.Options{WebDir: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second})

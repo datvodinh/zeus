@@ -49,12 +49,12 @@ type run struct {
 	scErr   error
 	scReady chan struct{}
 	driving bool
-	watchCh chan bool
+	watchCh chan *pb.ScreenWatch
 	frame   uint64
 }
 
 func newRun(d *Daemon, a *pb.RunAssigned) *run {
-	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), scReady: make(chan struct{}), watchCh: make(chan bool, 4)}
+	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), scReady: make(chan struct{}), watchCh: make(chan *pb.ScreenWatch, 4)}
 	r.computer = a.Thread.GetNeeds().GetKind() == "computer"
 	return r
 }
@@ -583,31 +583,29 @@ func (r *run) isDriving() bool {
 	return r.driving
 }
 
-func (r *run) watch(on bool) {
+func (r *run) watch(w *pb.ScreenWatch) {
 	select {
-	case r.watchCh <- on:
+	case r.watchCh <- w:
 	default:
 	}
 }
 
-// frames streams JPEG frames while someone watches (about 3 per second).
+// frames carries the live screen while someone watches: a LiveKit video track when the broker sends a room token,
+// and JPEG frames over the socket (about 3 per second) when asked for, with no token, or when publishing fails.
 func (r *run) frames(ctx context.Context) {
 	if !r.computer {
 		return
 	}
-	on := false
+	w := &pb.ScreenWatch{}
+	publishing, failed := false, false
 	t := time.NewTicker(330 * time.Millisecond)
 	defer t.Stop()
 	for {
 		select {
 		case <-r.ended:
 			return
-		case on = <-r.watchCh:
-			continue
+		case w = <-r.watchCh:
 		case <-t.C:
-		}
-		if !on {
-			continue
 		}
 		select {
 		case <-r.scReady:
@@ -620,12 +618,33 @@ func (r *run) frames(ctx context.Context) {
 		if sc == nil {
 			continue
 		}
-		jpg, w, h, err := sc.Screenshot(ctx, 60, 1280)
+		if !w.On {
+			if publishing {
+				_ = sc.Call(ctx, "unpublish", nil, nil)
+			}
+			publishing, failed = false, false
+			continue
+		}
+		if w.LivekitToken != "" && !publishing && !failed {
+			pctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			err := sc.Call(pctx, "publish", map[string]any{"url": w.LivekitUrl, "token": w.LivekitToken, "fps": 10, "max_width": 1280}, nil)
+			cancel()
+			if err != nil {
+				r.d.log.Warn("live screen: falling back to frames", "run", r.id, "err", err)
+				failed = true
+			} else {
+				publishing = true
+			}
+		}
+		if !w.Frames && w.LivekitToken != "" && !failed {
+			continue
+		}
+		jpg, fw, fh, err := sc.Screenshot(ctx, 60, 1280)
 		if err != nil {
 			continue
 		}
 		r.frame++
-		_, _ = r.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: r.id, Jpeg: jpg, Width: int32(w), Height: int32(h), Frame: r.frame}}})
+		_, _ = r.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: r.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Frame: r.frame}}})
 	}
 }
 

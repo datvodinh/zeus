@@ -3,6 +3,7 @@
 
 import { type Request, RequestSchema, type Response, ResponseSchema } from "@app/protocol";
 import { create, fromJson, type MessageInitShape, toJson } from "@bufbuild/protobuf";
+import type { RemoteTrack, Room } from "livekit-client";
 import { Core, loadCore } from "./core.ts";
 
 type Params = MessageInitShape<typeof RequestSchema>["params"];
@@ -24,10 +25,13 @@ export class RequestError extends Error {
 
 export interface ScreenFrame {
   run: string;
+  /** A JPEG frame over the socket; empty while video carries the screen. */
   url: string;
   width: number;
   height: number;
   frame: number;
+  /** The screen as WebRTC video (LiveKit), when the broker has it. */
+  video?: MediaStream;
 }
 
 export type Connection = "connecting" | "open" | "offline" | "signed_out";
@@ -49,6 +53,7 @@ export class Client {
   private connListeners = new Set<(c: Connection) => void>();
   private frameListeners = new Map<string, Set<(f: ScreenFrame) => void>>();
   private watching = new Map<string, number>();
+  private live = new Map<string, { room: Room; frame?: ScreenFrame; timer: ReturnType<typeof setTimeout> }>();
   private retry = 0;
   private closed = false;
   connection: Connection = "connecting";
@@ -95,8 +100,7 @@ export class Client {
       this.queue = [];
       for (const m of q) ws.send(m);
       this.resubscribe([...this.wanted.keys()]);
-      for (const run of this.watching.keys())
-        void this.request("screenWatch", { run, on: true }).catch(() => {});
+      for (const run of this.watching.keys()) this.startWatch(run);
     };
     ws.onmessage = (e) => this.onFrame(String(e.data));
     ws.onclose = (e) => {
@@ -164,7 +168,7 @@ export class Client {
         frame?: string;
       };
       const set = this.frameListeners.get(sf.run);
-      if (set && sf.jpeg) {
+      if (set && sf.jpeg && !this.live.get(sf.run)?.frame) {
         const frame: ScreenFrame = {
           run: sf.run,
           url: `data:image/jpeg;base64,${sf.jpeg}`,
@@ -257,7 +261,7 @@ export class Client {
     };
   }
 
-  /** Live screen frames for a run while the callback is registered. */
+  /** Live screen frames (or video) for a run while the callback is registered. */
   watchScreen(run: string, f: (fr: ScreenFrame) => void): () => void {
     let set = this.frameListeners.get(run);
     if (!set) {
@@ -265,17 +269,76 @@ export class Client {
       this.frameListeners.set(run, set);
     }
     set.add(f);
+    const shown = this.live.get(run)?.frame;
+    if (shown) f(shown);
     const n = this.watching.get(run) ?? 0;
     this.watching.set(run, n + 1);
-    if (n === 0) void this.request("screenWatch", { run, on: true }).catch(() => {});
+    if (n === 0) this.startWatch(run);
     return () => {
       set?.delete(f);
       const m = (this.watching.get(run) ?? 1) - 1;
       if (m <= 0) {
         this.watching.delete(run);
         this.frameListeners.delete(run);
+        this.leaveLive(run);
         void this.request("screenWatch", { run, on: false }).catch(() => {});
       } else this.watching.set(run, m);
     };
+  }
+
+  private startWatch(run: string) {
+    void this.request("screenWatch", { run, on: true })
+      .then((r) => {
+        if (r.result.case === "screenLive" && this.watching.has(run))
+          return this.joinLive(run, r.result.value);
+      })
+      .catch(() => {});
+  }
+
+  /** Joins the run's LiveKit room; if no video arrives, asks for JPEG frames over the socket instead. */
+  private async joinLive(run: string, live: { url: string; token: string }) {
+    const { Room, RoomEvent, Track } = await import("livekit-client").catch(() => ({}) as never);
+    if (!Room) {
+      void this.request("screenWatch", { run, on: true, frames: true }).catch(() => {});
+      return;
+    }
+    if (!this.watching.has(run)) return;
+    this.leaveLive(run);
+    const room = new Room({ adaptiveStream: false, dynacast: false });
+    const fallback = () => {
+      if (this.live.get(run)?.room !== room) return;
+      this.leaveLive(run);
+      if (this.watching.has(run))
+        void this.request("screenWatch", { run, on: true, frames: true }).catch(() => {});
+    };
+    const entry: { room: Room; frame?: ScreenFrame; timer: ReturnType<typeof setTimeout> } = {
+      room,
+      timer: setTimeout(fallback, 10000),
+    };
+    this.live.set(run, entry);
+    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+      if (track.kind !== Track.Kind.Video) return;
+      clearTimeout(entry.timer);
+      const s = track.mediaStreamTrack.getSettings();
+      entry.frame = {
+        run,
+        url: "",
+        width: s.width ?? 0,
+        height: s.height ?? 0,
+        frame: 0,
+        video: new MediaStream([track.mediaStreamTrack]),
+      };
+      for (const fn of this.frameListeners.get(run) ?? []) fn(entry.frame);
+    });
+    room.on(RoomEvent.Disconnected, fallback);
+    room.connect(live.url, live.token).catch(fallback);
+  }
+
+  private leaveLive(run: string) {
+    const l = this.live.get(run);
+    if (!l) return;
+    this.live.delete(run);
+    clearTimeout(l.timer);
+    void l.room.disconnect();
   }
 }

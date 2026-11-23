@@ -106,7 +106,7 @@ function FaceOf({ thread }: { thread: ThreadVm }) {
   const v = useView([`thread:${thread.id}`], (c) => c.core.thread(thread.id).screen);
   const f = useScreen(v?.run, !!v?.live);
   if (!v) return <span className="spin" />;
-  return <LiveScreen src={f?.url} live={!!f} caption={v.caption} />;
+  return <LiveScreen src={f?.url} video={f?.video} live={!!f} caption={v.caption} />;
 }
 
 export function MachinesScreen({ id }: { id?: string }) {

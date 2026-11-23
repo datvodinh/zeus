@@ -1069,6 +1069,7 @@ type Response struct {
 	//	*Response_ApprovalDecision
 	//	*Response_AgentToolResult
 	//	*Response_GitCredential
+	//	*Response_ScreenLive
 	//	*Response_CoordToolResult
 	Result        isResponse_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
@@ -1376,6 +1377,15 @@ func (x *Response) GetGitCredential() *GitCredential {
 	return nil
 }
 
+func (x *Response) GetScreenLive() *ScreenLive {
+	if x != nil {
+		if x, ok := x.Result.(*Response_ScreenLive); ok {
+			return x.ScreenLive
+		}
+	}
+	return nil
+}
+
 func (x *Response) GetCoordToolResult() *CoordToolResult {
 	if x != nil {
 		if x, ok := x.Result.(*Response_CoordToolResult); ok {
@@ -1497,6 +1507,10 @@ type Response_GitCredential struct {
 	GitCredential *GitCredential `protobuf:"bytes,36,opt,name=git_credential,json=gitCredential,proto3,oneof"`
 }
 
+type Response_ScreenLive struct {
+	ScreenLive *ScreenLive `protobuf:"bytes,37,opt,name=screen_live,json=screenLive,proto3,oneof"`
+}
+
 type Response_CoordToolResult struct {
 	CoordToolResult *CoordToolResult `protobuf:"bytes,50,opt,name=coord_tool_result,json=coordToolResult,proto3,oneof"`
 }
@@ -1554,6 +1568,8 @@ func (*Response_ApprovalDecision) isResponse_Result() {}
 func (*Response_AgentToolResult) isResponse_Result() {}
 
 func (*Response_GitCredential) isResponse_Result() {}
+
+func (*Response_ScreenLive) isResponse_Result() {}
 
 func (*Response_CoordToolResult) isResponse_Result() {}
 
@@ -1904,7 +1920,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\twake_done\x18Q \x01(\v2\x15.protocol.v1.WakeDoneH\x00R\bwakeDone\x12;\n" +
 	"\n" +
 	"coord_tool\x18R \x01(\v2\x1a.protocol.v1.CoordToolCallH\x00R\tcoordToolB\b\n" +
-	"\x06params\"\xa2\r\n" +
+	"\x06params\"\xde\r\n" +
 	"\bResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12,\n" +
@@ -1938,7 +1954,9 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\x05lease\x18! \x01(\v2\x12.protocol.v1.LeaseH\x00R\x05lease\x12L\n" +
 	"\x11approval_decision\x18\" \x01(\v2\x1d.protocol.v1.ApprovalDecisionH\x00R\x10approvalDecision\x12J\n" +
 	"\x11agent_tool_result\x18# \x01(\v2\x1c.protocol.v1.AgentToolResultH\x00R\x0fagentToolResult\x12C\n" +
-	"\x0egit_credential\x18$ \x01(\v2\x1a.protocol.v1.GitCredentialH\x00R\rgitCredential\x12J\n" +
+	"\x0egit_credential\x18$ \x01(\v2\x1a.protocol.v1.GitCredentialH\x00R\rgitCredential\x12:\n" +
+	"\vscreen_live\x18% \x01(\v2\x17.protocol.v1.ScreenLiveH\x00R\n" +
+	"screenLive\x12J\n" +
 	"\x11coord_tool_result\x182 \x01(\v2\x1c.protocol.v1.CoordToolResultH\x00R\x0fcoordToolResultB\b\n" +
 	"\x06result\"\xda\x04\n" +
 	"\x05Event\x12=\n" +
@@ -2056,14 +2074,15 @@ var file_protocol_v1_frames_proto_goTypes = []any{
 	(*ApprovalDecision)(nil), // 80: protocol.v1.ApprovalDecision
 	(*AgentToolResult)(nil),  // 81: protocol.v1.AgentToolResult
 	(*GitCredential)(nil),    // 82: protocol.v1.GitCredential
-	(*CoordToolResult)(nil),  // 83: protocol.v1.CoordToolResult
-	(*StreamEvent)(nil),      // 84: protocol.v1.StreamEvent
-	(*Challenge)(nil),        // 85: protocol.v1.Challenge
-	(*RunAssigned)(nil),      // 86: protocol.v1.RunAssigned
-	(*RunInput)(nil),         // 87: protocol.v1.RunInput
-	(*RunCancel)(nil),        // 88: protocol.v1.RunCancel
-	(*RunSetModel)(nil),      // 89: protocol.v1.RunSetModel
-	(*Wake)(nil),             // 90: protocol.v1.Wake
+	(*ScreenLive)(nil),       // 83: protocol.v1.ScreenLive
+	(*CoordToolResult)(nil),  // 84: protocol.v1.CoordToolResult
+	(*StreamEvent)(nil),      // 85: protocol.v1.StreamEvent
+	(*Challenge)(nil),        // 86: protocol.v1.Challenge
+	(*RunAssigned)(nil),      // 87: protocol.v1.RunAssigned
+	(*RunInput)(nil),         // 88: protocol.v1.RunInput
+	(*RunCancel)(nil),        // 89: protocol.v1.RunCancel
+	(*RunSetModel)(nil),      // 90: protocol.v1.RunSetModel
+	(*Wake)(nil),             // 91: protocol.v1.Wake
 }
 var file_protocol_v1_frames_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.Frame.req:type_name -> protocol.v1.Request
@@ -2149,22 +2168,23 @@ var file_protocol_v1_frames_proto_depIdxs = []int32{
 	80, // 80: protocol.v1.Response.approval_decision:type_name -> protocol.v1.ApprovalDecision
 	81, // 81: protocol.v1.Response.agent_tool_result:type_name -> protocol.v1.AgentToolResult
 	82, // 82: protocol.v1.Response.git_credential:type_name -> protocol.v1.GitCredential
-	83, // 83: protocol.v1.Response.coord_tool_result:type_name -> protocol.v1.CoordToolResult
-	84, // 84: protocol.v1.Event.stream_event:type_name -> protocol.v1.StreamEvent
-	48, // 85: protocol.v1.Event.screen_frame:type_name -> protocol.v1.ScreenFrame
-	85, // 86: protocol.v1.Event.challenge:type_name -> protocol.v1.Challenge
-	86, // 87: protocol.v1.Event.run_assigned:type_name -> protocol.v1.RunAssigned
-	87, // 88: protocol.v1.Event.run_input:type_name -> protocol.v1.RunInput
-	88, // 89: protocol.v1.Event.run_cancel:type_name -> protocol.v1.RunCancel
-	89, // 90: protocol.v1.Event.run_set_model:type_name -> protocol.v1.RunSetModel
-	23, // 91: protocol.v1.Event.screen_watch:type_name -> protocol.v1.ScreenWatch
-	25, // 92: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
-	90, // 93: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
-	94, // [94:94] is the sub-list for method output_type
-	94, // [94:94] is the sub-list for method input_type
-	94, // [94:94] is the sub-list for extension type_name
-	94, // [94:94] is the sub-list for extension extendee
-	0,  // [0:94] is the sub-list for field type_name
+	83, // 83: protocol.v1.Response.screen_live:type_name -> protocol.v1.ScreenLive
+	84, // 84: protocol.v1.Response.coord_tool_result:type_name -> protocol.v1.CoordToolResult
+	85, // 85: protocol.v1.Event.stream_event:type_name -> protocol.v1.StreamEvent
+	48, // 86: protocol.v1.Event.screen_frame:type_name -> protocol.v1.ScreenFrame
+	86, // 87: protocol.v1.Event.challenge:type_name -> protocol.v1.Challenge
+	87, // 88: protocol.v1.Event.run_assigned:type_name -> protocol.v1.RunAssigned
+	88, // 89: protocol.v1.Event.run_input:type_name -> protocol.v1.RunInput
+	89, // 90: protocol.v1.Event.run_cancel:type_name -> protocol.v1.RunCancel
+	90, // 91: protocol.v1.Event.run_set_model:type_name -> protocol.v1.RunSetModel
+	23, // 92: protocol.v1.Event.screen_watch:type_name -> protocol.v1.ScreenWatch
+	25, // 93: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
+	91, // 94: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
+	95, // [95:95] is the sub-list for method output_type
+	95, // [95:95] is the sub-list for method input_type
+	95, // [95:95] is the sub-list for extension type_name
+	95, // [95:95] is the sub-list for extension extendee
+	0,  // [0:95] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_frames_proto_init() }
@@ -2262,6 +2282,7 @@ func file_protocol_v1_frames_proto_init() {
 		(*Response_ApprovalDecision)(nil),
 		(*Response_AgentToolResult)(nil),
 		(*Response_GitCredential)(nil),
+		(*Response_ScreenLive)(nil),
 		(*Response_CoordToolResult)(nil),
 	}
 	file_protocol_v1_frames_proto_msgTypes[3].OneofWrappers = []any{

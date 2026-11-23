@@ -18,3 +18,6 @@ blocked (Ubuntu's default AppArmor rule), `TestScriptSandbox` checks the waiting
 sandboxed half; CI turns the rule off so both halves run. To run the sandboxed half on such a computer without sudo,
 run the suite as root in a privileged container with bubblewrap and curl installed (`docker run --privileged
 --network host`, the repo and Go toolchain mounted read-only, `GOFLAGS=-buildvcs=false`).
+
+Live screens over WebRTC run against a real LiveKit server: the pinned `livekit-server` from `mise install`, started per
+test on loopback ports (`go/stack/livekit.go`). The sidecar publishes the screen with the `livekit` Python package.

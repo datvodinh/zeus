@@ -67,7 +67,9 @@ type Config struct {
 	SMTPURL, MailFrom                                              string
 	GitHubClientID, GitHubClientSecret, GitHubWebURL, GitHubAPIURL string
 	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker.
-	GitHubAppID, GitHubAppKeyFile                                  string
+	GitHubAppID, GitHubAppKeyFile string
+	// LiveKit carries live screens as WebRTC video when set; screen.frame over the socket otherwise.
+	LiveKitURL, LiveKitKey, LiveKitSecret                          string
 	AppleClientID, AppleTeamID, AppleKeyID, AppleKeyFile, AppleURL string
 }
 
@@ -88,11 +90,11 @@ type Server struct {
 	mu           sync.Mutex
 	daemons      map[string]*daemonSess
 	coords       map[*coordSess]struct{}
-	watchers     map[string]map[*appSess]struct{} // run -> apps watching its screen
-	driving      map[string]bool                  // run -> you are driving
-	screens      map[string]bool                  // run -> live screen announced
-	lastActivity map[string]string                // machine -> activity last sent to the fleet
-	release      map[string]bool                  // run -> place the thread again when it stops (its credential was revoked)
+	watchers     map[string]map[*appSess]bool // run -> apps watching its screen (true: wants JPEG frames)
+	driving      map[string]bool              // run -> you are driving
+	screens      map[string]bool              // run -> live screen announced
+	lastActivity map[string]string            // machine -> activity last sent to the fleet
+	release      map[string]bool              // run -> place the thread again when it stops (its credential was revoked)
 	approvals    map[string]chan *pb.ApprovalDecision
 	wakeKick     chan struct{}
 	inflight     map[string]*coordSess // wake id -> coordinator running it
@@ -190,7 +192,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh,
 		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
-		watchers: map[string]map[*appSess]struct{}{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
+		watchers: map[string]map[*appSess]bool{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	if n, _ := q.CountUsers(ctx); n == 0 {

@@ -287,6 +287,7 @@ export function Cell({
 
 export function LiveScreen({
   src,
+  video,
   live,
   caption,
   driving,
@@ -297,6 +298,8 @@ export function LiveScreen({
   style,
 }: {
   src?: string | null;
+  /** The screen as WebRTC video; shown instead of src. */
+  video?: MediaStream | null;
   live: boolean;
   caption?: string;
   driving?: boolean;
@@ -314,13 +317,24 @@ export function LiveScreen({
   style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const vid = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (vid.current && vid.current.srcObject !== (video ?? null)) vid.current.srcObject = video ?? null;
+  }, [video]);
   const toScreen = (clientX: number, clientY: number) => {
-    const img = ref.current?.querySelector("img");
-    if (!img) return { x: 0, y: 0 };
-    const r = img.getBoundingClientRect();
+    const el = ref.current?.querySelector("img, video");
+    if (!el) return { x: 0, y: 0 };
+    const [w, h] =
+      el instanceof HTMLVideoElement
+        ? [el.videoWidth, el.videoHeight]
+        : [(el as HTMLImageElement).naturalWidth, (el as HTMLImageElement).naturalHeight];
+    const r = el.getBoundingClientRect();
+    const scale = Math.min(r.width / w, r.height / h) || 1;
+    const left = r.left + (r.width - w * scale) / 2;
+    const top = r.top + (r.height - h * scale) / 2;
     return {
-      x: Math.round(((clientX - r.left) / r.width) * img.naturalWidth),
-      y: Math.round(((clientY - r.top) / r.height) * img.naturalHeight),
+      x: Math.round((clientX - left) / scale),
+      y: Math.round((clientY - top) / scale),
     };
   };
   const key = (e: KeyboardEvent) => {
@@ -349,7 +363,16 @@ export function LiveScreen({
       }
       onKeyDown={key}
     >
-      {src ? (
+      {video ? (
+        <video
+          ref={vid}
+          autoPlay
+          muted
+          playsInline
+          data-testid="live-video"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
+        />
+      ) : src ? (
         <img
           src={src}
           alt=""

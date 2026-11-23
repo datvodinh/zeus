@@ -10933,6 +10933,9 @@ impl serde::Serialize for Response {
                 response::Result::GitCredential(v) => {
                     struct_ser.serialize_field("gitCredential", v)?;
                 }
+                response::Result::ScreenLive(v) => {
+                    struct_ser.serialize_field("screenLive", v)?;
+                }
                 response::Result::CoordToolResult(v) => {
                     struct_ser.serialize_field("coordToolResult", v)?;
                 }
@@ -10987,6 +10990,8 @@ impl<'de> serde::Deserialize<'de> for Response {
             "agentToolResult",
             "git_credential",
             "gitCredential",
+            "screen_live",
+            "screenLive",
             "coord_tool_result",
             "coordToolResult",
         ];
@@ -11023,6 +11028,7 @@ impl<'de> serde::Deserialize<'de> for Response {
             ApprovalDecision,
             AgentToolResult,
             GitCredential,
+            ScreenLive,
             CoordToolResult,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -11075,6 +11081,7 @@ impl<'de> serde::Deserialize<'de> for Response {
                             "approvalDecision" | "approval_decision" => Ok(GeneratedField::ApprovalDecision),
                             "agentToolResult" | "agent_tool_result" => Ok(GeneratedField::AgentToolResult),
                             "gitCredential" | "git_credential" => Ok(GeneratedField::GitCredential),
+                            "screenLive" | "screen_live" => Ok(GeneratedField::ScreenLive),
                             "coordToolResult" | "coord_tool_result" => Ok(GeneratedField::CoordToolResult),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -11306,6 +11313,13 @@ impl<'de> serde::Deserialize<'de> for Response {
                                 return Err(serde::de::Error::duplicate_field("gitCredential"));
                             }
                             result__ = map_.next_value::<::std::option::Option<_>>()?.map(response::Result::GitCredential)
+;
+                        }
+                        GeneratedField::ScreenLive => {
+                            if result__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("screenLive"));
+                            }
+                            result__ = map_.next_value::<::std::option::Option<_>>()?.map(response::Result::ScreenLive)
 ;
                         }
                         GeneratedField::CoordToolResult => {
@@ -15510,6 +15524,131 @@ impl<'de> serde::Deserialize<'de> for ScreenInput {
         deserializer.deserialize_struct("protocol.v1.ScreenInput", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for ScreenLive {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.url.is_empty() {
+            len += 1;
+        }
+        if !self.token.is_empty() {
+            len += 1;
+        }
+        if !self.room.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.ScreenLive", len)?;
+        if !self.url.is_empty() {
+            struct_ser.serialize_field("url", &self.url)?;
+        }
+        if !self.token.is_empty() {
+            struct_ser.serialize_field("token", &self.token)?;
+        }
+        if !self.room.is_empty() {
+            struct_ser.serialize_field("room", &self.room)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for ScreenLive {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "url",
+            "token",
+            "room",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Url,
+            Token,
+            Room,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "url" => Ok(GeneratedField::Url),
+                            "token" => Ok(GeneratedField::Token),
+                            "room" => Ok(GeneratedField::Room),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = ScreenLive;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.ScreenLive")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<ScreenLive, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut url__ = None;
+                let mut token__ = None;
+                let mut room__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Url => {
+                            if url__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("url"));
+                            }
+                            url__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Token => {
+                            if token__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("token"));
+                            }
+                            token__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Room => {
+                            if room__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("room"));
+                            }
+                            room__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(ScreenLive {
+                    url: url__.unwrap_or_default(),
+                    token: token__.unwrap_or_default(),
+                    room: room__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.ScreenLive", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for ScreenWatch {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -15524,12 +15663,30 @@ impl serde::Serialize for ScreenWatch {
         if self.on {
             len += 1;
         }
+        if self.frames {
+            len += 1;
+        }
+        if !self.livekit_url.is_empty() {
+            len += 1;
+        }
+        if !self.livekit_token.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ScreenWatch", len)?;
         if !self.run.is_empty() {
             struct_ser.serialize_field("run", &self.run)?;
         }
         if self.on {
             struct_ser.serialize_field("on", &self.on)?;
+        }
+        if self.frames {
+            struct_ser.serialize_field("frames", &self.frames)?;
+        }
+        if !self.livekit_url.is_empty() {
+            struct_ser.serialize_field("livekitUrl", &self.livekit_url)?;
+        }
+        if !self.livekit_token.is_empty() {
+            struct_ser.serialize_field("livekitToken", &self.livekit_token)?;
         }
         struct_ser.end()
     }
@@ -15543,12 +15700,20 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
         const FIELDS: &[&str] = &[
             "run",
             "on",
+            "frames",
+            "livekit_url",
+            "livekitUrl",
+            "livekit_token",
+            "livekitToken",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Run,
             On,
+            Frames,
+            LivekitUrl,
+            LivekitToken,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -15572,6 +15737,9 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
                         match value {
                             "run" => Ok(GeneratedField::Run),
                             "on" => Ok(GeneratedField::On),
+                            "frames" => Ok(GeneratedField::Frames),
+                            "livekitUrl" | "livekit_url" => Ok(GeneratedField::LivekitUrl),
+                            "livekitToken" | "livekit_token" => Ok(GeneratedField::LivekitToken),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -15593,6 +15761,9 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
             {
                 let mut run__ = None;
                 let mut on__ = None;
+                let mut frames__ = None;
+                let mut livekit_url__ = None;
+                let mut livekit_token__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Run => {
@@ -15607,11 +15778,32 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
                             }
                             on__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Frames => {
+                            if frames__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("frames"));
+                            }
+                            frames__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::LivekitUrl => {
+                            if livekit_url__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("livekitUrl"));
+                            }
+                            livekit_url__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::LivekitToken => {
+                            if livekit_token__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("livekitToken"));
+                            }
+                            livekit_token__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ScreenWatch {
                     run: run__.unwrap_or_default(),
                     on: on__.unwrap_or_default(),
+                    frames: frames__.unwrap_or_default(),
+                    livekit_url: livekit_url__.unwrap_or_default(),
+                    livekit_token: livekit_token__.unwrap_or_default(),
                 })
             }
         }

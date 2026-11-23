@@ -22,7 +22,7 @@ export class Broker {
     public setupToken: string,
   ) {}
 
-  static async start(opts: { github?: boolean; apple?: boolean; args?: string[] } = {}) {
+  static async start(opts: { github?: boolean; apple?: boolean; livekit?: boolean; livekitDown?: boolean; args?: string[] } = {}) {
     const r = await call<{ id: string; url: string; daemonURL: string; setupToken: string }>("/broker", opts);
     return new Broker(r.id, r.url, r.daemonURL, r.setupToken);
   }
@@ -128,7 +128,7 @@ export class Broker {
   }
 }
 
-type Fixtures = { broker: Broker; app: Page; newBroker: (opts?: { github?: boolean; apple?: boolean; args?: string[] }) => Promise<Broker> };
+type Fixtures = { broker: Broker; app: Page; newBroker: (opts?: { github?: boolean; apple?: boolean; livekit?: boolean; livekitDown?: boolean; args?: string[] }) => Promise<Broker> };
 
 export const test = base.extend<Fixtures>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture signature

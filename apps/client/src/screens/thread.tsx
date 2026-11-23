@@ -45,6 +45,7 @@ function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
     return (
       <LiveScreen
         src={frame?.url}
+        video={frame?.video}
         live={sc.live && !!frame}
         caption={sc.caption}
         driving={sc.driving === "you"}
@@ -290,6 +291,7 @@ export function TakeoverScreen({ id }: { id: string }) {
         <div className="mdet" style={{ padding: "0 24px 24px", display: "flex", flexDirection: "column" }}>
           <LiveScreen
             src={frame?.url}
+            video={frame?.video}
             live={!!frame}
             driving
             style={{ borderRadius: 14 }}

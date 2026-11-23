@@ -199,7 +199,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		}
 	case *pb.Event_ScreenWatch:
 		if r := d.run(k.ScreenWatch.Run); r != nil {
-			r.watch(k.ScreenWatch.On)
+			r.watch(k.ScreenWatch)
 		}
 	case *pb.Event_ScreenInput:
 		if r := d.run(k.ScreenInput.Run); r != nil {

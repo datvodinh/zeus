@@ -1068,13 +1068,31 @@ pub struct CredentialList {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct UsageList {
 }
-/// ScreenWatch starts or stops frames for a run's live screen.
+/// ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
+/// daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenWatch {
     #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
     #[prost(bool, tag="2")]
     pub on: bool,
+    #[prost(bool, tag="3")]
+    pub frames: bool,
+    /// Broker to daemon only: where to publish, and a publish-only room token.
+    #[prost(string, tag="4")]
+    pub livekit_url: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub livekit_token: ::prost::alloc::string::String,
+}
+/// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScreenLive {
+    #[prost(string, tag="1")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub token: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub room: ::prost::alloc::string::String,
 }
 /// ScreenControl takes over or hands back a live screen.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1825,7 +1843,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -1886,6 +1904,8 @@ pub mod response {
         AgentToolResult(super::AgentToolResult),
         #[prost(message, tag="36")]
         GitCredential(super::GitCredential),
+        #[prost(message, tag="37")]
+        ScreenLive(super::ScreenLive),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }

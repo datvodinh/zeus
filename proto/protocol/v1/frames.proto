@@ -117,6 +117,7 @@ message Response {
     ApprovalDecision approval_decision = 34;
     AgentToolResult agent_tool_result = 35;
     GitCredential git_credential = 36;
+    ScreenLive screen_live = 37;
     CoordToolResult coord_tool_result = 50;
   }
 }

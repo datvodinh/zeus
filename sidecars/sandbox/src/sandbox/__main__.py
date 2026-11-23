@@ -12,6 +12,7 @@ from PIL import Image
 
 from sandbox import __version__
 from sandbox.backends import Backend, CuaBackend, FakeBackend
+from sandbox.live import Live
 
 
 def to_jpeg(data: bytes, quality: int, max_w: int) -> tuple[bytes, int, int]:
@@ -27,7 +28,7 @@ def to_jpeg(data: bytes, quality: int, max_w: int) -> tuple[bytes, int, int]:
     return buf.getvalue(), w, h
 
 
-async def handle(b: Backend, method: str, p: dict) -> dict:
+async def handle(b: Backend, live: Live, method: str, p: dict) -> dict:
     if method == "start":
         return await b.start()
     if method == "screenshot":
@@ -43,7 +44,12 @@ async def handle(b: Backend, method: str, p: dict) -> dict:
         await b.scroll(int(p.get("x", 640)), int(p.get("y", 400)), int(p.get("dy", 3)))
     elif method == "shell":
         return await b.shell(p["cmd"])
+    elif method == "publish":
+        return await live.publish(p["url"], p["token"], int(p.get("fps", 10)), int(p.get("max_width", 1280)))
+    elif method == "unpublish":
+        await live.stop()
     elif method == "stop":
+        await live.stop()
         await b.stop()
     elif method == "version":
         return {"version": __version__}
@@ -57,6 +63,7 @@ async def serve(backend: Backend) -> None:
     reader = asyncio.StreamReader()
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
     lock = asyncio.Lock()
+    live = Live(backend.screenshot, lock)
     while True:
         line = await reader.readline()
         if not line:
@@ -67,12 +74,13 @@ async def serve(backend: Backend) -> None:
             continue
         async with lock:
             try:
-                out = await handle(backend, req.get("method", ""), req.get("params") or {})
+                out = await handle(backend, live, req.get("method", ""), req.get("params") or {})
                 res = {"id": req.get("id"), "result": out}
             except Exception as e:  # noqa: BLE001 - every failure goes back to the daemon as an error
                 res = {"id": req.get("id"), "error": str(e)}
         sys.stdout.write(json.dumps(res) + "\n")
         sys.stdout.flush()
+    await live.stop()
     await backend.stop()
 
 

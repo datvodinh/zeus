@@ -879,21 +879,32 @@ func (s *Server) agentTool(ctx context.Context, d *daemonSess, c *pb.AgentToolCa
 
 // screen relay
 
-func (a *appSess) watch(ctx context.Context, run string, on bool) {
+func (a *appSess) watch(ctx context.Context, w *pb.ScreenWatch) (*pb.Response, error) {
 	s := a.s
-	s.mu.Lock()
-	w := s.watchers[run]
-	if w == nil {
-		w = map[*appSess]struct{}{}
-		s.watchers[run] = w
+	if _, err := s.q.GetRun(ctx, w.Run); err != nil {
+		return nil, wire.Errf("not_found", "no such run")
 	}
-	if on {
-		w[a] = struct{}{}
+	s.mu.Lock()
+	ws := s.watchers[w.Run]
+	if ws == nil {
+		ws = map[*appSess]bool{}
+		s.watchers[w.Run] = ws
+	}
+	if w.On {
+		ws[a] = w.Frames || !s.liveKit()
 	} else {
-		delete(w, a)
+		delete(ws, a)
 	}
 	s.mu.Unlock()
-	s.updateScreenWatch(ctx, run)
+	s.updateScreenWatch(ctx, w.Run)
+	if !w.On || w.Frames || !s.liveKit() {
+		return nil, nil
+	}
+	tok, err := s.roomToken(w.Run, "viewer-"+a.id, false)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.Response{Result: &pb.Response_ScreenLive{ScreenLive: &pb.ScreenLive{Url: s.cfg.LiveKitURL, Token: tok, Room: roomOf(w.Run)}}}, nil
 }
 
 func (s *Server) updateScreenWatch(ctx context.Context, run string) {
@@ -902,11 +913,22 @@ func (s *Server) updateScreenWatch(ctx context.Context, run string) {
 		return
 	}
 	s.mu.Lock()
-	on := len(s.watchers[run]) > 0
-	s.mu.Unlock()
-	if d := s.daemonFor(text(r.MachineID)); d != nil {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run, On: on}}})
+	on, frames := false, false
+	for _, f := range s.watchers[run] {
+		on, frames = true, frames || f
 	}
+	s.mu.Unlock()
+	d := s.daemonFor(text(r.MachineID))
+	if d == nil {
+		return
+	}
+	w := &pb.ScreenWatch{Run: run, On: on, Frames: frames}
+	if on && s.liveKit() {
+		if tok, err := s.roomToken(run, "computer-"+text(r.MachineID), true); err == nil {
+			w.LivekitUrl, w.LivekitToken = s.cfg.LiveKitURL, tok
+		}
+	}
+	_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: w}})
 }
 
 func (s *Server) relayFrame(ctx context.Context, f *pb.ScreenFrame) {
