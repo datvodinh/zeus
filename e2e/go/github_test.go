@@ -192,9 +192,12 @@ func (g *fakeGitHub) tokenFor(r *http.Request, repo string) bool {
 	return slices.Contains(g.tokens[tok], repo)
 }
 
+// web is where git remotes point: a name, so git inside an agent's network namespace goes through the egress proxy.
+func (g *fakeGitHub) web() string { return strings.Replace(g.srv.URL, "127.0.0.1", "localhost", 1) }
+
 func (g *fakeGitHub) env() []string {
 	return []string{"BROKER_GITHUB_APP_ID=" + g.appID, "BROKER_GITHUB_APP_KEY_FILE=" + g.keyFile,
-		"BROKER_GITHUB_API_URL=" + g.srv.URL, "BROKER_GITHUB_WEB_URL=" + g.srv.URL}
+		"BROKER_GITHUB_API_URL=" + g.srv.URL, "BROKER_GITHUB_WEB_URL=" + g.web()}
 }
 
 func gitRun(t *testing.T, dir string, args ...string) {
@@ -233,7 +236,7 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
    {"mcp":"open_pull_request","args":{"title":"Fix the total","body":"Rounds once, at the end."}},
    {"tool":"Bash","input":{"command":"git push -q %s/acme/billing.git fix-total 2>&1; echo exit=$?","description":"Push to another repository"}},
    {"text":"opened"}]}
-]}`, commit, gh.srv.URL)
+]}`, commit, gh.web())
 
 	b := stack.StartBroker(t, stack.Options{Env: gh.env()})
 	_, app := b.Owner()
@@ -242,7 +245,7 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
 	b.StartCoordinator(coordRepo)
 	checkout := filepath.Join(t.TempDir(), "web")
 	gitRun(t, "", "clone", "-q", filepath.Join(gh.root, "acme", "web.git"), checkout)
-	gitRun(t, checkout, "remote", "set-url", "origin", gh.srv.URL+"/acme/web.git")
+	gitRun(t, checkout, "remote", "set-url", "origin", gh.web()+"/acme/web.git")
 	box := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": checkout}})
 
 	th := startThread(t, app, pr.Id, "start: fix")
@@ -361,7 +364,7 @@ func TestPullRequestWithTheWorkspaceToken(t *testing.T) {
    {"mcp":"open_pull_request","args":{"title":"Fix the total","head":"fix-total","base":"main"}},
    {"text":"opened"}]}
 ]}`
-	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_GITHUB_API_URL=" + gh.srv.URL, "BROKER_GITHUB_WEB_URL=" + gh.srv.URL}})
+	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_GITHUB_API_URL=" + gh.srv.URL, "BROKER_GITHUB_WEB_URL=" + gh.web()}})
 	_, app := b.Owner()
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "github_token", Value: "gho_workspace0001"}})
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"acme/web"}}}).GetProject().GetProject()
@@ -369,7 +372,7 @@ func TestPullRequestWithTheWorkspaceToken(t *testing.T) {
 	b.StartCoordinator(coordRepo)
 	checkout := filepath.Join(t.TempDir(), "web")
 	gitRun(t, "", "clone", "-q", filepath.Join(gh.root, "acme", "web.git"), checkout)
-	gitRun(t, checkout, "remote", "set-url", "origin", gh.srv.URL+"/acme/web.git")
+	gitRun(t, checkout, "remote", "set-url", "origin", gh.web()+"/acme/web.git")
 	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": checkout}})
 
 	th := startThread(t, app, pr.Id, "start: fix")

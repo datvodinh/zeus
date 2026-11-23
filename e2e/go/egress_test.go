@@ -120,3 +120,54 @@ func TestEgressThroughTheProxy(t *testing.T) {
 		t.Fatalf("after allowing: %q", runs[0].Log)
 	}
 }
+
+// Where bubblewrap works, an agent runs in its own network namespace: a tool that ignores the proxy settings cannot
+// connect anywhere, and the proxy (with its Inbox questions) is the only way out. Elsewhere the proxy settings are
+// all there is, and the computer says so.
+func TestAgentNetworkOnlyThroughTheProxy(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = fmt.Fprintf(w, "hello from %s", strings.Split(r.Host, ":")[0])
+	}))
+	defer site.Close()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(site.URL, "http://"))
+	cmd := fmt.Sprintf(`(curl -s -m 5 --noproxy '*' http://127.0.0.1:%[1]s/ >/dev/null && echo direct-open || echo direct-blocked); `+
+		`(env -u HTTPS_PROXY -u HTTP_PROXY -u https_proxy -u http_proxy -u ALL_PROXY curl -s -m 5 http://plain.localhost:%[1]s/ >/dev/null && echo unset-open || echo unset-blocked); `+
+		`curl -s -m 150 -w ' %%{http_code}' http://docs.localhost:%[1]s/`, port)
+	worker := fmt.Sprintf(`{"rules":[{"match":["start: fetch"],"steps":[{"tool":"Bash","input":{"command":%q,"description":"Fetch"}},{"text":"fetched"}]}]}`, cmd)
+
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Web")
+	b.StartCoordinator(coordStart)
+	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker})
+	var jailed bool
+	for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+		if m.Name == "box" {
+			jailed = m.Sandbox
+		}
+	}
+
+	th := startThread(t, app, pr.Id, "start: fetch")
+	ap := askedFor(t, app, th)
+	if ap == nil || ap.Action != "network" || ap.Detail != "docs.localhost" {
+		t.Fatalf("network card %+v", ap)
+	}
+	if err := resolve(app, ap.Id, "allow", "once", nil); err != nil {
+		t.Fatal(err)
+	}
+	waitFinished(t, app, th.Id, 1)
+	out := toolBy(app, th.Id, "Bash").Output
+	if !strings.Contains(out, "hello from docs.localhost 200") {
+		t.Fatalf("proxied fetch: %q", out)
+	}
+	want := []string{"direct-blocked", "unset-blocked"}
+	if !jailed {
+		want = []string{"direct-open"}
+		t.Log("bubblewrap cannot make a network namespace on this computer; the jailed half runs in CI")
+	}
+	for _, w := range want {
+		if !strings.Contains(out, w) {
+			t.Fatalf("no %q in %q", w, out)
+		}
+	}
+}

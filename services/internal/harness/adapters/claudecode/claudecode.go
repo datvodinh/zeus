@@ -88,7 +88,8 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 		}
 		args = append(args, "--settings", f)
 	}
-	cmd := exec.Command(bin, args...)
+	argv := append(append([]string{}, s.Sandbox...), bin)
+	cmd := exec.Command(argv[0], append(argv[1:], args...)...)
 	cmd.Dir = s.Cwd
 	cmd.Env = os.Environ()
 	if s.HomeDir != "" {

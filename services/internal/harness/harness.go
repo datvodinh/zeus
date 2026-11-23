@@ -43,7 +43,8 @@ type Spec struct {
 	// actions included ("computer_<action>").
 	Tools []ToolDef
 	Call  func(ctx context.Context, name string, input json.RawMessage) (ToolResult, error)
-	// Sandbox is the command a script runs under (bubblewrap and the egress bridge); empty runs it on the host.
+	// Sandbox is the command prefix the harness process runs under: bubblewrap whose only network is the egress
+	// bridge (for scripts also a read-only file system with the home folder hidden). Empty runs it directly.
 	Sandbox []string
 }
 

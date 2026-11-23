@@ -76,3 +76,10 @@ func (r *run) sandboxPrefix(cwd, sock string) []string {
 		"--", "/tmp/.daemon", "egress-bridge", "--listen", bridgeAddr, "--to", sockInside, "--")
 	return args
 }
+
+// netPrefix runs an agent with the whole file system as it is but no network of its own: the egress bridge inside
+// its namespace forwards to the run's proxy socket, and unix sockets (agent tools, hooks, credentials) still work.
+func (r *run) netPrefix(sock string) []string {
+	return []string{sandboxBin(), "--die-with-parent", "--unshare-net", "--dev-bind", "/", "/",
+		"--", r.d.cfg.Self, "egress-bridge", "--listen", bridgeAddr, "--to", sock, "--"}
+}

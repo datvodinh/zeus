@@ -88,12 +88,15 @@ func (r *run) start(ctx context.Context) error {
 		r.login = "subscription"
 	}
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
+	// Where bubblewrap works, an agent's process gets its own network namespace whose only way out is the proxy, so
+	// a tool that ignores HTTPS_PROXY cannot connect directly. The built-in computer-use agent runs inside the daemon.
 	var sandbox []string
 	proxySock := ""
-	if r.a.Sandbox {
-		if sandboxBin() == "" {
-			return fmt.Errorf("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
-		}
+	jail := r.a.Run.Harness != "computer-use" && r.a.Run.Harness != "script" && sandboxBin() != ""
+	if r.a.Sandbox && sandboxBin() == "" {
+		return fmt.Errorf("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
+	}
+	if r.a.Sandbox || jail {
 		proxySock = filepath.Join(os.TempDir(), "ae-"+r.id+".sock")
 		_ = os.Remove(proxySock)
 	}
@@ -102,8 +105,12 @@ func (r *run) start(ctx context.Context) error {
 		return err
 	}
 	proxyEnv := r.egress.Env()
-	if r.a.Sandbox {
+	switch {
+	case r.a.Sandbox:
 		sandbox = r.sandboxPrefix(cwd, proxySock)
+		proxyEnv = egress.EnvFor("http://" + bridgeAddr)
+	case jail:
+		sandbox = r.netPrefix(proxySock)
 		proxyEnv = egress.EnvFor("http://" + bridgeAddr)
 	}
 	for k, v := range proxyEnv {
