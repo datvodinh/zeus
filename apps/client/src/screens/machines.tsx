@@ -1,6 +1,6 @@
 // Machines: card grid, detail (live screen, access, leases), and the Add a Machine sheet.
 import type { MachineVm, ThreadVm } from "@app/client";
-import { LiveScreen, MachineCard, Segmented, Sheet } from "@app/ui";
+import { LiveScreen, MachineCard, Segmented, Sheet, Toggle } from "@app/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useWorkingThreads } from "../ctx.tsx";
 import { Back, Gb, Grp, MCell, Mg, Popup, SearchField, Tbar } from "../kit.tsx";
@@ -238,6 +238,19 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
       toast((e as Error).message);
     }
   };
+  const setHostScripts = async (on: boolean) => {
+    try {
+      await c.request("machineDecide", {
+        machine: m.id,
+        decision: "update",
+        env: m.env,
+        harnesses: [],
+        hostScripts: on,
+      });
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
   return (
     <div className="mdet-grid" data-testid="machine-detail">
       <div className="col" style={{ gap: 14 }}>
@@ -274,6 +287,23 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
               .filter((h) => h !== "script")
               .map((h) => harnessName[h] ?? h)
               .join(", ")}
+          />
+        </Grp>
+        <Grp head="Scripts">
+          <MCell
+            label="Sandbox"
+            value={m.sandbox ? "Available" : "Not on this computer"}
+            testId="machine-sandbox"
+          />
+          <MCell
+            label="Run outside the sandbox"
+            right={
+              <Toggle
+                on={m.hostScripts}
+                label="Run outside the sandbox"
+                onChange={(v) => void setHostScripts(v)}
+              />
+            }
           />
         </Grp>
         {leases.length > 0 && (

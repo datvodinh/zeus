@@ -18,6 +18,7 @@ import (
 	"example.com/app/services/internal/common/mcpstdio"
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/daemon"
+	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/hook"
 	"example.com/app/services/internal/daemon/mcp"
 	_ "example.com/app/services/internal/harness/adapters/claudecode"
@@ -107,6 +108,11 @@ func main() {
 			return
 		}
 		_, _ = os.Stdout.Write(res.Hook)
+	case "egress-bridge":
+		listen := fs.String("listen", "127.0.0.1:3128", "address inside the sandbox")
+		to := fs.String("to", "", "the egress proxy's unix socket")
+		_ = fs.Parse(args)
+		os.Exit(egress.RunBridged(ctx, *listen, *to, fs.Args()))
 	case "mcp":
 		_ = fs.Parse(args)
 		check(mcpstdio.Serve(ctx, "agent", mcp.AgentTools(*computer), *sock))

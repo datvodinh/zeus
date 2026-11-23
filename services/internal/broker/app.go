@@ -143,7 +143,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_MachineDecide:
 		md := p.MachineDecide
 		if md.Decision == "update" || (md.Decision == "approve" && (md.Env != "" || md.Harnesses != nil)) {
-			if err := s.scopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses); err != nil {
+			if err := s.scopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses, md.HostScripts); err != nil {
 				return nil, err
 			}
 			if md.Decision == "update" {

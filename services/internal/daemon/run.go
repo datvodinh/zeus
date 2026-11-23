@@ -83,11 +83,25 @@ func (r *run) start(ctx context.Context) error {
 		r.login = "subscription"
 	}
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
-	r.egress, err = egress.Start(r.decideHost, "")
+	var sandbox []string
+	proxySock := ""
+	if r.a.Sandbox {
+		if sandboxBin() == "" {
+			return fmt.Errorf("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
+		}
+		proxySock = filepath.Join(os.TempDir(), "ae-"+r.id+".sock")
+		_ = os.Remove(proxySock)
+	}
+	r.egress, err = egress.Start(r.decideHost, proxySock)
 	if err != nil {
 		return err
 	}
-	for k, v := range r.egress.Env() {
+	proxyEnv := r.egress.Env()
+	if r.a.Sandbox {
+		sandbox = r.sandboxPrefix(cwd, proxySock)
+		proxyEnv = egress.EnvFor("http://" + bridgeAddr)
+	}
+	for k, v := range proxyEnv {
 		env[k] = v
 	}
 	sock := filepath.Join(os.TempDir(), "ad-"+r.id+".sock")
@@ -118,6 +132,7 @@ func (r *run) start(ctx context.Context) error {
 		HookCommand: []string{r.d.cfg.Self, "hook", "--sock", sock},
 		Ask:         r.askInProtocol,
 		Timeout:     time.Duration(r.a.TimeoutS) * time.Second,
+		Sandbox:     sandbox,
 	}
 	if len(env) > 0 {
 		spec.HomeDir = filepath.Join(r.d.st.Dir, "homes", r.a.Run.Harness)

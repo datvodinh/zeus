@@ -16,6 +16,9 @@ type Needs struct {
 	Repo    string
 	Secrets []string
 	Prefer  []string
+	// Runtime for scripts: sandbox | host | "" (either); Script marks a script run.
+	Runtime string
+	Script  bool
 }
 
 // Machine is a placement candidate.
@@ -33,6 +36,9 @@ type Machine struct {
 	Approved  bool
 	Running   int
 	Capacity  int
+	// Sandbox: can sandbox scripts. HostScripts: allowed to run scripts on the host.
+	Sandbox     bool
+	HostScripts bool
 }
 
 // Decision is where a thread runs, or why it is paused and how to fix it.
@@ -84,6 +90,8 @@ func Place(req Request, machines []Machine) Decision {
 			reasons["secrets"]++
 		case kind != "capability" && pickHarness(req, m) == "":
 			reasons["harness"]++
+		case n.Script && !scriptFits(n.Runtime, m):
+			reasons["sandbox"]++
 		case m.Capacity > 0 && m.Running >= m.Capacity:
 			reasons["busy"]++
 		default:
@@ -212,6 +220,12 @@ func paused(req Request, reasons map[string]int) Decision {
 	case reasons["apps"] > 0 || (len(n.Apps) > 0 && reasons["role"] > 0):
 		d.Reason = "No " + what + " has " + strings.Join(n.Apps, ", ")
 		d.Fix = "Pair a " + what + " with " + strings.Join(n.Apps, ", ")
+	case reasons["sandbox"] > 0 && n.Runtime == "host":
+		d.Reason = "No computer allows scripts outside a sandbox"
+		d.Fix = "Allow host scripts on a computer in Machines, or run it in a sandbox"
+	case reasons["sandbox"] > 0:
+		d.Reason = "No computer can run this script in a sandbox"
+		d.Fix = "Pair a Linux computer with bubblewrap, or allow host scripts on a computer in Machines"
 	case reasons["secrets"] > 0:
 		d.Reason = "No computer holds the credentials it needs"
 		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Credentials"
@@ -227,4 +241,15 @@ func paused(req Request, reasons map[string]int) Decision {
 		}
 	}
 	return d
+}
+
+// scriptFits: a sandboxed script needs a sandbox, a host script needs your permission, and either works otherwise.
+func scriptFits(runtime string, m Machine) bool {
+	switch runtime {
+	case "sandbox":
+		return m.Sandbox
+	case "host":
+		return m.HostScripts
+	}
+	return m.Sandbox || m.HostScripts
 }

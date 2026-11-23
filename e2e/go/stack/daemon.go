@@ -37,6 +37,8 @@ type MachineOpts struct {
 	Idle     time.Duration
 	// Bins override harness executables (harness=path), e.g. a broken script runner.
 	Bins map[string]string
+	// HostScripts allows scheduled scripts to run on the host when the computer has no sandbox.
+	HostScripts bool
 }
 
 // Pair pairs a new machine through the Inbox and starts its daemon.
@@ -56,6 +58,14 @@ func (b *Broker) Pair(app *App, o MachineOpts) *Machine {
 		c := ev.GetComputer()
 		return c != nil && c.Machine.GetName() == o.Name && c.Machine.Online
 	})
+	if o.HostScripts {
+		on := true
+		for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+			if mc.Name == o.Name {
+				app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: mc.Id, Decision: "update", HostScripts: &on}})
+			}
+		}
+	}
 	return m
 }
 

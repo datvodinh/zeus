@@ -36,6 +36,8 @@ type Spec struct {
 	AllowedTools []string
 	// Timeout bounds a script run (0 = the adapter's default).
 	Timeout time.Duration
+	// Sandbox is the command a script runs under (bubblewrap and the egress bridge); empty runs it on the host.
+	Sandbox []string
 }
 
 // MCPServer is one MCP server: streamable HTTP (URL + Headers) where the adapter supports it, else stdio

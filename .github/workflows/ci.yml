@@ -126,6 +126,10 @@ jobs:
           key: e2e-go-${{ hashFiles('services/go.sum', 'e2e/go/go.sum') }}
       - run: mise run //packages:install
       - run: pnpm --filter e2e-web exec playwright install --with-deps chromium
+      - name: Let bubblewrap make sandboxes (scheduled scripts run in one)
+        run: |
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - run: mise run e2e:go
       - run: mise run e2e:web
 

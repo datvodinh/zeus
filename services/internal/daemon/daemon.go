@@ -74,7 +74,7 @@ func (d *Daemon) Facts() *pb.Machine { return Facts(d.cfg) }
 // Facts is shared by pairing and hello.
 func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
-	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version}
+	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: sandboxBin() != ""}
 	for _, n := range harness.Names() {
 		a, _ := harness.Get(n)
 		if bin := cfg.HarnessBins[n]; bin != "" {

@@ -11,6 +11,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"os/exec"
 	"strings"
 	"sync"
 	"time"
@@ -60,9 +62,12 @@ func Start(decide Decide, unixSock string) (*Proxy, error) {
 func (p *Proxy) Close() { _ = p.srv.Close() }
 
 // Env is the environment that points a process at the proxy.
-func (p *Proxy) Env() map[string]string {
+func (p *Proxy) Env() map[string]string { return EnvFor(p.URL) }
+
+// EnvFor points a process at a proxy URL (inside a sandbox, the bridge).
+func EnvFor(url string) map[string]string {
 	return map[string]string{
-		"HTTPS_PROXY": p.URL, "https_proxy": p.URL, "HTTP_PROXY": p.URL, "http_proxy": p.URL, "ALL_PROXY": p.URL,
+		"HTTPS_PROXY": url, "https_proxy": url, "HTTP_PROXY": url, "http_proxy": url, "ALL_PROXY": url,
 		// Only raw loopback addresses skip the proxy; names (localhost included) go through it and its allowlist.
 		"NO_PROXY": "127.0.0.1,::1", "no_proxy": "127.0.0.1,::1",
 	}
@@ -189,13 +194,9 @@ func pipe(up, down net.Conn, buf *bufio.ReadWriter) {
 	<-done
 }
 
-// Bridge listens on a TCP address inside a sandbox and forwards each connection to the proxy's unix socket.
-// The sandbox has only loopback, so this is its one way out.
-func Bridge(ctx context.Context, listen, unixSock string) error {
-	ln, err := net.Listen("tcp", listen)
-	if err != nil {
-		return err
-	}
+// serveBridge forwards each connection on a TCP listener inside a sandbox to the proxy's unix socket. The sandbox has
+// only loopback, so this is its one way out.
+func serveBridge(ctx context.Context, ln net.Listener, unixSock string) error {
 	go func() { <-ctx.Done(); _ = ln.Close() }()
 	for {
 		c, err := ln.Accept()
@@ -215,5 +216,36 @@ func Bridge(ctx context.Context, listen, unixSock string) error {
 			_, _ = io.Copy(c, up)
 			_ = c.Close()
 		}()
+	}
+}
+
+// RunBridged is the sandbox's first process: it starts the bridge, then runs argv and returns its exit code.
+func RunBridged(ctx context.Context, listen, unixSock string, argv []string) int {
+	if len(argv) == 0 {
+		return 2
+	}
+	ln, err := net.Listen("tcp", listen)
+	if err != nil {
+		_, _ = os.Stderr.WriteString("egress bridge: " + err.Error() + "\n")
+		return 127
+	}
+	bctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go func() { _ = serveBridge(bctx, ln, unixSock) }()
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	err = cmd.Run()
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+		return 0
+	case errors.As(err, &ee):
+		if ee.ExitCode() >= 0 {
+			return ee.ExitCode()
+		}
+		return 128
+	default:
+		_, _ = os.Stderr.WriteString(err.Error() + "\n")
+		return 127
 	}
 }

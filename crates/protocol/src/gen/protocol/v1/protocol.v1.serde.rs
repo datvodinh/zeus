@@ -6360,6 +6360,12 @@ impl serde::Serialize for Machine {
         if !self.version.is_empty() {
             len += 1;
         }
+        if self.sandbox {
+            len += 1;
+        }
+        if self.host_scripts {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Machine", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -6405,6 +6411,12 @@ impl serde::Serialize for Machine {
         if !self.version.is_empty() {
             struct_ser.serialize_field("version", &self.version)?;
         }
+        if self.sandbox {
+            struct_ser.serialize_field("sandbox", &self.sandbox)?;
+        }
+        if self.host_scripts {
+            struct_ser.serialize_field("hostScripts", &self.host_scripts)?;
+        }
         struct_ser.end()
     }
 }
@@ -6430,6 +6442,9 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "lastSeenMs",
             "repos",
             "version",
+            "sandbox",
+            "host_scripts",
+            "hostScripts",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -6448,6 +6463,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
             LastSeenMs,
             Repos,
             Version,
+            Sandbox,
+            HostScripts,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -6483,6 +6500,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "lastSeenMs" | "last_seen_ms" => Ok(GeneratedField::LastSeenMs),
                             "repos" => Ok(GeneratedField::Repos),
                             "version" => Ok(GeneratedField::Version),
+                            "sandbox" => Ok(GeneratedField::Sandbox),
+                            "hostScripts" | "host_scripts" => Ok(GeneratedField::HostScripts),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -6516,6 +6535,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut last_seen_ms__ = None;
                 let mut repos__ = None;
                 let mut version__ = None;
+                let mut sandbox__ = None;
+                let mut host_scripts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -6604,6 +6625,18 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             version__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Sandbox => {
+                            if sandbox__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("sandbox"));
+                            }
+                            sandbox__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::HostScripts => {
+                            if host_scripts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("hostScripts"));
+                            }
+                            host_scripts__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Machine {
@@ -6621,6 +6654,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     last_seen_ms: last_seen_ms__.unwrap_or_default(),
                     repos: repos__.unwrap_or_default(),
                     version: version__.unwrap_or_default(),
+                    sandbox: sandbox__.unwrap_or_default(),
+                    host_scripts: host_scripts__.unwrap_or_default(),
                 })
             }
         }
@@ -6647,6 +6682,9 @@ impl serde::Serialize for MachineDecide {
         if !self.harnesses.is_empty() {
             len += 1;
         }
+        if self.host_scripts.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.MachineDecide", len)?;
         if !self.machine.is_empty() {
             struct_ser.serialize_field("machine", &self.machine)?;
@@ -6659,6 +6697,9 @@ impl serde::Serialize for MachineDecide {
         }
         if !self.harnesses.is_empty() {
             struct_ser.serialize_field("harnesses", &self.harnesses)?;
+        }
+        if let Some(v) = self.host_scripts.as_ref() {
+            struct_ser.serialize_field("hostScripts", v)?;
         }
         struct_ser.end()
     }
@@ -6674,6 +6715,8 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             "decision",
             "env",
             "harnesses",
+            "host_scripts",
+            "hostScripts",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -6682,6 +6725,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             Decision,
             Env,
             Harnesses,
+            HostScripts,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -6707,6 +6751,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             "decision" => Ok(GeneratedField::Decision),
                             "env" => Ok(GeneratedField::Env),
                             "harnesses" => Ok(GeneratedField::Harnesses),
+                            "hostScripts" | "host_scripts" => Ok(GeneratedField::HostScripts),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -6730,6 +6775,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                 let mut decision__ = None;
                 let mut env__ = None;
                 let mut harnesses__ = None;
+                let mut host_scripts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Machine => {
@@ -6756,6 +6802,12 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             }
                             harnesses__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::HostScripts => {
+                            if host_scripts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("hostScripts"));
+                            }
+                            host_scripts__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(MachineDecide {
@@ -6763,6 +6815,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                     decision: decision__.unwrap_or_default(),
                     env: env__.unwrap_or_default(),
                     harnesses: harnesses__.unwrap_or_default(),
+                    host_scripts: host_scripts__,
                 })
             }
         }
@@ -7068,6 +7121,9 @@ impl serde::Serialize for Needs {
         if !self.prefer.is_empty() {
             len += 1;
         }
+        if !self.runtime.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Needs", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -7090,6 +7146,9 @@ impl serde::Serialize for Needs {
         if !self.prefer.is_empty() {
             struct_ser.serialize_field("prefer", &self.prefer)?;
         }
+        if !self.runtime.is_empty() {
+            struct_ser.serialize_field("runtime", &self.runtime)?;
+        }
         struct_ser.end()
     }
 }
@@ -7107,6 +7166,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
             "repo",
             "secrets",
             "prefer",
+            "runtime",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -7118,6 +7178,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
             Repo,
             Secrets,
             Prefer,
+            Runtime,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -7146,6 +7207,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                             "repo" => Ok(GeneratedField::Repo),
                             "secrets" => Ok(GeneratedField::Secrets),
                             "prefer" => Ok(GeneratedField::Prefer),
+                            "runtime" => Ok(GeneratedField::Runtime),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -7172,6 +7234,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                 let mut repo__ = None;
                 let mut secrets__ = None;
                 let mut prefer__ = None;
+                let mut runtime__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -7216,6 +7279,12 @@ impl<'de> serde::Deserialize<'de> for Needs {
                             }
                             prefer__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Runtime => {
+                            if runtime__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("runtime"));
+                            }
+                            runtime__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Needs {
@@ -7226,6 +7295,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                     repo: repo__.unwrap_or_default(),
                     secrets: secrets__.unwrap_or_default(),
                     prefer: prefer__.unwrap_or_default(),
+                    runtime: runtime__.unwrap_or_default(),
                 })
             }
         }
@@ -11807,6 +11877,9 @@ impl serde::Serialize for RunAssigned {
         if self.timeout_s != 0 {
             len += 1;
         }
+        if self.sandbox {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.RunAssigned", len)?;
         if let Some(v) = self.run.as_ref() {
             struct_ser.serialize_field("run", v)?;
@@ -11829,6 +11902,9 @@ impl serde::Serialize for RunAssigned {
         if self.timeout_s != 0 {
             struct_ser.serialize_field("timeoutS", &self.timeout_s)?;
         }
+        if self.sandbox {
+            struct_ser.serialize_field("sandbox", &self.sandbox)?;
+        }
         struct_ser.end()
     }
 }
@@ -11850,6 +11926,7 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
             "projectInstructions",
             "timeout_s",
             "timeoutS",
+            "sandbox",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -11861,6 +11938,7 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
             TaskToken,
             ProjectInstructions,
             TimeoutS,
+            Sandbox,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -11889,6 +11967,7 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                             "taskToken" | "task_token" => Ok(GeneratedField::TaskToken),
                             "projectInstructions" | "project_instructions" => Ok(GeneratedField::ProjectInstructions),
                             "timeoutS" | "timeout_s" => Ok(GeneratedField::TimeoutS),
+                            "sandbox" => Ok(GeneratedField::Sandbox),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -11915,6 +11994,7 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                 let mut task_token__ = None;
                 let mut project_instructions__ = None;
                 let mut timeout_s__ = None;
+                let mut sandbox__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Run => {
@@ -11961,6 +12041,12 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Sandbox => {
+                            if sandbox__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("sandbox"));
+                            }
+                            sandbox__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(RunAssigned {
@@ -11971,6 +12057,7 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                     task_token: task_token__.unwrap_or_default(),
                     project_instructions: project_instructions__.unwrap_or_default(),
                     timeout_s: timeout_s__.unwrap_or_default(),
+                    sandbox: sandbox__.unwrap_or_default(),
                 })
             }
         }
@@ -13043,6 +13130,9 @@ impl serde::Serialize for Schedule {
         if !self.label.is_empty() {
             len += 1;
         }
+        if !self.runtime.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Schedule", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -13131,6 +13221,9 @@ impl serde::Serialize for Schedule {
         if !self.label.is_empty() {
             struct_ser.serialize_field("label", &self.label)?;
         }
+        if !self.runtime.is_empty() {
+            struct_ser.serialize_field("runtime", &self.runtime)?;
+        }
         struct_ser.end()
     }
 }
@@ -13175,6 +13268,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             "last_run_ms",
             "lastRunMs",
             "label",
+            "runtime",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -13206,6 +13300,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             LastState,
             LastRunMs,
             Label,
+            Runtime,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -13254,6 +13349,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                             "lastState" | "last_state" => Ok(GeneratedField::LastState),
                             "lastRunMs" | "last_run_ms" => Ok(GeneratedField::LastRunMs),
                             "label" => Ok(GeneratedField::Label),
+                            "runtime" => Ok(GeneratedField::Runtime),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -13300,6 +13396,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                 let mut last_state__ = None;
                 let mut last_run_ms__ = None;
                 let mut label__ = None;
+                let mut runtime__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -13474,6 +13571,12 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                             }
                             label__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Runtime => {
+                            if runtime__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("runtime"));
+                            }
+                            runtime__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Schedule {
@@ -13504,6 +13607,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                     last_state: last_state__.unwrap_or_default(),
                     last_run_ms: last_run_ms__.unwrap_or_default(),
                     label: label__.unwrap_or_default(),
+                    runtime: runtime__.unwrap_or_default(),
                 })
             }
         }

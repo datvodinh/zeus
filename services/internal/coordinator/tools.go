@@ -34,6 +34,7 @@ func Tools() []m.Tool {
 		"catchup":   m.Str("none | latest:1h | all:6h (default latest:1h)"),
 		"retries":   m.Num("retries on infrastructure failure (default 2)"),
 		"timeout_s": m.Num("time limit in seconds (default 600)"),
+		"runtime":   m.Str("scripts: sandbox or host (default: a sandbox where the computer has one)"),
 		"notify":    m.Str("always | on_failure | never | digest (default on_failure)"),
 	}
 	return []m.Tool{

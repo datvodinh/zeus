@@ -110,6 +110,8 @@ message MachineDecide {
   string env = 3;
   // Agents to install and allow on it (harness names); empty keeps what it has.
   repeated string harnesses = 4;
+  // update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
+  optional bool host_scripts = 5;
 }
 
 // ApprovalList lists pending Inbox items.
@@ -354,6 +356,8 @@ message RunAssigned {
   string project_instructions = 6;
   // Script runs: the time limit in seconds.
   int32 timeout_s = 7;
+  // Script runs: run inside the sandbox (no network but the egress proxy); false runs it on the host.
+  bool sandbox = 8;
 }
 
 // RunAccept confirms the daemon started the run.

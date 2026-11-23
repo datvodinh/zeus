@@ -419,7 +419,7 @@ func (s *Server) outputList(ctx context.Context, project string) (*pb.Outputs, e
 // ---------- machines ----------
 
 // scopeMachine sets a machine's environment and allowed agents (from Add a Machine or the machine's page).
-func (s *Server) scopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string) error {
+func (s *Server) scopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error {
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
 		return wire.Errf("not_found", "no such machine")
@@ -433,6 +433,15 @@ func (s *Server) scopeMachine(ctx context.Context, who auth.Identity, id, env st
 	allowed := m.Allowed
 	if harnesses != nil {
 		allowed = harnesses
+	}
+	if hostScripts != nil {
+		f := factsOf(m)
+		f.HostScripts = *hostScripts
+		b, _ := json.Marshal(f)
+		if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, id, b); err != nil {
+			return err
+		}
+		s.audit(ctx, who.UserID, "machine.host_scripts", map[string]any{"machine": id, "on": *hostScripts})
 	}
 	m, err = s.q.SetMachineScope(ctx, store.SetMachineScopeParams{ID: id, Env: env, Allowed: nonNil(allowed)})
 	if err != nil {

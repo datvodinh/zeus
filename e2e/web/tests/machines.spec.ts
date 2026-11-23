@@ -55,6 +55,17 @@ test("machine detail: what it works on, change its environment, remove it", asyn
   const ms = await broker.do<{ machines: { machines?: { id: string; env: string }[] } }>({ machineList: {} });
   expect(ms.machines.machines?.find((m) => m.id === id)?.env).toBe("staging");
 
+  // Scripts: whether it can sandbox them, and your choice to let them run outside the sandbox.
+  await expect(app.getByTestId("machine-sandbox")).toContainText(/Available|Not on this computer/);
+  const host = d.getByRole("switch", { name: "Run outside the sandbox" });
+  await expect(host).toHaveAttribute("aria-checked", "false");
+  await host.click();
+  await expect(host).toHaveAttribute("aria-checked", "true");
+  const after = await broker.do<{ machines: { machines?: { id: string; hostScripts?: boolean }[] } }>({ machineList: {} });
+  expect(after.machines.machines?.find((m) => m.id === id)?.hostScripts).toBe(true);
+  await app.reload();
+  await expect(app.getByRole("switch", { name: "Run outside the sandbox" })).toHaveAttribute("aria-checked", "true");
+
   await app.getByTestId("remove").click();
   await app.getByTestId("remove-confirm").click();
   await expect(app).toHaveURL(/\/machines$/);

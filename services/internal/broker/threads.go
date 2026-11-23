@@ -101,7 +101,8 @@ func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resu
 		}
 	}
 	req := placement.Request{
-		Needs:   placement.Needs{Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer},
+		Needs: placement.Needs{Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer,
+			Runtime: needs.Runtime, Script: t.Harness == "script"},
 		Harness: t.Harness, Available: s.harnessesWithRoom(ctx), Avoid: avoid,
 	}
 	// Only a schedule's script thread runs on the script runner; agents' work never falls back to it.
@@ -167,7 +168,15 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 		ProjectInstructions: pr.Instructions,
 	}
 	if run.Harness == "script" {
-		ra.Prompt, ra.ResumeSession, ra.TimeoutS = t.Goal, "", s.scheduleTimeout(ctx, t.ID)
+		sc := s.scheduleOfThread(ctx, t.ID)
+		ra.Prompt, ra.ResumeSession, ra.TimeoutS = t.Goal, "", sc.TimeoutS
+		if m, err := s.q.GetMachine(ctx, text(run.MachineID)); err == nil {
+			f := factsOf(m)
+			ra.Sandbox = sc.Runtime == "sandbox" || (sc.Runtime == "" && f.Sandbox)
+			if !ra.Sandbox && !f.HostScripts {
+				ra.Sandbox = true
+			}
+		}
 	}
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
 	if err := d.conn.Push(ctx, ev); err != nil {
@@ -219,6 +228,7 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 		out = append(out, placement.Machine{
 			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: usableHarnesses(m, f.Harnesses, agents), Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
+			Sandbox: f.Sandbox, HostScripts: f.HostScripts,
 		})
 	}
 	return out, nil

@@ -21,6 +21,10 @@ pub struct Needs {
     /// Preferred machine names, from project settings or an @mention. A constraint, never a picker.
     #[prost(string, repeated, tag="7")]
     pub prefer: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
+    /// (a sandbox where the computer has one, else the host where you allowed it).
+    #[prost(string, tag="8")]
+    pub runtime: ::prost::alloc::string::String,
 }
 /// Project is one goal with its own coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -151,6 +155,12 @@ pub struct Machine {
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, tag="14")]
     pub version: ::prost::alloc::string::String,
+    /// The computer can run scripts in a sandbox (bubblewrap with no network but the egress proxy, on Linux).
+    #[prost(bool, tag="15")]
+    pub sandbox: bool,
+    /// You allowed scheduled scripts to run directly on this computer, outside a sandbox.
+    #[prost(bool, tag="16")]
+    pub host_scripts: bool,
 }
 /// Usage is one meter per subscription or API key.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -416,6 +426,9 @@ pub struct Schedule {
     pub last_run_ms: i64,
     #[prost(string, tag="27")]
     pub label: ::prost::alloc::string::String,
+    /// Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
+    #[prost(string, tag="28")]
+    pub runtime: ::prost::alloc::string::String,
 }
 /// ScheduleRun is one firing.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -969,6 +982,9 @@ pub struct MachineDecide {
     /// Agents to install and allow on it (harness names); empty keeps what it has.
     #[prost(string, repeated, tag="4")]
     pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
+    #[prost(bool, optional, tag="5")]
+    pub host_scripts: ::core::option::Option<bool>,
 }
 /// ApprovalList lists pending Inbox items.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1305,6 +1321,9 @@ pub struct RunAssigned {
     /// Script runs: the time limit in seconds.
     #[prost(int32, tag="7")]
     pub timeout_s: i32,
+    /// Script runs: run inside the sandbox (no network but the egress proxy); false runs it on the host.
+    #[prost(bool, tag="8")]
+    pub sandbox: bool,
 }
 /// RunAccept confirms the daemon started the run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

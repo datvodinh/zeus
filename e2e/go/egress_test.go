@@ -38,7 +38,7 @@ func TestEgressThroughTheProxy(t *testing.T) {
 	_, app := b.Owner()
 	pr := newProject(t, app, "Web")
 	b.StartCoordinator(coordStart)
-	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker})
+	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, HostScripts: true})
 
 	// 1. A new host waits in the Inbox while curl waits; "allow this host for dev" lets it through and saves a rule.
 	th := startThread(t, app, pr.Id, "start: docs")

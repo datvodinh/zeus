@@ -84,7 +84,13 @@ export class Broker {
   }
 
   /** Creates a code, pairs a machine and approves it with the given environment. */
-  async machine(name: string, scenario = '{"rules":[]}', env = "dev", apps: string[] = []): Promise<string> {
+  async machine(
+    name: string,
+    scenario = '{"rules":[]}',
+    env = "dev",
+    apps: string[] = [],
+    hostScripts = false,
+  ): Promise<string> {
     const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role: "computer", env } });
     await this.pair(sc.setupCode.code, name, scenario, apps);
     let id = "";
@@ -96,7 +102,10 @@ export class Broker {
     await this.do({ machineDecide: { machine: id, decision: "approve", env, harnesses: ["claude-code", "computer-use"] } });
     for (let i = 0; i < 200; i++) {
       const ms = await this.do<{ machines: { machines?: { name: string; online?: boolean }[] } }>({ machineList: {} });
-      if (ms.machines.machines?.find((m) => m.name === name)?.online) return id;
+      if (ms.machines.machines?.find((m) => m.name === name)?.online) {
+        if (hostScripts) await this.do({ machineDecide: { machine: id, decision: "update", env, hostScripts: true } });
+        return id;
+      }
       await new Promise((r) => setTimeout(r, 150));
     }
     throw new Error(`${name} did not come online`);

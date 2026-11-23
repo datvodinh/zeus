@@ -44,7 +44,7 @@ func TestOwnerPasskeysAndRecovery(t *testing.T) {
 	other.Open().Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}})
 	// A stranger's passkey does not.
 	stranger := b.NewBrowser()
-	stranger.Passkey.Create([]byte(`{"publicKey":{"challenge":"AAAA","user":{"id":"dXNlcg"}}}`))
+	_, _ = stranger.Passkey.Create([]byte(`{"publicKey":{"challenge":"AAAA","user":{"id":"dXNlcg"}}}`))
 	if st := stranger.SignIn(); st == 200 {
 		t.Fatal("unknown passkey signed in")
 	}

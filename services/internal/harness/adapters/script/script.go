@@ -39,7 +39,8 @@ func (adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 		timeout = 10 * time.Minute
 	}
 	cctx, cancel := context.WithTimeout(ctx, timeout)
-	cmd := exec.CommandContext(cctx, bin, "-c", s.Prompt)
+	argv := append(append([]string{}, s.Sandbox...), bin, "-c", s.Prompt)
+	cmd := exec.CommandContext(cctx, argv[0], argv[1:]...)
 	cmd.Dir = s.Cwd
 	cmd.Env = os.Environ()
 	for k, v := range s.Env {

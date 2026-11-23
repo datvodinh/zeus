@@ -19,6 +19,9 @@ message Needs {
   repeated string secrets = 6;
   // Preferred machine names, from project settings or an @mention. A constraint, never a picker.
   repeated string prefer = 7;
+  // Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
+  // (a sandbox where the computer has one, else the host where you allowed it).
+  string runtime = 8;
 }
 
 // Project is one goal with its own coordinator chat.
@@ -100,6 +103,10 @@ message Machine {
   int64 last_seen_ms = 12;
   repeated string repos = 13;
   string version = 14;
+  // The computer can run scripts in a sandbox (bubblewrap with no network but the egress proxy, on Linux).
+  bool sandbox = 15;
+  // You allowed scheduled scripts to run directly on this computer, outside a sandbox.
+  bool host_scripts = 16;
 }
 
 // Usage is one meter per subscription or API key.
@@ -267,6 +274,8 @@ message Schedule {
   string last_state = 25;
   int64 last_run_ms = 26;
   string label = 27;
+  // Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
+  string runtime = 28;
 }
 
 // ScheduleRun is one firing.

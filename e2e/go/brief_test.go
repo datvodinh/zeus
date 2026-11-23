@@ -22,7 +22,7 @@ func TestDailyBrief(t *testing.T) {
 	pr := newProject(t, app, "Shop")
 	quiet := newProject(t, app, "Quiet")
 	b.StartCoordinator(coordStart)
-	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: workerBrief})
+	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: workerBrief, HostScripts: true})
 
 	// Something to report: a finished thread, one waiting on a push, a schedule that ran.
 	done := startThread(t, app, pr.Id, "start: notes")

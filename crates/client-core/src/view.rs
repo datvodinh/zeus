@@ -142,6 +142,8 @@ pub struct MachineVm {
     pub last_seen_ms: i64,
     pub repos: Vec<String>,
     pub version: String,
+    pub sandbox: bool,
+    pub host_scripts: bool,
 }
 
 impl From<&pb::Machine> for MachineVm {
@@ -161,6 +163,8 @@ impl From<&pb::Machine> for MachineVm {
             last_seen_ms: m.last_seen_ms,
             repos: m.repos.clone(),
             version: m.version.clone(),
+            sandbox: m.sandbox,
+            host_scripts: m.host_scripts,
         }
     }
 }

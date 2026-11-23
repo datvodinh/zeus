@@ -37,7 +37,10 @@ type Needs struct {
 	Repo    string   `protobuf:"bytes,5,opt,name=repo,proto3" json:"repo,omitempty"`
 	Secrets []string `protobuf:"bytes,6,rep,name=secrets,proto3" json:"secrets,omitempty"`
 	// Preferred machine names, from project settings or an @mention. A constraint, never a picker.
-	Prefer        []string `protobuf:"bytes,7,rep,name=prefer,proto3" json:"prefer,omitempty"`
+	Prefer []string `protobuf:"bytes,7,rep,name=prefer,proto3" json:"prefer,omitempty"`
+	// Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
+	// (a sandbox where the computer has one, else the host where you allowed it).
+	Runtime       string `protobuf:"bytes,8,opt,name=runtime,proto3" json:"runtime,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -119,6 +122,13 @@ func (x *Needs) GetPrefer() []string {
 		return x.Prefer
 	}
 	return nil
+}
+
+func (x *Needs) GetRuntime() string {
+	if x != nil {
+		return x.Runtime
+	}
+	return ""
 }
 
 // Project is one goal with its own coordinator chat.
@@ -541,10 +551,14 @@ type Machine struct {
 	Status string `protobuf:"bytes,9,opt,name=status,proto3" json:"status,omitempty"`
 	Online bool   `protobuf:"varint,10,opt,name=online,proto3" json:"online,omitempty"`
 	// work | idle | off
-	Activity      string   `protobuf:"bytes,11,opt,name=activity,proto3" json:"activity,omitempty"`
-	LastSeenMs    int64    `protobuf:"varint,12,opt,name=last_seen_ms,json=lastSeenMs,proto3" json:"last_seen_ms,omitempty"`
-	Repos         []string `protobuf:"bytes,13,rep,name=repos,proto3" json:"repos,omitempty"`
-	Version       string   `protobuf:"bytes,14,opt,name=version,proto3" json:"version,omitempty"`
+	Activity   string   `protobuf:"bytes,11,opt,name=activity,proto3" json:"activity,omitempty"`
+	LastSeenMs int64    `protobuf:"varint,12,opt,name=last_seen_ms,json=lastSeenMs,proto3" json:"last_seen_ms,omitempty"`
+	Repos      []string `protobuf:"bytes,13,rep,name=repos,proto3" json:"repos,omitempty"`
+	Version    string   `protobuf:"bytes,14,opt,name=version,proto3" json:"version,omitempty"`
+	// The computer can run scripts in a sandbox (bubblewrap with no network but the egress proxy, on Linux).
+	Sandbox bool `protobuf:"varint,15,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
+	// You allowed scheduled scripts to run directly on this computer, outside a sandbox.
+	HostScripts   bool `protobuf:"varint,16,opt,name=host_scripts,json=hostScripts,proto3" json:"host_scripts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -675,6 +689,20 @@ func (x *Machine) GetVersion() string {
 		return x.Version
 	}
 	return ""
+}
+
+func (x *Machine) GetSandbox() bool {
+	if x != nil {
+		return x.Sandbox
+	}
+	return false
+}
+
+func (x *Machine) GetHostScripts() bool {
+	if x != nil {
+		return x.HostScripts
+	}
+	return false
 }
 
 // Usage is one meter per subscription or API key.
@@ -1634,9 +1662,11 @@ type Schedule struct {
 	ApprovedBy string `protobuf:"bytes,23,opt,name=approved_by,json=approvedBy,proto3" json:"approved_by,omitempty"`
 	NextRunMs  int64  `protobuf:"varint,24,opt,name=next_run_ms,json=nextRunMs,proto3" json:"next_run_ms,omitempty"`
 	// Last run, for the list.
-	LastState     string `protobuf:"bytes,25,opt,name=last_state,json=lastState,proto3" json:"last_state,omitempty"`
-	LastRunMs     int64  `protobuf:"varint,26,opt,name=last_run_ms,json=lastRunMs,proto3" json:"last_run_ms,omitempty"`
-	Label         string `protobuf:"bytes,27,opt,name=label,proto3" json:"label,omitempty"`
+	LastState string `protobuf:"bytes,25,opt,name=last_state,json=lastState,proto3" json:"last_state,omitempty"`
+	LastRunMs int64  `protobuf:"varint,26,opt,name=last_run_ms,json=lastRunMs,proto3" json:"last_run_ms,omitempty"`
+	Label     string `protobuf:"bytes,27,opt,name=label,proto3" json:"label,omitempty"`
+	// Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
+	Runtime       string `protobuf:"bytes,28,opt,name=runtime,proto3" json:"runtime,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1860,6 +1890,13 @@ func (x *Schedule) GetLabel() string {
 	return ""
 }
 
+func (x *Schedule) GetRuntime() string {
+	if x != nil {
+		return x.Runtime
+	}
+	return ""
+}
+
 // ScheduleRun is one firing.
 type ScheduleRun struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -1990,7 +2027,7 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\"\x97\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\"\xb1\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -1998,7 +2035,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x03env\x18\x04 \x01(\tR\x03env\x12\x12\n" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
-	"\x06prefer\x18\a \x03(\tR\x06prefer\"\xf4\x01\n" +
+	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xf4\x01\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2041,7 +2079,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xc7\x02\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x84\x03\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2058,7 +2096,9 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\flast_seen_ms\x18\f \x01(\x03R\n" +
 	"lastSeenMs\x12\x14\n" +
 	"\x05repos\x18\r \x03(\tR\x05repos\x12\x18\n" +
-	"\aversion\x18\x0e \x01(\tR\aversion\"\xb1\x02\n" +
+	"\aversion\x18\x0e \x01(\tR\aversion\x12\x18\n" +
+	"\asandbox\x18\x0f \x01(\bR\asandbox\x12!\n" +
+	"\fhost_scripts\x18\x10 \x01(\bR\vhostScripts\"\xb1\x02\n" +
 	"\x05Usage\x12\x14\n" +
 	"\x05login\x18\x01 \x01(\tR\x05login\x12\x1a\n" +
 	"\bprovider\x18\x02 \x01(\tR\bprovider\x12 \n" +
@@ -2151,7 +2191,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x1b\n" +
 	"\tissued_ms\x18\x05 \x01(\x03R\bissuedMs\x12\x1d\n" +
 	"\n" +
-	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\x99\x05\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\xb3\x05\n" +
 	"\bSchedule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
@@ -2183,7 +2223,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"last_state\x18\x19 \x01(\tR\tlastState\x12\x1e\n" +
 	"\vlast_run_ms\x18\x1a \x01(\x03R\tlastRunMs\x12\x14\n" +
-	"\x05label\x18\x1b \x01(\tR\x05label\"\xa4\x02\n" +
+	"\x05label\x18\x1b \x01(\tR\x05label\x12\x18\n" +
+	"\aruntime\x18\x1c \x01(\tR\aruntime\"\xa4\x02\n" +
 	"\vScheduleRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x15\n" +

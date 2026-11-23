@@ -110,6 +110,11 @@ func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule, fr
 	if sc.Env == "" {
 		sc.Env = "dev"
 	}
+	switch sc.Runtime {
+	case "", "sandbox", "host":
+	default:
+		return nil, bad("runtime is sandbox or host")
+	}
 	if sc.Overlap == "" {
 		sc.Overlap = "skip"
 	}
@@ -184,7 +189,8 @@ func widens(old, n *pb.Schedule) bool {
 		return false
 	}
 	return more(old.Secrets, n.Secrets) || more(old.Egress, n.Egress) || more(old.Commands, n.Commands) ||
-		old.Run != n.Run || old.Goal != n.Goal || old.Env != n.Env || old.Machine != n.Machine || old.Kind != n.Kind
+		old.Run != n.Run || old.Goal != n.Goal || old.Env != n.Env || old.Machine != n.Machine || old.Kind != n.Kind ||
+		(n.Runtime == "host" && old.Runtime != "host")
 }
 
 func (s *Server) putSchedule(ctx context.Context, sc *pb.Schedule, trig cronexpr.Trigger, from time.Time) error {
@@ -487,7 +493,7 @@ func (s *Server) recordRun(ctx context.Context, sc *pb.Schedule, forAt time.Time
 }
 
 func (s *Server) startScheduleRun(ctx context.Context, sc *pb.Schedule, sr store.ScheduleRun) {
-	needs := &pb.Needs{Kind: "code", Env: sc.Env, Secrets: sc.Secrets}
+	needs := &pb.Needs{Kind: "code", Env: sc.Env, Secrets: sc.Secrets, Runtime: sc.Runtime}
 	if sc.Machine != "" {
 		needs.Prefer = []string{sc.Machine}
 	}
@@ -621,17 +627,17 @@ func (s *Server) notifySchedule(ctx context.Context, sc *pb.Schedule, runID, sta
 	}}})
 }
 
-// scheduleTimeout is a script thread's time limit.
-func (s *Server) scheduleTimeout(ctx context.Context, thread string) int32 {
+// scheduleOfThread is the schedule a script thread runs for (empty when none).
+func (s *Server) scheduleOfThread(ctx context.Context, thread string) *pb.Schedule {
 	sr, err := s.q.ScheduleRunByThread(ctx, ptext(thread))
 	if err != nil {
-		return 0
+		return &pb.Schedule{}
 	}
 	row, err := s.q.GetSchedule(ctx, sr.ScheduleID)
 	if err != nil {
-		return 0
+		return &pb.Schedule{}
 	}
-	return scheduleOf(row).TimeoutS
+	return scheduleOf(row)
 }
 
 // scheduleArg reads coordinator tool args into a schedule.
@@ -652,6 +658,7 @@ func scheduleArg(project string, args map[string]any) *pb.Schedule {
 		Id: str("id"), Project: project, Name: str("name"), Cron: str("cron"), Every: str("every"), Tz: str("tz"), Kind: str("kind"),
 		Run: str("run"), Goal: str("goal"), Env: str("env"), Machine: str("machine"), Secrets: list("secrets"), Egress: list("egress"),
 		Commands: list("commands"), Overlap: str("overlap"), Catchup: str("catchup"), Notify: str("notify"),
+		Runtime: str("runtime"),
 	}
 	if at := str("at"); at != "" {
 		if t, err := time.Parse(time.RFC3339, at); err == nil {

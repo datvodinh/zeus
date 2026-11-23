@@ -12,3 +12,9 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
 
 Postgres comes from `deploy/compose.yaml` (`docker compose up -d postgres`); each test creates and drops its own database.
 Set `E2E_LOGS=1` to print every process log.
+
+Scheduled scripts run in a bubblewrap sandbox where the computer can make one. Where unprivileged user namespaces are
+blocked (Ubuntu's default AppArmor rule), `TestScriptSandbox` checks the waiting and host-script half and skips the
+sandboxed half; CI turns the rule off so both halves run. To run the sandboxed half on such a computer without sudo,
+run the suite as root in a privileged container with bubblewrap and curl installed (`docker run --privileged
+--network host`, the repo and Go toolchain mounted read-only, `GOFLAGS=-buildvcs=false`).

@@ -78,7 +78,7 @@ func TestScriptSchedules(t *testing.T) {
 	_, app := b.Owner()
 	pr := newProject(t, app, "Ops")
 	b.StartCoordinator(coordSchedules)
-	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code"})
+	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Name: "openrouter/api-key", Env: "dev", Value: "sk-or-test-1234"}})
 	app.Subscribe("schedules:" + pr.Id)
 
@@ -297,8 +297,8 @@ func TestScheduleRetriesAndCatchup(t *testing.T) {
 	b.StartCoordinator(coordSchedules)
 
 	// 1. A computer whose script runner is missing: each attempt fails to start, retries run, then it reports.
-	broken := b.Pair(app, stack.MachineOpts{Name: "broken", Role: "code", Bins: map[string]string{"script": "/nonexistent/sh"}})
-	sc := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Flaky", Every: "6h", Kind: "script", Run: "echo hi", Retries: 1})
+	broken := b.Pair(app, stack.MachineOpts{Name: "broken", Role: "code", Bins: map[string]string{"script": "/nonexistent/sh"}, HostScripts: true})
+	sc := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Flaky", Every: "6h", Kind: "script", Run: "echo hi", Retries: 1, Runtime: "host"})
 	_, _ = actSchedule(app, sc.Id, "run_now")
 	runs := waitRuns(t, app, sc.Id, "two failed attempts", func(r []*pb.ScheduleRun) bool {
 		return len(r) == 2 && r[0].State == "failed" && r[1].State == "failed"
@@ -320,7 +320,7 @@ func TestScheduleRetriesAndCatchup(t *testing.T) {
 
 	// 2. The broker is down for five hours. "none" records the miss and waits for the next time;
 	// "latest:3h" records the miss and runs the latest time still inside its window once.
-	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code"})
+	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
 	none := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Hourly none", Every: "1h", Kind: "script", Run: "echo none", Catchup: "none", Notify: "never"})
 	latest := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Hourly latest", Every: "1h", Kind: "script", Run: "echo latest", Catchup: "latest:3h", Notify: "never"})
 	b.Stop()
@@ -330,7 +330,7 @@ func TestScheduleRetriesAndCatchup(t *testing.T) {
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 
 	app.Subscribe("schedules:" + pr.Id)
-	runs = waitRuns(t, app, none.Id, "none: missed", func(r []*pb.ScheduleRun) bool { return len(r) >= 1 })
+	waitRuns(t, app, none.Id, "none: missed", func(r []*pb.ScheduleRun) bool { return len(r) >= 1 })
 	time.Sleep(3 * time.Second)
 	if runs = scheduleRuns(app, none.Id); states(runs) != "missed" {
 		t.Fatalf("catchup none history %s", states(runs))

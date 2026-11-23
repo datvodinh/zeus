@@ -16,7 +16,7 @@ async function newSchedule(app: Page, broker: Broker, project: string, name: str
 test("a script schedule: save, Run Now, the run's log, pause and resume, delete", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
+  await broker.machine("linux-02", worker, "dev", [], true);
   await newSchedule(app, broker, p, "Nightly backup", "echo backup-ok && echo 3 files");
   await expect(app.getByTestId("toast")).toContainText("Schedule saved");
   const d = app.getByTestId("schedule-detail");
@@ -47,7 +47,7 @@ test("a script schedule: save, Run Now, the run's log, pause and resume, delete"
 test("a failing script shows its exit code and the coordinator hears about it", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
+  await broker.machine("linux-02", worker, "dev", [], true);
   await newSchedule(app, broker, p, "Check links", "echo broken-link >&2; exit 3");
   await app.getByTestId("run-now").click();
   const run = app.getByTestId("run-row").first();
@@ -65,7 +65,7 @@ test("a failing script shows its exit code and the coordinator hears about it", 
 test("a production schedule waits for approval in the Inbox, then runs", async ({ app, broker, page }) => {
   const p = await broker.project("Payments", { env: "prod" });
   await broker.coordinator(coordinator);
-  await broker.machine("prod-01", worker, "prod");
+  await broker.machine("prod-01", worker, "prod", [], true);
   await virtualPasskey(page);
   await app.goto(`${broker.url}/settings/accounts`);
   await app.getByTestId("add-passkey").click();

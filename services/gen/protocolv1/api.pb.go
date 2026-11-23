@@ -850,7 +850,9 @@ type MachineDecide struct {
 	// dev | staging | prod (approve and update)
 	Env string `protobuf:"bytes,3,opt,name=env,proto3" json:"env,omitempty"`
 	// Agents to install and allow on it (harness names); empty keeps what it has.
-	Harnesses     []string `protobuf:"bytes,4,rep,name=harnesses,proto3" json:"harnesses,omitempty"`
+	Harnesses []string `protobuf:"bytes,4,rep,name=harnesses,proto3" json:"harnesses,omitempty"`
+	// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
+	HostScripts   *bool `protobuf:"varint,5,opt,name=host_scripts,json=hostScripts,proto3,oneof" json:"host_scripts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -911,6 +913,13 @@ func (x *MachineDecide) GetHarnesses() []string {
 		return x.Harnesses
 	}
 	return nil
+}
+
+func (x *MachineDecide) GetHostScripts() bool {
+	if x != nil && x.HostScripts != nil {
+		return *x.HostScripts
+	}
+	return false
 }
 
 // ApprovalList lists pending Inbox items.
@@ -2867,7 +2876,9 @@ type RunAssigned struct {
 	TaskToken           string `protobuf:"bytes,5,opt,name=task_token,json=taskToken,proto3" json:"task_token,omitempty"`
 	ProjectInstructions string `protobuf:"bytes,6,opt,name=project_instructions,json=projectInstructions,proto3" json:"project_instructions,omitempty"`
 	// Script runs: the time limit in seconds.
-	TimeoutS      int32 `protobuf:"varint,7,opt,name=timeout_s,json=timeoutS,proto3" json:"timeout_s,omitempty"`
+	TimeoutS int32 `protobuf:"varint,7,opt,name=timeout_s,json=timeoutS,proto3" json:"timeout_s,omitempty"`
+	// Script runs: run inside the sandbox (no network but the egress proxy); false runs it on the host.
+	Sandbox       bool `protobuf:"varint,8,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2949,6 +2960,13 @@ func (x *RunAssigned) GetTimeoutS() int32 {
 		return x.TimeoutS
 	}
 	return 0
+}
+
+func (x *RunAssigned) GetSandbox() bool {
+	if x != nil {
+		return x.Sandbox
+	}
+	return false
 }
 
 // RunAccept confirms the daemon started the run.
@@ -4916,12 +4934,14 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x10\n" +
 	"\x03env\x18\x03 \x01(\tR\x03env\"\r\n" +
-	"\vMachineList\"u\n" +
+	"\vMachineList\"\xae\x01\n" +
 	"\rMachineDecide\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x1a\n" +
 	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x10\n" +
 	"\x03env\x18\x03 \x01(\tR\x03env\x12\x1c\n" +
-	"\tharnesses\x18\x04 \x03(\tR\tharnesses\"\x0e\n" +
+	"\tharnesses\x18\x04 \x03(\tR\tharnesses\x12&\n" +
+	"\fhost_scripts\x18\x05 \x01(\bH\x00R\vhostScripts\x88\x01\x01B\x0f\n" +
+	"\r_host_scripts\"\x0e\n" +
 	"\fApprovalList\"~\n" +
 	"\x0fApprovalResolve\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
@@ -5053,7 +5073,7 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\vheartbeat_s\x18\x03 \x01(\x05R\n" +
 	"heartbeatS\"\x1f\n" +
 	"\tHeartbeat\x12\x12\n" +
-	"\x04runs\x18\x01 \x03(\tR\x04runs\"\x8c\x02\n" +
+	"\x04runs\x18\x01 \x03(\tR\x04runs\"\xa6\x02\n" +
 	"\vRunAssigned\x12\"\n" +
 	"\x03run\x18\x01 \x01(\v2\x10.protocol.v1.RunR\x03run\x12+\n" +
 	"\x06thread\x18\x02 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12\x16\n" +
@@ -5062,7 +5082,8 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\n" +
 	"task_token\x18\x05 \x01(\tR\ttaskToken\x121\n" +
 	"\x14project_instructions\x18\x06 \x01(\tR\x13projectInstructions\x12\x1b\n" +
-	"\ttimeout_s\x18\a \x01(\x05R\btimeoutS\"D\n" +
+	"\ttimeout_s\x18\a \x01(\x05R\btimeoutS\x12\x18\n" +
+	"\asandbox\x18\b \x01(\bR\asandbox\"D\n" +
 	"\tRunAccept\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12%\n" +
 	"\x0enative_session\x18\x02 \x01(\tR\rnativeSession\"n\n" +
@@ -5360,6 +5381,7 @@ func file_protocol_v1_api_proto_init() {
 	}
 	file_protocol_v1_common_proto_init()
 	file_protocol_v1_events_proto_init()
+	file_protocol_v1_api_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

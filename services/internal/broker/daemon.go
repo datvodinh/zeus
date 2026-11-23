@@ -80,7 +80,7 @@ func (s *Server) servePair(w http.ResponseWriter, r *http.Request) {
 			if name == "" {
 				name = f.Name
 			}
-			facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos})
+			facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox})
 			m, err := s.q.CreateMachine(ctx, store.CreateMachineParams{
 				ID: ids.New("m"), Name: name, Role: sc.Role, Env: sc.Env, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
 			})
@@ -216,7 +216,8 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 		return nil, err
 	}
 	old := factsOf(m)
-	facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity})
+	facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
+		Sandbox: f.Sandbox, HostScripts: old.HostScripts})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.id, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	s.mu.Lock()
 	if prev := s.daemons[d.id]; prev != nil && prev != d {

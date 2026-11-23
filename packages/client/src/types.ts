@@ -67,6 +67,8 @@ export interface MachineVm {
   lastSeenMs: number;
   repos: string[];
   version: string;
+  sandbox: boolean;
+  hostScripts: boolean;
 }
 
 export interface UsageVm {

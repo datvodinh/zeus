@@ -60,7 +60,6 @@ type fake struct {
 	model    string
 	cwd      string
 	hook     string
-	mcpCmd   *exec.Cmd
 	mcpName  string
 	mcp      *mcp.ClientSession
 	scen     Scenario
