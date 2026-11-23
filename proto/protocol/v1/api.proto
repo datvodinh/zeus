@@ -319,6 +319,8 @@ message CoordinatorHost {
   string harness = 1;
   string model = 2;
   string login = 3;
+  // Set by the broker when no stored login or key can run this model; never saved.
+  bool no_login = 4;
 }
 
 // ---------- daemon ----------
@@ -469,6 +471,8 @@ message LeaseGet {
   string run = 1;
   // model (the run's login and secrets) | api_key (only the key, for the key helper)
   repeated string kinds = 2;
+  // The coordinator host's model, for a harness that takes any provider.
+  string model = 3;
 }
 
 // Lease is environment variables for one process, plus when they expire.

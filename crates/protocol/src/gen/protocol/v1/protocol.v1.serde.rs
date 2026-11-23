@@ -3547,6 +3547,9 @@ impl serde::Serialize for CoordinatorHost {
         if !self.login.is_empty() {
             len += 1;
         }
+        if self.no_login {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.CoordinatorHost", len)?;
         if !self.harness.is_empty() {
             struct_ser.serialize_field("harness", &self.harness)?;
@@ -3556,6 +3559,9 @@ impl serde::Serialize for CoordinatorHost {
         }
         if !self.login.is_empty() {
             struct_ser.serialize_field("login", &self.login)?;
+        }
+        if self.no_login {
+            struct_ser.serialize_field("noLogin", &self.no_login)?;
         }
         struct_ser.end()
     }
@@ -3570,6 +3576,8 @@ impl<'de> serde::Deserialize<'de> for CoordinatorHost {
             "harness",
             "model",
             "login",
+            "no_login",
+            "noLogin",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -3577,6 +3585,7 @@ impl<'de> serde::Deserialize<'de> for CoordinatorHost {
             Harness,
             Model,
             Login,
+            NoLogin,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -3601,6 +3610,7 @@ impl<'de> serde::Deserialize<'de> for CoordinatorHost {
                             "harness" => Ok(GeneratedField::Harness),
                             "model" => Ok(GeneratedField::Model),
                             "login" => Ok(GeneratedField::Login),
+                            "noLogin" | "no_login" => Ok(GeneratedField::NoLogin),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -3623,6 +3633,7 @@ impl<'de> serde::Deserialize<'de> for CoordinatorHost {
                 let mut harness__ = None;
                 let mut model__ = None;
                 let mut login__ = None;
+                let mut no_login__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Harness => {
@@ -3643,12 +3654,19 @@ impl<'de> serde::Deserialize<'de> for CoordinatorHost {
                             }
                             login__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::NoLogin => {
+                            if no_login__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("noLogin"));
+                            }
+                            no_login__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CoordinatorHost {
                     harness: harness__.unwrap_or_default(),
                     model: model__.unwrap_or_default(),
                     login: login__.unwrap_or_default(),
+                    no_login: no_login__.unwrap_or_default(),
                 })
             }
         }
@@ -6043,6 +6061,9 @@ impl serde::Serialize for HostChanged {
         if !self.reason.is_empty() {
             len += 1;
         }
+        if !self.skipped_model.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.HostChanged", len)?;
         if !self.harness.is_empty() {
             struct_ser.serialize_field("harness", &self.harness)?;
@@ -6057,6 +6078,9 @@ impl serde::Serialize for HostChanged {
         }
         if !self.reason.is_empty() {
             struct_ser.serialize_field("reason", &self.reason)?;
+        }
+        if !self.skipped_model.is_empty() {
+            struct_ser.serialize_field("skippedModel", &self.skipped_model)?;
         }
         struct_ser.end()
     }
@@ -6073,6 +6097,8 @@ impl<'de> serde::Deserialize<'de> for HostChanged {
             "until_ms",
             "untilMs",
             "reason",
+            "skipped_model",
+            "skippedModel",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -6081,6 +6107,7 @@ impl<'de> serde::Deserialize<'de> for HostChanged {
             Model,
             UntilMs,
             Reason,
+            SkippedModel,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -6106,6 +6133,7 @@ impl<'de> serde::Deserialize<'de> for HostChanged {
                             "model" => Ok(GeneratedField::Model),
                             "untilMs" | "until_ms" => Ok(GeneratedField::UntilMs),
                             "reason" => Ok(GeneratedField::Reason),
+                            "skippedModel" | "skipped_model" => Ok(GeneratedField::SkippedModel),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -6129,6 +6157,7 @@ impl<'de> serde::Deserialize<'de> for HostChanged {
                 let mut model__ = None;
                 let mut until_ms__ = None;
                 let mut reason__ = None;
+                let mut skipped_model__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Harness => {
@@ -6157,6 +6186,12 @@ impl<'de> serde::Deserialize<'de> for HostChanged {
                             }
                             reason__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::SkippedModel => {
+                            if skipped_model__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("skippedModel"));
+                            }
+                            skipped_model__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(HostChanged {
@@ -6164,6 +6199,7 @@ impl<'de> serde::Deserialize<'de> for HostChanged {
                     model: model__.unwrap_or_default(),
                     until_ms: until_ms__.unwrap_or_default(),
                     reason: reason__.unwrap_or_default(),
+                    skipped_model: skipped_model__.unwrap_or_default(),
                 })
             }
         }
@@ -6334,12 +6370,18 @@ impl serde::Serialize for LeaseGet {
         if !self.kinds.is_empty() {
             len += 1;
         }
+        if !self.model.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.LeaseGet", len)?;
         if !self.run.is_empty() {
             struct_ser.serialize_field("run", &self.run)?;
         }
         if !self.kinds.is_empty() {
             struct_ser.serialize_field("kinds", &self.kinds)?;
+        }
+        if !self.model.is_empty() {
+            struct_ser.serialize_field("model", &self.model)?;
         }
         struct_ser.end()
     }
@@ -6353,12 +6395,14 @@ impl<'de> serde::Deserialize<'de> for LeaseGet {
         const FIELDS: &[&str] = &[
             "run",
             "kinds",
+            "model",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Run,
             Kinds,
+            Model,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -6382,6 +6426,7 @@ impl<'de> serde::Deserialize<'de> for LeaseGet {
                         match value {
                             "run" => Ok(GeneratedField::Run),
                             "kinds" => Ok(GeneratedField::Kinds),
+                            "model" => Ok(GeneratedField::Model),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -6403,6 +6448,7 @@ impl<'de> serde::Deserialize<'de> for LeaseGet {
             {
                 let mut run__ = None;
                 let mut kinds__ = None;
+                let mut model__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Run => {
@@ -6417,11 +6463,18 @@ impl<'de> serde::Deserialize<'de> for LeaseGet {
                             }
                             kinds__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Model => {
+                            if model__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("model"));
+                            }
+                            model__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(LeaseGet {
                     run: run__.unwrap_or_default(),
                     kinds: kinds__.unwrap_or_default(),
+                    model: model__.unwrap_or_default(),
                 })
             }
         }

@@ -62,7 +62,8 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	}
 	home := t.TempDir()
 	cmd := exec.Command("sh", "-c", sc.Command)
-	cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "INSTALL_DIR="+filepath.Join(home, "bin"))
+	cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "INSTALL_DIR="+filepath.Join(home, "bin"),
+		"PATH=/usr/local/bin:/usr/bin:/bin")
 	out := &strings.Builder{}
 	cmd.Stdout, cmd.Stderr = out, out
 	if err := cmd.Start(); err != nil {

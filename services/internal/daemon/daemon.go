@@ -52,6 +52,8 @@ type Daemon struct {
 	// loginMu guards logins, the device-code sign-ins in flight per harness.
 	loginMu sync.Mutex
 	logins  map[string]*signIn
+	// life ends when Run returns; sign-ins run under it.
+	life context.Context
 }
 
 // New prepares a paired daemon.
@@ -107,6 +109,9 @@ func osName() string {
 
 // Run keeps the broker connection up until ctx ends.
 func (d *Daemon) Run(ctx context.Context) error {
+	d.loginMu.Lock()
+	d.life = ctx
+	d.loginMu.Unlock()
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -129,6 +134,18 @@ func (d *Daemon) Run(ctx context.Context) error {
 		r.stop("daemon stopped")
 	}
 	d.mu.Unlock()
+	d.loginMu.Lock()
+	var flights []*signIn
+	for _, f := range d.logins {
+		flights = append(flights, f)
+	}
+	d.loginMu.Unlock()
+	for _, f := range flights {
+		select {
+		case <-f.done:
+		case <-time.After(5 * time.Second):
+		}
+	}
 	return nil
 }
 

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -217,8 +218,14 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return nil, s.screenInput(ctx, p.ScreenInput)
 	case *pb.Request_SettingsGet:
 		st := s.settings(ctx)
+		for _, h := range st.CoordinatorHosts {
+			h.NoLogin = !s.hostHasLogin(ctx, h)
+		}
 		return &pb.Response{Result: &pb.Response_Settings{Settings: st}}, nil
 	case *pb.Request_SettingsSet:
+		if err := s.checkHosts(ctx, p.SettingsSet.CoordinatorHosts); err != nil {
+			return nil, err
+		}
 		return &pb.Response{Result: &pb.Response_Settings{Settings: p.SettingsSet}}, s.saveSettings(ctx, p.SettingsSet)
 	}
 	return nil, wire.Errf("forbidden", "%s is not an app method", req.Method)
@@ -433,9 +440,44 @@ func (s *Server) settings(ctx context.Context) *pb.Settings {
 	return st
 }
 
+// hostHasLogin says whether a stored login or key can run a coordinator host's model. Subscriptions are the host
+// computer's own sign-in, as is OpenCode's ChatGPT sign-in for OpenAI models; the coordinator checks those per wake.
+func (s *Server) hostHasLogin(ctx context.Context, h *pb.CoordinatorHost) bool {
+	provider := providerOf(h.Harness, h.Model)
+	switch {
+	case h.Harness == "opencode" && provider == "opencode":
+		return true
+	case h.Harness == "opencode" && provider == "openai" && h.Login != "api_key":
+		return true
+	case h.Harness == "opencode", h.Login == "api_key":
+		return s.lease.HasAPIKey(ctx, provider)
+	}
+	return true
+}
+
+// checkHosts refuses a new or changed host entry that no login can run; entries kept as they were stay.
+func (s *Server) checkHosts(ctx context.Context, hosts []*pb.CoordinatorHost) error {
+	old := s.settings(ctx).CoordinatorHosts
+	for _, h := range hosts {
+		h.NoLogin = false
+		if slices.ContainsFunc(old, func(o *pb.CoordinatorHost) bool {
+			return o.Harness == h.Harness && o.Model == h.Model && o.Login == h.Login
+		}) {
+			continue
+		}
+		if !s.hostHasLogin(ctx, h) {
+			return bad("No login for %s", h.Model)
+		}
+	}
+	return nil
+}
+
 func (s *Server) saveSettings(ctx context.Context, st *pb.Settings) error {
 	if len(st.CoordinatorHosts) == 0 {
 		return bad("the coordinator needs at least one host")
+	}
+	for _, h := range st.CoordinatorHosts {
+		h.NoLogin = false
 	}
 	if st.MaxParallelPerSubscription <= 0 {
 		st.MaxParallelPerSubscription = 3

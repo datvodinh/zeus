@@ -101,6 +101,10 @@ func (d *Daemon) signInFor(s signer) *signIn {
 		return f
 	}
 	f := &signIn{ready: make(chan struct{}), done: make(chan struct{})}
+	life := d.life
+	if life == nil {
+		life = context.Background()
+	}
 	if d.logins == nil {
 		d.logins = map[string]*signIn{}
 	}
@@ -108,7 +112,7 @@ func (d *Daemon) signInFor(s signer) *signIn {
 	go func() {
 		var err error
 		for backoff := 2 * time.Second; ; backoff = min(backoff*2, 30*time.Second) {
-			ctx, cancel := context.WithTimeout(context.Background(), codex.DeviceTTL+time.Minute)
+			ctx, cancel := context.WithTimeout(life, codex.DeviceTTL+time.Minute)
 			err = s.device(ctx, func(dv harness.Device) {
 				f.mu.Lock()
 				f.dev = dv
@@ -117,18 +121,23 @@ func (d *Daemon) signInFor(s signer) *signIn {
 				d.report(ctx, &pb.LoginReport{Harness: s.harness, Code: dv.Code, Url: dv.URL, ExpiresMs: dv.Expires.UnixMilli()})
 			})
 			cancel()
-			if err == nil || errors.Is(err, harness.ErrNoDevice) || !f.waiting() {
+			if err == nil || errors.Is(err, harness.ErrNoDevice) || !f.waiting() || life.Err() != nil {
 				break
 			}
 			d.log.Warn("sign-in, asking again", "harness", s.harness, "err", err)
-			time.Sleep(backoff)
+			select {
+			case <-time.After(backoff):
+			case <-life.Done():
+			}
 		}
 		f.err = err
 		f.once.Do(func() { close(f.ready) })
 		if err != nil {
 			d.log.Warn("sign-in", "harness", s.harness, "err", err)
 		}
-		d.report(context.Background(), &pb.LoginReport{Harness: s.harness, Done: true, Ok: err == nil})
+		if life.Err() == nil {
+			d.report(life, &pb.LoginReport{Harness: s.harness, Done: true, Ok: err == nil})
+		}
 		d.loginMu.Lock()
 		delete(d.logins, s.harness)
 		d.loginMu.Unlock()
@@ -198,7 +207,13 @@ func (d *Daemon) offerCodexLogin() {
 		return
 	}
 	_ = os.WriteFile(marker, nil, 0o600)
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	d.loginMu.Lock()
+	life := d.life
+	d.loginMu.Unlock()
+	if life == nil {
+		life = context.Background()
+	}
+	ctx, cancel := context.WithTimeout(life, time.Minute)
 	ok, err := s.signedIn(ctx)
 	cancel()
 	if err != nil || ok {

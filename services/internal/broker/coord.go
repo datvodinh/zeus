@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -215,8 +216,8 @@ func (s *Server) handleCoord(ctx context.Context, c *coordSess, req *pb.Request)
 		}
 		return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: res}}}, nil
 	case *pb.Request_LeaseGet:
-		// The host's model login, for the host process only.
-		g, _ := s.lease.ModelLogin(ctx, firstOr(p.LeaseGet.Kinds, "claude-code"), "", false)
+		// The host's model login, for the host process only; "api_key" in kinds asks for the provider key.
+		g, _ := s.lease.ModelLogin(ctx, firstOr(p.LeaseGet.Kinds, "claude-code"), p.LeaseGet.Model, slices.Contains(p.LeaseGet.Kinds, "api_key"))
 		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}}}, nil
 	}
 	return nil, wire.Errf("forbidden", "%s is not a coordinator method", req.Method)
@@ -246,7 +247,7 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 	case "ok":
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "done"})
 		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: cs.HostIndex, HostSession: d.HostSession, SwitchedUntil: cs.SwitchedUntil})
-	case "limit", "error":
+	case "limit", "error", "no_login":
 		if d.Outcome == "error" && w.Attempts < 2 {
 			_ = s.q.RequeueWake(ctx, w.ID)
 			break
@@ -255,7 +256,11 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 		next := int(cs.HostIndex) + 1
 		if next >= len(st.CoordinatorHosts) {
 			_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
-			s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "The coordinator can't answer right now: every host is at its limit"}}})
+			text := "The coordinator can't answer right now: every host is at its limit"
+			if d.Outcome == "no_login" {
+				text = "The coordinator can't answer right now: no host has a login for its model"
+			}
+			s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: text}}})
 			break
 		}
 		until := time.Now().Add(time.Hour)
@@ -264,7 +269,11 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 		}
 		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: int32(next), HostSession: "", SwitchedUntil: tsz(until)})
 		h := st.CoordinatorHosts[next]
-		s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: h.Harness, Model: h.Model, UntilMs: until.UnixMilli(), Reason: d.Outcome}}})
+		hc := &pb.HostChanged{Harness: h.Harness, Model: h.Model, UntilMs: until.UnixMilli(), Reason: d.Outcome}
+		if d.Outcome == "no_login" && int(cs.HostIndex) < len(st.CoordinatorHosts) {
+			hc.SkippedModel = st.CoordinatorHosts[cs.HostIndex].Model
+		}
+		s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: hc}})
 		_ = s.q.RequeueWake(ctx, w.ID)
 	default:
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})

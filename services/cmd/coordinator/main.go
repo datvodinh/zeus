@@ -41,6 +41,7 @@ func main() {
 	tokenFile := flag.String("token-file", os.Getenv("COORDINATOR_TOKEN_FILE"), "file holding the coordinator token (the broker writes <data>/coordinator-token)")
 	var bins multi
 	flag.Var(&bins, "harness-bin", "harness=path overriding a host executable (repeatable)")
+	home := flag.String("home", os.Getenv("COORDINATOR_HOME"), "folder for the hosts' own logins and config")
 	version := flag.Bool("version", false, "print the version")
 	flag.Parse()
 	if *version {
@@ -63,7 +64,7 @@ func main() {
 		}
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	s := coordinator.New(coordinator.Config{BrokerURL: *broker, Token: token, HarnessBins: hb}, log)
+	s := coordinator.New(coordinator.Config{BrokerURL: *broker, Token: token, HarnessBins: hb, Home: *home}, log)
 	if err := s.Run(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

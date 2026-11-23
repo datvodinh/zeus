@@ -80,3 +80,36 @@ test("coordinator hosts: add one, reorder with the keyboard, remove, and it stay
   await app.reload();
   await expect(app.getByRole("switch", { name: "Switch on limit or error" })).toHaveAttribute("aria-checked", "false");
 });
+
+test("an OpenCode host needs a login for its model, and one whose key went away says so", async ({ app, broker }) => {
+  await broker.project("OpenCode web");
+  await app.goto(`${broker.url}/agents/coordinator`);
+  const hosts = app.getByTestId("host");
+  await app.getByTestId("add-host").click();
+  await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");
+  await app.getByRole("combobox", { name: "Model" }).selectOption("anthropic/claude-opus-5");
+  await expect(app.getByRole("combobox", { name: "Login" }).locator("option")).toHaveText(["API key"]);
+  await app.getByTestId("sheet-primary").click();
+  await expect(app.getByTestId("toast")).toContainText("No login for anthropic/claude-opus-5");
+  await expect(hosts).toHaveCount(1);
+  await app.getByTestId("add-host").click();
+  await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");
+  await app.getByRole("combobox", { name: "Model" }).selectOption("openai/gpt-5");
+  await expect(app.getByRole("combobox", { name: "Login" })).toHaveValue("subscription");
+  await app.getByTestId("sheet-primary").click();
+  await expect(hosts).toHaveCount(2);
+  await expect(hosts.nth(1)).toContainText("openai/gpt-5 · ChatGPT");
+
+  await broker.do({ credentialSet: { kind: "api_key", provider: "anthropic", value: "sk-ant-api03-e2eWebKey0001" } });
+  await app.getByTestId("add-host").click();
+  await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");
+  await app.getByRole("combobox", { name: "Model" }).selectOption("anthropic/claude-opus-5");
+  await app.getByTestId("sheet-primary").click();
+  await expect(hosts).toHaveCount(3);
+  await expect(hosts.nth(2)).toContainText("anthropic/claude-opus-5 · API key");
+  const list = await broker.do<{ credentials: { credentials: { name: string; provider: string }[] } }>({ credentialList: {} });
+  const name = list.credentials.credentials.find((c) => c.provider === "anthropic")?.name;
+  await broker.do({ credentialRevoke: { kind: "api_key", name, delete: true } });
+  await app.reload();
+  await expect(app.getByTestId("host").nth(2)).toContainText("No login for anthropic/claude-opus-5");
+});

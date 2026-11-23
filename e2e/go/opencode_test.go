@@ -267,3 +267,116 @@ func TestOpenCodeChatGPTUnavailableUsesKey(t *testing.T) {
 		t.Fatal("not marked unavailable")
 	}
 }
+
+// An OpenCode coordinator host leases its model login on every wake. The provider key reaches OpenCode only as a file
+// in the host's own folder and is gone once the turn ends; OpenAI models use the ChatGPT sign-in OpenCode keeps
+// there. Settings refuses a host no login can run and flags one whose key went away, and a wake passes over such a
+// host with one quiet line.
+func TestCoordinatorOnOpenCode(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "OpenCode host")
+	home := t.TempDir()
+	answer := func(text string) {
+		t.Helper()
+		app.Wait("chat:"+pr.Id, 30*time.Second, text, func(ev *pb.StreamEvent) bool {
+			m := ev.GetChatMessage()
+			return m != nil && m.Author == "coordinator" && m.Text == text
+		})
+	}
+	st := app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "opencode", Model: "xai/grok-4", Login: "api_key"}, {Harness: "claude-code", Model: "opus", Login: "subscription"}}
+	if _, err := app.Try(&pb.Request_SettingsSet{SettingsSet: st}); err == nil || !strings.Contains(err.Error(), "No login for xai/grok-4") {
+		t.Fatalf("a host with no login was accepted: %v", err)
+	}
+	const key = "xai-e2eGrokSecret0123456789abcdef"
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "xai", Value: key}})
+	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
+	c := b.StartCoordinator(`{"rules":[
+	 {"match":["hello grok"],"model":"xai/grok-4","steps":[{"cmd":"rm -rf /tmp/x"},{"mcp":"post_message","args":{"text":"Answered on OpenCode."}}]},
+	 {"match":["hello chatgpt"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT."}}]},
+	 {"match":["hello chatgpt"],"model":"opus","steps":[{"mcp":"post_message","args":{"text":"Answered on Claude."}}]}
+	]}`, "COORDINATOR_HOME="+home)
+
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello grok"}})
+	answer("Answered on OpenCode.")
+	launches := calls(c.Calls(), "oc_launch")
+	if len(launches) != 1 {
+		t.Fatalf("launches %v", launches)
+	}
+	l := launches[0]
+	keys, _ := l["keys"].(map[string]any)
+	if env, _ := l["key_env"].([]any); len(env) != 0 || keys["xai"] != keyHash(key) || len(keys) != 1 || l["config_has_key"] != false {
+		t.Fatalf("the key must come through a file only: %v", l)
+	}
+	if l["data"] != filepath.Join(home, "homes", "opencode", "data") {
+		t.Fatalf("not the host's own folder: %v", l["data"])
+	}
+	if perm, _ := l["permission"].(map[string]any); perm["bash"] != "deny" || perm["edit"] != "deny" || perm["webfetch"] != "deny" {
+		t.Fatalf("the host has tools of its own: %v", l["permission"])
+	}
+	if len(calls(c.Calls(), "exec")) != 0 {
+		t.Fatal("the host ran a command")
+	}
+	files, _ := l["key_files"].([]any)
+	if len(files) != 1 || !strings.HasPrefix(files[0].(string), filepath.Join(home, "homes", "opencode")) {
+		t.Fatalf("key file %v", files)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		if _, err := os.Stat(files[0].(string)); os.IsNotExist(err) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the key file outlived the turn")
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	sess := calls(c.Calls(), "oc_session")
+	if servers, _ := sess[0]["mcp"].([]any); len(servers) != 1 || servers[0].(map[string]any)["name"] != "coordinator" || !strings.HasPrefix(servers[0].(map[string]any)["url"].(string), "http://127.0.0.1:") {
+		t.Fatalf("coordinator MCP %v", sess[0]["mcp"])
+	}
+
+	var name string
+	for _, cr := range app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials().Credentials {
+		if cr.Provider == "xai" {
+			name = cr.Name
+		}
+	}
+	app.Do(&pb.Request_CredentialRevoke{CredentialRevoke: &pb.CredentialRevoke{Kind: "api_key", Name: name, Delete: true}})
+	st = app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
+	if !st.CoordinatorHosts[0].NoLogin || st.CoordinatorHosts[1].NoLogin {
+		t.Fatalf("Settings should flag the host whose key went away: %v", st.CoordinatorHosts)
+	}
+	st.BriefTime = "09:00"
+	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
+
+	auth := filepath.Join(home, "homes", "opencode", "data", "opencode", "auth.json")
+	if err := os.MkdirAll(filepath.Dir(auth), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(auth, []byte(`{"openai":{"type":"oauth","refresh":"r","access":"a","expires":0}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "opencode", Model: "openai/gpt-5.5", Login: "subscription"}, {Harness: "claude-code", Model: "opus", Login: "subscription"}}
+	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello chatgpt"}})
+	answer("Answered on ChatGPT.")
+	launches = calls(c.Calls(), "oc_launch")
+	if l := launches[len(launches)-1]; l["chatgpt"] != true || len(l["key_files"].([]any)) != 0 {
+		t.Fatalf("an OpenAI model on the host's ChatGPT sign-in: %v", l)
+	}
+
+	if err := os.Remove(auth); err != nil {
+		t.Fatal(err)
+	}
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello chatgpt again"}})
+	hc := app.Wait("chat:"+pr.Id, 30*time.Second, "host passed over", func(ev *pb.StreamEvent) bool { return ev.GetHostChanged() != nil }).GetHostChanged()
+	if hc.Harness != "claude-code" || hc.Reason != "no_login" || hc.SkippedModel != "openai/gpt-5.5" {
+		t.Fatalf("host changed %v", hc)
+	}
+	answer("Answered on Claude.")
+	if n := len(calls(c.Calls(), "oc_launch")); n != len(launches) {
+		t.Fatalf("OpenCode started with no login: %d launches", n)
+	}
+}

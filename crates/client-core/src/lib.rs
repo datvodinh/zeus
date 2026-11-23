@@ -457,10 +457,12 @@ fn host_line(h: &protocol::v1::HostChanged) -> String {
         "codex" => "Codex",
         "opencode" => "OpenCode",
         "gemini-cli" => "Gemini",
-        "grok" => "Grok",
+        "grok" | "grok-build" => "Grok",
         other => other,
     };
-    if h.until_ms > 0 {
+    if h.reason == "no_login" {
+        format!("Coordinator on {who}: no login for {}", h.skipped_model)
+    } else if h.until_ms > 0 {
         format!("Coordinator on {who} until the limit resets")
     } else {
         format!("Coordinator back on {who}")

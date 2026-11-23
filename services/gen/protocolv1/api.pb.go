@@ -2584,10 +2584,12 @@ func (x *Settings) GetEnvInbound() map[string]string {
 
 // CoordinatorHost is one entry in the coordinator's ordered host list.
 type CoordinatorHost struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Harness       string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
-	Model         string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
-	Login         string                 `protobuf:"bytes,3,opt,name=login,proto3" json:"login,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Harness string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
+	Model   string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
+	Login   string                 `protobuf:"bytes,3,opt,name=login,proto3" json:"login,omitempty"`
+	// Set by the broker when no stored login or key can run this model; never saved.
+	NoLogin       bool `protobuf:"varint,4,opt,name=no_login,json=noLogin,proto3" json:"no_login,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2641,6 +2643,13 @@ func (x *CoordinatorHost) GetLogin() string {
 		return x.Login
 	}
 	return ""
+}
+
+func (x *CoordinatorHost) GetNoLogin() bool {
+	if x != nil {
+		return x.NoLogin
+	}
+	return false
 }
 
 // Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
@@ -3782,7 +3791,9 @@ type LeaseGet struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Run   string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
 	// model (the run's login and secrets) | api_key (only the key, for the key helper)
-	Kinds         []string `protobuf:"bytes,2,rep,name=kinds,proto3" json:"kinds,omitempty"`
+	Kinds []string `protobuf:"bytes,2,rep,name=kinds,proto3" json:"kinds,omitempty"`
+	// The coordinator host's model, for a harness that takes any provider.
+	Model         string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3829,6 +3840,13 @@ func (x *LeaseGet) GetKinds() []string {
 		return x.Kinds
 	}
 	return nil
+}
+
+func (x *LeaseGet) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
 }
 
 // Lease is environment variables for one process, plus when they expire.
@@ -5615,11 +5633,12 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a=\n" +
 	"\x0fEnvInboundEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"W\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"r\n" +
 	"\x0fCoordinatorHost\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x14\n" +
-	"\x05login\x18\x03 \x01(\tR\x05login\"!\n" +
+	"\x05login\x18\x03 \x01(\tR\x05login\x12\x19\n" +
+	"\bno_login\x18\x04 \x01(\bR\anoLogin\"!\n" +
 	"\tChallenge\x12\x14\n" +
 	"\x05nonce\x18\x01 \x01(\tR\x05nonce\"i\n" +
 	"\bPairJoin\x12\x12\n" +
@@ -5704,10 +5723,11 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x04jpeg\x18\x02 \x01(\fR\x04jpeg\x12\x14\n" +
 	"\x05width\x18\x03 \x01(\x05R\x05width\x12\x16\n" +
 	"\x06height\x18\x04 \x01(\x05R\x06height\x12\x14\n" +
-	"\x05frame\x18\x05 \x01(\x04R\x05frame\"2\n" +
+	"\x05frame\x18\x05 \x01(\x04R\x05frame\"H\n" +
 	"\bLeaseGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
-	"\x05kinds\x18\x02 \x03(\tR\x05kinds\"\xc2\x01\n" +
+	"\x05kinds\x18\x02 \x03(\tR\x05kinds\x12\x14\n" +
+	"\x05model\x18\x03 \x01(\tR\x05model\"\xc2\x01\n" +
 	"\x05Lease\x12-\n" +
 	"\x03env\x18\x01 \x03(\v2\x1b.protocol.v1.Lease.EnvEntryR\x03env\x12\x1d\n" +
 	"\n" +

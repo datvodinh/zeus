@@ -20,6 +20,7 @@ import (
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/harness"
+	"example.com/app/services/internal/harness/adapters/acp"
 )
 
 // Config is how the coordinator reaches the broker and starts hosts.
@@ -34,6 +35,8 @@ type Config struct {
 	WorkDir string
 	// WakeTimeout bounds one wake.
 	WakeTimeout time.Duration
+	// Home holds the hosts' own folders (homes/<harness>), apart from the person's config.
+	Home string
 }
 
 // Service runs wakes the broker hands it.
@@ -52,6 +55,13 @@ func New(cfg Config, log *slog.Logger) *Service {
 	}
 	if cfg.WakeTimeout == 0 {
 		cfg.WakeTimeout = 20 * time.Minute
+	}
+	if cfg.Home == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil {
+			dir = os.TempDir()
+		}
+		cfg.Home = filepath.Join(dir, "coordinator")
 	}
 	return &Service{cfg: cfg, log: log}
 }
@@ -126,9 +136,10 @@ func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 		done.Error = err.Error()
 		return
 	}
-	env := map[string]string{}
-	if res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Kinds: []string{host.Harness}}}}); err == nil && res.GetLease() != nil {
-		env = res.GetLease().Env
+	env, home, err := s.hostLogin(ctx, conn, host)
+	if err != nil {
+		done.Outcome, done.Error = "no_login", err.Error()
+		return
 	}
 	sock := filepath.Join(os.TempDir(), "co-"+w.Id+".sock")
 	srv, err := toolsock.Listen(ctx, sock, func(tctx context.Context, r toolsock.Request) toolsock.Response {
@@ -160,7 +171,7 @@ func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	wctx, cancel := context.WithTimeout(ctx, s.cfg.WakeTimeout)
 	defer cancel()
 	spec := harness.Spec{
-		Binary: s.cfg.HarnessBins[host.Harness], Cwd: s.cfg.WorkDir, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
+		Binary: s.cfg.HarnessBins[host.Harness], Cwd: s.cfg.WorkDir, HomeDir: home, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
 		SystemPrompt: brief, Env: env, AllowedTools: append([]string{""}, ToolNames()...),
 		MCP: &harness.MCPServer{Name: "coordinator", URL: hs.URL, Headers: map[string]string{"Authorization": "Bearer " + hs.Token},
 			Command: s.cfg.Self, Args: []string{"mcp", "--sock", sock}},
@@ -210,6 +221,35 @@ func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 			}
 		}
 	}
+}
+
+func (s *Service) lease(ctx context.Context, conn *wire.Conn, host *pb.CoordinatorHost, kinds ...string) map[string]string {
+	res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Kinds: append([]string{host.Harness}, kinds...), Model: host.Model}}})
+	if err != nil || res.GetLease() == nil || res.GetLease().Env == nil {
+		return map[string]string{}
+	}
+	return res.GetLease().Env
+}
+
+// hostLogin leases the host's model login for this wake. OpenCode gets the provider key, which its adapter writes
+// to a file in the host's own folder for this turn only, or for OpenAI models the ChatGPT sign-in OpenCode keeps
+// there. A model with neither is no_login, and the broker passes over the host.
+func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, host *pb.CoordinatorHost) (map[string]string, string, error) {
+	if host.Harness != "opencode" {
+		return s.lease(ctx, conn, host), "", nil
+	}
+	home := filepath.Join(s.cfg.Home, "homes", host.Harness)
+	provider, _, _ := strings.Cut(host.Model, "/")
+	if provider == "opencode" {
+		return map[string]string{}, home, nil
+	}
+	if provider == "openai" && host.Login != "api_key" && acp.OpenCodeSignedIn(home) {
+		return map[string]string{}, home, nil
+	}
+	if env := s.lease(ctx, conn, host, "api_key"); len(env) > 0 {
+		return env, home, nil
+	}
+	return nil, "", fmt.Errorf("no login for %s", host.Model)
 }
 
 func wakePrompt(w *pb.Wake) string {

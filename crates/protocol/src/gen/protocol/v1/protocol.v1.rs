@@ -838,8 +838,12 @@ pub struct HostChanged {
     pub model: ::prost::alloc::string::String,
     #[prost(int64, tag="3")]
     pub until_ms: i64,
+    /// limit | error | limit reset | no_login
     #[prost(string, tag="4")]
     pub reason: ::prost::alloc::string::String,
+    /// The host passed over, for no_login.
+    #[prost(string, tag="5")]
+    pub skipped_model: ::prost::alloc::string::String,
 }
 /// ModelChanged is thread.model_changed.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1301,6 +1305,9 @@ pub struct CoordinatorHost {
     pub model: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub login: ::prost::alloc::string::String,
+    /// Set by the broker when no stored login or key can run this model; never saved.
+    #[prost(bool, tag="4")]
+    pub no_login: bool,
 }
 // ---------- daemon ----------
 
@@ -1510,6 +1517,9 @@ pub struct LeaseGet {
     /// model (the run's login and secrets) | api_key (only the key, for the key helper)
     #[prost(string, repeated, tag="2")]
     pub kinds: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The coordinator host's model, for a harness that takes any provider.
+    #[prost(string, tag="3")]
+    pub model: ::prost::alloc::string::String,
 }
 /// Lease is environment variables for one process, plus when they expire.
 #[derive(Clone, PartialEq, ::prost::Message)]

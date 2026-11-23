@@ -249,7 +249,10 @@ message HostChanged {
   string harness = 1;
   string model = 2;
   int64 until_ms = 3;
+  // limit | error | limit reset | no_login
   string reason = 4;
+  // The host passed over, for no_login.
+  string skipped_model = 5;
 }
 
 // ModelChanged is thread.model_changed.

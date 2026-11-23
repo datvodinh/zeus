@@ -2197,11 +2197,14 @@ func (x *LoginRequired) GetExpiresMs() int64 {
 
 // HostChanged is coordinator.host_changed.
 type HostChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Harness       string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
-	Model         string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
-	UntilMs       int64                  `protobuf:"varint,3,opt,name=until_ms,json=untilMs,proto3" json:"until_ms,omitempty"`
-	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Harness string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
+	Model   string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
+	UntilMs int64                  `protobuf:"varint,3,opt,name=until_ms,json=untilMs,proto3" json:"until_ms,omitempty"`
+	// limit | error | limit reset | no_login
+	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The host passed over, for no_login.
+	SkippedModel  string `protobuf:"bytes,5,opt,name=skipped_model,json=skippedModel,proto3" json:"skipped_model,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2260,6 +2263,13 @@ func (x *HostChanged) GetUntilMs() int64 {
 func (x *HostChanged) GetReason() string {
 	if x != nil {
 		return x.Reason
+	}
+	return ""
+}
+
+func (x *HostChanged) GetSkippedModel() string {
+	if x != nil {
+		return x.SkippedModel
 	}
 	return ""
 }
@@ -2627,12 +2637,13 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x04code\x18\x04 \x01(\tR\x04code\x12\x10\n" +
 	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1d\n" +
 	"\n" +
-	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"p\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\x95\x01\n" +
 	"\vHostChanged\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x19\n" +
 	"\buntil_ms\x18\x03 \x01(\x03R\auntilMs\x12\x16\n" +
-	"\x06reason\x18\x04 \x01(\tR\x06reason\"4\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12#\n" +
+	"\rskipped_model\x18\x05 \x01(\tR\fskippedModel\"4\n" +
 	"\fModelChanged\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x0e\n" +
 	"\x02by\x18\x02 \x01(\tR\x02by\"\x1f\n" +

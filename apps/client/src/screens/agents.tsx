@@ -171,7 +171,8 @@ export function AgentsScreen({ id }: { id?: string }) {
 }
 
 function hostWords(h: CoordinatorHost) {
-  const p = providerOf(h.harness);
+  if (h.noLogin) return `No login for ${modelName(h.model)}`;
+  const p = providerOf(h.harness, h.model);
   return `${modelName(h.model)} · ${h.login === "api_key" ? "API key" : (subscriptionName[p] ?? "Subscription")}`;
 }
 
@@ -309,6 +310,14 @@ function HostSheet({
   const models = modelsFor(harness);
   const [model, setModel] = useState(host?.model ?? models[0] ?? "");
   const [login, setLogin] = useState(host?.login ?? "subscription");
+  const prov = providerOf(harness, model);
+  const logins = [
+    ...(harness !== "opencode" || prov === "openai"
+      ? [{ value: "subscription", label: subscriptionName[prov] ?? "Subscription" }]
+      : []),
+    { value: "api_key", label: "API key" },
+  ];
+  const loginValue = logins.some((l) => l.value === login) ? login : "api_key";
   return (
     <Sheet title={host ? "Host" : "Add Host"} onClose={onClose}>
       <Grp>
@@ -322,7 +331,10 @@ function HostSheet({
                 setHarness(h);
                 setModel(modelsFor(h)[0] ?? "");
               }}
-              options={["claude-code", "codex"].map((h) => ({ value: h, label: harnessName[h] ?? h }))}
+              options={["claude-code", "codex", "opencode"].map((h) => ({
+                value: h,
+                label: harnessName[h] ?? h,
+              }))}
             />
           }
         />
@@ -339,17 +351,7 @@ function HostSheet({
         />
         <MCell
           label="Login"
-          right={
-            <Popup
-              label="Login"
-              value={login}
-              onChange={setLogin}
-              options={[
-                { value: "subscription", label: subscriptionName[providerOf(harness)] ?? "Subscription" },
-                { value: "api_key", label: "API key" },
-              ]}
-            />
-          }
+          right={<Popup label="Login" value={loginValue} onChange={setLogin} options={logins} />}
         />
       </Grp>
       <SheetFoot
@@ -364,7 +366,13 @@ function HostSheet({
         onBack={onClose}
         primary={host ? "Save" : "Add Host"}
         onPrimary={() =>
-          onSave({ $typeName: "protocol.v1.CoordinatorHost", harness, model, login } as CoordinatorHost)
+          onSave({
+            $typeName: "protocol.v1.CoordinatorHost",
+            harness,
+            model,
+            login: loginValue,
+            noLogin: false,
+          } as CoordinatorHost)
         }
       />
     </Sheet>
