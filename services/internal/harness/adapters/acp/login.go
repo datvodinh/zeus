@@ -39,6 +39,8 @@ var (
 	ansi     = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)
 	goTo     = regexp.MustCompile(`Go to:\s*(https://\S+)`)
 	codeLine = regexp.MustCompile(`Enter code:\s*([A-Z0-9-]{4,})`)
+	grokURL  = regexp.MustCompile(`open this URL in your browser:\s*(https://\S+)`)
+	grokCode = regexp.MustCompile(`Confirm this code in your browser:\s*([A-Z0-9-]{4,})`)
 )
 
 // OpenCodeLogin signs OpenCode's data under home in to ChatGPT with its headless device sign-in. onCode gets the
@@ -48,16 +50,57 @@ func OpenCodeLogin(ctx context.Context, bin, home string, onCode func(harness.De
 		bin = quirks.OpenCode.Binary
 	}
 	cmd := exec.Command(bin, "auth", "login", "-p", "openai", "-m", "ChatGPT Pro/Plus (headless)")
-	for _, kv := range os.Environ() {
-		k, _, _ := strings.Cut(kv, "=")
-		if _, isKey := quirks.OpenCode.KeyVars[k]; !isKey {
-			cmd.Env = append(cmd.Env, kv)
-		}
-	}
+	cmd.Env = withoutKeys()
 	for k, v := range quirks.DataDirs(home) {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}
 	cmd.Env = append(cmd.Env, `OPENCODE_CONFIG_CONTENT={"autoupdate":false,"share":"disabled"}`)
+	return deviceLogin(ctx, cmd, goTo, codeLine, func() bool { return OpenCodeSignedIn(home) }, onCode)
+}
+
+// GrokSignedIn reports whether the Grok home holds a Grok sign-in.
+func GrokSignedIn(home string) bool {
+	b, err := os.ReadFile(filepath.Join(home, "auth.json"))
+	if err != nil {
+		return false
+	}
+	var auth map[string]struct {
+		Key     string `json:"key"`
+		Refresh string `json:"refresh_token"`
+	}
+	if json.Unmarshal(b, &auth) != nil {
+		return false
+	}
+	for _, a := range auth {
+		if a.Key != "" && a.Refresh != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// GrokLogin signs the Grok home in with Grok's device-code sign-in (a SuperGrok or X Premium plan).
+func GrokLogin(ctx context.Context, bin, home string, onCode func(harness.Device)) error {
+	if bin == "" {
+		bin = quirks.Grok.Binary
+	}
+	cmd := exec.Command(bin, "login", "--device-auth")
+	cmd.Env = append(withoutKeys(), "GROK_HOME="+home)
+	return deviceLogin(ctx, cmd, grokURL, grokCode, func() bool { return GrokSignedIn(home) }, onCode)
+}
+
+func withoutKeys() []string {
+	var env []string
+	for _, kv := range os.Environ() {
+		if k, _, _ := strings.Cut(kv, "="); !quirks.IsKeyVar(k) {
+			env = append(env, kv)
+		}
+	}
+	return env
+}
+
+// deviceLogin runs a CLI's device sign-in, reads the address and code it prints and waits for it to finish.
+func deviceLogin(ctx context.Context, cmd *exec.Cmd, urlRe, codeRe *regexp.Regexp, signedIn func() bool, onCode func(harness.Device)) error {
 	pr, pw := io.Pipe()
 	cmd.Stdout, cmd.Stderr = pw, pw
 	procgroup.Own(cmd)
@@ -82,7 +125,7 @@ func OpenCodeLogin(ctx context.Context, bin, home string, onCode func(harness.De
 			text := ansi.ReplaceAllString(out.String(), "")
 			mu.Unlock()
 			if !sent {
-				u, c := goTo.FindStringSubmatch(text), codeLine.FindStringSubmatch(text)
+				u, c := urlRe.FindStringSubmatch(text), codeRe.FindStringSubmatch(text)
 				if u != nil && c != nil {
 					sent = true
 					got <- harness.Device{URL: u[1], Code: c[1], Expires: time.Now().Add(DeviceTTL)}
@@ -114,7 +157,7 @@ func OpenCodeLogin(ctx context.Context, bin, home string, onCode func(harness.De
 	defer cancel()
 	select {
 	case err := <-exited:
-		if err != nil || !OpenCodeSignedIn(home) {
+		if err != nil || !signedIn() {
 			return fmt.Errorf("the sign-in did not finish: %s", tail())
 		}
 		return nil

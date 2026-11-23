@@ -205,6 +205,16 @@ func (r *run) start(ctx context.Context) error {
 			r.sock.Close()
 			return err
 		}
+	case "gemini-cli":
+		spec.HomeDir = r.d.home("gemini-cli")
+	case "grok-build":
+		spec.HomeDir = r.d.home("grok-build")
+		if env["XAI_API_KEY"] == "" {
+			if err := r.ensureLogin(ctx, r.d.grokSigner()); err != nil {
+				r.sock.Close()
+				return err
+			}
+		}
 	case "opencode":
 		spec.HomeDir = r.d.home("opencode")
 		if provider, _, _ := strings.Cut(r.a.Run.Model, "/"); provider == "openai" && r.login == "subscription" {

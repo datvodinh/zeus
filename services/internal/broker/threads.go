@@ -254,6 +254,10 @@ func (s *Server) harnessesWithRoom(ctx context.Context) []string {
 		if h == "computer-use" && (!s.lease.HasAPIKey(ctx, "anthropic") || s.spendCapped(ctx, h)) {
 			continue
 		}
+		// Gemini CLI runs on a Gemini API key; it has no sign-in of its own here.
+		if h == "gemini-cli" && !s.lease.HasAPIKey(ctx, "google") {
+			continue
+		}
 		if u, err := s.q.GetUsage(ctx, h+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
 			if !s.lease.HasAPIKey(ctx, providerOf(h, "")) {
 				continue

@@ -1,8 +1,10 @@
-// Command opencode is a stand-in for the OpenCode CLI in end-to-end tests: `opencode acp` speaks the Agent Client
-// Protocol over stdio (sessions, load with history replay, prompts, cancel, model option, permission requests, plan,
-// tool calls) and calls the MCP server it is given, following a scenario file (FAKE_SCENARIO) instead of a model.
-// `opencode auth login -p openai` prints a ChatGPT device code like the real headless sign-in and finishes when the
-// test creates opencode-device-ok in FAKE_STATE (opencode-device-broken makes it refuse to start).
+// Command acp is a stand-in for the ACP agents in end-to-end tests, built as opencode, gemini and grok; the binary's
+// name picks which. `opencode acp`, `gemini --acp` and `grok agent --no-leader stdio` speak the Agent Client Protocol
+// over stdio (sign-in methods, sessions, load with history replay, prompts, cancel, model option, permission
+// requests, plan, tool calls) and call the MCP server they are given, following a scenario file (FAKE_SCENARIO)
+// instead of a model. `opencode auth login -p openai` and `grok login --device-auth` print a device code like the
+// real sign-ins and finish when the test creates <flavor>-device-ok in FAKE_STATE (<flavor>-device-broken makes them
+// refuse to start).
 package main
 
 import (
@@ -50,10 +52,12 @@ type Step struct {
 	SleepMs int                 `json:"sleep_ms,omitempty"`
 	Fail    string              `json:"fail,omitempty"`
 	Exit    bool                `json:"exit,omitempty"`
+	Limit   bool                `json:"limit,omitempty"`
 }
 
 var keyVars = map[string]string{"ANTHROPIC_API_KEY": "anthropic", "OPENAI_API_KEY": "openai", "OPENROUTER_API_KEY": "openrouter",
-	"GOOGLE_GENERATIVE_AI_API_KEY": "google", "XAI_API_KEY": "xai", "OPENCODE_API_KEY": "opencode", "CLAUDE_CODE_OAUTH_TOKEN": "claude"}
+	"GOOGLE_GENERATIVE_AI_API_KEY": "google", "XAI_API_KEY": "xai", "OPENCODE_API_KEY": "opencode", "CLAUDE_CODE_OAUTH_TOKEN": "claude",
+	"GEMINI_API_KEY": "google", "GOOGLE_API_KEY": "google"}
 
 type msg struct {
 	ID     json.RawMessage `json:"id,omitempty"`
@@ -63,6 +67,8 @@ type msg struct {
 }
 
 type fake struct {
+	flavor   string
+	authed   bool
 	outMu    sync.Mutex
 	recMu    sync.Mutex
 	mu       sync.Mutex
@@ -86,18 +92,27 @@ type fake struct {
 }
 
 func main() {
-	f := &fake{stateDir: os.Getenv("FAKE_STATE"), data: os.Getenv("XDG_DATA_HOME"), used: map[int]bool{}, waiting: map[string]chan json.RawMessage{},
-		last: map[string]any{}, vars: map[string]any{}, ctx: context.Background(), model: "opencode/big-pickle"}
+	f := &fake{flavor: filepath.Base(os.Args[0]), stateDir: os.Getenv("FAKE_STATE"), used: map[int]bool{}, waiting: map[string]chan json.RawMessage{},
+		last: map[string]any{}, vars: map[string]any{}, ctx: context.Background()}
+	args := strings.Join(os.Args[1:], " ")
+	switch f.flavor {
+	case "gemini":
+		f.data, f.model = os.Getenv("GEMINI_CLI_HOME"), "auto"
+	case "grok":
+		f.data, f.model = os.Getenv("GROK_HOME"), "grok-4.6"
+	default:
+		f.flavor, f.data, f.model = "opencode", os.Getenv("XDG_DATA_HOME"), "opencode/big-pickle"
+	}
 	if f.data == "" {
-		f.data = filepath.Join(f.stateDir, "opencode-data")
+		f.data = filepath.Join(f.stateDir, f.flavor+"-data")
 	}
 	switch {
-	case len(os.Args) >= 3 && os.Args[1] == "auth" && os.Args[2] == "login":
+	case f.flavor == "opencode" && strings.HasPrefix(args, "auth login"), f.flavor == "grok" && args == "login --device-auth":
 		f.deviceLogin()
 		return
-	case len(os.Args) >= 2 && os.Args[1] == "acp":
+	case f.flavor == "opencode" && args == "acp", f.flavor == "gemini" && args == "--acp", f.flavor == "grok" && args == "agent --no-leader stdio":
 	default:
-		fmt.Fprintln(os.Stderr, "usage: opencode acp | opencode auth login")
+		fmt.Fprintln(os.Stderr, "usage: opencode acp | gemini --acp | grok agent --no-leader stdio | opencode auth login | grok login --device-auth")
 		os.Exit(2)
 	}
 	if b, err := os.ReadFile(os.Getenv("FAKE_SCENARIO")); err == nil {
@@ -146,29 +161,49 @@ func (f *fake) record(kind string, v map[string]any) {
 	_, _ = fh.Write(append(b, '\n'))
 }
 
-func (f *fake) authFile() string { return filepath.Join(f.data, "opencode", "auth.json") }
+func (f *fake) authFile() string {
+	if f.flavor == "grok" {
+		return filepath.Join(f.data, "auth.json")
+	}
+	return filepath.Join(f.data, "opencode", "auth.json")
+}
 
+// chatgpt says whether the agent's own subscription sign-in is there: ChatGPT for OpenCode, Grok for Grok.
 func (f *fake) chatgpt() bool {
 	b, err := os.ReadFile(f.authFile())
+	if f.flavor == "grok" {
+		return err == nil && strings.Contains(string(b), `"refresh_token"`)
+	}
 	return err == nil && strings.Contains(string(b), `"oauth"`)
 }
 
 func (f *fake) deviceLogin() {
-	f.record("oc_device_login", map[string]any{"args": os.Args[1:], "data": f.data})
-	if _, err := os.Stat(filepath.Join(f.stateDir, "opencode-device-broken")); err == nil {
+	f.record("acp_device_login", map[string]any{"flavor": f.flavor, "args": os.Args[1:], "data": f.data})
+	if _, err := os.Stat(filepath.Join(f.stateDir, f.flavor+"-device-broken")); err == nil {
 		fmt.Println("Error: the headless sign-in was refused")
 		os.Exit(1)
 	}
 	b := make([]byte, 2)
 	_, _ = rand.Read(b)
-	fmt.Printf("\x1b[0m┌  Add credential\n│\n●  Go to: https://auth.openai.com/codex/device\n│\n●  Enter code: OCFK-%s\n│\n", strings.ToUpper(hex.EncodeToString(b)))
+	code := strings.ToUpper(hex.EncodeToString(b))
+	if f.flavor == "grok" {
+		fmt.Printf("\nTo sign in, open this URL in your browser:\n\n  https://accounts.x.ai/oauth2/device?user_code=GRFK-%s\n\nConfirm this code in your browser:\n\n  GRFK-%s\n\nWaiting for authorization...\n", code, code)
+	} else {
+		fmt.Printf("\x1b[0m┌  Add credential\n│\n●  Go to: https://auth.openai.com/codex/device\n│\n●  Enter code: OCFK-%s\n│\n", code)
+	}
 	for range 1200 {
-		fmt.Print("◒  Waiting for authorization")
-		if _, err := os.Stat(filepath.Join(f.stateDir, "opencode-device-ok")); err == nil {
+		if f.flavor != "grok" {
+			fmt.Print("◒  Waiting for authorization")
+		}
+		if _, err := os.Stat(filepath.Join(f.stateDir, f.flavor+"-device-ok")); err == nil {
 			_ = os.MkdirAll(filepath.Dir(f.authFile()), 0o700)
-			_ = os.WriteFile(f.authFile(), []byte(`{"openai":{"type":"oauth","access":"fake","refresh":"fake","expires":0}}`), 0o600)
-			f.record("oc_device_done", map[string]any{"ok": true})
-			fmt.Println("\n└  Login successful")
+			auth := `{"openai":{"type":"oauth","access":"fake","refresh":"fake","expires":0}}`
+			if f.flavor == "grok" {
+				auth = `{"https://auth.x.ai::b1a00492-073a-47ea-816f-4c329264a828":{"key":"fake","refresh_token":"fake","expires_at":4102444800}}`
+			}
+			_ = os.WriteFile(f.authFile(), []byte(auth), 0o600)
+			f.record("acp_device_done", map[string]any{"flavor": f.flavor, "ok": true})
+			fmt.Println("\nSigned in")
 			return
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -203,8 +238,21 @@ func (f *fake) recordLaunch() {
 			}
 		}
 	}
-	f.record("oc_launch", map[string]any{"data": f.data, "key_env": keyEnv, "keys": keys, "key_files": files, "permission": cfg["permission"],
-		"tools": cfg["tools"], "chatgpt": f.chatgpt(), "config_has_key": strings.Contains(raw, "sk-")})
+	rec := map[string]any{"flavor": f.flavor, "data": f.data, "key_env": keyEnv, "keys": keys, "key_files": files, "permission": cfg["permission"],
+		"tools": cfg["tools"], "chatgpt": f.chatgpt(), "config_has_key": strings.Contains(raw, "sk-")}
+	if f.flavor == "gemini" {
+		var settings map[string]any
+		if b, err := os.ReadFile(filepath.Join(f.data, ".gemini", "settings.json")); err == nil {
+			_ = json.Unmarshal(b, &settings)
+		}
+		rec["settings"] = settings
+	}
+	if f.flavor != "opencode" {
+		for _, k := range keyEnv {
+			keys[keyVars[k]] = hashOf(os.Getenv(k))
+		}
+	}
+	f.record("acp_launch", rec)
 }
 
 func (f *fake) send(v map[string]any) {
@@ -256,11 +304,34 @@ func (f *fake) handle(m msg) {
 	var p map[string]any
 	_ = json.Unmarshal(m.Params, &p)
 	s := func(k string) string { v, _ := p[k].(string); return v }
+	if (m.Method == "session/new" || m.Method == "session/load") && f.flavor != "opencode" && !f.authed && !f.chatgpt() {
+		f.record("acp_unauthenticated", map[string]any{})
+		f.send(map[string]any{"id": m.ID, "error": map[string]any{"code": -32000, "message": "Authentication required"}})
+		return
+	}
 	switch m.Method {
 	case "initialize":
+		methods := map[string][]any{"opencode": {map[string]any{"id": "opencode-login", "name": "Login with opencode"}},
+			"gemini": {map[string]any{"id": "oauth-personal", "name": "Log in with Google"}, map[string]any{"id": "gemini-api-key", "name": "Gemini API key"}},
+			"grok":   {map[string]any{"id": "grok.com", "name": "Grok"}}}
 		f.reply(m.ID, map[string]any{"protocolVersion": 1, "agentCapabilities": map[string]any{"loadSession": true,
 			"mcpCapabilities": map[string]any{"http": true, "sse": false}, "promptCapabilities": map[string]any{}},
-			"authMethods": []any{map[string]any{"id": "opencode-login", "name": "Login with opencode"}}})
+			"authMethods": methods[f.flavor]})
+	case "authenticate":
+		id := s("methodId")
+		ok := (f.flavor == "gemini" && id == "gemini-api-key" && os.Getenv("GEMINI_API_KEY") != "") ||
+			(f.flavor == "grok" && id == "xai.api_key" && os.Getenv("XAI_API_KEY") != "")
+		f.record("acp_auth", map[string]any{"method": id, "ok": ok})
+		if !ok {
+			f.fail(m.ID, "Authentication failed")
+			return
+		}
+		f.authed = true
+		f.reply(m.ID, map[string]any{})
+	case "session/set_model":
+		f.model = s("modelId")
+		f.record("acp_model", map[string]any{"model": f.model, "method": "set_model"})
+		f.reply(m.ID, map[string]any{})
 	case "session/new":
 		b := make([]byte, 8)
 		_, _ = rand.Read(b)
@@ -268,19 +339,19 @@ func (f *fake) handle(m msg) {
 		_ = os.MkdirAll(filepath.Dir(f.sessionFile(f.session)), 0o700)
 		_ = os.WriteFile(f.sessionFile(f.session), nil, 0o600)
 		f.connectMCP(p["mcpServers"])
-		f.record("oc_session", map[string]any{"method": "new", "cwd": f.cwd, "mcp": p["mcpServers"]})
+		f.record("acp_session", map[string]any{"method": "new", "cwd": f.cwd, "mcp": p["mcpServers"]})
 		f.reply(m.ID, map[string]any{"sessionId": f.session})
 	case "session/load":
 		id := s("sessionId")
 		b, err := os.ReadFile(f.sessionFile(id))
 		if err != nil {
-			f.record("oc_load_missing", map[string]any{"id": id})
+			f.record("acp_load_missing", map[string]any{"id": id})
 			f.fail(m.ID, "session not found: "+id)
 			return
 		}
 		f.session, f.cwd = id, s("cwd")
 		f.connectMCP(p["mcpServers"])
-		f.record("oc_session", map[string]any{"method": "load", "cwd": f.cwd})
+		f.record("acp_session", map[string]any{"method": "load", "cwd": f.cwd})
 		for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
 			var h map[string]string
 			if json.Unmarshal([]byte(l), &h) != nil {
@@ -294,15 +365,19 @@ func (f *fake) handle(m msg) {
 		}
 		f.reply(m.ID, map[string]any{})
 	case "session/set_config_option":
+		if f.flavor == "gemini" {
+			f.send(map[string]any{"id": m.ID, "error": map[string]any{"code": -32601, "message": "method not found: session/set_config_option"}})
+			return
+		}
 		if s("configId") == "model" {
 			f.model = s("value")
 		}
-		f.record("oc_model", map[string]any{"model": f.model})
+		f.record("acp_model", map[string]any{"model": f.model})
 		f.reply(m.ID, map[string]any{"configOptions": []any{}})
 	case "session/prompt":
 		f.prompt(m, p)
 	case "session/cancel":
-		f.record("oc_cancel", map[string]any{})
+		f.record("acp_cancel", map[string]any{})
 		f.mu.Lock()
 		if f.stop != nil {
 			select {
@@ -385,7 +460,7 @@ func (f *fake) prompt(m msg, p map[string]any) {
 	f.mu.Lock()
 	if f.running {
 		f.mu.Unlock()
-		f.record("oc_prompt_refused", map[string]any{})
+		f.record("acp_prompt_refused", map[string]any{})
 		f.fail(m.ID, "a prompt is already running")
 		return
 	}
@@ -397,12 +472,16 @@ func (f *fake) prompt(m msg, p map[string]any) {
 		f.mu.Lock()
 		f.running = false
 		f.mu.Unlock()
+		if stop == "limit" {
+			f.fail(m.ID, "You've reached your usage limit for this plan")
+			return
+		}
 		f.reply(m.ID, map[string]any{"stopReason": stop})
 	}()
 }
 
 func (f *fake) runPrompt(input string) string {
-	f.record("oc_prompt", map[string]any{"input": input, "model": f.model})
+	f.record("acp_prompt", map[string]any{"input": input, "model": f.model})
 	f.remember("user", input)
 	f.env = map[string]any{}
 	lines := strings.Split(input, "\n")
@@ -462,6 +541,8 @@ func (f *fake) runPrompt(input string) string {
 		case st.Fail != "":
 			fmt.Fprintln(os.Stderr, st.Fail)
 			os.Exit(1)
+		case st.Limit:
+			return "limit"
 		case st.Exit:
 			go func() {
 				time.Sleep(300 * time.Millisecond)
@@ -500,7 +581,7 @@ func (f *fake) permit(tc map[string]any) bool {
 		} `json:"outcome"`
 	}
 	_ = json.Unmarshal(res, &r)
-	f.record("oc_permission", map[string]any{"title": tc["title"], "kind": tc["kind"], "outcome": r.Outcome.Outcome, "option": r.Outcome.OptionID})
+	f.record("acp_permission", map[string]any{"title": tc["title"], "kind": tc["kind"], "outcome": r.Outcome.Outcome, "option": r.Outcome.OptionID})
 	return r.Outcome.Outcome == "selected" && (r.Outcome.OptionID == "once" || r.Outcome.OptionID == "always")
 }
 

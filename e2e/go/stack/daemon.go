@@ -93,7 +93,7 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	if idle == 0 {
 		idle = time.Minute
 	}
-	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-sidecar", sidecar, "-idle", idle.String()}
+	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-harness-bin", "gemini-cli=" + Bin(b.t, "gemini"), "-harness-bin", "grok-build=" + Bin(b.t, "grok"), "-sidecar", sidecar, "-idle", idle.String()}
 	for k, v := range o.Bins {
 		m.args = append(m.args, "-harness-bin", k+"="+v)
 	}
@@ -158,7 +158,7 @@ func (b *Broker) StartCoordinator(scenario string, extraEnv ...string) *Coordina
 	}
 	env := append([]string{"FAKE_SCENARIO=" + c.Scenario, "FAKE_STATE=" + c.FakeDir}, extraEnv...)
 	c.Proc = Start(b.t, "coordinator", Bin(b.t, "coordinator"), env,
-		"-broker", b.URL, "-token-file", filepath.Join(b.DataDir, "coordinator-token"), "-harness-bin", "claude-code="+Bin(b.t, "claude"), "-harness-bin", "codex="+Bin(b.t, "codex"), "-harness-bin", "opencode="+Bin(b.t, "opencode"))
+		"-broker", b.URL, "-token-file", filepath.Join(b.DataDir, "coordinator-token"), "-harness-bin", "claude-code="+Bin(b.t, "claude"), "-harness-bin", "codex="+Bin(b.t, "codex"), "-harness-bin", "opencode="+Bin(b.t, "opencode"), "-harness-bin", "gemini-cli="+Bin(b.t, "gemini"), "-harness-bin", "grok-build="+Bin(b.t, "grok"))
 	b.t.Cleanup(func() {
 		if b.t.Failed() {
 			b.t.Logf("---- coordinator host calls ----\n%s", tail(c.Calls(), 60))

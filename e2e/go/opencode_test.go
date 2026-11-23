@@ -60,7 +60,7 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 	if idle := waitIdle(t, app, pr.Id, th.Id); idle.State != "review_ready" {
 		t.Fatalf("after the turn: %s", idle.State)
 	}
-	launches := calls(m.Calls(), "oc_launch")
+	launches := calls(m.Calls(), "acp_launch")
 	if len(launches) != 1 {
 		t.Fatalf("launches %v", launches)
 	}
@@ -75,17 +75,17 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 	if perm, _ := l["permission"].(map[string]any); perm["bash"] != "ask" || perm["edit"] != "ask" || perm["webfetch"] != "ask" {
 		t.Fatalf("permissions %v", l["permission"])
 	}
-	if ms := calls(m.Calls(), "oc_model"); len(ms) != 1 || ms[0]["model"] != "openrouter/qwen-coder" {
+	if ms := calls(m.Calls(), "acp_model"); len(ms) != 1 || ms[0]["model"] != "openrouter/qwen-coder" {
 		t.Fatalf("model %v", ms)
 	}
-	sess := calls(m.Calls(), "oc_session")
+	sess := calls(m.Calls(), "acp_session")
 	if len(sess) != 1 || sess[0]["method"] != "new" {
 		t.Fatalf("sessions %v", sess)
 	}
 	if servers, _ := sess[0]["mcp"].([]any); len(servers) != 1 || servers[0].(map[string]any)["name"] != "agent" {
 		t.Fatalf("only the agent MCP server: %v", sess[0]["mcp"])
 	}
-	prompts := calls(m.Calls(), "oc_prompt")
+	prompts := calls(m.Calls(), "acp_prompt")
 	if !strings.HasPrefix(prompts[0]["input"].(string), "Instructions for this session:") || !strings.Contains(prompts[0]["input"].(string), "start: oc router") {
 		t.Fatalf("first prompt %q", prompts[0]["input"])
 	}
@@ -114,7 +114,7 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Built and wrote the notes." {
 		t.Fatalf("texts %q", txt)
 	}
-	for _, p := range calls(m.Calls(), "oc_permission") {
+	for _, p := range calls(m.Calls(), "acp_permission") {
 		if p["outcome"] != "selected" || p["option"] != "once" {
 			t.Fatalf("permission %v", p)
 		}
@@ -130,7 +130,7 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 	}
 	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: req.Id, Decision: "deny", Scope: "once"}})
 	stack.Eventually(t, 30*time.Second, "the push is rejected", func() bool {
-		ps := calls(m.Calls(), "oc_permission")
+		ps := calls(m.Calls(), "acp_permission")
 		return len(ps) > 0 && ps[len(ps)-1]["title"] == "git push origin main" && ps[len(ps)-1]["option"] == "reject"
 	})
 	waitIdle(t, app, pr.Id, th.Id)
@@ -145,8 +145,8 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 		txt := app.Text("thread:" + th.Id)
 		return txt[len(txt)-1] == "Hi after the steer."
 	})
-	if len(calls(m.Calls(), "oc_cancel")) != 1 || len(calls(m.Calls(), "oc_prompt_refused")) != 0 {
-		t.Fatalf("cancels %v", calls(m.Calls(), "oc_cancel"))
+	if len(calls(m.Calls(), "acp_cancel")) != 1 || len(calls(m.Calls(), "acp_prompt_refused")) != 0 {
+		t.Fatalf("cancels %v", calls(m.Calls(), "acp_cancel"))
 	}
 
 	stack.Eventually(t, 30*time.Second, "idle process closed and its key file gone", func() bool {
@@ -163,7 +163,7 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 		txt := app.Text("thread:" + th.Id)
 		return txt[len(txt)-1] == "Back in the same session."
 	})
-	if s := calls(m.Calls(), "oc_session"); len(s) != 2 || s[1]["method"] != "load" || s[1]["session"] != s[0]["session"] {
+	if s := calls(m.Calls(), "acp_session"); len(s) != 2 || s[1]["method"] != "load" || s[1]["session"] != s[0]["session"] {
 		t.Fatalf("load %v", s)
 	}
 	for _, s := range app.Text("thread:" + th.Id) {
@@ -212,11 +212,11 @@ func TestOpenCodeChatGPTSignIn(t *testing.T) {
 	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Done on ChatGPT." {
 		t.Fatalf("texts %q", txt)
 	}
-	launches := calls(m.Calls(), "oc_launch")
+	launches := calls(m.Calls(), "acp_launch")
 	if len(launches) != 1 || launches[0]["chatgpt"] != true || len(launches[0]["keys"].(map[string]any)) != 0 {
 		t.Fatalf("launch %v", launches)
 	}
-	if dl := calls(m.Calls(), "oc_device_login"); len(dl) != 1 || !strings.Contains(strings.Join(strings.Fields(strings.Trim(strings.ReplaceAll(stringsOf(dl[0]["args"]), ",", " "), "[]")), " "), "-p openai") {
+	if dl := calls(m.Calls(), "acp_device_login"); len(dl) != 1 || !strings.Contains(strings.Join(strings.Fields(strings.Trim(strings.ReplaceAll(stringsOf(dl[0]["args"]), ",", " "), "[]")), " "), "-p openai") {
 		t.Fatalf("device login %v", dl)
 	}
 	stack.Eventually(t, 10*time.Second, "the Sign In item clears", func() bool {
@@ -255,12 +255,12 @@ func TestOpenCodeChatGPTUnavailableUsesKey(t *testing.T) {
 				t.Fatalf("thread %d waited on you", i)
 			}
 		}
-		launches := calls(m.Calls(), "oc_launch")
+		launches := calls(m.Calls(), "acp_launch")
 		if keys := launches[len(launches)-1]["keys"].(map[string]any); keys["openai"] != keyHash(key) {
 			t.Fatalf("launch %d keys %v", i, keys)
 		}
 	}
-	if dl := calls(m.Calls(), "oc_device_login"); len(dl) != 1 {
+	if dl := calls(m.Calls(), "acp_device_login"); len(dl) != 1 {
 		t.Fatalf("sign-in tried %d times", len(dl))
 	}
 	if _, err := os.Stat(filepath.Join(m.State, "homes", "opencode", "chatgpt-unavailable")); err != nil {
@@ -300,7 +300,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello grok"}})
 	answer("Answered on OpenCode.")
-	launches := calls(c.Calls(), "oc_launch")
+	launches := calls(c.Calls(), "acp_launch")
 	if len(launches) != 1 {
 		t.Fatalf("launches %v", launches)
 	}
@@ -332,7 +332,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	sess := calls(c.Calls(), "oc_session")
+	sess := calls(c.Calls(), "acp_session")
 	if servers, _ := sess[0]["mcp"].([]any); len(servers) != 1 || servers[0].(map[string]any)["name"] != "coordinator" || !strings.HasPrefix(servers[0].(map[string]any)["url"].(string), "http://127.0.0.1:") {
 		t.Fatalf("coordinator MCP %v", sess[0]["mcp"])
 	}
@@ -362,7 +362,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello chatgpt"}})
 	answer("Answered on ChatGPT.")
-	launches = calls(c.Calls(), "oc_launch")
+	launches = calls(c.Calls(), "acp_launch")
 	if l := launches[len(launches)-1]; l["chatgpt"] != true || len(l["key_files"].([]any)) != 0 {
 		t.Fatalf("an OpenAI model on the host's ChatGPT sign-in: %v", l)
 	}
@@ -376,7 +376,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 		t.Fatalf("host changed %v", hc)
 	}
 	answer("Answered on Claude.")
-	if n := len(calls(c.Calls(), "oc_launch")); n != len(launches) {
+	if n := len(calls(c.Calls(), "acp_launch")); n != len(launches) {
 		t.Fatalf("OpenCode started with no login: %d launches", n)
 	}
 }

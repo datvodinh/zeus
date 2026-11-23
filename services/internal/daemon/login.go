@@ -85,6 +85,13 @@ func (d *Daemon) openCodeSigner() signer {
 		device:   func(ctx context.Context, f func(harness.Device)) error { return acp.OpenCodeLogin(ctx, bin, home, f) }}
 }
 
+func (d *Daemon) grokSigner() signer {
+	bin, home := d.harnessBin("grok-build"), d.home("grok-build")
+	return signer{harness: "grok-build", bin: bin, home: home,
+		signedIn: func(context.Context) (bool, error) { return acp.GrokSignedIn(home), nil },
+		device:   func(ctx context.Context, f func(harness.Device)) error { return acp.GrokLogin(ctx, bin, home, f) }}
+}
+
 func (d *Daemon) report(ctx context.Context, l *pb.LoginReport) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()

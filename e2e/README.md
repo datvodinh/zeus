@@ -5,9 +5,11 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
 - `go/`: the broker, the coordinator service and paired daemons on fresh ports and a fresh database. A fake Claude Code CLI
   (`go/fakes/claude`) speaks the real stream-json protocol, runs the real approval hook and calls the real agent MCP
   server, following a per-test scenario. A fake Codex (`go/fakes/codex`) does the same over the app-server JSON-RPC:
-  device and API key sign-in in `CODEX_HOME`, thread start and resume, turns, approvals as server requests. A fake
-  OpenCode (`go/fakes/opencode`) speaks ACP (`opencode acp`: sessions, load with history replay, prompts, cancel,
-  permission requests) and its headless ChatGPT sign-in (`opencode auth login`). A software passkey signs the owner in. Run `mise run e2e:go`.
+  device and API key sign-in in `CODEX_HOME`, thread start and resume, turns, approvals as server requests. One fake
+  ACP agent (`go/fakes/acp`) is built as `opencode`, `gemini` and `grok` and plays the one its name says: ACP over
+  stdio (`opencode acp`, `gemini --acp`, `grok agent --no-leader stdio`: sign-in methods, sessions, load with history
+  replay, prompts, cancel, model, permission requests, a `limit` step) and the device sign-ins (`opencode auth login`,
+  `grok login --device-auth`). A software passkey signs the owner in. Run `mise run e2e:go`.
 - `web/`: Playwright against the built web app on real brokers (started by `go/` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
@@ -32,6 +34,6 @@ Fake Claude scenarios: rules match the prompt by substring, first match wins, so
 end the turn and then exit (`exit`, a process that closes between turns). Fake Codex steps use `cmd` and `write`
 instead of tools (each asks for approval); it is signed in unless `FAKE_CODEX_SIGNED_OUT` is set, and a device sign-in
 finishes when the test creates `codex-device-ok` (or `codex-device-deny`, or `codex-device-expire` for a code that
-runs out) in the machine's fake folder. Fake OpenCode takes the same steps; its sign-in finishes on `opencode-device-ok`
-and refuses to start on `opencode-device-broken`. Moves are tested with real git: a bare
+runs out) in the machine's fake folder. The fake ACP agent takes the same steps; its sign-in finishes on `opencode-device-ok`
+(or `grok-device-ok`) and refuses to start on `opencode-device-broken` (or `grok-device-broken`). Moves are tested with real git: a bare
 origin and one clone per machine (`moves_test.go`), and the broker's sealed checkpoints under `<data>/blobs`.

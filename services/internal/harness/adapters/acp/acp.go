@@ -61,8 +61,7 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	}
 	// Provider keys never reach the process environment, the person's own included.
 	for _, kv := range os.Environ() {
-		k, _, _ := strings.Cut(kv, "=")
-		if _, isKey := a.a.KeyVars[k]; !isKey {
+		if k, _, _ := strings.Cut(kv, "="); !quirks.IsKeyVar(k) {
 			cmd.Env = append(cmd.Env, kv)
 		}
 	}
@@ -130,6 +129,14 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 		p.Kill()
 		return nil, p.why(err)
 	}
+	if a.a.Auth != nil {
+		if method := a.a.Auth(keys); method != "" {
+			if err := p.c.Call(sctx, "authenticate", map[string]any{"methodId": method}, nil); err != nil {
+				p.Kill()
+				return nil, p.why(err)
+			}
+		}
+	}
 	servers := mcpServers(s.MCP, init.Caps.MCP.HTTP)
 	prompt := s.Prompt
 	if s.Resume != "" && init.Caps.LoadSession {
@@ -166,6 +173,8 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	}
 	return p, nil
 }
+
+var providers = map[string]string{"gemini-cli": "google", "grok-build": "xai"}
 
 func hasBuiltin(ts []string) bool {
 	for _, t := range ts {
@@ -273,6 +282,10 @@ func (p *proc) turn(text string) {
 			reason = "interrupted"
 		case res.Stop == "refusal":
 			reason = "error"
+		}
+		if reason == "limited" {
+			// ACP says nothing of when a plan's limit resets; an hour is assumed until the next turn tells.
+			p.emit(harness.Item{Usage: &pb.Usage{Provider: providers[p.harness], Window: "plan", Status: "limited", ResetsMs: time.Now().Add(time.Hour).UnixMilli()}})
 		}
 		p.m.finish(reason)
 		p.mu.Lock()

@@ -249,8 +249,8 @@ export function modelName(m: string): string {
 export const modelsByProvider: Record<string, string[]> = {
   anthropic: ["opus", "sonnet", "haiku"],
   openai: ["gpt-5", "gpt-5-mini", "gpt-5-codex"],
-  google: ["gemini-3-pro", "gemini-3-flash"],
-  xai: ["grok-4", "grok-4-fast"],
+  google: ["gemini-3.1-pro-preview", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+  xai: ["grok-4.6", "grok-4.5"],
 };
 
 export function initials(name: string): string {
