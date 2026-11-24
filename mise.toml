@@ -10,7 +10,7 @@ MISE_EXPERIMENTAL = "1"
 
 [tools]
 go = "1.27.4"
-rust = { version = "1.100.0", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+rust = { version = "1.100.0", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown,aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin" }
 node = "24.22.3"
 pnpm = "12.23.0"
 python = "3.13.18"
