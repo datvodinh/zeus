@@ -22,6 +22,7 @@ type Machine struct {
 	args     []string
 	env      []string
 	pairProc *Proc
+	bin      string
 }
 
 // MachineOpts describe a machine.
@@ -41,6 +42,9 @@ type MachineOpts struct {
 	HostScripts bool
 	// Commands is a capability node's commands file (JSON).
 	Commands string
+	// Daemon runs this daemon binary instead of the built one; Args go to both pair and run.
+	Daemon string
+	Args   []string
 }
 
 // Pair pairs a new machine through the Inbox and starts its daemon.
@@ -73,7 +77,10 @@ func (b *Broker) Pair(app *App, o MachineOpts) *Machine {
 
 // PairPending starts `daemon pair` and returns before approval.
 func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
-	m := &Machine{t: b.t, Name: o.Name, State: b.t.TempDir(), FakeDir: b.t.TempDir()}
+	m := &Machine{t: b.t, Name: o.Name, State: b.t.TempDir(), FakeDir: b.t.TempDir(), bin: o.Daemon}
+	if m.bin == "" {
+		m.bin = Bin(b.t, "daemon")
+	}
 	m.Scenario = filepath.Join(m.FakeDir, "scenario.json")
 	b.t.Cleanup(func() {
 		if b.t.Failed() {
@@ -112,8 +119,9 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	for k, v := range o.Repos {
 		m.args = append(m.args, "-repo", k+"="+v)
 	}
+	m.args = append(m.args, o.Args...)
 	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir}, o.ExtraEnv...)
-	m.pairProc = Start(b.t, "pair-"+o.Name, Bin(b.t, "daemon"), m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
+	m.pairProc = Start(b.t, "pair-"+o.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
 	return m
 }
 
@@ -135,7 +143,7 @@ func (b *Broker) ApprovePairing(app *App, name string) {
 
 // Run starts (or restarts) the daemon.
 func (m *Machine) Run() {
-	m.Proc = Start(m.t, "daemon-"+m.Name, Bin(m.t, "daemon"), m.env, append([]string{"run"}, m.args...)...)
+	m.Proc = Start(m.t, "daemon-"+m.Name, m.bin, m.env, append([]string{"run"}, m.args...)...)
 }
 
 // SetScenario replaces the fake harness script (read at each harness start).

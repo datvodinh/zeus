@@ -1902,6 +1902,15 @@ pub struct NodeCallList {
     #[prost(message, repeated, tag="1")]
     pub calls: ::prost::alloc::vec::Vec<CapabilityCallInfo>,
 }
+/// DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
+/// checks it against the release key it pinned at install; the broker only relays it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DaemonUpdate {
+    #[prost(bytes="vec", tag="1")]
+    pub manifest: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+}
 /// Frame is the only top-level message on the socket.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Frame {
@@ -2135,7 +2144,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 20")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -2164,6 +2173,8 @@ pub mod event {
         RunPushBranch(super::RunPushBranch),
         #[prost(message, tag="17")]
         CapabilityRun(super::CapabilityRun),
+        #[prost(message, tag="18")]
+        DaemonUpdate(super::DaemonUpdate),
         #[prost(message, tag="20")]
         Wake(super::Wake),
     }

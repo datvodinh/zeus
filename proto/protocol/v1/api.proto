@@ -701,3 +701,10 @@ message NodeCalls {
 message NodeCallList {
   repeated CapabilityCallInfo calls = 1;
 }
+
+// DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
+// checks it against the release key it pinned at install; the broker only relays it.
+message DaemonUpdate {
+  bytes manifest = 1;
+  bytes signature = 2;
+}

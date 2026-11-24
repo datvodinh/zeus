@@ -41,3 +41,6 @@ origin and one clone per machine (`moves_test.go`), and the broker's sealed chec
 Capability nodes are real daemons paired with role `capability` and a commands file (`MachineOpts.Commands`, the
 `-commands` flag); their commands run real programs (`sh`, `seq`, `echo`) and read their secret from the daemon's own
 environment, so the tests check that it is redacted before anything leaves the node (`capability_test.go`, `nodes.spec.ts`).
+
+Self-update is tested with real releases: daemons built at given versions (`stack.DaemonAt`), signed with the `release`
+tool's keys, served from the broker's downloads folder, and a broken release that never connects (`update_test.go`).

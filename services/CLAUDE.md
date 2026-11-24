@@ -3,3 +3,9 @@
 One Go module, three binaries (`cmd/broker`, `cmd/coordinator`, `cmd/daemon`). Everything else is under `internal/`.
 `mise run //services:check` (vet, golangci-lint with depguard, tests). `mise run //services:sqlc:gen` after editing
 `internal/broker/migrations/` or `queries/` (the broker applies migrations on start). `gen/protocolv1` and `internal/broker/store` are generated.
+
+Daemon releases: `go run ./cmd/release keygen -out release.key` once (keep the key offline; it prints the public key).
+Build each daemon with `-ldflags "-X …/internal/common.Version=1.2.0 -X …/internal/common.ReleaseKey=<public key>"`,
+put the `daemon-<os>-<arch>[.exe]` files in the broker's downloads folder and run `release sign -key release.key
+-version 1.2.0 <folder>`. Daemons pin the key at install, take only newer signed versions when idle, keep the previous
+binary as `daemon.old` and roll back if the new one has not connected within a minute.

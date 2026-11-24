@@ -1,11 +1,16 @@
 package broker
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
+
+	pb "example.com/app/services/gen/protocolv1"
 )
 
 // The pairing screen shows one command per OS. It downloads the daemon from this broker (Config.DownloadDir holds
@@ -77,4 +82,64 @@ func (s *Server) pairCommands(code string) (unix, windows string) {
 	pub := strings.TrimRight(s.cfg.PublicURL, "/")
 	return "curl -fsSL " + pub + "/v1/install.sh | sh -s -- " + code,
 		"$env:SETUP_CODE='" + code + "'; irm " + pub + "/v1/install.ps1 | iex"
+}
+
+// signedRelease reads the signed release in the downloads folder, as the release tool wrote it. The broker never checks
+// or makes signatures: daemons check them against the key they pinned at install.
+func (s *Server) signedRelease() (version string, manifest, sig []byte, at time.Time) {
+	if s.cfg.DownloadDir == "" {
+		return
+	}
+	p := filepath.Join(s.cfg.DownloadDir, "release.json")
+	fi, err := os.Stat(p)
+	if err != nil {
+		return
+	}
+	manifest, err = os.ReadFile(p)
+	if err != nil {
+		return
+	}
+	sig, err = os.ReadFile(p + ".sig")
+	if err != nil {
+		return "", nil, nil, time.Time{}
+	}
+	var r struct {
+		Version string `json:"version"`
+	}
+	_ = json.Unmarshal(manifest, &r)
+	return r.Version, manifest, sig, fi.ModTime()
+}
+
+// offerUpdate tells a daemon about the release when it runs another version; the daemon decides.
+func (s *Server) offerUpdate(ctx context.Context, d *daemonSess, running string) {
+	v, manifest, sig, _ := s.signedRelease()
+	if v == "" || v == running {
+		return
+	}
+	s.logger.Info("offering update", "machine", d.id, "from", running, "to", v)
+	_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_DaemonUpdate{DaemonUpdate: &pb.DaemonUpdate{Manifest: manifest, Signature: sig}}})
+}
+
+// releaseTick offers a newly placed release to every connected daemon.
+func (s *Server) releaseTick(ctx context.Context) {
+	_, _, _, at := s.signedRelease()
+	if at.IsZero() || !at.After(s.releaseAt) {
+		return
+	}
+	first := s.releaseAt.IsZero()
+	s.releaseAt = at
+	if first {
+		return
+	}
+	s.mu.Lock()
+	var ds []*daemonSess
+	for _, d := range s.daemons {
+		ds = append(ds, d)
+	}
+	s.mu.Unlock()
+	for _, d := range ds {
+		if m, err := s.q.GetMachine(ctx, d.id); err == nil {
+			s.offerUpdate(ctx, d, m.Version)
+		}
+	}
 }

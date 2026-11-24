@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -85,8 +86,11 @@ func main() {
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
 	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
 	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
+	releaseKey := fs.String("release-key", common.ReleaseKey, "the release public key to pin at install (base64 ed25519)")
+	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
 	cfg := func() daemon.Config {
-		c := daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), IdleAfter: *idle}
+		c := daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), IdleAfter: *idle,
+			HealthAfter: *health}
 		if *commands != "" {
 			cmds, err := daemon.LoadCommands(*commands)
 			check(err)
@@ -104,14 +108,18 @@ func main() {
 		}
 		st, err := daemon.Open(*state)
 		check(err)
+		check(st.PinReleaseKey(*releaseKey))
 		check(daemon.Pair(ctx, st, fs.Arg(0), fs.Arg(1), daemon.Facts(cfg()), func(s string) { fmt.Println(s) }))
 	case "run":
 		_ = fs.Parse(args)
 		st, err := daemon.Open(*state)
 		check(err)
+		check(st.PinReleaseKey(*releaseKey))
 		d, err := daemon.New(st, cfg(), log)
 		check(err)
-		check(d.Run(ctx))
+		if err := d.Run(ctx); err != nil && !errors.Is(err, daemon.ErrUpdated) {
+			check(err)
+		}
 	case "hook":
 		_ = fs.Parse(args)
 		in, _ := io.ReadAll(os.Stdin)

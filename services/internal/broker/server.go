@@ -103,6 +103,8 @@ type Server struct {
 	lastActivity map[string]string            // machine -> activity last sent to the fleet
 	release      map[string]bool              // run -> place the thread again when it stops (its credential was revoked)
 	approvals    map[string]chan *pb.ApprovalDecision
+	// releaseAt is when the signed release in the downloads folder last changed.
+	releaseAt time.Time
 	// capCalls are capability calls waiting on their node's answer.
 	capCalls map[string]chan *pb.CapabilityResult
 	wakeKick chan struct{}
@@ -337,6 +339,7 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
 	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpointPut)
 	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpointGet)
+	mux.HandleFunc("GET /v1/download/{file}", s.download)
 	return &http.Server{
 		Addr:              s.cfg.DaemonAddr,
 		Handler:           mux,
@@ -355,7 +358,7 @@ func (s *Server) daemonServer() (*http.Server, error) {
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
-	var lastCompact time.Time
+	var lastCompact, lastRelease time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -367,6 +370,10 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.scheduleTick(ctx)
 		s.briefTick(ctx)
 		s.sweepCheckpoints(ctx)
+		if time.Since(lastRelease) > 30*time.Second {
+			lastRelease = time.Now()
+			s.releaseTick(ctx)
+		}
 		if time.Since(lastCompact) > time.Hour {
 			lastCompact = time.Now()
 			s.compactEvents(ctx)

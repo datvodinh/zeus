@@ -1669,6 +1669,7 @@ type Event struct {
 	//	*Event_ScreenInput
 	//	*Event_RunPushBranch
 	//	*Event_CapabilityRun
+	//	*Event_DaemonUpdate
 	//	*Event_Wake
 	Kind          isEvent_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
@@ -1811,6 +1812,15 @@ func (x *Event) GetCapabilityRun() *CapabilityRun {
 	return nil
 }
 
+func (x *Event) GetDaemonUpdate() *DaemonUpdate {
+	if x != nil {
+		if x, ok := x.Kind.(*Event_DaemonUpdate); ok {
+			return x.DaemonUpdate
+		}
+	}
+	return nil
+}
+
 func (x *Event) GetWake() *Wake {
 	if x != nil {
 		if x, ok := x.Kind.(*Event_Wake); ok {
@@ -1868,6 +1878,10 @@ type Event_CapabilityRun struct {
 	CapabilityRun *CapabilityRun `protobuf:"bytes,17,opt,name=capability_run,json=capabilityRun,proto3,oneof"`
 }
 
+type Event_DaemonUpdate struct {
+	DaemonUpdate *DaemonUpdate `protobuf:"bytes,18,opt,name=daemon_update,json=daemonUpdate,proto3,oneof"`
+}
+
 type Event_Wake struct {
 	Wake *Wake `protobuf:"bytes,20,opt,name=wake,proto3,oneof"`
 }
@@ -1893,6 +1907,8 @@ func (*Event_ScreenInput) isEvent_Kind() {}
 func (*Event_RunPushBranch) isEvent_Kind() {}
 
 func (*Event_CapabilityRun) isEvent_Kind() {}
+
+func (*Event_DaemonUpdate) isEvent_Kind() {}
 
 func (*Event_Wake) isEvent_Kind() {}
 
@@ -2077,7 +2093,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\n" +
 	"node_calls\x18& \x01(\v2\x19.protocol.v1.NodeCallListH\x00R\tnodeCalls\x12J\n" +
 	"\x11coord_tool_result\x182 \x01(\v2\x1c.protocol.v1.CoordToolResultH\x00R\x0fcoordToolResultB\b\n" +
-	"\x06result\"\xe5\x05\n" +
+	"\x06result\"\xa7\x06\n" +
 	"\x05Event\x12=\n" +
 	"\fstream_event\x18\x01 \x01(\v2\x18.protocol.v1.StreamEventH\x00R\vstreamEvent\x12=\n" +
 	"\fscreen_frame\x18\x02 \x01(\v2\x18.protocol.v1.ScreenFrameH\x00R\vscreenFrame\x126\n" +
@@ -2091,7 +2107,8 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\fscreen_watch\x18\x0e \x01(\v2\x18.protocol.v1.ScreenWatchH\x00R\vscreenWatch\x12=\n" +
 	"\fscreen_input\x18\x0f \x01(\v2\x18.protocol.v1.ScreenInputH\x00R\vscreenInput\x12D\n" +
 	"\x0frun_push_branch\x18\x10 \x01(\v2\x1a.protocol.v1.RunPushBranchH\x00R\rrunPushBranch\x12C\n" +
-	"\x0ecapability_run\x18\x11 \x01(\v2\x1a.protocol.v1.CapabilityRunH\x00R\rcapabilityRun\x12'\n" +
+	"\x0ecapability_run\x18\x11 \x01(\v2\x1a.protocol.v1.CapabilityRunH\x00R\rcapabilityRun\x12@\n" +
+	"\rdaemon_update\x18\x12 \x01(\v2\x19.protocol.v1.DaemonUpdateH\x00R\fdaemonUpdate\x12'\n" +
 	"\x04wake\x18\x14 \x01(\v2\x11.protocol.v1.WakeH\x00R\x04wakeB\x06\n" +
 	"\x04kind\"9\n" +
 	"\tErrorInfo\x12\x12\n" +
@@ -2210,7 +2227,8 @@ var file_protocol_v1_frames_proto_goTypes = []any{
 	(*RunSetModel)(nil),      // 95: protocol.v1.RunSetModel
 	(*RunPushBranch)(nil),    // 96: protocol.v1.RunPushBranch
 	(*CapabilityRun)(nil),    // 97: protocol.v1.CapabilityRun
-	(*Wake)(nil),             // 98: protocol.v1.Wake
+	(*DaemonUpdate)(nil),     // 98: protocol.v1.DaemonUpdate
+	(*Wake)(nil),             // 99: protocol.v1.Wake
 }
 var file_protocol_v1_frames_proto_depIdxs = []int32{
 	1,   // 0: protocol.v1.Frame.req:type_name -> protocol.v1.Request
@@ -2314,12 +2332,13 @@ var file_protocol_v1_frames_proto_depIdxs = []int32{
 	25,  // 98: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
 	96,  // 99: protocol.v1.Event.run_push_branch:type_name -> protocol.v1.RunPushBranch
 	97,  // 100: protocol.v1.Event.capability_run:type_name -> protocol.v1.CapabilityRun
-	98,  // 101: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
-	102, // [102:102] is the sub-list for method output_type
-	102, // [102:102] is the sub-list for method input_type
-	102, // [102:102] is the sub-list for extension type_name
-	102, // [102:102] is the sub-list for extension extendee
-	0,   // [0:102] is the sub-list for field type_name
+	98,  // 101: protocol.v1.Event.daemon_update:type_name -> protocol.v1.DaemonUpdate
+	99,  // 102: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
+	103, // [103:103] is the sub-list for method output_type
+	103, // [103:103] is the sub-list for method input_type
+	103, // [103:103] is the sub-list for extension type_name
+	103, // [103:103] is the sub-list for extension extendee
+	0,   // [0:103] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_frames_proto_init() }
@@ -2437,6 +2456,7 @@ func file_protocol_v1_frames_proto_init() {
 		(*Event_ScreenInput)(nil),
 		(*Event_RunPushBranch)(nil),
 		(*Event_CapabilityRun)(nil),
+		(*Event_DaemonUpdate)(nil),
 		(*Event_Wake)(nil),
 	}
 	type x struct{}

@@ -59,6 +59,7 @@ func build() {
 		{"services", "./cmd/broker", "broker"},
 		{"services", "./cmd/daemon", "daemon"},
 		{"services", "./cmd/coordinator", "coordinator"},
+		{"services", "./cmd/release", "release"},
 		{"e2e/go", "./fakes/claude", "claude"},
 		{"e2e/go", "./fakes/codex", "codex"},
 		{"e2e/go", "./fakes/acp", "opencode"},
@@ -73,6 +74,18 @@ func build() {
 		}
 	}
 	buildErr = ensurePostgres()
+}
+
+// DaemonAt builds the daemon reporting the given version into dir/name.
+func DaemonAt(t testing.TB, version, dir, name string) string {
+	t.Helper()
+	out := filepath.Join(dir, name)
+	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/services/internal/common.Version="+version, "-o", out, "./cmd/daemon")
+	cmd.Dir = filepath.Join(Root, "services")
+	if b, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("build daemon %s: %v\n%s", version, err, b)
+	}
+	return out
 }
 
 func ensurePostgres() error {

@@ -5729,6 +5729,122 @@ impl<'de> serde::Deserialize<'de> for DaemonHello {
         deserializer.deserialize_struct("protocol.v1.DaemonHello", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for DaemonUpdate {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.manifest.is_empty() {
+            len += 1;
+        }
+        if !self.signature.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.DaemonUpdate", len)?;
+        if !self.manifest.is_empty() {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("manifest", pbjson::private::base64::encode(&self.manifest).as_str())?;
+        }
+        if !self.signature.is_empty() {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("signature", pbjson::private::base64::encode(&self.signature).as_str())?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for DaemonUpdate {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "manifest",
+            "signature",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Manifest,
+            Signature,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "manifest" => Ok(GeneratedField::Manifest),
+                            "signature" => Ok(GeneratedField::Signature),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = DaemonUpdate;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.DaemonUpdate")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<DaemonUpdate, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut manifest__ = None;
+                let mut signature__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Manifest => {
+                            if manifest__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("manifest"));
+                            }
+                            manifest__ = 
+                                Some(map_.next_value::<::pbjson::private::BytesDeserialize<_>>()?.0)
+                            ;
+                        }
+                        GeneratedField::Signature => {
+                            if signature__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("signature"));
+                            }
+                            signature__ = 
+                                Some(map_.next_value::<::pbjson::private::BytesDeserialize<_>>()?.0)
+                            ;
+                        }
+                    }
+                }
+                Ok(DaemonUpdate {
+                    manifest: manifest__.unwrap_or_default(),
+                    signature: signature__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.DaemonUpdate", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for Decision {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -6157,6 +6273,9 @@ impl serde::Serialize for Event {
                 event::Kind::CapabilityRun(v) => {
                     struct_ser.serialize_field("capabilityRun", v)?;
                 }
+                event::Kind::DaemonUpdate(v) => {
+                    struct_ser.serialize_field("daemonUpdate", v)?;
+                }
                 event::Kind::Wake(v) => {
                     struct_ser.serialize_field("wake", v)?;
                 }
@@ -6193,6 +6312,8 @@ impl<'de> serde::Deserialize<'de> for Event {
             "runPushBranch",
             "capability_run",
             "capabilityRun",
+            "daemon_update",
+            "daemonUpdate",
             "wake",
         ];
 
@@ -6209,6 +6330,7 @@ impl<'de> serde::Deserialize<'de> for Event {
             ScreenInput,
             RunPushBranch,
             CapabilityRun,
+            DaemonUpdate,
             Wake,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -6242,6 +6364,7 @@ impl<'de> serde::Deserialize<'de> for Event {
                             "screenInput" | "screen_input" => Ok(GeneratedField::ScreenInput),
                             "runPushBranch" | "run_push_branch" => Ok(GeneratedField::RunPushBranch),
                             "capabilityRun" | "capability_run" => Ok(GeneratedField::CapabilityRun),
+                            "daemonUpdate" | "daemon_update" => Ok(GeneratedField::DaemonUpdate),
                             "wake" => Ok(GeneratedField::Wake),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -6340,6 +6463,13 @@ impl<'de> serde::Deserialize<'de> for Event {
                                 return Err(serde::de::Error::duplicate_field("capabilityRun"));
                             }
                             kind__ = map_.next_value::<::std::option::Option<_>>()?.map(event::Kind::CapabilityRun)
+;
+                        }
+                        GeneratedField::DaemonUpdate => {
+                            if kind__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("daemonUpdate"));
+                            }
+                            kind__ = map_.next_value::<::std::option::Option<_>>()?.map(event::Kind::DaemonUpdate)
 ;
                         }
                         GeneratedField::Wake => {

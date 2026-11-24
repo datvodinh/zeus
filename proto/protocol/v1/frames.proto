@@ -141,6 +141,7 @@ message Event {
     ScreenInput screen_input = 15;
     RunPushBranch run_push_branch = 16;
     CapabilityRun capability_run = 17;
+    DaemonUpdate daemon_update = 18;
     Wake wake = 20;
   }
 }

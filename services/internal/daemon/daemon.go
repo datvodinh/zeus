@@ -40,6 +40,8 @@ type Config struct {
 	IdleAfter time.Duration
 	// Commands this capability node answers.
 	Commands []Command
+	// HealthAfter is how long a new version has to connect before it is rolled back.
+	HealthAfter time.Duration
 }
 
 // Daemon is one machine's connection to the broker.
@@ -56,6 +58,10 @@ type Daemon struct {
 	logins  map[string]*signIn
 	// life ends when Run returns; sign-ins run under it.
 	life context.Context
+	// updMu guards updating; updates carries a checked release binary to Run.
+	updMu    sync.Mutex
+	updating bool
+	updates  chan update
 }
 
 // New prepares a paired daemon.
@@ -72,7 +78,10 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	if cfg.IdleAfter == 0 {
 		cfg.IdleAfter = 10 * time.Minute
 	}
-	return &Daemon{st: st, cfg: cfg, log: log, runs: map[string]*run{}, connCh: make(chan struct{})}, nil
+	if cfg.HealthAfter == 0 {
+		cfg.HealthAfter = time.Minute
+	}
+	return &Daemon{st: st, cfg: cfg, log: log, runs: map[string]*run{}, connCh: make(chan struct{}), updates: make(chan update, 1)}, nil
 }
 
 // Facts describes this machine to the broker.
@@ -112,7 +121,7 @@ func osName() string {
 	return runtime.GOOS
 }
 
-// Run keeps the broker connection up until ctx ends.
+// Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over.
 func (d *Daemon) Run(ctx context.Context) error {
 	d.loginMu.Lock()
 	d.life = ctx
@@ -120,9 +129,23 @@ func (d *Daemon) Run(ctx context.Context) error {
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
-		err := d.session(ctx)
+		var next *update
+		err := d.session(ctx, &next)
 		if ctx.Err() != nil {
 			break
+		}
+		if next != nil {
+			terr := d.trial(ctx, *next)
+			if errors.Is(terr, ErrUpdated) {
+				return ErrUpdated
+			}
+			if terr != nil {
+				d.log.Error("update", "err", terr)
+			}
+			d.updMu.Lock()
+			d.updating = false
+			d.updMu.Unlock()
+			continue
 		}
 		if time.Since(start) > time.Minute {
 			backoff = time.Second
@@ -154,7 +177,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	return nil
 }
 
-func (d *Daemon) session(ctx context.Context) error {
+func (d *Daemon) session(ctx context.Context, next **update) error {
 	tc, err := d.st.tlsConfig()
 	if err != nil {
 		return err
@@ -168,6 +191,15 @@ func (d *Daemon) session(ctx context.Context) error {
 	conn := wire.New(ws)
 	sctx, stop := context.WithCancel(ctx)
 	defer stop()
+	got := make(chan update, 1)
+	go func() {
+		select {
+		case u := <-d.updates:
+			got <- u
+			stop()
+		case <-sctx.Done():
+		}
+	}()
 	conn.OnEvent = func(ectx context.Context, ev *pb.Event) { d.onEvent(sctx, conn, ev) }
 	conn.OnRequest = func(context.Context, *pb.Request) (*pb.Response, error) {
 		return nil, wire.Errf("forbidden", "the daemon takes no requests")
@@ -178,6 +210,12 @@ func (d *Daemon) session(ctx context.Context) error {
 		d.conn = nil
 	}
 	d.mu.Unlock()
+	select {
+	case u := <-got:
+		*next = &u
+		conn.Close("updating")
+	default:
+	}
 	return err
 }
 
@@ -230,6 +268,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		if r := d.run(k.RunPushBranch.Run); r != nil {
 			go r.pushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
 		}
+	case *pb.Event_DaemonUpdate:
+		go d.onUpdate(d.lifeCtx(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ScreenInput:
@@ -267,7 +307,8 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	close(d.connCh)
 	d.connCh = make(chan struct{})
 	d.mu.Unlock()
-	d.log.Info("connected", "machine", d.st.MachineID)
+	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
+	d.markHealthy()
 	go d.offerCodexLogin()
 	go d.heartbeat(ctx, conn, every)
 }
@@ -315,4 +356,13 @@ func (d *Daemon) forget(id string) {
 	d.mu.Lock()
 	delete(d.runs, id)
 	d.mu.Unlock()
+}
+
+func (d *Daemon) lifeCtx() context.Context {
+	d.loginMu.Lock()
+	defer d.loginMu.Unlock()
+	if d.life == nil {
+		return context.Background()
+	}
+	return d.life
 }

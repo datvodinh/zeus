@@ -242,6 +242,7 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	s.logger.Info("machine online", "machine", d.id, "name", d.name)
 	go func() {
 		bg := context.WithoutCancel(ctx)
+		s.offerUpdate(bg, d, h.Version)
 		s.resumeRunsOn(bg, d)
 		s.replacePaused(bg)
 	}()
