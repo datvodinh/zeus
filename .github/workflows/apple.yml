@@ -61,8 +61,9 @@ jobs:
       - name: Generate the Xcode project
         working-directory: apps/apple
         run: |
-          tuist install
-          tuist generate --no-open
+          mise install
+          mise exec -- tuist install
+          mise exec -- tuist generate --no-open
       - name: Pick simulators
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
