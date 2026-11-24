@@ -96,8 +96,8 @@ func TestGeminiNeedsAKey(t *testing.T) {
 	})
 }
 
-// Grok Build signs in to Grok once per computer from the Inbox. When the plan hits its limit the thread waits, and
-// an xAI API key carries it on at once through Grok's key sign-in.
+// Grok Build signs in to Grok once per computer from the Inbox. When the plan hits its limit the thread waits until
+// the reset Grok reports, and an xAI API key carries it on at once through Grok's key sign-in.
 func TestGrokSignInLimitThenAPIKey(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -129,10 +129,13 @@ func TestGrokSignInLimitThenAPIKey(t *testing.T) {
 	if !strings.Contains(paused.Reason, "limit reset") {
 		t.Fatalf("paused %q", paused.Reason)
 	}
-	app.Wait("fleet", 10*time.Second, "usage limit", func(ev *pb.StreamEvent) bool {
+	lim := app.Wait("fleet", 10*time.Second, "usage limit", func(ev *pb.StreamEvent) bool {
 		u := ev.GetUsage()
 		return u != nil && u.Usage.Login == "grok-build:subscription" && u.Usage.Status == "limited"
-	})
+	}).GetUsage().Usage
+	if d := time.Until(time.UnixMilli(lim.ResetsMs)); d < 2*time.Hour+25*time.Minute || d > 2*time.Hour+31*time.Minute {
+		t.Fatalf("the reset Grok reported (in 2h30m) was not kept: %v", d)
+	}
 	launches := calls(m.Calls(), "acp_launch")
 	if len(launches) != 1 || launches[0]["chatgpt"] != true || len(launches[0]["key_env"].([]any)) != 0 || len(calls(m.Calls(), "acp_auth")) != 0 {
 		t.Fatalf("first run on the Grok sign-in: %v", launches)

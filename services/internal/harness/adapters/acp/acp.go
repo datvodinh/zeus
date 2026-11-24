@@ -9,7 +9,9 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -174,6 +176,33 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	return p, nil
 }
 
+var (
+	retryAfter = regexp.MustCompile(`(?i)retry[- _]?after["':=\s]+(\d+)`)
+	tryAgainIn = regexp.MustCompile(`(?i)(?:try again|resets?) in\s+(?:(\d+)\s*h(?:ours?)?)?\s*(?:(\d+)\s*m(?:in(?:utes?)?)?)?`)
+	resetsAt   = regexp.MustCompile(`(?i)resets?(?:_at| at)?["':=\s]+(\d{4}-\d\d-\d\dT[0-9:.]+(?:Z|[+-]\d\d:\d\d))`)
+)
+
+// resetOf reads when a limit resets from the agent's error: a Retry-After in seconds, "try again in 2h30m" or a
+// reset time. ACP has no field for it; an hour is assumed when the error says nothing.
+func resetOf(msg string, now time.Time) time.Time {
+	if m := retryAfter.FindStringSubmatch(msg); m != nil {
+		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
+			return now.Add(time.Duration(n) * time.Second)
+		}
+	}
+	if m := resetsAt.FindStringSubmatch(msg); m != nil {
+		if t, err := time.Parse(time.RFC3339, m[1]); err == nil && t.After(now) {
+			return t
+		}
+	}
+	if m := tryAgainIn.FindStringSubmatch(msg); m != nil && (m[1] != "" || m[2] != "") {
+		h, _ := strconv.Atoi(m[1])
+		mi, _ := strconv.Atoi(m[2])
+		return now.Add(time.Duration(h)*time.Hour + time.Duration(mi)*time.Minute)
+	}
+	return now.Add(time.Hour)
+}
+
 var providers = map[string]string{"gemini-cli": "google", "grok-build": "xai"}
 
 func hasBuiltin(ts []string) bool {
@@ -284,8 +313,7 @@ func (p *proc) turn(text string) {
 			reason = "error"
 		}
 		if reason == "limited" {
-			// ACP says nothing of when a plan's limit resets; an hour is assumed until the next turn tells.
-			p.emit(harness.Item{Usage: &pb.Usage{Provider: providers[p.harness], Window: "plan", Status: "limited", ResetsMs: time.Now().Add(time.Hour).UnixMilli()}})
+			p.emit(harness.Item{Usage: &pb.Usage{Provider: providers[p.harness], Window: "plan", Status: "limited", ResetsMs: resetOf(err.Error(), time.Now()).UnixMilli()}})
 		}
 		p.m.finish(reason)
 		p.mu.Lock()

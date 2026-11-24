@@ -473,7 +473,7 @@ func (f *fake) prompt(m msg, p map[string]any) {
 		f.running = false
 		f.mu.Unlock()
 		if stop == "limit" {
-			f.fail(m.ID, "You've reached your usage limit for this plan")
+			f.fail(m.ID, "You've reached your usage limit for this plan. Try again in 2h30m.")
 			return
 		}
 		f.reply(m.ID, map[string]any{"stopReason": stop})
