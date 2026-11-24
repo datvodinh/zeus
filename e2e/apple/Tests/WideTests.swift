@@ -30,7 +30,7 @@ final class WideTests: AppCase {
         try await launch()
         #if os(macOS)
         app.typeKey(",", modifierFlags: .command)
-        let tab = app.buttons["Approvals"].firstMatch
+        let tab = text("Approvals")
         see(tab)
         tab.tap()
         #else

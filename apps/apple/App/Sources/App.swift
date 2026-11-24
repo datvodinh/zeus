@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct MainApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
     @State private var nav = Nav()
     @Environment(\.scenePhase) private var phase
     #if os(iOS)
@@ -14,6 +14,7 @@ struct MainApp: App {
 
     init() {
         TestHooks.apply()
+        _model = State(initialValue: AppModel())
     }
 
     var body: some Scene {
