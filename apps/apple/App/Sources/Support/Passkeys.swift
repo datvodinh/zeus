@@ -38,6 +38,11 @@ enum AppInfo {
     }
 }
 
+/// Hands a system object the delegate got on the main thread to the main actor.
+private struct Unchecked<T>: @unchecked Sendable {
+    let value: T
+}
+
 /// Runs one ASAuthorization request and returns its credential.
 @MainActor
 private final class Ceremony: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
@@ -60,9 +65,9 @@ private final class Ceremony: NSObject, ASAuthorizationControllerDelegate, ASAut
     }
 
     nonisolated func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization a: ASAuthorization) {
-        let cred = a.credential
+        let cred = Unchecked(value: a.credential)
         MainActor.assumeIsolated {
-            cont?.resume(returning: cred)
+            cont?.resume(returning: cred.value)
             cont = nil
             keep = nil
         }
@@ -109,6 +114,17 @@ enum Passkeys {
         return AppInfo.passkeyHosts.contains(h)
     }
 
+    /// Native when this build is associated with the broker; the broker's passkey page when it is not, or when the
+    /// system says the association is not verified yet.
+    private static func either<T>(_ model: AppModel, native f: () async throws -> T, web w: () async throws -> T) async throws -> T {
+        guard native(model) else { return try await w() }
+        do {
+            return try await f()
+        } catch let e as ASAuthorizationError where e.code != .canceled {
+            return try await w()
+        }
+    }
+
     private static func object(_ d: Data) throws -> [String: Any] {
         guard let o = try JSONSerialization.jsonObject(with: d) as? [String: Any] else { throw BrokerError("start again") }
         return o
@@ -125,8 +141,13 @@ enum Passkeys {
 
     /// Adds a passkey (or, with a setup token, makes the owner with one). Returns recovery codes for the first one.
     static func register(model: AppModel, setupToken: String?) async throws -> [String] {
+        if setupToken != nil { return try await registerNative(model: model, setupToken: setupToken) }
+        return try await either(model, native: { try await registerNative(model: model, setupToken: nil) },
+                                web: { try await web(model, mode: "register") })
+    }
+
+    private static func registerNative(model: AppModel, setupToken: String?) async throws -> [String] {
         guard let auth = model.auth else { throw BrokerError("No broker") }
-        if !native(model), setupToken == nil { return try await web(model, mode: "register") }
         var body: [String: any Sendable] = [:]
         if let setupToken { body["setupToken"] = setupToken }
         let o = try object(try await auth.post("/v1/auth/register/begin", body))
@@ -175,12 +196,12 @@ enum Passkeys {
 
     /// The second factor after a provider or email sign-in.
     static func signIn(model: AppModel) async throws {
-        if native(model) { try await assert(model: model, base: "login") } else { _ = try await web(model, mode: "login") }
+        try await either(model, native: { try await assert(model: model, base: "login") }, web: { _ = try await web(model, mode: "login") })
     }
 
     /// Face ID or Touch ID right before approving production.
     static func stepUp(model: AppModel) async throws {
-        if native(model) { try await assert(model: model, base: "stepup") } else { _ = try await web(model, mode: "stepup") }
+        try await either(model, native: { try await assert(model: model, base: "stepup") }, web: { _ = try await web(model, mode: "stepup") })
     }
 }
 

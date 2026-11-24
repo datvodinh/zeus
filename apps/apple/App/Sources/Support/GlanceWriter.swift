@@ -98,9 +98,11 @@ final class GlanceWriter {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let all = model.allThreads()
         let want = all.filter { Follows.shared.ids.contains($0.id) || $0.state == "needs_you" }
-        let byId = Dictionary(want.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        for a in Activity<ThreadActivity>.activities where byId[a.attributes.thread] == nil {
-            Task { await a.end(nil, dismissalPolicy: .default) }
+        let keep = Set(want.map(\.id))
+        Task.detached {
+            for a in Activity<ThreadActivity>.activities where !keep.contains(a.attributes.thread) {
+                await a.end(nil, dismissalPolicy: .default)
+            }
         }
         for t in want {
             let plan = client.thread(t.id).plan
@@ -109,8 +111,11 @@ final class GlanceWriter {
                 done: plan.filter { $0.state == "done" }.count, total: plan.count, line: t.stateLine
             )
             let content = ActivityContent(state: st, staleDate: nil)
-            if let a = Activity<ThreadActivity>.activities.first(where: { $0.attributes.thread == t.id }) {
-                Task { await a.update(content) }
+            let id = t.id
+            if Activity<ThreadActivity>.activities.contains(where: { $0.attributes.thread == id }) {
+                Task.detached {
+                    for a in Activity<ThreadActivity>.activities where a.attributes.thread == id { await a.update(content) }
+                }
             } else {
                 _ = try? Activity.request(attributes: ThreadActivity(thread: t.id, title: t.title, project: t.project), content: content)
             }
