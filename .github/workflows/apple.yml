@@ -66,14 +66,22 @@ jobs:
           echo "PAD=$pad" >> "$GITHUB_ENV"
           echo "iPhone $phone, iPad $pad"
       - name: Build for testing (iPhone/iPad simulator and Mac)
+        id: build
         working-directory: apps/apple
         run: |
-          set -o pipefail
+          ios=0; mac=0
           xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
-            -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO | tail -n 200
+            -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/build-ios.log" 2>&1 || ios=1
           xcodebuild build-for-testing -workspace App.xcworkspace -scheme AppMac -configuration Debug \
             -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= | tail -n 200
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            > "$RUNNER_TEMP/build-mac.log" 2>&1 || mac=1
+          for f in ios mac; do
+            echo "== $f"; grep -E ' error: |error: ' "$RUNNER_TEMP/build-$f.log" | sort -u | head -n 150 || true
+            tail -n 15 "$RUNNER_TEMP/build-$f.log"
+          done
+          [ $ios = 0 ] && [ $mac = 0 ]
       - name: Postgres
         run: |
           brew install postgresql@17 >/dev/null
@@ -99,7 +107,7 @@ jobs:
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO | tail -n 300
       - name: UI tests on iPad
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -107,7 +115,7 @@ jobs:
             -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/pad.xcresult" \
             -only-testing:AppUITests/WideTests CODE_SIGNING_ALLOWED=NO | tail -n 300
       - name: UI tests on the Mac
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -127,4 +135,5 @@ jobs:
           path: |
             ${{ runner.temp }}/*.xcresult
             ${{ runner.temp }}/stack.log
+            ${{ runner.temp }}/build-*.log
           retention-days: 5

@@ -1,4 +1,5 @@
 import ProjectDescription
+import Foundation
 
 // Names and IDs come from the environment so the product name stays in product.json only.
 // `mise run //apps/apple:open` exports them from product.json. Signing uses the team ID from
