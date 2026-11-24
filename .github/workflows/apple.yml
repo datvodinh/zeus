@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
       - name: Cache CoreFFI.xcframework by crate hash
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/apple/Shared/CoreFFI.xcframework
           key: corefi-${{ hashFiles('crates/**', 'Cargo.lock') }}
