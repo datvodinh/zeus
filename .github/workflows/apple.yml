@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 90
     env:
       E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
+      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
+      SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
@@ -124,7 +126,7 @@ jobs:
           only=${{ github.event.inputs.only && format('-only-testing:{0}', github.event.inputs.only) || '' }}
           TEST_RUNNER_E2E_WEB_STACK="$STACK" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
-            $only CODE_SIGNING_ALLOWED=NO | tail -n 300
+            $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
         if: always() && steps.build.outcome == 'success'
         working-directory: apps/apple
@@ -132,7 +134,8 @@ jobs:
           set -o pipefail
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
             -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/pad.xcresult" \
-            -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests CODE_SIGNING_ALLOWED=NO | tail -n 300
+            -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
+            | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on the Mac
         if: always() && steps.build.outcome == 'success'
         working-directory: apps/apple
@@ -141,18 +144,19 @@ jobs:
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
             -scheme AppMac -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
             -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests -only-testing:MacUITests/LiveScreenTests \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 300
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-mac.log" | grep --line-buffered -E "$SHOW"
       - name: Stop the web stack
         if: always()
         run: |
           [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
           tail -n 80 "$RUNNER_TEMP/stack.log" || true
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: xcresults
           path: |
             ${{ runner.temp }}/*.xcresult
             ${{ runner.temp }}/stack.log
             ${{ runner.temp }}/build-*.log
+            ${{ runner.temp }}/test-*.log
           retention-days: 5
