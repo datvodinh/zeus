@@ -1,13 +1,13 @@
 name: testflight
 
 # Signed App Store build of the iPhone app. Uploads to TestFlight on main and on demand;
-# pull requests that change this lane only build, to check signing.
+# pull requests that change this lane build and validate without uploading.
 on:
   push:
     branches: [main]
     paths: ["apps/apple/**", ".github/workflows/testflight.yml"]
   pull_request:
-    paths: ["apps/apple/fastlane/**", ".github/workflows/testflight.yml"]
+    paths: ["apps/apple/fastlane/**", "apps/apple/Project.swift", ".github/workflows/testflight.yml"]
   workflow_dispatch:
 
 permissions:
@@ -63,6 +63,14 @@ jobs:
         if: github.event_name == 'pull_request'
         working-directory: apps/apple
         run: fastlane ios build
+      - name: Validate with App Store Connect
+        if: github.event_name == 'pull_request'
+        working-directory: apps/apple
+        run: |
+          keys="$RUNNER_TEMP/signing/keys"; mkdir -p "$keys"
+          cp "$ASC_KEY_PATH" "$keys/AuthKey_${ASC_KEY_ID}.p8"
+          API_PRIVATE_KEYS_DIR="$keys" xcrun altool --validate-app -f build/App.ipa -t ios \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
       - name: Build and upload to TestFlight
         if: github.event_name != 'pull_request'
         working-directory: apps/apple
