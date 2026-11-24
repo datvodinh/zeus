@@ -49,7 +49,7 @@ struct SettingsScreen: View {
                 .accessibilityIdentifier("tab-approvals")
             Tab("Advanced", systemImage: "slider.horizontal.3") { Form { AdvancedSettings() }.formStyle(.grouped) }
         }
-        .accessibilityIdentifier("settings")
+        .region("settings")
         #else
         PhoneSettings()
         #endif
@@ -114,7 +114,7 @@ struct PhoneSettings: View {
             }
         }
         .navigationTitle("Settings")
-        .accessibilityIdentifier("settings-phone")
+        .region("settings-phone")
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
         .task {
             if let a = try? await client.call(.agentList(.init()), { if case .agents(let x) = $0 { x } else { nil } }) { agents = a.agents.count }
@@ -314,7 +314,7 @@ struct ApprovalSettings: View {
                         .accessibilityIdentifier("rule")
                     }
                 }
-                .accessibilityIdentifier("rules")
+                .region("rules")
             }
         }
     }

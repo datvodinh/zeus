@@ -44,7 +44,7 @@ struct LibraryScreen: View {
                 }
             }
             .padding(16)
-            .accessibilityIdentifier("library-grid")
+            .region("library-grid")
         }
         .overlay { if list.isEmpty { EmptyState(title: "Nothing yet") } }
         .navigationTitle(project.flatMap { model.project($0)?.name } ?? "Library")
@@ -208,7 +208,7 @@ struct SearchScreen: View {
                 }
             }
         }
-        .accessibilityIdentifier("search")
+        .region("search")
         .navigationTitle("Search")
         .searchable(text: $query, prompt: "Projects and threads")
         .task(id: "chats") { await client.watching(model.projects.map { Streams.chat($0.id) }) }

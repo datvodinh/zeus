@@ -41,6 +41,7 @@ struct ScreenView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .saturation(frozen ? 0.4 : 1)
+                    .accessibilityIdentifier("live-frame")
             }
             if liveBadge, image != nil || video != nil {
                 HStack(spacing: 5) {
@@ -73,8 +74,7 @@ struct ScreenView: View {
                 ScreenInputLayer(size: pixels(on ? LiveScreens.shared.tracks[run] : nil), send: onInput)
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("live-screen")
+        .region("live-screen")
         .task(id: on ? run : "") {
             if let last = client.lastFrame(run) { show(last) }
             guard on else { return }
@@ -142,7 +142,7 @@ struct ScreenInputLayer: View {
                 .onSubmit { send(ScreenInputEvent(action: "key", text: "Return")) }
                 .accessibilityIdentifier("screen-keys")
         }
-        .accessibilityIdentifier("screen-input")
+        .region("screen-input")
     }
 
     private func map(_ p: CGPoint, _ view: CGSize) -> (x: Int, y: Int) {
@@ -184,7 +184,7 @@ struct TerminalFace: View {
         }
         .background(RoundedRectangle(cornerRadius: small ? 10 : Theme.radius).fill(Theme.surface2))
         .aspectRatio(16 / 10, contentMode: .fit)
-        .accessibilityIdentifier("terminal-face")
+        .region("terminal-face")
     }
 }
 

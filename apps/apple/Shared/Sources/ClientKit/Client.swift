@@ -116,25 +116,28 @@ public final class Client {
         ws.maximumMessageSize = 64 << 20
         socket = ws
         ws.resume()
+        ws.sendPing { [weak self] err in
+            Task { @MainActor in
+                guard let self, err == nil, gen == self.generation, self.connection != .open else { return }
+                self.didOpen(ws)
+            }
+        }
         Task { [weak self] in await self?.receive(ws, gen) }
     }
 
+    /// The broker never speaks first, so the socket counts as open once it answers a ping (or sends anything).
     private func receive(_ ws: URLSessionWebSocketTask, _ gen: Int) async {
-        var opened = false
         while true {
             let msg: URLSessionWebSocketTask.Message
             do {
                 msg = try await ws.receive()
             } catch {
                 guard gen == generation else { return }
-                await closedSocket(opened: opened)
+                await closedSocket(opened: connection == .open)
                 return
             }
             guard gen == generation else { return }
-            if !opened {
-                opened = true
-                didOpen(ws)
-            }
+            if connection != .open { didOpen(ws) }
             let text: String
             switch msg {
             case .string(let s): text = s

@@ -21,7 +21,7 @@ struct ThreadScreen: View {
                 if !tv.plan.isEmpty { ChecklistPin(steps: tv.plan) }
                 FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true)
             }
-            .accessibilityIdentifier("thread-feed")
+            .region("thread-feed")
             if let t, t.state == "needs_you", !t.signIn.isEmpty {
                 OpenSignIn(thread: t).padding(.top, 6)
             }
@@ -139,7 +139,7 @@ struct ThreadInspector: View {
             }
             .padding(14)
         }
-        .accessibilityIdentifier("thread-inspector")
+        .region("thread-inspector")
     }
 
     @ViewBuilder
@@ -223,7 +223,7 @@ struct DetailsGroup: View {
                     Cell(r.machineName, value: "\(Fmt.clock(r.startedMs)) – \(r.endedMs > 0 ? Fmt.clock(r.endedMs) : "now")")
                 }
             }
-            .accessibilityIdentifier("details")
+            .region("details")
         }
     }
 

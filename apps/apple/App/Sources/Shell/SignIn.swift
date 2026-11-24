@@ -25,7 +25,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
-        .accessibilityIdentifier(id)
+        .region(id)
     }
 }
 

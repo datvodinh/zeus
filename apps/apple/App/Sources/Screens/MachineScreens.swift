@@ -49,7 +49,7 @@ struct MachinesScreen: View {
                 }
             }
             .padding(16)
-            .accessibilityIdentifier("machines-grid")
+            .region("machines-grid")
         }
         .navigationTitle("Machines")
         .searchable(text: $query)
@@ -216,7 +216,7 @@ struct MachineDetailScreen: View {
             }
             remove(m)
         }
-        .accessibilityIdentifier("machine-detail")
+        .region("machine-detail")
     }
 
     @ViewBuilder
@@ -248,7 +248,7 @@ struct MachineDetailScreen: View {
             }
             remove(m)
         }
-        .accessibilityIdentifier("node-detail")
+        .region("node-detail")
     }
 
     private func callResult(_ r: Protocol_V1_CapabilityCallInfo) -> String {
@@ -319,7 +319,7 @@ struct ApproveMachine: View {
                 Button("Approve and Add") { decide("approve") }.buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("approve-add")
             }
         }
-        .accessibilityIdentifier("approve-machine")
+        .region("approve-machine")
         .onAppear {
             env = machine.env.isEmpty ? "dev" : machine.env
             on = Set(offered.filter { $0 != "codex" })
@@ -385,7 +385,7 @@ struct PairCommand: View {
             }
             if !error.isEmpty { Text(error).foregroundStyle(Theme.danger).font(.footnote) }
         }
-        .accessibilityIdentifier("pair-command")
+        .region("pair-command")
         .task {
             while !Task.isCancelled {
                 if code == nil || (code?.expiresMs ?? 0) < Fmt.nowMs() {

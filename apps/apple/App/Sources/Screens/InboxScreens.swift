@@ -76,7 +76,7 @@ struct InboxScreen: View {
                 }
             }
         }
-        .accessibilityIdentifier("inbox-list")
+        .region("inbox-list")
         .searchable(text: $query)
         .navigationTitle("Inbox")
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
@@ -157,7 +157,6 @@ struct InboxScreen: View {
                 .accessibilityIdentifier("open-login")
         }
         .padding(.vertical, 4)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("inbox-row")
     }
 }
@@ -218,7 +217,7 @@ struct ApprovalScreen: View {
                 EmptyState(title: inbox.loaded ? "This was decided" : "")
             }
         }
-        .accessibilityIdentifier("approval-detail")
+        .region("approval-detail")
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
     }
 

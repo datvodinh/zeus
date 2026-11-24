@@ -16,7 +16,7 @@ struct FeedView: View {
                 FeedRowView(row: r, stream: stream, project: project, inThread: inThread)
             }
         }
-        .accessibilityIdentifier("feed")
+        .region("feed")
     }
 }
 

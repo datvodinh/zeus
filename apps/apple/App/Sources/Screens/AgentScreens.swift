@@ -46,7 +46,7 @@ struct AgentsScreen: View {
                                     .accessibilityIdentifier("agent-row")
                             }
                         }
-                        .accessibilityIdentifier("agent-list")
+                        .region("agent-list")
                     }
                 }
             } else {
@@ -70,7 +70,7 @@ struct AgentsScreen: View {
                             }
                         }
                     }
-                    .accessibilityIdentifier("agent-list")
+                    .region("agent-list")
                     .frame(width: 280)
                     Group {
                         if let a = agents.first(where: { $0.id == selection }) {
@@ -150,7 +150,7 @@ struct CoordinatorSections: View {
                     .foregroundStyle(Theme.text)
                     .accessibilityIdentifier("add-host")
             }
-            .accessibilityIdentifier("hosts")
+            .region("hosts")
             Section {
                 Toggle("Switch on Limit or Error", isOn: Binding(get: { s.switchOnLimit }, set: { v in save(s) { $0.switchOnLimit = v } }))
                 Toggle("Switch Back After Reset", isOn: Binding(get: { s.switchBackAfterReset }, set: { v in save(s) { $0.switchBackAfterReset = v } }))
@@ -279,7 +279,7 @@ struct AgentDetail: View {
             }
         }
         .formStyle(.grouped)
-        .accessibilityIdentifier("agent-detail")
+        .region("agent-detail")
         .task(id: a.id) { creds = await loadCredentials(client) }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }
@@ -377,7 +377,7 @@ struct AddAgentSheet: View {
                 if !err.isEmpty { Section { Text(err).foregroundStyle(Theme.danger) } }
             }
             .formStyle(.grouped)
-            .accessibilityIdentifier("add-agent-sheet")
+            .region("add-agent-sheet")
             .navigationTitle("Add an Agent")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

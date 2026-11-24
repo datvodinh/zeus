@@ -38,8 +38,7 @@ struct ToastView: View {
             .padding(.vertical, 12)
             .glassEffect(.regular, in: .capsule)
             .padding(.bottom, 90)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("toast")
+            .region("toast")
             .transition(.move(edge: .bottom).combined(with: .opacity))
             .id(t.id)
         }
@@ -208,5 +207,24 @@ extension View {
                 .fixedSize()
             }
         }
+    }
+}
+
+extension View {
+    /// Names a screen or region for the UI tests. An identifier on a container would rename every control inside it,
+    /// so debug builds carry the name on a one-point marker in the corner instead; release builds carry nothing.
+    @ViewBuilder
+    func region(_ id: String) -> some View {
+        #if DEBUG
+        overlay(alignment: .topLeading) {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityLabel(id)
+                .accessibilityIdentifier(id)
+        }
+        #else
+        self
+        #endif
     }
 }

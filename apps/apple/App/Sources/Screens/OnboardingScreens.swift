@@ -77,7 +77,7 @@ struct ConnectGroups: View {
                         AnyView(add("github", "connect-github"))
                     }
                 }
-                .accessibilityIdentifier("github-row")
+                .region("github-row")
             }
         }
         .sheet(item: Binding(get: { sheet.map(SheetID.init) }, set: { sheet = $0?.id })) { s in
@@ -244,7 +244,7 @@ struct NewProjectFields: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(picked.contains(r) ? .isSelected : [])
-                        .accessibilityIdentifier("repo")
+                        .region("repo")
                     }
                 }
             }

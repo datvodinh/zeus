@@ -224,7 +224,7 @@ struct ScheduleDetail: View {
                         .accessibilityIdentifier("run-row")
                     }
                 }
-                .accessibilityIdentifier("runs")
+                .region("runs")
             }
             Section {
                 Button("Delete Schedule", role: .destructive) { confirm = true }
@@ -232,7 +232,7 @@ struct ScheduleDetail: View {
             }
         }
         .formStyle(.grouped)
-        .accessibilityIdentifier("schedule-detail")
+        .region("schedule-detail")
         .confirmationDialog("Delete \(s.name)?", isPresented: $confirm) {
             Button("Delete \(s.name)", role: .destructive) {
                 Task {
@@ -386,7 +386,7 @@ struct NewScheduleSheet: View {
                 if !err.isEmpty { Section { Text(err).foregroundStyle(Theme.danger) } }
             }
             .formStyle(.grouped)
-            .accessibilityIdentifier("new-schedule-sheet")
+            .region("new-schedule-sheet")
             .navigationTitle("New Schedule")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

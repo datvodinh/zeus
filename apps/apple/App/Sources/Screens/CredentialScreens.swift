@@ -210,7 +210,7 @@ struct CredentialDetail: View {
             }
             .formStyle(.grouped)
         }
-        .accessibilityIdentifier("credential-detail")
+        .region("credential-detail")
         .sheet(isPresented: $edit) {
             ScopeSheet(title: c.name, scope: Scope(machines: c.machines, agents: c.agents, leaseS: c.leaseS, ask: c.askEachTime)) { s in
                 edit = false
@@ -397,7 +397,7 @@ struct AddCredentialSheet: View {
                 }
             }
             .formStyle(.grouped)
-            .accessibilityIdentifier("add-credential-sheet")
+            .region("add-credential-sheet")
             .navigationTitle("Add a Credential")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

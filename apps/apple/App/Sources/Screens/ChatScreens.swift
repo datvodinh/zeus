@@ -17,7 +17,7 @@ struct ProjectsScreen: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 40)
-            .accessibilityIdentifier("projects")
+            .region("projects")
         }
         .navigationTitle("Projects")
         .toolbar {
@@ -127,7 +127,7 @@ struct ChatScreen: View {
                 FeedScroll(last: "\(chat.items.count):\(chat.items.last?.tsMs ?? 0)") {
                     FeedView(items: chat.items, stream: Streams.chat(project), project: project)
                 }
-                .accessibilityIdentifier("chat-feed")
+                .region("chat-feed")
             }
             Composer { text in
                 await model.run(.chatSend(.with {
@@ -162,7 +162,7 @@ struct ChatScreen: View {
                 .padding(14)
             }
             .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
-            .accessibilityIdentifier("chat-inspector")
+            .region("chat-inspector")
         }
         .task(id: project) {
             nav.lastProject = project
@@ -206,7 +206,7 @@ struct ThreadsScreen: View {
                 ForEach(list) { ThreadCard(thread: $0) }
             }
             .padding(16)
-            .accessibilityIdentifier("threads-grid")
+            .region("threads-grid")
         }
         .navigationTitle("Threads")
         .searchable(text: $query)
