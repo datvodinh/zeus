@@ -78,7 +78,8 @@ final class InboxTests: AppCase {
         see(el("toast"))
         tap("toast-action")
         see(el("inbox-row"))
-        XCTAssertEqual(try await broker.approvals().count, 1)
+        let pending = try await broker.approvals()
+        XCTAssertEqual(pending.count, 1)
 
         el("inbox-row").tap()
         tap("approve")
