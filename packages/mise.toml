@@ -5,4 +5,4 @@ run = "pnpm install --frozen-lockfile=false"
 [tasks.check]
 dir = "{{config_root}}/.."
 depends = ["install"]
-run = ["pnpm lint", "pnpm typecheck"]
+run = ["pnpm --filter @app/client wasm", "pnpm lint", "pnpm typecheck"]
