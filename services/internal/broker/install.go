@@ -36,13 +36,18 @@ echo "Daemon running"
 
 const installPs1 = `# $env:SETUP_CODE='<setup-code>'; irm {{PUBLIC}}/v1/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
+if (-not $env:SETUP_CODE) { throw 'Set $env:SETUP_CODE to the setup code first' }
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
 $dir = Join-Path $env:LOCALAPPDATA 'daemon'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $exe = Join-Path $dir 'daemon.exe'
-Invoke-WebRequest -UseBasicParsing "{{PUBLIC}}/v1/download/daemon-windows-$arch.exe" -OutFile $exe
+Get-Process -Name daemon -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
+Write-Output "Downloading the daemon for windows/$arch"
+Invoke-WebRequest -UseBasicParsing "{{PUBLIC}}/v1/download/daemon-windows-$arch.exe" -OutFile "$exe.tmp"
+Move-Item -Force "$exe.tmp" $exe
 & $exe pair "{{DAEMON}}" $env:SETUP_CODE
-Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList 'run'
+if ($LASTEXITCODE -ne 0) { throw 'Pairing did not finish' }
+Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList 'run' -RedirectStandardError (Join-Path $dir 'daemon.log') -RedirectStandardOutput (Join-Path $dir 'daemon.out.log')
 Write-Output 'Daemon running'
 `
 

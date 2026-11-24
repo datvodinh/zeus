@@ -43,4 +43,6 @@ Capability nodes are real daemons paired with role `capability` and a commands f
 environment, so the tests check that it is redacted before anything leaves the node (`capability_test.go`, `nodes.spec.ts`).
 
 Self-update is tested with real releases: daemons built at given versions (`stack.DaemonAt`), signed with the `release`
-tool's keys, served from the broker's downloads folder, and a broken release that never connects (`update_test.go`).
+tool's keys, served from the broker's downloads folder, and a broken release that never connects (`update_test.go`). The
+PowerShell installer and the Windows daemon download are checked everywhere; the printed Windows command itself runs
+only on a Windows computer with PowerShell (`windows_install_test.go`).
