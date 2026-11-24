@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import LiveKit
 import SwiftUI
 
 #if os(iOS)
@@ -14,7 +15,8 @@ extension Image {
 }
 #endif
 
-/// A run's screen from the frames the broker sends; the last picture stays when the screen stops.
+/// A run's screen: LiveKit video when the broker has it, else the frames it sends; the last picture stays when the
+/// screen stops.
 struct ScreenView: View {
     @Environment(Client.self) private var client
     let run: String
@@ -28,15 +30,19 @@ struct ScreenView: View {
     @State private var image: PlatformImage?
 
     var body: some View {
+        let video = on ? LiveScreens.shared.tracks[run] : nil
         ZStack(alignment: .topLeading) {
             Rectangle().fill(Theme.surface2)
-            if let image {
+            if let video {
+                LiveVideo(track: video)
+                    .saturation(frozen ? 0.4 : 1)
+            } else if let image {
                 Image(platform: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .saturation(frozen ? 0.4 : 1)
             }
-            if liveBadge, image != nil {
+            if liveBadge, image != nil || video != nil {
                 HStack(spacing: 5) {
                     Circle().fill(driving ? Color.white : Theme.danger).frame(width: 6, height: 6)
                     Text(driving ? "YOU" : "LIVE").font(.caption2.weight(.bold))
@@ -60,11 +66,11 @@ struct ScreenView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .aspectRatio(CGFloat(frame?.width ?? 16) / CGFloat(max(frame?.height ?? 10, 1)), contentMode: .fit)
+        .aspectRatio(aspect(video), contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
         .overlay {
             if let onInput {
-                ScreenInputLayer(size: CGSize(width: frame?.width ?? 1280, height: frame?.height ?? 800), send: onInput)
+                ScreenInputLayer(size: pixels(on ? LiveScreens.shared.tracks[run] : nil), send: onInput)
             }
         }
         .accessibilityElement(children: .contain)
@@ -74,6 +80,16 @@ struct ScreenView: View {
             guard on else { return }
             for await f in client.screenFrames(run) { show(f) }
         }
+    }
+
+    private func pixels(_ video: VideoTrack?) -> CGSize {
+        if let d = video?.dimensions, d.height > 0 { return CGSize(width: Int(d.width), height: Int(d.height)) }
+        return CGSize(width: frame?.width ?? 1280, height: frame?.height ?? 800)
+    }
+
+    private func aspect(_ video: VideoTrack?) -> CGFloat {
+        let p = pixels(video)
+        return p.width / max(p.height, 1)
     }
 
     private func show(_ f: ScreenFrame) {

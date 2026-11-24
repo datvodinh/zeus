@@ -78,6 +78,7 @@ struct SignedIn: View {
             }
         }
         .task { await Push.shared.register(client: client) }
+        .task(id: ObjectIdentifier(client)) { LiveScreens.shared.attach(client) }
         .task(id: ObjectIdentifier(client)) { await GlanceWriter.shared.start(model: model, client: client) }
     }
 }

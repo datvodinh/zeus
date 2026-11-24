@@ -41,8 +41,11 @@ func loadSchedules(_ client: Client, _ project: String) async -> [Schedule]? {
 
 @MainActor
 func loadRuns(_ client: Client, _ id: String) async -> [ScheduleRun] {
-    let r = (try? await client.call(.scheduleRuns(.with { $0.id = id }), { if case .scheduleHistory(let x) = $0 { x } else { nil } }))?.runs ?? []
-    return r.sorted { $0.forMs > $1.forMs }
+    let h: Protocol_V1_ScheduleHistory? = try? await client.call(.scheduleRuns(.with { $0.id = id })) { r -> Protocol_V1_ScheduleHistory? in
+        if case .scheduleHistory(let x) = r { x } else { nil }
+    }
+    let runs: [ScheduleRun] = h?.runs ?? []
+    return runs.sorted { $0.forMs > $1.forMs }
 }
 
 /// A project's schedules: on/off, next run and last result; a list beside the detail on wide screens.

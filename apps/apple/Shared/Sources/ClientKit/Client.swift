@@ -57,6 +57,8 @@ public final class Client {
     @ObservationIgnored private var lastFrames: [String: ScreenFrame] = [:]
     @ObservationIgnored private var changeListeners: [UUID: (String) -> Void] = [:]
     @ObservationIgnored public var onScreenLive: ((String, Protocol_V1_ScreenLive) -> Void)?
+    /// Called when nothing watches a run's screen any more, so its video room can be left.
+    @ObservationIgnored public var onScreenStop: ((String) -> Void)?
 
     public init(base: URL, session: URLSession = .shared) {
         self.base = base
@@ -400,6 +402,9 @@ public final class Client {
         }
     }
 
+    /// Whether anything still watches a run's screen.
+    public func isWatching(_ run: String) -> Bool { frameWatchers[run] != nil }
+
     /// Asks for JPEG frames for a run whose video could not be shown.
     public func fallbackToFrames(_ run: String) {
         guard frameWatchers[run] != nil else { return }
@@ -413,6 +418,7 @@ public final class Client {
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
             guard let self, self.frameWatchers[run] == nil else { return }
+            self.onScreenStop?(run)
             var w = Protocol_V1_ScreenWatch()
             w.run = run
             w.on = false

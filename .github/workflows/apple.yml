@@ -39,7 +39,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: core
         with:
           path: apps/apple/Shared/CoreFFI.xcframework
           key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
@@ -52,6 +53,11 @@ jobs:
           key: apple-go-${{ hashFiles('services/go.sum', 'e2e/go/go.sum') }}
       - name: Build the Rust core for iOS, the simulator and the Mac
         run: '[ -d apps/apple/Shared/CoreFFI.xcframework ] || mise run //apps/apple:core'
+      - uses: actions/cache/save@v4
+        if: steps.core.outputs.cache-hit != 'true'
+        with:
+          path: apps/apple/Shared/CoreFFI.xcframework
+          key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
       - name: Generate the Xcode project
         working-directory: apps/apple
         run: |
@@ -82,6 +88,18 @@ jobs:
             tail -n 15 "$RUNNER_TEMP/build-$f.log"
           done
           [ $ios = 0 ] && [ $mac = 0 ]
+      - uses: actions/cache@v4
+        id: lk
+        with:
+          path: ~/.local/livekit/bin
+          key: livekit-server-1.13.11-${{ runner.os }}-${{ runner.arch }}
+      - name: LiveKit server for the live-screen tests (no macOS release binary, so built from its tag)
+        run: |
+          if [ "${{ steps.lk.outputs.cache-hit }}" != "true" ]; then
+            git clone -q --depth 1 --branch v1.13.11 https://github.com/livekit/livekit "$RUNNER_TEMP/livekit"
+            (cd "$RUNNER_TEMP/livekit" && go build -o ~/.local/livekit/bin/livekit-server ./cmd/server)
+          fi
+          echo ~/.local/livekit/bin >> "$GITHUB_PATH"
       - name: Postgres
         run: |
           brew install postgresql@17 >/dev/null
@@ -113,7 +131,7 @@ jobs:
           set -o pipefail
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
             -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/pad.xcresult" \
-            -only-testing:AppUITests/WideTests CODE_SIGNING_ALLOWED=NO | tail -n 300
+            -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests CODE_SIGNING_ALLOWED=NO | tail -n 300
       - name: UI tests on the Mac
         if: always() && steps.build.outcome == 'success'
         working-directory: apps/apple
@@ -121,7 +139,7 @@ jobs:
           set -o pipefail
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
             -scheme AppMac -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests \
+            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests -only-testing:MacUITests/LiveScreenTests \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 300
       - name: Stop the web stack
         if: always()

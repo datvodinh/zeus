@@ -43,8 +43,8 @@ final class Broker: @unchecked Sendable {
         self.setupToken = setupToken
     }
 
-    static func start(github: Bool = false) async throws -> Broker {
-        let r = try await Stack.call("/broker", ["github": github])
+    static func start(github: Bool = false, livekit: Bool = false, livekitDown: Bool = false) async throws -> Broker {
+        let r = try await Stack.call("/broker", ["github": github, "livekit": livekit, "livekitDown": livekitDown])
         return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
     }
 
@@ -134,6 +134,15 @@ enum Scenarios {
     ]}
     """#
 
+    static let screenWorker = #"""
+    {"rules":[{"match":["start: screen"],"steps":[
+      {"mcp":"computer_screenshot","args":{}},
+      {"mcp":"computer_click","args":{"x":300,"y":230,"why":"focus the field"}},
+      {"mcp":"computer_type","args":{"text":"hello from the agent"}},
+      {"sleep_ms":90000},
+      {"text":"Typed it."}]}]}
+    """#
+
     static let worker = #"""
     {"rules":[
      {"match":["start: fix"],"steps":[
@@ -161,9 +170,13 @@ class AppCase: XCTestCase {
     /// iPad and Mac runs (sidebar, inspector); iPhone otherwise.
     var wide: Bool { ProcessInfo.processInfo.environment["E2E_WIDE"] == "1" }
 
+    /// How this case's broker reaches LiveKit: not at all, a running server, or a port nobody listens on.
+    enum Video { case none, livekit, down }
+    var video: Video { .none }
+
     override func setUp() async throws {
         continueAfterFailure = false
-        broker = try await Broker.start()
+        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down)
     }
 
     override func tearDown() async throws {
