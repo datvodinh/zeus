@@ -295,7 +295,7 @@ struct ApprovalScreen: View {
 
     @ViewBuilder
     private func buttons(_ a: ApprovalVm, prod: Bool) -> some View {
-        let askWhy = prod || ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
+        let offerWhy = prod || ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
         VStack(spacing: 10) {
             if prod {
                 HoldButton { Task { await approve(a) } }
@@ -308,7 +308,7 @@ struct ApprovalScreen: View {
             Button { Task { await deny(a) } } label: { Text("Deny").frame(maxWidth: .infinity) }
                 .buttonStyle(.pillDestructiveLarge)
                 .accessibilityIdentifier("deny")
-            if askWhy {
+            if offerWhy {
                 Button { Task { await askWhy(a) } } label: { Text("Ask Why").frame(maxWidth: .infinity) }
                     .buttonStyle(.pillLarge)
                     .accessibilityIdentifier("ask-why")
