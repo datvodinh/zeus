@@ -19,7 +19,7 @@ jobs:
     outputs:
       lanes: ${{ steps.affected.outputs.lanes }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - id: affected
         run: |
@@ -37,7 +37,7 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'proto')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: jdx/mise-action@v3
       - run: mise run //proto:lint
@@ -51,7 +51,7 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'go')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@v3
       - uses: actions/cache@v4
         with:
@@ -70,7 +70,7 @@ jobs:
       SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@v3
       - uses: mozilla-actions/sccache-action@v0.0.9
       - run: mise run //crates:check
@@ -82,7 +82,7 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'ts')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@v3
       - run: mise run //packages:check
       - run: pnpm --filter client build
@@ -92,7 +92,7 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'python')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@v3
       - run: mise run //sidecars/sandbox:check
 
@@ -116,7 +116,7 @@ jobs:
     env:
       E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: jdx/mise-action@v3
       - uses: actions/cache@v4
         with:
