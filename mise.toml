@@ -10,7 +10,7 @@ MISE_EXPERIMENTAL = "1"
 
 [tools]
 go = "1.27.4"
-rust = { version = "1.100.0", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown" }
+rust = { version = "1.100.0", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown,aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin" }
 node = "24.22.3"
 pnpm = "12.23.0"
 python = "3.13.18"
@@ -19,7 +19,7 @@ buf = "1.75.0"
 golangci-lint = "2.15.0"
 sqlc = "1.31.1"
 "github:pressly/goose" = "3.30.1"
-"github:livekit/livekit" = "1.13.11"
+"github:livekit/livekit" = { version = "1.13.11", os = ["linux"] }
 cargo-nextest = "0.9.152"
 actionlint = "1.7.12"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
