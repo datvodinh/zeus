@@ -1,13 +1,13 @@
 name: testflight
 
 # Signed App Store build of the iPhone app. Uploads to TestFlight on main and on demand;
-# pull requests that change this lane build and validate without uploading.
+# pull requests that change the Apple app build and validate without uploading.
 on:
   push:
     branches: [main]
     paths: ["apps/apple/**", ".github/workflows/testflight.yml"]
   pull_request:
-    paths: ["apps/apple/fastlane/**", "apps/apple/Project.swift", ".github/workflows/testflight.yml"]
+    paths: ["apps/apple/**", ".github/workflows/testflight.yml"]
   workflow_dispatch:
 
 permissions:
