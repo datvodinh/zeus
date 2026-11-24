@@ -262,6 +262,7 @@ struct Sidebar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("side-\(label.lowercased())")
         .listRowBackground(nav.section == r ? Theme.fill : Color.clear)
     }
 }

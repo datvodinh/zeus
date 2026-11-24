@@ -174,9 +174,14 @@ class AppCase: XCTestCase {
     enum Video { case none, livekit, down }
     var video: Video { .none }
 
+    /// Onboarding cases claim the workspace through the app; every other case starts with the owner made.
+    var claims: Bool { false }
+    var cookie = ""
+
     override func setUp() async throws {
         continueAfterFailure = false
         broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down)
+        if !claims { cookie = try await broker.owner() }
     }
 
     override func tearDown() async throws {
@@ -188,7 +193,10 @@ class AppCase: XCTestCase {
     func launch(signedIn: Bool = true, setup: Bool = false) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
-        if signedIn { a.launchEnvironment["E2E_COOKIE"] = try await broker.owner() }
+        if signedIn {
+            if cookie.isEmpty { cookie = try await broker.owner() }
+            a.launchEnvironment["E2E_COOKIE"] = cookie
+        }
         if setup { a.launchEnvironment["E2E_SETUP"] = broker.setupToken }
         a.launch()
         app = a
@@ -205,7 +213,7 @@ class AppCase: XCTestCase {
 
     func see(_ e: XCUIElement, _ timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) {
         if !e.waitForExistence(timeout: timeout) {
-            XCTFail("not found: \(e)", file: file, line: line)
+            XCTFail("not found: \(e) on screen: \(screen())", file: file, line: line)
         }
     }
 
@@ -229,6 +237,14 @@ class AppCase: XCTestCase {
     }
 
     func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
+
+    /// What is on screen, one element per entry, for failure messages.
+    func screen() -> String {
+        let lines = app.debugDescription.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.contains("identifier:") || $0.contains("label:") }
+            .map { $0.replacingOccurrences(of: #"0x[0-9a-f]+, "#, with: "", options: .regularExpression) }
+        return lines.prefix(70).joined(separator: " | ")
+    }
 
     /// Waits until a condition on the broker holds.
     func eventually(_ what: String, _ timeout: TimeInterval = 30, _ f: () async throws -> Bool) async throws {

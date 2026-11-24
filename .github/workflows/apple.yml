@@ -123,7 +123,7 @@ jobs:
         working-directory: apps/apple
         run: |
           set -o pipefail
-          only=${{ github.event.inputs.only && format('-only-testing:{0}', github.event.inputs.only) || '' }}
+          only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
           TEST_RUNNER_E2E_WEB_STACK="$STACK" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"

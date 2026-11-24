@@ -30,11 +30,11 @@ final class WideTests: AppCase {
         try await launch()
         #if os(macOS)
         app.typeKey(",", modifierFlags: .command)
-        tap("tab-approvals")
+        let tab = app.buttons["Approvals"].firstMatch
+        see(tab)
+        tab.tap()
         #else
-        let row = app.staticTexts["Settings"].firstMatch
-        see(row)
-        row.tap()
+        tap("side-settings")
         #endif
         see(el("inbound-dev"))
         see(el("face-id-prod"))
@@ -44,9 +44,7 @@ final class WideTests: AppCase {
         try XCTSkipUnless(wide)
         try await broker.machine("linux-02")
         try await launch()
-        let row = app.staticTexts["Machines"].firstMatch
-        see(row)
-        row.tap()
+        tap("side-machines")
         see(el("machine-card"))
         el("machine-card").tap()
         see(el("machine-detail"))

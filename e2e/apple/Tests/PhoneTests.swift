@@ -2,6 +2,8 @@ import XCTest
 
 /// iPhone: Projects, Inbox, Library and Search tabs; Settings from the avatar; sheets with detents.
 final class OnboardingTests: AppCase {
+    override var claims: Bool { true }
+
     func testClaimWithTheSetupLinkEmailCodeConnectPairAndFirstProject() async throws {
         try XCTSkipIf(wide)
         try await launch(signedIn: false, setup: true)
