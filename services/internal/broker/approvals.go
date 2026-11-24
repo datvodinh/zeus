@@ -267,7 +267,12 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	ap := &pb.Approval{}
 	_ = jsonIn.Unmarshal(row.Body, ap)
 	// Production: Hold to Approve, then the passkey (Face ID / Touch ID) within the last two minutes.
-	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && s.settings(ctx).ApproveProdWith != "hold" && !s.auth.SteppedUp(ctx, who) {
+	if res.Scope == "always" && ap.Action == "capability" && ap.Write {
+		return wire.Errf("forbidden", "a write command is approved one call at a time")
+	}
+	// A production write always needs the passkey, whatever the hold setting.
+	prodWrite := ap.Action == "capability" && ap.Write
+	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && (prodWrite || s.settings(ctx).ApproveProdWith != "hold") && !s.auth.SteppedUp(ctx, who) {
 		return wire.Errf("forbidden", "confirm with your passkey to approve production")
 	}
 	if status == "allowed" && ap.Action == "shell" {
@@ -294,7 +299,8 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 			rule := policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,
 				ID: ids.New("rule"), CreatedBy: who.Name, CreatedMs: time.Now().UnixMilli()}
 			if rs := res.Rule; rs != nil {
-				if strings.TrimSpace(rs.Pattern) != "" {
+				// A capability rule always covers one node's command, whatever the arguments.
+				if strings.TrimSpace(rs.Pattern) != "" && ap.Action != "capability" {
 					rule.Cmd = strings.TrimSpace(rs.Pattern)
 				}
 				if rs.Env != "" {

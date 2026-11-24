@@ -30,6 +30,18 @@ type Audit struct {
 	Detail []byte
 }
 
+type CapabilityCall struct {
+	ID        string
+	MachineID string
+	ThreadID  pgtype.Text
+	Command   string
+	Call      string
+	Write     bool
+	Status    string
+	Rows      int32
+	CreatedAt pgtype.Timestamptz
+}
+
 type Checkpoint struct {
 	ID        string
 	ThreadID  string

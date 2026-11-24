@@ -135,7 +135,7 @@ pub struct Run {
     pub ended_ms: i64,
 }
 /// Machine is a paired computer or capability node.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Machine {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
@@ -174,6 +174,70 @@ pub struct Machine {
     /// You allowed scheduled scripts to run directly on this computer, outside a sandbox.
     #[prost(bool, tag="16")]
     pub host_scripts: bool,
+    /// capability: the typed commands this node answers.
+    #[prost(message, repeated, tag="17")]
+    pub commands: ::prost::alloc::vec::Vec<CapabilityCommand>,
+}
+/// CapabilityCommand is one typed command a capability node answers with its own credentials.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CapabilityCommand {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub description: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="3")]
+    pub args: ::prost::alloc::vec::Vec<CapabilityArg>,
+    /// What it returns, e.g. "rows, max 100".
+    #[prost(string, tag="4")]
+    pub returns: ::prost::alloc::string::String,
+    #[prost(bool, tag="5")]
+    pub write: bool,
+    /// The program and arguments it runs, with {{arg}} placeholders (shown on the approval card).
+    #[prost(string, repeated, tag="6")]
+    pub argv: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Names of the node's own environment variables the command gets (never their values).
+    #[prost(string, repeated, tag="7")]
+    pub secrets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// CapabilityArg is one typed argument of a capability command.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CapabilityArg {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    /// int | string
+    #[prost(string, tag="2")]
+    pub r#type: ::prost::alloc::string::String,
+    #[prost(int64, tag="3")]
+    pub min: i64,
+    #[prost(int64, tag="4")]
+    pub max: i64,
+    #[prost(string, repeated, tag="5")]
+    pub r#enum: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// A regular expression a string must match whole.
+    #[prost(string, tag="6")]
+    pub pattern: ::prost::alloc::string::String,
+    #[prost(bool, tag="7")]
+    pub optional: bool,
+}
+/// CapabilityCallInfo is one call a node answered, for its Recent calls.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CapabilityCallInfo {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub thread_title: ::prost::alloc::string::String,
+    /// e.g. failed_orders(hours: 1)
+    #[prost(string, tag="4")]
+    pub call: ::prost::alloc::string::String,
+    /// ok | failed | denied
+    #[prost(string, tag="5")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(int32, tag="6")]
+    pub rows: i32,
+    #[prost(int64, tag="7")]
+    pub at_ms: i64,
 }
 /// Usage is one meter per subscription or API key.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -285,6 +349,11 @@ pub struct Approval {
     pub from_thread: ::prost::alloc::string::String,
     #[prost(string, tag="21")]
     pub from_title: ::prost::alloc::string::String,
+    /// capability: the node that answers and whether the command writes.
+    #[prost(string, tag="22")]
+    pub node_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="23")]
+    pub write: bool,
 }
 /// Output is a file, PR, screenshot or link a thread produced.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -802,7 +871,7 @@ pub struct BriefPosted {
     pub items: ::prost::alloc::vec::Vec<ChecklistStep>,
 }
 /// ComputerChanged is computer.joined / computer.offline / computer.updated.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ComputerChanged {
     #[prost(message, optional, tag="1")]
     pub machine: ::core::option::Option<Machine>,
@@ -1318,7 +1387,7 @@ pub struct Challenge {
     pub nonce: ::prost::alloc::string::String,
 }
 /// PairJoin redeems a setup code.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PairJoin {
     #[prost(string, tag="1")]
     pub code: ::prost::alloc::string::String,
@@ -1347,7 +1416,7 @@ pub struct PairResult {
     pub daemon_url: ::prost::alloc::string::String,
 }
 /// DaemonHello opens an approved machine's session.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DaemonHello {
     #[prost(string, tag="1")]
     pub signature: ::prost::alloc::string::String,
@@ -1357,7 +1426,7 @@ pub struct DaemonHello {
     pub facts: ::core::option::Option<Machine>,
 }
 /// HelloResult carries the machine record and a renewed client certificate.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HelloResult {
     #[prost(message, optional, tag="1")]
     pub machine: ::core::option::Option<Machine>,
@@ -1797,6 +1866,42 @@ pub struct StreamEvents {
     #[prost(message, repeated, tag="1")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
 }
+/// CapabilityRun asks a capability node to run one of its commands with checked arguments.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CapabilityRun {
+    #[prost(string, tag="1")]
+    pub call: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub command: ::prost::alloc::string::String,
+    #[prost(map="string, string", tag="3")]
+    pub args: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+}
+/// CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CapabilityResult {
+    #[prost(string, tag="1")]
+    pub call: ::prost::alloc::string::String,
+    #[prost(int32, tag="2")]
+    pub exit: i32,
+    #[prost(string, repeated, tag="3")]
+    pub rows: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag="4")]
+    pub truncated: bool,
+    #[prost(string, tag="5")]
+    pub error: ::prost::alloc::string::String,
+}
+/// NodeCalls lists the recent calls a capability node answered.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NodeCalls {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+}
+/// NodeCallList answers NodeCalls, newest first.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct NodeCallList {
+    #[prost(message, repeated, tag="1")]
+    pub calls: ::prost::alloc::vec::Vec<CapabilityCallInfo>,
+}
 /// Frame is the only top-level message on the socket.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Frame {
@@ -1825,7 +1930,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 80, 81, 82")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -1907,6 +2012,8 @@ pub mod request {
         ThreadAct(super::ThreadAct),
         #[prost(message, tag="46")]
         ThreadSetInbound(super::ThreadSetInbound),
+        #[prost(message, tag="47")]
+        NodeCalls(super::NodeCalls),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),
@@ -1936,6 +2043,8 @@ pub mod request {
         GitCredentialGet(super::GitCredentialGet),
         #[prost(message, tag="63")]
         LoginReport(super::LoginReport),
+        #[prost(message, tag="64")]
+        CapabilityResult(super::CapabilityResult),
         /// coordinator
         #[prost(message, tag="80")]
         CoordHello(super::CoordHello),
@@ -1954,7 +2063,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -2017,6 +2126,8 @@ pub mod response {
         GitCredential(super::GitCredential),
         #[prost(message, tag="37")]
         ScreenLive(super::ScreenLive),
+        #[prost(message, tag="38")]
+        NodeCalls(super::NodeCallList),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }
@@ -2024,7 +2135,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 20")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 20")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -2051,6 +2162,8 @@ pub mod event {
         ScreenInput(super::ScreenInput),
         #[prost(message, tag="16")]
         RunPushBranch(super::RunPushBranch),
+        #[prost(message, tag="17")]
+        CapabilityRun(super::CapabilityRun),
         #[prost(message, tag="20")]
         Wake(super::Wake),
     }

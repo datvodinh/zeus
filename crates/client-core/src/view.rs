@@ -85,6 +85,8 @@ pub struct ApprovalVm {
     pub facts: Vec<String>,
     pub from_thread: String,
     pub from_title: String,
+    pub node_name: String,
+    pub write: bool,
 }
 
 impl From<&pb::Approval> for ApprovalVm {
@@ -111,6 +113,8 @@ impl From<&pb::Approval> for ApprovalVm {
             facts: a.facts.clone(),
             from_thread: a.from_thread.clone(),
             from_title: a.from_title.clone(),
+            node_name: a.node_name.clone(),
+            write: a.write,
         }
     }
 }
@@ -156,6 +160,27 @@ pub struct MachineVm {
     pub version: String,
     pub sandbox: bool,
     pub host_scripts: bool,
+    pub commands: Vec<CommandVm>,
+}
+
+/// One command a capability node answers, as its detail lists it.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandVm {
+    pub name: String,
+    pub signature: String,
+    pub write: bool,
+}
+
+impl From<&pb::CapabilityCommand> for CommandVm {
+    fn from(c: &pb::CapabilityCommand) -> Self {
+        let names: Vec<&str> = c.args.iter().map(|a| a.name.as_str()).collect();
+        CommandVm {
+            name: c.name.clone(),
+            signature: format!("{}({})", c.name, names.join(", ")),
+            write: c.write,
+        }
+    }
 }
 
 impl From<&pb::Machine> for MachineVm {
@@ -177,6 +202,7 @@ impl From<&pb::Machine> for MachineVm {
             version: m.version.clone(),
             sandbox: m.sandbox,
             host_scripts: m.host_scripts,
+            commands: m.commands.iter().map(CommandVm::from).collect(),
         }
     }
 }

@@ -64,6 +64,7 @@ message Request {
     ScheduleRuns schedule_runs = 44;
     ThreadAct thread_act = 45;
     ThreadSetInbound thread_set_inbound = 46;
+    NodeCalls node_calls = 47;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;
@@ -79,6 +80,7 @@ message Request {
     AgentToolCall agent_tool = 61;
     GitCredentialGet git_credential_get = 62;
     LoginReport login_report = 63;
+    CapabilityResult capability_result = 64;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
@@ -120,6 +122,7 @@ message Response {
     AgentToolResult agent_tool_result = 35;
     GitCredential git_credential = 36;
     ScreenLive screen_live = 37;
+    NodeCallList node_calls = 38;
     CoordToolResult coord_tool_result = 50;
   }
 }
@@ -137,6 +140,7 @@ message Event {
     ScreenWatch screen_watch = 14;
     ScreenInput screen_input = 15;
     RunPushBranch run_push_branch = 16;
+    CapabilityRun capability_run = 17;
     Wake wake = 20;
   }
 }

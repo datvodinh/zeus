@@ -39,6 +39,8 @@ type MachineOpts struct {
 	Bins map[string]string
 	// HostScripts allows scheduled scripts to run on the host when the computer has no sandbox.
 	HostScripts bool
+	// Commands is a capability node's commands file (JSON).
+	Commands string
 }
 
 // Pair pairs a new machine through the Inbox and starts its daemon.
@@ -99,6 +101,13 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	}
 	for _, a := range o.Apps {
 		m.args = append(m.args, "-app", a)
+	}
+	if o.Commands != "" {
+		f := filepath.Join(m.FakeDir, "commands.json")
+		if err := os.WriteFile(f, []byte(o.Commands), 0o600); err != nil {
+			b.t.Fatal(err)
+		}
+		m.args = append(m.args, "-commands", f)
 	}
 	for k, v := range o.Repos {
 		m.args = append(m.args, "-repo", k+"="+v)

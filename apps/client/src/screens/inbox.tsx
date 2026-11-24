@@ -84,6 +84,7 @@ function actionText(a: ApprovalVm): string {
 function consequence(a: ApprovalVm): string {
   if (a.action === "peer_message") return `To ${a.threadTitle}`;
   if (a.action === "schedule") return a.why;
+  if (a.action === "capability" && a.nodeName) return `${a.nodeName} · ${a.write ? "Write" : "Read"}`;
   if (a.why) return a.why;
   return (
     {
@@ -270,7 +271,8 @@ function Detail({
   const decided = a.status !== "pending" || held;
   const prod = a.env === "prod";
   const amount = amountOf(a);
-  const label = `${envLong[a.env] ?? a.env}${a.action === "schedule" ? " · New schedule" : ""}`;
+  const node = a.action === "capability" && a.nodeName !== "";
+  const label = `${envLong[a.env] ?? a.env}${a.action === "schedule" ? " · New schedule" : node ? ` · ${a.nodeName}` : ""}`;
   const meta = [
     a.projectName,
     a.action === "schedule" ? harnessName[a.harness] || "Coordinator" : a.threadTitle,
@@ -289,7 +291,7 @@ function Detail({
   };
   const approve = async () => {
     setErr("");
-    if (prod && settings.data?.approveProdWith !== "hold") {
+    if (prod && (settings.data?.approveProdWith !== "hold" || (node && a.write))) {
       try {
         await stepUp();
       } catch (e) {
@@ -322,14 +324,14 @@ function Detail({
         label={label}
         amount={amount}
         command={amount ? undefined : actionText(a)}
-        what={amount ? consequence(a) || a.detail : consequence(a)}
+        what={node ? (a.write ? "Write" : "Read") : amount ? consequence(a) || a.detail : consequence(a)}
         meta={meta}
       />
       {facts.length > 0 && (
         <div className="icode" data-testid="facts">
           {facts.map((f) => (
             <div key={f.k + f.v}>
-              {f.k.padEnd(10, " ")}
+              {f.k.padEnd(Math.max(10, ...facts.map((x) => x.k.length + 2)), " ")}
               <b>{f.v}</b>
             </div>
           ))}
@@ -366,7 +368,8 @@ function Detail({
           a.action === "schedule" ||
           a.action === "pair" ||
           a.action === "secret" ||
-          a.action === "push_branch" ? (
+          a.action === "push_branch" ||
+          (node && a.write) ? (
             <button type="button" className="mbtn lg" onClick={askWhy} data-testid="ask-why">
               Ask Why
             </button>

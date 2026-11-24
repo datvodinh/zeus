@@ -74,6 +74,8 @@ type machineFacts struct {
 	// Sandbox: the daemon can sandbox scripts. HostScripts: you allowed scripts on the host.
 	Sandbox     bool `json:"sandbox"`
 	HostScripts bool `json:"hostScripts"`
+	// Commands a capability node answers.
+	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
 }
 
 func factsOf(m store.Machine) machineFacts {
@@ -94,7 +96,7 @@ func machinePB(m store.Machine, online bool, running int) *pb.Machine {
 	return &pb.Machine{
 		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: usableHarnesses(m, f.Harnesses, nil),
 		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: ms(m.LastSeen), Version: m.Version,
-		Sandbox: f.Sandbox, HostScripts: f.HostScripts,
+		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands,
 	}
 }
 

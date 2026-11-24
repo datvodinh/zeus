@@ -18,6 +18,8 @@ func AgentTools(computer bool) []m.Tool {
 			Schema: m.Obj(map[string]any{"kind": m.Str("file | pr | link | screenshot"), "name": m.Str("short name"), "url": m.Str("link or path")}, "name")},
 	}
 	ts = append(ts, sessionTools()...)
+	ts = append(ts, m.Tool{Name: "capability_call", Description: "Run a typed command on a capability node (sessions_list kind=capability lists the nodes and their commands). The node runs it with its own credentials after your approval rules or the person allow it; you get its rows back.",
+		Schema: m.Obj(map[string]any{"node": m.Str("node id (n_…) or name"), "command": m.Str("command name"), "args": map[string]any{"type": "object", "description": "the command's arguments by name"}}, "node", "command")})
 	if computer {
 		ts = append(ts,
 			m.Tool{Name: "computer_screenshot", Description: "Look at the computer's screen. Returns a JPEG.", Schema: m.Obj(map[string]any{})},
@@ -37,7 +39,7 @@ func sessionTools() []m.Tool {
 		"repo": m.Str("owner/name"), "apps": m.Arr(m.Str("app"), "apps the computer needs")})
 	return []m.Tool{
 		{Name: "sessions_list", Description: "List the other threads (sessions) this thread may see, and the coordinator.",
-			Schema: m.Obj(map[string]any{"env": m.Str("environment"), "kind": m.Str("computer | code | coordinator"),
+			Schema: m.Obj(map[string]any{"env": m.Str("environment"), "kind": m.Str("computer | code | coordinator | capability"),
 				"status": m.Str("working | blocked | idle | done | failed"), "text": m.Str("words in the title or goal"),
 				"limit": m.Num("at most this many, default 50"), "cursor": m.Str("next_cursor from the last call")})},
 		{Name: "sessions_describe", Description: "One session's card and its latest summary.",

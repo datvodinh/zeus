@@ -84,8 +84,15 @@ func main() {
 	idle := fs.Duration("idle", 10*time.Minute, "close a session's process this long after its last turn")
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
 	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
+	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
 	cfg := func() daemon.Config {
-		return daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), IdleAfter: *idle}
+		c := daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), IdleAfter: *idle}
+		if *commands != "" {
+			cmds, err := daemon.LoadCommands(*commands)
+			check(err)
+			c.Commands = cmds
+		}
+		return c
 	}
 	switch sub {
 	case "version":

@@ -48,6 +48,9 @@ export interface ApprovalVm {
   facts: string[];
   fromThread: string;
   fromTitle: string;
+  /** capability: the node that answers and whether the command writes. */
+  nodeName: string;
+  write: boolean;
 }
 
 export interface OutputVm {
@@ -75,6 +78,13 @@ export interface MachineVm {
   version: string;
   sandbox: boolean;
   hostScripts: boolean;
+  commands: CommandVm[];
+}
+
+export interface CommandVm {
+  name: string;
+  signature: string;
+  write: boolean;
 }
 
 export interface UsageVm {

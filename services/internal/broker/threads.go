@@ -2,6 +2,7 @@ package broker
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -1017,6 +1018,11 @@ func (s *Server) agentTool(ctx context.Context, d *daemonSess, c *pb.AgentToolCa
 	t, err := s.q.GetThread(ctx, r.ThreadID)
 	if err != nil {
 		return "", err
+	}
+	if c.Tool == "capability_call" {
+		var args map[string]any
+		_ = json.Unmarshal([]byte(c.ArgsJson), &args)
+		return s.capabilityCall(ctx, d, r, t, args)
 	}
 	return s.runAgentTool(ctx, r, t, c.Tool, c.ArgsJson)
 }

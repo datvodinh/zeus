@@ -38,6 +38,8 @@ type Config struct {
 	Self string
 	// IdleAfter closes a session's process after its last turn (a later message resumes it).
 	IdleAfter time.Duration
+	// Commands this capability node answers.
+	Commands []Command
 }
 
 // Daemon is one machine's connection to the broker.
@@ -97,6 +99,9 @@ func Facts(cfg Config) *pb.Machine {
 		m.Repos = append(m.Repos, name)
 	}
 	sort.Strings(m.Repos)
+	for _, c := range cfg.Commands {
+		m.Commands = append(m.Commands, c.spec())
+	}
 	return m
 }
 
@@ -225,6 +230,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		if r := d.run(k.RunPushBranch.Run); r != nil {
 			go r.pushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
 		}
+	case *pb.Event_CapabilityRun:
+		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ScreenInput:
 		if r := d.run(k.ScreenInput.Run); r != nil {
 			go r.screenInput(k.ScreenInput)

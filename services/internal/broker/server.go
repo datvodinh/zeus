@@ -103,11 +103,13 @@ type Server struct {
 	lastActivity map[string]string            // machine -> activity last sent to the fleet
 	release      map[string]bool              // run -> place the thread again when it stops (its credential was revoked)
 	approvals    map[string]chan *pb.ApprovalDecision
-	wakeKick     chan struct{}
-	inflight     map[string]*coordSess // wake id -> coordinator running it
-	runLogin     sync.Map              // run id -> subscription | api_key (from its last lease)
-	placeMu      sync.Mutex            // one re-placement pass at a time
-	turns        sync.Map              // run id -> *turnState
+	// capCalls are capability calls waiting on their node's answer.
+	capCalls map[string]chan *pb.CapabilityResult
+	wakeKick chan struct{}
+	inflight map[string]*coordSess // wake id -> coordinator running it
+	runLogin sync.Map              // run id -> subscription | api_key (from its last lease)
+	placeMu  sync.Mutex            // one re-placement pass at a time
+	turns    sync.Map              // run id -> *turnState
 }
 
 // turnState knows whether a run is mid-turn and how many of your messages are queued behind the current turn,
@@ -210,7 +212,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs,
 		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
 		watchers: map[string]map[*appSess]bool{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
-		approvals: map[string]chan *pb.ApprovalDecision{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
+		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.

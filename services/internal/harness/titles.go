@@ -45,6 +45,8 @@ func AgentToolTitle(t string, in map[string]any) string {
 		return "Start a sub-thread"
 	case "sessions_wait":
 		return "Wait for sub-threads"
+	case "capability_call":
+		return "Run " + str(in, "command") + " on " + str(in, "node")
 	}
 	return strings.ReplaceAll(t, "_", " ")
 }

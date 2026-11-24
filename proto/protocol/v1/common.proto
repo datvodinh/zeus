@@ -116,6 +116,48 @@ message Machine {
   bool sandbox = 15;
   // You allowed scheduled scripts to run directly on this computer, outside a sandbox.
   bool host_scripts = 16;
+  // capability: the typed commands this node answers.
+  repeated CapabilityCommand commands = 17;
+}
+
+// CapabilityCommand is one typed command a capability node answers with its own credentials.
+message CapabilityCommand {
+  string name = 1;
+  string description = 2;
+  repeated CapabilityArg args = 3;
+  // What it returns, e.g. "rows, max 100".
+  string returns = 4;
+  bool write = 5;
+  // The program and arguments it runs, with {{arg}} placeholders (shown on the approval card).
+  repeated string argv = 6;
+  // Names of the node's own environment variables the command gets (never their values).
+  repeated string secrets = 7;
+}
+
+// CapabilityArg is one typed argument of a capability command.
+message CapabilityArg {
+  string name = 1;
+  // int | string
+  string type = 2;
+  int64 min = 3;
+  int64 max = 4;
+  repeated string enum = 5;
+  // A regular expression a string must match whole.
+  string pattern = 6;
+  bool optional = 7;
+}
+
+// CapabilityCallInfo is one call a node answered, for its Recent calls.
+message CapabilityCallInfo {
+  string id = 1;
+  string thread = 2;
+  string thread_title = 3;
+  // e.g. failed_orders(hours: 1)
+  string call = 4;
+  // ok | failed | denied
+  string status = 5;
+  int32 rows = 6;
+  int64 at_ms = 7;
 }
 
 // Usage is one meter per subscription or API key.
@@ -186,6 +228,9 @@ message Approval {
   // peer_message: the thread that sent it (the card reads "from <title>").
   string from_thread = 20;
   string from_title = 21;
+  // capability: the node that answers and whether the command writes.
+  string node_name = 22;
+  bool write = 23;
 }
 
 // Output is a file, PR, screenshot or link a thread produced.

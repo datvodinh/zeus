@@ -675,3 +675,29 @@ message Accepted {
 message StreamEvents {
   repeated StreamEvent events = 1;
 }
+
+// CapabilityRun asks a capability node to run one of its commands with checked arguments.
+message CapabilityRun {
+  string call = 1;
+  string command = 2;
+  map<string, string> args = 3;
+}
+
+// CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
+message CapabilityResult {
+  string call = 1;
+  int32 exit = 2;
+  repeated string rows = 3;
+  bool truncated = 4;
+  string error = 5;
+}
+
+// NodeCalls lists the recent calls a capability node answered.
+message NodeCalls {
+  string machine = 1;
+}
+
+// NodeCallList answers NodeCalls, newest first.
+message NodeCallList {
+  repeated CapabilityCallInfo calls = 1;
+}

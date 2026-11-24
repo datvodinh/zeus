@@ -236,6 +236,17 @@ func (s *Server) sessionTool(ctx context.Context, r store.Run, t store.Thread, t
 			}
 			cards = append(cards, c)
 		}
+		if start == 0 && (str("kind") == "" || str("kind") == "capability") {
+			for _, m := range s.nodesFor(ctx, t) {
+				if e := str("env"); e != "" && m.Env != e {
+					continue
+				}
+				if q != "" && !strings.Contains(strings.ToLower(m.Name), q) {
+					continue
+				}
+				cards = append(cards, s.nodeCard(m))
+			}
+		}
 		if start == 0 && str("kind") == "" || str("kind") == "coordinator" {
 			cards = append([]map[string]any{{"id": "coordinator", "name": "Coordinator", "kind": "coordinator", "status": "working",
 				"accepts": map[string]any{"inbound": "accept", "modes": []string{"notify", "ask"}}}}, cards...)

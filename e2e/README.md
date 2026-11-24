@@ -37,3 +37,7 @@ finishes when the test creates `codex-device-ok` (or `codex-device-deny`, or `co
 runs out) in the machine's fake folder. The fake ACP agent takes the same steps; its sign-in finishes on `opencode-device-ok`
 (or `grok-device-ok`) and refuses to start on `opencode-device-broken` (or `grok-device-broken`). Moves are tested with real git: a bare
 origin and one clone per machine (`moves_test.go`), and the broker's sealed checkpoints under `<data>/blobs`.
+
+Capability nodes are real daemons paired with role `capability` and a commands file (`MachineOpts.Commands`, the
+`-commands` flag); their commands run real programs (`sh`, `seq`, `echo`) and read their secret from the daemon's own
+environment, so the tests check that it is redacted before anything leaves the node (`capability_test.go`, `nodes.spec.ts`).

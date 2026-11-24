@@ -109,6 +109,30 @@ func (b *Broker) SQL(query string, args ...any) {
 	}
 }
 
+// Strings runs a query that returns one text column and gives its rows.
+func (b *Broker) Strings(query string, args ...any) []string {
+	ctx := context.Background()
+	c, err := pgx.Connect(ctx, b.DB)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	defer func() { _ = c.Close(ctx) }()
+	rows, err := c.Query(ctx, query, args...)
+	if err != nil {
+		b.t.Fatalf("sql: %v", err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			b.t.Fatalf("sql: %v", err)
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
 // SetupToken is the owner setup token the broker wrote on first start.
 func (b *Broker) SetupToken() string {
 	v, err := os.ReadFile(filepath.Join(b.DataDir, "owner-setup-token"))

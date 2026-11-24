@@ -261,13 +261,14 @@ func (ws *webStack) routes() http.Handler {
 			Scenario string   `json:"scenario"`
 			Apps     []string `json:"apps"`
 			Env      []string `json:"env"`
+			Commands string   `json:"commands"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		code := in.Code
 		if i := strings.LastIndex(code, " "); i >= 0 {
 			code = code[i+1:]
 		}
-		m := wb.b.PairPending(stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env}, code)
+		m := wb.b.PairPending(stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env, Commands: in.Commands}, code)
 		ws.mu.Lock()
 		wb.machines[in.Name] = m
 		ws.mu.Unlock()
