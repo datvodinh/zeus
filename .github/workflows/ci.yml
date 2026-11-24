@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - run: mise run //proto:lint
       - if: github.event_name == 'pull_request'
         run: buf breaking proto --against ".git#ref=${{ github.event.pull_request.base.sha }},subdir=proto"
@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - uses: actions/cache@v4
         with:
           path: |
@@ -71,7 +71,7 @@ jobs:
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - uses: mozilla-actions/sccache-action@v0.0.9
       - run: mise run //crates:check
       - run: cargo deny check licenses bans
@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - run: mise run //packages:check
       - run: pnpm --filter client build
 
@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - run: mise run //sidecars/sandbox:check
 
   # End-to-end: the only tests. Real broker, coordinator and daemons on a fresh Postgres database per test,
@@ -117,7 +117,7 @@ jobs:
       E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - uses: actions/cache@v4
         with:
           path: |

@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - run: echo "TODO P1 - ko build broker, coordinator, migrate -> GHCR + cosign + SBOM; GoReleaser for daemon installers"
 
   sidecar:
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - run: cd sidecars/sandbox && uv build
 
   apple:
@@ -51,7 +51,7 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       # Keys come from repo secrets only. Never commit certificates or .p8 files.
       - run: echo "TODO Apple phase - tuist generate, then fastlane beta (TestFlight) and a notarized DMG"
         env:

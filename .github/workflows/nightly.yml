@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@v4
       - run: mise run check
       - run: echo "TODO P1 - real Linux sandbox run and adapter tests against the latest harness versions"
   desktop:
