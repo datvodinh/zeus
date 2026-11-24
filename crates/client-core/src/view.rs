@@ -6,6 +6,7 @@ use serde::Serialize;
 use protocol::v1 as pb;
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ThreadVm {
     pub id: String,
@@ -62,6 +63,7 @@ impl From<&pb::Thread> for ThreadVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ApprovalVm {
     pub id: String,
@@ -120,6 +122,7 @@ impl From<&pb::Approval> for ApprovalVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct OutputVm {
     pub id: String,
@@ -142,6 +145,7 @@ impl From<&pb::Output> for OutputVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct MachineVm {
     pub id: String,
@@ -165,6 +169,7 @@ pub struct MachineVm {
 
 /// One command a capability node answers, as its detail lists it.
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct CommandVm {
     pub name: String,
@@ -208,6 +213,7 @@ impl From<&pb::Machine> for MachineVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct UsageVm {
     pub login: String,
@@ -240,6 +246,7 @@ impl From<&pb::Usage> for UsageVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct StepVm {
     pub text: String,
@@ -248,6 +255,7 @@ pub struct StepVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ContentVm {
     pub r#type: String,
@@ -257,6 +265,7 @@ pub struct ContentVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct RunVm {
     pub id: String,
@@ -286,6 +295,7 @@ impl From<&pb::Run> for RunVm {
 
 /// One row in a chat or thread, tagged by `type`.
 #[derive(Serialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(
     tag = "type",
     rename_all = "camelCase",
@@ -391,6 +401,7 @@ pub enum Item {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ChatView {
     pub project: String,
@@ -401,6 +412,7 @@ pub struct ChatView {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ScreenVm {
     pub run: String,
@@ -411,6 +423,7 @@ pub struct ScreenVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ThreadView {
     pub thread: Option<ThreadVm>,
@@ -425,6 +438,7 @@ pub struct ThreadView {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct LoginVm {
     pub id: String,
@@ -437,6 +451,7 @@ pub struct LoginVm {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct InboxView {
     /// Pending approvals, newest first.
@@ -449,6 +464,7 @@ pub struct InboxView {
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct FleetView {
     pub machines: Vec<MachineVm>,

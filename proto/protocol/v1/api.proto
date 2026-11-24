@@ -697,6 +697,21 @@ message NodeCalls {
   string machine = 1;
 }
 
+// DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
+message DeviceRegister {
+  string token = 1;
+  // ios | macos
+  string platform = 2;
+  // The app's bundle id (the APNs topic).
+  string topic = 3;
+  // Development builds push through the APNs sandbox.
+  bool sandbox = 4;
+}
+
+message DeviceUnregister {
+  string token = 1;
+}
+
 // NodeCallList answers NodeCalls, newest first.
 message NodeCallList {
   repeated CapabilityCallInfo calls = 1;

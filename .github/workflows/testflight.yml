@@ -5,9 +5,9 @@ name: testflight
 on:
   push:
     branches: [main]
-    paths: ["apps/apple/**", ".github/workflows/testflight.yml"]
+    paths: ["apps/apple/**", "crates/client-core/**", "crates/ffi/**", "crates/protocol/**", ".github/workflows/testflight.yml"]
   pull_request:
-    paths: ["apps/apple/**", ".github/workflows/testflight.yml"]
+    paths: ["apps/apple/**", "crates/client-core/**", "crates/ffi/**", "crates/protocol/**", ".github/workflows/testflight.yml"]
   workflow_dispatch:
 
 permissions:
@@ -30,9 +30,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
+      - uses: actions/cache@v4
         with:
-          install_args: tuist
-          working_directory: apps/apple
+          path: apps/apple/Shared/CoreFFI.xcframework
+          key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
+      - name: Build the Rust core
+        run: '[ -d apps/apple/Shared/CoreFFI.xcframework ] || mise run //apps/apple:core'
       - name: Write signing files
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}

@@ -6118,6 +6118,239 @@ impl<'de> serde::Deserialize<'de> for DecisionAnswer {
         deserializer.deserialize_struct("protocol.v1.DecisionAnswer", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for DeviceRegister {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.token.is_empty() {
+            len += 1;
+        }
+        if !self.platform.is_empty() {
+            len += 1;
+        }
+        if !self.topic.is_empty() {
+            len += 1;
+        }
+        if self.sandbox {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.DeviceRegister", len)?;
+        if !self.token.is_empty() {
+            struct_ser.serialize_field("token", &self.token)?;
+        }
+        if !self.platform.is_empty() {
+            struct_ser.serialize_field("platform", &self.platform)?;
+        }
+        if !self.topic.is_empty() {
+            struct_ser.serialize_field("topic", &self.topic)?;
+        }
+        if self.sandbox {
+            struct_ser.serialize_field("sandbox", &self.sandbox)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for DeviceRegister {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "token",
+            "platform",
+            "topic",
+            "sandbox",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Token,
+            Platform,
+            Topic,
+            Sandbox,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "token" => Ok(GeneratedField::Token),
+                            "platform" => Ok(GeneratedField::Platform),
+                            "topic" => Ok(GeneratedField::Topic),
+                            "sandbox" => Ok(GeneratedField::Sandbox),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = DeviceRegister;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.DeviceRegister")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<DeviceRegister, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut token__ = None;
+                let mut platform__ = None;
+                let mut topic__ = None;
+                let mut sandbox__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Token => {
+                            if token__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("token"));
+                            }
+                            token__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Platform => {
+                            if platform__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("platform"));
+                            }
+                            platform__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Topic => {
+                            if topic__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("topic"));
+                            }
+                            topic__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Sandbox => {
+                            if sandbox__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("sandbox"));
+                            }
+                            sandbox__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(DeviceRegister {
+                    token: token__.unwrap_or_default(),
+                    platform: platform__.unwrap_or_default(),
+                    topic: topic__.unwrap_or_default(),
+                    sandbox: sandbox__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.DeviceRegister", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for DeviceUnregister {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.token.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.DeviceUnregister", len)?;
+        if !self.token.is_empty() {
+            struct_ser.serialize_field("token", &self.token)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for DeviceUnregister {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "token",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Token,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "token" => Ok(GeneratedField::Token),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = DeviceUnregister;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.DeviceUnregister")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<DeviceUnregister, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut token__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Token => {
+                            if token__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("token"));
+                            }
+                            token__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(DeviceUnregister {
+                    token: token__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.DeviceUnregister", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for ErrorInfo {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -11941,6 +12174,12 @@ impl serde::Serialize for Request {
                 request::Params::NodeCalls(v) => {
                     struct_ser.serialize_field("nodeCalls", v)?;
                 }
+                request::Params::DeviceRegister(v) => {
+                    struct_ser.serialize_field("deviceRegister", v)?;
+                }
+                request::Params::DeviceUnregister(v) => {
+                    struct_ser.serialize_field("deviceUnregister", v)?;
+                }
                 request::Params::PairJoin(v) => {
                     struct_ser.serialize_field("pairJoin", v)?;
                 }
@@ -12084,6 +12323,10 @@ impl<'de> serde::Deserialize<'de> for Request {
             "threadSetInbound",
             "node_calls",
             "nodeCalls",
+            "device_register",
+            "deviceRegister",
+            "device_unregister",
+            "deviceUnregister",
             "pair_join",
             "pairJoin",
             "pair_prove",
@@ -12164,6 +12407,8 @@ impl<'de> serde::Deserialize<'de> for Request {
             ThreadAct,
             ThreadSetInbound,
             NodeCalls,
+            DeviceRegister,
+            DeviceUnregister,
             PairJoin,
             PairProve,
             DaemonHello,
@@ -12244,6 +12489,8 @@ impl<'de> serde::Deserialize<'de> for Request {
                             "threadAct" | "thread_act" => Ok(GeneratedField::ThreadAct),
                             "threadSetInbound" | "thread_set_inbound" => Ok(GeneratedField::ThreadSetInbound),
                             "nodeCalls" | "node_calls" => Ok(GeneratedField::NodeCalls),
+                            "deviceRegister" | "device_register" => Ok(GeneratedField::DeviceRegister),
+                            "deviceUnregister" | "device_unregister" => Ok(GeneratedField::DeviceUnregister),
                             "pairJoin" | "pair_join" => Ok(GeneratedField::PairJoin),
                             "pairProve" | "pair_prove" => Ok(GeneratedField::PairProve),
                             "daemonHello" | "daemon_hello" => Ok(GeneratedField::DaemonHello),
@@ -12569,6 +12816,20 @@ impl<'de> serde::Deserialize<'de> for Request {
                                 return Err(serde::de::Error::duplicate_field("nodeCalls"));
                             }
                             params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::NodeCalls)
+;
+                        }
+                        GeneratedField::DeviceRegister => {
+                            if params__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("deviceRegister"));
+                            }
+                            params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::DeviceRegister)
+;
+                        }
+                        GeneratedField::DeviceUnregister => {
+                            if params__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("deviceUnregister"));
+                            }
+                            params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::DeviceUnregister)
 ;
                         }
                         GeneratedField::PairJoin => {

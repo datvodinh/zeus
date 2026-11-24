@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -59,6 +60,15 @@ func main() {
 	cfg.AppleKeyID = os.Getenv("BROKER_APPLE_KEY_ID")
 	cfg.AppleKeyFile = os.Getenv("BROKER_APPLE_KEY_FILE")
 	cfg.AppleURL = os.Getenv("BROKER_APPLE_URL")
+	for _, id := range strings.Split(os.Getenv("BROKER_APPLE_APP_IDS"), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			cfg.AppIDs = append(cfg.AppIDs, id)
+		}
+	}
+	cfg.APNsKeyFile = os.Getenv("BROKER_APNS_KEY_FILE")
+	cfg.APNsKeyID = os.Getenv("BROKER_APNS_KEY_ID")
+	cfg.APNsTeamID = os.Getenv("BROKER_APNS_TEAM_ID")
+	cfg.APNsURL = os.Getenv("BROKER_APNS_URL")
 	version := flag.Bool("version", false, "print the version")
 	flag.Parse()
 	if *version {

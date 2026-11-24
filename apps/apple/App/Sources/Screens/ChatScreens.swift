@@ -1,0 +1,223 @@
+import ClientKit
+import CoreFFI
+import SwiftUI
+
+/// iPhone home: one card per project with a strip of its working threads.
+struct ProjectsScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                ForEach(model.projects, id: \.id) { p in
+                    card(p)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 40)
+            .accessibilityIdentifier("projects")
+        }
+        .navigationTitle("Projects")
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button { nav.open(.settings) } label: { Image(systemName: "person") }
+                    .accessibilityLabel("Settings")
+                    .accessibilityIdentifier("open-settings")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { nav.newProject = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("New Project")
+                    .accessibilityIdentifier("new-project-phone")
+            }
+        }
+        .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
+    }
+
+    private func card(_ p: Project) -> some View {
+        let ts = client.threads(p.id)
+        let live = ts.filter { $0.state == "working" }
+        let needs = ts.filter { $0.state == "needs_you" }.count
+        let doneToday = ts.filter { $0.state == "done" && Fmt.nowMs() - $0.updatedMs < 86_400_000 }.count
+        var parts: [String] = []
+        if !live.isEmpty { parts.append("\(live.count) working") }
+        if needs > 0 { parts.append("\(needs) needs you") }
+        let status = parts.isEmpty ? (doneToday > 0 ? "\(doneToday) done today" : "Idle") : parts.joined(separator: " · ")
+        return Button {
+            nav.open(.chat(p.id))
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(p.name).font(.title3.weight(.bold))
+                    Spacer()
+                    if needs > 0 {
+                        Text("\(needs)").font(.caption.weight(.bold)).frame(minWidth: 22, minHeight: 22)
+                            .background(Circle().fill(Theme.danger))
+                    }
+                }
+                HStack(spacing: 6) {
+                    ForEach(0..<3, id: \.self) { i in
+                        Group {
+                            if i < live.count {
+                                ThreadFace(thread: live[i])
+                            } else {
+                                Color.clear
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .aspectRatio(16 / 10, contentMode: .fit)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface2))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+                Text(status).foregroundStyle(Theme.text2)
+            }
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 22).fill(Theme.surface))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("project-card")
+    }
+}
+
+/// A feed that keeps to the bottom while you're at the bottom.
+struct FeedScroll<Content: View>: View {
+    let last: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    content
+                    Color.clear.frame(height: 1).id("bottom")
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: last) { _, _ in
+                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("bottom", anchor: .bottom) }
+            }
+        }
+    }
+}
+
+/// Project chat with the coordinator; the inspector shows threads that work or need you.
+struct ChatScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    let project: String
+
+    var body: some View {
+        @Bindable var nav = nav
+        let chat = client.chat(project)
+        let name = model.project(project)?.name ?? ""
+        let working = chat.threads.filter { $0.state == "working" }
+        let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
+        VStack(spacing: 0) {
+            if chat.loaded, chat.items.isEmpty {
+                Text(name).font(.title2.weight(.bold)).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                FeedScroll(last: "\(chat.items.count):\(chat.items.last?.tsMs ?? 0)") {
+                    FeedView(items: chat.items, stream: Streams.chat(project), project: project)
+                }
+                .accessibilityIdentifier("chat-feed")
+            }
+            Composer { text in
+                await model.run(.chatSend(.with {
+                    $0.project = project
+                    $0.text = text
+                })) != nil
+            }
+        }
+        .navigationTitle(name)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { nav.open(.threads(project)) } label: { Image(systemName: "square.grid.2x2") }
+                    .accessibilityLabel("Threads")
+                    .accessibilityIdentifier("open-threads")
+            }
+        }
+        .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if !working.isEmpty {
+                        Text("Working").font(.footnote).foregroundStyle(Theme.text2)
+                        grid(working)
+                    }
+                    if !needs.isEmpty {
+                        Text("Needs you").font(.footnote).foregroundStyle(Theme.text2).padding(.top, 8)
+                        grid(needs)
+                    }
+                }
+                .padding(14)
+            }
+            .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+            .accessibilityIdentifier("chat-inspector")
+        }
+        .task(id: project) {
+            nav.lastProject = project
+            await client.watching([Streams.chat(project)])
+        }
+    }
+
+    private func grid(_ ts: [ThreadVm]) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+            ForEach(ts) { ThreadCard(thread: $0) }
+        }
+    }
+}
+
+enum ThreadFilter: String, CaseIterable, CustomStringConvertible {
+    case all = "All", working = "Working", done = "Done"
+    var description: String { rawValue }
+}
+
+/// A project's threads as cards, filtered All / Working / Done.
+struct ThreadsScreen: View {
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    let project: String
+    @State private var filter = ThreadFilter.all
+    @State private var query = ""
+
+    private static let order = ["needs_you": 0, "working": 1, "paused": 2, "review_ready": 3, "failed": 4, "done": 5]
+
+    var body: some View {
+        let list = client.threads(project)
+            .filter { filter == .all ? true : filter == .working ? $0.state != "done" : $0.state == "done" }
+            .filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+            .sorted {
+                let a = Self.order[$0.state] ?? 9
+                let b = Self.order[$1.state] ?? 9
+                return a != b ? a < b : $0.updatedMs > $1.updatedMs
+            }
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
+                ForEach(list) { ThreadCard(thread: $0) }
+            }
+            .padding(16)
+            .accessibilityIdentifier("threads-grid")
+        }
+        .navigationTitle("Threads")
+        .searchable(text: $query)
+        .filterBar(ThreadFilter.allCases, $filter)
+        .toolbar {
+            if nav.compact {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Schedules") { nav.open(.schedules(project)) }
+                }
+            }
+        }
+        .task(id: project) { await client.watching([Streams.chat(project)]) }
+    }
+}

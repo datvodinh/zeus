@@ -32,6 +32,7 @@ import (
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
+	"example.com/app/services/internal/broker/push"
 	"example.com/app/services/internal/broker/store"
 	"example.com/app/services/internal/common/ids"
 )
@@ -76,6 +77,10 @@ type Config struct {
 	CheckpointMaxBytes                                             int64
 	CheckpointKeep                                                 time.Duration
 	AppleClientID, AppleTeamID, AppleKeyID, AppleKeyFile, AppleURL string
+	// Native apps ("TEAMID.bundle.id") for passkeys, links and sign-in handoff.
+	AppIDs []string
+	// APNs for approval pushes to the apps. The .p8 key file stays on the broker; URL overrides the Apple host.
+	APNsKeyFile, APNsKeyID, APNsTeamID, APNsURL string
 }
 
 // Server is the broker.
@@ -91,6 +96,7 @@ type Server struct {
 	gh     *github.App
 	sw     sessionWaits
 	blobs  *blob.Store
+	apns   *push.APNs
 
 	coordToken string
 
@@ -195,7 +201,12 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		Mail: smtpMailer(cfg.SMTPURL, cfg.MailFrom), MailOutbox: filepath.Join(cfg.DataDir, "mail-outbox.jsonl"),
 		GitHub: auth.GitHubConfig{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL},
 		Apple:  auth.AppleConfig{ClientID: cfg.AppleClientID, TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, KeyFile: cfg.AppleKeyFile, URL: cfg.AppleURL},
+		AppIDs: cfg.AppIDs,
 	})
+	if err != nil {
+		return nil, err
+	}
+	apns, err := push.New(cfg.APNsKeyFile, cfg.APNsKeyID, cfg.APNsTeamID, cfg.APNsURL)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +222,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		return leaser.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
 	}
 	s := &Server{
-		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs,
+		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
 		watchers: map[string]map[*appSess]bool{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},

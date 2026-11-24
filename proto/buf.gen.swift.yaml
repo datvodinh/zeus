@@ -1,0 +1,8 @@
+# Swift (SwiftProtobuf) -> apps/apple/Shared/Sources/Wire/gen. `mise run //apps/apple:gen` runs this from proto/
+# with protoc-gen-swift pinned in apps/apple/mise.toml (built by SwiftPM, so it needs a Swift toolchain).
+version: v2
+clean: true
+plugins:
+  - local: protoc-gen-swift
+    out: ../apps/apple/Shared/Sources/Wire/gen
+    opt: [Visibility=Public, FileNaming=PathToUnderscores]

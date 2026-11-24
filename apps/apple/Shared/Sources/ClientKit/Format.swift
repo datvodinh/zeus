@@ -1,0 +1,90 @@
+import Foundation
+
+/// Words and times as the boards write them.
+public enum Fmt {
+    public static func clock(_ ms: Int64) -> String {
+        guard ms > 0 else { return "" }
+        let f = DateFormatter()
+        f.timeStyle = .short
+        f.dateStyle = .none
+        return f.string(from: date(ms))
+    }
+
+    public static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
+
+    public static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+
+    public static func age(_ ms: Int64, now: Int64 = nowMs()) -> String {
+        let s = max(0, (now - ms) / 1000)
+        if s < 60 { return "now" }
+        let m = Int((Double(s) / 60).rounded())
+        if m < 60 { return "\(m)m" }
+        let h = Int((Double(m) / 60).rounded())
+        if h < 24 { return "\(h)h" }
+        return "\(Int((Double(h) / 24).rounded()))d"
+    }
+
+    public static func dayTime(_ ms: Int64, now: Int64 = nowMs()) -> String {
+        guard ms > 0 else { return "" }
+        let cal = Calendar.current
+        let d = date(ms)
+        let n = date(now)
+        let t = clock(ms)
+        if cal.isDate(d, inSameDayAs: n) { return cal.component(.hour, from: d) >= 18 ? "Tonight \(t)" : "Today, \(t)" }
+        if let tm = cal.date(byAdding: .day, value: 1, to: n), cal.isDate(d, inSameDayAs: tm) { return "Tomorrow \(t)" }
+        if let y = cal.date(byAdding: .day, value: -1, to: n), cal.isDate(d, inSameDayAs: y) { return "Yesterday, \(t)" }
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("MMM d")
+        return "\(f.string(from: d)), \(t)"
+    }
+
+    public static func minutesLeft(_ ms: Int64, now: Int64 = nowMs()) -> String {
+        let m = max(0, Int((Double(ms - now) / 60000).rounded()))
+        return m >= 60 ? "\(Int((Double(m) / 60).rounded())) h left" : "\(m) min left"
+    }
+
+    public static let envWord = ["dev": "Dev", "staging": "Staging", "prod": "Prod"]
+    public static let envLong = ["dev": "Development", "staging": "Staging", "prod": "Production"]
+
+    public static func env(_ e: String) -> String { envWord[e] ?? e }
+
+    public static let harnessNames = [
+        "claude-code": "Claude Code",
+        "codex": "Codex",
+        "opencode": "OpenCode",
+        "computer-use": "Computer Use",
+        "gemini-cli": "Gemini CLI",
+        "grok-build": "Grok Build",
+        "script": "Script",
+    ]
+
+    public static func harness(_ h: String) -> String { harnessNames[h] ?? h }
+
+    public static func model(_ m: String) -> String {
+        let map = [
+            "opus": "Claude Opus 5", "sonnet": "Claude Sonnet 5", "haiku": "Claude Haiku 5",
+            "claude-opus-5": "Claude Opus 5", "claude-sonnet-5": "Claude Sonnet 5",
+        ]
+        return map[m] ?? m
+    }
+
+    public static let modelsByProvider = [
+        "anthropic": ["opus", "sonnet", "haiku"],
+        "openai": ["gpt-5", "gpt-5-mini", "gpt-5-codex"],
+        "google": ["gemini-3.1-pro-preview", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+        "xai": ["grok-4.6", "grok-4.5"],
+    ]
+
+    public static func initials(_ name: String) -> String {
+        let p = name.split(whereSeparator: \.isWhitespace).map(String.init)
+        let a = p.first?.first.map(String.init) ?? ""
+        let b: String
+        if p.count > 1 { b = p[1].first.map(String.init) ?? "" } else { b = p.first.flatMap { $0.dropFirst().first }.map(String.init) ?? "" }
+        return (a + b).uppercased()
+    }
+
+    public static func loginName(_ h: String) -> String {
+        ["codex": "ChatGPT", "opencode": "ChatGPT in OpenCode", "claude-code": "Claude", "gemini-cli": "Google",
+         "grok-build": "Grok"][h] ?? harness(h)
+    }
+}

@@ -1,27 +1,130 @@
 name: apple
 
-# macOS minutes cost 10x Linux on private repos: run only when Apple or core paths change.
+# macOS minutes cost 10x Linux on private repos: run only when Apple, core or broker paths change.
+# Builds the iPhone, iPad and Mac apps, then runs the end-to-end UI tests (e2e/apple) against real brokers
+# started by the e2e/go web stack.
 on:
   pull_request:
-    paths: ["apps/apple/**", "crates/client-core/**", "crates/ffi/**", "crates/protocol/**", "design/**", "Cargo.lock"]
+    paths:
+      - "apps/apple/**"
+      - "e2e/apple/**"
+      - "crates/client-core/**"
+      - "crates/ffi/**"
+      - "crates/protocol/**"
+      - "design/**"
+      - "services/**"
+      - "e2e/go/**"
+      - "Cargo.lock"
+      - ".github/workflows/apple.yml"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
+        required: false
   workflow_call:
 
 permissions:
   contents: read
 
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
-      - name: Cache CoreFFI.xcframework by crate hash
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: apps/apple/Shared/CoreFFI.xcframework
-          key: corefi-${{ hashFiles('crates/**', 'Cargo.lock') }}
-      - run: mise run //apps/apple:core
-      - run: mise run //apps/apple:test
-        env:
-          TUIST_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/Library/Caches/go-build
+            ~/go/pkg/mod
+          key: apple-go-${{ hashFiles('services/go.sum', 'e2e/go/go.sum') }}
+      - name: Build the Rust core for iOS, the simulator and the Mac
+        run: '[ -d apps/apple/Shared/CoreFFI.xcframework ] || mise run //apps/apple:core'
+      - name: Generate the Xcode project
+        working-directory: apps/apple
+        run: |
+          tuist install
+          tuist generate --no-open
+      - name: Pick simulators
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
+          phone=$(jq -r '[.devices | to_entries[] | select(.key | test("iOS-26")) | .value[] | select(.name | test("^iPhone"))][0].udid' "$RUNNER_TEMP/sims.json")
+          pad=$(jq -r '[.devices | to_entries[] | select(.key | test("iOS-26")) | .value[] | select(.name | test("^iPad"))][0].udid' "$RUNNER_TEMP/sims.json")
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+          echo "PAD=$pad" >> "$GITHUB_ENV"
+          echo "iPhone $phone, iPad $pad"
+      - name: Build for testing (iPhone/iPad simulator and Mac)
+        working-directory: apps/apple
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
+            -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO | tail -n 200
+          xcodebuild build-for-testing -workspace App.xcworkspace -scheme AppMac -configuration Debug \
+            -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= | tail -n 200
+      - name: Postgres
+        run: |
+          brew install postgresql@17 >/dev/null
+          pg="$(brew --prefix postgresql@17)/bin"
+          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust >/dev/null
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 54329 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" start
+          "$pg/psql" -h 127.0.0.1 -p 54329 -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
+      - name: Start the web stack (real brokers for the UI tests)
+        run: |
+          mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
+          cd e2e/go
+          E2E_WEB_STACK="$RUNNER_TEMP/stack-addr" E2E_WEB_DIR="$RUNNER_TEMP/web" \
+            nohup go test -count=1 -run '^TestWebStack$' -timeout 80m . > "$RUNNER_TEMP/stack.log" 2>&1 &
+          for i in $(seq 1 600); do [ -s "$RUNNER_TEMP/stack-addr" ] && break; sleep 1; done
+          test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
+          echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
+      - name: UI tests on iPhone
+        working-directory: apps/apple
+        run: |
+          set -o pipefail
+          only=${{ github.event.inputs.only && format('-only-testing:{0}', github.event.inputs.only) || '' }}
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
+            -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
+            $only CODE_SIGNING_ALLOWED=NO | tail -n 300
+      - name: UI tests on iPad
+        if: always()
+        working-directory: apps/apple
+        run: |
+          set -o pipefail
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
+            -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/pad.xcresult" \
+            -only-testing:AppUITests/WideTests CODE_SIGNING_ALLOWED=NO | tail -n 300
+      - name: UI tests on the Mac
+        if: always()
+        working-directory: apps/apple
+        run: |
+          set -o pipefail
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
+            -scheme AppMac -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
+            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= | tail -n 300
+      - name: Stop the web stack
+        if: always()
+        run: |
+          [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
+          tail -n 80 "$RUNNER_TEMP/stack.log" || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: xcresults
+          path: |
+            ${{ runner.temp }}/*.xcresult
+            ${{ runner.temp }}/stack.log
+          retention-days: 5

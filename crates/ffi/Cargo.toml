@@ -10,7 +10,7 @@ license.workspace = true
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [dependencies]
-client-core.workspace = true
+client-core = { workspace = true, features = ["uniffi"] }
 uniffi.workspace = true
 
 [lints]

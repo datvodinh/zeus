@@ -65,6 +65,8 @@ message Request {
     ThreadAct thread_act = 45;
     ThreadSetInbound thread_set_inbound = 46;
     NodeCalls node_calls = 47;
+    DeviceRegister device_register = 48;
+    DeviceUnregister device_unregister = 49;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;

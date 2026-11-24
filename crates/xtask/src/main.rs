@@ -1,4 +1,4 @@
-//! `cargo xtask <apple|wasm|gen>`.
+//! `cargo xtask <apple|swift|wasm|gen>`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -11,14 +11,17 @@ fn main() -> ExitCode {
         "gen" => run(Command::new("buf")
             .arg("generate")
             .current_dir(root.join("proto"))),
+        "swift" => swift(&root).is_some(),
         "apple" => {
-            eprintln!(
-                "xtask apple: build crates/ffi for ios, ios-sim and macOS arm64, then xcodebuild -create-xcframework (macOS only)"
-            );
-            cfg!(target_os = "macos") && apple(&root)
+            if cfg!(target_os = "macos") {
+                apple(&root)
+            } else {
+                eprintln!("xtask apple builds the XCFramework with xcodebuild: macOS only");
+                false
+            }
         }
         _ => {
-            eprintln!("usage: cargo xtask <apple|wasm|gen>");
+            eprintln!("usage: cargo xtask <apple|swift|wasm|gen>");
             false
         }
     };
@@ -44,10 +47,7 @@ fn wasm(root: &Path) -> bool {
     if !built {
         return false;
     }
-    let target = std::env::var("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| root.join("target"));
-    let input = target.join("wasm32-unknown-unknown/release/wasm.wasm");
+    let input = target_dir(root).join("wasm32-unknown-unknown/release/wasm.wasm");
     let out = root.join("packages/client/wasm");
     run(Command::new("wasm-bindgen")
         .arg(&input)
@@ -55,20 +55,103 @@ fn wasm(root: &Path) -> bool {
         .arg(&out))
 }
 
+fn target_dir(root: &Path) -> PathBuf {
+    std::env::var("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| root.join("target"))
+}
+
+/// Writes the Swift bindings of crates/ffi to apps/apple/Shared/Sources/CoreFFI and returns the folder holding the
+/// C header and module map. Runs on any host: the bindings do not depend on the target.
+fn swift(root: &Path) -> Option<PathBuf> {
+    if !run(Command::new("cargo")
+        .args(["build", "-p", "ffi"])
+        .current_dir(root))
+    {
+        return None;
+    }
+    let lib = target_dir(root)
+        .join("debug")
+        .join(if cfg!(target_os = "macos") {
+            "libffi.dylib"
+        } else {
+            "libffi.so"
+        });
+    let out = target_dir(root).join("swift-bindings");
+    let _ = std::fs::remove_dir_all(&out);
+    if !run(Command::new("cargo")
+        .args([
+            "run",
+            "-q",
+            "-p",
+            "uniffi-bindgen",
+            "--",
+            "generate",
+            "--no-format",
+            "--language",
+            "swift",
+            "--library",
+        ])
+        .arg(&lib)
+        .arg("--out-dir")
+        .arg(&out)
+        .current_dir(root))
+    {
+        return None;
+    }
+    let sources = root.join("apps/apple/Shared/Sources/CoreFFI");
+    let headers = out.join("headers");
+    let mut modulemap = String::from("module CoreFFIC {\n");
+    let made = std::fs::create_dir_all(&headers).and_then(|_| {
+        for name in ["client_core", "ffi"] {
+            std::fs::copy(
+                out.join(format!("{name}.swift")),
+                sources.join(format!("{name}.swift")),
+            )?;
+            std::fs::copy(
+                out.join(format!("{name}FFI.h")),
+                headers.join(format!("{name}FFI.h")),
+            )?;
+            modulemap.push_str(&format!("    header \"{name}FFI.h\"\n"));
+        }
+        modulemap.push_str("    export *\n}\n");
+        std::fs::write(headers.join("module.modulemap"), &modulemap)
+    });
+    if let Err(e) = made {
+        eprintln!("bindings: {e}");
+        return None;
+    }
+    Some(headers)
+}
+
+/// Builds crates/ffi for iPhone, the iPhone simulator and the Mac (arm64) and packs them with the bindings' header
+/// into apps/apple/Shared/CoreFFI.xcframework.
 fn apple(root: &Path) -> bool {
-    for t in [
+    let Some(headers) = swift(root) else {
+        return false;
+    };
+    let targets = [
         "aarch64-apple-ios",
         "aarch64-apple-ios-sim",
         "aarch64-apple-darwin",
-    ] {
+    ];
+    let out = root.join("apps/apple/Shared/CoreFFI.xcframework");
+    let _ = std::fs::remove_dir_all(&out);
+    let mut xc = Command::new("xcodebuild");
+    xc.arg("-create-xcframework");
+    for t in targets {
         if !run(Command::new("cargo")
             .args(["build", "-p", "ffi", "--release", "--target", t])
             .current_dir(root))
         {
             return false;
         }
+        xc.arg("-library")
+            .arg(target_dir(root).join(t).join("release/libffi.a"))
+            .arg("-headers")
+            .arg(&headers);
     }
-    true
+    run(xc.arg("-output").arg(&out))
 }
 
 fn run(cmd: &mut Command) -> bool {
