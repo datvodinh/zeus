@@ -27,3 +27,5 @@ apps/apple/Shared/CoreFFI.xcframework/
 # Playwright output
 e2e/web/test-results/
 e2e/web/playwright-report/
+# stray test binaries
+/e2e/go/claude
