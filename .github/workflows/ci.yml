@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: mozilla-actions/sccache-action@v0.0.11
       - run: mise run //crates:check
       - run: cargo deny check licenses bans
       - run: cargo build -p wasm --target wasm32-unknown-unknown
