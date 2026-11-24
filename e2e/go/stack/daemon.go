@@ -173,7 +173,7 @@ func (b *Broker) StartCoordinator(scenario string, extraEnv ...string) *Coordina
 	if err := os.WriteFile(c.Scenario, []byte(scenario), 0o600); err != nil {
 		b.t.Fatal(err)
 	}
-	env := append([]string{"FAKE_SCENARIO=" + c.Scenario, "FAKE_STATE=" + c.FakeDir}, extraEnv...)
+	env := append([]string{"FAKE_SCENARIO=" + c.Scenario, "FAKE_STATE=" + c.FakeDir, "COORDINATOR_HOME=" + b.t.TempDir()}, extraEnv...)
 	c.Proc = Start(b.t, "coordinator", Bin(b.t, "coordinator"), env,
 		"-broker", b.URL, "-token-file", filepath.Join(b.DataDir, "coordinator-token"), "-harness-bin", "claude-code="+Bin(b.t, "claude"), "-harness-bin", "codex="+Bin(b.t, "codex"), "-harness-bin", "opencode="+Bin(b.t, "opencode"), "-harness-bin", "gemini-cli="+Bin(b.t, "gemini"), "-harness-bin", "grok-build="+Bin(b.t, "grok"))
 	b.t.Cleanup(func() {

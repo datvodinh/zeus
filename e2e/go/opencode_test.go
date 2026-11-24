@@ -275,6 +275,7 @@ func TestOpenCodeChatGPTUnavailableUsesKey(t *testing.T) {
 func TestCoordinatorOnOpenCode(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
+	app.Subscribe("inbox")
 	pr := newProject(t, app, "OpenCode host")
 	home := t.TempDir()
 	answer := func(text string) {
@@ -294,6 +295,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
 	c := b.StartCoordinator(`{"rules":[
 	 {"match":["hello grok"],"model":"xai/grok-4","steps":[{"cmd":"rm -rf /tmp/x"},{"mcp":"post_message","args":{"text":"Answered on OpenCode."}}]},
+	 {"match":["signed in now"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT after signing in."}}]},
 	 {"match":["hello chatgpt"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT."}}]},
 	 {"match":["hello chatgpt"],"model":"opus","steps":[{"mcp":"post_message","args":{"text":"Answered on Claude."}}]}
 	]}`, "COORDINATOR_HOME="+home)
@@ -378,5 +380,34 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	answer("Answered on Claude.")
 	if n := len(calls(c.Calls(), "acp_launch")); n != len(launches) {
 		t.Fatalf("OpenCode started with no login: %d launches", n)
+	}
+
+	// Meanwhile the coordinator asked for its own ChatGPT sign-in in OpenCode, in its own folder, from the Inbox.
+	login := app.Wait("inbox", 30*time.Second, "coordinator sign-in", func(ev *pb.StreamEvent) bool {
+		l := ev.GetLoginRequired()
+		return l != nil && l.Machine == "coordinator" && l.Code != ""
+	}).GetLoginRequired()
+	if login.Harness != "opencode" || login.MachineName != "Coordinator" || !strings.HasPrefix(login.Url, "https://") {
+		t.Fatalf("sign-in row %v", login)
+	}
+	dl := calls(c.Calls(), "acp_device_login")
+	if len(dl) != 1 || dl[0]["data"] != filepath.Join(home, "homes", "opencode", "data") {
+		t.Fatalf("device sign-in %v", dl)
+	}
+	if err := os.WriteFile(filepath.Join(c.FakeDir, "opencode-device-ok"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	app.Wait("inbox", 30*time.Second, "sign-in row cleared", func(ev *pb.StreamEvent) bool {
+		l := ev.GetLoginRequired()
+		return l != nil && l.Machine == "coordinator" && l.Code == "" && l.ExpiresMs == 1
+	})
+	app.Wait("chat:"+pr.Id, 30*time.Second, "back on the signed-in host", func(ev *pb.StreamEvent) bool {
+		h := ev.GetHostChanged()
+		return h != nil && h.Reason == "signed_in" && h.Harness == "opencode" && h.Model == "openai/gpt-5.5"
+	})
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "signed in now"}})
+	answer("Answered on ChatGPT after signing in.")
+	if l := calls(c.Calls(), "acp_launch"); l[len(l)-1]["chatgpt"] != true {
+		t.Fatalf("not on the new sign-in: %v", l[len(l)-1])
 	}
 }

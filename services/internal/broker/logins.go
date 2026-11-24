@@ -48,3 +48,42 @@ func (s *Server) loginReport(ctx context.Context, d *daemonSess, l *pb.LoginRepo
 	}
 	return nil
 }
+
+// coordLoginReport shows the coordinator host's own sign-in in the Inbox, apart from every computer's.
+func (s *Server) coordLoginReport(ctx context.Context, l *pb.LoginReport) {
+	id := "login:" + l.Harness + ":coordinator"
+	lr := &pb.LoginRequired{Harness: l.Harness, Machine: "coordinator", MachineName: "Coordinator", Code: l.Code, Url: l.Url, ExpiresMs: l.ExpiresMs}
+	if l.Done {
+		lr.Code, lr.Url, lr.ExpiresMs = "", "", 1
+		s.audit(ctx, "coordinator", "login.done", map[string]any{"harness": l.Harness, "ok": l.Ok})
+		if l.Ok {
+			defer s.backOnPrimary(ctx)
+		}
+	} else {
+		s.audit(ctx, "coordinator", "login.required", map[string]any{"harness": l.Harness})
+	}
+	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: id, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: lr}})
+}
+
+// backOnPrimary: once the coordinator signed in for the first host, projects that passed over it go back to it.
+func (s *Server) backOnPrimary(ctx context.Context) {
+	hosts := s.settings(ctx).CoordinatorHosts
+	if len(hosts) == 0 || hosts[0].Harness != "opencode" || providerOf(hosts[0].Harness, hosts[0].Model) != "openai" || hosts[0].Login == "api_key" {
+		return
+	}
+	rows, err := s.pool.Query(ctx, `UPDATE coordinator_state SET host_index = 0, host_session = '', switched_until = NULL WHERE host_index > 0 RETURNING project_id`)
+	if err != nil {
+		return
+	}
+	var projects []string
+	for rows.Next() {
+		var p string
+		if rows.Scan(&p) == nil {
+			projects = append(projects, p)
+		}
+	}
+	rows.Close()
+	for _, p := range projects {
+		s.emit(ctx, eventlog.ChatStream(p), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "signed_in"}}})
+	}
+}

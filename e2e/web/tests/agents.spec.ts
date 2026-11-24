@@ -113,3 +113,28 @@ test("an OpenCode host needs a login for its model, and one whose key went away 
   await app.reload();
   await expect(app.getByTestId("host").nth(2)).toContainText("No login for anthropic/claude-opus-5");
 });
+
+test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode", async ({ app, broker }) => {
+  const p = await broker.project("OpenCode web");
+  await broker.coordinator(
+    JSON.stringify({ rules: [{ match: ["hello"], model: "opus", steps: [{ mcp: "post_message", args: { text: "Answered on Claude." } }] }] }),
+  );
+  const st = await broker.do<{ settings: Record<string, unknown> }>({ settingsGet: {} });
+  await broker.do({
+    settingsSet: {
+      ...st.settings,
+      coordinatorHosts: [
+        { harness: "opencode", model: "openai/gpt-5", login: "subscription" },
+        { harness: "claude-code", model: "opus", login: "subscription" },
+      ],
+    },
+  });
+  await broker.do({ chatSend: { project: p, text: "hello" } });
+  await app.goto(`${broker.url}/p/${p}`);
+  await expect(app.getByText("Coordinator on Claude: no login for openai/gpt-5")).toBeVisible();
+  await app.goto(`${broker.url}/inbox`);
+  const row = app.getByTestId("inbox-row").filter({ hasText: "for the coordinator" });
+  await expect(row).toContainText("Sign in to ChatGPT in OpenCode for the coordinator");
+  await expect(row).toContainText("Coordinator");
+  await expect(row.getByRole("button", { name: "Open" })).toBeVisible();
+});

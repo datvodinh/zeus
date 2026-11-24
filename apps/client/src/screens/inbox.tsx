@@ -174,7 +174,7 @@ export function InboxScreen({ id: target }: { id?: string }) {
       key={l.id}
       project={l.machineName}
       thread=""
-      action={`Sign in to ${loginName(l.harness)}`}
+      action={`Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for the coordinator" : ""}`}
       consequence={l.code}
       age=""
       selected={l.id === signIn}

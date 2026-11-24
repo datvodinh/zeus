@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -43,6 +44,9 @@ type Config struct {
 type Service struct {
 	cfg Config
 	log *slog.Logger
+	// signing is set while the host's ChatGPT sign-in runs (one at a time).
+	signMu  sync.Mutex
+	signing bool
 }
 
 // New makes a service.
@@ -243,8 +247,11 @@ func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, host *pb.Coord
 	if provider == "opencode" {
 		return map[string]string{}, home, nil
 	}
-	if provider == "openai" && host.Login != "api_key" && acp.OpenCodeSignedIn(home) {
-		return map[string]string{}, home, nil
+	if provider == "openai" && host.Login != "api_key" {
+		if acp.OpenCodeSignedIn(home) {
+			return map[string]string{}, home, nil
+		}
+		s.signIn(ctx, conn, home)
 	}
 	if env := s.lease(ctx, conn, host, "api_key"); len(env) > 0 {
 		return env, home, nil
@@ -265,4 +272,49 @@ func wakePrompt(w *pb.Wake) string {
 	}
 	sb.WriteString(w.Envelope)
 	return sb.String()
+}
+
+// signIn starts OpenCode's ChatGPT device sign-in in the coordinator's own OpenCode folder; the code waits in the
+// Inbox ("Sign in to ChatGPT in OpenCode for the coordinator"). Wakes meanwhile use an API key or pass over the host.
+func (s *Service) signIn(ctx context.Context, conn *wire.Conn, home string) {
+	unavailable := filepath.Join(home, "chatgpt-unavailable")
+	if _, err := os.Stat(unavailable); err == nil {
+		return
+	}
+	s.signMu.Lock()
+	if s.signing {
+		s.signMu.Unlock()
+		return
+	}
+	s.signing = true
+	s.signMu.Unlock()
+	life := context.WithoutCancel(ctx)
+	report := func(l *pb.LoginReport) {
+		rctx, cancel := context.WithTimeout(life, time.Minute)
+		defer cancel()
+		l.Harness = "opencode"
+		if _, err := conn.Call(rctx, &pb.Request{Params: &pb.Request_LoginReport{LoginReport: l}}); err != nil {
+			s.log.Warn("sign-in report", "err", err)
+		}
+	}
+	go func() {
+		defer func() {
+			s.signMu.Lock()
+			s.signing = false
+			s.signMu.Unlock()
+		}()
+		sctx, cancel := context.WithTimeout(life, acp.DeviceTTL+time.Minute)
+		defer cancel()
+		err := acp.OpenCodeLogin(sctx, s.cfg.HarnessBins["opencode"], home, func(d harness.Device) {
+			report(&pb.LoginReport{Code: d.Code, Url: d.URL, ExpiresMs: d.Expires.UnixMilli()})
+		})
+		if err != nil {
+			s.log.Warn("coordinator sign-in", "err", err)
+		}
+		if errors.Is(err, harness.ErrNoDevice) {
+			_ = os.MkdirAll(home, 0o700)
+			_ = os.WriteFile(unavailable, []byte(err.Error()), 0o600)
+		}
+		report(&pb.LoginReport{Done: true, Ok: err == nil})
+	}()
 }
