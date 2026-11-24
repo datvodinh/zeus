@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useProjects, useWorkingThreads } from "../ctx.tsx";
 import { Back, Gb, Grp, MCell, Mg, Popup, SearchField, Tbar } from "../kit.tsx";
 import {
+  clock,
   dayTime,
   envWord,
   harnessName,
@@ -245,6 +246,8 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [m.id]);
   const now = useNow(30000);
   const wide = useWide();
+  const { projects } = useProjects();
+  const projectName = (id: string) => projects.find((p) => p.id === id)?.name ?? "";
   const leases = (creds.data?.credentials ?? []).flatMap((cr) =>
     cr.leases
       .filter((l) => l.machineName === m.name && Number(l.expiresMs) > now)
@@ -286,7 +289,12 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
         {working.length > 0 && (
           <Grp head="Working on">
             {working.map((w) => (
-              <MCell key={w.id} label={w.title} value={w.project} onClick={() => navigate(`/t/${w.id}`)} />
+              <MCell
+                key={w.id}
+                label={w.title}
+                value={projectName(w.project)}
+                onClick={() => navigate(`/t/${w.id}`)}
+              />
             ))}
           </Grp>
         )}
@@ -412,7 +420,7 @@ function NodeDetail({ m }: { m: MachineVm }) {
             {recent.map((r) => (
               <MCell
                 key={r.id}
-                label={`${dayTime(Number(r.atMs), now)} · ${r.threadTitle}`}
+                label={`${new Date(Number(r.atMs)).toDateString() === new Date(now).toDateString() ? clock(Number(r.atMs)) : dayTime(Number(r.atMs), now)} · ${r.threadTitle}`}
                 value={callResult(r.status, r.rows)}
                 onClick={r.thread ? () => navigate(`/t/${r.thread}`) : undefined}
                 testId="node-call"

@@ -1327,6 +1327,10 @@ h3 {
   margin-left: auto;
   color: var(--l2);
   white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mcell .tg {
   width: 38px;
