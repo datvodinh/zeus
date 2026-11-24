@@ -53,6 +53,7 @@ let project = Project(
             bundleId: "\(bundlePrefix).widgets",
             deploymentTargets: .iOS("26.0"),
             infoPlist: .extendingDefault(with: versionKeys.merging([
+                "CFBundleDisplayName": .string(displayName),
                 "NSExtension": ["NSExtensionPointIdentifier": "com.apple.widgetkit-extension"],
             ]) { _, new in new }),
             sources: ["Widgets/Sources/**"],
