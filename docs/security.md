@@ -115,8 +115,8 @@ sequenceDiagram
 - Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
   reconnect (it must still prove the key) and get a new one.
 - You approve a new machine either on its Inbox card or from Machines. On the Inbox card a production machine needs
-  the passkey step-up like any production approval. **Approving from Machines (`machine.decide approve`), or moving an
-  approved machine to `prod` (`machine.decide update`), does not check step-up today** ([gaps.md](gaps.md)).
+  the passkey step-up like any production approval. Approving from Machines (`machine.decide approve`), or moving an
+  approved machine to `prod` (`machine.decide update`), needs the same step-up.
 - Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `certMachine` refuse
   it on every later connect.
 - Not built yet: the OS keystore backends (macOS Keychain, Windows DPAPI). The key file is used on every OS today.
@@ -198,8 +198,9 @@ ask by default**. Defaults (`policy.ForModes`):
   unless dev is `ask_every`; a production read-only capability command is allowed after the first approval in that
   thread.
 - Always ask: `push` (a shell command that publishes, e.g. `git push`), `spend`, `schedule`, `login`, and everything
-  in `prod`. The rules also name `cu_action:send|buy|delete`, but the daemon reports every computer action as plain
-  `cu_action` today, so in `dev` those are allowed with the rest ([gaps.md](gaps.md)).
+  in `prod`. Computer actions that send, buy or delete always ask too: the daemon classes each step by its stated
+  reason (`daemon/hook` `CuClass`) as `cu_action:send`, `cu_action:buy` or `cu_action:delete`; no allow rule covers
+  these, and they are never always-allowable. Other steps are plain `cu_action`.
 - Any other tool (an unknown or third-party MCP tool) is normalized as action `capability` with the tool name and
   input as the detail, so it asks.
 
@@ -294,7 +295,7 @@ snapshot with counts and titles only, never the session cookie.
 | --- | --- | --- |
 | Someone claims a fresh broker | Setup token in the data folder and log only | Anyone with log or data-folder access before you claim it |
 | Stolen session cookie | HttpOnly cookie, hashed at rest; prod approvals need a fresh passkey | A thief can act as you on non-production items for up to 30 days; sign out to revoke |
-| Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card; prod approval from Machines skips step-up |
+| Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card |
 | Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
 | Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key` | A dump plus the data folder opens everything: back them up separately |
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |

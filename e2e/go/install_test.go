@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +71,10 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 		}
 	}
 	writeExe("systemctl", `case "$*" in
-*"enable --now daemon.service"*) DAEMON_SERVICE=1 nohup $(sed -n 's/^ExecStart=//p' "$XDG_CONFIG_HOME/systemd/user/daemon.service") >/dev/null 2>&1 & ;;
+*"enable --now daemon.service"*)
+  u="$XDG_CONFIG_HOME/systemd/user/daemon.service"
+  eval "set -- $(sed -n 's/^Environment=//p' "$u" | tr '\n' ' ')"
+  env -i HOME="$HOME" "$@" nohup $(sed -n 's/^ExecStart=//p' "$u") >/dev/null 2>&1 & ;;
 esac
 exit 0
 `)
@@ -80,9 +84,18 @@ bootstrap) DAEMON_SERVICE=1 nohup $(sed -n 's/.*<array><string>\([^<]*\)<\/strin
 esac
 exit 0
 `)
+	// A harness CLI in a folder only the user's shell has on PATH, as with ~/.local/bin or nvm: the service must still
+	// find it, so a server paired this way can run agents.
+	tools := filepath.Join(home, ".local", "tools")
+	if err := os.MkdirAll(tools, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tools, "claude"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	cmd := exec.Command("sh", "-c", sc.Command)
 	cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "INSTALL_DIR="+filepath.Join(home, "bin"),
-		"PATH="+fakes+":/usr/local/bin:/usr/bin:/bin")
+		"PATH="+fakes+":"+tools+":/usr/local/bin:/usr/bin:/bin")
 	out := &strings.Builder{}
 	cmd.Stdout, cmd.Stderr = out, out
 	if err := cmd.Start(); err != nil {
@@ -105,9 +118,9 @@ exit 0
 	if !strings.Contains(out.String(), "Daemon running") {
 		t.Fatalf("install output %s", out)
 	}
-	app.Wait("fleet", 30*time.Second, "new-laptop online", func(ev *pb.StreamEvent) bool {
+	app.Wait("fleet", 30*time.Second, "new-laptop online with its claude CLI", func(ev *pb.StreamEvent) bool {
 		c := ev.GetComputer()
-		return c != nil && c.Machine.GetName() == "new-laptop" && c.Machine.Online
+		return c != nil && c.Machine.GetName() == "new-laptop" && c.Machine.Online && slices.Contains(c.Machine.Harnesses, "claude-code")
 	})
 	if _, err := os.Stat(filepath.Join(home, "bin", "daemon")); err != nil {
 		t.Fatal("daemon not installed in INSTALL_DIR")

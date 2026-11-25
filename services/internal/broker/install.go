@@ -31,6 +31,12 @@ chmod +x "$dir/daemon.tmp"
 mv "$dir/daemon.tmp" "$dir/daemon"
 "$dir/daemon" pair "{{DAEMON}}" "$code"
 log="$HOME/.local/state/daemon.log"
+sidecar_plist=""
+sidecar_unit=""
+if [ -n "${DAEMON_SIDECAR:-}" ]; then
+  sidecar_plist="<key>DAEMON_SIDECAR</key><string>$DAEMON_SIDECAR</string>"
+  sidecar_unit="Environment=\"DAEMON_SIDECAR=$DAEMON_SIDECAR\""
+fi
 if [ "$os" = darwin ]; then
   plist="$HOME/Library/LaunchAgents/daemon.agent.plist"
   mkdir -p "$HOME/Library/LaunchAgents"
@@ -40,7 +46,7 @@ if [ "$os" = darwin ]; then
 <plist version="1.0"><dict>
 <key>Label</key><string>daemon.agent</string>
 <key>ProgramArguments</key><array><string>$dir/daemon</string><string>run</string></array>
-<key>EnvironmentVariables</key><dict><key>DAEMON_SERVICE</key><string>1</string></dict>
+<key>EnvironmentVariables</key><dict><key>DAEMON_SERVICE</key><string>1</string><key>PATH</key><string>$PATH</string>$sidecar_plist</dict>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><true/>
 <key>StandardOutPath</key><string>$log</string>
@@ -61,6 +67,8 @@ After=network-online.target
 [Service]
 ExecStart=$dir/daemon run
 Environment=DAEMON_SERVICE=1
+Environment="PATH=$PATH"
+$sidecar_unit
 Restart=always
 RestartSec=5
 StandardOutput=append:$log
