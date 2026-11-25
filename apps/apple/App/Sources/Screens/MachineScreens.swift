@@ -195,7 +195,8 @@ struct MachineCard: View {
             return d.isEmpty || d == "now" ? "Offline" : "Offline \u{00B7} \(d)"
         }
         if let t = working.first { return working.count > 1 ? "\(working.count) running" : t.title }
-        return "Idle"
+        let quiet = machine.lastActiveMs > 0 ? Fmt.age(machine.lastActiveMs) : ""
+        return quiet.isEmpty || quiet == "now" ? "Idle" : "Idle \u{00B7} \(quiet)"
     }
 }
 

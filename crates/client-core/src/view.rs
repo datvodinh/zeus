@@ -160,6 +160,8 @@ pub struct MachineVm {
     pub online: bool,
     pub activity: String,
     pub last_seen_ms: i64,
+    /// When its last run started or ended; 0 if it never ran one.
+    pub last_active_ms: i64,
     pub repos: Vec<String>,
     pub version: String,
     pub sandbox: bool,
@@ -203,6 +205,7 @@ impl From<&pb::Machine> for MachineVm {
             online: m.online,
             activity: m.activity.clone(),
             last_seen_ms: m.last_seen_ms,
+            last_active_ms: m.last_active_ms,
             repos: m.repos.clone(),
             version: m.version.clone(),
             sandbox: m.sandbox,
@@ -252,6 +255,8 @@ pub struct StepVm {
     pub text: String,
     /// done | now | todo
     pub state: String,
+    /// When the step first showed as done, from the plan event that said so; 0 while it isn't.
+    pub done_ms: i64,
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]

@@ -74,6 +74,7 @@ export interface MachineVm {
   online: boolean;
   activity: "work" | "idle" | "off";
   lastSeenMs: number;
+  lastActiveMs: number;
   repos: string[];
   version: string;
   sandbox: boolean;
@@ -103,6 +104,8 @@ export interface UsageVm {
 export interface StepVm {
   text: string;
   state: "done" | "now" | "todo" | string;
+  /** When the step first showed as done; 0 while it isn't. */
+  doneMs: number;
 }
 
 export interface ContentVm {

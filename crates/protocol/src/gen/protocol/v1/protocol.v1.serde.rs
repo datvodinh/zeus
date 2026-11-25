@@ -8511,6 +8511,9 @@ impl serde::Serialize for Machine {
         if !self.commands.is_empty() {
             len += 1;
         }
+        if self.last_active_ms != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Machine", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -8565,6 +8568,11 @@ impl serde::Serialize for Machine {
         if !self.commands.is_empty() {
             struct_ser.serialize_field("commands", &self.commands)?;
         }
+        if self.last_active_ms != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("lastActiveMs", ToString::to_string(&self.last_active_ms).as_str())?;
+        }
         struct_ser.end()
     }
 }
@@ -8594,6 +8602,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "host_scripts",
             "hostScripts",
             "commands",
+            "last_active_ms",
+            "lastActiveMs",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -8615,6 +8625,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Sandbox,
             HostScripts,
             Commands,
+            LastActiveMs,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -8653,6 +8664,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "sandbox" => Ok(GeneratedField::Sandbox),
                             "hostScripts" | "host_scripts" => Ok(GeneratedField::HostScripts),
                             "commands" => Ok(GeneratedField::Commands),
+                            "lastActiveMs" | "last_active_ms" => Ok(GeneratedField::LastActiveMs),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -8689,6 +8701,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut sandbox__ = None;
                 let mut host_scripts__ = None;
                 let mut commands__ = None;
+                let mut last_active_ms__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -8795,6 +8808,14 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             commands__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::LastActiveMs => {
+                            if last_active_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("lastActiveMs"));
+                            }
+                            last_active_ms__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(Machine {
@@ -8815,6 +8836,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     sandbox: sandbox__.unwrap_or_default(),
                     host_scripts: host_scripts__.unwrap_or_default(),
                     commands: commands__.unwrap_or_default(),
+                    last_active_ms: last_active_ms__.unwrap_or_default(),
                 })
             }
         }
@@ -16248,6 +16270,9 @@ impl serde::Serialize for Schedule {
         if !self.upcoming_ms.is_empty() {
             len += 1;
         }
+        if self.paused_ms != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Schedule", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -16345,6 +16370,11 @@ impl serde::Serialize for Schedule {
         if !self.upcoming_ms.is_empty() {
             struct_ser.serialize_field("upcomingMs", &self.upcoming_ms.iter().map(ToString::to_string).collect::<Vec<_>>())?;
         }
+        if self.paused_ms != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("pausedMs", ToString::to_string(&self.paused_ms).as_str())?;
+        }
         struct_ser.end()
     }
 }
@@ -16393,6 +16423,8 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             "recent",
             "upcoming_ms",
             "upcomingMs",
+            "paused_ms",
+            "pausedMs",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -16427,6 +16459,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             Runtime,
             Recent,
             UpcomingMs,
+            PausedMs,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -16478,6 +16511,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                             "runtime" => Ok(GeneratedField::Runtime),
                             "recent" => Ok(GeneratedField::Recent),
                             "upcomingMs" | "upcoming_ms" => Ok(GeneratedField::UpcomingMs),
+                            "pausedMs" | "paused_ms" => Ok(GeneratedField::PausedMs),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -16527,6 +16561,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                 let mut runtime__ = None;
                 let mut recent__ = None;
                 let mut upcoming_ms__ = None;
+                let mut paused_ms__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -16722,6 +16757,14 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                                     .into_iter().map(|x| x.0).collect())
                             ;
                         }
+                        GeneratedField::PausedMs => {
+                            if paused_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("pausedMs"));
+                            }
+                            paused_ms__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(Schedule {
@@ -16755,6 +16798,7 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                     runtime: runtime__.unwrap_or_default(),
                     recent: recent__.unwrap_or_default(),
                     upcoming_ms: upcoming_ms__.unwrap_or_default(),
+                    paused_ms: paused_ms__.unwrap_or_default(),
                 })
             }
         }

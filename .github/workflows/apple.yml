@@ -137,6 +137,9 @@ jobs:
         working-directory: apps/apple
         run: |
           set -o pipefail
+          # The simulator outlives runs: drop the last run's app and its data so the first test starts clean.
+          xcrun simctl terminate "$PHONE" com.datvodinh.zeus 2>/dev/null || true
+          xcrun simctl uninstall "$PHONE" com.datvodinh.zeus 2>/dev/null || true
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
           limits="$LIMITS"
           if [ "${{ github.event.inputs.shots }}" = "true" ]; then

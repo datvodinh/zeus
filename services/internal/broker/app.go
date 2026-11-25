@@ -405,7 +405,8 @@ func (s *Server) machineView(ctx context.Context, m store.Machine) *pb.Machine {
 	_, online := s.daemons[m.ID]
 	s.mu.Unlock()
 	runs, _ := s.q.ActiveRunsOnMachine(ctx, ptext(m.ID))
-	return machinePB(m, online, len(runs))
+	last, _ := s.q.LastRunAtOnMachine(ctx, ptext(m.ID))
+	return machinePB(m, online, len(runs), last)
 }
 
 func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decision string) error {

@@ -85,6 +85,10 @@ At pairing and every hello: hostname, OS (`macos`, `linux`, `windows`), architec
 found, its repos and apps, whether it can sandbox scripts (`bwrap` with a working network namespace), and for a node
 its commands. Facts are reported by the machine; placement trusts them.
 
+The broker adds what it sees: online or not, `activity` (`work` while a run is active on it, `idle`, `off`),
+`last_seen_ms` (its last heartbeat) and `last_active_ms` (when its latest agent run or scheduled script started or
+ended), which the iPhone shows as "Idle · 2h".
+
 ## Capability nodes
 
 A node is a daemon with role `capability` and a commands file. It answers typed commands with its own credentials,

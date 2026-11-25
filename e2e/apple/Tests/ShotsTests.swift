@@ -299,6 +299,10 @@ final class ActivityShotsTests: ShotCase {
         openThread("Reconcile invoices")
         see(el("activity-line"), 30)
         shot("ThreadThinking")
+        if !wide {
+            print("RECORD:ThreadThinking")
+            try await Task.sleep(for: .seconds(6))
+        }
         backToChat()
 
         openThread("Patch pay.ts")

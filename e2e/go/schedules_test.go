@@ -95,6 +95,11 @@ func TestScriptSchedules(t *testing.T) {
 	if r := runs[0]; r.ExitCode != 0 || !strings.Contains(r.Log, "has-key") || !strings.Contains(r.Log, "backed-up") || strings.Contains(r.Log, "sk-or-test") || r.MachineName != "runner" || r.Attempt != 1 || r.EndedMs < r.StartedMs {
 		t.Fatalf("backup run %+v", r)
 	}
+	for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+		if mc.Name == "runner" && mc.LastActiveMs < runs[0].StartedMs {
+			t.Fatalf("runner's last activity %d is before its run at %d", mc.LastActiveMs, runs[0].StartedMs)
+		}
+	}
 	done := chatSays(t, app, pr.Id, "Backup finished.")
 	if len(done.Outputs) != 1 || done.Outputs[0].Kind != "log" {
 		t.Fatalf("finished message %+v", done)
@@ -173,11 +178,15 @@ func TestScriptSchedules(t *testing.T) {
 		t.Fatalf("one-off still has a next run: %d", sc.NextRunMs)
 	}
 
-	// 7. Pause clears the next run, resume sets it, delete removes it.
-	if r, _ := actSchedule(app, ok.Id, "pause"); r.GetSchedule().State != "paused" || r.GetSchedule().NextRunMs != 0 {
+	// 7. Pause clears the next run and records when, resume sets it and forgets the pause, delete removes it.
+	before := time.Now().UnixMilli()
+	if r, _ := actSchedule(app, ok.Id, "pause"); r.GetSchedule().State != "paused" || r.GetSchedule().NextRunMs != 0 || r.GetSchedule().PausedMs < before {
 		t.Fatalf("paused %+v", r.GetSchedule())
 	}
-	if r, _ := actSchedule(app, ok.Id, "resume"); r.GetSchedule().State != "active" || r.GetSchedule().NextRunMs == 0 {
+	if sc := getSchedule(t, app, pr.Id, ok.Id); sc.PausedMs < before {
+		t.Fatalf("listed without when it was paused: %d", sc.PausedMs)
+	}
+	if r, _ := actSchedule(app, ok.Id, "resume"); r.GetSchedule().State != "active" || r.GetSchedule().NextRunMs == 0 || r.GetSchedule().PausedMs != 0 {
 		t.Fatalf("resumed %+v", r.GetSchedule())
 	}
 	if _, err := actSchedule(app, ok.Id, "delete"); err != nil {

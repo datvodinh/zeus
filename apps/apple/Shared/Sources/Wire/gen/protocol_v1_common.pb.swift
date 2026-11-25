@@ -357,6 +357,12 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
     set {_uniqueStorage()._commands = newValue}
   }
 
+  /// When its last run started or ended; 0 if it never ran one.
+  public var lastActiveMs: Int64 {
+    get {_storage._lastActiveMs}
+    set {_uniqueStorage()._lastActiveMs = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -956,6 +962,12 @@ public nonisolated struct Protocol_V1_Schedule: @unchecked Sendable {
     set {_uniqueStorage()._upcomingMs = newValue}
   }
 
+  /// When it was paused; 0 unless paused.
+  public var pausedMs: Int64 {
+    get {_storage._pausedMs}
+    set {_uniqueStorage()._pausedMs = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1431,7 +1443,7 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1451,6 +1463,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
     var _sandbox: Bool = false
     var _hostScripts: Bool = false
     var _commands: [Protocol_V1_CapabilityCommand] = []
+    var _lastActiveMs: Int64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1478,6 +1491,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _sandbox = source._sandbox
       _hostScripts = source._hostScripts
       _commands = source._commands
+      _lastActiveMs = source._lastActiveMs
     }
   }
 
@@ -1513,6 +1527,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 15: try { try decoder.decodeSingularBoolField(value: &_storage._sandbox) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._hostScripts) }()
         case 17: try { try decoder.decodeRepeatedMessageField(value: &_storage._commands) }()
+        case 18: try { try decoder.decodeSingularInt64Field(value: &_storage._lastActiveMs) }()
         default: break
         }
       }
@@ -1572,6 +1587,9 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._commands.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._commands, fieldNumber: 17)
       }
+      if _storage._lastActiveMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._lastActiveMs, fieldNumber: 18)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1598,6 +1616,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._sandbox != rhs_storage._sandbox {return false}
         if _storage._hostScripts != rhs_storage._hostScripts {return false}
         if _storage._commands != rhs_storage._commands {return false}
+        if _storage._lastActiveMs != rhs_storage._lastActiveMs {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2469,7 +2488,7 @@ nonisolated extension Protocol_V1_LeaseInfo: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Schedule"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}name\0\u{1}cron\0\u{1}every\0\u{3}at_ms\0\u{1}tz\0\u{1}kind\0\u{1}run\0\u{1}goal\0\u{3}timeout_s\0\u{1}env\0\u{1}machine\0\u{1}secrets\0\u{1}egress\0\u{1}commands\0\u{1}overlap\0\u{1}catchup\0\u{1}retries\0\u{1}notify\0\u{1}state\0\u{3}created_by\0\u{3}approved_by\0\u{3}next_run_ms\0\u{3}last_state\0\u{3}last_run_ms\0\u{1}label\0\u{1}runtime\0\u{1}recent\0\u{3}upcoming_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}name\0\u{1}cron\0\u{1}every\0\u{3}at_ms\0\u{1}tz\0\u{1}kind\0\u{1}run\0\u{1}goal\0\u{3}timeout_s\0\u{1}env\0\u{1}machine\0\u{1}secrets\0\u{1}egress\0\u{1}commands\0\u{1}overlap\0\u{1}catchup\0\u{1}retries\0\u{1}notify\0\u{1}state\0\u{3}created_by\0\u{3}approved_by\0\u{3}next_run_ms\0\u{3}last_state\0\u{3}last_run_ms\0\u{1}label\0\u{1}runtime\0\u{1}recent\0\u{3}upcoming_ms\0\u{3}paused_ms\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2502,6 +2521,7 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
     var _runtime: String = String()
     var _recent: [Protocol_V1_ScheduleRun] = []
     var _upcomingMs: [Int64] = []
+    var _pausedMs: Int64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2542,6 +2562,7 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
       _runtime = source._runtime
       _recent = source._recent
       _upcomingMs = source._upcomingMs
+      _pausedMs = source._pausedMs
     }
   }
 
@@ -2590,6 +2611,7 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
         case 28: try { try decoder.decodeSingularStringField(value: &_storage._runtime) }()
         case 29: try { try decoder.decodeRepeatedMessageField(value: &_storage._recent) }()
         case 30: try { try decoder.decodeRepeatedInt64Field(value: &_storage._upcomingMs) }()
+        case 31: try { try decoder.decodeSingularInt64Field(value: &_storage._pausedMs) }()
         default: break
         }
       }
@@ -2688,6 +2710,9 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
       if !_storage._upcomingMs.isEmpty {
         try visitor.visitPackedInt64Field(value: _storage._upcomingMs, fieldNumber: 30)
       }
+      if _storage._pausedMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._pausedMs, fieldNumber: 31)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2727,6 +2752,7 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._runtime != rhs_storage._runtime {return false}
         if _storage._recent != rhs_storage._recent {return false}
         if _storage._upcomingMs != rhs_storage._upcomingMs {return false}
+        if _storage._pausedMs != rhs_storage._pausedMs {return false}
         return true
       }
       if !storagesAreEqual {return false}

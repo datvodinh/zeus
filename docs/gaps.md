@@ -44,8 +44,7 @@ in the pull request that closes it.
 | SuperGrok login for OpenCode | Subscription login | Not built; Grok models use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
 | `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
-| iPhone design system: ETA and step times | Running covers and the itinerary show when work lands ("2 running · 10:11"), with a mono time column (done times, ETAs) | The broker has no estimate and plan steps carry no times; covers show the running count and the itinerary has no time column |
-| iPhone design system: machine activity | Machine tiles show the last frame and "Idle · 2h" | Machines carry no last frame or last-activity time; idle tiles show the name's mark and "Idle" |
-| iPhone design system: paused since | Schedule detail reads "Paused since Nov 20 · <project>" | Schedules don't record when they were paused; it reads "Paused · <project>" |
+| iPhone design system: ETAs | Running covers and the itinerary show when work lands ("2 running · 10:11"), with ETAs in the itinerary's time column | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
+| iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
 | iPhone design system: search files | The one search covers projects, threads, messages and files | Files are not searched (Library lists load per project) |
 

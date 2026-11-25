@@ -179,6 +179,7 @@ final class ThreadTests: AppCase {
         chip.tap()
         see(text("Patched: listen to pointerup only."), 60)
         see(text("Open the PR"))
+        see(el("step-time"))
         see(el("tool"))
         see(text("PR #486"))
         tap("thread-more")
@@ -281,6 +282,9 @@ final class SchedulesTests: AppCase {
         run.tap()
         see(el("run-log"))
         see(text("backup-ok"))
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("pause")
+        see(text("Paused since"))
         for _ in 0..<3 where !el("agenda").exists {
             app.navigationBars.buttons.firstMatch.tap()
             try await Task.sleep(for: .milliseconds(800))
