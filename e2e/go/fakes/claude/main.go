@@ -477,7 +477,7 @@ func (f *fake) stream(kind string, text string, chunkMs int) {
 	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "message_stop"}})
 }
 
-func (f *fake) text(t string)  { f.stream("text", t, 0) }
+func (f *fake) text(t string) { f.stream("text", t, 0) }
 
 func (f *fake) toolUse(name string, input map[string]any) string {
 	f.toolN++
