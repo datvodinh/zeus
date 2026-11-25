@@ -905,3 +905,22 @@ struct InboxSkeleton: View {
         }
     }
 }
+
+/// iPhone: an approval as a glass sheet with its grabber, over whatever you were on.
+struct ApprovalSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let id: String
+
+    var body: some View {
+        NavigationStack {
+            ApprovalScreen(id: id) { _ in dismiss() }
+                #if os(iOS)
+                .toolbar(.hidden, for: .navigationBar)
+                #endif
+        }
+        .environment(\.inSheet, true)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(Theme.R.sheet)
+    }
+}
