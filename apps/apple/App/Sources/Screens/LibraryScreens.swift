@@ -25,6 +25,8 @@ struct LibraryScreen: View {
     @Environment(\.openURL) private var openURL
     let project: String?
     @State private var items: [LibraryItem] = []
+    @State private var loaded = false
+    @State private var failed: String?
     @State private var filter = LibraryFilter.all
     @State private var query = ""
     @State private var preview: URL?
@@ -35,27 +37,46 @@ struct LibraryScreen: View {
             .filter { filter == .all || (filter == .prs ? $0.o.kind == "pr" : $0.o.kind != "pr") }
             .filter { query.isEmpty || $0.o.name.localizedCaseInsensitiveContains(query) }
             .sorted { $0.item.createdMs > $1.item.createdMs }
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
-                      spacing: Theme.mac ? 18 : 12) {
-                ForEach(list) { it in
-                    Button { open(it) } label: { tile(it) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("library-tile")
+        let failure = failed.map { cause in
+            Connectivity.shared.pathOK
+                ? LoadFailure(title: "Couldn\u{2019}t load Library", cause: cause) { await load(ids) }
+                : LoadFailure(title: "You\u{2019}re offline", cause: "", retry: { await load(ids) }, offline: true)
+        }
+        Loading(ready: loaded, failed: loaded ? nil : failure) {
+            if items.isEmpty {
+                StateView(scene: .library, title: "No files")
+            } else if list.isEmpty {
+                StateView(scene: query.isEmpty ? .library : .search, title: query.isEmpty ? "No files" : "No results for \u{201C}\(query)\u{201D}")
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
+                              spacing: Theme.mac ? 18 : 12) {
+                        ForEach(list) { it in
+                            Button { open(it) } label: { tile(it) }
+                                .buttonStyle(.card)
+                                .accessibilityIdentifier("library-tile")
+                        }
+                    }
+                    .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
+                    .padding(.vertical, 8)
+                    .region("library-grid")
                 }
+                .refreshable { await load(ids) }
             }
-            .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
-            .padding(.vertical, 8)
-            .region("library-grid")
+        } skeleton: {
+            GridSkeleton(header: true)
         }
         .screen()
-        .overlay { if list.isEmpty { EmptyState(title: "Nothing yet") } }
         .libraryTitle(project, model.project(project ?? "")?.name)
         .largeTitle()
+        .connectionInTitle()
         .searchable(text: $query)
-        .filterBar(LibraryFilter.allCases, $filter)
+        .filterBar(LibraryFilter.allCases, $filter, shown: !items.isEmpty && !(list.isEmpty && !query.isEmpty))
         .sheet(item: $preview) { FilePreview(url: $0) }
-        .task(id: ids.joined(separator: ",")) { await load(ids) }
+        .task(id: ids.joined(separator: ",")) {
+            restore(ids)
+            await load(ids)
+        }
     }
 
     private func tile(_ it: LibraryItem) -> some View {
@@ -101,13 +122,41 @@ struct LibraryScreen: View {
         }
     }
 
-    private func load(_ ids: [String]) async {
+    /// Cache first: the last lists from disk, when every project in scope has one.
+    private func restore(_ ids: [String]) {
+        guard !loaded, let broker = model.broker, model.debugState != "cold", model.debugState != "error" else { return }
+        let cache = DiskCache(broker: broker)
         var out: [LibraryItem] = []
         for id in ids {
-            let r = try? await client.call(.outputList(.with { $0.project = id }), { if case .outputs(let x) = $0 { x } else { nil } })
-            out += (r?.outputs ?? []).filter { $0.hasOutput }.map { LibraryItem(project: id, item: $0) }
+            guard let r = cache.readMessage("outputs-\(id).pb", as: Protocol_V1_Outputs.self) else { return }
+            out += r.outputs.filter { $0.hasOutput }.map { LibraryItem(project: id, item: $0) }
         }
         items = out
+        loaded = true
+    }
+
+    private func load(_ ids: [String]) async {
+        if model.debugState == "cold" { return }
+        if model.debugState == "slow", !loaded { try? await Task.sleep(for: AppModel.slow) }
+        if model.debugState == "error" {
+            failed = "The server isn\u{2019}t responding."
+            return
+        }
+        failed = nil
+        var out: [LibraryItem] = []
+        let cache = model.broker.map { DiskCache(broker: $0) }
+        for id in ids {
+            do {
+                let r = try await client.call(.outputList(.with { $0.project = id }), { if case .outputs(let x) = $0 { x } else { nil } })
+                cache?.writeMessage("outputs-\(id).pb", r)
+                out += r.outputs.filter { $0.hasOutput }.map { LibraryItem(project: id, item: $0) }
+            } catch {
+                if !loaded { failed = AppModel.cause(error) }
+                return
+            }
+        }
+        items = out
+        loaded = true
     }
 }
 

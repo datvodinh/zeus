@@ -135,7 +135,7 @@ final class InboxTests: AppCase {
         openInbox()
         let row = el("inbox-row")
         see(row)
-        row.swipeRight()
+        row.swipeLeft()
         let deny = button("Deny")
         see(deny)
         deny.tap()

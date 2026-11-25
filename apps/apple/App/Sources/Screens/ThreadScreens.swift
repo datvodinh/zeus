@@ -17,44 +17,51 @@ struct ThreadScreen: View {
         let live = ThreadLive(thread: t, plan: tv.plan, machine: tv.runs.last?.machineName ?? "",
                               retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
         VStack(spacing: 0) {
-            FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)") {
-                if nav.compact, tv.screen != nil {
-                    ThreadScreenFace(tv: tv, card: true)
-                }
-                if !tv.plan.isEmpty {
-                    PlanCard(steps: tv.plan, failed: t?.state == "failed")
-                        .id("plan")
-                        .onScrollVisibilityChange(threshold: 0.05) { planVisible = $0 }
-                }
-                FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
-            } top: { proxy in
-                if !planVisible, let now = tv.plan.firstIndex(where: PlanCard.isNow) {
-                    Button {
-                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("plan", anchor: .top) }
-                    } label: {
-                        ActivityCapsule(text: tv.plan[now].text, count: "\(now + 1)/\(tv.plan.count)",
-                                        spinning: t?.inTurn ?? false)
+            Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
+                FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)") {
+                    if nav.compact, tv.screen != nil {
+                        ThreadScreenFace(tv: tv, card: true)
                     }
-                    .buttonStyle(.plain)
-                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
-                    .accessibilityIdentifier("plan-capsule")
+                    if !tv.plan.isEmpty {
+                        PlanCard(steps: tv.plan, failed: t?.state == "failed")
+                            .id("plan")
+                            .onScrollVisibilityChange(threshold: 0.05) { planVisible = $0 }
+                    }
+                    FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
+                } top: { proxy in
+                    if !planVisible, let now = tv.plan.firstIndex(where: PlanCard.isNow) {
+                        Button {
+                            withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("plan", anchor: .top) }
+                        } label: {
+                            ActivityCapsule(text: tv.plan[now].text, count: "\(now + 1)/\(tv.plan.count)",
+                                            spinning: t?.inTurn ?? false)
+                        }
+                        .buttonStyle(.plain)
+                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        .accessibilityIdentifier("plan-capsule")
+                    }
                 }
+                .animation(.easeOut(duration: 0.2), value: planVisible)
+                .region("thread-feed")
+            } skeleton: {
+                ThreadSkeleton()
             }
-            .animation(.easeOut(duration: 0.2), value: planVisible)
-            .region("thread-feed")
             if let t, t.state == "needs_you", !t.signIn.isEmpty {
                 OpenSignIn(thread: t).padding(.top, 6)
             }
-            Composer(active: t?.inTurn ?? false, stop: { await act("stop", undo: false) }) { text in
-                await model.run(.threadSend(.with {
+            Composer(active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text in
+                let ok = await model.run(.threadSend(.with {
                     $0.thread = id
                     $0.text = text
                 })) != nil
+                if ok { model.haptic(.send) }
+                return ok
             }
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
+        .connectionUnderBar()
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if tv.screen?.live == true {
@@ -92,6 +99,11 @@ struct ThreadScreen: View {
                 .presentationDetents([.medium, .large])
         }
         .onAppear { if nav.compact { nav.inspector = false } }
+        .onChange(of: t?.state) { was, now in
+            guard was != nil, tv.loaded else { return }
+            if now == "needs_you" { model.haptic(.warning) } else if now == "failed" { model.haptic(.error) }
+        }
+        .onChange(of: t?.inTurn) { was, now in if was == true, now == false, t?.state != "failed" { model.haptic(.turnDone) } }
         .task(id: id) {
             var streams = [Streams.thread(id)]
             if !project.isEmpty { streams.append(Streams.chat(project)) }
@@ -385,5 +397,35 @@ struct TakeoverScreen: View {
     private func handBack(_ run: String) async {
         if !run.isEmpty { await model.run(.screenControl(.with { $0.run = run; $0.takeOver = false })) }
         nav.back()
+    }
+}
+
+/// A thread while it loads: the screen card, the checklist card, then conversation lines.
+struct ThreadSkeleton: View {
+    var body: some View {
+        SkeletonScreen {
+            VStack(alignment: .leading, spacing: 18) {
+                GhostWindow().frame(maxWidth: .infinity).aspectRatio(16 / 10, contentMode: .fit)
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach([170, 210, 140], id: \.self) { w in
+                        HStack(spacing: 10) {
+                            SkeletonBlock(radius: 9).frame(width: 18, height: 18)
+                            SkeletonBar(width: CGFloat(w))
+                        }
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
+                VStack(alignment: .leading, spacing: 8) {
+                    SkeletonBar(width: 280)
+                    SkeletonBar(width: 250)
+                    SkeletonBar(width: 120)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.S.edge)
+            .padding(.top, 8)
+        }
     }
 }

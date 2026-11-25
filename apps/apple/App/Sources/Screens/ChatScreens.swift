@@ -9,29 +9,67 @@ struct ProjectsScreen: View {
     @Environment(Nav.self) private var nav
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: Theme.S.cardGap) {
-                ForEach(model.projects, id: \.id) { p in
-                    card(p)
+        let failure = model.projectsError.map { cause in
+            Connectivity.shared.pathOK
+                ? LoadFailure(title: "Couldn\u{2019}t load Projects", cause: cause) { await model.retryProjects() }
+                : LoadFailure(title: "You\u{2019}re offline", cause: "", retry: { await model.retryProjects() }, offline: true)
+        }
+        Loading(ready: model.projectsLoaded, failed: model.projectsLoaded ? nil : failure) {
+            if model.projects.isEmpty {
+                StateView(scene: .projects, title: "No projects", button: "New Project", buttonID: "new-project-zero") { nav.newProject = true }
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: Theme.S.cardGap) {
+                        ForEach(model.projects, id: \.id) { p in
+                            card(p)
+                        }
+                    }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.bottom, 120)
+                    .region("projects")
+                }
+                .refreshable {
+                    await model.loadProjects()
+                    await client.refresh(model.projects.map { Streams.chat($0.id) })
                 }
             }
-            .padding(.horizontal, Theme.S.edge)
-            .padding(.bottom, 120)
-            .region("projects")
+        } skeleton: {
+            SkeletonScreen {
+                VStack(spacing: Theme.S.cardGap) {
+                    ForEach(0..<3, id: \.self) { i in
+                        VStack(alignment: .leading, spacing: 12) {
+                            SkeletonBar(size: .title, width: [118, 140, 92][i])
+                            HStack(spacing: 6) {
+                                ForEach(0..<3, id: \.self) { _ in
+                                    GhostWindow().aspectRatio(16 / 10, contentMode: .fit)
+                                }
+                            }
+                            SkeletonBar(size: .small, width: 120)
+                        }
+                        .padding(16)
+                        .background(RoundedRectangle(cornerRadius: Theme.R.group, style: .continuous).fill(Theme.bg2))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, Theme.S.edge)
+            }
         }
         .screen()
         .navigationTitle("Projects")
         .largeTitle()
+        .connectionInTitle()
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { nav.open(.settings) } label: { Image(systemName: "person") }
                     .accessibilityLabel("Settings")
                     .accessibilityIdentifier("open-settings")
             }
-            ToolbarItem(placement: .primaryAction) {
-                Button { nav.newProject = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("New Project")
-                    .accessibilityIdentifier("new-project-phone")
+            if !model.projects.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { nav.newProject = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("New Project")
+                        .accessibilityIdentifier("new-project-phone")
+                }
             }
         }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
@@ -76,7 +114,7 @@ struct ProjectsScreen: View {
             .background(RoundedRectangle(cornerRadius: Theme.R.group, style: .continuous).fill(Theme.bg2))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.card)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("project-card")
     }
@@ -158,22 +196,29 @@ struct ChatScreen: View {
         let name = model.project(project)?.name ?? ""
         let working = chat.threads.filter { $0.state == "working" }
         let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
+        let outbox = client.outbox.pending(project)
         VStack(spacing: 0) {
-            if chat.loaded, chat.items.isEmpty {
-                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working)") {
-                    FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
+            Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
+                if chat.items.isEmpty, outbox.isEmpty {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })") {
+                        FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
+                        ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
+                    }
+                    .region("chat-feed")
                 }
-                .region("chat-feed")
+            } skeleton: {
+                ChatSkeleton()
             }
             Composer { text in
-                await model.run(.chatSend(.with {
-                    $0.project = project
-                    $0.text = text
-                })) != nil
+                client.outbox.send(project: project, text: text)
+                model.haptic(.send)
+                return true
             }
         }
+        .connectionUnderBar()
+        .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
         .background(Theme.bg.ignoresSafeArea())
         .projectTabs(project, .chat, title: name)
         .inlineTitle()
@@ -232,6 +277,7 @@ enum ThreadFilter: String, CaseIterable, CustomStringConvertible {
 
 /// A project's threads as cards, filtered All / Working / Done.
 struct ThreadsScreen: View {
+    @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let project: String
@@ -249,19 +295,33 @@ struct ThreadsScreen: View {
                 let b = Self.order[$1.state] ?? 9
                 return a != b ? a < b : $0.updatedMs > $1.updatedMs
             }
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 220 : 150), spacing: Theme.mac ? 18 : 12)],
-                      spacing: Theme.mac ? 18 : 12) {
-                ForEach(list) { ThreadCard(thread: $0) }
+        let chat = client.chat(project)
+        let any = !client.threads(project).isEmpty
+        Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
+            if !any {
+                StateView(scene: .threads, title: "No threads")
+            } else if list.isEmpty {
+                StateView(scene: .search, title: query.isEmpty ? (filter == .working ? "Nothing working" : "Nothing done yet") : "No results for \u{201C}\(query)\u{201D}")
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 220 : 150), spacing: Theme.mac ? 18 : 12)],
+                              spacing: Theme.mac ? 18 : 12) {
+                        ForEach(list) { ThreadCard(thread: $0) }
+                    }
+                    .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
+                    .padding(.vertical, 8)
+                    .region("threads-grid")
+                }
+                .refreshable { await client.refresh([Streams.chat(project)]) }
             }
-            .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
-            .padding(.vertical, 8)
-            .region("threads-grid")
+        } skeleton: {
+            GridSkeleton(dot: true)
         }
         .screen()
         .projectTabs(project, .threads, title: "Threads")
+        .connectionUnderBar()
         .searchable(text: $query)
-        .filterBar(ThreadFilter.allCases, $filter)
+        .filterBar(ThreadFilter.allCases, $filter, shown: any)
         .toolbar {
             if nav.compact {
                 ToolbarItem(placement: .primaryAction) {
@@ -270,5 +330,80 @@ struct ThreadsScreen: View {
             }
         }
         .task(id: project) { await client.watching([Streams.chat(project)]) }
+    }
+}
+
+/// A message still on its way out: 50% while it waits for the connection ("Sends when online"); after three failed
+/// tries it stays at full strength with a red "!" ("Not sent · Tap to retry", long press to delete).
+struct PendingBubble: View {
+    let item: Outbox.Item
+    let outbox: Outbox
+
+    var body: some View {
+        let failed = item.state == .failed
+        let waiting = item.state == .queued
+        VStack(alignment: .trailing, spacing: 4) {
+            HStack(alignment: .center, spacing: 8) {
+                YouBubble(text: item.text)
+                if failed {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Theme.danger)
+                        .accessibilityHidden(true)
+                }
+            }
+            .opacity(waiting ? 0.5 : 1)
+            if failed || waiting {
+                Text(failed ? "Not sent \u{00B7} Tap to retry" : "Sends when online")
+                    .font(.system(size: 13))
+                    .foregroundStyle(failed ? Theme.danger : Theme.text3)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .contentShape(Rectangle())
+        .onTapGesture { if failed { outbox.retry(item.id) } }
+        .contextMenu {
+            if failed {
+                Button("Retry") { outbox.retry(item.id) }
+                Button("Delete", role: .destructive) { outbox.delete(item.id) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(failed ? "failed-message" : waiting ? "queued-message" : "you-message")
+        .accessibilityAddTraits(failed ? .isButton : [])
+    }
+}
+
+/// The chat while its first page loads, anchored to the bottom like the feed: coordinator lines, your bubble, a
+/// thread card.
+struct ChatSkeleton: View {
+    var body: some View {
+        SkeletonScreen {
+            VStack(alignment: .leading, spacing: 22) {
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 8) {
+                    SkeletonBar(size: .small, width: 84)
+                    SkeletonBar(width: 260)
+                    SkeletonBar(width: 220)
+                }
+                HStack {
+                    Spacer(minLength: 60)
+                    SkeletonBlock(radius: Theme.R.bubble).frame(width: 190, height: 38)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    SkeletonBar(size: .small, width: 84)
+                    SkeletonBar(width: 280)
+                    SkeletonBar(width: 240)
+                    SkeletonBar(width: 150)
+                }
+                SkeletonBlock(radius: Theme.R.card).frame(height: 86)
+                HStack {
+                    Spacer(minLength: 60)
+                    SkeletonBlock(radius: Theme.R.bubble).frame(width: 140, height: 38)
+                }
+            }
+            .padding(.horizontal, Theme.S.edge)
+            .padding(.bottom, 12)
+        }
     }
 }

@@ -30,11 +30,12 @@ struct AgentsScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @State private var agents: [Agent] = []
+    @State private var loaded = false
     @State private var add = false
     @State private var selection: String? = "coordinator"
 
     var body: some View {
-        Group {
+        Loading(ready: loaded, failed: client.loadFailure("agents", loaded: loaded, model: model)) {
             if nav.compact {
                 Form {
                     CoordinatorSections(agents: agents)
@@ -50,6 +51,7 @@ struct AgentsScreen: View {
                     }
                 }
                 .boardForm()
+                .refreshable { agents = await loadAgents(client) }
             } else {
                 HStack(spacing: 0) {
                     List(selection: $selection) {
@@ -85,8 +87,11 @@ struct AgentsScreen: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+        } skeleton: {
+            CellsSkeleton(groups: [2, 3])
         }
         .navigationTitle("Agents")
+        .connectionUnderBar()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { add = true } label: { Label("Add Agent", systemImage: "plus") }
@@ -103,7 +108,10 @@ struct AgentsScreen: View {
                 }
             }
         }
-        .task { agents = await loadAgents(client) }
+        .task {
+            agents = await loadAgents(client)
+            loaded = true
+        }
     }
 }
 

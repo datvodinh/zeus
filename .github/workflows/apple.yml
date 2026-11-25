@@ -42,7 +42,7 @@ jobs:
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
-      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
@@ -140,12 +140,19 @@ jobs:
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
           limits="$LIMITS"
           if [ "${{ github.event.inputs.shots }}" = "true" ]; then
-            only="$SHOTS_ONLY"
+            [ -z "$only" ] && only="$SHOTS_ONLY"
             mkdir -p "$RUNNER_TEMP/shots"
-            # A 3 s recording of the live thread, started when the test reaches it (headless simulator only).
-            (for i in $(seq 1 2400); do grep -q "RECORD:ThreadLive" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break; sleep 0.5; done
-             xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/PThreadLive.mov" & r=$!
-             sleep 3.5; kill -INT $r; wait $r) &
+            # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only).
+            (seen=" "; for i in $(seq 1 4800); do
+               for n in $(grep -o "RECORD:[A-Za-z]*" "$RUNNER_TEMP/test-phone.log" 2>/dev/null | cut -d: -f2); do
+                 case "$seen" in *" $n "*) continue ;; esac
+                 seen="$seen$n "
+                 (xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" & r=$!
+                  sleep 4; kill -INT $r; wait $r) &
+               done
+               grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
+               sleep 0.25
+             done) &
           fi
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \

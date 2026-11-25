@@ -16,20 +16,34 @@ final class Held {
             tasks[id] = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(4))
                 guard !Task.isCancelled else { return }
+                await Held.send(id, model: model)
                 self?.ids.remove(id)
-                await model.run(.approvalResolve(.with {
-                    $0.id = id
-                    $0.decision = "allow"
-                    $0.scope = "once"
-                }))
             }
         }
+        model.haptic(.success)
         model.show(label, action: "Undo") { [weak self] in
             for id in list {
                 self?.tasks[id]?.cancel()
                 self?.tasks[id] = nil
                 self?.ids.remove(id)
             }
+        }
+    }
+}
+
+extension Held {
+    /// Sends one approval. If the broker refuses or doesn't answer, the row comes back (it was only hidden) and the
+    /// HUD offers Retry with the exact same action.
+    static func send(_ id: String, model: AppModel) async {
+        guard let client = model.client else { return }
+        do {
+            try await client.send(.approvalResolve(.with {
+                $0.id = id
+                $0.decision = "allow"
+                $0.scope = "once"
+            }))
+        } catch {
+            model.failed("Couldn\u{2019}t approve") { Task { await Held.send(id, model: model) } }
         }
     }
 }
@@ -58,26 +72,18 @@ struct InboxScreen: View {
         Group {
             if nav.compact {
                 #if os(iOS)
-                List {
-                    section("Production", prod)
-                    section("Staging", staging)
-                    if !inbox.logins.isEmpty {
-                        Section {
-                            ForEach(inbox.logins) { login($0) }
-                        } header: {
-                            head("Sign In")
-                        }
-                        .listRowBackground(Theme.bg2)
+                Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
+                    if ordered.isEmpty, inbox.logins.isEmpty, query.isEmpty {
+                        StateView(scene: .inbox, title: "Nothing needs you")
+                    } else if ordered.isEmpty, inbox.logins.isEmpty {
+                        StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
+                    } else {
+                        phoneList(inbox: inbox, prod: prod, staging: staging, messages: messages, dev: dev)
                     }
-                    section("Messages", messages)
-                    section("Dev", dev, approveAll: true)
+                } skeleton: {
+                    InboxSkeleton()
                 }
-                .listStyle(.insetGrouped)
-                .listSectionSpacing(14)
-                .environment(\.defaultMinListRowHeight, 44)
                 .screen()
-                .region("inbox-list")
-                .overlay { if ordered.isEmpty, inbox.logins.isEmpty, inbox.loaded { EmptyState(title: "Nothing needs you") } }
                 #endif
             } else {
                 HStack(spacing: 0) {
@@ -119,6 +125,7 @@ struct InboxScreen: View {
         .searchable(text: $query)
         .navigationTitle("Inbox")
         .largeTitle()
+        .connectionInTitle()
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         .onChange(of: nav.path) { _, p in
             if case .approval(let id)? = p.last, !nav.compact {
@@ -127,6 +134,32 @@ struct InboxScreen: View {
             }
         }
     }
+
+    #if os(iOS)
+    private func phoneList(inbox: InboxView, prod: [ApprovalVm], staging: [ApprovalVm], messages: [ApprovalVm],
+                           dev: [ApprovalVm]) -> some View {
+        List {
+            section("Production", prod)
+            section("Staging", staging)
+            if !inbox.logins.isEmpty {
+                Section {
+                    ForEach(inbox.logins) { login($0) }
+                } header: {
+                    head("Sign In")
+                }
+                .listRowBackground(Theme.bg2)
+            }
+            section("Messages", messages)
+            section("Dev", dev, approveAll: true)
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(14)
+        .environment(\.defaultMinListRowHeight, 44)
+        .screen()
+        .region("inbox-list")
+        .refreshable { await client.refresh([Streams.inbox, Streams.fleet]) }
+    }
+    #endif
 
     private func head(_ title: String, approveAll ids: [String]? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
@@ -193,22 +226,27 @@ struct InboxScreen: View {
             .contentShape(Rectangle())
             .onTapGesture { nav.open(.approval(a.id)) }
             .alignmentGuide(.listRowSeparatorLeading) { _ in 18 }
-        if a.needsDetail || a.action == "peer_message" {
+        if a.needsDetail || a.action == "peer_message" || a.env == "prod" || client.connection != .open {
             r
         } else {
-            r.swipeActions(edge: .trailing) {
-                Button("Approve") { Held.shared.approve([a.id], model: model) }.tint(Color(white: 0.42))
+            r.swipeActions(edge: .leading, allowsFullSwipe: true) {
+                Button("Approve") { Held.shared.approve([a.id], model: model) }.tint(Color.white)
             }
-            .swipeActions(edge: .leading) {
-                Button("Deny") {
-                    Task {
-                        if await model.run(.approvalResolve(.with { $0.id = a.id; $0.decision = "deny"; $0.scope = "once" })) != nil {
-                            model.show("Denied")
-                        }
-                    }
-                }
-                .tint(Theme.danger)
+            .swipeActions(edge: .trailing) {
+                Button("Deny") { Task { await Self.deny(a.id, model: model) } }
+                    .tint(Theme.danger)
             }
+        }
+    }
+
+    static func deny(_ id: String, model: AppModel) async {
+        guard let client = model.client else { return }
+        do {
+            try await client.send(.approvalResolve(.with { $0.id = id; $0.decision = "deny"; $0.scope = "once" }))
+            model.haptic(.deny)
+            model.show("Denied")
+        } catch {
+            model.failed("Couldn\u{2019}t deny") { Task { await deny(id, model: model) } }
         }
     }
 
@@ -291,7 +329,7 @@ struct ApprovalScreen: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         if a.action == "peer_message" { message(a) } else { detail(a) }
-                        if wide { bar(a).padding(.top, 4) }
+                        if wide { bar(a).offlineDimmed().padding(.top, 4) }
                     }
                     .frame(maxWidth: wide ? 520 : .infinity)
                     .padding(.horizontal, wide ? 0 : Theme.S.edge)
@@ -299,7 +337,7 @@ struct ApprovalScreen: View {
                 }
                 .screen()
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !wide { BottomBar { bar(a) } }
+                    if !wide { BottomBar { bar(a) }.offlineDimmed() }
                 }
                 .sheet(isPresented: $rule) {
                     RuleSheet(approval: a) {
@@ -486,10 +524,11 @@ struct ApprovalScreen: View {
         guard let client = model.client else { return }
         do {
             try await client.send(.approvalResolve(.with { $0.id = a.id; $0.decision = "deny"; $0.scope = "once" }))
+            model.haptic(.deny)
             model.show("Denied")
             done(a.id)
         } catch {
-            self.error = error.localizedDescription
+            model.failed("Couldn\u{2019}t deny") { Task { await deny(a) } }
         }
     }
 
@@ -681,6 +720,38 @@ struct RuleSheet: View {
             onSaved()
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+}
+
+/// Inbox while it loads cold: section header bars, then grouped rows of three bars (meta, action, consequence).
+struct InboxSkeleton: View {
+    var body: some View {
+        SkeletonScreen {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<2, id: \.self) { g in
+                    SkeletonBar(size: .title, width: g == 0 ? 110 : 76)
+                        .padding(.leading, 4)
+                        .padding(.top, g == 0 ? 10 : 24)
+                        .padding(.bottom, 10)
+                    VStack(spacing: 0) {
+                        ForEach(0..<(g == 0 ? 3 : 2), id: \.self) { r in
+                            VStack(alignment: .leading, spacing: 9) {
+                                SkeletonBar(size: .small, width: [170, 140, 190][r])
+                                SkeletonBar(size: .custom(14), width: [150, 190, 120][r])
+                                SkeletonBar(size: .small, width: [120, 96, 140][r])
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 18)
+                            .frame(height: 100)
+                            if r < (g == 0 ? 2 : 1) { Rectangle().fill(Theme.sep).frame(height: 0.5).padding(.leading, 18) }
+                        }
+                    }
+                    .background(RoundedRectangle(cornerRadius: Theme.R.group, style: .continuous).fill(Theme.bg2))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.S.edge)
         }
     }
 }

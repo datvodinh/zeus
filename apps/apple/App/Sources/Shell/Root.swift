@@ -13,6 +13,16 @@ struct Root: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .needBroker:
                     BrokerScreen()
+                case .unreachable(let cause, let offline):
+                    StateView(scene: offline ? .offline : .server,
+                              title: offline ? "You\u{2019}re offline" : "Can\u{2019}t reach server",
+                              cause: offline ? nil : cause, button: "Try Again", buttonID: "try-again", glass: true) {
+                        await model.refresh()
+                    }
+                    .region("cold-offline")
+                    .task(id: Connectivity.shared.pathOK) {
+                        if Connectivity.shared.pathOK { await model.refresh() }
+                    }
                 case .signedOut(let st):
                     SignInScreen(state: st)
                 case .needPasskey:
@@ -41,8 +51,6 @@ struct SignedIn: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
     #endif
-    @State private var offline = false
-
     private var compact: Bool {
         #if os(iOS)
         size == .compact
@@ -64,20 +72,8 @@ struct SignedIn: View {
         }
         .onAppear { nav.compact = compact }
         .onChange(of: compact) { _, c in nav.compact = c }
-        .overlay(alignment: .top) {
-            if offline {
-                ActivityCapsule(text: "Reconnecting")
-                    .padding(.top, 4)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("offline")
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: offline)
-        .task(id: client.connection == .offline) {
-            guard client.connection == .offline else { offline = false; return }
-            try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled, client.connection == .offline { offline = true }
-        }
+        .environment(\.online, client.connection == .open && model.debugState != "offline")
+        .modifier(Haptics(tick: model.hapticTick))
         .onChange(of: client.connection) { _, c in
             if c == .signedOut { Task { await model.refresh() } }
         }
@@ -90,6 +86,29 @@ struct SignedIn: View {
         .task { await Push.shared.register(client: client) }
         .task(id: ObjectIdentifier(client)) { LiveScreens.shared.attach(client) }
         .task(id: ObjectIdentifier(client)) { await GlanceWriter.shared.start(model: model, client: client) }
+    }
+}
+
+/// Plays the model's haptic ticks: iPhone only, one per user action.
+struct Haptics: ViewModifier {
+    let tick: AppModel.HapticTick?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.sensoryFeedback(trigger: tick) { _, new in
+            switch new?.kind {
+            case .send?, .turnDone?: .impact(weight: .light)
+            case .success?: .success
+            case .deny?: .impact(weight: .medium)
+            case .stop?: .impact(flexibility: .rigid)
+            case .warning?: .warning
+            case .error?: .error
+            case nil: nil
+            }
+        }
+        #else
+        content
+        #endif
     }
 }
 

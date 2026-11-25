@@ -50,6 +50,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   encoded and decoded with SwiftProtobuf types generated from `proto/` (`Shared/Sources/Wire/gen`,
   `mise run //apps/apple:gen`); every stream event is passed to the Rust core as JSON, and screens read the core's
   views. On returning to the foreground the app reconnects and resubscribes from the cursors.
+- **Cache first:** the core can write its folded streams out (`snapshot`) and read them back (`restore`), so the app
+  opens on the last screens from disk before the socket is up. Chat sends wait in an outbox while offline. See
+  "Screen states" in `apps/apple/README.md`.
 - **Sign-in:** the same endpoints as the web. Provider sign-in runs in `ASWebAuthenticationSession`, and the callback
   hands the app a one-time redeem code on its URL scheme. Passkeys run natively for the hosts listed at build time
   (`brokerHosts` in `Project.swift`, associated domains `webcredentials:` and `applinks:`); for any other broker the

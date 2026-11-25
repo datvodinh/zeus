@@ -64,6 +64,36 @@ item moves, new items append at the bottom without shifting anything, and red ma
   Motion. Lists and cards show a `StatusGlyph` per thread state.
 - The Live Activity shows the title, the step and up to eight progress bars; the Dynamic Island shows the step count.
 
+## Screen states
+
+Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swift`).
+
+- **Cache first.** `ClientKit/DiskCache.swift` keeps the last session, project list, settings, Library lists and the
+  core's folded streams (`Core.snapshot`, newest 2000 events per stream) per broker in Caches; the next launch draws
+  them at once and checks the session in the background. Sign-out wipes it. Credentials are never cached.
+- **Loading.** `Loading(ready:failed:)` shows nothing for 300 ms, then a skeleton for at least 400 ms, then
+  cross-fades (200 ms) to the content. Skeletons are bars and blocks with one shared sweep (`SkeletonScreen`), and
+  thumbnails show ghost window chrome (`GhostWindow`). Chat and thread skeletons sit at the bottom like the feed.
+- **Empty.** `StateView` is a small animated scene (240 x 176 pt, paused under Reduce Motion), a title and at most one
+  button: a white one for a zero state (New Project, Add Machine, Add Credential, with the toolbar + hidden), glass
+  Try Again for a failure. Cleared lists (Inbox, Threads, Library) show the line only; search and filters show
+  `No results for "…"`.
+- **Offline.** A glass capsule (Offline, Reconnecting, then Can't reach server after 30 s; tap retries) takes the
+  title slot on large-title screens and hangs 8 pt under the bar on chat, thread and detail screens. Cached content
+  stays readable. A cold start with no network and nothing cached shows the offline scene and retries when the path
+  changes.
+- **Sends.** Chat messages go through `ClientKit/Outbox.swift`: while offline the bubble waits at 50% ("Sends when
+  online") and goes out in order on reconnect; after three refused tries it stays with a red ! ("Not sent · Tap to
+  retry", long press to delete). Approvals never queue: their buttons dim to 30% offline. A refused approve or deny
+  brings the row back and shows the failure HUD with Retry for 4 s.
+- **Polish.** Pull to refresh on Projects, Inbox, Library, Machines, Agents, Credentials and Threads reloads (streams resubscribe
+  with cursors). Cards press
+  to 0.97 (`.card`). Dev and staging inbox rows swipe right to approve and left to deny. Badges count with
+  `numericText`. "Copy Command" turns into "Copied" for 1.5 s. Haptics (iPhone only) follow the spec's table: send,
+  approve, deny, stop, needs you in an open thread, failure, turn done, copy, machine paired.
+- **Review states.** Debug builds read `-state` at launch: `cold` (skeletons stay), `slow` (each first load takes
+  `-slow` seconds, 3 by default), `offline`, `error` (loads fail) and `failing` (sends and approvals are refused).
+
 ## Build and test
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
@@ -77,9 +107,9 @@ item moves, new items append at the bottom without shifting anything, and red ma
 ## Screenshots for design review
 
 `gh workflow run apple.yml --ref <branch> -f shots=true` builds the apps and runs `ShotsTests`,
-`OnboardingShotsTests` and `ActivityShotsTests` on the iPhone simulator (add `-f pad=true` for the iPad, in
-landscape), and records 3 s
-of the live thread on the iPhone (`PThreadLive.mov`). Each picture is named after its board
+`OnboardingShotsTests`, `ActivityShotsTests` and `StatesShotsTests` on the iPhone simulator (add `-f pad=true` for
+the iPad, in landscape; `-f only=AppUITests/StatesShotsTests` picks one suite). A test that prints `RECORD:<board>`
+gets a 4 s recording of the iPhone simulator (`PThreadLive.mov`, `PProjectsLoading.mov`). Each picture is named after its board
 (`P…` for iPhone, `D…` for iPad) and the `shots` artifact holds them, exported from the result bundles. Nothing in
 this run touches the Mac's own screen. The seed matches the boards: two projects, one machine that reports two
 repositories, and Claude and GitHub connected during onboarding.

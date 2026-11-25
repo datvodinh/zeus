@@ -249,6 +249,14 @@ struct ToastView: View {
     var body: some View {
         if let t = model.toast {
             HStack(spacing: 10) {
+                if t.failed {
+                    Text("!")
+                        .font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 16, height: 16)
+                        .background(Circle().fill(Theme.danger))
+                        .accessibilityIdentifier("action-failed")
+                }
                 Text(t.text).font(.system(size: 15, weight: .medium))
                 if let a = t.action {
                     Button(a) {
@@ -590,6 +598,8 @@ struct Badge: View {
             .padding(.horizontal, small ? 5 : 6)
             .frame(minWidth: small ? 18 : 22, minHeight: small ? 18 : 22)
             .background(Capsule().fill(Theme.danger))
+            .contentTransition(.numericText(value: Double(count)))
+            .animation(.snappy(duration: 0.25), value: count)
     }
 }
 
@@ -646,12 +656,14 @@ struct Segments<T: Hashable & CustomStringConvertible>: View {
 
 extension View {
     /// The board's segmented filters (All / Working / Done) under the title.
-    func filterBar<T: Hashable & CustomStringConvertible>(_ options: [T], _ value: Binding<T>) -> some View {
+    func filterBar<T: Hashable & CustomStringConvertible>(_ options: [T], _ value: Binding<T>, shown: Bool = true) -> some View {
         safeAreaInset(edge: .top, spacing: 0) {
-            Segments(options: options, value: value)
-                .padding(.horizontal, Theme.S.edge)
-                .padding(.bottom, 8)
-                .frame(maxWidth: Theme.mac ? 420 : .infinity)
+            if shown {
+                Segments(options: options, value: value)
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: Theme.mac ? 420 : .infinity)
+            }
         }
     }
 }

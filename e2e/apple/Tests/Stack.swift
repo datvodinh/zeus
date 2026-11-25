@@ -113,6 +113,13 @@ final class Broker: @unchecked Sendable {
         throw StackError(description: "\(name) did not come online")
     }
 
+    /// Marks the workspace onboarded, so an empty workspace opens on Projects instead of the first-run steps.
+    func onboarded() async throws {
+        var s = try await settings()
+        s["onboarded"] = true
+        _ = try await self.do(["settingsSet": s])
+    }
+
     func settings() async throws -> JSON { (try await self.do(["settingsGet": [:]])["settings"] as? JSON) ?? [:] }
 
     func approvals() async throws -> [JSON] {
@@ -206,9 +213,13 @@ class AppCase: XCTestCase {
     }
 
     @discardableResult
-    func launch(signedIn: Bool = true, setup: Bool = false) async throws -> XCUIApplication {
+    func launch(signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
+                keepCache: Bool = false) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
+        if let state { a.launchArguments += ["-state", state] }
+        if let slow { a.launchArguments += ["-slow", "\(slow)"] }
+        if keepCache { a.launchEnvironment["E2E_KEEP_CACHE"] = "1" }
         if signedIn {
             if cookie.isEmpty { cookie = try await broker.owner() }
             a.launchEnvironment["E2E_COOKIE"] = cookie

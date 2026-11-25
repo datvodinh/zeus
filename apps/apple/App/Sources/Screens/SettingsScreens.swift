@@ -30,10 +30,15 @@ struct SettingsScreen: View {
 
     var body: some View {
         Group {
-            if let client = model.client, model.settings != nil {
-                content.environment(client)
+            if let client = model.client {
+                Loading(ready: model.settings != nil, failed: client.loadFailure("settings", loaded: model.settings != nil, model: model)) {
+                    content
+                } skeleton: {
+                    CellsSkeleton(groups: [2, 3, 2])
+                }
+                .environment(client)
             } else {
-                ProgressView()
+                CellsSkeleton(groups: [2, 3, 2])
             }
         }
         .task { await model.loadSettings() }

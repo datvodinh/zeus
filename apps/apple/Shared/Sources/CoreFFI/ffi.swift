@@ -465,6 +465,22 @@ fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -474,6 +490,30 @@ fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     }
 
     public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterBool : FfiConverter {
+    typealias FfiType = Int8
+    typealias SwiftType = Bool
+
+    public static func lift(_ value: Int8) throws -> Bool {
+        return value != 0
+    }
+
+    public static func lower(_ value: Bool) -> Int8 {
+        return value ? 1 : 0
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Bool {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Bool, into buf: inout [UInt8]) {
         writeInt(&buf, lower(value))
     }
 }
@@ -548,6 +588,16 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func ingest(json: String) throws  -> String?
     
     func markLoaded(stream: String) 
+    
+    /**
+     * Loads a snapshot from the disk cache into this (empty) core. False when it can't be read.
+     */
+    func restore(json: String)  -> Bool
+    
+    /**
+     * The folded state as JSON for the disk cache; each stream keeps its newest `per_stream` events.
+     */
+    func snapshot(perStream: UInt32)  -> String
     
     func thread(id: String)  -> ThreadView
     
@@ -684,6 +734,32 @@ open func markLoaded(stream: String)  {try! rustCall() {
         FfiConverterString.lower(stream),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * Loads a snapshot from the disk cache into this (empty) core. False when it can't be read.
+     */
+open func restore(json: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_restore(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(json),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The folded state as JSON for the disk cache; each stream keeps its newest `per_stream` events.
+     */
+open func snapshot(perStream: UInt32) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_snapshot(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(perStream),uniffiCallStatus
+    )
+})
 }
     
 open func thread(id: String) -> ThreadView  {
@@ -1006,6 +1082,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_mark_loaded() != 62472) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_restore() != 35532) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_snapshot() != 44549) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_thread() != 931) {
