@@ -66,7 +66,7 @@ public final class AppModel {
             return
         }
         do {
-            let st = try await auth.state()
+            let st = try await stateRetrying(auth)
             if st.signedIn {
                 phase = .signedIn(st)
                 openClient()
@@ -80,6 +80,23 @@ public final class AppModel {
             if case .loading = phase { phase = .needBroker }
             self.error = error.localizedDescription
         }
+    }
+
+    /// The broker can be briefly out of reach at launch (a VPN coming up, the network waking), so a failed connection
+    /// is tried a few more times before the app asks for the server.
+    private func stateRetrying(_ auth: AuthAPI) async throws -> AuthState {
+        let transient: Set<URLError.Code> = [.cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet, .timedOut,
+                                             .cannotFindHost, .dnsLookupFailed]
+        var wait = 0.5
+        for _ in 0..<4 {
+            do {
+                return try await auth.state()
+            } catch let e as URLError where transient.contains(e.code) {
+                try? await Task.sleep(for: .seconds(wait))
+                wait *= 2
+            }
+        }
+        return try await auth.state()
     }
 
     public func use(broker url: URL) async {
