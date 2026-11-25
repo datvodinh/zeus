@@ -69,6 +69,7 @@ type webBroker struct {
 	app      *stack.App
 	machines map[string]*stack.Machine
 	coord    *stack.Coordinator
+	codes    []string
 	github   *stack.FakeGitHub
 	apple    *stack.FakeApple
 	stop     chan struct{}
@@ -192,13 +193,15 @@ func (ws *webStack) routes() http.Handler {
 		}
 		if wb.app == nil {
 			wb.br = wb.b.NewBrowser()
-			if st, _ := wb.br.Register("Dana", wb.b.SetupToken()); st != 200 {
+			st, codes := wb.br.Register("Dana", wb.b.SetupToken())
+			if st != 200 {
 				reply(w, nil, fmt.Errorf("register: %d", st))
 				return
 			}
+			wb.codes = codes
 			wb.app = wb.br.Open()
 		}
-		reply(w, map[string]string{"cookie": wb.br.Cookie()}, nil)
+		reply(w, map[string]any{"cookie": wb.br.Cookie(), "recoveryCodes": wb.codes}, nil)
 	})
 	// Use the session a real browser signed in with (GitHub, Apple, email) for /do.
 	mux.HandleFunc("POST /broker/{id}/adopt", func(w http.ResponseWriter, r *http.Request) {

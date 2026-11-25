@@ -57,6 +57,25 @@ final class OnboardingTests: AppCase {
     }
 }
 
+final class SignInTests: AppCase {
+    func testAnOwnerWithOnlyAPasskeySignsInWithARecoveryCode() async throws {
+        try XCTSkipIf(wide)
+        let codes = try await broker.recoveryCodes()
+        XCTAssertEqual(codes.count, 8)
+        try await launch(signedIn: false)
+        tap("passkey-option")
+        button("Use Recovery Code").tap()
+        type("recovery-code", "wrong-code")
+        tap("passkey-go")
+        see(el("error"))
+        let field = el("recovery-code")
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + codes[0])
+        tap("passkey-go")
+        see(el("new-project-phone"), 30)
+    }
+}
+
 final class ProjectsTests: AppCase {
     func testANewProjectKeepsTheNameYouTyped() async throws {
         try XCTSkipIf(wide)

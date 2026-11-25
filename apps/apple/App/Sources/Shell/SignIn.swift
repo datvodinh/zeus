@@ -200,7 +200,8 @@ struct WelcomeScreen: View {
     }
 }
 
-/// Sign In: Apple, GitHub, or an email code; the passkey comes after as the second factor.
+/// Sign In: Apple, GitHub, or an email code, with the passkey after as the second factor; or the passkey (or a
+/// recovery code) alone, for an owner who signed up with only a passkey.
 struct SignInScreen: View {
     @Environment(AppModel.self) private var model
     let state: AuthState
@@ -210,12 +211,15 @@ struct SignInScreen: View {
     @State private var code = ""
     @State private var err = ""
     @State private var busy = false
+    @State private var passkey = false
 
     private var providers: Bool { state.providers.apple || state.providers.github }
 
     var body: some View {
         if state.setup, welcome, err.isEmpty, model.setupToken != nil {
             WelcomeScreen { welcome = false }
+        } else if passkey {
+            PasskeyStepScreen(back: { passkey = false })
         } else {
             form
         }
@@ -276,17 +280,28 @@ struct SignInScreen: View {
                 Button("Continue with Email") { step = 1 }
                     .buttonStyle(.pillLarge)
                     .accessibilityIdentifier("email-option")
+                passkeyOption
             case 1:
                 Button("Continue", action: start)
                     .buttonStyle(.pillPrimaryLarge)
                     .disabled(busy || !email.contains("@"))
                     .accessibilityIdentifier("email-start")
+                if !providers { passkeyOption }
             default:
                 Button("Sign In", action: finish)
                     .buttonStyle(.pillPrimaryLarge)
                     .disabled(busy || code.count < 6)
                     .accessibilityIdentifier("email-finish")
             }
+        }
+    }
+
+    @ViewBuilder
+    private var passkeyOption: some View {
+        if !state.setup {
+            Button("Sign In with Passkey") { passkey = true }
+                .buttonStyle(.pillLarge)
+                .accessibilityIdentifier("passkey-option")
         }
     }
 
@@ -327,9 +342,11 @@ struct PasskeyStepScreen: View {
     @State private var recover = false
     @State private var code = ""
     @State private var err = ""
+    /// Set when the passkey is the first factor (from Sign In), not the second.
+    var back: (() -> Void)?
 
     private var backAction: (() -> Void)? {
-        recover ? { recover = false } : nil
+        recover ? { recover = false } : back
     }
 
     var body: some View {
