@@ -164,13 +164,11 @@ final class OnboardingShotsTests: ShotCase {
         type("token", "sk-ant-oat01-test-token-0000")
         tap("sheet-primary")
         see(el("connected"))
-        if el("connect-github").exists {
-            tap("connect-github")
-            if el("token").waitForExistence(timeout: 3) {
-                type("token", "ghp_test0000000000000000000000000000")
-                tap("sheet-primary")
-            }
-        }
+        tap("connect-github")
+        type("token", "ghp_test0000000000000000000000000000")
+        tap("sheet-primary")
+        try await eventually("GitHub is connected") { self.all("connected").count == 2 }
+        gone(text("GitHub connected"), 10)
         shot("Connect")
         tap("continue")
         see(el("command"))
@@ -238,15 +236,15 @@ final class ActivityShotsTests: ShotCase {
     func testActivity() async throws {
         try XCTSkipUnless(shots)
         let pid = try await broker.project("Billing web")
+        landscape()
+        try await launch()
+        openChat("Billing web")
         try await broker.coordinator(Self.coordinator)
         try await broker.machine("linux-02", scenario: Self.worker)
         for t in ["start: done", "start: crash", "start: think", "start: live", "start: wait"] {
             try await broker.chat(pid, t)
             try await Task.sleep(for: .seconds(2))
         }
-        landscape()
-        try await launch()
-        openChat("Billing web")
 
         openThread("Reconcile invoices")
         see(el("activity-line"), 30)

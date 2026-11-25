@@ -62,11 +62,6 @@ struct ThreadScreen: View {
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         .toolbar {
-            #if os(iOS)
-            ToolbarItem(placement: .principal) {
-                Text(t?.title ?? "").font(.system(size: 17, weight: .semibold)).lineLimit(1)
-            }
-            #endif
             ToolbarItemGroup(placement: .primaryAction) {
                 if tv.screen?.live == true {
                     Button { nav.open(.takeover(id)) } label: { Image(systemName: "cursorarrow") }
@@ -283,7 +278,8 @@ struct DetailsGroup: View {
                             }
                         }
                         .labelsHidden()
-                        .lineLimit(1)
+                        .pickerStyle(.menu)
+                        .fixedSize()
                         .accessibilityIdentifier("model")
                     }
                 }
@@ -298,7 +294,8 @@ struct DetailsGroup: View {
                         ForEach(["accept", "ask", "refuse"], id: \.self) { Text(Self.inboundWord[$0] ?? $0).tag($0) }
                     }
                     .labelsHidden()
-                    .lineLimit(1)
+                    .pickerStyle(.menu)
+                    .fixedSize()
                     .accessibilityIdentifier("inbound")
                 }
             }

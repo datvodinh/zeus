@@ -376,6 +376,15 @@ struct NeedsYouBlock: View {
     let approval: ApprovalVm
     @State private var shown = false
 
+    private var what: String {
+        guard approval.isMono else { return approval.actionText }
+        if approval.action == "shell" {
+            let cmd = approval.actionText.split(separator: "\n").first.map(String.init) ?? approval.actionText
+            return "Run " + cmd.replacingOccurrences(of: " 2>/dev/null", with: "")
+        }
+        return approval.consequence.isEmpty ? approval.actionText : approval.consequence
+    }
+
     var body: some View {
         if approval.status == "pending" {
             Button {
@@ -386,8 +395,8 @@ struct NeedsYouBlock: View {
                         Text("Needs you")
                             .font(.system(size: Theme.mac ? 11 : 13, weight: .semibold))
                             .foregroundStyle(Color.black.opacity(0.55))
-                        Text(approval.actionText)
-                            .font(.system(size: Theme.mac ? 14 : 16, weight: .semibold, design: approval.isMono ? .monospaced : .default))
+                        Text(what)
+                            .font(.system(size: Theme.mac ? 14 : 16, weight: .semibold))
                             .foregroundStyle(Color.black)
                             .lineLimit(1)
                     }

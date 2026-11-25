@@ -120,7 +120,7 @@ struct PhoneRoot: View {
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
-            Tab("Search", systemImage: "magnifyingglass", value: PhoneTab.search, role: .search) {
+            Tab(value: PhoneTab.search, role: .search) {
                 NavigationStack(path: $nav.searchPath) {
                     SearchScreen(field: false)
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
@@ -228,7 +228,6 @@ struct Sidebar: View {
         }
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
-        .ignoresSafeArea(.keyboard)
         .accessibilityIdentifier("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: nav.section) {
@@ -253,6 +252,7 @@ struct Sidebar: View {
                 .padding(.vertical, 14)
             }
         }
+        .ignoresSafeArea(.keyboard)
     }
 
     private func row(_ label: String, _ r: Route, badge: Int = 0, count: Int? = nil) -> some View {

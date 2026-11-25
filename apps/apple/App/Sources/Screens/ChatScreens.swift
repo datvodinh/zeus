@@ -106,7 +106,7 @@ struct FeedScroll<Content: View, Top: View>: View {
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
             .onScrollGeometryChange(for: Bool.self) { g in
-                g.contentSize.height + g.contentInsets.bottom - (g.contentOffset.y + g.containerSize.height) < 80
+                g.visibleRect.maxY >= g.contentSize.height - 80
             } action: { _, near in
                 nearBottom = near
                 if near { fresh = false }

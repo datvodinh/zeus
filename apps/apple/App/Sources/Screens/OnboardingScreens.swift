@@ -143,8 +143,9 @@ struct TokenSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                SecureField(kind == "claude_token" ? "claude setup-token" : "Token", text: $value)
+                SecureField("", text: $value, prompt: Text(kind == "claude_token" ? "claude setup-token" : "Token").foregroundStyle(Theme.text3))
                     .font(Theme.F.monoBody)
+                    .accessibilityLabel(kind == "claude_token" ? "claude setup-token" : "Token")
                     .accessibilityIdentifier("token")
                 if !err.isEmpty { Text(err).foregroundStyle(Theme.danger) }
             }
@@ -267,14 +268,17 @@ struct NewProjectFields: View {
                 Group2(head: "Repositories") {
                     ForEach(Array(repos.enumerated()), id: \.element) { i, r in
                         if i > 0 { Sep() }
-                        Cell(r, action: {
+                        Button {
                             if picked.contains(r) { picked.remove(r) } else { picked.insert(r) }
-                        }) {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Theme.text)
-                                .opacity(picked.contains(r) ? 1 : 0)
+                        } label: {
+                            Cell(r) {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(Theme.text)
+                                    .opacity(picked.contains(r) ? 1 : 0)
+                            }
                         }
+                        .buttonStyle(.plain)
                         .accessibilityAddTraits(picked.contains(r) ? .isSelected : [])
                         .accessibilityIdentifier("repo")
                     }
@@ -318,6 +322,20 @@ struct NewProjectFields: View {
     }
 }
 
+/// A scroll view on iPhone and Mac; on iPad the content's own height, so a fitted form sheet hugs it.
+private struct Fit<Content: View>: View {
+    @Environment(Nav.self) private var nav
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if Theme.mac || nav.compact {
+            ScrollView { content }
+        } else {
+            VStack(spacing: 0) { content }.fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 /// New Project as a sheet: close and confirm on the glass (iPhone), Cancel and Create Project (Mac).
 struct NewProjectSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -326,7 +344,7 @@ struct NewProjectSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            Fit {
                 NewProjectFields(draft: $draft, created: created)
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
