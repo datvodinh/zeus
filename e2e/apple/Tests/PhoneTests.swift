@@ -205,7 +205,7 @@ final class SettingsTests: AppCase {
         see(el("hosts"))
         app.navigationBars.buttons.firstMatch.tap()
         tap("go-credentials")
-        see(el("credential-list"))
+        see(el("add-credential"))
         app.navigationBars.buttons.firstMatch.tap()
 
         let faceID = el("face-id-prod")
