@@ -52,10 +52,11 @@ item moves, new items append at the bottom without shifting anything, and red ma
   into "No output for 40s · waiting on <machine>" after 30 s. Agent text streams with a breathing dot.
 - Consecutive tool calls fold into a `ToolGroup` ("Ran 1 command, edited 1 file"), open while a call runs and closing
   600 ms after the last one ends. Each `ToolRow` has a glyph, a verb from the call's category, the object and the
-  result; a running command shows its last lines in a fixed `OutputPeek`.
+  result; a running command shows its last lines in a fixed `OutputPeek`. While the thread waits on you, a call in
+  flight is held: a quiet dot and "Waiting", with no elapsed time and no peek.
 - The plan is a `PlanCard` with a spinning ring on the current step; once it scrolls away a glass capsule under the
   bar names the step. Approvals in a thread are a white `NeedsYouBlock`, a failed turn a `FailureBlock` with Retry
-  (`ThreadAct retry`), a finished turn "Done in 6m 12s". While a turn runs, an empty composer offers Stop
+  (`ThreadAct retry`), a finished turn "Done in 6m 12s" (Resolve is in the thread's More menu). While a turn runs, an empty composer offers Stop
   (`ThreadAct stop`).
 - Spinner and shimmer are drawn by hand (`Spinner`, `.shimmer()`), not `ProgressView`, and hold still under Reduce
   Motion. Lists and cards show a `StatusGlyph` per thread state.
