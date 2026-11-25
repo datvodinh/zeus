@@ -83,6 +83,16 @@ type Credential struct {
 	Hint        string
 }
 
+type Device struct {
+	Token       string
+	UserID      string
+	SessionHash []byte
+	Platform    string
+	Topic       string
+	Sandbox     bool
+	CreatedAt   pgtype.Timestamptz
+}
+
 type EmailCode struct {
 	Email     string
 	CodeHash  []byte
@@ -160,6 +170,8 @@ type Project struct {
 	Machines          []string
 	Env               string
 	SessionVisibility string
+	Icon              string
+	Color             string
 }
 
 type RecoveryCode struct {

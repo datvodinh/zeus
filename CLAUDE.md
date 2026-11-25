@@ -17,7 +17,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
 | `tools/` | `affected` (CI lanes), `rename` (product.json), `gen-components` | |
-| `docs/adr/` | One decision per file | |
+| `docs/` | `adr/` (one decision per file), `run-a-broker.md`, `apple-runner.md` | |
 
 ## Commands
 

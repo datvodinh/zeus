@@ -36,6 +36,8 @@ type Auth struct {
 	mu         sync.Mutex
 	ceremonies map[string]ceremony
 	oauth      map[string]oauthState
+	tickets    map[string]ticket
+	redeems    map[string]redeem
 	// OnGitHubToken stores the repository token from Connect GitHub (the broker puts it in the vault).
 	OnGitHubToken func(ctx context.Context, userID, token string) error
 }
@@ -61,6 +63,9 @@ type Config struct {
 	MailOutbox string
 	GitHub     GitHubConfig
 	Apple      AppleConfig
+	// AppIDs are the native apps ("TEAMID.bundle.id") this broker serves: the associated-domains file lists them,
+	// and their bundle ids (lowercased) are the only URL schemes a sign-in hands back to.
+	AppIDs []string
 }
 
 // New builds the auth service.
@@ -69,7 +74,8 @@ func New(q *store.Queries, cfg Config) (*Auth, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Auth{q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{}}, nil
+	return &Auth{q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{},
+		tickets: map[string]ticket{}, redeems: map[string]redeem{}}, nil
 }
 
 type user struct {
@@ -184,6 +190,11 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/apple/callback", a.appleCallback)
 	mux.HandleFunc("POST /v1/auth/stepup/begin", a.stepUpBegin)
 	mux.HandleFunc("POST /v1/auth/stepup/finish", a.stepUpFinish)
+	mux.HandleFunc("GET /.well-known/apple-app-site-association", a.appSiteAssociation)
+	mux.HandleFunc("POST /v1/auth/native/ticket", a.nativeTicket)
+	mux.HandleFunc("GET /v1/auth/native/enter", a.nativeEnter)
+	mux.HandleFunc("POST /v1/auth/native/redeem", a.nativeRedeem)
+	mux.HandleFunc("GET /v1/auth/web/passkey", a.webPasskey)
 }
 
 func (a *Auth) state(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,328 @@
+import Foundation
+import XCTest
+
+/// The e2e/go web stack's control API (TEST_RUNNER_E2E_WEB_STACK): fresh brokers with real daemons, the coordinator and
+/// fake harnesses, the owner's session cookie, and app requests as the owner.
+struct StackError: Error, CustomStringConvertible {
+    let description: String
+}
+
+typealias JSON = [String: Any]
+
+enum Stack {
+    static var control: String {
+        guard let s = ProcessInfo.processInfo.environment["E2E_WEB_STACK"], !s.isEmpty else {
+            fatalError("E2E_WEB_STACK is not set: start the web stack (see .github/workflows/apple.yml)")
+        }
+        return s
+    }
+
+    static func call(_ path: String, _ body: Any? = nil, method: String = "POST") async throws -> JSON {
+        var req = URLRequest(url: URL(string: control + path)!)
+        req.httpMethod = method
+        req.timeoutInterval = 300
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let body { req.httpBody = try JSONSerialization.data(withJSONObject: body) }
+        let (data, res) = try await URLSession.shared.data(for: req)
+        let obj = (try? JSONSerialization.jsonObject(with: data)) as? JSON ?? [:]
+        if let h = res as? HTTPURLResponse, h.statusCode >= 300 {
+            throw StackError(description: "\(path): \(obj["error"] ?? h.statusCode)")
+        }
+        return obj
+    }
+}
+
+final class Broker: @unchecked Sendable {
+    let id: String
+    let url: String
+    let setupToken: String
+
+    init(id: String, url: String, setupToken: String) {
+        self.id = id
+        self.url = url
+        self.setupToken = setupToken
+    }
+
+    static func start(github: Bool = false, livekit: Bool = false, livekitDown: Bool = false) async throws -> Broker {
+        let r = try await Stack.call("/broker", ["github": github, "livekit": livekit, "livekitDown": livekitDown])
+        return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
+    }
+
+    func stop() async { _ = try? await Stack.call("/broker/\(id)/stop") }
+
+    /// Signs the owner up with a software passkey; returns the session cookie for the app.
+    func owner() async throws -> String {
+        try await Stack.call("/broker/\(id)/owner")["cookie"] as? String ?? ""
+    }
+
+    func mailCode(_ to: String) async throws -> String {
+        for _ in 0..<100 {
+            let r = try await Stack.call("/broker/\(id)/mail?to=\(to.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? to)", method: "GET")
+            if let c = r["code"] as? String, !c.isEmpty { return c }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        throw StackError(description: "no code mailed to \(to)")
+    }
+
+    /// One app request as the owner (protojson Request without id).
+    @discardableResult
+    func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
+
+    func project(_ name: String, env: String = "dev") async throws -> String {
+        let r = try await self.do(["projectCreate": ["name": name, "env": env]])
+        return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
+    }
+
+    func projectNames() async throws -> [String] {
+        let list = ((try await self.do(["projectList": [:]])["projects"] as? JSON)?["projects"] as? [JSON]) ?? []
+        return list.compactMap { $0["name"] as? String }
+    }
+
+    func coordinator(_ scenario: String) async throws {
+        try await Stack.call("/broker/\(id)/coordinator", ["scenario": scenario])
+    }
+
+    func pair(_ code: String, name: String, scenario: String = #"{"rules":[]}"#, repos: [String] = []) async throws {
+        try await Stack.call("/broker/\(id)/pair", ["code": code, "name": name, "scenario": scenario, "apps": [], "env": [], "commands": "", "repos": repos])
+    }
+
+    func machines() async throws -> [JSON] {
+        ((try await self.do(["machineList": [:]])["machines"] as? JSON)?["machines"] as? [JSON]) ?? []
+    }
+
+    /// Pairs a machine with the fake harness and approves it in an environment; returns its id.
+    @discardableResult
+    func machine(_ name: String, scenario: String = Scenarios.worker, env: String = "dev", hostScripts: Bool = false,
+                 repos: [String] = []) async throws -> String {
+        let sc = try await self.do(["setupCodeCreate": ["name": name, "role": "computer", "env": env]])
+        let code = (sc["setupCode"] as? JSON)?["code"] as? String ?? ""
+        try await pair(code, name: name, scenario: scenario, repos: repos)
+        var id = ""
+        for _ in 0..<200 where id.isEmpty {
+            id = try await machines().first { $0["name"] as? String == name }?["id"] as? String ?? ""
+            if id.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        }
+        try await self.do(["machineDecide": ["machine": id, "decision": "approve", "env": env, "harnesses": ["claude-code", "computer-use"]]])
+        for _ in 0..<200 {
+            if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {
+                if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "env": env, "hostScripts": true]]) }
+                return id
+            }
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        throw StackError(description: "\(name) did not come online")
+    }
+
+    func settings() async throws -> JSON { (try await self.do(["settingsGet": [:]])["settings"] as? JSON) ?? [:] }
+
+    func approvals() async throws -> [JSON] {
+        ((try await self.do(["approvalList": [:]])["approvals"] as? JSON)?["approvals"] as? [JSON]) ?? []
+    }
+
+    func credentials() async throws -> [JSON] {
+        ((try await self.do(["credentialList": [:]])["credentials"] as? JSON)?["credentials"] as? [JSON]) ?? []
+    }
+
+    /// Sends a chat message as the owner (the coordinator answers and may start a thread).
+    func chat(_ project: String, _ text: String) async throws {
+        try await self.do(["chatSend": ["project": project, "text": text]])
+    }
+}
+
+/// Scripts for the fake coordinator host and the fake worker harness, as in e2e/web/tests/scenarios.ts.
+enum Scenarios {
+    static let coordinator = #"""
+    {"rules":[
+     {"match":["chat.message","start:"],"steps":[{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
+     {"match":["chat.message"],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]},
+     {"match":["thread.idle"],"steps":[{"mcp":"post_message","args":{"text":"{{env.name}} is done."}}]},
+     {"match":["New event"],"steps":[{"text":"noted"}]}
+    ]}
+    """#
+
+    static let screenWorker = #"""
+    {"rules":[{"match":["start: screen"],"steps":[
+      {"mcp":"computer_screenshot","args":{}},
+      {"mcp":"computer_click","args":{"x":300,"y":230,"why":"focus the field"}},
+      {"mcp":"computer_type","args":{"text":"hello from the agent"}},
+      {"sleep_ms":90000},
+      {"text":"Typed it."}]}]}
+    """#
+
+    static let worker = #"""
+    {"rules":[
+     {"match":["start: fix"],"steps":[
+       {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"now"},{"text":"Open the PR","state":"todo"}]}},
+       {"text":"Reproduced. The first listener disables the button, so the second is dropped."},
+       {"tool":"Bash","input":{"command":"echo '2 failed, 38 passed'","description":"Run the checkout tests"}},
+       {"tool":"Write","input":{"file_path":"pay.ts","content":"btn.addEventListener('pointerup', submit, { once: true })\n"}},
+       {"tool":"Bash","input":{"command":"echo '40 passed'","description":"Run them again"}},
+       {"mcp":"report_output","args":{"kind":"pr","name":"PR #486","url":"https://example.com/pr/486"}},
+       {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"done"},{"text":"Open the PR","state":"done"}]}},
+       {"text":"Patched: listen to pointerup only."}]},
+     {"match":["start: slow"],"steps":[{"text":"Working on it."},{"tool":"Bash","input":{"command":"echo step one","description":"First"}},{"sleep_ms":60000},{"text":"Slow work done."}]},
+     {"match":["start: push"],"steps":[{"tool":"Bash","input":{"command":"git push origin main 2>/dev/null; echo pushed","description":"Push the branch"}},{"text":"Pushed."}]},
+     {"match":[""],"steps":[{"text":"Okay."}]}
+    ]}
+    """#
+}
+
+/// One test: a fresh broker, the app launched against it (signed in as the owner unless asked not to).
+@MainActor
+class AppCase: XCTestCase {
+    var broker: Broker!
+    var app: XCUIApplication!
+
+    /// iPad and Mac runs (sidebar, inspector); iPhone otherwise.
+    var wide: Bool { ProcessInfo.processInfo.environment["E2E_WIDE"] == "1" }
+
+    /// How this case's broker reaches LiveKit: not at all, a running server, or a port nobody listens on.
+    enum Video { case none, livekit, down }
+    var video: Video { .none }
+
+    /// Onboarding cases claim the workspace through the app; every other case starts with the owner made.
+    var claims: Bool { false }
+    var cookie = ""
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down)
+        if !claims { cookie = try await broker.owner() }
+    }
+
+    override func tearDown() async throws {
+        app?.terminate()
+        await broker?.stop()
+    }
+
+    @discardableResult
+    func launch(signedIn: Bool = true, setup: Bool = false) async throws -> XCUIApplication {
+        let a = XCUIApplication()
+        a.launchEnvironment["E2E_BROKER_URL"] = broker.url
+        if signedIn {
+            if cookie.isEmpty { cookie = try await broker.owner() }
+            a.launchEnvironment["E2E_COOKIE"] = cookie
+        }
+        if setup { a.launchEnvironment["E2E_SETUP"] = broker.setupToken }
+        a.launch()
+        app = a
+        return a
+    }
+
+    func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+    func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
+
+    func text(_ s: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", s, s)).firstMatch
+    }
+
+    func see(_ e: XCUIElement, _ timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) {
+        if !e.waitForExistence(timeout: timeout) {
+            XCTFail("not found: \(e) on screen: \(screen())", file: file, line: line)
+        }
+    }
+
+    func gone(_ e: XCUIElement, _ timeout: TimeInterval = 20, file: StaticString = #filePath, line: UInt = #line) {
+        let p = NSPredicate(format: "exists == false")
+        let r = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: p, object: e)], timeout: timeout)
+        if r != .completed { XCTFail("still there: \(e)", file: file, line: line) }
+    }
+
+    func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let e = el(id)
+        see(e, file: file, line: line)
+        e.tap()
+    }
+
+    func type(_ id: String, _ s: String, file: StaticString = #filePath, line: UInt = #line) {
+        let e = el(id)
+        see(e, file: file, line: line)
+        e.tap()
+        e.typeText(s)
+    }
+
+    func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
+
+    /// What is on screen, one element per entry, for failure messages.
+    func screen() -> String {
+        let lines = app.debugDescription.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { $0.contains("identifier:") || $0.contains("label:") }
+            .map { $0.replacingOccurrences(of: #"0x[0-9a-f]+, "#, with: "", options: .regularExpression) }
+        return lines.prefix(70).joined(separator: " | ")
+    }
+
+    /// Waits until a condition on the broker holds.
+    func eventually(_ what: String, _ timeout: TimeInterval = 30, _ f: () async throws -> Bool) async throws {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if try await f() { return }
+            try await Task.sleep(for: .milliseconds(300))
+        }
+        XCTFail("timed out: \(what)")
+    }
+
+    /// Opens a project's chat: the Projects card on iPhone, the sidebar elsewhere.
+    func openChat(_ name: String) {
+        if wide {
+            let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            see(row)
+            row.tap()
+        } else {
+            let card = all("project-card").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            see(card)
+            card.tap()
+        }
+        see(el("composer"))
+    }
+
+    /// iPhone: goes back until the tab bar shows (chat, thread and approval screens hide it), then picks a tab.
+    func tab(_ name: String) {
+        let b = app.tabBars.buttons[name].firstMatch
+        var n = 0
+        while !(b.exists && b.isHittable), n < 5 {
+            let back = app.navigationBars.buttons.firstMatch
+            if back.exists { back.tap() }
+            Thread.sleep(forTimeInterval: 0.6)
+            n += 1
+        }
+        see(b)
+        b.tap()
+    }
+
+    /// The Inbox: its tab on iPhone, the sidebar row elsewhere.
+    func openInbox() {
+        if wide {
+            tap("side-inbox")
+        } else {
+            tab("Inbox")
+        }
+        see(el("inbox-list"))
+    }
+
+    /// Mac and iPad: a project's page from the toolbar tabs.
+    func projectPage(_ name: String) {
+        let seg = el("project-tabs").buttons[name].firstMatch
+        see(seg)
+        seg.tap()
+    }
+
+    /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the avatar on Projects (iPhone).
+    func openSettings() {
+        if wide {
+            tap("account-menu")
+            let item = app.buttons["Settings"].firstMatch
+            see(item)
+            item.tap()
+            return
+        }
+        if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
+        tap("open-settings")
+        see(el("settings-phone"))
+    }
+
+    func send(_ message: String) {
+        type("composer", message)
+        tap("send")
+    }
+}

@@ -205,6 +205,7 @@ func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, 
 
 func (s *Server) publishApproval(ctx context.Context, ap *pb.Approval, t store.Thread) {
 	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
+	go s.pushApproval(ap)
 	if t.ID == "" {
 		return
 	}

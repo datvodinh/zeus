@@ -392,6 +392,15 @@ func (r *run) armIdle() {
 }
 
 func (r *run) input(text, trust string, steer bool) {
+	if steer && text == "" {
+		r.mu.Lock()
+		p := r.proc
+		r.mu.Unlock()
+		if p != nil {
+			_ = p.Interrupt(context.Background())
+		}
+		return
+	}
 	r.mu.Lock()
 	if r.idle != nil {
 		r.idle.Stop()

@@ -1,0 +1,624 @@
+import ClientKit
+import CoreFFI
+import SwiftUI
+
+/// Agent activity (design spec "Agent activity v1"): only the newest item moves, nothing shifts the layout, and
+/// red marks only failures.
+enum Act {
+    static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+
+    /// "0:12", "1:05"; empty under three seconds.
+    static func elapsed(_ ms: Int64) -> String {
+        let s = Int(ms / 1000)
+        return s < 3 ? "" : String(format: "%d:%02d", s / 60, s % 60)
+    }
+
+    /// "14s", "6m 12s", "1h 4m".
+    static func span(_ ms: Int64) -> String {
+        let s = max(1, Int(ms / 1000))
+        if s < 60 { return "\(s)s" }
+        if s < 3600 { return "\(s / 60)m \(s % 60)s" }
+        return "\(s / 3600)h \(s / 60 % 60)m"
+    }
+
+    struct Verb {
+        let present: String
+        let past: String
+        let noun: String
+    }
+
+    static func verb(_ category: String, _ native: String) -> Verb {
+        switch category {
+        case "read": return Verb(present: "Reading", past: "Read", noun: "file")
+        case "edit": return Verb(present: "Editing", past: "Edited", noun: "file")
+        case "execute": return Verb(present: "Running", past: "Ran", noun: "command")
+        case "search": return Verb(present: "Searching", past: "Searched", noun: "search")
+        case "fetch": return Verb(present: "Fetching", past: "Fetched", noun: "page")
+        case "mcp": return Verb(present: "Using", past: "Used", noun: "tool")
+        case "computer":
+            let typing = native.localizedCaseInsensitiveContains("type") || native.localizedCaseInsensitiveContains("key")
+            return typing ? Verb(present: "Typing", past: "Typed", noun: "action")
+                : Verb(present: "Clicking", past: "Clicked", noun: "action")
+        default:
+            if native == "Bash" || native == "shell" { return verb("execute", native) }
+            return Verb(present: "Working", past: "Did", noun: "step")
+        }
+    }
+
+    /// "Ran 2 commands, edited 1 file": counts in order of first appearance.
+    static func summary(_ tools: [ToolCall]) -> String {
+        var order: [String] = []
+        var counts: [String: (Verb, Int)] = [:]
+        for t in tools {
+            let v = verb(t.category, t.native)
+            let key = v.past + v.noun
+            if counts[key] == nil { order.append(key) }
+            counts[key] = (v, (counts[key]?.1 ?? 0) + 1)
+        }
+        let parts = order.compactMap { k -> String? in
+            guard let (v, n) = counts[k] else { return nil }
+            if v.past == "Clicked" || v.past == "Typed" { return "\(v.past) \(n) \(n == 1 ? "time" : "times")" }
+            return "\(v.past) \(n) \(v.noun)\(n == 1 ? "" : (v.noun == "search" ? "es" : "s"))"
+        }
+        guard let first = parts.first else { return "" }
+        return ([first] + parts.dropFirst().map { $0.prefix(1).lowercased() + $0.dropFirst() }).joined(separator: ", ")
+    }
+}
+
+/// The white arc over a faint track, one turn every 0.9 s; still under Reduce Motion.
+struct Spinner: View {
+    var size: CGFloat = Theme.mac ? 11 : 14
+    var line: CGFloat = Theme.mac ? 1.5 : 1.7
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    var body: some View {
+        TimelineView(.animation(paused: reduce)) { tl in
+            let turn = reduce ? 0 : tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.9) / 0.9
+            ZStack {
+                Circle().stroke(Theme.text4, lineWidth: line)
+                Circle().trim(from: 0, to: 0.25)
+                    .stroke(Color.white, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(turn * 360 - 90))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A light sweep across l3 text, 1.8 s; plain l2 under Reduce Motion or when off.
+struct Shimmer: ViewModifier {
+    var on = true
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    func body(content: Content) -> some View {
+        if !on || reduce {
+            content.foregroundStyle(Theme.text2)
+        } else {
+            TimelineView(.animation) { tl in
+                let x = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8) * 2 - 1
+                content
+                    .foregroundStyle(Theme.text3)
+                    .overlay {
+                        LinearGradient(stops: [.init(color: .clear, location: 0.4), .init(color: .white, location: 0.5),
+                                               .init(color: .clear, location: 0.6)],
+                                       startPoint: UnitPoint(x: x, y: 0.5), endPoint: UnitPoint(x: x + 1, y: 0.5))
+                            .mask(content)
+                    }
+            }
+        }
+    }
+}
+
+extension View {
+    func shimmer(_ on: Bool = true) -> some View { modifier(Shimmer(on: on)) }
+}
+
+/// Thinking, or the stalled line: spinner, label, and the elapsed time from 3 s. It waits 400 ms before showing.
+struct ActivityLine: View {
+    let since: Int64
+    var label = "Thinking"
+    var waitingOn = ""
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { tl in
+            let ms = Int64(tl.date.timeIntervalSince1970 * 1000) - since
+            let stalled = ms > 30000
+            HStack(spacing: 8) {
+                if stalled {
+                    Text("No output for \(Act.span(ms))" + (waitingOn.isEmpty ? "" : " · waiting on \(waitingOn)"))
+                        .font(.system(size: Theme.mac ? 13 : 15))
+                        .foregroundStyle(Theme.text3)
+                } else {
+                    Spinner()
+                    Text(label).font(.system(size: Theme.mac ? 13 : 15)).shimmer()
+                }
+                Spacer(minLength: 8)
+                if !stalled {
+                    Text(Act.elapsed(ms))
+                        .font(.system(size: Theme.mac ? 12 : 13).monospacedDigit())
+                        .foregroundStyle(Theme.text3)
+                        .contentTransition(.numericText())
+                }
+            }
+            .frame(height: 24)
+            .opacity(ms < 400 ? 0 : 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("activity-line")
+    }
+}
+
+/// "Thought for 14s": collapsed; a tap shows the thinking in l3.
+struct ThoughtRow: View {
+    let text: String
+    let ms: Int64
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.spring(duration: 0.3)) { open.toggle() }
+            } label: {
+                HStack(spacing: 4) {
+                    Text("Thought for \(Act.span(ms))")
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
+                }
+                .font(.system(size: Theme.mac ? 13 : 14))
+                .foregroundStyle(Theme.text3)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open {
+                Text(text)
+                    .font(.system(size: Theme.mac ? 13 : 15))
+                    .lineSpacing(Theme.mac ? 3 : 3)
+                    .foregroundStyle(Theme.text3)
+                    .textSelection(.enabled)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("thought")
+    }
+}
+
+/// Agent text while it streams: a white dot breathes after the last word until the message completes.
+struct StreamingText: View {
+    let text: String
+    let streaming: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    var body: some View {
+        let attr = (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(text)
+        Group {
+            if streaming {
+                TimelineView(.animation(paused: reduce)) { tl in
+                    let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
+                    (Text(attr) + Text(" ●").font(.system(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))
+                }
+            } else {
+                Text(attr)
+            }
+        }
+        .font(Theme.F.chat)
+        .lineSpacing(Theme.mac ? 5 : 4)
+        .foregroundStyle(Theme.text)
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.easeOut(duration: 0.2), value: streaming)
+    }
+}
+
+/// Consecutive tool calls: a summary header that opens to one row per call. The group with a running call is open.
+struct ToolGroup: View {
+    let tools: [ToolCall]
+    @State private var choice: Bool?
+    @State private var lingering = false
+
+    var body: some View {
+        let running = tools.contains(where: \.running)
+        let open = choice ?? (running || lingering)
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.spring(duration: 0.3)) { choice = !open }
+            } label: {
+                HStack(spacing: 10) {
+                    Text(Act.summary(tools))
+                        .font(.system(size: Theme.mac ? 13 : 15))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
+                        .font(.system(size: Theme.mac ? 10 : 11, weight: .semibold))
+                        .foregroundStyle(Theme.text3)
+                }
+                .padding(.horizontal, Theme.mac ? 10 : 14)
+                .frame(height: Theme.mac ? 32 : 46)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("tool")
+            if open {
+                ForEach(tools) { t in
+                    Rectangle().fill(Theme.sep).frame(height: 0.5).padding(.leading, Theme.mac ? 34 : 40)
+                    ToolRow(tool: t)
+                }
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous)
+            .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2))
+        .onChange(of: running) { _, now in
+            guard !now, choice == nil else { return }
+            lingering = true
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                withAnimation(.spring(duration: 0.3)) { lingering = false }
+            }
+        }
+    }
+}
+
+/// One tool call: glyph, verb, object, result. A running command shows its last lines in a fixed peek.
+extension EnvironmentValues {
+    /// The thread waits on you: a call still in flight is held, not running.
+    @Entry var toolsBlocked = false
+}
+
+struct ToolRow: View {
+    let tool: ToolCall
+    var standalone = false
+    @State private var open = false
+    @Environment(\.toolsBlocked) private var blocked
+
+    var body: some View {
+        let held = tool.running && blocked
+        let moving = tool.running && !blocked
+        let v = Act.verb(tool.category, tool.native)
+        let failed = tool.status == "failed" || (tool.isCommand && tool.exitCode != 0 && !tool.running)
+        let result = resultText(failed: failed)
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if !tool.running { withAnimation(.spring(duration: 0.3)) { open.toggle() } }
+            } label: {
+                HStack(spacing: 8) {
+                    ZStack {
+                        if held {
+                            Circle().fill(Theme.text4).frame(width: 7, height: 7)
+                        } else if moving {
+                            Spinner(size: Theme.mac ? 10 : 12)
+                        } else {
+                            Image(systemName: failed ? "xmark" : "checkmark")
+                                .font(.system(size: Theme.mac ? 9 : 10, weight: .bold))
+                                .foregroundStyle(failed ? Theme.danger : Theme.text3)
+                                .contentTransition(.symbolEffect(.replace))
+                        }
+                    }
+                    .frame(width: 16)
+                    Text(held ? "Waiting" : tool.running ? v.present : v.past)
+                        .font(.system(size: Theme.mac ? 12.5 : 14))
+                        .shimmer(moving)
+                    Text(object)
+                        .font(.system(size: Theme.mac ? 12 : 13, design: .monospaced))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 6)
+                    if held {
+                        EmptyView()
+                    } else if moving {
+                        TimelineView(.periodic(from: .now, by: 1)) { tl in
+                            Text(Act.elapsed(Int64(tl.date.timeIntervalSince1970 * 1000) - tool.tsMs))
+                                .font(.system(size: Theme.mac ? 12 : 13).monospacedDigit())
+                                .foregroundStyle(Theme.text3)
+                        }
+                    } else if !result.isEmpty {
+                        Text(result)
+                            .font(.system(size: Theme.mac ? 12 : 13))
+                            .foregroundStyle(failed && result.contains("fail") ? Theme.danger : Theme.text3)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.horizontal, Theme.mac ? 10 : 14)
+                .frame(height: Theme.mac ? 28 : 42)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if moving, tool.isCommand {
+                OutputPeek(text: tool.text)
+                    .padding(.leading, Theme.mac ? 34 : 38)
+                    .padding(.trailing, 14)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
+            }
+            if open {
+                ToolBody(tool: tool, several: false)
+                    .padding(.horizontal, Theme.mac ? 8 : 10)
+                    .padding(.bottom, 10)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: tool.running)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("tool-row")
+    }
+
+    private var object: String {
+        if tool.isCommand, let c = tool.command { return c }
+        if let path = tool.content.first(where: { !$0.path.isEmpty })?.path { return (path as NSString).lastPathComponent }
+        return tool.title.isEmpty ? tool.native : tool.title
+    }
+
+    private func resultText(failed: Bool) -> String {
+        let r = tool.result
+        if r == "Running" { return "" }
+        if failed, r.isEmpty { return "failed" }
+        return r
+    }
+}
+
+/// The last lines of a running command in a fixed window: older lines fade out at the top, the newest is brighter.
+struct OutputPeek: View {
+    let text: String
+
+    var body: some View {
+        let lines = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .split(separator: "\n", omittingEmptySubsequences: false).suffix(3).map(String.init)
+        VStack(alignment: .leading, spacing: 1) {
+            Spacer(minLength: 0)
+            ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
+                Text(l.isEmpty ? " " : l)
+                    .font(.system(size: Theme.mac ? 11.5 : 12, design: .monospaced))
+                    .foregroundStyle(i == lines.count - 1 ? Theme.text2 : Theme.text3)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .frame(height: Theme.mac ? 38 : 44)
+        .clipped()
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
+                             startPoint: .top, endPoint: .bottom))
+        .accessibilityIdentifier("output-peek")
+    }
+}
+
+/// The only white block in a thread: an approval or question waiting on you. A tap opens the Inbox item.
+struct NeedsYouBlock: View {
+    @Environment(Nav.self) private var nav
+    let approval: ApprovalVm
+    @State private var shown = false
+
+    private var what: String {
+        guard approval.isMono else { return approval.actionText }
+        if approval.action == "shell" {
+            let cmd = approval.actionText.split(separator: "\n").first.map(String.init) ?? approval.actionText
+            return "Run " + cmd.replacingOccurrences(of: " 2>/dev/null", with: "")
+        }
+        return approval.consequence.isEmpty ? approval.actionText : approval.consequence
+    }
+
+    var body: some View {
+        if approval.status == "pending" {
+            Button {
+                nav.open(.approval(approval.id))
+            } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Needs you")
+                            .font(.system(size: Theme.mac ? 11 : 13, weight: .semibold))
+                            .foregroundStyle(Color.black.opacity(0.55))
+                        Text(what)
+                            .font(.system(size: Theme.mac ? 14 : 16, weight: .semibold))
+                            .foregroundStyle(Color.black)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 13, weight: .semibold))
+                        .foregroundStyle(Color.black.opacity(0.55))
+                }
+                .padding(.horizontal, Theme.mac ? 12 : 14)
+                .padding(.vertical, Theme.mac ? 10 : 12)
+                .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous).fill(Color.white))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .scaleEffect(shown ? 1 : 0.97)
+            .onAppear { withAnimation(.spring(duration: 0.3)) { shown = true } }
+            #if os(iOS)
+            .sensoryFeedback(.warning, trigger: shown) { _, now in now }
+            #endif
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("approval-pointer")
+        } else {
+            QuietLine(text: "\(approval.status == "allowed" ? "Approved" : approval.status == "denied" ? "Denied" : "Expired")")
+                .transition(.opacity)
+                .accessibilityIdentifier("approval-pointer")
+        }
+    }
+}
+
+/// Your message sent while a turn runs: dimmed until the agent takes it.
+struct QueuedBubble: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            YouBubble(text: text).opacity(0.5)
+            Text("Sends after this step")
+                .font(.system(size: Theme.mac ? 12 : 13))
+                .foregroundStyle(Theme.text3)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+}
+
+/// A turn that stopped on an error or a lost computer: red label, what happened, where, and what to do.
+struct FailureBlock: View {
+    let ts: Int64
+    let title: String
+    let step: String
+    let retry: (() -> Void)?
+    let log: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            (Text("Stopped").foregroundColor(Theme.danger) + Text(" · \(Fmt.clock(ts))").foregroundColor(Theme.text3))
+                .font(.system(size: Theme.mac ? 11 : 13, weight: .semibold))
+            Text(title)
+                .font(.system(size: Theme.mac ? 14 : 16, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            if !step.isEmpty {
+                Text("At \(step)").font(.system(size: Theme.mac ? 13 : 15)).foregroundStyle(Theme.text2)
+            }
+            HStack(spacing: 8) {
+                if let retry { Chip(title: "Retry", primary: true, action: retry).accessibilityIdentifier("retry") }
+                Chip(title: "Log", action: log)
+            }
+            .padding(.top, 8)
+        }
+        .padding(Theme.mac ? 12 : 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous)
+            .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2))
+        #if os(iOS)
+        .sensoryFeedback(.error, trigger: ts)
+        #endif
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("failure")
+    }
+}
+
+/// The end of a completed turn: "✓ Done in 6m 12s".
+struct DoneLine: View {
+    let ms: Int64
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+            Text("Done in \(Act.span(ms))")
+        }
+        .font(.system(size: Theme.mac ? 12 : 13))
+        .foregroundStyle(Theme.text3)
+        .frame(maxWidth: .infinity)
+        #if os(iOS)
+        .sensoryFeedback(.impact(weight: .light), trigger: ms)
+        #endif
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("done-line")
+    }
+}
+
+/// The plan: done steps filled white with a black check, the current one a spinning ring, a failed one red.
+struct PlanCard: View {
+    let steps: [StepVm]
+    var failed = false
+
+    var body: some View {
+        let now = steps.firstIndex { PlanCard.isNow($0) }
+        VStack(alignment: .leading, spacing: Theme.mac ? 8 : 10) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
+                let done = s.state == "done"
+                HStack(spacing: 10) {
+                    ZStack {
+                        if done {
+                            Circle().fill(Color.white)
+                            Image(systemName: "checkmark").font(.system(size: Theme.mac ? 8 : 9, weight: .heavy)).foregroundStyle(.black)
+                        } else if i == now, failed || s.state == "failed" {
+                            Circle().fill(Theme.danger)
+                        } else if i == now {
+                            Spinner(size: Theme.mac ? 16 : 18, line: 1.7)
+                        } else {
+                            Circle().strokeBorder(Theme.text3, lineWidth: 1.5)
+                        }
+                    }
+                    .frame(width: Theme.mac ? 16 : 18, height: Theme.mac ? 16 : 18)
+                    Text(s.text)
+                        .font(.system(size: Theme.mac ? 13 : 15))
+                        .foregroundStyle(done ? Theme.text2 : Theme.text)
+                }
+                .animation(.easeOut(duration: 0.25), value: s.state)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous).fill(Theme.card))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("checklist")
+    }
+
+    static func isNow(_ s: StepVm) -> Bool { ["now", "doing", "in_progress", "failed"].contains(s.state) }
+}
+
+/// The glass capsule under the navigation bar: the current plan step, or Reconnecting.
+struct ActivityCapsule: View {
+    let text: String
+    var count = ""
+    var spinning = true
+    var icon = ""
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if spinning { Spinner(size: Theme.mac ? 10 : 12, line: 1.5) }
+            if !icon.isEmpty { Image(systemName: icon).font(.system(size: Theme.mac ? 11 : 12, weight: .semibold)) }
+            Text(text).font(.system(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
+            if !count.isEmpty { Text(count).font(.system(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: Theme.mac ? 30 : 36)
+        .glassEffect(.regular.interactive(), in: .capsule)
+    }
+}
+
+/// A thread's state as a 12 pt glyph for lists, cards and the sidebar.
+struct StatusGlyph: View {
+    let thread: ThreadVm
+
+    var body: some View {
+        Group {
+            switch thread.state {
+            case "working":
+                if thread.active { Spinner(size: 11, line: 1.4) } else { Circle().fill(Theme.text4).frame(width: 6, height: 6) }
+            case "needs_you": Circle().fill(Color.white).frame(width: 7, height: 7)
+            case "review_ready": Circle().strokeBorder(Theme.text2, lineWidth: 1.4).frame(width: 8, height: 8)
+            case "done": Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.text2)
+            case "failed": Circle().fill(Theme.danger).frame(width: 7, height: 7)
+            case "paused": Image(systemName: "pause.fill").font(.system(size: 8)).foregroundStyle(Theme.text2)
+            default: Circle().fill(Theme.text4).frame(width: 6, height: 6)
+            }
+        }
+        .frame(width: 12, height: 12)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The status line under a thread's title: glyph, then the words, shimmering only during a turn.
+struct StatusLine: View {
+    let thread: ThreadVm
+    var inverted = false
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if !inverted { StatusGlyph(thread: thread) }
+            Text(thread.stateLine)
+                .font(Theme.F.cardMeta)
+                .lineLimit(1)
+                .modifier(StatusText(inverted: inverted, active: thread.inTurn))
+        }
+    }
+}
+
+private struct StatusText: ViewModifier {
+    let inverted: Bool
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if inverted {
+            content.foregroundStyle(Color.black.opacity(0.55))
+        } else if active {
+            content.shimmer()
+        } else {
+            content.foregroundStyle(Theme.text2)
+        }
+    }
+}

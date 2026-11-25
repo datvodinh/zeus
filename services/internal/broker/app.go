@@ -208,6 +208,10 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: us}}}, nil
+	case *pb.Request_DeviceRegister:
+		return nil, s.registerDevice(ctx, a.who, p.DeviceRegister)
+	case *pb.Request_DeviceUnregister:
+		return nil, s.q.DeleteDevice(ctx, store.DeleteDeviceParams{Token: p.DeviceUnregister.Token, UserID: a.who.UserID})
 	case *pb.Request_NodeCalls:
 		l, err := s.nodeCalls(ctx, p.NodeCalls.Machine)
 		if err != nil {

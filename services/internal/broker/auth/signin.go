@@ -53,7 +53,9 @@ type oauthState struct {
 	setup    string
 	connect  bool
 	userID   string
-	expires  time.Time
+	// native is the app's URL scheme when an app started the sign-in in a browser sheet.
+	native  string
+	expires time.Time
 }
 
 // ---------- shared ----------
@@ -272,7 +274,7 @@ func (a *Auth) githubStart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "GitHub sign-in is not set up on this broker", http.StatusNotFound)
 		return
 	}
-	st := oauthState{provider: "github", setup: r.URL.Query().Get("setup"), connect: r.URL.Query().Get("connect") == "1"}
+	st := oauthState{provider: "github", setup: r.URL.Query().Get("setup"), connect: r.URL.Query().Get("connect") == "1", native: a.scheme(r.URL.Query().Get("native"))}
 	if id, ok := a.Check(r); ok {
 		st.userID = id.UserID
 	}
@@ -297,6 +299,7 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 		a.back(w, r, "error:start again")
 		return
 	}
+	w = a.nativeBack(w, st.native)
 	ctx := r.Context()
 	tok, err := a.githubToken(ctx, r.URL.Query().Get("code"))
 	if err != nil {
@@ -421,7 +424,7 @@ func (a *Auth) appleStart(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Sign in with Apple is not set up on this broker", http.StatusNotFound)
 		return
 	}
-	st := oauthState{provider: "apple", setup: r.URL.Query().Get("setup")}
+	st := oauthState{provider: "apple", setup: r.URL.Query().Get("setup"), native: a.scheme(r.URL.Query().Get("native"))}
 	if id, ok := a.Check(r); ok {
 		st.userID = id.UserID
 	}
@@ -443,6 +446,7 @@ func (a *Auth) appleCallback(w http.ResponseWriter, r *http.Request) {
 		a.back(w, r, "error:start again")
 		return
 	}
+	w = a.nativeBack(w, st.native)
 	ctx := r.Context()
 	sub, email, err := a.appleVerify(ctx, r.PostForm.Get("code"))
 	if err != nil {

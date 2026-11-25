@@ -1,4 +1,5 @@
 import ProjectDescription
+import Foundation
 
 // Names and IDs come from the environment so the product name stays in product.json only.
 // `mise run //apps/apple:open` exports them from product.json. Signing uses the team ID from
@@ -6,6 +7,12 @@ import ProjectDescription
 let bundlePrefix = Environment.bundleIdPrefix.getString(default: "com.datvodinh.zeus")
 let displayName = Environment.displayName.getString(default: "Zeus")
 let teamId = Environment.appleTeamId.getString(default: "")
+// Broker hosts the iPhone and iPad app runs passkeys and links on natively (associated domains). Others use the
+// broker's passkey page in a browser sheet.
+let brokerHosts = Environment.brokerHosts.getString(default: "datvodinh.tail2685b3.ts.net")
+    .split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+let appGroup = "group.\(bundlePrefix).shared"
+let scheme = bundlePrefix.lowercased()
 
 let baseSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0",
@@ -17,34 +24,89 @@ let baseSettings: SettingsDictionary = [
     "CURRENT_PROJECT_VERSION": "1",
 ]
 
+// Debug builds push through the APNs sandbox, App Store builds through production.
+let configurations: [Configuration] = [
+    .debug(name: "Debug", settings: ["APS_ENVIRONMENT": "development"]),
+    .release(name: "Release", settings: ["APS_ENVIRONMENT": "production"]),
+]
+
 // App and extension must carry the same version and build number.
 let versionKeys: [String: Plist.Value] = [
     "CFBundleShortVersionString": "$(MARKETING_VERSION)",
     "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
 ]
 
+func info(_ extra: [String: Plist.Value]) -> InfoPlist {
+    .extendingDefault(with: versionKeys.merging(extra) { _, new in new })
+}
+
+let appInfo: [String: Plist.Value] = [
+    "CFBundleDisplayName": .string(displayName),
+    "ITSAppUsesNonExemptEncryption": false,
+    "AppGroup": .string(appGroup),
+    "CFBundleURLTypes": [["CFBundleURLName": .string(bundlePrefix), "CFBundleURLSchemes": [.string(scheme)]]],
+    // Local brokers in development and the end-to-end tests speak plain http on localhost.
+    "NSAppTransportSecurity": ["NSAllowsLocalNetworking": true],
+]
+
+let sources: SourceFilesList = ["App/Sources/**"]
+let resources: ResourceFileElements = ["App/Resources/**"]
+
 let project = Project(
     name: "App",
-    packages: [.local(path: "Shared")],
-    settings: .settings(base: baseSettings),
+    packages: [
+        .local(path: "Shared"),
+        .remote(url: "https://github.com/livekit/client-sdk-swift", requirement: .exact("2.19.0")),
+    ],
+    settings: .settings(base: baseSettings, configurations: configurations),
     targets: [
         .target(
             name: "App",
-            destinations: [.iPhone, .iPad, .mac],
+            destinations: [.iPhone, .iPad],
             product: .app,
-            bundleId: "\(bundlePrefix)",
-            deploymentTargets: .multiplatform(iOS: "26.0", macOS: "26.0"),
-            infoPlist: .extendingDefault(with: versionKeys.merging([
-                "CFBundleDisplayName": .string(displayName),
+            bundleId: bundlePrefix,
+            deploymentTargets: .iOS("26.0"),
+            infoPlist: info(appInfo.merging([
                 "UILaunchScreen": [:],
-                "ITSAppUsesNonExemptEncryption": false,
+                "PasskeyHosts": .array(brokerHosts.map { .string($0) }),
+                "NSSupportsLiveActivities": true,
             ]) { _, new in new }),
-            sources: ["App/Sources/**"],
-            resources: ["App/Resources/**"],
+            sources: sources,
+            resources: resources,
+            entitlements: .dictionary([
+                "aps-environment": "$(APS_ENVIRONMENT)",
+                "com.apple.security.application-groups": [.string(appGroup)],
+                "com.apple.developer.associated-domains": .array(brokerHosts.flatMap {
+                    [Plist.Value.string("webcredentials:\($0)"), .string("applinks:\($0)")]
+                }),
+            ]),
             dependencies: [
-                .target(name: "Widgets", condition: .when([.ios])),
+                .target(name: "Widgets"),
                 .package(product: "Shared"),
+                .package(product: "LiveKit"),
             ]
+        ),
+        // The Mac app: same screens, sandboxed. Push, the App Group and native passkeys need a Mac provisioning
+        // profile; until one is set up it uses the broker's passkey page and takes no pushes.
+        .target(
+            name: "AppMac",
+            destinations: [.mac],
+            product: .app,
+            productName: "App",
+            bundleId: bundlePrefix,
+            deploymentTargets: .macOS("26.0"),
+            infoPlist: info(appInfo.merging([
+                "PasskeyHosts": .array([]),
+                "LSApplicationCategoryType": "public.app-category.developer-tools",
+            ]) { _, new in new }),
+            sources: sources,
+            resources: resources,
+            entitlements: .dictionary([
+                "com.apple.security.app-sandbox": true,
+                "com.apple.security.network.client": true,
+                "com.apple.security.files.user-selected.read-write": true,
+            ]),
+            dependencies: [.package(product: "Shared"), .package(product: "LiveKit")]
         ),
         .target(
             name: "Widgets",
@@ -52,12 +114,51 @@ let project = Project(
             product: .appExtension,
             bundleId: "\(bundlePrefix).widgets",
             deploymentTargets: .iOS("26.0"),
-            infoPlist: .extendingDefault(with: versionKeys.merging([
+            infoPlist: info([
                 "CFBundleDisplayName": .string(displayName),
+                "AppGroup": .string(appGroup),
                 "NSExtension": ["NSExtensionPointIdentifier": "com.apple.widgetkit-extension"],
-            ]) { _, new in new }),
+            ]),
             sources: ["Widgets/Sources/**"],
-            dependencies: [.package(product: "Shared")]
+            entitlements: .dictionary([
+                "com.apple.security.application-groups": [.string(appGroup)],
+            ]),
+            dependencies: [.package(product: "Glance")]
+        ),
+        // End-to-end UI tests: they start a real broker through the e2e/go web stack and drive the app.
+        .target(
+            name: "AppUITests",
+            destinations: [.iPhone, .iPad],
+            product: .uiTests,
+            bundleId: "\(bundlePrefix).uitests",
+            deploymentTargets: .iOS("26.0"),
+            infoPlist: .default,
+            sources: ["../../e2e/apple/Tests/**"],
+            dependencies: [.target(name: "App")]
+        ),
+        .target(
+            name: "MacUITests",
+            destinations: [.mac],
+            product: .uiTests,
+            bundleId: "\(bundlePrefix).macuitests",
+            deploymentTargets: .macOS("26.0"),
+            infoPlist: .default,
+            sources: ["../../e2e/apple/Tests/**"],
+            dependencies: [.target(name: "AppMac")]
+        ),
+    ],
+    schemes: [
+        .scheme(
+            name: "App",
+            buildAction: .buildAction(targets: ["App"]),
+            testAction: .targets(["AppUITests"]),
+            runAction: .runAction(executable: "App")
+        ),
+        .scheme(
+            name: "AppMac",
+            buildAction: .buildAction(targets: ["AppMac"]),
+            testAction: .targets(["MacUITests"]),
+            runAction: .runAction(executable: "AppMac")
         ),
     ]
 )

@@ -1,0 +1,13 @@
+[package]
+name = "uniffi-bindgen"
+description = "uniffi-bindgen at the workspace's UniFFI version, for `cargo xtask apple`."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+uniffi = { workspace = true, features = ["cli"] }
+
+[lints]
+workspace = true

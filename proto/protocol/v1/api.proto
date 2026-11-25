@@ -37,6 +37,9 @@ message ProjectCreate {
   string env = 5;
   // Which threads a thread can see: tree | env (default) | project.
   string session_visibility = 6;
+  // Optional appearance keys from design/icons.json; unknown keys are refused.
+  string icon = 7;
+  string color = 8;
 }
 
 // RepoList lists repositories the paired machines have, for New Project.
@@ -74,7 +77,7 @@ message ThreadSetModel {
 // ThreadAct pauses a thread (its run stops; it waits until you resume) or resumes it.
 message ThreadAct {
   string thread = 1;
-  string action = 2; // pause | resume
+  string action = 2; // pause | resume | retry | stop | resolve | reopen
 }
 
 // ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
@@ -695,6 +698,21 @@ message CapabilityResult {
 // NodeCalls lists the recent calls a capability node answered.
 message NodeCalls {
   string machine = 1;
+}
+
+// DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
+message DeviceRegister {
+  string token = 1;
+  // ios | macos
+  string platform = 2;
+  // The app's bundle id (the APNs topic).
+  string topic = 3;
+  // Development builds push through the APNs sandbox.
+  bool sandbox = 4;
+}
+
+message DeviceUnregister {
+  string token = 1;
 }
 
 // NodeCallList answers NodeCalls, newest first.

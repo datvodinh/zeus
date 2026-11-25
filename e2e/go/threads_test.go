@@ -190,3 +190,100 @@ func TestPauseAndResume(t *testing.T) {
 		}
 	}
 }
+
+const workerStopRetry = `{"rules":[
+ {"match":["Continue where you stopped"],"steps":[{"text":"Back on it after the crash."}]},
+ {"match":["start: long"],"steps":[{"text":"Starting the long job."},{"sleep_ms":60000},{"text":"never"}]},
+ {"match":["start: crash"],"steps":[{"text":"About to crash."},{"fail":"segfault"}]},
+ {"match":[""],"steps":[{"text":"Okay."}]}
+]}`
+
+// Stop ends the running turn and keeps the session; Retry places a failed thread again from where it stopped.
+func TestStopTheTurnAndRetryAFailedThread(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Jobs")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "laptop", Role: "code", Scenario: workerStopRetry})
+
+	long := startThread(t, app, pr.Id, "start: long")
+	app.Wait("thread:"+long.Id, 30*time.Second, "first line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Starting the long job."
+	})
+	start := time.Now()
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: long.Id, Action: "stop"}})
+	waitIdle(t, app, pr.Id, long.Id)
+	if time.Since(start) > 30*time.Second {
+		t.Fatal("stop waited for the turn to finish")
+	}
+	if !strings.Contains(m.Calls(), `"interrupted"`) {
+		t.Fatal("the harness was not interrupted")
+	}
+	if rs := runsOf(t, app, long.Id); len(rs) != 1 || rs[0].State != "running" {
+		t.Fatalf("stop should keep the session: runs %v", rs)
+	}
+	if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: long.Id, Action: "stop"}}); err == nil {
+		t.Fatal("stopped a thread between turns")
+	}
+	if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: long.Id, Action: "retry"}}); err == nil {
+		t.Fatal("retried a thread that has not failed")
+	}
+
+	crash := startThread(t, app, pr.Id, "start: crash")
+	waitState(t, app, pr.Id, crash.Id, "failed")
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: crash.Id, Action: "retry"}})
+	app.Wait("thread:"+crash.Id, 30*time.Second, "retried line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Back on it after the crash."
+	})
+	waitIdle(t, app, pr.Id, crash.Id)
+	if rs := runsOf(t, app, crash.Id); len(rs) != 2 || rs[0].State != "failed" {
+		t.Fatalf("runs after retry %v", rs)
+	}
+}
+
+// A project keeps the icon and color picked for it, refuses keys outside design/icons.json, and the project list
+// counts its threads with a turn running (the sidebar spinner).
+func TestProjectLookAndActiveWork(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Odd", Icon: "rocket"}}); err == nil {
+		t.Fatal("made a project with an unknown icon")
+	}
+	if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Odd", Color: "neon"}}); err == nil {
+		t.Fatal("made a project with an unknown color")
+	}
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Jobs", Icon: "bolt", Color: "teal"}}).GetProject().GetProject()
+	if pr.Icon != "bolt" || pr.Color != "teal" {
+		t.Fatalf("created %q %q", pr.Icon, pr.Color)
+	}
+	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
+	b.StartCoordinator(coordStart)
+	b.Pair(app, stack.MachineOpts{Name: "laptop", Role: "code", Scenario: workerStopRetry})
+	listed := func() *pb.Project {
+		for _, p := range app.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects() {
+			if p.Id == pr.Id {
+				return p
+			}
+		}
+		t.Fatal("project not listed")
+		return nil
+	}
+	if p := listed(); p.Icon != "bolt" || p.Color != "teal" || p.ActiveThreads != 0 {
+		t.Fatalf("listed %v", p)
+	}
+	long := startThread(t, app, pr.Id, "start: long")
+	app.Wait("thread:"+long.Id, 30*time.Second, "first line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Starting the long job."
+	})
+	if p := listed(); p.ActiveThreads != 1 {
+		t.Fatalf("active threads while a turn runs: %d", p.ActiveThreads)
+	}
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: long.Id, Action: "stop"}})
+	waitIdle(t, app, pr.Id, long.Id)
+	if p := listed(); p.ActiveThreads != 0 {
+		t.Fatalf("active threads after the turn: %d", p.ActiveThreads)
+	}
+}

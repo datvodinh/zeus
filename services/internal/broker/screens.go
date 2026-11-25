@@ -211,9 +211,15 @@ func (s *Server) createProject(ctx context.Context, who auth.Identity, p *pb.Pro
 	if !slices.Contains([]string{"tree", "env", "project"}, vis) {
 		return nil, bad("session visibility is tree, env or project")
 	}
+	if p.Icon != "" && !projectIcons[p.Icon] {
+		return nil, bad("unknown project icon %s", p.Icon)
+	}
+	if p.Color != "" && !projectColors[p.Color] {
+		return nil, bad("unknown project color %s", p.Color)
+	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
 		ID: ids.New("p"), Name: name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: env,
-		SessionVisibility: vis,
+		SessionVisibility: vis, Icon: p.Icon, Color: p.Color,
 	})
 	if err != nil {
 		return nil, err
@@ -233,10 +239,18 @@ func (s *Server) projectList(ctx context.Context) (*pb.Projects, error) {
 			open[c.ProjectID] = c.Open
 		}
 	}
+	active := map[string]int32{}
+	if cs, err := s.q.CountActiveThreads(ctx); err == nil {
+		for _, c := range cs {
+			active[c.ProjectID] = c.Active
+		}
+	}
 	out := &pb.Projects{}
 	for _, r := range rows {
-		p := projectPB(store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions, CreatedAt: r.CreatedAt, Repos: r.Repos, Machines: r.Machines, Env: r.Env}, r.NeedsYou)
+		p := projectPB(store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions, CreatedAt: r.CreatedAt, Repos: r.Repos,
+			Machines: r.Machines, Env: r.Env, SessionVisibility: r.SessionVisibility, Icon: r.Icon, Color: r.Color}, r.NeedsYou)
 		p.OpenThreads = open[r.ID]
+		p.ActiveThreads = active[r.ID]
 		out.Projects = append(out.Projects, p)
 	}
 	return out, nil

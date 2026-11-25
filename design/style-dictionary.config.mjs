@@ -1,6 +1,15 @@
-// One source (design/tokens.json), two platforms: CSS variables for React, Swift constants for SwiftUI.
+// One source (design/tokens.json), two platforms: CSS variables for React, SwiftUI values for the Apple app.
 // Run from tools/: `pnpm --filter tools gen:tokens`.
 export default {
+  hooks: {
+    transforms: {
+      "size/swift/px": {
+        type: "value",
+        filter: (t) => (t.$type ?? t.type) === "dimension",
+        transform: (t) => `CGFloat(${parseFloat(t.$value ?? t.value)})`,
+      },
+    },
+  },
   source: ["../design/tokens.json"],
   platforms: {
     css: {
@@ -9,9 +18,15 @@ export default {
       files: [{ destination: "tokens.css", format: "css/variables" }],
     },
     swift: {
-      transformGroup: "ios-swift",
+      transforms: ["attribute/cti", "name/camel", "color/ColorSwiftUI", "size/swift/px"],
       buildPath: "../apps/apple/Shared/Sources/Tokens/",
-      files: [{ destination: "Tokens.swift", format: "ios-swift/enum.swift", options: { className: "Tokens" } }],
+      files: [
+        {
+          destination: "Tokens.swift",
+          format: "ios-swift/enum.swift",
+          options: { className: "Tokens", import: ["SwiftUI"] },
+        },
+      ],
     },
   },
 };

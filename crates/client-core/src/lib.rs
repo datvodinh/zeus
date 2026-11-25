@@ -4,6 +4,9 @@
 //! `event` frame's stream event to [`Core::ingest`]. After a reconnect the shell resubscribes with
 //! [`Core::cursors`], so the broker replays only what was missed. Views are plain structs ([`view`]).
 
+#[cfg(feature = "uniffi")]
+uniffi::setup_scaffolding!();
+
 pub mod fold;
 pub mod view;
 

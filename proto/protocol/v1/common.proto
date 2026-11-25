@@ -42,6 +42,12 @@ message Project {
   int32 open_threads = 9;
   // Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
   string session_visibility = 10;
+  // Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
+  // palette key (amber, blue, green, violet, rose, teal, gray). Empty: clients derive both from a hash of the id.
+  string icon = 11;
+  string color = 12;
+  // Threads with a turn running now, for the sidebar spinner.
+  int32 active_threads = 13;
 }
 
 // Thread is one unit of work started by the coordinator.

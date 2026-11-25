@@ -55,6 +55,15 @@ pub struct Project {
     /// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
     #[prost(string, tag="10")]
     pub session_visibility: ::prost::alloc::string::String,
+    /// Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
+    /// palette key (amber, blue, green, violet, rose, teal, gray). Empty: clients derive both from a hash of the id.
+    #[prost(string, tag="11")]
+    pub icon: ::prost::alloc::string::String,
+    #[prost(string, tag="12")]
+    pub color: ::prost::alloc::string::String,
+    /// Threads with a turn running now, for the sidebar spinner.
+    #[prost(int32, tag="13")]
+    pub active_threads: i32,
 }
 /// Thread is one unit of work started by the coordinator.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -986,6 +995,11 @@ pub struct ProjectCreate {
     /// Which threads a thread can see: tree | env (default) | project.
     #[prost(string, tag="6")]
     pub session_visibility: ::prost::alloc::string::String,
+    /// Optional appearance keys from design/icons.json; unknown keys are refused.
+    #[prost(string, tag="7")]
+    pub icon: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub color: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for New Project.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1034,7 +1048,7 @@ pub struct ThreadSetModel {
 pub struct ThreadAct {
     #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    /// pause | resume
+    /// pause | resume | retry | stop | resolve | reopen
     #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
 }
@@ -1896,6 +1910,26 @@ pub struct NodeCalls {
     #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
 }
+/// DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeviceRegister {
+    #[prost(string, tag="1")]
+    pub token: ::prost::alloc::string::String,
+    /// ios | macos
+    #[prost(string, tag="2")]
+    pub platform: ::prost::alloc::string::String,
+    /// The app's bundle id (the APNs topic).
+    #[prost(string, tag="3")]
+    pub topic: ::prost::alloc::string::String,
+    /// Development builds push through the APNs sandbox.
+    #[prost(bool, tag="4")]
+    pub sandbox: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeviceUnregister {
+    #[prost(string, tag="1")]
+    pub token: ::prost::alloc::string::String,
+}
 /// NodeCallList answers NodeCalls, newest first.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct NodeCallList {
@@ -1939,7 +1973,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2023,6 +2057,10 @@ pub mod request {
         ThreadSetInbound(super::ThreadSetInbound),
         #[prost(message, tag="47")]
         NodeCalls(super::NodeCalls),
+        #[prost(message, tag="48")]
+        DeviceRegister(super::DeviceRegister),
+        #[prost(message, tag="49")]
+        DeviceUnregister(super::DeviceUnregister),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),

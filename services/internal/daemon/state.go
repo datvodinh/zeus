@@ -47,19 +47,33 @@ func (s *State) Paired() bool {
 	return s.MachineID != "" && err == nil
 }
 
+// save replaces each file whole (write, then rename), so a reader such as a download running beside a reconnect
+// never sees a half-written certificate.
 func (s *State) save(certPEM, caPEM string) error {
 	if certPEM != "" {
-		if err := os.WriteFile(filepath.Join(s.Dir, "cert.pem"), []byte(certPEM), 0o600); err != nil {
+		if err := writeWhole(filepath.Join(s.Dir, "cert.pem"), []byte(certPEM)); err != nil {
 			return err
 		}
 	}
 	if caPEM != "" {
-		if err := os.WriteFile(filepath.Join(s.Dir, "ca.pem"), []byte(caPEM), 0o600); err != nil {
+		if err := writeWhole(filepath.Join(s.Dir, "ca.pem"), []byte(caPEM)); err != nil {
 			return err
 		}
 	}
 	b, _ := json.MarshalIndent(s, "", "  ")
-	return os.WriteFile(filepath.Join(s.Dir, "machine.json"), b, 0o600)
+	return writeWhole(filepath.Join(s.Dir, "machine.json"), b)
+}
+
+func writeWhole(path string, data []byte) error {
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 // tlsConfig presents the machine certificate and trusts only the broker CA.
