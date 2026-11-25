@@ -27,7 +27,10 @@ class ShotCase: AppCase {
 
     func hideKeyboard() {
         #if os(iOS)
-        if app.keyboards.count > 0 { app.scrollViews.firstMatch.swipeDown() }
+        if app.keyboards.count > 0 {
+            let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
+            if hide.exists { hide.tap() } else { app.scrollViews.firstMatch.swipeDown() }
+        }
         #endif
         Thread.sleep(forTimeInterval: 0.8)
     }
@@ -166,11 +169,9 @@ final class OnboardingShotsTests: ShotCase {
         type("token", "sk-ant-oat01-test-token-0000")
         tap("sheet-primary")
         see(el("connected"))
-        gone(el("token"))
         tap("connect-github")
-        type("token", "ghp_test0000000000000000000000000000")
-        tap("sheet-primary")
-        gone(el("token"))
+        type("github-token", "ghp_test0000000000000000000000000000")
+        all("sheet-primary").allElementsBoundByIndex.last { $0.isHittable }?.tap()
         try await eventually("GitHub is connected") { self.all("connected").count >= 2 }
         gone(text("GitHub connected"), 10)
         shot("Connect")

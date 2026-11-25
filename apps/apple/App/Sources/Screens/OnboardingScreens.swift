@@ -146,7 +146,7 @@ struct TokenSheet: View {
                 SecureField("", text: $value, prompt: Text(kind == "claude_token" ? "claude setup-token" : "Token").foregroundStyle(Theme.text3))
                     .font(Theme.F.monoBody)
                     .accessibilityLabel(kind == "claude_token" ? "claude setup-token" : "Token")
-                    .accessibilityIdentifier("token")
+                    .accessibilityIdentifier(kind == "claude_token" ? "token" : "github-token")
                 if !err.isEmpty { Text(err).foregroundStyle(Theme.danger) }
             }
             .boardForm()
