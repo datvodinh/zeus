@@ -89,4 +89,4 @@ repositories, and Claude and GitHub connected during onboarding.
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
   Certificates and keys stay outside the repo; CI writes them from repository secrets into the job's temp folder.
 - `testflight.yml` builds the signed iPhone app on the self-hosted runner and uploads it to TestFlight on every merge
-  to `main`. Pull requests build and validate without uploading.
+  to `main` (or when dispatched). Nothing runs on pull requests.
