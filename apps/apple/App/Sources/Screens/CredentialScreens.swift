@@ -319,7 +319,7 @@ struct ScopeSheet: View {
         }
         .presentationDetents([.medium, .large])
         .sheetStyle()
-        .frame(minWidth: 480, minHeight: 420)
+        .sheetSize(480, 420)
     }
 }
 
@@ -427,7 +427,7 @@ struct AddCredentialSheet: View {
         }
         .presentationDetents([.large])
         .sheetStyle()
-        .frame(minWidth: 520, minHeight: 480)
+        .sheetSize(520, 480)
     }
 
     private func valueLabel(_ k: String) -> String { k == "api_key" ? "Key" : k == "login" ? "Password" : "Value" }

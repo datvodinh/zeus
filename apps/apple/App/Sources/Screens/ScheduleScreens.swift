@@ -414,7 +414,7 @@ struct NewScheduleSheet: View {
         }
         .presentationDetents([.large])
         .sheetStyle()
-        .frame(minWidth: 520, minHeight: 540)
+        .sheetSize(520, 540)
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }
 

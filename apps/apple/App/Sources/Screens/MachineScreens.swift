@@ -462,7 +462,7 @@ struct AddMachineSheet: View {
         }
         .presentationDetents([.large])
         .sheetStyle()
-        .frame(minWidth: 520, minHeight: 460)
+        .sheetSize(520, 460)
         .onAppear { known = Set(fleet.machines.map(\.id)) }
         .onChange(of: fresh?.status) { _, s in if s == "approved" { dismiss() } }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }

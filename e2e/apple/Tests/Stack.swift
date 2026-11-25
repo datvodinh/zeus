@@ -275,21 +275,33 @@ class AppCase: XCTestCase {
         see(el("composer"))
     }
 
+    /// iPhone: goes back until the tab bar shows (chat, thread and approval screens hide it), then picks a tab.
+    func tab(_ name: String) {
+        let b = app.tabBars.buttons[name].firstMatch
+        var n = 0
+        while !(b.exists && b.isHittable), n < 5 {
+            let back = app.navigationBars.buttons.firstMatch
+            if back.exists { back.tap() }
+            Thread.sleep(forTimeInterval: 0.6)
+            n += 1
+        }
+        see(b)
+        b.tap()
+    }
+
     /// The Inbox: its tab on iPhone, the sidebar row elsewhere.
     func openInbox() {
         if wide {
             tap("side-inbox")
         } else {
-            let t = app.tabBars.buttons["Inbox"].firstMatch
-            see(t)
-            t.tap()
+            tab("Inbox")
         }
         see(el("inbox-list"))
     }
 
     /// iPhone: Settings from the avatar on Projects.
     func openSettings() {
-        if !app.tabBars.buttons["Projects"].isSelected { app.tabBars.buttons["Projects"].tap() }
+        if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
         tap("open-settings")
         see(el("settings-phone"))
     }

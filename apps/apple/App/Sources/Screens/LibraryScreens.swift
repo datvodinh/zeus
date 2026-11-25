@@ -147,7 +147,7 @@ struct FilePreview: View {
                 if let file { ToolbarItem(placement: .primaryAction) { ShareLink(item: file) } }
             }
         }
-        .frame(minWidth: 640, minHeight: 480)
+        .sheetSize(640, 480)
         .task {
             do {
                 let (tmp, res) = try await URLSession.shared.download(from: url)

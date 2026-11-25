@@ -136,6 +136,15 @@ extension View {
         #endif
     }
 
+    /// A sheet's smallest size on the Mac; iPhone and iPad sheets size themselves.
+    func sheetSize(_ width: CGFloat, _ height: CGFloat) -> some View {
+        #if os(macOS)
+        frame(minWidth: width, minHeight: height)
+        #else
+        self
+        #endif
+    }
+
     /// Inline title on iOS; nothing on the Mac.
     func inlineTitle() -> some View {
         #if os(iOS)

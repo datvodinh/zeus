@@ -161,7 +161,7 @@ struct TokenSheet: View {
         }
         .presentationDetents([.medium])
         .sheetStyle()
-        .frame(minWidth: 440, minHeight: 220)
+        .sheetSize(440, 220)
     }
 
     private func save() async {
@@ -363,6 +363,6 @@ struct NewProjectSheet: View {
         .region("new-project-sheet")
         .presentationDetents([.large])
         .sheetStyle()
-        .frame(minWidth: 520, minHeight: 420)
+        .sheetSize(520, 420)
     }
 }

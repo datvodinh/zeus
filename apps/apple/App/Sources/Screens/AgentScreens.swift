@@ -226,7 +226,7 @@ struct HostSheet: View {
         }
         .presentationDetents([.medium])
         .sheetStyle()
-        .frame(minWidth: 440, minHeight: 300)
+        .sheetSize(440, 300)
     }
 }
 
@@ -397,7 +397,7 @@ struct AddAgentSheet: View {
         }
         .presentationDetents([.large])
         .sheetStyle()
-        .frame(minWidth: 520, minHeight: 480)
+        .sheetSize(520, 480)
         .sheet(isPresented: $newKey) {
             AddCredentialSheet(initialKind: "api_key") { k in
                 newKey = false

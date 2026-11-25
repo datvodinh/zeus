@@ -104,7 +104,7 @@ final class InboxTests: AppCase {
         el("inbox-row").tap()
         tap("approve")
         try await eventually("the approval is decided", 20) { try await broker.approvals().isEmpty }
-        app.tabBars.buttons["Projects"].tap()
+        tab("Projects")
         let chip = el("thread-chip")
         see(chip)
         chip.tap()
@@ -290,12 +290,11 @@ final class SearchAndLibraryTests: AppCase {
         see(el("thread-chip"), 60)
         see(text("PR #486"), 60)
 
-        app.tabBars.buttons["Library"].tap()
+        tab("Library")
         see(el("library-tile"), 30)
         see(text("PR #486"))
 
-        let search = app.tabBars.buttons["Search"].firstMatch
-        search.tap()
+        tab("Search")
         let field = app.searchFields.firstMatch
         see(field)
         field.tap()
