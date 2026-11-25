@@ -302,16 +302,21 @@ struct ThreadChip: View {
             } label: {
                 if needs {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(ask.map { $0.amount ?? ($0.isMono ? $0.actionText : thread.title) } ?? thread.title)
-                            .font(Theme.mono(14))
-                            .foregroundStyle(Theme.ink.opacity(0.5))
+                        Text(thread.title)
+                            .font(Theme.F.status)
+                            .foregroundStyle(Theme.ink.opacity(0.55))
                             .lineLimit(1)
-                        Text(ask.map { $0.isMono && $0.amount == nil ? ($0.consequence.isEmpty ? "Approve this" : $0.consequence) : $0.actionText }
-                             ?? (thread.reason.isEmpty ? "Needs you" : thread.reason))
-                            .font(Theme.F.ask)
-                            .foregroundStyle(Theme.ink)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
+                        if let a = ask, let amount = a.amount {
+                            Text(amount).font(Theme.mono(19, .semibold)).foregroundStyle(Theme.ink)
+                        } else if let a = ask, a.isMono {
+                            Text(a.actionText).font(Theme.mono(15, .medium)).foregroundStyle(Theme.ink).lineLimit(2)
+                        } else {
+                            Text(ask?.actionText ?? (thread.reason.isEmpty ? "Needs you" : thread.reason))
+                                .font(Theme.F.ask)
+                                .foregroundStyle(Theme.ink)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)

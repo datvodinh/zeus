@@ -108,6 +108,7 @@ final class Nav {
             case .settings, .search, .inbox, .machines, .agents, .credentials, .schedules: select(r)
             default:
                 if panel != nil { panel = nil }
+                if approval != nil { approval = nil }
                 switch tab {
                 case .projects: projectsPath.append(r)
                 case .inbox: inboxPath.append(r)

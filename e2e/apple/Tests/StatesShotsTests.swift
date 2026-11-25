@@ -118,6 +118,7 @@ final class StatesShotsTests: ShotCase {
         see(el("approval-detail"))
         see(el("offline"))
         shot("ApprovalOffline")
+        dismissSheet()
         tab("Projects")
         openChat("Billing web")
         send("Ship it tonight")

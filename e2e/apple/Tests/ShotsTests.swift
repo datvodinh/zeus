@@ -80,6 +80,9 @@ final class ShotsTests: ShotCase {
         let chip = el("thread-chip")
         see(chip)
         chip.tap()
+        see(el("approval-detail"))
+        shot("ChatApproval")
+        tap("approval-thread")
         see(el("thread-feed"))
         shot("Thread")
 
@@ -251,6 +254,7 @@ final class ActivityShotsTests: ShotCase {
         let chip = all("thread-chip").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         see(chip, 60)
         chip.tap()
+        if el("approval-detail").waitForExistence(timeout: 2) { tap("approval-thread") }
         see(el("thread-feed"))
     }
 

@@ -588,6 +588,7 @@ struct ApprovalScreen: View {
                 Group2 {
                     if !a.thread.isEmpty {
                         Cell("Thread", action: { nav.open(.thread(a.thread)) }) { Text(a.threadTitle) }
+                            .accessibilityIdentifier("approval-thread")
                     }
                     if !a.machine.isEmpty {
                         if !a.thread.isEmpty { Sep() }
