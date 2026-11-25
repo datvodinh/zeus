@@ -107,7 +107,7 @@ final class ChatTests: AppCase {
         see(el("thought"))
         see(text("Thought for"))
         el("thought").tap()
-        see(text("Look at the threads"))
+        see(text("look at the threads"))
     }
 }
 
