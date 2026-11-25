@@ -151,6 +151,7 @@ struct ThreadInspector: View {
         let kids = project.isEmpty ? [] : client.threads(project).filter { $0.parent == id }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if nav.compact { sheetHeader }
                 if !nav.compact { ThreadScreenFace(tv: tv) }
                 controls
                 if !kids.isEmpty {
@@ -168,8 +169,27 @@ struct ThreadInspector: View {
         .background {
             if !nav.compact { Theme.macInspector.ignoresSafeArea() }
         }
-        .environment(\.groupFill, nav.compact ? Color.white.opacity(0.07) : nil)
+        .environment(\.groupFill, nav.compact ? Theme.bg3 : nil)
+        #if os(iOS)
+        .presentationBackground(Theme.bg2)
+        #endif
         .region("thread-inspector")
+    }
+
+    private var sheetHeader: some View {
+        ZStack {
+            Text("Details").font(Theme.F.headline)
+            HStack {
+                Button { nav.inspector = false } label: {
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("Close")
+                Spacer()
+            }
+        }
+        .padding(.bottom, 4)
     }
 
     @ViewBuilder

@@ -398,7 +398,9 @@ struct ToggleCell: View {
 
     var body: some View {
         Cell(label, sub: sub) {
-            Toggle(label, isOn: isOn).labelsHidden().toggleStyle(.board).accessibilityIdentifier(id)
+            BoardSwitch(isOn: isOn)
+                .accessibilityRepresentation { Toggle(label, isOn: isOn) }
+                .accessibilityIdentifier(id)
         }
     }
 }
@@ -414,23 +416,36 @@ struct Sep: View {
 }
 
 /// The boards' switch: a gray track, white when on with a black knob.
-struct BoardToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
+struct BoardSwitch: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
         let w: CGFloat = Theme.mac ? 38 : 63
         let h: CGFloat = Theme.mac ? 22 : 28
         let kw: CGFloat = Theme.mac ? 20 : 37
         let kh: CGFloat = Theme.mac ? 18 : 24
-        ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-            Capsule().fill(configuration.isOn ? Color.white : Theme.fill)
+        ZStack(alignment: isOn ? .trailing : .leading) {
+            Capsule().fill(isOn ? Color.white : Theme.fill)
             Capsule()
-                .fill(configuration.isOn ? Color.black : Color.white)
+                .fill(isOn ? Color.black : Color.white)
                 .frame(width: kw, height: kh)
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
                 .padding(2)
         }
         .frame(width: w, height: h)
         .contentShape(Capsule())
-        .onTapGesture { withAnimation(.snappy(duration: 0.2)) { configuration.isOn.toggle() } }
+        .onTapGesture { withAnimation(.snappy(duration: 0.2)) { isOn.toggle() } }
+    }
+}
+
+/// Every Toggle in the app: its label on the leading side, the board switch trailing.
+struct BoardToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.label.font(Theme.F.body).foregroundStyle(Theme.text)
+            Spacer(minLength: 8)
+            BoardSwitch(isOn: configuration.$isOn)
+        }
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }
         }

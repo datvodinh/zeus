@@ -31,6 +31,13 @@ class ShotCase: AppCase {
         #endif
     }
 
+    func allowNotifications() {
+        #if os(iOS)
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        #endif
+    }
+
     func seed() async throws {
         _ = try await broker.project("Billing web")
         _ = try await broker.project("Docs site")
@@ -50,14 +57,6 @@ final class ShotsTests: ShotCase {
         shot("Chat")
         send("start: push the branch")
         see(el("approval-pointer"), 60)
-        shot("ChatSent")
-        if wide {
-            if el("open-threads").exists {
-                tap("open-threads")
-                shot("Threads")
-                back()
-            }
-        }
         let chip = el("thread-chip")
         see(chip)
         chip.tap()
@@ -68,6 +67,15 @@ final class ShotsTests: ShotCase {
             shot("Details")
             dismissSheet()
         }
+        if wide {
+            let threads = app.staticTexts["Threads"].firstMatch
+            if threads.exists { threads.tap(); shot("Threads") }
+            openChat("Billing web")
+        } else {
+            back()
+        }
+        see(el("composer"))
+        shot("ChatSent")
 
         openInbox()
         see(el("inbox-row"))
@@ -117,6 +125,7 @@ final class ShotsTests: ShotCase {
             app.tabBars.buttons["Library"].tap()
             shot("Library")
             app.tabBars.buttons["Projects"].tap()
+            app.tabBars.buttons["Projects"].tap()
             tap("new-project-phone")
             see(el("new-project-sheet"))
             shot("NewProject")
@@ -141,7 +150,9 @@ final class OnboardingShotsTests: ShotCase {
         type("code", code)
         shot("SignInCode")
         tap("email-finish")
+        if !el("connect").waitForExistence(timeout: 5), el("email-finish").exists { el("email-finish").tap() }
         see(el("connect"))
+        allowNotifications()
         shot("Connect")
         tap(el("skip").exists ? "skip" : "continue")
         see(el("command"))

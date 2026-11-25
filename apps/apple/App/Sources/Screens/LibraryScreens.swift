@@ -189,13 +189,12 @@ struct QuickLookView: UIViewControllerRepresentable {
 
 /// Projects and threads by name. The iPhone's search tab; ⌘F elsewhere.
 struct SearchScreen: View {
+    var field = true
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @State private var query = ""
-
     var body: some View {
-        let k = query.trimmingCharacters(in: .whitespaces)
+        let k = nav.query.trimmingCharacters(in: .whitespaces)
         let ps = k.isEmpty ? [] : model.projects.filter { $0.name.localizedCaseInsensitiveContains(k) }
         let ts = k.isEmpty ? [] : Array(model.allThreads().filter { $0.title.localizedCaseInsensitiveContains(k) }.prefix(30))
         List {
@@ -218,9 +217,24 @@ struct SearchScreen: View {
                 }
             }
         }
+        .boardForm()
         .region("search")
         .navigationTitle("Search")
-        .searchable(text: $query, prompt: "Projects and threads")
+        .modifier(SearchField(on: field))
         .task(id: "chats") { await client.watching(model.projects.map { Streams.chat($0.id) }) }
+    }
+}
+
+private struct SearchField: ViewModifier {
+    let on: Bool
+    @Environment(Nav.self) private var nav
+
+    func body(content: Content) -> some View {
+        @Bindable var nav = nav
+        if on {
+            content.searchable(text: $nav.query, prompt: "Projects and threads")
+        } else {
+            content
+        }
     }
 }

@@ -119,11 +119,12 @@ struct PhoneRoot: View {
             }
             Tab(value: PhoneTab.search, role: .search) {
                 NavigationStack(path: $nav.searchPath) {
-                    SearchScreen()
+                    SearchScreen(field: false)
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
         }
+        .searchable(text: $nav.query, prompt: "Projects and threads")
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
 }

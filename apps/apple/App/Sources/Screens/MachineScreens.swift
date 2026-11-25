@@ -147,9 +147,9 @@ struct MachineDetailScreen: View {
                     .frame(maxWidth: .infinity)
                 }
                 .screen()
-                .navigationTitle(m.name)
+                .navigationTitle(Theme.mac ? m.name : "")
                 .inlineTitle()
-                .navigationSubtitle(m.role == "capability" ? "Node · \(Fmt.env(m.env))" : "\(Fmt.env(m.env)) · \(m.stateWord.lowercased())")
+                .navigationSubtitle(Theme.mac ? (m.role == "capability" ? "Node · \(Fmt.env(m.env))" : "\(Fmt.env(m.env)) · \(m.stateWord.lowercased())") : "")
             } else {
                 EmptyState(title: "")
             }
@@ -193,14 +193,19 @@ struct MachineDetailScreen: View {
     @ViewBuilder
     private func computer(_ m: MachineVm, working: [ThreadVm]) -> some View {
         VStack(alignment: .leading, spacing: Theme.S.section) {
-            if let t = working.first {
-                ThreadFace(thread: t, radius: 12)
-                    .aspectRatio(16 / 10, contentMode: .fit)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg3))
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .padding(8)
-                    .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
+            Group {
+                if let t = working.first {
+                    ThreadFace(thread: t, radius: 12)
+                } else {
+                    Text(m.stateWord).font(Theme.F.caption).foregroundStyle(Theme.text3)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
+            .aspectRatio(16 / 10, contentMode: .fit)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg3))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
             Text(m.name).font(Theme.F.title2).frame(maxWidth: .infinity)
             if !working.isEmpty {
                 Group2(head: "Working on") {

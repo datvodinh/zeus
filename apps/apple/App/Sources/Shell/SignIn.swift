@@ -2,7 +2,8 @@ import ClientKit
 import SwiftUI
 
 /// A first-run page as on the boards. iPhone: back and skip on the glass, a large title, groups, then full-width
-/// buttons 50 pt above the bottom edge. Mac: a centered column with Back on the left of the footer.
+/// buttons 50 pt above the bottom edge; iPad keeps that in a centered column. Mac: a centered column with Back on the
+/// left of the footer.
 struct OnboardingPage<Content: View, Foot: View>: View {
     var title = ""
     var id: String
@@ -11,6 +12,12 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     var onSkip: (() -> Void)?
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var size
+    private var column: CGFloat { size == .regular ? 540 : .infinity }
+    #else
+    private var column: CGFloat { 464 }
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,6 +44,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 }
                 .padding(.horizontal, Theme.S.edge)
                 .frame(height: 54)
+                .frame(maxWidth: column)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.S.section) {
@@ -51,7 +59,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                     content
                 }
                 .padding(.horizontal, Theme.S.edge)
-                .frame(maxWidth: Theme.mac ? 464 : .infinity, alignment: .leading)
+                .frame(maxWidth: column, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -64,7 +72,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 }
                 .padding(20)
             } else {
-                BottomBar { foot }
+                BottomBar { foot }.frame(maxWidth: column)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

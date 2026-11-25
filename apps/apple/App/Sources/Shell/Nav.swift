@@ -40,6 +40,7 @@ final class Nav {
     var inboxPath: [Route] = []
     var libraryPath: [Route] = []
     var searchPath: [Route] = []
+    var query = ""
     var inspector = true
     var focusComposer = 0
     var newProject = false
@@ -107,6 +108,22 @@ struct RouteView: View {
     let route: Route
 
     var body: some View {
+        #if os(iOS)
+        screen.toolbar(fullScreen ? .hidden : .automatic, for: .tabBar)
+        #else
+        screen
+        #endif
+    }
+
+    /// Chat, thread, take-over and approval screens own the whole iPhone screen, as on the boards.
+    private var fullScreen: Bool {
+        switch route {
+        case .chat, .thread, .takeover, .approval: true
+        default: false
+        }
+    }
+
+    @ViewBuilder private var screen: some View {
         switch route {
         case .chat(let p): ChatScreen(project: p)
         case .threads(let p): ThreadsScreen(project: p)
