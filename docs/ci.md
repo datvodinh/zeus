@@ -20,6 +20,10 @@ Everything else is manual only (`workflow_dispatch`) and never runs on a pull re
 | `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches |
 | `desktop.yml` | Tauri builds for Windows and Linux |
 
+Xcode Cloud also builds the iPhone app, on Apple's machines and the team's free compute hours: on every push to
+`main` it archives the app and hands it to internal TestFlight. Its workflow lives in App Store Connect, not in this
+repo; the repo carries only `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
+
 No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
 ## Before you push
