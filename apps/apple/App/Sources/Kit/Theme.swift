@@ -136,6 +136,15 @@ extension View {
         #endif
     }
 
+    /// The column or inspector background behind the system chrome on iPhone and iPad; the Mac keeps its own.
+    func navBackground(_ color: Color) -> some View {
+        #if os(iOS)
+        containerBackground(color, for: .navigation)
+        #else
+        self
+        #endif
+    }
+
     /// A sheet's smallest size on the Mac; iPhone and iPad sheets size themselves.
     func sheetSize(_ width: CGFloat, _ height: CGFloat) -> some View {
         #if os(macOS)

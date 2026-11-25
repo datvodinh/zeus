@@ -206,7 +206,7 @@ struct ChatScreen: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.macInspector.ignoresSafeArea())
-            .containerBackground(Theme.macInspector, for: .navigation)
+            .navBackground(Theme.macInspector)
             .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
             .region("chat-inspector")
         }

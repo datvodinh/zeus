@@ -98,7 +98,7 @@ struct ThreadScreen: View {
         }
         .inspector(isPresented: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
             ThreadInspector(tv: tv, id: id)
-                .containerBackground(nav.compact ? Theme.bg2 : Theme.macInspector, for: .navigation)
+                .navBackground(nav.compact ? Theme.bg2 : Theme.macInspector)
                 .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
                 .presentationDetents([.medium, .large])
         }

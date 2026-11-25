@@ -142,7 +142,7 @@ struct SplitRoot: View {
         NavigationSplitView {
             Sidebar()
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
-                .containerBackground(Theme.bg, for: .navigation)
+                .navBackground(Theme.bg)
         } detail: {
             NavigationStack(path: $nav.path) {
                 Group {
@@ -155,7 +155,7 @@ struct SplitRoot: View {
                     }
                 }
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
-                .containerBackground(Theme.bg, for: .navigation)
+                .navBackground(Theme.bg)
             }
             .id(nav.section)
         }

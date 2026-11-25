@@ -174,6 +174,19 @@ struct CoordinatorSections: View {
                 .accessibilityIdentifier("add-host")
             }
             .region("hosts")
+            .sheet(isPresented: Binding(get: { sheet != nil || adding }, set: { if !$0 { sheet = nil; adding = false } })) {
+                HostSheet(host: sheet.map { hosts[$0] }, canRemove: hosts.count > 1, save: { h in
+                    var next = hosts
+                    if let i = sheet { next[i] = h } else { next.append(h) }
+                    sheet = nil
+                    adding = false
+                    save(s) { $0.coordinatorHosts = next }
+                }, remove: {
+                    guard let i = sheet else { return }
+                    sheet = nil
+                    save(s) { $0.coordinatorHosts = hosts.enumerated().filter { $0.offset != i }.map(\.element) }
+                })
+            }
             Sec {
                 Toggle("Switch on Limit or Error", isOn: Binding(get: { s.switchOnLimit }, set: { v in save(s) { $0.switchOnLimit = v } }))
                 Toggle("Switch Back After Reset", isOn: Binding(get: { s.switchBackAfterReset }, set: { v in save(s) { $0.switchBackAfterReset = v } }))
@@ -187,19 +200,6 @@ struct CoordinatorSections: View {
                               pct: u.utilization * 100)
                     }
                 }
-            }
-            .sheet(isPresented: Binding(get: { sheet != nil || adding }, set: { if !$0 { sheet = nil; adding = false } })) {
-                HostSheet(host: sheet.map { hosts[$0] }, canRemove: hosts.count > 1, save: { h in
-                    var next = hosts
-                    if let i = sheet { next[i] = h } else { next.append(h) }
-                    sheet = nil
-                    adding = false
-                    save(s) { $0.coordinatorHosts = next }
-                }, remove: {
-                    guard let i = sheet else { return }
-                    sheet = nil
-                    save(s) { $0.coordinatorHosts = hosts.enumerated().filter { $0.offset != i }.map(\.element) }
-                })
             }
         }
     }
