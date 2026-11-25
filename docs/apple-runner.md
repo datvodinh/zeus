@@ -27,6 +27,6 @@ Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac re
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact) |
 | `mac` | Also runs the Mac app's UI tests. They take over the Mac's mouse and keyboard, so leave it off on a Mac someone is using |
 
-Simulator runs are headless and leave the Mac's screen alone. The Mac and iPad review pictures come from `mac.yml`
-(artifact `review-shots`), which never drives the screen either: the app draws its own hidden windows (see `apps/apple/README.md`, Mac shots). Dispatch a run about ten seconds after pushing, or it
+Simulator runs are headless and leave the Mac's screen alone. The iPad review pictures come from `mac.yml` (artifact
+`review-shots`), which builds the Mac app but never launches it on this Mac (see `apps/apple/README.md`, iPad shots). Dispatch a run about ten seconds after pushing, or it
 can start on the previous commit.

@@ -1,16 +1,16 @@
 name: mac
 
 # The Mac and iPad apps on Dat's own Mac (self-hosted runner; hosted macOS minutes are never used): builds the Debug
-# Mac app and, with shots, takes the design-review pictures of the Mac (headless: the app hides its windows and draws
-# them itself, apps/apple/App/Sources/Mac/MacShots.swift) and of the iPad (simulator), so nothing touches the Mac's
-# screen, mouse or keyboard. Artifact review-shots holds mac/ and ipad/, named by board.
+# Mac app WITHOUT launching it, and with shots takes the iPad design-review pictures in the headless simulator.
+# Never launch the Mac app on this Mac: a crash shows macOS's "quit unexpectedly" dialog on Dat's screen even when the
+# app's own windows are hidden. Artifact review-shots holds ipad/, named by board.
 on:
   # Manual only, and off until Dat says Mac app runs may resume: two launch crashes of the Mac app put macOS
   # "quit unexpectedly" dialogs on his screen (2026-11-25).
   workflow_dispatch:
     inputs:
       shots:
-        description: "Take the Mac and iPad design-review pictures (artifact review-shots)"
+        description: "Take the iPad design-review pictures (artifact review-shots)"
         type: boolean
         default: true
 
@@ -102,12 +102,6 @@ jobs:
           for i in $(seq 1 600); do [ -s "$RUNNER_TEMP/stack-addr" ] && break; sleep 1; done
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
-      - name: Mac shots (headless)
-        if: env.SHOTS == 'true'
-        run: |
-          rm -rf "$RUNNER_TEMP/mac-shots" "$RUNNER_TEMP/pad.xcresult"
-          E2E_WEB_STACK="$STACK" python3 e2e/apple/mac-shots.py \
-            "$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" "$RUNNER_TEMP/mac-shots"
       - name: iPad shots (simulator)
         if: always() && env.SHOTS == 'true' && env.PAD != '' && env.STACK != ''
         working-directory: apps/apple
@@ -128,8 +122,7 @@ jobs:
       - name: Collect the pictures
         if: always() && env.SHOTS == 'true'
         run: |
-          r="$RUNNER_TEMP/review"; rm -rf "$r"; mkdir -p "$r/mac" "$r/ipad"
-          cp "$RUNNER_TEMP"/mac-shots/*.png "$r/mac/" 2>/dev/null || true
+          r="$RUNNER_TEMP/review"; rm -rf "$r"; mkdir -p "$r/ipad"
           if [ -d "$RUNNER_TEMP/pad.xcresult" ]; then
             x="$RUNNER_TEMP/pad-attachments"; rm -rf "$x"; mkdir -p "$x"
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/pad.xcresult" --output-path "$x" || true
