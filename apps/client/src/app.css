@@ -44,17 +44,69 @@ select {
 /* ---------- wide: Mac layout ---------- */
 .app .side {
   position: fixed;
-  padding-top: 18px;
+  padding-top: 50px;
+}
+.app .side .plist {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow-y: auto;
 }
-.app .side .proj {
-  font-weight: 600;
+.app .side .foot-wrap {
+  position: relative;
+  margin-top: auto;
+  padding-top: 8px;
 }
-.app .side .sub {
-  padding-left: 28px;
+.app .side .foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: left;
 }
-.app .side .muted {
+.app .side .foot > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app .side .foot.on,
+.app .side .foot:hover,
+.app .side.lean a:hover:not(.on) {
+  background: rgb(255 255 255 / 6%);
+}
+.app .side .foot.on {
+  background: rgb(255 255 255 / 13%);
+}
+.app .side .sbt,
+.app .sbt.floating {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.app .sbt.floating {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 20;
   color: var(--l2);
+}
+.app .sbt.floating .i {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+}
+.app.noside .mmain {
+  left: 0;
+}
+.app.noside .mmain > .tbar:first-child {
+  padding-left: 52px;
 }
 .app .mmain {
   position: fixed;

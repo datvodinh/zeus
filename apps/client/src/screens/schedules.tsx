@@ -2,7 +2,20 @@
 import type { Schedule, ScheduleRun } from "@app/protocol";
 import { RunLog, ScheduleRow, Segmented, Sheet } from "@app/ui";
 import { useState } from "react";
-import { Back, Field, Gb, Grp, MCell, Popup, SearchField, SheetFoot, Tbar } from "../kit.tsx";
+import { useProjects } from "../ctx.tsx";
+import {
+  Back,
+  Field,
+  Gb,
+  Grp,
+  MCell,
+  Mg,
+  Popup,
+  ProjectTabs,
+  SearchField,
+  SheetFoot,
+  Tbar,
+} from "../kit.tsx";
 import { dayTime, envWord, navigate, toast, useClient, useLoad, useView, useWide } from "../lib.tsx";
 import { PhoneTabs } from "./threads.tsx";
 
@@ -46,6 +59,7 @@ function lastWord(s: Schedule) {
 export function SchedulesScreen({ project, id, run }: { project: string; id?: string; run?: string }) {
   const c = useClient();
   const wide = useWide();
+  const { projects } = useProjects();
   // Every schedule change and run state arrives on the project's schedules stream; reload when it moves.
   const stream = `schedules:${project}`;
   const head = useView([stream], (c) => c.core.cursors().find((x) => x.stream === stream)?.sinceSeq ?? "0");
@@ -65,7 +79,8 @@ export function SchedulesScreen({ project, id, run }: { project: string; id?: st
   return (
     <>
       <Tbar
-        title={wide ? "Schedules" : id ? (sel?.name ?? "") : ""}
+        title={wide ? (projects.find((x) => x.id === project)?.name ?? "") : id ? (sel?.name ?? "") : ""}
+        center={wide && <ProjectTabs project={project} on="Schedules" />}
         left={
           !wide &&
           (id ? (
@@ -80,15 +95,16 @@ export function SchedulesScreen({ project, id, run }: { project: string; id?: st
         right={
           wide ? (
             <>
-              <button
-                type="button"
-                className="mbtn"
-                style={{ marginRight: 8 }}
-                onClick={() => setAdd(true)}
-                data-testid="new-schedule"
-              >
-                New Schedule
-              </button>
+              <Mg
+                items={[
+                  {
+                    icon: "plus",
+                    label: "New Schedule",
+                    onClick: () => setAdd(true),
+                    testId: "new-schedule",
+                  },
+                ]}
+              />
               <SearchField value={q} onChange={setQ} />
             </>
           ) : (

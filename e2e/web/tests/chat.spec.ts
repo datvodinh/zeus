@@ -42,18 +42,36 @@ test("a decision card answers inline once", async ({ app, broker }) => {
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "Using" })).toContainText("acct_9Qa");
 });
 
-test("sidebar: projects, sections, new project, and counts", async ({ app, broker }) => {
-  await broker.project("Billing web");
+test("sidebar: actions, projects with icons, project tabs in the toolbar, new project", async ({ app, broker }) => {
+  const billing = await broker.project("Billing web");
   await broker.project("Data reports");
   await app.goto(broker.url);
   const side = app.getByTestId("sidebar");
-  await expect(side).toContainText("Billing web");
-  await expect(side).toContainText("Data reports");
-  // Home opens the first project's chat; its sections are listed under it.
+  // Lean sidebar v2.1: actions, then projects only (no sections under them, no thread list).
+  for (const a of ["New Project", "Search", "Inbox", "Machines", "Agents", "Credentials"])
+    await expect(side.getByRole("link", { name: a, exact: true })).toBeVisible();
+  await expect(side.getByTestId("project-row")).toHaveText(["Billing web", "Data reports"]);
+  await expect(side.getByTestId("project-row").first().locator("svg")).toBeVisible();
+  for (const s of ["Chat", "Threads", "Schedules", "Library"]) await expect(side.getByRole("link", { name: s, exact: true })).toHaveCount(0);
+  // Home opens the first project's chat; its pages are tabs centered in the toolbar.
   await expect(app.getByTestId("title")).toHaveText("Billing web");
-  for (const s of ["Chat", "Threads", "Schedules", "Library"]) await expect(side.getByRole("link", { name: s, exact: true })).toBeVisible();
+  const tabs = app.getByTestId("project-tabs");
+  await expect(tabs.getByRole("tab", { selected: true })).toHaveText("Chat");
+  await tabs.getByRole("tab", { name: "Threads" }).click();
+  await expect(app).toHaveURL(new RegExp(`/p/${billing}/threads$`));
+  await expect(app.getByTestId("title")).toHaveText("Billing web");
+  await expect(side.getByTestId("project-row").first()).toHaveAttribute("aria-current", "page");
+  // ⌘/Ctrl+3 and 4 switch tabs, 1 goes back to the chat.
+  await app.keyboard.press("ControlOrMeta+3");
+  await expect(app).toHaveURL(new RegExp(`/p/${billing}/schedules$`));
+  await app.keyboard.press("ControlOrMeta+1");
+  await expect(app).toHaveURL(new RegExp(`/p/${billing}$`));
   await side.getByRole("link", { name: "Data reports" }).click();
   await expect(app.getByTestId("title")).toHaveText("Data reports");
+  // The account menu holds Settings.
+  await app.getByTestId("account-menu").click();
+  await app.getByTestId("side-settings").click();
+  await expect(app).toHaveURL(/\/settings$/);
 
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");

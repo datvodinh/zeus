@@ -2149,3 +2149,104 @@ h3 {
 .mrow .tg.sm.on::after {
   left: 16px;
 }
+
+/* ===== Lean sidebar v2 (design/native-sidebar-spec.md v2.1) ===== */
+.side.lean {
+  gap: 0;
+  padding: 50px 8px 8px;
+}
+.side .sbt {
+  position: absolute;
+  right: 12px;
+  top: 15px;
+  color: var(--l2);
+}
+.side .sbt .i {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.5;
+}
+.side.lean a {
+  height: 32px;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 10px;
+}
+.side.lean a .i {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.55;
+  color: var(--l1);
+}
+.side.lean a .pi {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.side.lean .h {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--l3);
+  padding: 14px 10px 4px;
+  letter-spacing: 0;
+}
+.side.lean a.t {
+  color: var(--l1);
+}
+.side.lean a span:not(.badge):not(.st) {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side.lean a .st {
+  margin-left: auto;
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+}
+.side .foot {
+  height: 44px;
+  margin-top: auto;
+}
+.side .av {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #3d3d42;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  flex: none;
+}
+.ptabs {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 34px;
+  border-radius: 17px;
+  padding: 3px;
+  display: flex;
+  gap: 2px;
+  z-index: 9;
+}
+.ptabs a {
+  height: 28px;
+  border-radius: 14px;
+  padding: 0 14px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--l2);
+}
+.ptabs a.on {
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}

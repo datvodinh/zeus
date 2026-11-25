@@ -84,12 +84,15 @@ test("threads grid filters by state and opens a thread", async ({ app, broker })
   await app.goto(`${broker.url}/p/${p}/threads`);
   const grid = app.getByTestId("threads-grid");
   await expect(grid.getByTestId("thread-card")).toHaveCount(2);
+  await app.getByTestId("filter").click();
   await app.getByTestId("filter-working").click();
   await expect(grid.getByTestId("thread-card")).toHaveCount(1);
   await expect(grid).toContainText("start: slow job");
+  await app.getByTestId("filter").click();
   await app.getByTestId("filter-done").click();
   await expect(grid.getByTestId("thread-card")).toHaveCount(1);
   await expect(grid).toContainText("start: fix Safari checkout");
+  await app.getByTestId("filter").click();
   await app.getByTestId("filter-all").click();
   await grid.getByTestId("thread-card").filter({ hasText: "slow" }).click();
   await expect(app.getByTestId("title")).toHaveText("start: slow job");

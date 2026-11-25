@@ -4,7 +4,7 @@ import { Composer } from "@app/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useProjects } from "../ctx.tsx";
 import { Feed } from "../feed.tsx";
-import { Back, Gb, Mg, OpenSignIn, stateLine, Tbar, ThreadFace } from "../kit.tsx";
+import { Back, Gb, OpenSignIn, ProjectTabs, stateLine, Tbar, ThreadFace } from "../kit.tsx";
 import { navigate, toast, useClient, useView, useWide } from "../lib.tsx";
 
 /** Keeps a feed pinned to the bottom while you're at the bottom. */
@@ -84,19 +84,9 @@ export function ChatScreen({ project }: { project: string }) {
       <Tbar
         title={p?.name ?? ""}
         left={!wide && <Back to="/" label="Projects" />}
+        center={wide && <ProjectTabs project={project} on="Chat" />}
         right={
-          wide ? (
-            <Mg
-              items={[
-                {
-                  icon: "grid",
-                  label: "Threads",
-                  onClick: () => navigate(`/p/${project}/threads`),
-                  testId: "open-threads",
-                },
-              ]}
-            />
-          ) : (
+          !wide && (
             <Gb
               icon="grid"
               label="Threads"

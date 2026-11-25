@@ -1,6 +1,7 @@
-import { type AuthState, authState, Client } from "@app/client";
-import { Icon, Toast } from "@app/ui";
-import { useCallback, useEffect, useState } from "react";
+import { type AuthState, authState, Client, signOut } from "@app/client";
+import type { Project } from "@app/protocol";
+import { Icon, type IconName, projectColors, projectIcons, projectLook, Toast } from "@app/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthContext, ProjectsContext, useAuth, useProjects } from "./ctx.tsx";
 import {
   ClientContext,
@@ -232,10 +233,34 @@ function Shell() {
     if (path === "/" && wide && projects[0]) navigate(`/p/${projects[0].id}`, true);
   }, [path, wide, projects]);
 
+  const [side, setSide] = useState(() => localGet("side") !== "hidden");
+  const toggleSide = useCallback(() => {
+    setSide((v) => {
+      localSet("side", v ? "hidden" : "shown");
+      return !v;
+    });
+  }, []);
+  const project = projects.find((p) => path === `/p/${p.id}` || path.startsWith(`/p/${p.id}/`))?.id;
+  useShortcuts({ project, onNewProject: () => setNewProject(true), onToggleSide: toggleSide });
+
   const r = route(path, () => setNewProject(true));
   return (
-    <div className="app dk">
-      <Sidebar path={path} onNewProject={() => setNewProject(true)} />
+    <div className={`app dk ${side ? "" : "noside"}`}>
+      {side ? (
+        <Sidebar path={path} onNewProject={() => setNewProject(true)} onHide={toggleSide} />
+      ) : (
+        wide && (
+          <button
+            type="button"
+            className="sbt floating"
+            aria-label="Show Sidebar"
+            title="Show Sidebar"
+            onClick={toggleSide}
+          >
+            <Icon name="sidebar" />
+          </button>
+        )
+      )}
       <main className="mmain" data-testid="main">
         {conn === "offline" && (
           <p className="t-fn l2" style={{ textAlign: "center", padding: 4 }} data-testid="offline">
@@ -285,118 +310,153 @@ function route(path: string, onNewProject: () => void) {
   return <ProjectsScreen onNewProject={onNewProject} />;
 }
 
-function Sidebar({ path, onNewProject }: { path: string; onNewProject: () => void }) {
+/** Lean sidebar v2.1 (design/native-sidebar-spec.md): actions, then the projects, then the account. No thread list. */
+function Sidebar({
+  path,
+  onNewProject,
+  onHide,
+}: {
+  path: string;
+  onNewProject: () => void;
+  onHide: () => void;
+}) {
   const { projects } = useProjects();
-  const { auth } = useAuth();
   const inbox = useView(["inbox"], (c) => c.core.inbox());
-  const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const agents = useLoad((c) => c.call("agentList", {}, "agents"), [path]);
-  const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [path]);
-  const open =
-    projects.find((p) => path.startsWith(`/p/${p.id}`))?.id ??
-    (path.startsWith("/t/") ? undefined : undefined);
   const threadProject = useThreadProject(path);
-  const active = open ?? threadProject ?? projects[0]?.id;
+  const open =
+    projects.find((p) => path === `/p/${p.id}` || path.startsWith(`/p/${p.id}/`))?.id ?? threadProject;
   const badge = inbox.pending.length + inbox.logins.length;
-  const a = (to: string, label: string, extra?: React.ReactNode, cls = "") => (
+  const action = (
+    to: string,
+    icon: IconName,
+    label: string,
+    opts: { extra?: React.ReactNode; on?: boolean; onClick?: () => void; testId?: string } = {},
+  ) => (
     <a
       href={to}
-      className={`${path === to ? "on" : ""} ${cls}`}
+      className={(opts.on ?? (path === to || path.startsWith(`${to}/`))) ? "on" : ""}
       onClick={(e) => {
         e.preventDefault();
-        navigate(to);
+        if (opts.onClick) opts.onClick();
+        else navigate(to);
       }}
+      data-testid={opts.testId ?? `side-${label.toLowerCase()}`}
     >
-      {label}
-      {extra}
+      <Icon name={icon} />
+      <span>{label}</span>
+      {opts.extra}
     </a>
   );
   return (
-    <nav className="side glass-side" aria-label="Sidebar" data-testid="sidebar">
-      <div style={{ height: 30 }} />
-      {projects.map((p) => {
-        const isOpen = p.id === active;
-        return (
-          <div key={p.id} className="col" style={{ gap: 2 }}>
-            <a
-              href={`/p/${p.id}`}
-              className="proj"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(`/p/${p.id}`);
-              }}
-            >
-              <Icon name={isOpen ? "chevD" : "chevR"} size="xs" />
-              {p.name}
-              {p.openThreads > 0 && <span className="n">{p.openThreads}</span>}
-            </a>
-            {isOpen && (
-              <>
-                {a(`/p/${p.id}`, "Chat", undefined, "sub")}
-                {a(`/p/${p.id}/threads`, "Threads", undefined, "sub")}
-                {a(`/p/${p.id}/schedules`, "Schedules", undefined, "sub")}
-                {a(`/p/${p.id}/library`, "Library", undefined, "sub")}
-              </>
-            )}
-          </div>
-        );
+    <nav className="side lean" aria-label="Sidebar" data-testid="sidebar">
+      <button type="button" className="sbt" aria-label="Hide Sidebar" title="Hide Sidebar" onClick={onHide}>
+        <Icon name="sidebar" />
+      </button>
+      {action("#new", "compose", "New Project", { on: false, onClick: onNewProject, testId: "new-project" })}
+      {action("/search", "search", "Search")}
+      {action("/inbox", "inbox", "Inbox", {
+        extra:
+          badge > 0 ? (
+            <span className="badge" data-testid="inbox-badge">
+              {badge}
+            </span>
+          ) : undefined,
       })}
-      <a
-        href="#new"
-        className="muted"
-        onClick={(e) => {
-          e.preventDefault();
-          onNewProject();
-        }}
-        data-testid="new-project"
-      >
-        New Project
-      </a>
-      <div style={{ height: 14 }} />
-      {a(
-        "/inbox",
-        "Inbox",
-        badge > 0 ? (
-          <span className="badge" data-testid="inbox-badge">
-            {badge}
-          </span>
-        ) : undefined,
-      )}
-      <div style={{ height: 10 }} />
-      {a(
-        "/machines",
-        "Machines",
-        <span className="n">{fleet.machines.filter((m) => m.status === "approved").length}</span>,
-      )}
-      {a("/agents", "Agents", <span className="n">{agents.data?.agents.length ?? ""}</span>)}
-      {a("/credentials", "Credentials", <span className="n">{creds.data?.credentials.length ?? ""}</span>)}
-      <span className="sp" />
-      <a
-        href="/settings"
-        style={{ height: 44 }}
-        className={path.startsWith("/settings") ? "on" : ""}
-        onClick={(e) => {
-          e.preventDefault();
-          navigate("/settings");
-        }}
-      >
-        <span
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: "50%",
-            background: "var(--bg4)",
-            display: "grid",
-            placeItems: "center",
-            fontSize: 11,
-            fontWeight: 600,
-          }}
-        >
-          {initials(auth.name)}
-        </span>
-        <span>{auth.name}</span>
-      </a>
+      {action("/machines", "monitor", "Machines")}
+      {action("/agents", "code", "Agents")}
+      {action("/credentials", "key", "Credentials")}
+      <div className="h">Projects</div>
+      <div className="plist">
+        {projects.map((p) => (
+          <ProjectLink key={p.id} p={p} on={p.id === open} />
+        ))}
+      </div>
+      <AccountFooter on={path.startsWith("/settings")} />
     </nav>
+  );
+}
+
+function ProjectLink({ p, on }: { p: Project; on: boolean }) {
+  const look = projectLook(p.id, p.icon, p.color);
+  const Glyph = projectIcons[look.icon];
+  return (
+    <a
+      href={`/p/${p.id}`}
+      className={`t ${on ? "on" : ""}`}
+      aria-current={on ? "page" : undefined}
+      onClick={(e) => {
+        e.preventDefault();
+        navigate(`/p/${p.id}`);
+      }}
+      data-testid="project-row"
+    >
+      {Glyph && (
+        <Glyph className="pi" size={17} strokeWidth={1.65} color={projectColors[look.color]} aria-hidden />
+      )}
+      <span>{p.name}</span>
+      {p.activeThreads > 0 && <span className="spin st" data-testid="project-working" />}
+    </a>
+  );
+}
+
+/** The pinned account row: avatar, name, and a menu with Settings, Machines and Sign Out. */
+function AccountFooter({ on }: { on: boolean }) {
+  const { auth } = useAuth();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const t = setTimeout(() => window.addEventListener("click", close), 0);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("click", close);
+    };
+  }, [open]);
+  const item = (label: string, run: () => void, testId?: string) => (
+    <div
+      role="menuitem"
+      tabIndex={-1}
+      onClick={() => {
+        setOpen(false);
+        run();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") run();
+      }}
+      data-testid={testId}
+    >
+      {label}
+    </div>
+  );
+  return (
+    <div className="foot-wrap">
+      {open && (
+        <div className="mmenu" role="menu" style={{ left: 0, right: 0, bottom: "calc(100% + 6px)" }}>
+          {item("Settings", () => navigate("/settings"), "side-settings")}
+          {item("Machines", () => navigate("/machines"))}
+          {item(
+            "Sign Out",
+            async () => {
+              await signOut();
+              location.href = "/";
+            },
+            "menu-sign-out",
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        className={`foot ${on ? "on" : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        data-testid="account-menu"
+      >
+        <span className="av">{initials(auth.name)}</span>
+        <span>{auth.name}</span>
+        <Icon name="updown" size="xs" className="l3" />
+      </button>
+    </div>
   );
 }
 
@@ -439,4 +499,63 @@ function Tabs({ path }: { path: string }) {
       </button>
     </div>
   );
+}
+
+function localGet(k: string): string | null {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+
+function localSet(k: string, v: string) {
+  try {
+    localStorage.setItem(k, v);
+  } catch {}
+}
+
+/**
+ * Desktop shortcuts (sidebar spec): ⌘N New Project, ⌘K Search, ⌘1–⌘4 the project's Chat, Threads, Schedules and
+ * Library, ⌃⌘S the sidebar. Ctrl stands in for ⌘ on Windows and Linux. Browsers keep some of these for themselves;
+ * the Tauri app gets all of them.
+ */
+function useShortcuts({
+  project,
+  onNewProject,
+  onToggleSide,
+}: {
+  project?: string;
+  onNewProject: () => void;
+  onToggleSide: () => void;
+}) {
+  const last = useRef<string | undefined>(project);
+  if (project) last.current = project;
+  useEffect(() => {
+    const pages = ["", "/threads", "/schedules", "/library"];
+    const f = (e: KeyboardEvent) => {
+      const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+      const mod = mac ? e.metaKey : e.ctrlKey;
+      if (!mod || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "s" && (mac ? e.ctrlKey : e.shiftKey)) {
+        e.preventDefault();
+        onToggleSide();
+        return;
+      }
+      if (e.shiftKey || (mac && e.ctrlKey)) return;
+      if (k === "n") {
+        e.preventDefault();
+        onNewProject();
+      } else if (k === "k") {
+        e.preventDefault();
+        navigate("/search");
+      } else if (/^[1-4]$/.test(k) && last.current) {
+        e.preventDefault();
+        navigate(`/p/${last.current}${pages[Number(k) - 1]}`);
+      }
+    };
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [onNewProject, onToggleSide]);
 }

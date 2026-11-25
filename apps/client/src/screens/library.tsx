@@ -3,7 +3,7 @@ import { LibraryTile } from "@app/ui";
 import { useState } from "react";
 import { useProjects } from "../ctx.tsx";
 import { outputHref } from "../feed.tsx";
-import { Mg, SearchField, Seg, Tbar } from "../kit.tsx";
+import { FilterMenu, ProjectTabs, SearchField, Seg, Tbar } from "../kit.tsx";
 import { navigate, useLoad, useWide } from "../lib.tsx";
 
 const filters = ["All", "Files", "PRs"] as const;
@@ -37,19 +37,12 @@ export function LibraryScreen({ project }: { project?: string }) {
     <>
       <Tbar
         large={!wide}
-        title="Library"
+        title={wide && project ? (projects.find((x) => x.id === project)?.name ?? "") : "Library"}
+        center={wide && project && <ProjectTabs project={project} on="Library" />}
         right={
           wide && (
             <>
-              <Mg
-                items={filters.map((x) => ({
-                  label: x,
-                  show: true,
-                  on: f === x,
-                  onClick: () => setF(x),
-                  testId: `filter-${x.toLowerCase()}`,
-                }))}
-              />
+              <FilterMenu options={filters} value={f} onChange={setF} />
               <SearchField value={q} onChange={setQ} />
             </>
           )

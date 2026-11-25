@@ -1,6 +1,7 @@
 // Threads: card grid with live faces and state, filtered All / Working / Done.
 import { useState } from "react";
-import { Gb, Mg, SearchField, Seg, Tbar } from "../kit.tsx";
+import { useProjects } from "../ctx.tsx";
+import { FilterMenu, Gb, ProjectTabs, SearchField, Seg, Tbar } from "../kit.tsx";
 import { navigate, useView, useWide } from "../lib.tsx";
 import { ThreadMiniCard } from "./chat.tsx";
 
@@ -8,6 +9,8 @@ const filters = ["All", "Working", "Done"] as const;
 
 export function ThreadsScreen({ project }: { project: string }) {
   const wide = useWide();
+  const { projects } = useProjects();
+  const name = projects.find((x) => x.id === project)?.name ?? "";
   const threads = useView([`chat:${project}`], (c) => c.core.threads(project));
   const [f, setF] = useState<(typeof filters)[number]>("All");
   const [q, setQ] = useState("");
@@ -22,7 +25,8 @@ export function ThreadsScreen({ project }: { project: string }) {
   return (
     <>
       <Tbar
-        title={wide ? "Threads" : ""}
+        title={wide ? name : ""}
+        center={wide && <ProjectTabs project={project} on="Threads" />}
         left={
           !wide && (
             <>
@@ -34,15 +38,7 @@ export function ThreadsScreen({ project }: { project: string }) {
         right={
           wide && (
             <>
-              <Mg
-                items={filters.map((x) => ({
-                  label: x,
-                  show: true,
-                  on: f === x,
-                  onClick: () => setF(x),
-                  testId: `filter-${x.toLowerCase()}`,
-                }))}
-              />
+              <FilterMenu options={filters} value={f} onChange={setF} />
               <SearchField value={q} onChange={setQ} />
             </>
           )

@@ -68,12 +68,15 @@ export function Tbar({
   right,
   sub,
   large,
+  center,
 }: {
   title: ReactNode;
   left?: ReactNode;
   right?: ReactNode;
   sub?: ReactNode;
   large?: boolean;
+  /** Mac width only: a control centered in the toolbar (the project tabs). */
+  center?: ReactNode;
 }) {
   const wide = useWide();
   if (!wide)
@@ -113,9 +116,41 @@ export function Tbar({
         {sub && <small>{sub}</small>}
       </span>
       <span className="sp" />
+      {center}
       {right}
     </div>
   );
+}
+
+export const projectPages = ["Chat", "Threads", "Schedules", "Library"] as const;
+export type ProjectPage = (typeof projectPages)[number];
+
+/** A project's own pages, a segmented control centered in the toolbar (sidebar spec v2.1). Mac width only. */
+export function ProjectTabs({ project, on }: { project: string; on: ProjectPage }) {
+  return (
+    <span className="ptabs glass" role="tablist" aria-label="Project" data-testid="project-tabs">
+      {projectPages.map((x) => (
+        <a
+          key={x}
+          href={projectPath(project, x)}
+          role="tab"
+          aria-selected={x === on}
+          className={x === on ? "on" : ""}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate(projectPath(project, x));
+          }}
+          data-testid={`ptab-${x.toLowerCase()}`}
+        >
+          {x}
+        </a>
+      ))}
+    </span>
+  );
+}
+
+export function projectPath(project: string, page: ProjectPage): string {
+  return page === "Chat" ? `/p/${project}` : `/p/${project}/${page.toLowerCase()}`;
 }
 
 export function Back({ to, label = "Back" }: { to: string | (() => void); label?: string }) {
@@ -223,9 +258,15 @@ export function Mg({ items }: { items: MgItem[] }) {
 export function MoreMenu({
   items,
   testId,
+  icon = "more",
+  label = "More",
+  minWidth,
 }: {
-  items: { label: string; onClick: () => void; testId?: string }[];
+  items: { label: string; onClick: () => void; testId?: string; checked?: boolean }[];
   testId?: string;
+  icon?: IconName;
+  label?: string;
+  minWidth?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState(-1);
@@ -240,12 +281,12 @@ export function MoreMenu({
   }, [open]);
   return (
     <span style={{ position: "relative" }}>
-      <Mg items={[{ icon: "more", label: "More", on: open, onClick: () => setOpen(!open), testId }]} />
+      <Mg items={[{ icon, label, on: open, onClick: () => setOpen(!open), testId }]} />
       {open && (
         <div
           className="mmenu"
           role="menu"
-          style={{ right: 0, top: "calc(100% + 6px)" }}
+          style={{ right: 0, top: "calc(100% + 6px)", minWidth }}
           data-testid="more-menu"
         >
           {items.map((it, i) => (
@@ -261,7 +302,13 @@ export function MoreMenu({
                 it.onClick();
               }}
               data-testid={it.testId}
+              aria-checked={it.checked}
             >
+              {it.checked !== undefined && (
+                <span style={{ width: 14, display: "inline-flex" }}>
+                  {it.checked && <Icon name="check" size="xs" />}
+                </span>
+              )}
               {it.label}
             </div>
           ))}
@@ -559,5 +606,31 @@ export function OpenSignIn({ t }: { t: ThreadVm }) {
     >
       Open Sign In
     </button>
+  );
+}
+
+/** The toolbar filter button (line.3.horizontal.decrease): a menu of the options with a check on the current one. */
+export function FilterMenu<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly T[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <MoreMenu
+      icon="filter"
+      label="Filter"
+      testId="filter"
+      minWidth={160}
+      items={options.map((o) => ({
+        label: o,
+        checked: o === value,
+        onClick: () => onChange(o),
+        testId: `filter-${o.toLowerCase()}`,
+      }))}
+    />
   );
 }

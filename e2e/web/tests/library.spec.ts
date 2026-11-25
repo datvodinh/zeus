@@ -13,8 +13,10 @@ test("Library: a thread's PR shows under All and PRs, search narrows it, a tap o
   await expect(tile).toHaveCount(1);
   await expect(tile).toContainText("PR #486");
   await expect(tile).toContainText("start: fix the button");
+  await app.getByTestId("filter").click();
   await app.getByTestId("filter-files").click();
   await expect(tile).toHaveCount(0);
+  await app.getByTestId("filter").click();
   await app.getByTestId("filter-prs").click();
   await expect(tile).toHaveCount(1);
   await app.getByRole("textbox", { name: "Search" }).fill("nothing like it");
