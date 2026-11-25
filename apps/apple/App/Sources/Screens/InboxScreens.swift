@@ -502,7 +502,7 @@ struct ApprovalScreen: View {
                             quiet(a)
                         }
                         .padding(.horizontal, 20)
-                        .padding(.bottom, inSheet ? 20 : 12)
+                        .padding(.bottom, 12)
                         .padding(.top, inSheet ? 22 : 8)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0; fit() }
                     }
@@ -937,7 +937,7 @@ struct ApprovalSheet: View {
 
     var body: some View {
         NavigationStack {
-            ApprovalScreen(id: id, onDone: { _ in dismiss() }, onHeight: { h in height = ceil(h) + 24 })
+            ApprovalScreen(id: id, onDone: { _ in dismiss() }, onHeight: { h in height = ceil(h) })
                 #if os(iOS)
                 .toolbar(.hidden, for: .navigationBar)
                 #endif
