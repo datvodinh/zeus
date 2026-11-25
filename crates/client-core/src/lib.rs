@@ -121,8 +121,13 @@ impl Core {
     pub fn chat(&self, project: &str) -> ChatView {
         let name = chat_stream(project);
         let mut items = Vec::new();
+        let (mut working, mut working_since_ms) = (false, 0);
         if let Some(s) = self.streams.get(&name) {
             for ev in s.events() {
+                if let Some(Body::SessionState(ss)) = &ev.body {
+                    working = ss.state == "running";
+                    working_since_ms = if working { ev.ts_ms } else { 0 };
+                }
                 if let Some(it) = self.item(ev, false) {
                     items.push(it);
                 }
@@ -131,6 +136,8 @@ impl Core {
         ChatView {
             project: project.to_owned(),
             items,
+            working,
+            working_since_ms,
             threads: self.threads(project),
             loaded: self.loaded.contains(&name),
         }

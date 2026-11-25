@@ -136,7 +136,17 @@ enum Scenarios {
      {"match":["chat.message","start:"],"steps":[{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
      {"match":["chat.message"],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]},
      {"match":["thread.idle"],"steps":[{"mcp":"post_message","args":{"text":"{{env.name}} is done."}}]},
-     {"match":["New event"],"steps":[{"text":"noted"}]}
+     {"match":["New event"],"steps":[{"sleep_ms":1}]}
+    ]}
+    """#
+
+    static let streaming = #"""
+    {"rules":[
+     {"match":["chat.message","Plan the launch"],"steps":[
+       {"think":"The person wants a launch plan. I should look at the threads first and then answer with three steps.","chunk_ms":400},
+       {"mcp":"list_threads","args":{}},
+       {"text":"Here is the plan: ship the site on Monday, then send the email on Tuesday, then watch the numbers all week.","chunk_ms":500}]},
+     {"match":["New event"],"steps":[{"sleep_ms":1}]}
     ]}
     """#
 

@@ -220,7 +220,7 @@ func gitOut(t *testing.T, dir string, args ...string) string {
 const coordRepo = `{"rules":[
  {"match":["chat.message","start:"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","repo":"acme/web"}}}]},
- {"match":["New event"],"steps":[{"text":"noted"}]}
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
 // A worker pushes a branch and opens a pull request without ever holding a GitHub token: git asks the daemon, the

@@ -25,6 +25,8 @@ helper text under controls.
   - small parts: `Chip`, `Badge`, `Segments`, `ScreenTag`
   - pages and sheets: `.screen()`, `.sheetStyle()`
 - Faces (live screen, terminal, thread cards) are in `Kit/Faces.swift`; the chat and thread feed in `Kit/FeedView.swift`.
+  The chat draws the coordinator's work the way a thread draws an agent's: Thinking while it runs (`ChatView.working`),
+  "Thought for Xs" rows, tool groups, and its reply growing with the breathing dot until the wake ends.
 
 ## Navigation
 
@@ -66,8 +68,8 @@ item moves, new items append at the bottom without shifting anything, and red ma
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
 - Tests are the end-to-end UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
-  self-hosted Mac runner (see `docs/apple-runner.md`). The iPhone suite is the default and runs on three simulator
-  clones in parallel; `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), and `-f mac=true`
+  self-hosted Mac runner (see `docs/apple-runner.md`). The iPhone suite is the default and runs on one simulator (the
+  runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), and `-f mac=true`
   the Mac.
 - Accessibility identifiers go on the control itself. An identifier on a container renames every control inside it,
   so screens mark themselves with `.region(id)`.

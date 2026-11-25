@@ -87,6 +87,7 @@ message Request {
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
     CoordToolCall coord_tool = 82;
+    CoordEvents coord_events = 83;
   }
 }
 

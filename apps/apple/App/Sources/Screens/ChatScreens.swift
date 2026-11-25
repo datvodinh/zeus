@@ -162,8 +162,8 @@ struct ChatScreen: View {
             if chat.loaded, chat.items.isEmpty {
                 Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0)") {
-                    FeedView(items: chat.items, stream: Streams.chat(project), project: project)
+                FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working)") {
+                    FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
                 }
                 .region("chat-feed")
             }

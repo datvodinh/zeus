@@ -2,20 +2,9 @@ name: apple
 
 # Runs only on Dat's own Mac, registered as a self-hosted runner (hosted macOS minutes are not used).
 # Builds the iPhone, iPad and Mac apps, then runs the end-to-end UI tests (e2e/apple) against real brokers
-# started by the e2e/go web stack.
+# started by the e2e/go web stack. Dispatch only, never on pull requests: pass `only` for the tests a change
+# touches (docs/ci.md).
 on:
-  pull_request:
-    paths:
-      - "apps/apple/**"
-      - "e2e/apple/**"
-      - "crates/client-core/**"
-      - "crates/ffi/**"
-      - "crates/protocol/**"
-      - "design/**"
-      - "services/**"
-      - "e2e/go/**"
-      - "Cargo.lock"
-      - ".github/workflows/apple.yml"
   workflow_dispatch:
     inputs:
       mac:
@@ -51,8 +40,6 @@ jobs:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
-      # iPhone tests run on three simulator clones at once (one broker per test, so they never share state).
-      PARALLEL: -parallel-testing-enabled YES -parallel-testing-worker-count 3 -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
       SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests
@@ -151,9 +138,8 @@ jobs:
         run: |
           set -o pipefail
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
-          limits="$PARALLEL"
+          limits="$LIMITS"
           if [ "${{ github.event.inputs.shots }}" = "true" ]; then
-            limits="$LIMITS"
             only="$SHOTS_ONLY"
             mkdir -p "$RUNNER_TEMP/shots"
             # A 3 s recording of the live thread, started when the test reaches it (headless simulator only).

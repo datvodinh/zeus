@@ -18,7 +18,7 @@ const coordOpenCode = `{"rules":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"opencode","model":"openrouter/qwen-coder"}}]},
  {"match":["chat.message","start: oc chatgpt"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"opencode","model":"openai/gpt-5.5"}}]},
- {"match":["New event"],"steps":[{"text":"noted"}]}
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
 const workerOpenCode = `{"rules":[

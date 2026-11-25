@@ -1,7 +1,9 @@
 # Apple CI runner
 
 Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac registered with the labels
-`self-hosted, macOS, ARM64`. GitHub-hosted macOS runners are never used.
+`self-hosted, macOS, ARM64`. GitHub-hosted macOS runners are never used. `apple.yml` runs only when dispatched, with
+`only` set to the test classes a change touches (`docs/ci.md`); `testflight.yml` builds on pull requests and uploads
+on merge to `main`.
 
 ## The Mac
 
@@ -16,7 +18,7 @@ Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac re
 1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `crates/`, `Cargo.lock`, `proto/`).
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
 3. Starts Postgres on port 54329, a LiveKit server (built from its tag, cached) and the `e2e/go` web stack.
-4. Runs the UI tests on three clones of the iPhone simulator at once (each test has its own broker), then, when
+4. Runs the UI tests on one iPhone simulator (each test has its own broker; the Mac's 18 GB of memory doesn't fit parallel clones), then, when
    asked with `pad`, `WideTests` and `LiveScreenTests` on the iPad simulator.
 5. Uploads result bundles and logs as the `xcresults` artifact for five days.
 
@@ -26,7 +28,7 @@ Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac re
 | --- | --- |
 | `only` | `-only-testing` filter for the iPhone run, e.g. `AppUITests/InboxTests` |
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator |
-| `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Pull requests run the iPhone suite only |
+| `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
 | `mac` | Also runs the Mac app's UI tests. They take over the Mac's mouse and keyboard, so leave it off on a Mac someone is using |
 
 Simulator runs are headless and leave the Mac's screen alone. Dispatch a run about ten seconds after pushing, or it

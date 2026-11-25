@@ -49,8 +49,10 @@ type Step struct {
 	Args    map[string]any      `json:"args,omitempty"`
 	Todo    []map[string]string `json:"todo,omitempty"`
 	SleepMs int                 `json:"sleep_ms,omitempty"`
-	Limit   bool                `json:"limit,omitempty"`
-	Fail    string              `json:"fail,omitempty"`
+	// ChunkMs paces a text or think step: a pause after every three words, as a model streams.
+	ChunkMs int    `json:"chunk_ms,omitempty"`
+	Limit   bool   `json:"limit,omitempty"`
+	Fail    string `json:"fail,omitempty"`
 	// Usage sends a rate_limit_event with this utilization.
 	Usage float64 `json:"usage,omitempty"`
 	// Exit ends the turn and then the process (a crash or timeout between turns).
@@ -362,9 +364,9 @@ func (f *fake) runTurn(prompt string) {
 				return
 			}
 		case s.Text != "":
-			f.text(f.expand(s.Text))
+			f.stream("text", f.expand(s.Text), s.ChunkMs)
 		case s.Think != "":
-			f.think(s.Think)
+			f.stream("thinking", s.Think, s.ChunkMs)
 		case s.Tool != "":
 			f.tool(s.Tool, f.expandMap(s.Input))
 		case s.MCP != "":
@@ -450,7 +452,7 @@ func (f *fake) msgID() string {
 	return fmt.Sprintf("msg_%s_%d", f.session[:8], f.msgN)
 }
 
-func (f *fake) stream(kind string, text string) {
+func (f *fake) stream(kind string, text string, chunkMs int) {
 	id := f.msgID()
 	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "message_start", "message": map[string]any{"id": id}}})
 	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "content_block_start", "index": 0, "content_block": map[string]any{"type": kind}}})
@@ -462,6 +464,9 @@ func (f *fake) stream(kind string, text string) {
 			delta = map[string]any{"type": "thinking_delta", "thinking": chunk}
 		}
 		f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "content_block_delta", "index": 0, "delta": delta}})
+		if chunkMs > 0 {
+			time.Sleep(time.Duration(chunkMs) * time.Millisecond)
+		}
 	}
 	block := map[string]any{"type": kind, "text": text}
 	if kind == "thinking" {
@@ -472,8 +477,7 @@ func (f *fake) stream(kind string, text string) {
 	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "message_stop"}})
 }
 
-func (f *fake) text(t string)  { f.stream("text", t) }
-func (f *fake) think(t string) { f.stream("thinking", t) }
+func (f *fake) text(t string)  { f.stream("text", t, 0) }
 
 func (f *fake) toolUse(name string, input map[string]any) string {
 	f.toolN++

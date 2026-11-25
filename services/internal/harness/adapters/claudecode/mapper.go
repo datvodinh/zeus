@@ -416,6 +416,9 @@ func title(name string, in map[string]any) string {
 	if t, ok := strings.CutPrefix(name, "mcp__agent__"); ok {
 		return harness.AgentToolTitle(t, in)
 	}
+	if t, ok := strings.CutPrefix(name, "mcp__coordinator__"); ok {
+		return harness.CoordToolTitle(t, in)
+	}
 	if rest, ok := strings.CutPrefix(name, "mcp__"); ok {
 		server, tool, _ := strings.Cut(rest, "__")
 		return server + ": " + strings.ReplaceAll(tool, "_", " ")

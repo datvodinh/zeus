@@ -18,16 +18,22 @@ struct FeedView: View {
     let project: String
     var inThread = false
     var live: ThreadLive?
+    /// Chat only: the coordinator is answering, since this time.
+    var working = false
+    var workingSince: Int64 = 0
 
     var body: some View {
         let rows = Feed.rows(items)
-        let marks = Marks(items: items, thread: live?.thread)
+        let marks = Marks(items: items, thread: live?.thread, working: working)
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
                 FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live)
             }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
+            } else if working, !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
+                ActivityLine(since: max(workingSince, marks.lastTs ?? 0))
+                    .id("activity:\(marks.lastId)")
             }
         }
         .region("feed")
@@ -60,8 +66,8 @@ struct Marks {
     var failedAt: Int64?
     var failure: String?
 
-    init(items: [Item], thread: ThreadVm?) {
-        let inTurn = thread?.inTurn ?? false
+    init(items: [Item], thread: ThreadVm?, working: Bool = false) {
+        let inTurn = thread?.inTurn ?? working
         var turnStart: Int64?
         var midTurn = false
         for (i, it) in items.enumerated() {
@@ -91,6 +97,7 @@ struct Marks {
             lastTs = last.tsMs
             lastId = last.itemId
             if inTurn, case .agent(let id, _, _) = last { streaming = true; streamingId = id }
+            if inTurn, case .message(let id, _, let author, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
         }
         if !inTurn { openThought = "" }
     }
@@ -127,13 +134,17 @@ struct FeedRowView: View {
     @ViewBuilder
     private func item(_ it: Item) -> some View {
         switch it {
-        case .message(_, let ts, let author, let authorName, let text, _, _, let outputs):
+        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs):
             if author == "human" {
                 YouBubble(text: text)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Who(name: author == "peer" ? "from \(authorName) (peer)" : authorName.isEmpty ? "Coordinator" : authorName, ts: ts)
-                    Markdown(text: text)
+                    if marks.streaming, marks.streamingId == id {
+                        StreamingText(text: text, streaming: true)
+                    } else {
+                        Markdown(text: text)
+                    }
                     OutputChips(outputs: outputs, project: project)
                 }
                 .accessibilityElement(children: .contain)
@@ -144,7 +155,7 @@ struct FeedRowView: View {
         case .agent(let id, _, let text):
             StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id).accessibilityIdentifier("agent-text")
         case .thought(let id, _, let text):
-            if id != marks.openThought, inThread { ThoughtRow(text: text, ms: marks.thoughtMs[id] ?? 1000) }
+            if id != marks.openThought { ThoughtRow(text: text, ms: marks.thoughtMs[id] ?? 1000) }
         case .tool:
             EmptyView()
         case .thread(_, _, let t, _):

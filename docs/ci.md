@@ -1,0 +1,29 @@
+# CI and tests
+
+Pull request checks stay fast. End-to-end tests run on the agent's own machine before it pushes, and only the ones the
+change touches.
+
+## Pull requests
+
+- `ci.yml` runs lint, type-check, build and the generated-code check for the lanes `tools/affected` picks from the diff.
+  It never runs end-to-end tests.
+- `testflight.yml` builds and signs the iPhone app on pull requests that touch it, without uploading.
+- `apple.yml` (the e2e UI tests on the self-hosted Mac) never runs on pull requests. Dispatch it by hand.
+- No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
+
+## Before you push
+
+Decide from the change whether it needs an end-to-end run at all, then run only the affected tests.
+
+| Change | What to run |
+| --- | --- |
+| Docs, comments, copy, CI config | Nothing |
+| `services/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 -run 'TestA\|TestB' .` |
+| `packages/`, `apps/client/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
+| `apps/apple/`, `crates/client-core`, `crates/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
+| `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
+
+- The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` or `-f mac=true` only when
+  the change touches the iPad or the Mac app.
+- After a failure, re-run only the failing tests.
+- Say in the pull request which tests ran.
