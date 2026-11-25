@@ -256,7 +256,7 @@ message Outputs {
   repeated OutputItem outputs = 1;
 }
 
-// ScheduleList lists a project's schedules.
+// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
 message ScheduleList {
   string project = 1;
 }
@@ -467,6 +467,9 @@ message ScreenFrame {
   int32 width = 3;
   int32 height = 4;
   uint64 frame = 5;
+  // Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
+  // not anyone watches.
+  bool cover = 6;
 }
 
 // LeaseGet asks for a run's short-lived credentials.

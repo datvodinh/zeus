@@ -3,6 +3,8 @@ package e2e
 import (
 	"bytes"
 	"image/jpeg"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -92,4 +94,48 @@ func TestLiveScreenAndTakeOver(t *testing.T) {
 	}
 	// The final frame shows both your typing and the agent's (the drawn test screen renders typed text).
 	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: false}})
+}
+
+// A computer thread's cover: its run sends a still of the screen while nobody watches, and the app fetches it with
+// its session (a cookie-less request is refused); asking again with the same Last-Modified gets 304.
+func TestThreadCover(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	br, app := b.Owner()
+	pr := newProject(t, app, "Desk")
+	b.StartCoordinator(coordStart)
+	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerScreen})
+
+	th := startThread(t, app, pr.Id, "start: screen")
+	url := b.URL + "/v1/threads/" + th.Id + "/cover"
+	var got *http.Response
+	var body []byte
+	stack.Eventually(t, 60*time.Second, "a cover still", func() bool {
+		r, err := br.HTTP.Get(url)
+		if err != nil {
+			return false
+		}
+		defer r.Body.Close()
+		body, _ = io.ReadAll(r.Body)
+		got = r
+		return r.StatusCode == 200
+	})
+	if len(app.Frames()) != 0 {
+		t.Fatal("frames went to an app that does not watch")
+	}
+	img, err := jpeg.Decode(bytes.NewReader(body))
+	if err != nil || got.Header.Get("Content-Type") != "image/jpeg" || img.Bounds().Dx() != 640 || got.Header.Get("Last-Modified") == "" {
+		t.Fatalf("cover %v %s %v", err, got.Header.Get("Content-Type"), img.Bounds())
+	}
+	req, _ := http.NewRequest("GET", url, nil)
+	req.Header.Set("If-Modified-Since", got.Header.Get("Last-Modified"))
+	if r, err := br.HTTP.Do(req); err != nil || r.StatusCode != http.StatusNotModified {
+		t.Fatalf("same cover again: %v %v", r.StatusCode, err)
+	}
+	if r, err := http.Get(url); err != nil || r.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("cover without a session: %v %v", r.StatusCode, err)
+	}
+	if r, err := br.HTTP.Get(b.URL + "/v1/threads/th_nope/cover"); err != nil || r.StatusCode != http.StatusNotFound {
+		t.Fatalf("unknown thread: %v %v", r.StatusCode, err)
+	}
+	waitFinished(t, app, th.Id, 1)
 }

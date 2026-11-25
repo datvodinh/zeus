@@ -109,6 +109,7 @@ type Server struct {
 	lastActivity map[string]string            // machine -> activity last sent to the fleet
 	release      map[string]bool              // run -> place the thread again when it stops (its credential was revoked)
 	approvals    map[string]chan *pb.ApprovalDecision
+	covers       coverStore
 	// releaseAt is when the signed release in the downloads folder last changed.
 	releaseAt time.Time
 	// capCalls are capability calls waiting on their node's answer.
@@ -303,6 +304,7 @@ func (s *Server) appMux() http.Handler {
 	mux := http.NewServeMux()
 	s.auth.Routes(mux)
 	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.serveApp)))
+	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.threadCover)))
 	mux.HandleFunc("GET /v1/coordinator", s.serveCoordinator)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installScript))

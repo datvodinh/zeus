@@ -2119,7 +2119,7 @@ func (x *Outputs) GetOutputs() []*OutputItem {
 	return nil
 }
 
-// ScheduleList lists a project's schedules.
+// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
 type ScheduleList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -3728,12 +3728,15 @@ func (x *RunSetModel) GetModel() string {
 
 // ScreenFrame is one JPEG frame of a run's screen. Not stored in the log.
 type ScreenFrame struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Run           string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
-	Jpeg          []byte                 `protobuf:"bytes,2,opt,name=jpeg,proto3" json:"jpeg,omitempty"`
-	Width         int32                  `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
-	Height        int32                  `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
-	Frame         uint64                 `protobuf:"varint,5,opt,name=frame,proto3" json:"frame,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Run    string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	Jpeg   []byte                 `protobuf:"bytes,2,opt,name=jpeg,proto3" json:"jpeg,omitempty"`
+	Width  int32                  `protobuf:"varint,3,opt,name=width,proto3" json:"width,omitempty"`
+	Height int32                  `protobuf:"varint,4,opt,name=height,proto3" json:"height,omitempty"`
+	Frame  uint64                 `protobuf:"varint,5,opt,name=frame,proto3" json:"frame,omitempty"`
+	// Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
+	// not anyone watches.
+	Cover         bool `protobuf:"varint,6,opt,name=cover,proto3" json:"cover,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3801,6 +3804,13 @@ func (x *ScreenFrame) GetFrame() uint64 {
 		return x.Frame
 	}
 	return 0
+}
+
+func (x *ScreenFrame) GetCover() bool {
+	if x != nil {
+		return x.Cover
+	}
+	return false
 }
 
 // LeaseGet asks for a run's short-lived credentials.
@@ -6187,13 +6197,14 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"5\n" +
 	"\vRunSetModel\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\"w\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\"\x8d\x01\n" +
 	"\vScreenFrame\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x12\n" +
 	"\x04jpeg\x18\x02 \x01(\fR\x04jpeg\x12\x14\n" +
 	"\x05width\x18\x03 \x01(\x05R\x05width\x12\x16\n" +
 	"\x06height\x18\x04 \x01(\x05R\x06height\x12\x14\n" +
-	"\x05frame\x18\x05 \x01(\x04R\x05frame\"H\n" +
+	"\x05frame\x18\x05 \x01(\x04R\x05frame\x12\x14\n" +
+	"\x05cover\x18\x06 \x01(\bR\x05cover\"H\n" +
 	"\bLeaseGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
 	"\x05kinds\x18\x02 \x03(\tR\x05kinds\x12\x14\n" +

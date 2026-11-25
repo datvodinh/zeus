@@ -82,6 +82,15 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 4. **Take over:** `ScreenControl { take_over }` makes you the driver; the agent's computer actions wait until you hand
    back. Your input is `ScreenInput { click | type | key | scroll }` over the broker socket, never over LiveKit.
 
+## Covers
+
+A computer run sends a small still of its screen (640 wide) every 30 seconds, the first as soon as the screen is up,
+whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the broker keeps instead of relaying
+(`services/internal/broker/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
+store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
+`Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
+machine tiles. A code thread has no screen; its cover is its last terminal lines.
+
 ## Design system
 
 `design/tokens.json` (DTCG, dark first) generates CSS variables, Swift `Tokens` and the native theme;

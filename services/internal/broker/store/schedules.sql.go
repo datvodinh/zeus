@@ -133,6 +133,37 @@ func (q *Queries) GetScheduleRun(ctx context.Context, id string) (ScheduleRun, e
 	return i, err
 }
 
+const listAllSchedules = `-- name: ListAllSchedules :many
+SELECT id, project_id, body, state, next_run_at, created_at FROM schedules ORDER BY project_id, created_at
+`
+
+func (q *Queries) ListAllSchedules(ctx context.Context) ([]Schedule, error) {
+	rows, err := q.db.Query(ctx, listAllSchedules)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Schedule
+	for rows.Next() {
+		var i Schedule
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.Body,
+			&i.State,
+			&i.NextRunAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listScheduleRuns = `-- name: ListScheduleRuns :many
 SELECT r.id, r.schedule_id, r.for_at, r.state, r.attempt, r.machine_id, r.thread_id, r.exit_code, r.log, r.started_at, r.ended_at, r.created_at, coalesce(m.name, '') AS machine_name FROM schedule_runs r LEFT JOIN machines m ON m.id = r.machine_id
 WHERE r.schedule_id = $1 ORDER BY r.for_at DESC, r.attempt DESC LIMIT 50

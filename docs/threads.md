@@ -133,3 +133,6 @@ it runs, a grant and a policy:
   time.
 - Run states: `queued`, `running`, `succeeded`, `failed`, `timed_out` (exit 124), `missed`, `skipped`. Script output
   is the run's log in the schedule's history; agent runs link to their thread. Events go on `schedules:<project>`.
+- `schedule.list` with no project lists every project's schedules (the iPhone Schedules tab). Each listed schedule
+  carries its last 14 runs newest first, without logs (`recent`, for the run history bars and the agenda), and its
+  fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none.

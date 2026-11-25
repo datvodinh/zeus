@@ -16000,6 +16000,12 @@ impl serde::Serialize for Schedule {
         if !self.runtime.is_empty() {
             len += 1;
         }
+        if !self.recent.is_empty() {
+            len += 1;
+        }
+        if !self.upcoming_ms.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Schedule", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -16091,6 +16097,12 @@ impl serde::Serialize for Schedule {
         if !self.runtime.is_empty() {
             struct_ser.serialize_field("runtime", &self.runtime)?;
         }
+        if !self.recent.is_empty() {
+            struct_ser.serialize_field("recent", &self.recent)?;
+        }
+        if !self.upcoming_ms.is_empty() {
+            struct_ser.serialize_field("upcomingMs", &self.upcoming_ms.iter().map(ToString::to_string).collect::<Vec<_>>())?;
+        }
         struct_ser.end()
     }
 }
@@ -16136,6 +16148,9 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             "lastRunMs",
             "label",
             "runtime",
+            "recent",
+            "upcoming_ms",
+            "upcomingMs",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -16168,6 +16183,8 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             LastRunMs,
             Label,
             Runtime,
+            Recent,
+            UpcomingMs,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -16217,6 +16234,8 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                             "lastRunMs" | "last_run_ms" => Ok(GeneratedField::LastRunMs),
                             "label" => Ok(GeneratedField::Label),
                             "runtime" => Ok(GeneratedField::Runtime),
+                            "recent" => Ok(GeneratedField::Recent),
+                            "upcomingMs" | "upcoming_ms" => Ok(GeneratedField::UpcomingMs),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -16264,6 +16283,8 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                 let mut last_run_ms__ = None;
                 let mut label__ = None;
                 let mut runtime__ = None;
+                let mut recent__ = None;
+                let mut upcoming_ms__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -16444,6 +16465,21 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                             }
                             runtime__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Recent => {
+                            if recent__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("recent"));
+                            }
+                            recent__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::UpcomingMs => {
+                            if upcoming_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("upcomingMs"));
+                            }
+                            upcoming_ms__ = 
+                                Some(map_.next_value::<Vec<::pbjson::private::NumberDeserialize<_>>>()?
+                                    .into_iter().map(|x| x.0).collect())
+                            ;
+                        }
                     }
                 }
                 Ok(Schedule {
@@ -16475,6 +16511,8 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                     last_run_ms: last_run_ms__.unwrap_or_default(),
                     label: label__.unwrap_or_default(),
                     runtime: runtime__.unwrap_or_default(),
+                    recent: recent__.unwrap_or_default(),
+                    upcoming_ms: upcoming_ms__.unwrap_or_default(),
                 })
             }
         }
@@ -17566,6 +17604,9 @@ impl serde::Serialize for ScreenFrame {
         if self.frame != 0 {
             len += 1;
         }
+        if self.cover {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ScreenFrame", len)?;
         if !self.run.is_empty() {
             struct_ser.serialize_field("run", &self.run)?;
@@ -17586,6 +17627,9 @@ impl serde::Serialize for ScreenFrame {
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("frame", ToString::to_string(&self.frame).as_str())?;
         }
+        if self.cover {
+            struct_ser.serialize_field("cover", &self.cover)?;
+        }
         struct_ser.end()
     }
 }
@@ -17601,6 +17645,7 @@ impl<'de> serde::Deserialize<'de> for ScreenFrame {
             "width",
             "height",
             "frame",
+            "cover",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -17610,6 +17655,7 @@ impl<'de> serde::Deserialize<'de> for ScreenFrame {
             Width,
             Height,
             Frame,
+            Cover,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -17636,6 +17682,7 @@ impl<'de> serde::Deserialize<'de> for ScreenFrame {
                             "width" => Ok(GeneratedField::Width),
                             "height" => Ok(GeneratedField::Height),
                             "frame" => Ok(GeneratedField::Frame),
+                            "cover" => Ok(GeneratedField::Cover),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -17660,6 +17707,7 @@ impl<'de> serde::Deserialize<'de> for ScreenFrame {
                 let mut width__ = None;
                 let mut height__ = None;
                 let mut frame__ = None;
+                let mut cover__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Run => {
@@ -17700,6 +17748,12 @@ impl<'de> serde::Deserialize<'de> for ScreenFrame {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Cover => {
+                            if cover__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("cover"));
+                            }
+                            cover__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ScreenFrame {
@@ -17708,6 +17762,7 @@ impl<'de> serde::Deserialize<'de> for ScreenFrame {
                     width: width__.unwrap_or_default(),
                     height: height__.unwrap_or_default(),
                     frame: frame__.unwrap_or_default(),
+                    cover: cover__.unwrap_or_default(),
                 })
             }
         }

@@ -339,6 +339,10 @@ message Schedule {
   string label = 27;
   // Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
   string runtime = 28;
+  // List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
+  repeated ScheduleRun recent = 29;
+  // List only: when it fires next over the coming two days, at most four times (the agenda).
+  repeated int64 upcoming_ms = 30;
 }
 
 // ScheduleRun is one firing.

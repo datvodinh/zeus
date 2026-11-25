@@ -457,7 +457,7 @@ pub struct LeaseInfo {
     pub expires_ms: i64,
 }
 /// Schedule runs an agent thread or a script on a trigger.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Schedule {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
@@ -525,6 +525,12 @@ pub struct Schedule {
     /// Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
     #[prost(string, tag="28")]
     pub runtime: ::prost::alloc::string::String,
+    /// List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
+    #[prost(message, repeated, tag="29")]
+    pub recent: ::prost::alloc::vec::Vec<ScheduleRun>,
+    /// List only: when it fires next over the coming two days, at most four times (the agenda).
+    #[prost(int64, repeated, tag="30")]
+    pub upcoming_ms: ::prost::alloc::vec::Vec<i64>,
 }
 /// ScheduleRun is one firing.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -947,7 +953,7 @@ pub struct Other {
 }
 /// ScheduleEvent is one change on a project's schedules stream (schedule.created, schedule.run_finished, ...).
 /// The kind names it; run is set for run events. Run logs stay on the run's own thread stream.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleEvent {
     #[prost(message, optional, tag="1")]
     pub schedule: ::core::option::Option<Schedule>,
@@ -1295,14 +1301,14 @@ pub struct Outputs {
     #[prost(message, repeated, tag="1")]
     pub outputs: ::prost::alloc::vec::Vec<OutputItem>,
 }
-/// ScheduleList lists a project's schedules.
+/// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScheduleList {
     #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
 }
 /// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleSet {
     #[prost(message, optional, tag="1")]
     pub schedule: ::core::option::Option<Schedule>,
@@ -1591,6 +1597,10 @@ pub struct ScreenFrame {
     pub height: i32,
     #[prost(uint64, tag="5")]
     pub frame: u64,
+    /// Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
+    /// not anyone watches.
+    #[prost(bool, tag="6")]
+    pub cover: bool,
 }
 /// LeaseGet asks for a run's short-lived credentials.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

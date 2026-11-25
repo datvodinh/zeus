@@ -676,14 +676,19 @@ func (r *run) watch(w *pb.ScreenWatch) {
 	}
 }
 
+// coverEvery is how often a computer run sends a still of its screen for the thread's cover.
+const coverEvery = 30 * time.Second
+
 // frames carries the live screen while someone watches: a LiveKit video track when the broker sends a room token,
 // and JPEG frames over the socket (about 3 per second) when asked for, with no token, or when publishing fails.
+// Watched or not, it sends a small still every 30 seconds for the thread's cover, the first as soon as the screen is up.
 func (r *run) frames(ctx context.Context) {
 	if !r.computer {
 		return
 	}
 	w := &pb.ScreenWatch{}
 	publishing, failed := false, false
+	var covered time.Time
 	t := time.NewTicker(330 * time.Millisecond)
 	defer t.Stop()
 	for {
@@ -703,6 +708,12 @@ func (r *run) frames(ctx context.Context) {
 		r.scMu.Unlock()
 		if sc == nil {
 			continue
+		}
+		if time.Since(covered) >= coverEvery {
+			covered = time.Now()
+			if jpg, fw, fh, err := sc.Screenshot(ctx, 55, 640); err == nil {
+				_, _ = r.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: r.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Cover: true}}})
+			}
 		}
 		if !w.On {
 			if publishing {

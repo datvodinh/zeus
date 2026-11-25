@@ -2059,7 +2059,11 @@ type Schedule struct {
 	LastRunMs int64  `protobuf:"varint,26,opt,name=last_run_ms,json=lastRunMs,proto3" json:"last_run_ms,omitempty"`
 	Label     string `protobuf:"bytes,27,opt,name=label,proto3" json:"label,omitempty"`
 	// Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
-	Runtime       string `protobuf:"bytes,28,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	Runtime string `protobuf:"bytes,28,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	// List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
+	Recent []*ScheduleRun `protobuf:"bytes,29,rep,name=recent,proto3" json:"recent,omitempty"`
+	// List only: when it fires next over the coming two days, at most four times (the agenda).
+	UpcomingMs    []int64 `protobuf:"varint,30,rep,packed,name=upcoming_ms,json=upcomingMs,proto3" json:"upcoming_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2288,6 +2292,20 @@ func (x *Schedule) GetRuntime() string {
 		return x.Runtime
 	}
 	return ""
+}
+
+func (x *Schedule) GetRecent() []*ScheduleRun {
+	if x != nil {
+		return x.Recent
+	}
+	return nil
+}
+
+func (x *Schedule) GetUpcomingMs() []int64 {
+	if x != nil {
+		return x.UpcomingMs
+	}
+	return nil
 }
 
 // ScheduleRun is one firing.
@@ -2623,7 +2641,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x1b\n" +
 	"\tissued_ms\x18\x05 \x01(\x03R\bissuedMs\x12\x1d\n" +
 	"\n" +
-	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\xb3\x05\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\x86\x06\n" +
 	"\bSchedule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
@@ -2656,7 +2674,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"last_state\x18\x19 \x01(\tR\tlastState\x12\x1e\n" +
 	"\vlast_run_ms\x18\x1a \x01(\x03R\tlastRunMs\x12\x14\n" +
 	"\x05label\x18\x1b \x01(\tR\x05label\x12\x18\n" +
-	"\aruntime\x18\x1c \x01(\tR\aruntime\"\xa4\x02\n" +
+	"\aruntime\x18\x1c \x01(\tR\aruntime\x120\n" +
+	"\x06recent\x18\x1d \x03(\v2\x18.protocol.v1.ScheduleRunR\x06recent\x12\x1f\n" +
+	"\vupcoming_ms\x18\x1e \x03(\x03R\n" +
+	"upcomingMs\"\xa4\x02\n" +
 	"\vScheduleRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x15\n" +
@@ -2707,14 +2728,15 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*ScheduleRun)(nil),        // 18: protocol.v1.ScheduleRun
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
-	0, // 0: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
-	5, // 1: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
-	6, // 2: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	0,  // 0: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
+	5,  // 1: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
+	6,  // 2: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
+	18, // 3: protocol.v1.Schedule.recent:type_name -> protocol.v1.ScheduleRun
+	4,  // [4:4] is the sub-list for method output_type
+	4,  // [4:4] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_common_proto_init() }
