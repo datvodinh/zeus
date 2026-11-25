@@ -43,8 +43,8 @@ function hash(id: string): number {
 export function projectLook(id: string, icon = "", color = ""): { icon: string; color: string } {
   const h = hash(id);
   return {
-    icon: icon in projectIcons ? icon : projectIconKeys[h % projectIconKeys.length],
-    color: color in projectColors ? color : projectColorKeys[(h >>> 8) % projectColorKeys.length],
+    icon: icon in projectIcons ? icon : (projectIconKeys[h % projectIconKeys.length] ?? "${icons[0][0]}"),
+    color: color in projectColors ? color : (projectColorKeys[(h >>> 8) % projectColorKeys.length] ?? "${colors[0][0]}"),
   };
 }
 `;
