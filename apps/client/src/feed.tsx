@@ -88,14 +88,21 @@ export function Feed({
 }) {
   const rows = group(items);
   let lastWho = "";
+  // Each turn starts at the first item after the previous turn's end; DoneLine shows how long the whole turn took.
+  let turnStart = 0;
   return (
     <div className="chat" data-testid="feed">
       {rows.map((r) => {
         const who = r.type === "message" && r.author !== "human" ? r.authorName || "Coordinator" : "";
         const head = r.type === "message";
         lastWho = who || (r.type === "thread" || r.type === "quiet" ? lastWho : "");
+        if (!turnStart) turnStart = r.tsMs;
+        const started = turnStart;
+        if (r.type === "turnEnd") turnStart = 0;
         return (
-          <Fragment key={r.id}>{renderRow(r, { stream, project, inThread: !!inThread, head })}</Fragment>
+          <Fragment key={r.id}>
+            {renderRow(r, { stream, project, inThread: !!inThread, head, started })}
+          </Fragment>
         );
       })}
     </div>
@@ -104,7 +111,7 @@ export function Feed({
 
 function renderRow(
   r: Row,
-  ctx: { stream: string; project: string; inThread: boolean; head: boolean },
+  ctx: { stream: string; project: string; inThread: boolean; head: boolean; started: number },
 ): ReactNode {
   switch (r.type) {
     case "message":
@@ -196,8 +203,14 @@ function renderRow(
         </div>
       );
     case "turnEnd":
-      return r.reason && r.reason !== "completed" && r.reason !== "end_turn" ? (
-        <QuietLine text={r.reason} />
+      if (r.reason && r.reason !== "completed" && r.reason !== "end_turn")
+        return <QuietLine text={r.reason} />;
+      // DoneLine (activity spec §2): the whole turn's time, centered in l3 with a check.
+      return ctx.inThread ? (
+        <p className="qline" data-testid="done-line">
+          <Icon name="check" />
+          Done in {took(r.tsMs - ctx.started)}
+        </p>
       ) : null;
   }
 }
@@ -480,4 +493,10 @@ function ToolBody({ t, several }: { t: Tool; several: boolean }) {
       )}
     </div>
   );
+}
+
+/** "6m 12s", "48s". */
+function took(ms: number): string {
+  const s = Math.max(1, Math.round(ms / 1000));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 }

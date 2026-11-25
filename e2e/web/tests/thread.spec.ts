@@ -113,7 +113,8 @@ test("a turn that ends leaves the thread ready for review; you resolve it, undo,
   await startThread(app, broker, p, "start: fix Safari checkout");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.", { timeout: 60_000 });
 
-  // Between turns: ready for review with the Resolve capsule above the composer, and no spinner on its card.
+  // The turn ends with the DoneLine; Resolve is a chip after it, never under the composer.
+  await expect(app.getByTestId("done-line")).toHaveText(/^Done in \d+s$/);
   const capsule = app.getByTestId("resolve-capsule");
   await expect(capsule).toBeVisible();
   await expect(capsule).toHaveText("Resolve");

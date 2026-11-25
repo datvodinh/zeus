@@ -250,23 +250,22 @@ export function ThreadScreen({ id }: { id: string }) {
               </div>
             )}
             <Feed items={tv.items} stream={`thread:${id}`} project={project} inThread />
+            {t?.state === "review_ready" && (
+              <div className="chips" style={{ justifyContent: "center", paddingTop: 10 }}>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => void act("resolve")}
+                  data-testid="resolve-capsule"
+                >
+                  Resolve
+                </button>
+              </div>
+            )}
           </div>
           {t?.state === "needs_you" && t.signIn && (
             <div className="row" style={{ justifyContent: "center", padding: "6px 0 0" }}>
               <OpenSignIn t={t} />
-            </div>
-          )}
-          {t?.state === "review_ready" && (
-            <div className="row" style={{ justifyContent: "center", padding: "6px 0 0" }}>
-              <button
-                type="button"
-                className="mbtn"
-                style={{ borderRadius: 999, padding: "0 16px" }}
-                onClick={() => void act("resolve")}
-                data-testid="resolve-capsule"
-              >
-                Resolve
-              </button>
             </div>
           )}
           <Composer onSend={send} />
