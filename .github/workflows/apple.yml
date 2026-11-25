@@ -40,6 +40,8 @@ jobs:
     timeout-minutes: 90
     env:
       E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
     steps:
@@ -116,10 +118,13 @@ jobs:
         run: |
           brew install postgresql@17 >/dev/null
           pg="$(brew --prefix postgresql@17)/bin"
+          rm -rf "$RUNNER_TEMP/pg"
           "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
-          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 54329 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" start
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 54329 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start \
+            || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:54329 -sTCP:LISTEN || true; exit 1; }
           "$pg/psql" -h 127.0.0.1 -p 54329 -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
       - name: Start the web stack (real brokers for the UI tests)
+        id: stack
         run: |
           mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
           cd e2e/go
@@ -138,7 +143,7 @@ jobs:
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
-        if: always() && steps.build.outcome == 'success' && env.PAD != ''
+        if: always() && steps.stack.outcome == 'success' && env.PAD != ''
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -147,7 +152,7 @@ jobs:
             -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on the Mac
-        if: always() && steps.build.outcome == 'success' && github.event.inputs.mac == 'true'
+        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac == 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
