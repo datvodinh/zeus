@@ -295,6 +295,7 @@ final class CredentialsTests: AppCase {
 final class AgentsTests: AppCase {
     func testAddAnAgentWithAKey() async throws {
         try XCTSkipIf(wide)
+        try await broker.onboarded()
         try await broker.machine("linux-02")
         try await broker.do(["credentialSet": ["kind": "api_key", "name": "openrouter/api-key", "env": "dev", "value": "sk-or-test-1234"]])
         try await launch()
