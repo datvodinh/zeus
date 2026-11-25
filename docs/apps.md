@@ -1,0 +1,81 @@
+# Apps
+
+Every app shows the same state from the same code: the Rust **client core** folds stream events into state and builds
+each screen's view model. The platform shell owns the socket, navigation, sheets and toolbars (ADR 0004). Screens
+follow `contract/interaction-contract.md` sections 5 and 6, the design tokens in `design/tokens.json` and the
+component contracts in `design/components.json`.
+
+| App | Code | Status |
+| --- | --- | --- |
+| iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
+| Mac | `apps/apple`, the same `App` sources for macOS 26 | Builds on the self-hosted runner; its UI tests run only when asked (`-f mac=true`) because they take over the Mac's mouse and keyboard |
+| Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
+| Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
+
+## Client core
+
+`crates/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
+`Core::ingest`, which folds it into per-stream state (by `seq`, merged by `id`, `fold.rs`) and returns which stream
+changed (or nothing for a duplicate). Views (`view.rs`) are plain structs per screen: chat, thread, inbox, fleet. After
+a reconnect the shell resubscribes with `Core::cursors()`, so the broker replays only what was missed.
+
+It is exposed as:
+
+- **UniFFI** for Swift (`crates/ffi`, built into `apps/apple/Shared/CoreFFI.xcframework` by `cargo xtask apple`);
+- **wasm-bindgen** for the browser (`crates/wasm`, loaded by `@app/client`);
+- Tauri commands (`apps/desktop/src-tauri`): only `core_version` today; the desktop uses the wasm build like the web.
+
+Golden streams in `proto/testdata` exercise the fold.
+
+## Web app
+
+- `packages/protocol` (generated types), `packages/tokens` (CSS variables from `design/tokens.json`),
+  `packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API), `packages/ui` (React
+  components generated against `design/components.json`, with Storybook). `@app/ui` never imports `@app/client`
+  (Biome rule).
+- `apps/client/src/screens`: onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
+  agents, credentials, settings, search.
+- The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
+  stream subscriptions, and reconnect with backoff from the core's cursors.
+- Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
+
+## Apple apps
+
+Structure, look and navigation are in `apps/apple/README.md`. How they talk to the broker:
+
+- **Transport:** `Shared/Sources/ClientKit/Client.swift` owns one `URLSessionWebSocketTask` to `/v1/ws`. Frames are
+  encoded and decoded with SwiftProtobuf types generated from `proto/` (`Shared/Sources/Wire/gen`,
+  `mise run //apps/apple:gen`); every stream event is passed to the Rust core as JSON, and screens read the core's
+  views. On returning to the foreground the app reconnects and resubscribes from the cursors.
+- **Sign-in:** the same endpoints as the web. Provider sign-in runs in `ASWebAuthenticationSession`, and the callback
+  hands the app a one-time redeem code on its URL scheme. Passkeys run natively for the hosts listed at build time
+  (`brokerHosts` in `Project.swift`, associated domains `webcredentials:` and `applinks:`); for any other broker the
+  passkey step runs on the broker's passkey page in a browser sheet. No extra Secure Enclave factor.
+- **Push:** the app registers its APNs token per signed-in session (`device.register`); sign-out removes it. A push
+  carries the project name, an action word and the thread title. Allow and Deny on the notification appear only for
+  non-production approvals that need no step-up; production and secret approvals open the app.
+- **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
+  `group.<bundle prefix>.shared` (`Support/GlanceWriter.swift`, `Shared/Sources/Glance`). The Live Activity shows a
+  thread's title, current step and progress.
+- **Live screens:** LiveKit Swift SDK, with the same JPEG fallback as the web; stopped in the background.
+- Targets need iOS 26 / macOS 26. Bundle ids come from `product.json` (`bundleIdPrefix`), the widgets add `.widgets`.
+
+## Live screens
+
+1. The app sends `ScreenWatch { run, on: true }`.
+2. With LiveKit configured, the broker answers `ScreenLive { url, token, room: "screen-<run>" }` with a
+   subscribe-only token, and tells the daemon to publish with a publish-only token. The sidecar publishes a VP8
+   screen-share track (10 fps, max width 1280).
+3. If the room or the video is not up within 10 seconds, the app re-sends `ScreenWatch { on: true, frames: true }`
+   and gets JPEG `ScreenFrame`s over the socket (about 3 per second). The daemon also falls back to frames when it
+   cannot reach LiveKit. Frames are never stored in the event log.
+4. **Take over:** `ScreenControl { take_over }` makes you the driver; the agent's computer actions wait until you hand
+   back. Your input is `ScreenInput { click | type | key | scroll }` over the broker socket, never over LiveKit.
+
+## Design system
+
+`design/tokens.json` (DTCG, dark first) generates CSS variables, Swift `Tokens` and the native theme;
+`design/components.json` generates component contracts for React and Swift; `design/icons.json` maps project icon
+keys to SF Symbols and Lucide icons. `design/boards` and `design/prototype` are the reference boards every screen is
+checked against. Rules for the owner's apps: dark flat gray (never pure black), monochrome, no borders, contrast-driven
+hierarchy, glass only on chrome, no helper text, layout stable under updates.

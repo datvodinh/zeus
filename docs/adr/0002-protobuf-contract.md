@@ -10,4 +10,9 @@ Every plugin runs locally at a pinned version (go.mod tool, mise, pnpm), so code
 ## Rules
 - `buf lint` and `buf breaking` against main on every pull request. A breaking change is a new `protocol.v2` side by side.
 - Swift gets no protobuf types; it reads view models from client-core.
+
+## Update (2026-11-25)
+The Apple client now encodes and decodes socket frames with SwiftProtobuf types generated from `proto/`
+(`proto/buf.gen.swift.yaml`, `mise run //apps/apple:gen`). Stream events still go through client-core, and screens
+still read its views. See `docs/apps.md`.
 - Event content is a `oneof`; apps render unknown kinds as `other` so older apps keep working.

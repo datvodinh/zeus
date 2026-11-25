@@ -1,0 +1,55 @@
+# Design vs built
+
+Every known place where the design (the interaction contract, the architecture page, the ADRs, project rules) says
+more than, or something different from, the code on `main`. Checked against the code on 2026-11-25. Remove an entry
+in the pull request that closes it.
+
+## Security
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Prod machine approval from Machines skips step-up | Pairing a production computer is a production approval and needs the passkey (contract 12) | Enforced only on the Inbox card. `machine.decide approve` from Machines, and `machine.decide update` moving a machine to `prod`, do not check step-up | `broker/app.go` `decideMachine`, `broker/screens.go` `scopeMachine` |
+| Machine key in the OS keystore | macOS login Keychain, Windows DPAPI | `machine.key` file (0600) on every OS | `daemon/keystore` |
+| Agent sandboxes beyond Linux | Lume macOS VMs, Cua Driver or Windows Sandbox, rootless Podman or QEMU fallbacks; agents root only inside sandboxes; a separate task user | Terminal agents run as the daemon's user on the host; Linux gets a network namespace only (bubblewrap); computer desktops are Linux Cua containers only | `daemon/sandbox.go`, `sidecars/sandbox` |
+| Egress enforcement off Linux | Every connection through the proxy | On macOS and Windows the proxy is only set via `HTTP(S)_PROXY` | `daemon/run.go` |
+| Grok Build sandbox-only | Grok runs only where its network is enforced, because its hook fails open | Placement does not restrict it | `broker/threads.go` `harnessesWithRoom` |
+| Computer action classes | `cu_action:send`, `buy`, `delete` always ask | The daemon reports every computer action as plain `cu_action`, so in `dev` all are allowed | `daemon/hook/hook.go`, `policy` |
+| Task tokens | Each run gets a scoped task token | `RunAssigned.task_token` exists on the wire and is never set; runs are identified by the daemon's mTLS identity and `ownRun` | `api.proto`, `broker/threads.go` |
+| Lease expiry | Short-lived credentials | Lease expiry is recorded; a value already in a process env lives until the process ends (revocation ends the run) | `broker/lease`, `broker/screens.go` |
+| Vault key | "A KMS-wrapped data key replaces the file key in production" | File key `vault.key` | `broker/vault` |
+| Sign-in audit | Every sign-in audited | Sign-ins are not written to `audit` | `broker/auth` |
+| Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/desktop/src-tauri` |
+
+## Machines and operations
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| Daemon as a service | LaunchAgent (macOS), `systemd --user` with linger (Linux), logon scheduled task (Windows); "Finish setup" list | The install scripts start `daemon run` with `nohup` / a hidden process; nothing restarts it after a reboot |
+| Moves to a better machine | A thread can move when a better computer frees up | Moves happen only when a machine goes offline past `-move-after`, is revoked, or a held credential is revoked |
+| Object storage | Blobs in object storage (MinIO in compose) | Local disk under `<data>/blobs`; MinIO is started but unused |
+| Compose broker | `deploy/compose.yaml` runs the broker | The `app` profile's broker binds loopback inside the container and only the daemon port is published; use the binaries |
+| Release images and installers | ko + distroless images to GHCR with cosign and SBOM; GoReleaser installers; notarized DMG | TODO steps in `release.yml` |
+| Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
+| Several brokers | Replicas (the scheduler claims with `SKIP LOCKED`) | Socket routing and approval waiters are in memory: one broker per database |
+
+## Protocol and clients
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| Idempotency keys | Requests with side effects carry `idem` | The broker never reads `Request.idem` |
+| `Subscribe.detail` | `full` or `summary` | Not read; every subscription gets full detail |
+| Swift wire types | ADR 0002: "Swift gets no protobuf types; it reads view models from client-core" | The Apple client encodes frames with SwiftProtobuf types (`Shared/Sources/Wire/gen`) and passes events to the core as JSON |
+| Tauri commands | ADR 0004: client-core over Tauri commands on Windows and Linux | Only `core_version`; the desktop runs the wasm build, which connects to its own origin, so it has no way to pick a broker yet |
+| Daemon spool | The package doc says events are buffered on disk | In memory (the type's comment is right: a daemon restart ends the harness anyway) |
+| SuperGrok login for OpenCode | Subscription login | Not built; Grok models use the xAI key |
+| Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
+| `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
+
+## CI
+
+| Gap | Rule (project instructions, 2026-11-25) | Today |
+| --- | --- | --- |
+| e2e in PR CI | No e2e in pull request CI; agents run it locally | `ci.yml` runs the `e2e` lane (Go and web) on pull requests that touch services, crates, packages, the web app, sidecars or `e2e/` |
+| Apple UI tests in PR CI | Same rule | `apple.yml` runs the iPhone UI tests on pull requests that touch Apple, crates, design, services or `e2e/go` |
+| One simulator | iPhone suite on one simulator (18 GB Mac) | `apple.yml` uses three parallel simulator clones (`PARALLEL`), and `apps/apple/README.md` and `apple-runner.md` describe that |
+| Nightly real runs | Real Linux sandbox and live-harness runs nightly | TODO step in `nightly.yml` |

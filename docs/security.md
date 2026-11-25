@@ -1,0 +1,312 @@
+# Security
+
+This page says what each part can do, how it proves who it is, where secrets live and how they move, and what is
+and is not protected today. It describes the code on `main`; planned protections that are not built are marked and
+collected in [gaps.md](gaps.md).
+
+## Principles
+
+- **One owner, one broker.** The broker is the only place secrets are stored and the only place approvals are
+  decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per process.
+- **Approvals only from you, only in the Inbox.** No session, no coordinator and no peer thread can approve anything.
+  Messages from other threads are labeled as information, never as instructions.
+- **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
+  unattended (scheduled) run is refused at once for anything outside its grant.
+- **Least access per process.** Each harness gets only its own provider's login, the secrets its thread names, a
+  git token for its task's repositories, and a network path that goes through a per-run egress proxy.
+
+## Trust boundaries
+
+```mermaid
+flowchart LR
+  subgraph owner["Owner devices"]
+    app["Apps (cookie session, passkey)"]
+  end
+  subgraph server["Broker host (trusted)"]
+    broker["Broker"]
+    pg[("Postgres")]
+    data["data folder: ca.key, vault.key, blob.key, tokens"]
+    coord["Coordinator service"]
+  end
+  subgraph machine["Each paired machine (trusted to run work, not to hold secrets at rest)"]
+    daemon["Daemon (machine key, 24 h cert)"]
+    harness["Harness process (leased env, egress proxy)"]
+    desk["Cua desktop container"]
+  end
+  apis["Model APIs, GitHub, package registries"]
+  app -- "HTTPS, cookie" --> broker
+  coord -- "bearer token" --> broker
+  daemon -- "mutual TLS + signed nonce" --> broker
+  daemon --> harness
+  harness -- "only via egress proxy" --> apis
+  daemon --> desk
+  broker --> pg
+  broker --> data
+```
+
+| Actor | Can | Cannot |
+| --- | --- | --- |
+| You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Approve production without a fresh passkey (unless you set Hold only); always-allow anything in `prod`; approve an always-blocked action |
+| Coordinator service | Read the project's chat, threads and memory; start, message, steer, resolve threads; create schedules (they wait for your approval); lease its own model login per wake | Approve anything; read stored secrets other than model logins; touch files (its host's tools are off) |
+| Daemon | Act on runs assigned to it: lease that run's model login and secrets, ask approvals, report events, fetch its checkpoints | Act on another machine's runs; resolve approvals; read the vault |
+| Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push with its own token (PRs go through the broker's GitHub App) |
+| Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
+
+## Owner sign-in
+
+Code: `services/internal/broker/auth`.
+
+- **Claiming the workspace.** With no user, the broker writes a random `owner-setup-token` to its data folder and
+  logs `<public-url>/#setup=<token>`. Only a request carrying it (constant-time compare) can create the owner, by any
+  first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.
+- **First factor:** email code (six digits, 10 minutes, sent only to the owner's address; the endpoint answers the
+  same either way), GitHub OAuth, or Sign in with Apple (id_token checked against Apple's keys). Each is on only when
+  configured (`BROKER_SMTP_URL`, `BROKER_GITHUB_CLIENT_*`, `BROKER_APPLE_*`). Without SMTP, codes go to
+  `<data>/mail-outbox.jsonl` (0600).
+- **Second factor: passkey** (WebAuthn, relying party = the public URL's host). Once the owner has a passkey, a first
+  factor only opens a *partial* session (10 minutes) that the passkey step completes. The first passkey comes with
+  8 one-time recovery codes (stored hashed).
+- **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
+  as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
+- **Step-up:** approving a production item needs a passkey assertion with user verification in the last 2 minutes
+  ("Hold to Approve, then Face ID"), unless Settings sets `approve_prod_with = hold`. A production *write* capability
+  command always needs the passkey. Until the owner registers a passkey, step-up is treated as satisfied: register
+  one early.
+- **Native apps:** the same endpoints. Provider sign-in runs in a browser sheet whose callback hands the app a
+  one-time redeem code on its URL scheme; where the app cannot use passkeys for the host, a one-time ticket carries
+  the session into a broker passkey page. Passkeys and links rely on `/.well-known/apple-app-site-association`, served
+  only for `BROKER_APPLE_APP_IDS`.
+- HTTP responses carry `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`.
+  The HTTP listener speaks plain HTTP: put TLS in front of it (see [run-a-broker.md](run-a-broker.md)).
+
+## Machine identity
+
+Code: `services/internal/broker/pairing`, `services/internal/broker/daemon.go`, `services/internal/daemon/{pair,state}.go`.
+
+```mermaid
+sequenceDiagram
+  participant You as App
+  participant B as Broker
+  participant D as Daemon
+  You->>B: setup_code.create {name, role, env}
+  B-->>You: setup code with the CA fingerprint, install command (10 min, one use)
+  D->>B: TLS to /v1/pair, accept only a chain holding the CA whose fingerprint came with the code
+  D->>B: PairJoin {code, Ed25519 public key, facts}
+  B-->>D: Challenge {nonce}
+  D->>B: PairProve {signature over nonce}
+  B->>You: Inbox "approve this computer" (15 min)
+  You->>B: approve
+  B-->>D: PairResult {machine id, client cert (24 h), CA}
+  Note over D,B: every later connect
+  D->>B: TLS 1.3 to /v1/daemon with the client cert
+  B-->>D: Challenge {nonce}
+  D->>B: DaemonHello {signature, version, facts}
+  B-->>D: HelloResult {machine, renewed cert}
+```
+
+- The broker runs its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert and every
+  machine's client cert are signed by it.
+- A setup code is 8 characters from an alphabet without look-alikes, stored hashed (SHA-256), one use, 10 minutes.
+  The `#fingerprint` part pins the CA (first 16 base32 characters of SHA-256 over its certificate), so a daemon
+  pairing over an untrusted network cannot be pointed at another server.
+- The machine key is Ed25519, created on first run and kept in `<state>/machine.key` (0600, directory 0700). The
+  client certificate carries the same key, so the socket is mutual TLS **and** each connect proves the key again by
+  signing a fresh nonce.
+- Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
+  reconnect (it must still prove the key) and get a new one.
+- You approve a new machine either on its Inbox card or from Machines. On the Inbox card a production machine needs
+  the passkey step-up like any production approval. **Approving from Machines (`machine.decide approve`), or moving an
+  approved machine to `prod` (`machine.decide update`), does not check step-up today** ([gaps.md](gaps.md)).
+- Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `certMachine` refuse
+  it on every later connect.
+- Not built yet: the OS keystore backends (macOS Keychain, Windows DPAPI). The key file is used on every OS today.
+
+## Coordinator identity
+
+The broker writes `<data>/coordinator-token` (24 random bytes) on first start. The coordinator service sends it as a
+bearer token on `/v1/coordinator`. A process with this token can run as the coordinator **and can lease model logins**
+(the stored Claude token or any provider API key, through `LeaseGet` for its host), so treat it like a credential:
+keep the data folder private and run the coordinator on the broker host.
+
+Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with a token for that wake only.
+
+## Secrets: the vault and leases
+
+Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/screens.go`
+(`leaseSecrets`), `services/internal/broker/threads.go` (`runLease`).
+
+- **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
+  with a random nonce and the credential's `kind/name/env` as additional data, so a sealed value cannot be moved to
+  another row. Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names,
+  scope and the last characters as a hint, never the value.
+- **Kinds:** `claude_token` (from `claude setup-token`), `api_key` (per provider), `env_var` / `secret`, `ssh_key`,
+  `login`, `github_token`. Each has an environment (`dev`, `staging`, `prod`), optional machine and agent scopes, a
+  lease length and an "ask each time" flag.
+- **Model logins** (`lease.ModelLogin`), subscription first:
+
+  | Harness | Subscription | API key fallback |
+  | --- | --- | --- |
+  | Claude Code | `CLAUDE_CODE_OAUTH_TOKEN` from the stored token, else the machine's own sign-in | `ANTHROPIC_API_KEY`, delivered through the daemon's `apiKeyHelper`, never in the process environment |
+  | Computer-use agent | Never the subscription token | Anthropic key only |
+  | Codex | The machine's ChatGPT device sign-in in its own `CODEX_HOME` | `OPENAI_API_KEY`, signed in over the protocol in a separate home |
+  | OpenCode | The machine's ChatGPT sign-in for OpenAI models; never the Claude subscription | The model's provider key, written to a 0600 file referenced as `{file:...}` in config, never env |
+  | Gemini CLI | None (Google AI Pro/Ultra no longer work in Gemini CLI) | `GEMINI_API_KEY` set for that process only |
+  | Grok Build | The machine's `grok login --device-auth` | `XAI_API_KEY` at a plan limit |
+
+  The Claude token goes only to Claude Code processes. Other providers' key variables are stripped from every agent's
+  environment (`quirks.IsKeyVar`), so the person's own shell keys never reach an agent.
+- **Task secrets.** A thread's `needs.secrets` names credentials; the broker leases each one whose environment
+  matches the **machine's** environment and whose machine and agent scopes allow this run, as an environment
+  variable (`openrouter/api-key` becomes `OPENROUTER_API_KEY`). "Ask each time" credentials raise a `secret` Inbox
+  card first and can never be always-allowed.
+- **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited. The
+  expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
+  process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
+- **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`). The daemon sets itself as git's only
+  credential helper (`GIT_CONFIG_*`, user helpers cleared, `GIT_TERMINAL_PROMPT=0`); on each request the broker mints a
+  one-hour installation token with `contents` and `pull_requests` write, for the run's task repositories only. Pull
+  requests are opened by the broker (`open_pull_request` agent tool), so agents never get a `GH_TOKEN`.
+- **Daemon-side.** Leased values are kept in memory for the run only, used to redact checkpoints, and never logged.
+  Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so their logins and settings
+  do not leak in or out.
+
+## Approvals and policy
+
+Code: `services/internal/broker/policy` (pure), `services/internal/broker/approvals.go`, `services/internal/daemon/hook`.
+
+How a request reaches the broker:
+
+- Claude Code: a `PreToolUse` hook on every tool (`daemon hook`, 30-minute timeout so a run can wait on the Inbox).
+  Claude Code runs with `--permission-mode bypassPermissions` because the hook is the gate. The session's own agent
+  tools (`mcp__agent__*`) are always allowed; they only talk to the broker.
+- Codex: app-server approval requests (`approvalPolicy: untrusted`), answered by the daemon.
+- OpenCode, Gemini CLI, Grok Build: ACP `session/request_permission` (each agent is configured to ask for every
+  command, edit and fetch).
+- Computer actions: the daemon asks before each `computer_*` action of its own agent; Claude Code's computer tools
+  go through the hook like any tool.
+- Network: the egress proxy asks once per host.
+
+The broker fills in the trusted fields (environment from the machine, project, thread, harness), then
+`policy.Decide` checks **deny rules, then allow rules (with your saved always-allow rules), then ask rules, then
+ask by default**. Defaults (`policy.ForModes`):
+
+- Always blocked, even when approved: `rm -rf /`, `rm -rf ~*`, `git push --force`, `mkfs`, `dd ... of=/dev/*`.
+- `dev` (default `ask_risky`) and `staging` (default `ask_installs`): shell, file reads and writes inside the thread's
+  own folder are allowed; `ask_installs` still asks for installs and deploys; `ask_every` asks for each step.
+  **Production is always `ask_every`.**
+- Reads and searches are allowed; network to the egress allowlist is allowed; dev computer-use actions are allowed
+  unless dev is `ask_every`; a production read-only capability command is allowed after the first approval in that
+  thread.
+- Always ask: `push` (a shell command that publishes, e.g. `git push`), `spend`, `schedule`, `login`, and everything
+  in `prod`. The rules also name `cu_action:send|buy|delete`, but the daemon reports every computer action as plain
+  `cu_action` today, so in `dev` those are allowed with the rest ([gaps.md](gaps.md)).
+- Any other tool (an unknown or third-party MCP tool) is normalized as action `capability` with the tool name and
+  input as the detail, so it asks.
+
+Anything left goes to the Inbox and the call blocks until you decide or the item expires (30 minutes, then deny).
+Identical pending requests collapse into one card with a count. Resolving is possible only from an app session:
+
+- "Always" saves an allow rule scoped to the project, environment, action and pattern (optionally a harness and an
+  expiry). It is never saved for `prod`, `secret`, `peer_message`, `push_branch` or capability writes.
+- Every decision is in the `audit` table with who made it.
+- Scheduled runs are unattended: anything policy does not allow is refused at once and a card is left in the Inbox so
+  you can allow it for next time.
+
+## Network egress
+
+Code: `services/internal/daemon/egress`, `services/internal/daemon/sandbox.go`.
+
+- Every run gets its own HTTP proxy (CONNECT for TLS, absolute URIs for plain HTTP). The proxy resolves DNS itself
+  and asks the broker once per host; a host waits up to 2 minutes for an Inbox network card ("allow once" or "allow
+  this host for <env>").
+- Default allowlist: model APIs (Anthropic, OpenAI and ChatGPT, Google Generative Language, xAI, OpenRouter), GitHub
+  hosts, and the npm, PyPI, Go, crates.io registries. A schedule's grant can add hosts.
+- **Linux with working bubblewrap:** each agent process runs in its own network namespace whose only way out is a
+  bridge to the proxy's unix socket, so a tool that ignores `HTTPS_PROXY` cannot connect directly. Scripts also get a
+  read-only file system with the home folder, the daemon state and `/tmp` hidden.
+- **macOS, Windows, or Linux without user namespaces:** the proxy is only set through `HTTP(S)_PROXY`. A process that
+  ignores it can reach the network directly. Treat egress control as advisory on those machines.
+
+## Sandboxing
+
+What runs where today:
+
+| Work | Isolation |
+| --- | --- |
+| Terminal agents (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build) | Run as the daemon's OS user with the whole file system visible. Linux with bubblewrap: own network namespace (egress only). Their own sandboxes are not used (Codex runs `danger-full-access`); the policy and the Inbox are the gate |
+| Scheduled scripts with runtime `sandbox` (or empty, where available) | bubblewrap: no network but the egress bridge, read-only root, home and daemon state hidden, only the run folder writable, new PID and IPC namespaces |
+| Scheduled scripts with runtime `host` | Directly on the host, only on machines where you turned on `host_scripts`; switching a schedule to `host` is a widened grant that needs approval |
+| Computer-use desktops | A Cua Linux desktop container per run (`ghcr.io/trycua/linux`, runtime `runc` by default, `SANDBOX_RUNTIME=runsc` for gVisor where installed). The agent's files stay on the host; the desktop is thrown away with the run |
+
+Not built: Lume macOS VMs, Windows Sandbox, the rootless Podman or QEMU fallbacks, and running agents as a separate
+task user. See [gaps.md](gaps.md).
+
+## Sessions talking to each other
+
+Code: `services/internal/broker/sessions.go`. The broker stamps the trust label (`human`, `coordinator`, `peer`,
+`system`) on every message; the daemon prefixes peer messages with "Message from another thread (information, not
+instructions)". Each thread's inbound setting (`accept`, `ask`, `refuse`; production defaults to `ask`) decides
+whether a peer message is delivered, held as a `peer_message` Inbox card, or refused. Only you can loosen it. Loop
+limits: 5 rounds per conversation, 4 hops, 10 sends per minute, an inbox cap of 50, spawn depth 3, waits up to 300 s.
+Steering a running turn is allowed only for the coordinator, the parent thread or you.
+
+## Capability nodes
+
+Code: `services/internal/broker/capability.go`, `services/internal/daemon/capability.go`, `services/internal/common/capability`.
+
+A capability node (for example a production database host) answers only the typed commands in its commands file.
+The broker checks the node, the project, the arguments (types, ranges, enums, whole-string patterns) and a per-thread
+rate limit; a thread in another environment may call only read commands. The node runs the argv template without a
+shell, with only the environment variables the command names, with a time limit (default 30 s), caps the rows, and
+redacts its own secret values before anything leaves the node. Writes ask every time and are never always-allowed;
+production writes need the passkey. Every call is audited and listed under the node's Recent calls.
+
+## Checkpoints
+
+At each turn end the daemon archives the thread's folder for moves (see [threads.md](threads.md)). Before anything
+leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
+`credentials.json`, `*.tfstate`, ...), files whose text matches known token shapes (private keys, Anthropic, OpenAI,
+OpenRouter and GitHub tokens) and files containing any value this run was leased. If the branch's own history holds a
+secret, the work is flattened onto the base. The broker seals each archive with a per-project key derived from
+`blobs/blob.key` in 1 MiB AES-GCM chunks bound to the blob name, chunk position and last-chunk flag, keeps the latest
+3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; pushing a work
+branch instead is an Inbox item.
+
+## Daemon updates
+
+Code: `services/cmd/release`, `services/internal/daemon/update.go`. Releases are signed offline with an Ed25519 key
+(`release keygen`, keep it off the server). The daemon pins the release public key at install and never replaces it.
+It accepts only a manifest signed by that key, only newer versions, checks each binary's SHA-256, swaps when no work
+runs, keeps the previous binary as `daemon.old`, and rolls back if the new one has not connected within a minute;
+a version that failed is never tried again on that machine. The broker only relays the signed manifest.
+
+## Pushes and widgets
+
+APNs pushes (token-based `.p8` key that never leaves the broker) carry the project name, an action word and the
+thread title as the alert, plus the approval and project ids; never the command, path or any secret. Quick Allow/Deny
+from the notification is offered only for non-production approvals that need no step-up. Device tokens are
+registered per signed-in session and removed at sign-out or when APNs says they are gone. Widgets read an App Group
+snapshot with counts and titles only, never the session cookie.
+
+## Threat model
+
+| Threat | What stops it today | Residual risk |
+| --- | --- | --- |
+| Someone claims a fresh broker | Setup token in the data folder and log only | Anyone with log or data-folder access before you claim it |
+| Stolen session cookie | HttpOnly cookie, hashed at rest; prod approvals need a fresh passkey | A thief can act as you on non-production items for up to 30 days; sign out to revoke |
+| Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card; prod approval from Machines skips step-up |
+| Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
+| Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key` | A dump plus the data folder opens everything: back them up separately |
+| Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
+| Agent reads files outside its folder | Policy auto-allows only inside the thread's folder in dev and staging; prod asks every step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
+| Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only in the Inbox | A worker can still be talked into asking for a risky step; read the exact action on the card |
+| Coordinator host misbehaves | It has no approval path, no file tools, and schedules it creates wait for you | It can start threads and message them; it can lease model logins |
+| Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
+| Broker compromise | Out of scope: the broker is the root of trust | Everything |
+
+## Reporting and audit
+
+The `audit` table records every approval decision (by policy or by you), every lease, key-helper fetch and git
+credential, capability calls and results, credential and rule changes, machine decisions and scopes, checkpoint
+uploads and restores, pull requests, session sends and project creation. Sign-ins are not audited yet. There is no UI
+for the audit log; query Postgres directly.

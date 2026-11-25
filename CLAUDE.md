@@ -17,7 +17,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
 | `tools/` | `affected` (CI lanes), `rename` (product.json), `gen-components` | |
-| `docs/` | `adr/` (one decision per file), `run-a-broker.md`, `apple-runner.md` | |
+| `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, gaps), `adr/` | |
 
 ## Commands
 
@@ -42,3 +42,4 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
 - Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
+- Docs ship with the change: update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you open or close a gap.

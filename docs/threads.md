@@ -1,0 +1,135 @@
+# Threads, runs and placement
+
+## States
+
+```mermaid
+stateDiagram-v2
+  [*] --> working: start_thread (placed)
+  [*] --> paused: nothing fits (reason + fix)
+  working --> working: turn ends (idle, no live dot)
+  working --> review_ready: turn ends with outputs
+  working --> needs_you: question, sign-in, approval wait
+  needs_you --> working: answered
+  working --> paused: you pause / limit without key
+  paused --> working: resume / fits again / limit reset
+  working --> failed: turn error, run failed
+  review_ready --> done: resolve
+  working --> done: resolve
+  failed --> working: retry / reopen / a new message
+  done --> working: reopen / a new message
+```
+
+- `working` covers both "in a turn" and "idle between turns". `Thread.active` (`threads.in_turn`) is true only during
+  a turn, which is what the live dot and spinner show. A turn ending raises the `thread.idle` wake.
+- `review_ready`: idle with outputs to look at.
+- `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
+  process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.
+- `paused` has a reason: `user` (you paused it; Resume carries the last summary) or `no_computer` (nothing fits; the
+  card says why and how to fix it, e.g. "Pair a Mac to run Safari tests").
+- `failed` can be retried (`ThreadAct retry`: placed again with "Continue where you stopped" and the last summary).
+- `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
+  turns.
+
+Run states (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
+one live run.
+
+## Placement
+
+The coordinator states **needs**; `services/internal/broker/placement` (pure) picks the machine and harness.
+
+```
+needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [...], env: dev|staging|prod,
+          repo?: owner/name, secrets?: [...], prefer?: [machine names], runtime?: sandbox|host }
+```
+
+**Filter:** approved and online; role fits the kind (`code` work runs on `code` or `computer` machines, `computer`
+work only on `computer`, `capability` only on nodes); allowed for the project (`Project.machines`, empty = all) and
+environment; OS and apps match; holds every named secret (a credential counts as held on every machine its scope
+allows); has a harness that is allowed there, matches the thread's fixed harness if any, and has room on its login
+(parallel cap, limits, keys, spend cap); for scripts, can sandbox or allows host scripts; fewer than `capacity` runs
+mid-turn (default 4). The computer-use agent is offered only for `computer` work, and the script runner only for
+schedule scripts.
+
+**Rank:** preference (`needs.prefer`: the machine the thread last ran on comes first, so a resume keeps its native
+session; then what the coordinator passed, e.g. from an `@mention` in your message; a schedule's pinned machine) >
+already has the repo > idle > least busy > a `code` machine over a `computer` one for code work > name. A project's
+`machines` list is a hard filter, not a preference.
+
+**Nothing fits:** the thread is `paused` with the most common reason and its fix. When a machine joins or changes
+scope, paused threads are tried again.
+
+Every placement is a `run.placed` event in thread Details ("Running on mac-mini · idle"). Machine and harness names
+stay out of the chat and the thread body.
+
+## Moves and checkpoints
+
+A thread moves to another machine **between runs**; a running sandbox is never migrated live.
+
+When moves happen today:
+
+- the machine misses two heartbeats (30 s) and stays away for `-move-after` (default 1 minute);
+- you remove (revoke) the machine;
+- a credential the run holds is revoked.
+
+A run mid-turn is marked `failed` and the thread is placed again (avoiding that machine) with "You are continuing on
+another computer", the last summary and the checklist. A run between turns just closes; the next message starts on
+another computer. Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
+
+**Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/broker/checkpoints.go`):
+
+1. At every turn end the daemon archives the thread's folder: a git worktree becomes a work-in-progress commit of
+   tracked and untracked, non-ignored files, carried as a git bundle against the base commit; a plain folder is a tar.
+   Secret files are left out ([security.md](security.md#checkpoints)); if the branch's own history holds a secret,
+   the work is flattened onto the base.
+2. It uploads the archive (`PUT /v1/checkpoints/{run}` on the daemon listener). The broker seals it per project and
+   keeps the latest 3 per thread. Over 200 MB (`-checkpoint-max`) it refuses (413) and puts a `push_branch` card in
+   the Inbox; allowing it pushes `thread/<id>` to origin and the checkpoint points there.
+3. A run that starts on a different machine gets the checkpoint in `RunAssigned` and restores it first (fetch the
+   bundle, step back one commit so the changes are uncommitted again). If restoring fails, it starts from
+   `origin/HEAD` with the checklist and summary in the prompt and a quiet line in the thread.
+4. Checkpoints are deleted 7 days after the thread is resolved (`-checkpoint-keep`).
+
+Nothing is pushed to origin except through an approved `push_branch` or the agent's own (approved) `git push`.
+
+Thread history and state live in the broker, never on a machine, so a move loses nothing but the process and, for
+computer threads, the desktop.
+
+## Sessions talking to each other
+
+Every thread is a **session** other threads in the project can find, message, spawn and wait on
+(`services/internal/broker/sessions.go`, agent tools `sessions_*`). A session card is the thread (id = thread id);
+capability nodes appear as `n_<machine>` cards.
+
+| Tool | Does |
+| --- | --- |
+| `sessions_list` | Visible sessions with title, state, environment, kind. Visibility: `tree` (own thread tree), `env` (same environment, default) or `project` (`Project.session_visibility`) |
+| `sessions_describe`, `sessions_history` | One session's details; its recent messages (cut at 4000 characters) |
+| `sessions_send` | `notify` (no reply, delivered at the next turn boundary), `ask` (reply expected; waits up to 300 s, else `pending` and a later `reply_to` message), `steer` (into the running turn; only the coordinator, the parent or you) |
+| `sessions_spawn` | Start a sub-thread (depth up to 3); the coordinator gets `thread.spawned` |
+| `sessions_wait` | Returns at once; the broker wakes the waiting thread with the first result or a timeout notice |
+
+Every send wakes an idle session. A message to a resolved or failed thread is stored and shown (result `stored`).
+Inbound rules, trust labels and loop limits are in [security.md](security.md#sessions-talking-to-each-other).
+
+## Schedules
+
+`services/internal/broker/scheduler.go`, `services/internal/broker/cronexpr`. A schedule is a trigger, an action, where
+it runs, a grant and a policy:
+
+| Part | Fields |
+| --- | --- |
+| Trigger | `cron` (5 fields, in `tz`), `every` (`15m`, `6h`) or `at` (one RFC 3339 time) |
+| Action | `kind: agent` with a `goal` (opens a thread labeled "Scheduled · daily 8 AM"), or `kind: script` with a command run in the repo, a `timeout_s` (default 600) and a `runtime` |
+| Where | `env`, optionally a pinned `machine` |
+| Grant | `secrets`, `egress` hosts, `commands` |
+| Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
+
+- Created in the app it is active at once, **except in `prod`**. Created by the coordinator, in `prod`, or updated in a
+  way that widens its grant (including switching a script to `host`), it is an Inbox item showing the exact trigger,
+  action and grant, and stays `pending_approval` until you allow it. Only you can delete one.
+- The broker ticks every second and claims due rows with `FOR UPDATE SKIP LOCKED`; runs due on the hour get up to a
+  minute of random delay (`-schedule-jitter`).
+- Unattended runs never wait on you: anything outside the grant is refused at once and leaves an Inbox card for next
+  time.
+- Run states: `queued`, `running`, `succeeded`, `failed`, `timed_out` (exit 124), `missed`, `skipped`. Script output
+  is the run's log in the schedule's history; agent runs link to their thread. Events go on `schedules:<project>`.

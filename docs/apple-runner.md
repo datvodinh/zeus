@@ -3,6 +3,10 @@
 Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac registered with the labels
 `self-hosted, macOS, ARM64`. GitHub-hosted macOS runners are never used.
 
+Policy (see `docs/development.md`): the Mac's time is limited. Run only the Apple tests a change affects (`only`),
+and run the iPhone suite on one simulator. The workflow still uses three clones and still runs on pull requests;
+both are listed in `docs/gaps.md`.
+
 ## The Mac
 
 - Apple silicon with the current Xcode and at least one iOS Simulator runtime (the workflow picks the newest iPhone and
