@@ -139,7 +139,7 @@ struct FeedRowView: View {
                 YouBubble(text: text)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
-                    Who(name: author == "peer" ? "from \(authorName) (peer)" : authorName.isEmpty ? "Coordinator" : authorName, ts: ts)
+                    if author == "peer" { Who(name: "from \(authorName) (peer)", ts: ts) }
                     if marks.streaming, marks.streamingId == id {
                         StreamingText(text: text, streaming: true)
                     } else {
@@ -246,7 +246,7 @@ struct Markdown: View {
     var body: some View {
         Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
             .font(Theme.F.chat)
-            .lineSpacing(Theme.mac ? 5 : 4)
+            .lineSpacing(5)
             .foregroundStyle(Theme.text)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)

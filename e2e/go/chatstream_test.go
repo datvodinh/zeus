@@ -75,5 +75,35 @@ func TestChatStreamsCoordinator(t *testing.T) {
 	if len(tools) == 0 || tools[0].Tool.Title != "Look at the threads" {
 		t.Fatalf("tool calls in chat: %v", tools)
 	}
+}
 
+// A host that posts its reply with post_message and then narrates what it did ("I greeted Dat back...") shows one
+// reply: the narration after the call stays out of the chat. Text written before the call still shows.
+func TestCoordinatorRepliesOnce(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Hello"}}).GetProject().GetProject()
+	chat := "chat:" + pr.Id
+	app.Subscribe(chat)
+	b.StartCoordinator(`{"rules":[
+	 {"match":["chat.message","Hi there"],"steps":[
+	   {"text":"Checking the fleet."},
+	   {"mcp":"fleet","args":{}},
+	   {"mcp":"post_message","args":{"text":"Hi! What should I start?"}},
+	   {"text":"I greeted the person back and asked what to start. No work is running."}]}
+	]}`)
+
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "Hi there"}})
+	app.Wait(chat, 30*time.Second, "coordinator idle", func(ev *pb.StreamEvent) bool {
+		return strings.HasPrefix(ev.Id, "coordinator:") && ev.GetSessionState().GetState() == "idle"
+	})
+	var said []string
+	for _, txt := range app.Text(chat) {
+		if txt != "Hi there" {
+			said = append(said, txt)
+		}
+	}
+	if strings.Join(said, " | ") != "Checking the fleet. | Hi! What should I start?" {
+		t.Fatalf("coordinator messages %q", said)
+	}
 }

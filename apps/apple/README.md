@@ -26,7 +26,8 @@ helper text under controls.
   - pages and sheets: `.screen()`, `.sheetStyle()`
 - Faces (live screen, terminal, thread cards) are in `Kit/Faces.swift`; the chat and thread feed in `Kit/FeedView.swift`.
   The chat draws the coordinator's work the way a thread draws an agent's: Thinking while it runs (`ChatView.working`),
-  "Thought for Xs" rows, tool groups, and its reply growing with the breathing dot until the wake ends.
+  "Thought for Xs" rows, tool groups, and its reply growing with the breathing dot until the wake ends. Replies carry
+  no name or time label (only peer messages do), and feed text is 19 pt on iPhone (your bubbles 18 pt).
 
 ## Navigation
 

@@ -219,6 +219,49 @@ func TestNativeAppSignIn(t *testing.T) {
 		t.Fatalf("stepped-up sessions %v", n)
 	}
 
+	// An app with no session (an owner with only a passkey): the page runs without a ticket, the passkey alone signs
+	// in, and the new session comes back to the app as a redeem code, leaving none in the sheet.
+	if r, _ := newSheet(t, b).http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=" + appScheme); r.StatusCode == 200 {
+		t.Fatal("step-up page opened without a ticket")
+	}
+	if st, _ := b.NewBrowser().Post("/v1/auth/native/handback", nil); st != 401 {
+		t.Fatalf("handback without a session: %d", st)
+	}
+	firstSheet := newSheet(t, b)
+	if r, err := firstSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=login&scheme=" + appScheme); err != nil || r.StatusCode != 200 {
+		t.Fatalf("ticketless login page %v %v", err, r)
+	}
+	if firstSheet.hasSession() {
+		t.Fatal("the ticketless page set a session")
+	}
+	sheetBrowser := firstSheet.browser(pk)
+	if st := sheetBrowser.SignIn(); st != 200 {
+		t.Fatalf("passkey sign-in on the page: %d", st)
+	}
+	st, body = sheetBrowser.Post("/v1/auth/native/handback", nil)
+	if st != 200 {
+		t.Fatalf("handback %d %s", st, body)
+	}
+	var hb struct {
+		Redeem string `json:"redeem"`
+	}
+	_ = json.Unmarshal(body, &hb)
+	if firstSheet.hasSession() {
+		t.Fatal("the sheet kept the session after handing it back")
+	}
+	fresh := b.NewBrowser()
+	if hb.Redeem == "" {
+		t.Fatal("no redeem code from the handback")
+	}
+	if st, body := fresh.Post("/v1/auth/native/redeem", map[string]string{"redeem": hb.Redeem}); st != 200 || strings.Contains(string(body), `"needPasskey":true`) {
+		t.Fatalf("redeem after passkey sign-in %d %s", st, body)
+	}
+	freshApp, err := fresh.TryOpen()
+	if err != nil {
+		t.Fatalf("app socket after a passkey-only sign-in: %v", err)
+	}
+	freshApp.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}})
+
 	// Connect GitHub from the signed-in app: the ticket enters the sheet, the broker keeps the repository token.
 	connect := newSheet(t, b)
 	next := "/v1/auth/github/start?connect=1&native=" + appScheme

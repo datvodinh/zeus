@@ -56,7 +56,11 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **Sign-in:** the same endpoints as the web. Provider sign-in runs in `ASWebAuthenticationSession`, and the callback
   hands the app a one-time redeem code on its URL scheme. Passkeys run natively for the hosts listed at build time
   (`brokerHosts` in `Project.swift`, associated domains `webcredentials:` and `applinks:`); for any other broker the
-  passkey step runs on the broker's passkey page in a browser sheet. No extra Secure Enclave factor.
+  passkey step runs on the broker's passkey page in a browser sheet. The same happens when the system refuses the
+  passkey because the host's association isn't verified yet (a tailnet name Apple's CDN can't fetch). The page
+  normally carries the app's session in with a one-time ticket; "Sign In with Passkey" from a signed-out app has no
+  session, so it opens the page without one, and the page hands the new session back as a one-time redeem code
+  (`/v1/auth/native/handback`). No extra Secure Enclave factor.
 - **Push:** the app registers its APNs token per signed-in session (`device.register`); sign-out removes it. A push
   carries the project name, an action word and the thread title. Allow and Deny on the notification appear only for
   non-production approvals that need no step-up; production and secret approvals open the app.
