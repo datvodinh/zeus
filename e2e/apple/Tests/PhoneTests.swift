@@ -72,7 +72,7 @@ final class SignInTests: AppCase {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + codes[0])
         tap("passkey-go")
-        see(el("new-project-phone"), 30)
+        see(el("connect"), 30)
     }
 }
 
@@ -106,6 +106,7 @@ final class ChatTests: AppCase {
         see(text("watch the numbers all week"))
         see(el("thought"))
         see(text("Thought for"))
+        el("thought").tap()
         see(text("Look at the threads"))
     }
 }
