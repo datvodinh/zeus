@@ -290,8 +290,10 @@ final class CredentialsTests: AppCase {
         type("cred-value", "sk-or-test-1234")
         tap("sheet-primary")
         tap("sheet-primary")
-        see(el("credential-row"))
         see(text("openrouter/api-key"))
+        let back = app.navigationBars.buttons["BackButton"].firstMatch
+        if back.exists { back.tap() }
+        see(el("credential-row"))
         try await eventually("the key is stored") {
             try await broker.credentials().contains { $0["name"] as? String == "openrouter/api-key" && $0["env"] as? String == "dev" }
         }
