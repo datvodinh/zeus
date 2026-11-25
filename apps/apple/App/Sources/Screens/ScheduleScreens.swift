@@ -85,7 +85,7 @@ struct SchedulesScreen: View {
         }
         .overlay { if items.isEmpty, !wide { EmptyState(title: "No schedules") } }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Schedules")
+        .projectTabs(project, .schedules, title: "Schedules")
         .largeTitle()
         .searchable(text: $query)
         .toolbar {

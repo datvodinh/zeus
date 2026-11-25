@@ -185,8 +185,11 @@ type ProjectCreate struct {
 	Env          string                 `protobuf:"bytes,5,opt,name=env,proto3" json:"env,omitempty"`
 	// Which threads a thread can see: tree | env (default) | project.
 	SessionVisibility string `protobuf:"bytes,6,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Optional appearance keys from design/icons.json; unknown keys are refused.
+	Icon          string `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty"`
+	Color         string `protobuf:"bytes,8,opt,name=color,proto3" json:"color,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProjectCreate) Reset() {
@@ -257,6 +260,20 @@ func (x *ProjectCreate) GetEnv() string {
 func (x *ProjectCreate) GetSessionVisibility() string {
 	if x != nil {
 		return x.SessionVisibility
+	}
+	return ""
+}
+
+func (x *ProjectCreate) GetIcon() string {
+	if x != nil {
+		return x.Icon
+	}
+	return ""
+}
+
+func (x *ProjectCreate) GetColor() string {
+	if x != nil {
+		return x.Color
 	}
 	return ""
 }
@@ -5866,14 +5883,16 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\astreams\x18\x01 \x03(\v2\x19.protocol.v1.StreamCursorR\astreams\x12\x16\n" +
 	"\x06detail\x18\x02 \x01(\tR\x06detail\"'\n" +
 	"\vUnsubscribe\x12\x18\n" +
-	"\astreams\x18\x01 \x03(\tR\astreams\"\xba\x01\n" +
+	"\astreams\x18\x01 \x03(\tR\astreams\"\xe4\x01\n" +
 	"\rProjectCreate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x12\x14\n" +
 	"\x05repos\x18\x03 \x03(\tR\x05repos\x12\x1a\n" +
 	"\bmachines\x18\x04 \x03(\tR\bmachines\x12\x10\n" +
 	"\x03env\x18\x05 \x01(\tR\x03env\x12-\n" +
-	"\x12session_visibility\x18\x06 \x01(\tR\x11sessionVisibility\"\n" +
+	"\x12session_visibility\x18\x06 \x01(\tR\x11sessionVisibility\x12\x12\n" +
+	"\x04icon\x18\a \x01(\tR\x04icon\x12\x14\n" +
+	"\x05color\x18\b \x01(\tR\x05color\"\n" +
 	"\n" +
 	"\bRepoList\"\x1d\n" +
 	"\x05Repos\x12\x14\n" +

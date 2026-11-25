@@ -27,7 +27,7 @@ func text(t pgtype.Text) string {
 func ptext(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
 
 func projectPB(p store.Project, needsYou int32) *pb.Project {
-	return &pb.Project{Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos, Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility}
+	return &pb.Project{Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos, Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color}
 }
 
 func needsFromJSON(b []byte) *pb.Needs {

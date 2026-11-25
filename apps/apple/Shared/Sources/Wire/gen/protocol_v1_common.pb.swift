@@ -88,6 +88,15 @@ public nonisolated struct Protocol_V1_Project: Sendable {
   /// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
   public var sessionVisibility: String = String()
 
+  /// Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
+  /// palette key (amber, blue, green, violet, rose, teal, gray). Empty: clients derive both from a hash of the id.
+  public var icon: String = String()
+
+  public var color: String = String()
+
+  /// Threads with a turn running now, for the sidebar spinner.
+  public var activeThreads: Int32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1047,7 +1056,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1065,6 +1074,9 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       case 8: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 9: try { try decoder.decodeSingularInt32Field(value: &self.openThreads) }()
       case 10: try { try decoder.decodeSingularStringField(value: &self.sessionVisibility) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.icon) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.color) }()
+      case 13: try { try decoder.decodeSingularInt32Field(value: &self.activeThreads) }()
       default: break
       }
     }
@@ -1101,6 +1113,15 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     if !self.sessionVisibility.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionVisibility, fieldNumber: 10)
     }
+    if !self.icon.isEmpty {
+      try visitor.visitSingularStringField(value: self.icon, fieldNumber: 11)
+    }
+    if !self.color.isEmpty {
+      try visitor.visitSingularStringField(value: self.color, fieldNumber: 12)
+    }
+    if self.activeThreads != 0 {
+      try visitor.visitSingularInt32Field(value: self.activeThreads, fieldNumber: 13)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1115,6 +1136,9 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.env != rhs.env {return false}
     if lhs.openThreads != rhs.openThreads {return false}
     if lhs.sessionVisibility != rhs.sessionVisibility {return false}
+    if lhs.icon != rhs.icon {return false}
+    if lhs.color != rhs.color {return false}
+    if lhs.activeThreads != rhs.activeThreads {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

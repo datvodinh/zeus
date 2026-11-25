@@ -50,7 +50,7 @@ struct LibraryScreen: View {
         }
         .screen()
         .overlay { if list.isEmpty { EmptyState(title: "Nothing yet") } }
-        .navigationTitle(project.flatMap { model.project($0)?.name } ?? "Library")
+        .libraryTitle(project, model.project(project ?? "")?.name)
         .largeTitle()
         .searchable(text: $query)
         .filterBar(LibraryFilter.allCases, $filter)
@@ -235,6 +235,16 @@ private struct SearchField: ViewModifier {
             content.searchable(text: $nav.query, prompt: "Projects and threads")
         } else {
             content
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder func libraryTitle(_ project: String?, _ name: String?) -> some View {
+        if let project {
+            projectTabs(project, .library, title: name ?? "Library")
+        } else {
+            navigationTitle("Library")
         }
     }
 }

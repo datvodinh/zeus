@@ -170,6 +170,8 @@ type Project struct {
 	Machines          []string
 	Env               string
 	SessionVisibility string
+	Icon              string
+	Color             string
 }
 
 type RecoveryCode struct {

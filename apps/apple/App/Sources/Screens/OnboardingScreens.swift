@@ -322,32 +322,21 @@ struct NewProjectFields: View {
     }
 }
 
-/// A scroll view on iPhone and Mac; on iPad the content's own height, so a fitted form sheet hugs it.
-private struct Fit<Content: View>: View {
-    @Environment(Nav.self) private var nav
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        if Theme.mac || nav.compact {
-            ScrollView { content }
-        } else {
-            VStack(spacing: 0) { content }.fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
 /// New Project as a sheet: close and confirm on the glass (iPhone), Cancel and Create Project (Mac).
 struct NewProjectSheet: View {
     @Environment(\.dismiss) private var dismiss
     let created: (String) -> Void
     @State private var draft = ProjectDraft()
+    @State private var height: CGFloat = 360
 
     var body: some View {
         NavigationStack {
-            Fit {
+            ScrollView {
                 NewProjectFields(draft: $draft, created: created)
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
+                    .padding(.bottom, 20)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
                 if Theme.mac {
                     HStack(spacing: 10) {
                         Spacer()
@@ -378,6 +367,7 @@ struct NewProjectSheet: View {
                 }
             }
         }
+        .frame(idealHeight: height + 64)
         .region("new-project-sheet")
         .presentationDetents([.large])
         .presentationSizing(.form.fitted(horizontal: false, vertical: true))

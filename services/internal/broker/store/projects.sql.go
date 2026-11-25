@@ -11,6 +11,35 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countActiveThreads = `-- name: CountActiveThreads :many
+SELECT project_id, count(*)::int AS active FROM threads WHERE in_turn GROUP BY project_id
+`
+
+type CountActiveThreadsRow struct {
+	ProjectID string
+	Active    int32
+}
+
+func (q *Queries) CountActiveThreads(ctx context.Context) ([]CountActiveThreadsRow, error) {
+	rows, err := q.db.Query(ctx, countActiveThreads)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountActiveThreadsRow
+	for rows.Next() {
+		var i CountActiveThreadsRow
+		if err := rows.Scan(&i.ProjectID, &i.Active); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countOpenThreads = `-- name: CountOpenThreads :many
 SELECT project_id, count(*)::int AS open FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL GROUP BY project_id
 `
@@ -41,7 +70,7 @@ func (q *Queries) CountOpenThreads(ctx context.Context) ([]CountOpenThreadsRow, 
 }
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility
+INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color
 `
 
 type CreateProjectParams struct {
@@ -63,12 +92,14 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.Machines,
 		&i.Env,
 		&i.SessionVisibility,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
 
 const createProjectScoped = `-- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility
+INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color
 `
 
 type CreateProjectScopedParams struct {
@@ -79,6 +110,8 @@ type CreateProjectScopedParams struct {
 	Machines          []string
 	Env               string
 	SessionVisibility string
+	Icon              string
+	Color             string
 }
 
 func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScopedParams) (Project, error) {
@@ -90,6 +123,8 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		arg.Machines,
 		arg.Env,
 		arg.SessionVisibility,
+		arg.Icon,
+		arg.Color,
 	)
 	var i Project
 	err := row.Scan(
@@ -102,12 +137,14 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		&i.Machines,
 		&i.Env,
 		&i.SessionVisibility,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, name, instructions, memory, created_at, repos, machines, env, session_visibility FROM projects WHERE id = $1
+SELECT id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color FROM projects WHERE id = $1
 `
 
 func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
@@ -123,6 +160,8 @@ func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
 		&i.Machines,
 		&i.Env,
 		&i.SessionVisibility,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
@@ -178,7 +217,7 @@ func (q *Queries) ListProjectOutputs(ctx context.Context, projectID string) ([]L
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.env, p.session_visibility, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
+SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.env, p.session_visibility, p.icon, p.color, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
 FROM projects p ORDER BY p.created_at
 `
 
@@ -192,6 +231,8 @@ type ListProjectsRow struct {
 	Machines          []string
 	Env               string
 	SessionVisibility string
+	Icon              string
+	Color             string
 	NeedsYou          int32
 }
 
@@ -214,6 +255,8 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 			&i.Machines,
 			&i.Env,
 			&i.SessionVisibility,
+			&i.Icon,
+			&i.Color,
 			&i.NeedsYou,
 		); err != nil {
 			return nil, err

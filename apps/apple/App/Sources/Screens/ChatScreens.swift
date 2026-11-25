@@ -175,18 +175,20 @@ struct ChatScreen: View {
             }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(name)
+        .projectTabs(project, .chat, title: name)
         .inlineTitle()
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button { nav.open(.threads(project)) } label: { Image(systemName: "square.grid.2x2") }
-                    .accessibilityLabel("Threads")
-                    .accessibilityIdentifier("open-threads")
-                Menu {
-                    Button("Schedules") { nav.open(.schedules(project)) }
-                    Button("Library") { nav.open(.library(project)) }
-                } label: { Image(systemName: "ellipsis") }
-                    .accessibilityLabel("More")
+            if nav.compact {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button { nav.open(.threads(project)) } label: { Image(systemName: "square.grid.2x2") }
+                        .accessibilityLabel("Threads")
+                        .accessibilityIdentifier("open-threads")
+                    Menu {
+                        Button("Schedules") { nav.open(.schedules(project)) }
+                        Button("Library") { nav.open(.library(project)) }
+                    } label: { Image(systemName: "ellipsis") }
+                        .accessibilityLabel("More")
+                }
             }
         }
         .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {
@@ -257,7 +259,7 @@ struct ThreadsScreen: View {
             .region("threads-grid")
         }
         .screen()
-        .navigationTitle("Threads")
+        .projectTabs(project, .threads, title: "Threads")
         .searchable(text: $query)
         .filterBar(ThreadFilter.allCases, $filter)
         .toolbar {

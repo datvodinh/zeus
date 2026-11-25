@@ -714,3 +714,11 @@ extension View {
             #endif
     }
 }
+
+extension Color {
+    /// A color from "#RRGGBB" (design/icons.json palette).
+    init(hex: String) {
+        let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0xA1A1AA
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}

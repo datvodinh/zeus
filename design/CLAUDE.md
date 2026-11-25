@@ -4,5 +4,10 @@
 `packages/tokens/tokens.css`, `apps/apple/Shared/Sources/Tokens/Tokens.swift` and both component contracts.
 `fixtures/<Component>/<state>.json` feed Storybook and SwiftUI Previews. `prototype/` is reference, not app code.
 
+`icons.json` is the shared project icon set and palette (contract v1.22): neutral keys on the wire, mapped to an SF
+Symbol and a Lucide icon. `mise run //design:gen` writes `packages/ui/src/project-icons.gen.ts`,
+`apps/apple/Shared/Sources/Components/ProjectLook.gen.swift` and the broker's key check
+(`services/internal/broker/icons.gen.go`), each with the same id-hash fallback.
+
 The `native` group in `tokens.json` holds the native apps' colours, radii and spacing (from `boards/native.css`);
 `apps/apple/README.md` says how screens use them.

@@ -55,6 +55,15 @@ pub struct Project {
     /// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
     #[prost(string, tag="10")]
     pub session_visibility: ::prost::alloc::string::String,
+    /// Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
+    /// palette key (amber, blue, green, violet, rose, teal, gray). Empty: clients derive both from a hash of the id.
+    #[prost(string, tag="11")]
+    pub icon: ::prost::alloc::string::String,
+    #[prost(string, tag="12")]
+    pub color: ::prost::alloc::string::String,
+    /// Threads with a turn running now, for the sidebar spinner.
+    #[prost(int32, tag="13")]
+    pub active_threads: i32,
 }
 /// Thread is one unit of work started by the coordinator.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -986,6 +995,11 @@ pub struct ProjectCreate {
     /// Which threads a thread can see: tree | env (default) | project.
     #[prost(string, tag="6")]
     pub session_visibility: ::prost::alloc::string::String,
+    /// Optional appearance keys from design/icons.json; unknown keys are refused.
+    #[prost(string, tag="7")]
+    pub icon: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub color: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for New Project.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

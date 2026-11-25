@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "gen:tokens": "style-dictionary build --config ../design/style-dictionary.config.mjs",
-    "gen:components": "node gen-components/gen-components.mjs"
+    "gen:components": "node gen-components/gen-components.mjs",
+    "gen:icons": "node gen-icons/gen-icons.mjs"
   },
   "devDependencies": {
     "style-dictionary": "catalog:"

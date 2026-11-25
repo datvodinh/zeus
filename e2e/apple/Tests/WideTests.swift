@@ -34,7 +34,7 @@ final class WideTests: AppCase {
         see(tab)
         tab.tap()
         #else
-        tap("side-settings")
+        openSettings()
         #endif
         see(el("inbound-dev"))
         see(el("face-id-prod"))

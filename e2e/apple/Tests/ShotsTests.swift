@@ -75,9 +75,11 @@ final class ShotsTests: ShotCase {
             dismissSheet()
         }
         if wide {
-            let threads = app.staticTexts["Threads"].firstMatch
-            if threads.exists { threads.tap(); shot("Threads") }
             openChat("Billing web")
+            projectPage("Threads")
+            see(el("threads-grid"))
+            shot("Threads")
+            projectPage("Chat")
         } else {
             back()
         }
@@ -107,7 +109,7 @@ final class ShotsTests: ShotCase {
             shot("Agents")
             tap("side-credentials")
             shot("Credentials")
-            tap("side-settings")
+            openSettings()
             shot("Settings")
             openChat("Billing web")
             tap("new-project")

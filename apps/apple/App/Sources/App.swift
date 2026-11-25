@@ -90,14 +90,21 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("New Message") { nav.focusComposer += 1 }
+            Button("New Project") { nav.newProject = true }
                 .keyboardShortcut("n")
+            Button("New Message") { nav.focusComposer += 1 }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Button("Search") { nav.select(.search) }
+                .keyboardShortcut("k")
         }
         CommandMenu("Go") {
-            Button("Chat") { nav.goChat() }.keyboardShortcut("1")
-            Button("Inbox") { nav.select(.inbox) }.keyboardShortcut("2")
-            Button("Machines") { nav.select(.machines) }.keyboardShortcut("3")
-            Button("Library") { nav.select(.library(nil)) }.keyboardShortcut("4")
+            ForEach(Array(ProjectPage.allCases.enumerated()), id: \.offset) { i, page in
+                Button(page.rawValue) { if let p = nav.lastProject { nav.select(page.route(p)) } }
+                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+            }
+            Divider()
+            Button("Inbox") { nav.select(.inbox) }
+            Button("Machines") { nav.select(.machines) }
             Divider()
             Button("Show Inspector") { nav.inspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
         }

@@ -265,7 +265,7 @@ class AppCase: XCTestCase {
     /// Opens a project's chat: the Projects card on iPhone, the sidebar elsewhere.
     func openChat(_ name: String) {
         if wide {
-            let row = app.staticTexts[name].firstMatch
+            let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
             see(row)
             row.tap()
         } else {
@@ -300,8 +300,22 @@ class AppCase: XCTestCase {
         see(el("inbox-list"))
     }
 
-    /// iPhone: Settings from the avatar on Projects.
+    /// Mac and iPad: a project's page from the toolbar tabs.
+    func projectPage(_ name: String) {
+        let seg = el("project-tabs").buttons[name].firstMatch
+        see(seg)
+        seg.tap()
+    }
+
+    /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the avatar on Projects (iPhone).
     func openSettings() {
+        if wide {
+            tap("account-menu")
+            let item = app.buttons["Settings"].firstMatch
+            see(item)
+            item.tap()
+            return
+        }
         if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
         tap("open-settings")
         see(el("settings-phone"))

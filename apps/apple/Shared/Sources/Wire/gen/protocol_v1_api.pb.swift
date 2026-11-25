@@ -90,6 +90,11 @@ public nonisolated struct Protocol_V1_ProjectCreate: Sendable {
   /// Which threads a thread can see: tree | env (default) | project.
   public var sessionVisibility: String = String()
 
+  /// Optional appearance keys from design/icons.json; unknown keys are refused.
+  public var icon: String = String()
+
+  public var color: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1978,7 +1983,7 @@ nonisolated extension Protocol_V1_Unsubscribe: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectCreate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1992,6 +1997,8 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
       case 4: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.sessionVisibility) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.icon) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.color) }()
       default: break
       }
     }
@@ -2016,6 +2023,12 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     if !self.sessionVisibility.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionVisibility, fieldNumber: 6)
     }
+    if !self.icon.isEmpty {
+      try visitor.visitSingularStringField(value: self.icon, fieldNumber: 7)
+    }
+    if !self.color.isEmpty {
+      try visitor.visitSingularStringField(value: self.color, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2026,6 +2039,8 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     if lhs.machines != rhs.machines {return false}
     if lhs.env != rhs.env {return false}
     if lhs.sessionVisibility != rhs.sessionVisibility {return false}
+    if lhs.icon != rhs.icon {return false}
+    if lhs.color != rhs.color {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

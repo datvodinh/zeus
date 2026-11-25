@@ -11019,6 +11019,15 @@ impl serde::Serialize for Project {
         if !self.session_visibility.is_empty() {
             len += 1;
         }
+        if !self.icon.is_empty() {
+            len += 1;
+        }
+        if !self.color.is_empty() {
+            len += 1;
+        }
+        if self.active_threads != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Project", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -11052,6 +11061,15 @@ impl serde::Serialize for Project {
         if !self.session_visibility.is_empty() {
             struct_ser.serialize_field("sessionVisibility", &self.session_visibility)?;
         }
+        if !self.icon.is_empty() {
+            struct_ser.serialize_field("icon", &self.icon)?;
+        }
+        if !self.color.is_empty() {
+            struct_ser.serialize_field("color", &self.color)?;
+        }
+        if self.active_threads != 0 {
+            struct_ser.serialize_field("activeThreads", &self.active_threads)?;
+        }
         struct_ser.end()
     }
 }
@@ -11076,6 +11094,10 @@ impl<'de> serde::Deserialize<'de> for Project {
             "openThreads",
             "session_visibility",
             "sessionVisibility",
+            "icon",
+            "color",
+            "active_threads",
+            "activeThreads",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -11090,6 +11112,9 @@ impl<'de> serde::Deserialize<'de> for Project {
             Env,
             OpenThreads,
             SessionVisibility,
+            Icon,
+            Color,
+            ActiveThreads,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -11121,6 +11146,9 @@ impl<'de> serde::Deserialize<'de> for Project {
                             "env" => Ok(GeneratedField::Env),
                             "openThreads" | "open_threads" => Ok(GeneratedField::OpenThreads),
                             "sessionVisibility" | "session_visibility" => Ok(GeneratedField::SessionVisibility),
+                            "icon" => Ok(GeneratedField::Icon),
+                            "color" => Ok(GeneratedField::Color),
+                            "activeThreads" | "active_threads" => Ok(GeneratedField::ActiveThreads),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -11150,6 +11178,9 @@ impl<'de> serde::Deserialize<'de> for Project {
                 let mut env__ = None;
                 let mut open_threads__ = None;
                 let mut session_visibility__ = None;
+                let mut icon__ = None;
+                let mut color__ = None;
+                let mut active_threads__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -11218,6 +11249,26 @@ impl<'de> serde::Deserialize<'de> for Project {
                             }
                             session_visibility__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Icon => {
+                            if icon__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("icon"));
+                            }
+                            icon__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Color => {
+                            if color__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("color"));
+                            }
+                            color__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::ActiveThreads => {
+                            if active_threads__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("activeThreads"));
+                            }
+                            active_threads__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(Project {
@@ -11231,6 +11282,9 @@ impl<'de> serde::Deserialize<'de> for Project {
                     env: env__.unwrap_or_default(),
                     open_threads: open_threads__.unwrap_or_default(),
                     session_visibility: session_visibility__.unwrap_or_default(),
+                    icon: icon__.unwrap_or_default(),
+                    color: color__.unwrap_or_default(),
+                    active_threads: active_threads__.unwrap_or_default(),
                 })
             }
         }
@@ -11263,6 +11317,12 @@ impl serde::Serialize for ProjectCreate {
         if !self.session_visibility.is_empty() {
             len += 1;
         }
+        if !self.icon.is_empty() {
+            len += 1;
+        }
+        if !self.color.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ProjectCreate", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
@@ -11282,6 +11342,12 @@ impl serde::Serialize for ProjectCreate {
         if !self.session_visibility.is_empty() {
             struct_ser.serialize_field("sessionVisibility", &self.session_visibility)?;
         }
+        if !self.icon.is_empty() {
+            struct_ser.serialize_field("icon", &self.icon)?;
+        }
+        if !self.color.is_empty() {
+            struct_ser.serialize_field("color", &self.color)?;
+        }
         struct_ser.end()
     }
 }
@@ -11299,6 +11365,8 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
             "env",
             "session_visibility",
             "sessionVisibility",
+            "icon",
+            "color",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -11309,6 +11377,8 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
             Machines,
             Env,
             SessionVisibility,
+            Icon,
+            Color,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -11336,6 +11406,8 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                             "machines" => Ok(GeneratedField::Machines),
                             "env" => Ok(GeneratedField::Env),
                             "sessionVisibility" | "session_visibility" => Ok(GeneratedField::SessionVisibility),
+                            "icon" => Ok(GeneratedField::Icon),
+                            "color" => Ok(GeneratedField::Color),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -11361,6 +11433,8 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                 let mut machines__ = None;
                 let mut env__ = None;
                 let mut session_visibility__ = None;
+                let mut icon__ = None;
+                let mut color__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -11399,6 +11473,18 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                             }
                             session_visibility__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Icon => {
+                            if icon__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("icon"));
+                            }
+                            icon__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Color => {
+                            if color__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("color"));
+                            }
+                            color__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ProjectCreate {
@@ -11408,6 +11494,8 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                     machines: machines__.unwrap_or_default(),
                     env: env__.unwrap_or_default(),
                     session_visibility: session_visibility__.unwrap_or_default(),
+                    icon: icon__.unwrap_or_default(),
+                    color: color__.unwrap_or_default(),
                 })
             }
         }

@@ -1,4 +1,5 @@
 import ClientKit
+import Components
 import SwiftUI
 
 struct Root: View {
@@ -128,6 +129,7 @@ struct PhoneRoot: View {
             }
         }
         .searchable(text: $nav.query, prompt: "Projects and threads")
+        .searchTabActivation()
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
 }
@@ -168,114 +170,175 @@ struct SplitRoot: View {
     }
 }
 
+/// The lean sidebar: actions, then projects with their own icon and color, then the account. Flat, no disclosure groups.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @State private var agents = 0
-    @State private var credentials = 0
 
     private var openProject: String? {
         switch nav.section {
-        case .chat(let p), .threads(let p), .schedules(let p), .library(.some(let p)): return p
-        default: return nav.lastProject ?? model.projects.first?.id
+        case .chat(let p), .threads(let p), .schedules(let p), .library(.some(let p)): p
+        default: nil
         }
     }
 
     var body: some View {
         let inbox = client.inbox()
-        let fleet = client.fleet()
         List {
             Section {
+                action("New Project", "square.and.pencil", id: "new-project") { nav.newProject = true }
+                action("Search", "magnifyingglass", route: .search)
+                action("Inbox", "tray", route: .inbox, badge: inbox.pending.count + inbox.logins.count)
+                action("Machines", "desktopcomputer", route: .machines)
+                action("Agents", "chevron.left.forwardslash.chevron.right", route: .agents)
+                action("Credentials", "key", route: .credentials)
+            }
+            Section {
                 ForEach(model.projects, id: \.id) { p in
-                    DisclosureGroup(isExpanded: Binding(
-                        get: { openProject == p.id },
-                        set: { if $0 { nav.select(.chat(p.id)) } }
-                    )) {
-                        row("Chat", .chat(p.id))
-                        row("Threads", .threads(p.id))
-                        row("Schedules", .schedules(p.id))
-                        row("Library", .library(p.id))
-                    } label: {
-                        HStack {
-                            Text(p.name).font(Theme.F.headline)
-                            Spacer()
-                            if p.openThreads > 0 {
-                                Text("\(p.openThreads)").font(Theme.F.caption).foregroundStyle(Theme.text2).monospacedDigit()
-                            }
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture { nav.select(.chat(p.id)) }
-                    }
+                    ProjectRow(project: p, selected: openProject == p.id) { nav.select(.chat(p.id)) }
                 }
-                Button("New Project") { nav.newProject = true }
-                    .font(Theme.F.body)
-                    .foregroundStyle(Theme.text2)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("new-project")
-            }
-            Section {
-                row("Inbox", .inbox, badge: inbox.pending.count + inbox.logins.count)
-            }
-            Section {
-                row("Machines", .machines, count: fleet.machines.filter { $0.status == "approved" }.count)
-                row("Agents", .agents, count: agents)
-                row("Credentials", .credentials, count: credentials)
-                #if os(iOS)
-                row("Settings", .settings)
-                #endif
+            } header: {
+                Text("Projects")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.text3)
+                    .textCase(nil)
             }
         }
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
+        .tint(.white)
         .accessibilityIdentifier("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
-        .task(id: nav.section) {
-            if let a = try? await client.call(.agentList(.init()), { if case .agents(let x) = $0 { x } else { nil } }) {
-                agents = a.agents.count
-            }
-            if let c = try? await client.call(.credentialList(.init()), { if case .credentials(let x) = $0 { x } else { nil } }) {
-                credentials = c.credentials.count
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if let st = model.authState {
-                HStack(spacing: 10) {
-                    Text(Fmt.initials(st.name))
-                        .font(.system(size: 10, weight: .semibold))
-                        .frame(width: 26, height: 26)
-                        .background(Circle().fill(Theme.bg4))
-                    Text(st.name).font(Theme.F.body)
-                    Spacer()
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-            }
-        }
+        .safeAreaInset(edge: .bottom) { AccountFooter() }
         .ignoresSafeArea(.keyboard)
     }
 
-    private func row(_ label: String, _ r: Route, badge: Int = 0, count: Int? = nil) -> some View {
-        Button {
-            nav.select(r)
+    private func action(_ label: String, _ icon: String, route: Route? = nil, badge: Int = 0, id: String? = nil,
+                        perform: (() -> Void)? = nil) -> some View {
+        SidebarRow(selected: route != nil && nav.section == route) {
+            if let perform { perform() } else if let route { nav.select(route) }
         } label: {
-            HStack {
-                Text(label).font(Theme.F.body)
-                Spacer()
-                if badge > 0 {
-                    Badge(count: badge, small: true).accessibilityIdentifier("inbox-badge")
-                } else if let count {
-                    Text("\(count)").font(Theme.F.caption).foregroundStyle(Theme.text2).monospacedDigit()
-                }
-            }
-            .contentShape(Rectangle())
+            Image(systemName: icon)
+                .font(.system(size: Theme.mac ? 15 : 17))
+                .foregroundStyle(Theme.text)
+                .frame(width: 22)
+            Text(label).font(Theme.F.body).foregroundStyle(Theme.text)
+            Spacer(minLength: 4)
+            if badge > 0 { Badge(count: badge, small: true).accessibilityIdentifier("inbox-badge") }
+        }
+        .accessibilityIdentifier(id ?? "side-\(label.lowercased())")
+    }
+}
+
+/// One sidebar row: the white 13% fill when selected, never accent blue.
+struct SidebarRow<Label: View>: View {
+    let selected: Bool
+    let action: () -> Void
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) { label }
+                .frame(minHeight: Theme.mac ? 24 : 32)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("side-\(label.lowercased())")
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .listRowBackground(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(nav.section == r ? Color.white.opacity(0.13) : Color.clear)
-                .padding(.horizontal, 10)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(selected ? Color.white.opacity(0.13) : Color.clear)
+                .padding(.horizontal, 8)
         )
+    }
+}
+
+/// A project in the sidebar: its icon in its color, the name, and a small spinner while any of its threads works.
+struct ProjectRow: View {
+    let project: Project
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        SidebarRow(selected: selected, action: action) {
+            ProjectIcon(project: project, size: Theme.mac ? 15 : 17)
+                .frame(width: 22)
+            Text(project.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
+            Spacer(minLength: 4)
+            if project.activeThreads > 0 {
+                Spinner(size: 11, line: 1.5).accessibilityIdentifier("project-working")
+            }
+        }
+        .accessibilityIdentifier("project-row")
+        .accessibilityLabel(project.name)
+    }
+}
+
+/// A project's icon drawn in its palette color, with no tile behind it.
+struct ProjectIcon: View {
+    let project: Project
+    var size: CGFloat = 17
+
+    var body: some View {
+        let icon = ProjectLook.icon(id: project.id, icon: project.icon)
+        let color = ProjectLook.color(id: project.id, color: project.color)
+        Image(systemName: ProjectLook.symbols[icon] ?? "folder")
+            .font(.system(size: size))
+            .foregroundStyle(Color(hex: ProjectLook.colors[color] ?? "#A1A1AA"))
+    }
+}
+
+/// The pinned account row: avatar, name, and a menu with Settings, Machines and Sign Out.
+struct AccountFooter: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Nav.self) private var nav
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    #endif
+
+    var body: some View {
+        if let st = model.authState {
+            Menu {
+                Button("Settings") {
+                    #if os(macOS)
+                    openSettings()
+                    #else
+                    nav.select(.settings)
+                    #endif
+                }
+                .accessibilityIdentifier("side-settings")
+                Button("Machines") { nav.select(.machines) }
+                Divider()
+                Button("Sign Out") { Task { await model.signOut() } }
+            } label: {
+                HStack(spacing: 10) {
+                    Text(Fmt.initials(st.name))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(Theme.bg4))
+                    Text(st.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11)).foregroundStyle(Theme.text3)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .accessibilityIdentifier("account-menu")
+        }
+    }
+}
+
+private extension View {
+    func searchTabActivation() -> some View {
+        #if os(iOS)
+        tabViewSearchActivation(.searchTabSelection)
+        #else
+        self
+        #endif
     }
 }

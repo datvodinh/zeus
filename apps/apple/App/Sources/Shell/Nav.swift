@@ -60,7 +60,10 @@ final class Nav {
         }
         section = r
         path = []
-        if case .chat(let p) = r { lastProject = p }
+        switch r {
+        case .chat(let p), .threads(let p), .schedules(let p), .library(.some(let p)): lastProject = p
+        default: break
+        }
     }
 
     /// Opens a screen on top of the current one (a thread from the chat, an approval from a thread).

@@ -150,8 +150,14 @@ type Project struct {
 	OpenThreads int32 `protobuf:"varint,9,opt,name=open_threads,json=openThreads,proto3" json:"open_threads,omitempty"`
 	// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
 	SessionVisibility string `protobuf:"bytes,10,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
+	// palette key (amber, blue, green, violet, rose, teal, gray). Empty: clients derive both from a hash of the id.
+	Icon  string `protobuf:"bytes,11,opt,name=icon,proto3" json:"icon,omitempty"`
+	Color string `protobuf:"bytes,12,opt,name=color,proto3" json:"color,omitempty"`
+	// Threads with a turn running now, for the sidebar spinner.
+	ActiveThreads int32 `protobuf:"varint,13,opt,name=active_threads,json=activeThreads,proto3" json:"active_threads,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -252,6 +258,27 @@ func (x *Project) GetSessionVisibility() string {
 		return x.SessionVisibility
 	}
 	return ""
+}
+
+func (x *Project) GetIcon() string {
+	if x != nil {
+		return x.Icon
+	}
+	return ""
+}
+
+func (x *Project) GetColor() string {
+	if x != nil {
+		return x.Color
+	}
+	return ""
+}
+
+func (x *Project) GetActiveThreads() int32 {
+	if x != nil {
+		return x.ActiveThreads
+	}
+	return 0
 }
 
 // Thread is one unit of work started by the coordinator.
@@ -2402,7 +2429,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\xa3\x02\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xf4\x02\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2415,7 +2442,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x03env\x18\b \x01(\tR\x03env\x12!\n" +
 	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\x12-\n" +
 	"\x12session_visibility\x18\n" +
-	" \x01(\tR\x11sessionVisibility\"\x95\x04\n" +
+	" \x01(\tR\x11sessionVisibility\x12\x12\n" +
+	"\x04icon\x18\v \x01(\tR\x04icon\x12\x14\n" +
+	"\x05color\x18\f \x01(\tR\x05color\x12%\n" +
+	"\x0eactive_threads\x18\r \x01(\x05R\ractiveThreads\"\x95\x04\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
