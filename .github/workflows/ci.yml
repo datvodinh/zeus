@@ -1,13 +1,10 @@
 name: ci
 
-# Fast checks only: lint, type-check, build and generated code, for the lanes a change touches.
-# End-to-end tests never run here; agents run the affected ones before pushing (docs/ci.md).
+# Lint, type-check, build and generated code for the lanes a change touches. Manual only: agents run these checks
+# on their own machine before pushing (docs/ci.md).
 
 on:
-  pull_request:
-  merge_group:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

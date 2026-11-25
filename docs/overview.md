@@ -1,0 +1,83 @@
+# Overview
+
+## What it is
+
+You pair your computers once (Linux servers, Macs, Windows PCs). Each runs a small **daemon** that keeps one outbound
+connection to your **broker**. You talk to one **coordinator** per project in a chat. The coordinator turns what you
+ask into **threads**, and the broker's placement engine picks which computer and which agent (Claude Code, Codex,
+OpenCode, Gemini CLI, Grok Build, or the built-in computer-use agent) runs each one. You never pick a machine.
+
+Every risky step any agent wants to take lands in one **Inbox** for the whole workspace. You approve there and nowhere
+else. You can watch a computer-use run live and take over its screen. Threads can message each other, fan out
+sub-threads on other computers, and move to another computer between turns without losing work.
+
+```mermaid
+flowchart LR
+  you([You]) -->|chat, Inbox, live screen| apps[Apps<br/>iPhone · iPad · Mac · web]
+  apps <-->|WebSocket /v1/ws| broker[(Broker<br/>+ Postgres)]
+  coord[Coordinator service] <-->|WebSocket /v1/coordinator| broker
+  broker <-->|mutual TLS WebSocket /v1/daemon| d1[Daemon<br/>Linux server]
+  broker <-->|mTLS| d2[Daemon<br/>Mac]
+  broker <-->|mTLS| d3[Daemon<br/>capability node]
+  d1 --> h1[Claude Code / Codex / ACP agents]
+  d2 --> h2[Computer-use desktop<br/>Cua sandbox]
+```
+
+## The objects
+
+| Object | What it is | Where it lives |
+| --- | --- | --- |
+| Workspace | Everything one owner has: projects, machines, credentials, one Inbox | One broker and its Postgres database |
+| Project | A goal with instructions, memory, repositories, allowed machines and an environment (`dev`, `staging`, `prod`) | `projects` table; chat stream `chat:<project>` |
+| Coordinator chat | You and the coordinator. The only place work starts | `chat:<project>` |
+| Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
+| Sub-thread | A thread with a `parent`, often on another computer; reports to its parent | Same as a thread |
+| Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
+| Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only) or `capability` (answers typed commands) | `machines` table; stream `fleet` |
+| Agent | A harness and model config (which login, which machines, how many in parallel) | `settings`; Settings > Agents |
+| Credential | A sealed secret: Claude token, API key, env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent | `credentials` table, sealed by the vault |
+| Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
+| Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
+| Output | A file, pull request, screenshot or link a thread produced | Events; the Library |
+
+Thread states are one enum everywhere: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused`. Run states
+(Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [threads.md](threads.md).
+
+Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details and
+Settings (contract section 7).
+
+## Tenancy
+
+The system is **single-tenant**: one broker, one database and one data folder per owner. There is no workspace id in
+the schema, no invite flow, and no per-tenant isolation inside a broker.
+
+- The first person to open the setup link the broker prints (`<public-url>/#setup=<token>`) becomes the owner. After
+  that, sign-in only accepts the existing user (an email code is sent only to a known address).
+- The `users` table can technically hold more than one row and approvals check "a signed-in member", but nothing adds
+  a second member today. Treat every signed-in session as the owner.
+- To run Zeus for someone else, give them their own broker (their own Postgres, data folder, CA and vault key).
+
+This is deliberate for now: Zeus is a personal tool. Multi-member workspaces would need roles on approvals and
+credentials first (see [gaps.md](gaps.md)).
+
+## What is built
+
+Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](gaps.md):
+
+- Broker, coordinator service and daemon (Go), with pairing, placement, the event log, the Inbox and policy, the
+  vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens over
+  LiveKit or JPEG frames, APNs pushes and signed daemon self-update.
+- Adapters for Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, plus the daemon's own computer-use agent and
+  the script runner.
+- The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac
+  apps (SwiftUI) with Widgets and a Live Activity.
+- End-to-end tests only (`e2e/go`, `e2e/web`, `e2e/apple`), against fake harnesses that replay recorded protocols.
+
+The iPhone app is the current priority. The Tauri desktop shell for Windows and Linux is a thin wrapper around the
+web build.
+
+## Where to go next
+
+- How the parts talk: [architecture.md](architecture.md)
+- What protects what: [security.md](security.md)
+- Running your own broker: [run-a-broker.md](run-a-broker.md)
