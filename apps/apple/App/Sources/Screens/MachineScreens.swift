@@ -341,7 +341,7 @@ struct MachineDetailScreen: View {
 
     private func remove(_ m: MachineVm) -> some View {
         Button("Unpair \(m.name)", role: .destructive) { confirm = true }
-            .buttonStyle(PillButtonStyle(destructive: true, large: true))
+            .buttonStyle(PillButtonStyle.pillDestructiveLarge)
             .accessibilityIdentifier("remove")
             .confirmationDialog("Remove \(m.name)?", isPresented: $confirm) {
                 Button("Remove \(m.name)", role: .destructive) {

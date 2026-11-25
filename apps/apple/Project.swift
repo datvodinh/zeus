@@ -47,10 +47,12 @@ let appInfo: [String: Plist.Value] = [
     "CFBundleURLTypes": [["CFBundleURLName": .string(bundlePrefix), "CFBundleURLSchemes": [.string(scheme)]]],
     // Local brokers in development and the end-to-end tests speak plain http on localhost.
     "NSAppTransportSecurity": ["NSAllowsLocalNetworking": true],
-    // LiveKit links camera and microphone APIs, so App Store Connect rejects an upload without these strings (ITMS-90683),
-    // even though live screens only play video and never turn either on.
+    // LiveKit links camera APIs, so App Store Connect rejects an upload without this string (ITMS-90683), even though
+    // live screens only play video and never turn the camera on.
     "NSCameraUsageDescription": "Live screens only show your machines. The camera is never turned on.",
-    "NSMicrophoneUsageDescription": "Live screens only show your machines. The microphone is never turned on.",
+    // Dictation in the chat composer.
+    "NSMicrophoneUsageDescription": "The microphone is on only while you dictate a message.",
+    "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into the message you send.",
 ]
 
 let sources: SourceFilesList = ["App/Sources/**"]
@@ -72,6 +74,8 @@ let project = Project(
             deploymentTargets: .iOS("26.0"),
             infoPlist: info(appInfo.merging([
                 "UILaunchScreen": [:],
+                // Geist Mono for times, amounts, counts and commands (SIL Open Font License, App/Resources/Fonts).
+                "UIAppFonts": ["GeistMono-Regular.ttf", "GeistMono-Medium.ttf", "GeistMono-SemiBold.ttf"],
                 "PasskeyHosts": .array(brokerHosts.map { .string($0) }),
                 "NSSupportsLiveActivities": true,
             ]) { _, new in new }),

@@ -112,7 +112,8 @@ struct Haptics: ViewModifier {
     }
 }
 
-/// iPhone: Projects, Inbox and Library tabs plus Search.
+/// iPhone: four tabs (Projects, Inbox, Schedules, Machines) in the floating glass tab bar. The account, a project's
+/// panel, approvals and new schedules open as sheets over whatever you were on.
 struct PhoneRoot: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
@@ -121,7 +122,7 @@ struct PhoneRoot: View {
         @Bindable var nav = nav
         let inbox = client.inbox()
         TabView(selection: $nav.tab) {
-            Tab("Projects", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.projects) {
+            Tab("Projects", systemImage: "square.grid.2x2", value: PhoneTab.projects) {
                 NavigationStack(path: $nav.projectsPath) {
                     ProjectsScreen()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
@@ -134,23 +135,48 @@ struct PhoneRoot: View {
                 }
             }
             .badge(inbox.pending.count + inbox.logins.count)
-            Tab("Library", systemImage: "doc.text", value: PhoneTab.library) {
-                NavigationStack(path: $nav.libraryPath) {
-                    LibraryScreen(project: nil)
+            Tab("Schedules", systemImage: "calendar", value: PhoneTab.schedules) {
+                NavigationStack(path: $nav.schedulesPath) {
+                    SchedulesHome()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
-            Tab(value: PhoneTab.search, role: .search) {
-                NavigationStack(path: $nav.searchPath) {
-                    SearchScreen(field: false)
+            Tab("Machines", systemImage: "display", value: PhoneTab.machines) {
+                NavigationStack(path: $nav.machinesPath) {
+                    MachinesHome()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
         }
-        .searchable(text: $nav.query, prompt: "Projects and threads")
-        .searchTabActivation()
+        .onAppear(perform: Self.whiteBadges)
+        .sheet(isPresented: $nav.account) { AccountSheet() }
+        .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
+            ProjectPanel(project: k.id)
+        }
+        .sheet(item: Binding(get: { nav.approval.map(SheetKey.init) }, set: { nav.approval = $0?.id })) { k in
+            ApprovalSheet(id: k.id)
+        }
+        .sheet(isPresented: $nav.newSchedule) {
+            NewScheduleSheet(project: nav.newScheduleProject) { s in
+                nav.newSchedule = false
+                nav.select(.schedule(s.project, s.id))
+            }
+        }
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
+
+    /// The Inbox count is the only badge: white with black digits.
+    private static func whiteBadges() {
+        #if os(iOS)
+        UITabBarItem.appearance().badgeColor = UIColor(Theme.needsYou)
+        UITabBarItem.appearance().setBadgeTextAttributes([.foregroundColor: UIColor(Theme.ink)], for: .normal)
+        #endif
+    }
+}
+
+/// An id that a sheet opens for.
+struct SheetKey: Identifiable, Hashable {
+    let id: String
 }
 
 /// Mac and iPad: the sidebar, then the section with its own stack.
@@ -352,12 +378,3 @@ struct AccountFooter: View {
     }
 }
 
-private extension View {
-    func searchTabActivation() -> some View {
-        #if os(iOS)
-        tabViewSearchActivation(.searchTabSelection)
-        #else
-        self
-        #endif
-    }
-}

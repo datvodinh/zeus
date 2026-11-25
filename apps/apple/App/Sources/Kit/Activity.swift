@@ -570,40 +570,108 @@ struct ActivityCapsule: View {
     }
 }
 
-/// A thread's state as a 12 pt glyph for lists, cards and the sidebar.
-struct StatusGlyph: View {
-    let thread: ThreadVm
+/// The status shapes: a word always goes with one, never color alone. Running is a pulsing white dot, needs you a white
+/// rounded square, then clock, check, pause, a ring for offline and the only red, a circled × for failed.
+enum Mark {
+    case running, needsYou, scheduled, done, paused, offline, failed, none
+}
+
+struct MarkGlyph: View {
+    let mark: Mark
+    var ink = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var dim = false
 
     var body: some View {
+        let c = ink ? Theme.ink : Theme.text
         Group {
-            switch thread.state {
-            case "working":
-                if thread.active { Spinner(size: 11, line: 1.4) } else { Circle().fill(Theme.text4).frame(width: 6, height: 6) }
-            case "needs_you": Circle().fill(Color.white).frame(width: 7, height: 7)
-            case "review_ready": Circle().strokeBorder(Theme.text2, lineWidth: 1.4).frame(width: 8, height: 8)
-            case "done": Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.text2)
-            case "failed": Circle().fill(Theme.danger).frame(width: 7, height: 7)
-            case "paused": Image(systemName: "pause.fill").font(.system(size: 8)).foregroundStyle(Theme.text2)
-            default: Circle().fill(Theme.text4).frame(width: 6, height: 6)
+            switch mark {
+            case .running:
+                Circle().fill(c).frame(width: 8, height: 8)
+                    .opacity(dim ? 0.3 : 1)
+                    .onAppear {
+                        guard !still else { return }
+                        withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
+                    }
+            case .needsYou: RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(c).frame(width: 9, height: 9)
+            case .scheduled: Image(systemName: "clock").font(.system(size: 11, weight: .semibold))
+            case .done: Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
+            case .paused: Image(systemName: "pause").font(.system(size: 10, weight: .bold))
+            case .offline: Circle().strokeBorder(c, lineWidth: 1.6).frame(width: 9, height: 9)
+            case .failed:
+                Circle().fill(Theme.danger).frame(width: 14, height: 14)
+                    .overlay(Image(systemName: "xmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.white))
+            case .none: EmptyView()
             }
         }
-        .frame(width: 12, height: 12)
+        .frame(width: mark == .none ? 0 : 14, height: 14)
         .accessibilityHidden(true)
     }
 }
 
-/// The status line under a thread's title: glyph, then the words, shimmering only during a turn.
+extension ThreadVm {
+    var mark: Mark {
+        switch state {
+        case "working": inTurn ? .running : .none
+        case "needs_you": .needsYou
+        case "done", "review_ready": .done
+        case "failed": .failed
+        case "paused": .paused
+        default: .none
+        }
+    }
+}
+
+/// A thread's state glyph for lists, cards and the sidebar.
+struct StatusGlyph: View {
+    let thread: ThreadVm
+
+    var body: some View {
+        MarkGlyph(mark: thread.mark)
+    }
+}
+
+/// The status line under a name: glyph, then the words in 14 pt secondary, shimmering only during a turn.
 struct StatusLine: View {
     let thread: ThreadVm
     var inverted = false
 
     var body: some View {
-        HStack(spacing: 5) {
-            if !inverted { StatusGlyph(thread: thread) }
+        HStack(spacing: 6) {
+            MarkGlyph(mark: thread.mark, ink: inverted)
             Text(thread.stateLine)
-                .font(Theme.F.cardMeta)
+                .font(Theme.F.status)
                 .lineLimit(1)
                 .modifier(StatusText(inverted: inverted, active: thread.inTurn))
+        }
+    }
+}
+
+/// A glyph and words: the one way a status is written (cards, rows, the agenda).
+struct StatusWords: View {
+    let mark: Mark
+    let text: Text
+    var strong = false
+    var ink = false
+
+    init(_ mark: Mark, _ text: Text, strong: Bool = false, ink: Bool = false) {
+        self.mark = mark
+        self.text = text
+        self.strong = strong
+        self.ink = ink
+    }
+
+    init(_ mark: Mark, _ words: String, strong: Bool = false, ink: Bool = false) {
+        self.init(mark, Text(words), strong: strong, ink: ink)
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            MarkGlyph(mark: mark, ink: ink)
+            text
+                .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
+                .foregroundStyle(ink ? Theme.ink.opacity(0.55) : strong ? Theme.text : Theme.text2)
+                .lineLimit(1)
         }
     }
 }
@@ -614,7 +682,7 @@ private struct StatusText: ViewModifier {
 
     func body(content: Content) -> some View {
         if inverted {
-            content.foregroundStyle(Color.black.opacity(0.55))
+            content.foregroundStyle(Theme.ink.opacity(0.55))
         } else if active {
             content.shimmer()
         } else {

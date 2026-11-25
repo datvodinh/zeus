@@ -2,7 +2,8 @@ import ClientKit
 import SwiftUI
 import Tokens
 
-/// The native boards' values (design/tokens.json, group native). Content is flat gray; glass is for chrome only.
+/// The iPhone design system v1 (design/tokens.json, group native): flat gray content, Liquid Glass on what you touch,
+/// white only for what needs you, SF Pro for words and Geist Mono for numbers that change, commands and code.
 enum Theme {
     static let bg = Tokens.nativeColorBg
     static let bg2 = Tokens.nativeColorBg2
@@ -23,6 +24,13 @@ enum Theme {
     static let macRowOn = Tokens.nativeColorMacRowOn
     static let macLine = Tokens.nativeColorMacLine
     static let screenPage = Color(red: 0.949, green: 0.949, blue: 0.969)
+    /// The only white surface: what needs you. Ink is the text on it.
+    static let needsYou = Tokens.nativeColorNeedsYou
+    static let ink = Tokens.nativeColorInk
+    /// Search fields, segmented tracks and chips.
+    static let field = Tokens.nativeColorFill3
+    static let onTrack = Tokens.nativeColorSwitchOn
+    static let offTrack = Tokens.nativeColorSwitchOff
 
     /// A group's fill: bg2 on screens, bg3 inside sheets, white 5% on the Mac.
     static var group: Color {
@@ -52,6 +60,11 @@ enum Theme {
         static let bubble = Tokens.nativeRadiusBubble
         static let code = Theme.mac ? Tokens.nativeRadiusMacGroup : Tokens.nativeRadiusCode
         static let macRow = Tokens.nativeRadiusMacRow
+        /// Anything inside a card: thumbnails, code, key-value rows.
+        static let inner = Tokens.nativeRadiusInner
+        /// A sheet inset 8 pt from the 56 pt device corner.
+        static let sheet = Tokens.nativeRadiusSheet
+        static let composer = Tokens.nativeRadiusComposer
     }
 
     enum S {
@@ -77,15 +90,23 @@ enum Theme {
         static let headline = Font.system(size: Theme.mac ? 13 : 17, weight: .semibold)
         static let body = Font.system(size: Theme.mac ? 13 : 17)
         static let callout = Font.system(size: Theme.mac ? 13 : 16)
-        static let sub = Font.system(size: Theme.mac ? 12 : 15)
+        static let sub = Font.system(size: Theme.mac ? 12 : 14)
         static let footnote = Font.system(size: Theme.mac ? 12 : 13)
         static let caption = Font.system(size: Theme.mac ? 11 : 12)
         static let caption2 = Font.system(size: 11, weight: .semibold)
-        static let header = Font.system(size: 13, weight: Theme.mac ? .semibold : .regular)
+        static let header = Font.system(size: 13, weight: .semibold)
         static let mono = Font.system(size: Theme.mac ? 12.5 : 15, design: .monospaced)
         static let monoBody = Font.system(size: Theme.mac ? 13 : 17, design: .monospaced)
         static let chat = Font.system(size: Theme.mac ? 14 : 19)
-        static let bubble = Font.system(size: Theme.mac ? 14 : 18)
+        static let bubble = Font.system(size: Theme.mac ? 14 : 19)
+        /// Card and row names, status lines, section labels and tab labels.
+        static let name = Font.system(size: Theme.mac ? 13 : 17, weight: .semibold)
+        static let status = Font.system(size: Theme.mac ? 12 : 14)
+        static let section = Font.system(size: 13, weight: .semibold)
+        static let ask = Font.system(size: Theme.mac ? 15 : 19, weight: .semibold)
+        static let action = Font.system(size: Theme.mac ? 15 : 21, weight: .semibold)
+        static let amount = Theme.mono(Theme.mac ? 36 : 44, .semibold)
+        static let agendaTime = Theme.mono(Theme.mac ? 14 : 17, .medium)
         static let cardTitle = Font.system(size: Theme.mac ? 13 : 15, weight: .semibold)
         static let cardMeta = Font.system(size: Theme.mac ? 12 : 13)
         static let rowTitle = Font.system(size: Theme.mac ? 14 : 16, weight: .semibold)
@@ -101,6 +122,12 @@ enum Theme {
         static let heroMeta = Font.system(size: Theme.mac ? 13 : 15)
         static let code = Font.system(size: Theme.mac ? 12.5 : 14, design: .monospaced)
         static let tool = Font.system(size: Theme.mac ? 13 : 14)
+    }
+
+    /// Geist Mono, only for times, amounts, counts, commands and code. Scales with Dynamic Type like the text around it.
+    static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        let face = weight == .semibold || weight == .bold ? "GeistMono-SemiBold" : weight == .medium ? "GeistMono-Medium" : "GeistMono-Regular"
+        return Font.custom(face, size: size, relativeTo: size >= 28 ? .largeTitle : size >= 17 ? .body : .subheadline)
     }
 
     static let mac: Bool = {
@@ -297,28 +324,42 @@ struct EmptyState: View {
     }
 }
 
-/// A section header: 13 pt secondary, sentence case.
+/// A section label: 13 pt semibold secondary, sentence case, 8 pt above its group; an optional action on the right.
 struct Header: View {
     let text: String
+    var action: String?
+    var perform: (() -> Void)?
 
     var body: some View {
-        Text(text)
-            .font(Theme.F.header)
-            .foregroundStyle(Theme.text2)
-            .padding(.leading, Theme.mac ? 4 : 16)
-            .padding(.bottom, Theme.S.header)
+        HStack(alignment: .firstTextBaseline) {
+            Text(text)
+                .font(Theme.F.header)
+                .foregroundStyle(Theme.text2)
+            Spacer(minLength: 8)
+            if let action, let perform {
+                Button(action, action: perform)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.text)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("header-\(action.lowercased().replacingOccurrences(of: " ", with: "-"))")
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 8)
     }
 }
 
 /// A grouped section like the boards': a flat gray rounded block, rows split by hairlines, no borders.
 struct Group2<Content: View>: View {
     var head: String?
+    var action: String?
+    var perform: (() -> Void)?
     @Environment(\.groupFill) private var fill
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let head { Header(text: head) }
+            if let head { Header(text: head, action: action, perform: perform) }
             VStack(spacing: 0) {
                 content
             }
@@ -354,7 +395,7 @@ struct Cell<Right: View>: View {
                         .lineLimit(1)
                 }
             }
-            .padding(.vertical, Theme.mac ? 6 : 11)
+            .padding(.vertical, Theme.mac ? 6 : 10)
             Spacer(minLength: 8)
             right
                 .font(Theme.F.body)
@@ -458,19 +499,19 @@ struct Sep: View {
     }
 }
 
-/// The boards' switch: a gray track, white when on with a black knob.
+/// The switch: system size, a light track with a dark knob when on, a gray track with a white knob when off.
 struct BoardSwitch: View {
     @Binding var isOn: Bool
 
     var body: some View {
-        let w: CGFloat = Theme.mac ? 38 : 63
-        let h: CGFloat = Theme.mac ? 22 : 28
-        let kw: CGFloat = Theme.mac ? 20 : 37
-        let kh: CGFloat = Theme.mac ? 18 : 24
+        let w: CGFloat = Theme.mac ? 38 : 51
+        let h: CGFloat = Theme.mac ? 22 : 31
+        let kw: CGFloat = Theme.mac ? 20 : 27
+        let kh: CGFloat = Theme.mac ? 18 : 27
         ZStack(alignment: isOn ? .trailing : .leading) {
-            Capsule().fill(isOn ? Color.white : Theme.fill)
+            Capsule().fill(isOn ? Theme.onTrack : Theme.offTrack)
             Capsule()
-                .fill(isOn ? Color.black : Color.white)
+                .fill(isOn ? Theme.bg : Color.white)
                 .frame(width: kw, height: kh)
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
                 .padding(2)
@@ -499,36 +540,105 @@ extension ToggleStyle where Self == BoardToggleStyle {
     static var board: BoardToggleStyle { BoardToggleStyle() }
 }
 
-/// Capsule buttons: primary white on black, secondary gray, destructive gray with red text. Large ones fill the width
-/// on iPhone and iPad (52 pt) and size to their label on the Mac (36 pt).
+/// Capsule buttons. Glass for secondary actions and Deny; tinted glass for primary actions that are not approvals (Run
+/// Now, Create, New Project, Open); white Approve on dark, black Approve inside a white needs-you block. Large ones are
+/// 50 pt and fill the width on iPhone and iPad; small ones are 36 pt. The Mac keeps 36 and 28 pt and its own fills.
 struct PillButtonStyle: ButtonStyle {
-    var primary = false
-    var destructive = false
+    enum Kind { case glass, tinted, approve, approveInk, onWhite, destructive }
+    var kind = Kind.glass
     var large = false
     @Environment(\.isEnabled) private var enabled
 
+    init(kind: Kind = .glass, large: Bool = false) {
+        self.kind = kind
+        self.large = large
+    }
+
+    /// The older names: primary is tinted glass, destructive is glass with red text.
+    init(primary: Bool, destructive: Bool = false, large: Bool = false) {
+        kind = primary ? .tinted : destructive ? .destructive : .glass
+        self.large = large
+    }
+
     func makeBody(configuration: Configuration) -> some View {
-        let h: CGFloat = large ? Theme.S.button : (Theme.mac ? 28 : 34)
-        configuration.label
+        let h: CGFloat = large ? (Theme.mac ? Theme.S.button : 50) : (Theme.mac ? 28 : 36)
+        let label = configuration.label
             .font(large ? Theme.F.button : .system(size: Theme.mac ? 13 : 15, weight: .semibold))
             .lineLimit(1)
             .padding(.horizontal, large ? 18 : (Theme.mac ? 14 : 16))
             .frame(maxWidth: large && !Theme.mac ? .infinity : nil)
             .frame(height: h)
-            .foregroundStyle(primary ? Color.black : destructive ? Theme.danger : Theme.text)
-            .background(Capsule().fill(primary ? Color.white : Theme.fill3))
+            .foregroundStyle(foreground)
             .contentShape(Capsule())
-            .opacity(configuration.isPressed ? 0.75 : enabled ? 1 : 0.4)
+        Group {
+            switch kind {
+            case .approve: label.background(Capsule().fill(Theme.needsYou))
+            case .approveInk: label.background(Capsule().fill(Theme.ink))
+            case .onWhite: label.background(Capsule().fill(Theme.ink.opacity(0.07)))
+            case .tinted:
+                if Theme.mac { label.background(Capsule().fill(Color.white.opacity(0.17))) } else {
+                    label.glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
+                }
+            case .glass, .destructive:
+                if Theme.mac { label.background(Capsule().fill(Theme.fill3)) } else {
+                    label.glassEffect(.regular.interactive(), in: .capsule)
+                }
+            }
+        }
+        .opacity(configuration.isPressed ? 0.8 : enabled ? 1 : 0.3)
+        .scaleEffect(configuration.isPressed ? 0.97 : 1)
+        .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .approve, .onWhite: Theme.ink
+        case .approveInk: Theme.needsYou
+        case .destructive: Theme.danger
+        case .glass, .tinted: Theme.text
+        }
     }
 }
 
 extension ButtonStyle where Self == PillButtonStyle {
     static var pill: PillButtonStyle { PillButtonStyle() }
-    static var pillPrimary: PillButtonStyle { PillButtonStyle(primary: true) }
-    static var pillDestructive: PillButtonStyle { PillButtonStyle(destructive: true) }
+    static var pillPrimary: PillButtonStyle { PillButtonStyle(kind: .tinted) }
+    static var pillDestructive: PillButtonStyle { PillButtonStyle(kind: .destructive) }
     static var pillLarge: PillButtonStyle { PillButtonStyle(large: true) }
-    static var pillPrimaryLarge: PillButtonStyle { PillButtonStyle(primary: true, large: true) }
-    static var pillDestructiveLarge: PillButtonStyle { PillButtonStyle(destructive: true, large: true) }
+    static var pillPrimaryLarge: PillButtonStyle { PillButtonStyle(kind: .tinted, large: true) }
+    static var pillDestructiveLarge: PillButtonStyle { PillButtonStyle(kind: .destructive, large: true) }
+    static var approve: PillButtonStyle { PillButtonStyle(kind: .approve) }
+    static var approveLarge: PillButtonStyle { PillButtonStyle(kind: .approve, large: true) }
+    static var approveInk: PillButtonStyle { PillButtonStyle(kind: .approveInk) }
+    static var onWhite: PillButtonStyle { PillButtonStyle(kind: .onWhite) }
+}
+
+/// A round 44 pt glass button for the navigation bar's own controls (avatar, +, panel, back) where the system bar
+/// does not draw one.
+struct RoundGlass<Label: View>: View {
+    var dot = false
+    let action: () -> Void
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        Button(action: action) {
+            label
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .overlay(alignment: .topTrailing) {
+            if dot {
+                Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
+                    .overlay(Circle().strokeBorder(Theme.bg3, lineWidth: 2))
+                    .padding(.top, 8).padding(.trailing, 9)
+                    .accessibilityIdentifier("needs-you-dot")
+            }
+        }
+    }
 }
 
 /// The bottom of a full-screen flow: full-width buttons, 20 pt from the sides, 50 pt above the screen's bottom edge.
@@ -550,7 +660,8 @@ struct BottomBar<Content: View>: View {
     }
 }
 
-/// A chip under a message (outputs, answers, decision options).
+/// A chip under a message (outputs, answers, decision options) or a repeat choice: a 36 pt capsule on the field fill,
+/// lighter when chosen.
 struct Chip: View {
     var title: String
     var icon = ""
@@ -563,14 +674,15 @@ struct Chip: View {
                 if !icon.isEmpty { Image(systemName: icon).font(.system(size: Theme.mac ? 12 : 14)) }
                 Text(title).lineLimit(1)
             }
-            .font(Theme.F.chip)
-            .padding(.horizontal, Theme.mac ? 11 : 13)
-            .frame(height: Theme.mac ? 28 : 34)
-            .foregroundStyle(primary ? Color.black : Theme.text)
-            .background(Capsule().fill(primary ? Color.white : (Theme.mac ? Color.white.opacity(0.08) : Theme.bg3)))
+            .font(.system(size: Theme.mac ? 13 : 15, weight: .medium))
+            .padding(.horizontal, Theme.mac ? 11 : 15)
+            .frame(height: Theme.mac ? 28 : 36)
+            .foregroundStyle(Theme.text)
+            .background(Capsule().fill(primary ? Color.white.opacity(0.2) : (Theme.mac ? Color.white.opacity(0.08) : Theme.field)))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(primary ? .isSelected : [])
     }
 }
 
@@ -585,19 +697,19 @@ struct FlowChips<Content: View>: View {
     }
 }
 
-/// The red count badge.
+/// A count badge: white with black digits, the only badge in the app (the Inbox and the sidebar's Inbox row).
 struct Badge: View {
     let count: Int
     var small = false
 
     var body: some View {
         Text("\(count)")
-            .font(.system(size: small ? 11 : 13, weight: .semibold))
+            .font(.system(size: small ? 11 : 13, weight: .bold))
             .monospacedDigit()
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.ink)
             .padding(.horizontal, small ? 5 : 6)
             .frame(minWidth: small ? 18 : 22, minHeight: small ? 18 : 22)
-            .background(Capsule().fill(Theme.danger))
+            .background(Capsule().fill(Theme.needsYou))
             .contentTransition(.numericText(value: Double(count)))
             .animation(.snappy(duration: 0.25), value: count)
     }
@@ -621,36 +733,50 @@ struct ScreenTag: View {
     }
 }
 
-/// A segmented control as drawn on the boards (gray track, lifted selection).
+/// The one segmented control (Schedules, Machines, the project panel, filters): a 40 pt capsule track, the chosen
+/// segment a white 18% fill (never white), a selection tick on change. Glass on a screen, the field fill in a sheet.
 struct Segments<T: Hashable & CustomStringConvertible>: View {
     let options: [T]
     @Binding var value: T
+    var id = "filter"
+    @Environment(\.inSheet) private var inSheet
+    @Namespace private var knob
 
     var body: some View {
-        HStack(spacing: 0) {
+        let row = HStack(spacing: 0) {
             ForEach(options, id: \.self) { o in
                 Button {
-                    withAnimation(.snappy(duration: 0.2)) { value = o }
+                    withAnimation(.snappy(duration: 0.25)) { value = o }
                 } label: {
                     Text(o.description)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.text)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(value == o ? Theme.text : Theme.text2)
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background {
                             if value == o {
-                                Capsule().fill(Theme.bg4).shadow(color: .black.opacity(0.3), radius: 4, y: 2)
+                                Capsule().fill(Color.white.opacity(0.18))
+                                    .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.18), .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
+                                    .matchedGeometryEffect(id: "knob", in: knob)
                             }
                         }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(value == o ? .isSelected : [])
-                .accessibilityIdentifier("filter-\(o.description.lowercased())")
+                .accessibilityIdentifier("\(id)-\(o.description.lowercased())")
             }
         }
-        .padding(2)
-        .frame(height: 36)
-        .background(Capsule().fill(Theme.fill4))
+        .padding(3)
+        .frame(height: 40)
+        #if os(iOS)
+        .sensoryFeedback(.selection, trigger: value)
+        #endif
+        if inSheet || Theme.mac {
+            row.background(Capsule().fill(Theme.field))
+        } else {
+            row.glassEffect(.regular, in: .capsule)
+        }
     }
 }
 
