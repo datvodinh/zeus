@@ -1,6 +1,6 @@
 name: apple
 
-# macOS minutes cost 10x Linux on private repos: run only when Apple, core or broker paths change.
+# Runs only on Dat's own Mac, registered as a self-hosted runner (hosted macOS minutes are not used).
 # Builds the iPhone, iPad and Mac apps, then runs the end-to-end UI tests (e2e/apple) against real brokers
 # started by the e2e/go web stack.
 on:
@@ -18,6 +18,10 @@ on:
       - ".github/workflows/apple.yml"
   workflow_dispatch:
     inputs:
+      mac:
+        description: "Also run the Mac app UI tests (they take over the Mac's mouse and keyboard while they run)"
+        type: boolean
+        default: false
       only:
         description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
         required: false
@@ -32,7 +36,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 90
     env:
       E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
@@ -137,7 +141,7 @@ jobs:
             -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on the Mac
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && github.event.inputs.mac == 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -149,6 +153,7 @@ jobs:
         if: always()
         run: |
           [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
+          "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
           tail -n 80 "$RUNNER_TEMP/stack.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
