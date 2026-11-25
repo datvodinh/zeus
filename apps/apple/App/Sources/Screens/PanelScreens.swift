@@ -109,7 +109,7 @@ struct ThreadRow: View {
             if ink, let a = needsApproval { nav.open(.approval(a)) } else { nav.open(.thread(thread.id)) }
         } label: {
             HStack(spacing: 12) {
-                CoverImage(thread: thread, mark: "rectangle.on.rectangle", radius: 10)
+                CoverImage(thread: thread, name: thread.title, radius: 10)
                     .frame(width: 64, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(thread.title).font(Theme.F.name).foregroundStyle(ink ? Theme.ink : Theme.text).lineLimit(1)

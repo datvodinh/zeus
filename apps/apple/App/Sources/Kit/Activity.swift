@@ -535,6 +535,7 @@ struct PlanCard: View {
     var body: some View {
         let now = steps.firstIndex { PlanCard.isNow($0) }
         VStack(alignment: .leading, spacing: 0) {
+            Header(text: "Plan")
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                 let done = s.state == "done"
                 let current = i == now
@@ -579,13 +580,11 @@ struct PlanCard: View {
                 .animation(.easeOut(duration: 0.25), value: s.state)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 14)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous).fill(Theme.card))
         .onAppear {
             guard !still else { return }
-            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
+            withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { pulse = true }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("checklist")

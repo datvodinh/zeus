@@ -61,7 +61,7 @@ struct ThreadScreen: View {
             if let t, t.state == "needs_you", !t.signIn.isEmpty {
                 OpenSignIn(thread: t).padding(.top, 6)
             }
-            Composer(active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text in
+            Composer(project: nav.compact && !project.isEmpty ? project : nil, active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text in
                 let ok = await model.run(.threadSend(.with {
                     $0.thread = id
                     $0.text = text

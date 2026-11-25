@@ -73,13 +73,13 @@ func (t Trigger) Next(after time.Time) time.Time {
 	return c.next(after, t.Loc)
 }
 
-// Label is the plain words for the trigger ("daily 8 AM", "every 15m", "Mondays 6:00 AM").
+// Label is the plain words for the trigger, with 24-hour times ("Every day 08:00", "Every 15m", "Mondays 06:00").
 func (t Trigger) Label() string {
 	switch {
 	case t.Every > 0:
-		return "every " + strings.TrimSuffix(strings.TrimSuffix(t.Every.String(), "0s"), "0m")
+		return "Every " + strings.TrimSuffix(strings.TrimSuffix(t.Every.String(), "0s"), "0m")
 	case !t.At.IsZero():
-		return "once " + t.At.In(t.Loc).Format("Jan 2, 3:04 PM")
+		return "Once " + t.At.In(t.Loc).Format("Jan 2, 15:04")
 	}
 	f := strings.Fields(t.Cron)
 	if len(f) != 5 {
@@ -89,26 +89,25 @@ func (t Trigger) Label() string {
 	m, merr := strconv.Atoi(min)
 	if merr == nil && hr == "*" && dom == "*" && mon == "*" && dow == "*" {
 		if m == 0 {
-			return "hourly"
+			return "Every hour"
 		}
-		return fmt.Sprintf("hourly at :%02d", m)
+		return fmt.Sprintf("Every hour at :%02d", m)
 	}
 	h, herr := strconv.Atoi(hr)
 	if herr != nil || merr != nil || dom != "*" || mon != "*" {
-		return "cron " + t.Cron
+		return "Cron " + t.Cron
 	}
-	clock := time.Date(2000, 1, 1, h, m, 0, 0, time.UTC).Format("3:04 PM")
-	clock = strings.Replace(clock, ":00 ", " ", 1)
+	clock := fmt.Sprintf("%02d:%02d", h, m)
 	switch dow {
 	case "*":
-		return "daily " + clock
+		return "Every day " + clock
 	case "1-5":
-		return "weekdays " + clock
+		return "Weekdays " + clock
 	}
 	if d, err := strconv.Atoi(dow); err == nil && d >= 0 && d <= 7 {
 		return time.Weekday(d%7).String() + "s " + clock
 	}
-	return "cron " + t.Cron
+	return "Cron " + t.Cron
 }
 
 type cron struct {

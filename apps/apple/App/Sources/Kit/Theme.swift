@@ -130,6 +130,17 @@ enum Theme {
         return Font.custom(face, size: size, relativeTo: size >= 28 ? .largeTitle : size >= 17 ? .body : .subheadline)
     }
 
+    /// Words with their clock times in Geist Mono: "Every day 08:00", "Next run Tomorrow 08:00".
+    static func timed(_ words: String, _ size: CGFloat) -> Text {
+        var out = Text(verbatim: "")
+        var rest = Substring(words)
+        while let r = rest.range(of: #"\d{1,2}:\d{2}"#, options: .regularExpression) {
+            out = Text("\(out)\(Text(verbatim: String(rest[..<r.lowerBound])))\(Text(verbatim: String(rest[r])).font(mono(size)))")
+            rest = rest[r.upperBound...]
+        }
+        return Text("\(out)\(Text(verbatim: String(rest)))")
+    }
+
     static let mac: Bool = {
         #if os(macOS)
         true
@@ -688,6 +699,54 @@ struct Chip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(primary ? .isSelected : [])
+    }
+}
+
+/// Chips that wrap onto more rows instead of scrolling off the edge.
+struct WrapChips: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews)
+        let width = rows.map { $0.width }.max() ?? 0
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(width: CGFloat, _ subviews: Subviews) -> [Row] {
+        var rows: [Row] = []
+        var row = Row()
+        for (i, v) in subviews.enumerated() {
+            let size = v.sizeThatFits(.unspecified)
+            if !row.items.isEmpty, row.width + spacing + size.width > width {
+                rows.append(row)
+                row = Row()
+            }
+            row.width += (row.items.isEmpty ? 0 : spacing) + size.width
+            row.height = max(row.height, size.height)
+            row.items.append(i)
+        }
+        if !row.items.isEmpty { rows.append(row) }
+        return rows
     }
 }
 

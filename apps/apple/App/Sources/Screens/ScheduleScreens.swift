@@ -148,7 +148,7 @@ struct ScheduleDetailScreen: View {
         let rev = client.rev(Streams.schedules(project))
         Group {
             if let s = list?.first(where: { $0.id == id }) {
-                ScheduleDetail(s: s, project: project) { await reload() }.navigationTitle(s.name)
+                ScheduleDetail(s: s, project: project) { await reload() }.navigationTitle(s.name).largeTitle()
             } else if list != nil {
                 EmptyState(title: "")
             } else {
@@ -182,7 +182,7 @@ struct ScheduleDetail: View {
                 if Theme.mac || !nav.compact {
                     Text(s.name).font(Theme.F.title2)
                 }
-                StatusWords(mark, words)
+                StatusWords(mark, Theme.timed(words, 14))
             }
             .padding(.horizontal, 4)
             if s.state == "pending_approval" {
@@ -236,7 +236,7 @@ struct ScheduleDetail: View {
                     Cell("Goal") { Text(s.goal) }
                 }
                 Sep()
-                Cell("Repeat", value: s.label)
+                Cell("Repeat") { Theme.timed(s.label, 17) }
                 Sep()
                 Cell("Notify", value: notifyWord[s.notify] ?? s.notify)
                 Sep()
@@ -266,6 +266,17 @@ struct ScheduleDetail: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { edit = true }.accessibilityIdentifier("edit-schedule")
             }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Run Now", systemImage: "play") { Task { await runNow() } }
+                    Button("Delete Schedule", systemImage: "trash", role: .destructive) { confirm = true }
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .accessibilityLabel("More")
+                .accessibilityIdentifier("schedule-more")
+            }
         }
         .sheet(isPresented: $edit) {
             NewScheduleSheet(project: s.project, editing: s) { _ in
@@ -290,7 +301,7 @@ struct ScheduleDetail: View {
     }
 
     private var words: String {
-        if s.state == "paused" { return "Paused" }
+        if s.state == "paused" { return ["Paused", model.project(s.project)?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ") }
         if s.state == "pending_approval" { return "Waiting for your approval" }
         let next = s.nextRunMs > 0 ? "Next run \(Fmt.dayTime(s.nextRunMs))" : s.label
         return s.lastState == "failed" ? "Last run failed \u{00B7} \(next)" : next
@@ -467,7 +478,7 @@ struct NewScheduleSheet: View {
                     .frame(minHeight: 120, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg3))
                     .accessibilityIdentifier("schedule-what")
-                FlowChips {
+                WrapChips {
                     ForEach(Self.repeats, id: \.0) { k, label in
                         Chip(title: label, primary: when == k) { withAnimation(.snappy) { when = k } }
                             .accessibilityIdentifier("repeat-\(k)")
@@ -510,7 +521,9 @@ struct NewScheduleSheet: View {
             .navigationTitle(editing == nil ? "New Schedule" : "Edit Schedule")
             .inlineTitle()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(editing == nil ? "Create" : "Save") { Task { await save() } }
                         .disabled(busy || chosen.isEmpty || what.trimmingCharacters(in: .whitespaces).isEmpty)

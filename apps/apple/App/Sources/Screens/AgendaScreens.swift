@@ -194,7 +194,7 @@ struct SchedulesHome: View {
                     .frame(width: 58, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
-                    StatusWords(x.kind == .running ? .running : x.kind == .succeeded ? .done : .none, sub)
+                    StatusWords(x.kind == .running ? .running : x.kind == .succeeded ? .done : .none, Theme.timed(sub, 14))
                 }
                 Spacer(minLength: 8)
             }
@@ -307,7 +307,7 @@ struct ScheduleRow: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
-                    StatusWords(mark, words)
+                    StatusWords(mark, Theme.timed(words, 14))
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
@@ -323,7 +323,7 @@ struct ScheduleRow: View {
     }
 }
 
-/// The last 14 runs as capsule bars in a 64 pt card, oldest on the left: failures white, the rest gray; empty
+/// The last 14 runs as capsule bars in a 64 pt card, oldest on the left: failures white, the rest raised2; empty
 /// slots on the plain raised fill.
 struct RunHistory: View {
     let runs: [ScheduleRun]
@@ -334,7 +334,7 @@ struct RunHistory: View {
             ForEach(0..<14, id: \.self) { i in
                 let r: ScheduleRun? = i < 14 - last.count ? nil : last[i - (14 - last.count)]
                 Capsule()
-                    .fill(r == nil ? Theme.bg3 : ["failed", "timed_out"].contains(r!.state) ? Theme.needsYou : Theme.text3)
+                    .fill(r == nil ? Theme.bg3 : ["failed", "timed_out"].contains(r!.state) ? Theme.needsYou : Theme.bg4)
                     .frame(maxWidth: .infinity)
                     .frame(height: 32)
             }

@@ -382,30 +382,24 @@ struct GhostWindow: View {
     }
 }
 
-/// A grid card while it loads (Library, Machines): the face with ghost chrome, then two bars; machines add the 9 pt
-/// dot before the name bar.
+/// A grid card while it loads (Library, Machines), in the card's own geometry: the 16:10 tile, then two bars under
+/// it, with no container; machines add the 9 pt dot before the name bar.
 struct CardSkeleton: View {
     var dot = false
     var index = 0
 
     var body: some View {
-        let r: CGFloat = Theme.mac ? 13 : 17
-        VStack(alignment: .leading, spacing: 8) {
-            GhostWindow(radius: r)
+        VStack(alignment: .leading, spacing: 0) {
+            GhostWindow(radius: Theme.R.card)
                 .aspectRatio(16 / 10, contentMode: .fit)
-                .padding(.bottom, 4)
             HStack(spacing: 6) {
                 if dot { Circle().fill(Color.white.opacity(0.08)).frame(width: 9, height: 9) }
                 SkeletonBar(size: .text, width: [92, 76, 104, 84][index % 4])
             }
-            .padding(.horizontal, 6)
-            SkeletonBar(size: .small, width: [110, 96, 120, 88][index % 4]).padding(.horizontal, 6)
+            .padding(.top, 11)
+            SkeletonBar(size: .small, width: [110, 96, 120, 88][index % 4]).padding(.top, 7)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(Theme.card))
     }
 }
 

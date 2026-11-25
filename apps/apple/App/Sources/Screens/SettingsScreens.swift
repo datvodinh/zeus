@@ -3,15 +3,10 @@ import SwiftUI
 
 private let hours = (0..<24).map { String(format: "%02d:00", $0) }
 
-private func hourLabel(_ v: String) -> String {
-    let h = Int(v.prefix(2)) ?? 0
-    return "\(h % 12 == 0 ? 12 : h % 12):00 \(h < 12 ? "AM" : "PM")"
-}
-
 private let quietOptions = ["", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
 
 private func quietLabel(_ v: String) -> String {
-    v.isEmpty ? "Off" : v.split(separator: "-").map { hourLabel(String($0)).replacingOccurrences(of: ":00", with: "") }.joined(separator: " – ")
+    v.isEmpty ? "Off" : v.split(separator: "-").joined(separator: "\u{2013}")
 }
 
 private let topicSets = ["threads,approvals", "threads,approvals,usage", "threads,approvals,usage,schedules", ""]
@@ -138,7 +133,7 @@ struct PhoneSettings: View {
                     Sep()
                     #endif
                     PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
-                             options: [("", "Off")] + hours.map { ($0, hourLabel($0)) }, id: "brief-time")
+                             options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
                     Sep()
                     let topics = s.briefTopics.joined(separator: ",")
                     PickCell(label: "Brief Topics", selection: Binding(get: { topics }, set: { v in
@@ -207,7 +202,7 @@ struct BriefPickers: View {
         let topics = s.briefTopics.joined(separator: ",")
         Picker("Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } })) {
             Text("Off").tag("")
-            ForEach(hours, id: \.self) { Text(hourLabel($0)).tag($0) }
+            ForEach(hours, id: \.self) { Text($0).tag($0) }
         }
         .accessibilityIdentifier("brief-time")
         Picker("Brief Topics", selection: Binding(get: { topics }, set: { v in

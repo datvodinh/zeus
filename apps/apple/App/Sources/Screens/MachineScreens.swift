@@ -171,9 +171,7 @@ struct MachineCard: View {
                     ThreadFace(thread: t, radius: Theme.R.inner)
                         .padding(6)
                 } else {
-                    Image(systemName: machine.os == "ios" ? "iphone" : machine.os == "macos" ? "laptopcomputer" : "desktopcomputer")
-                        .font(.system(size: 26))
-                        .foregroundStyle(Theme.text3)
+                    MonoMark(name: machine.name)
                 }
             }
             .aspectRatio(16 / 10, contentMode: .fit)
@@ -197,7 +195,7 @@ struct MachineCard: View {
             return d.isEmpty || d == "now" ? "Offline" : "Offline \u{00B7} \(d)"
         }
         if let t = working.first { return working.count > 1 ? "\(working.count) running" : t.title }
-        return "Idle \u{00B7} \(Fmt.env(machine.env))"
+        return "Idle"
     }
 }
 

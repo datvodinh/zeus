@@ -119,7 +119,7 @@ it runs, a grant and a policy:
 | Part | Fields |
 | --- | --- |
 | Trigger | `cron` (5 fields, in `tz`), `every` (`15m`, `6h`) or `at` (one RFC 3339 time) |
-| Action | `kind: agent` with a `goal` (opens a thread labeled "Scheduled · daily 8 AM"), or `kind: script` with a command run in the repo, a `timeout_s` (default 600) and a `runtime` |
+| Action | `kind: agent` with a `goal` (opens a thread labeled "Scheduled · Every day 08:00"), or `kind: script` with a command run in the repo, a `timeout_s` (default 600) and a `runtime` |
 | Where | `env`, optionally a pinned `machine` |
 | Grant | `secrets`, `egress` hosts, `commands` |
 | Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
