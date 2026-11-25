@@ -354,6 +354,7 @@ struct ApprovalScreen: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .inlineTitle()
+        .connectionUnderBar()
         .region("approval-detail")
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
     }

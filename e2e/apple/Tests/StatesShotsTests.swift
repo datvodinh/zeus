@@ -14,6 +14,13 @@ final class StatesShotsTests: ShotCase {
         try await launch(state: state, slow: slow, keepCache: keepCache)
     }
 
+    /// Drags the feed down so the keyboard leaves interactively, without touching the keys.
+    private func dropKeyboard() {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        Thread.sleep(forTimeInterval: 0.8)
+    }
+
     /// A project with a thread waiting on an approval, as most boards need.
     private func seedWork() async throws -> String {
         let p = try await broker.project("Billing web")
@@ -34,13 +41,12 @@ final class StatesShotsTests: ShotCase {
         see(el("project-card"), 20)
         try await Task.sleep(for: .seconds(3))
 
-        try await relaunch(state: "slow", slow: 12)
+        try await relaunch(state: "cold")
         tab("Inbox")
         shot("InboxLoading")
         tab("Library")
         shot("LibraryLoading")
-
-        try await relaunch(state: "slow", slow: 12)
+        tab("Projects")
         openSettings()
         tap("go-machines")
         shot("MachinesLoading")
@@ -92,7 +98,6 @@ final class StatesShotsTests: ShotCase {
         field.tap()
         field.typeText("zebra")
         see(text("No results"))
-        hideKeyboard()
         shot("SearchEmpty")
     }
 
@@ -109,15 +114,18 @@ final class StatesShotsTests: ShotCase {
         try await relaunch(state: "offline", keepCache: true)
         openInbox()
         see(el("inbox-row"))
+        see(el("offline"))
         shot("InboxOffline")
         el("inbox-row").tap()
         see(el("approval-detail"))
+        see(el("offline"))
         shot("ApprovalOffline")
         tab("Projects")
         openChat("Billing web")
         send("Ship it tonight")
         see(el("queued-message"))
-        hideKeyboard()
+        dropKeyboard()
+        see(el("offline"))
         shot("ChatOffline")
 
         try await relaunch(state: "offline")
@@ -135,7 +143,7 @@ final class StatesShotsTests: ShotCase {
         openChat("Billing web")
         send("Ship it tonight")
         see(el("failed-message"), 30)
-        hideKeyboard()
+        dropKeyboard()
         shot("SendFailed")
         tab("Inbox")
         see(el("inbox-row"))

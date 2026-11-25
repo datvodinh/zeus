@@ -267,6 +267,11 @@ struct SearchScreen: View {
             }
         }
         .boardForm()
+        .overlay {
+            if !k.isEmpty, ps.isEmpty, ts.isEmpty {
+                StateView(scene: .search, title: "No results for \u{201C}\(k)\u{201D}").background(Theme.bg)
+            }
+        }
         .region("search")
         .navigationTitle("Search")
         .modifier(SearchField(on: field))

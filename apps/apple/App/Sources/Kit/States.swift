@@ -234,8 +234,8 @@ final class Connectivity {
     }
 }
 
-/// Offline, Reconnecting or Unreachable, as one glass capsule. It waits 1 s before showing, overlays the content and
-/// never pushes it. Unreachable ("Can't reach server · Retry") after 30 s of failed reconnects; a tap retries now.
+/// Offline, Reconnecting or Unreachable, as one glass capsule. Offline shows at once; Reconnecting waits 1 s so a
+/// quick reconnect never flashes. It overlays the content and never pushes it. Unreachable ("Can't reach server · Retry") after 30 s of failed reconnects; a tap retries now.
 struct ConnectionCapsule: View {
     @Environment(Client.self) private var client
     @Environment(AppModel.self) private var model
@@ -280,7 +280,7 @@ struct ConnectionCapsule: View {
                 visible = false
                 return
             }
-            try? await Task.sleep(for: .seconds(1))
+            if k != .offline { try? await Task.sleep(for: .seconds(1)) }
             if !Task.isCancelled { visible = true }
         }
         .task(id: client.downSince) {
