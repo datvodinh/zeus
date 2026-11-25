@@ -88,5 +88,20 @@ repositories, and Claude and GitHub connected during onboarding.
 
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
   Certificates and keys stay outside the repo; CI writes them from repository secrets into the job's temp folder.
-- `testflight.yml` builds the signed iPhone app on the self-hosted runner and uploads it to TestFlight on every merge
-  to `main` (or when dispatched). Nothing runs on pull requests.
+- Xcode Cloud (below) uploads every merge to `main` to TestFlight. `testflight.yml` is the manual fallback: it builds
+  the signed iPhone app on the self-hosted runner and uploads it when dispatched. Nothing runs on pull requests.
+- Build numbers: Xcode Cloud counts up from 100. `testflight.yml` takes the latest TestFlight build number plus one,
+  which can collide with Xcode Cloud's next number, so after a manual run raise Xcode Cloud's next build number in App
+  Store Connect (Xcode Cloud > Settings > Build Number) above it.
+
+## Xcode Cloud
+
+Xcode Cloud (App Store Connect app "Zeus Agents") builds from this repo through the Xcode Cloud GitHub app, on
+Apple's machines and the team's free compute hours. Its workflow lives in App Store Connect, not in the repo: on every
+push to `main` it archives the iPhone app and hands the build to the internal TestFlight group.
+
+Neither the Xcode project nor `Shared/CoreFFI.xcframework` is committed, so `ci_scripts/ci_post_clone.sh` makes both
+after the clone: it installs only Rust and Tuist through mise, runs `cargo xtask apple`, then `tuist install` and
+`tuist generate`. Signing is cloud-managed for the team in `CI_TEAM_ID`. Xcode Cloud never resolves packages itself,
+so `.package.resolved` is committed and the script copies it into the workspace. Update it with `tuist install` when a
+package version changes.

@@ -1,10 +1,8 @@
 name: testflight
 
-# Signed App Store build of the iPhone app, uploaded to TestFlight on merge to main and on demand.
+# Signed App Store build of the iPhone app, uploaded to TestFlight on demand only. Xcode Cloud uploads every merge to
+# main (apps/apple/README.md, Xcode Cloud); this is the fallback when Xcode Cloud is down or out of hours.
 on:
-  push:
-    branches: [main]
-    paths: ["apps/apple/**", "crates/client-core/**", "crates/ffi/**", "crates/protocol/**", ".github/workflows/testflight.yml"]
   workflow_dispatch:
 
 permissions:

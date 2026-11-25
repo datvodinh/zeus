@@ -73,7 +73,7 @@ the ones the change touches. [ci.md](ci.md) has the full rules and the "what to 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
 | `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component (image, installer and Apple release steps are TODOs) |
-| `testflight.yml` | Push to `main` that touches the iPhone app or the core; manual | Signed build uploaded to TestFlight, on the self-hosted Mac |
+| `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on the self-hosted Mac; the fallback for Xcode Cloud, which uploads every merge to `main` |
 | `ci.yml` | Manual only | Lint, type-check, build and the generated-code check for the affected lanes; never e2e |
 | `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `mac` |
 | `desktop.yml` | Manual only | Tauri builds for Windows and Linux |
