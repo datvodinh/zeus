@@ -31,6 +31,7 @@ struct FeedView: View {
             }
         }
         .region("feed")
+        .environment(\.toolsBlocked, live?.thread?.state == "needs_you")
     }
 
     /// The newest thing that moves: Thinking (or the stalled line), or the failure block.
@@ -552,6 +553,7 @@ struct Composer: View {
         .padding(.bottom, Theme.mac ? 16 : 6)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        .onDisappear { focused = false }
     }
 
     private func submit() {

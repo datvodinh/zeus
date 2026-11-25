@@ -45,12 +45,6 @@ struct ThreadScreen: View {
             if let t, t.state == "needs_you", !t.signIn.isEmpty {
                 OpenSignIn(thread: t).padding(.top, 6)
             }
-            if t?.state == "review_ready" {
-                Button("Resolve") { Task { await act("resolve") } }
-                    .buttonStyle(.pillPrimary)
-                    .padding(.top, 6)
-                    .accessibilityIdentifier("resolve-capsule")
-            }
             Composer(active: t?.inTurn ?? false, stop: { await act("stop", undo: false) }) { text in
                 await model.run(.threadSend(.with {
                     $0.thread = id

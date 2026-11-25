@@ -261,12 +261,20 @@ struct ToolGroup: View {
 }
 
 /// One tool call: glyph, verb, object, result. A running command shows its last lines in a fixed peek.
+extension EnvironmentValues {
+    /// The thread waits on you: a call still in flight is held, not running.
+    @Entry var toolsBlocked = false
+}
+
 struct ToolRow: View {
     let tool: ToolCall
     var standalone = false
     @State private var open = false
+    @Environment(\.toolsBlocked) private var blocked
 
     var body: some View {
+        let held = tool.running && blocked
+        let moving = tool.running && !blocked
         let v = Act.verb(tool.category, tool.native)
         let failed = tool.status == "failed" || (tool.isCommand && tool.exitCode != 0 && !tool.running)
         let result = resultText(failed: failed)
@@ -276,7 +284,9 @@ struct ToolRow: View {
             } label: {
                 HStack(spacing: 8) {
                     ZStack {
-                        if tool.running {
+                        if held {
+                            Circle().fill(Theme.text4).frame(width: 7, height: 7)
+                        } else if moving {
                             Spinner(size: Theme.mac ? 10 : 12)
                         } else {
                             Image(systemName: failed ? "xmark" : "checkmark")
@@ -286,16 +296,18 @@ struct ToolRow: View {
                         }
                     }
                     .frame(width: 16)
-                    Text(tool.running ? v.present : v.past)
+                    Text(held ? "Waiting" : tool.running ? v.present : v.past)
                         .font(.system(size: Theme.mac ? 12.5 : 14))
-                        .shimmer(tool.running)
+                        .shimmer(moving)
                     Text(object)
                         .font(.system(size: Theme.mac ? 12 : 13, design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 6)
-                    if tool.running {
+                    if held {
+                        EmptyView()
+                    } else if moving {
                         TimelineView(.periodic(from: .now, by: 1)) { tl in
                             Text(Act.elapsed(Int64(tl.date.timeIntervalSince1970 * 1000) - tool.tsMs))
                                 .font(.system(size: Theme.mac ? 12 : 13).monospacedDigit())
@@ -313,7 +325,7 @@ struct ToolRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if tool.running, tool.isCommand {
+            if moving, tool.isCommand {
                 OutputPeek(text: tool.text)
                     .padding(.leading, Theme.mac ? 34 : 38)
                     .padding(.trailing, 14)

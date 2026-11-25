@@ -67,6 +67,10 @@ final class ShotsTests: ShotCase {
         shot("Chat")
         send("start: push the branch")
         see(el("approval-pointer"), 60)
+        if !wide {
+            shot("ChatSent")
+            hideKeyboard()
+        }
         let chip = el("thread-chip")
         see(chip)
         chip.tap()
@@ -87,7 +91,7 @@ final class ShotsTests: ShotCase {
             back()
         }
         see(el("composer"))
-        shot("ChatSent")
+        if wide { shot("ChatSent") }
 
         openInbox()
         see(el("inbox-row"))
