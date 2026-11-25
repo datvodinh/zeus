@@ -79,6 +79,7 @@ extension Held {
 
 /// Approve and Deny wherever they show: a production approval asks for Face ID first (unless Account says not to),
 /// and a node write always does.
+@MainActor
 enum Decide {
     static func faceID(_ a: ApprovalVm, model: AppModel) -> Bool {
         a.env == "prod" && (model.settings?.approveProdWith != "hold" || (a.isNode && a.write))

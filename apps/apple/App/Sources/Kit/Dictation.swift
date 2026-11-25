@@ -82,22 +82,26 @@ private final class AudioFeed: @unchecked Sendable {
         request.shouldReportPartialResults = true
         self.request = request
         let input = engine.inputNode
-        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0), block: Self.tap(request, level))
+        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0), block: Self.tap(Feed(request: request), level))
         engine.prepare()
         try engine.start()
         task = recognizer.recognitionTask(with: request, resultHandler: Self.heard(words))
     }
 
-    private static func heard(_ words: @escaping @Sendable (String) -> Void) -> (SFSpeechRecognitionResult?, (any Error)?) -> Void {
+    private static func heard(_ words: @escaping @Sendable (String) -> Void) -> @Sendable (SFSpeechRecognitionResult?, (any Error)?) -> Void {
         { result, _ in
             if let r = result { words(r.bestTranscription.formattedString) }
         }
     }
 
-    private static func tap(_ request: SFSpeechAudioBufferRecognitionRequest,
-                            _ level: @escaping @Sendable (CGFloat) -> Void) -> AVAudioNodeTapBlock {
+    /// The request, handed to the audio thread (it is fed only from there).
+    private struct Feed: @unchecked Sendable {
+        let request: SFSpeechAudioBufferRecognitionRequest
+    }
+
+    private static func tap(_ feed: Feed, _ level: @escaping @Sendable (CGFloat) -> Void) -> AVAudioNodeTapBlock {
         { buffer, _ in
-            request.append(buffer)
+            feed.request.append(buffer)
             guard let data = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return }
             var sum: Float = 0
             for i in 0..<Int(buffer.frameLength) { sum += data[i] * data[i] }
