@@ -82,8 +82,8 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/coordinator", ["scenario": scenario])
     }
 
-    func pair(_ code: String, name: String, scenario: String = #"{"rules":[]}"#) async throws {
-        try await Stack.call("/broker/\(id)/pair", ["code": code, "name": name, "scenario": scenario, "apps": [], "env": [], "commands": ""])
+    func pair(_ code: String, name: String, scenario: String = #"{"rules":[]}"#, repos: [String] = []) async throws {
+        try await Stack.call("/broker/\(id)/pair", ["code": code, "name": name, "scenario": scenario, "apps": [], "env": [], "commands": "", "repos": repos])
     }
 
     func machines() async throws -> [JSON] {
@@ -92,10 +92,11 @@ final class Broker: @unchecked Sendable {
 
     /// Pairs a machine with the fake harness and approves it in an environment; returns its id.
     @discardableResult
-    func machine(_ name: String, scenario: String = Scenarios.worker, env: String = "dev", hostScripts: Bool = false) async throws -> String {
+    func machine(_ name: String, scenario: String = Scenarios.worker, env: String = "dev", hostScripts: Bool = false,
+                 repos: [String] = []) async throws -> String {
         let sc = try await self.do(["setupCodeCreate": ["name": name, "role": "computer", "env": env]])
         let code = (sc["setupCode"] as? JSON)?["code"] as? String ?? ""
-        try await pair(code, name: name, scenario: scenario)
+        try await pair(code, name: name, scenario: scenario, repos: repos)
         var id = ""
         for _ in 0..<200 where id.isEmpty {
             id = try await machines().first { $0["name"] as? String == name }?["id"] as? String ?? ""

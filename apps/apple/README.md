@@ -62,7 +62,8 @@ item moves, new items append at the bottom without shifting anything, and red ma
 `OnboardingShotsTests` and `ActivityShotsTests` on the iPhone and iPad simulators (iPad in landscape), and records 3 s
 of the live thread on the iPhone (`PThreadLive.mov`). Each picture is named after its board
 (`P…` for iPhone, `D…` for iPad) and the `shots` artifact holds them, exported from the result bundles. Nothing in
-this run touches the Mac's own screen.
+this run touches the Mac's own screen. The seed matches the boards: two projects, one machine that reports two
+repositories, and Claude and GitHub connected during onboarding.
 
 ## Signing and TestFlight
 

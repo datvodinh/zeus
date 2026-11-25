@@ -49,7 +49,7 @@ class ShotCase: AppCase {
         _ = try await broker.project("Billing web")
         _ = try await broker.project("Docs site")
         try await broker.coordinator(Scenarios.coordinator)
-        try await broker.machine("linux-02")
+        try await broker.machine("linux-02", repos: ["acme/billing-web", "acme/docs"])
     }
 }
 
@@ -160,8 +160,19 @@ final class OnboardingShotsTests: ShotCase {
         if !el("connect").waitForExistence(timeout: 5), el("email-finish").exists { el("email-finish").tap() }
         see(el("connect"))
         allowNotifications()
+        tap("add-claude")
+        type("token", "sk-ant-oat01-test-token-0000")
+        tap("sheet-primary")
+        see(el("connected"))
+        if el("connect-github").exists {
+            tap("connect-github")
+            if el("token").waitForExistence(timeout: 3) {
+                type("token", "ghp_test0000000000000000000000000000")
+                tap("sheet-primary")
+            }
+        }
         shot("Connect")
-        tap(el("skip").exists ? "skip" : "continue")
+        tap("continue")
         see(el("command"))
         shot("Pair")
     }
