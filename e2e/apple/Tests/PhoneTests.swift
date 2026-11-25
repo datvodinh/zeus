@@ -191,7 +191,7 @@ final class ThreadTests: AppCase {
 }
 
 final class SettingsTests: AppCase {
-    func testAccountSavesFaceIDAndTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
+    func testAccountSavesFaceIDAndTextSizeAndTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.machine("linux-02")
@@ -203,6 +203,16 @@ final class SettingsTests: AppCase {
         XCTAssertEqual(faceID.value as? String, "1")
         faceID.switches.firstMatch.exists ? faceID.switches.firstMatch.tap() : faceID.tap()
         try await eventually("approve production without Face ID") { try await broker.settings()["approveProdWith"] as? String == "hold" }
+        let size = el("text-size")
+        see(size)
+        XCTAssertEqual(size.value as? String, "2 of 5")
+        let row = el("sign-out")
+        let before = row.frame.height
+        size.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertEqual(size.value as? String, "5 of 5")
+        XCTAssertGreaterThan(row.frame.height, before)
+        size.adjust(toNormalizedSliderPosition: 0.25)
+        XCTAssertEqual(size.value as? String, "2 of 5")
         see(el("sign-out"))
         tap("profile")
         see(text("Passkeys"))
@@ -214,7 +224,9 @@ final class SettingsTests: AppCase {
         see(el("machine-card"))
         see(text("linux-02"))
         tap("filter-agents")
+        tap("coordinator-row")
         see(el("hosts"))
+        app.navigationBars.buttons.firstMatch.tap()
         tap("filter-credentials")
         see(el("add-credential"))
     }
@@ -237,6 +249,8 @@ final class MachinesTests: AppCase {
             try await broker.machines().contains { $0["status"] as? String == "approved" && $0["env"] as? String == "staging" }
         }
         see(el("machine-card"), 30)
+        tap("machine-card")
+        see(el("machine-env"))
         see(text("Staging"))
     }
 }

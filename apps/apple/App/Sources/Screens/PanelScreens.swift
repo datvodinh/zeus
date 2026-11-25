@@ -109,14 +109,14 @@ struct ThreadRow: View {
             if ink, let a = needsApproval { nav.open(.approval(a)) } else { nav.open(.thread(thread.id)) }
         } label: {
             HStack(spacing: 12) {
-                CoverImage(thread: thread, mark: "rectangle.on.rectangle", radius: 10)
+                CoverImage(thread: thread, name: thread.title, radius: 10)
                     .frame(width: 64, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(thread.title).font(Theme.F.name).foregroundStyle(ink ? Theme.ink : Theme.text).lineLimit(1)
                     StatusWords(thread.mark, thread.stateLine, ink: ink)
                 }
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold))
                     .foregroundStyle(ink ? Theme.ink.opacity(0.3) : Theme.text3)
             }
             .padding(.horizontal, 16)
@@ -154,7 +154,7 @@ struct ProjectSettings: View {
                 TextField("Name", text: $name)
                     .font(Theme.F.body)
                     .padding(.horizontal, Theme.S.cell)
-                    .frame(minHeight: 52)
+                    .frame(minHeight: Theme.S.cellHeight)
                     .accessibilityIdentifier("project-name")
             }
             Group2(head: "Instructions") {

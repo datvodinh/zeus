@@ -109,7 +109,7 @@ struct ConnectGroups: View {
     private var connected: some View {
         HStack(spacing: 5) {
             Text("Connected").font(Theme.F.sub)
-            if Theme.mac { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)) }
+            if Theme.mac { Image(systemName: "checkmark").font(.scaled(size: 11, weight: .semibold)) }
         }
         .foregroundStyle(Theme.text2)
         .accessibilityIdentifier("connected")
@@ -194,7 +194,7 @@ struct PairScreen: View {
                 Group2 {
                     ForEach(Array(approved.enumerated()), id: \.element.id) { i, m in
                         if i > 0 { Sep() }
-                        Cell(m.name) { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text) }
+                        Cell(m.name) { Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text) }
                     }
                 }
             }
@@ -273,7 +273,7 @@ struct NewProjectFields: View {
                         } label: {
                             Cell(r) {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 14, weight: .semibold))
+                                    .font(.scaled(size: 14, weight: .semibold))
                                     .foregroundStyle(Theme.text)
                                     .opacity(picked.contains(r) ? 1 : 0)
                             }

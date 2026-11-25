@@ -3,9 +3,6 @@ import SwiftUI
 #if canImport(Network)
 import Network
 #endif
-#if os(iOS)
-import UIKit
-#endif
 
 // Screen states (native-states-spec.md): skeletons for a cold cache, empty states, load failures and the connection
 // capsule. Every state takes the content area under the real chrome.
@@ -278,38 +275,13 @@ struct ConnectionCapsule: View {
 }
 
 extension View {
-    /// Large-title screens: the capsule takes the empty middle of the bar's top row, between the avatar and +.
-    @ViewBuilder
-    func connectionInTitle() -> some View {
-        #if os(iOS)
-        overlay(alignment: .top) {
-            ConnectionCapsule()
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .padding(.top, BarRow.top)
-                .ignoresSafeArea(edges: .top)
-        }
-        #else
-        overlay(alignment: .top) { ConnectionCapsule().padding(.top, 8) }
-        #endif
-    }
-
-    /// Inline-title screens: the capsule hangs 8 pt under the nav bar. A sheet shows it in its own content instead.
+    /// The capsule hangs 8 pt under the nav bar. A sheet shows it in its own content instead.
     @ViewBuilder
     func connectionUnderBar(_ on: Bool = true) -> some View {
         if on { overlay(alignment: .top) { ConnectionCapsule().padding(.top, 8) } } else { self }
     }
 }
 
-#if os(iOS)
-/// Where the navigation bar's top row starts: under the status bar of the window.
-private enum BarRow {
-    @MainActor static var top: CGFloat {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        return scene?.keyWindow?.safeAreaInsets.top ?? 62
-    }
-}
-#endif
 
 private struct OnlineKey: EnvironmentKey {
     static let defaultValue = true
@@ -382,30 +354,24 @@ struct GhostWindow: View {
     }
 }
 
-/// A grid card while it loads (Library, Machines): the face with ghost chrome, then two bars; machines add the 9 pt
-/// dot before the name bar.
+/// A grid card while it loads (Library, Machines), in the card's own geometry: the 16:10 tile, then two bars under
+/// it, with no container; machines add the 9 pt dot before the name bar.
 struct CardSkeleton: View {
     var dot = false
     var index = 0
 
     var body: some View {
-        let r: CGFloat = Theme.mac ? 13 : 17
-        VStack(alignment: .leading, spacing: 8) {
-            GhostWindow(radius: r)
+        VStack(alignment: .leading, spacing: 0) {
+            GhostWindow(radius: Theme.R.card)
                 .aspectRatio(16 / 10, contentMode: .fit)
-                .padding(.bottom, 4)
             HStack(spacing: 6) {
                 if dot { Circle().fill(Color.white.opacity(0.08)).frame(width: 9, height: 9) }
                 SkeletonBar(size: .text, width: [92, 76, 104, 84][index % 4])
             }
-            .padding(.horizontal, 6)
-            SkeletonBar(size: .small, width: [110, 96, 120, 88][index % 4]).padding(.horizontal, 6)
+            .padding(.top, 11)
+            SkeletonBar(size: .small, width: [110, 96, 120, 88][index % 4]).padding(.top, 7)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(Theme.card))
     }
 }
 

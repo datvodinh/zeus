@@ -37,13 +37,14 @@ final class Covers {
 struct CoverImage: View {
     @Environment(Client.self) private var client
     let thread: ThreadVm?
-    var mark = "folder"
+    /// The name whose initial stands in when there has never been a picture.
+    var name = ""
     var radius: CGFloat = Theme.R.card
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack(alignment: .topLeading) {
-            shape.fill(Theme.bg2)
+            shape.fill(Theme.bg3)
             if let t = thread, let img = Covers.shared.images[t.id] {
                 GeometryReader { g in
                     Image(platform: img)
@@ -64,10 +65,7 @@ struct CoverImage: View {
                 }
                 .padding(12)
             } else {
-                Image(systemName: mark)
-                    .font(.system(size: 26, weight: .regular))
-                    .foregroundStyle(Theme.text3)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                MonoMark(name: name)
             }
         }
         .clipShape(shape)
@@ -79,6 +77,23 @@ struct CoverImage: View {
                 try? await Task.sleep(for: .seconds(30))
             }
         }
+    }
+}
+
+/// What stands in for a picture that never was: the name's initial, 34 pt semibold in text2 (smaller in a small
+/// tile), on the raised fill. Never a stock symbol.
+struct MonoMark: View {
+    let name: String
+
+    var body: some View {
+        GeometryReader { g in
+            Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
+                .font(.scaled(size: min(34, g.size.height * 0.45), weight: .semibold))
+                .foregroundStyle(Theme.text2)
+                .frame(width: g.size.width, height: g.size.height)
+        }
+        .background(Theme.bg3)
+        .accessibilityHidden(true)
     }
 }
 
@@ -139,7 +154,6 @@ struct ProjectCover: View {
     @Environment(\.coverZoom) private var zoom
 
     var body: some View {
-        let symbol = ProjectLook.symbols[ProjectLook.icon(id: project.id, icon: project.icon)] ?? "folder"
         Button {
             nav.open(.chat(project.id))
         } label: {
@@ -147,8 +161,8 @@ struct ProjectCover: View {
                 if status.kind == .needsYou {
                     needsYou
                 } else {
-                    CoverImage(thread: status.lead, mark: symbol)
-                        .frame(height: 112)
+                    CoverImage(thread: status.lead, name: project.name)
+                        .frame(height: Theme.coverHeight)
                         .opacity(status.kind == .idle || status.kind == .scheduled ? 0.45 : 1)
                 }
                 Text(project.name)
@@ -182,7 +196,7 @@ struct ProjectCover: View {
                     .lineLimit(1)
                 Spacer(minLength: 6)
                 Text("\(n)")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.scaled(size: 14, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Theme.needsYou)
                     .padding(.horizontal, 9)
@@ -199,7 +213,7 @@ struct ProjectCover: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 112)
+        .frame(height: Theme.coverHeight)
         .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
         .accessibilityIdentifier("needs-you-cover")
     }
@@ -250,6 +264,17 @@ struct SearchResults: View {
         let ps = model.projects.filter { $0.name.localizedCaseInsensitiveContains(k) }
         let ts = Array(model.allThreads().filter { $0.title.localizedCaseInsensitiveContains(k) || $0.goal.localizedCaseInsensitiveContains(k) }.prefix(20))
         let ms = Array(messages(k).prefix(20))
+        if ps.isEmpty, ts.isEmpty, ms.isEmpty {
+            StateView(scene: .search, title: "No results for \u{201C}\(k)\u{201D}")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .screen()
+                .region("search")
+        } else {
+            hits(ps, ts, ms)
+        }
+    }
+
+    private func hits(_ ps: [Project], _ ts: [ThreadVm], _ ms: [Hit]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 if !ps.isEmpty {
@@ -287,11 +312,6 @@ struct SearchResults: View {
             .padding(.bottom, 120)
         }
         .screen()
-        .overlay {
-            if ps.isEmpty, ts.isEmpty, ms.isEmpty {
-                StateView(scene: .search, title: "No results").background(Theme.bg)
-            }
-        }
         .region("search")
     }
 

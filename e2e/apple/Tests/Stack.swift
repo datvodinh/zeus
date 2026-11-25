@@ -231,9 +231,10 @@ class AppCase: XCTestCase {
 
     @discardableResult
     func launch(signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
-                keepCache: Bool = false) async throws -> XCUIApplication {
+                keepCache: Bool = false, textSize: Int? = nil) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
+        if let textSize { a.launchEnvironment["E2E_TEXT_SIZE"] = "\(textSize)" }
         if let state { a.launchArguments += ["-state", state] }
         if let slow { a.launchArguments += ["-slow", "\(slow)"] }
         if keepCache { a.launchEnvironment["E2E_KEEP_CACHE"] = "1" }

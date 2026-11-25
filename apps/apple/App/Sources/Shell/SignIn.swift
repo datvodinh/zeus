@@ -27,7 +27,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 HStack {
                     if let back {
                         Button(action: back) {
-                            Image(systemName: "chevron.left").font(.system(size: 18, weight: .medium)).frame(width: 44, height: 44)
+                            Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .medium)).frame(width: 44, height: 44)
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .circle)
@@ -37,7 +37,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                     Spacer()
                     if let onSkip {
                         Button(action: onSkip) {
-                            Text(skip).font(.system(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
+                            Text(skip).font(.scaled(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .capsule)
@@ -52,7 +52,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 VStack(alignment: .leading, spacing: Theme.S.section) {
                     if !title.isEmpty {
                         Text(title)
-                            .font(Theme.mac ? .system(size: 26, weight: .bold) : Theme.F.largeTitle)
+                            .font(Theme.mac ? .scaled(size: 26, weight: .bold) : Theme.F.largeTitle)
                             .tracking(Theme.mac ? 0 : 0.37)
                             .padding(.horizontal, Theme.mac ? 4 : 0)
                             .padding(.top, Theme.mac ? 36 : (back == nil && onSkip == nil ? 54 : 2))
@@ -191,7 +191,7 @@ struct WelcomeScreen: View {
     var body: some View {
         OnboardingPage(id: "welcome") {
             Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "")
-                .font(.system(size: 44, weight: .heavy))
+                .font(.scaled(size: 44, weight: .heavy))
                 .frame(maxWidth: .infinity)
                 .padding(.top, Theme.mac ? 120 : 300)
         } foot: {
@@ -353,7 +353,7 @@ struct PasskeyStepScreen: View {
         OnboardingPage(id: "passkey", back: backAction) {
             VStack(spacing: 14) {
                 Image(systemName: recover ? "key" : "person")
-                    .font(.system(size: 30, weight: .regular))
+                    .font(.scaled(size: 30, weight: .regular))
                     .frame(width: 84, height: 84)
                     .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.bg3))
                 Text(recover ? "Recovery Code" : "Confirm It’s You").font(Theme.F.title1)

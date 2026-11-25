@@ -127,16 +127,16 @@ struct ActivityLine: View {
             HStack(spacing: 8) {
                 if stalled {
                     Text("No output for \(Act.span(ms))" + (waitingOn.isEmpty ? "" : " · waiting on \(waitingOn)"))
-                        .font(.system(size: Theme.mac ? 13 : 15))
+                        .font(.scaled(size: Theme.mac ? 13 : 15))
                         .foregroundStyle(Theme.text3)
                 } else {
                     Spinner()
-                    Text(label).font(.system(size: Theme.mac ? 13 : 15)).shimmer()
+                    Text(label).font(.scaled(size: Theme.mac ? 13 : 15)).shimmer()
                 }
                 Spacer(minLength: 8)
                 if !stalled {
                     Text(Act.elapsed(ms))
-                        .font(.system(size: Theme.mac ? 12 : 13).monospacedDigit())
+                        .font(.scaled(size: Theme.mac ? 12 : 13).monospacedDigit())
                         .foregroundStyle(Theme.text3)
                         .contentTransition(.numericText())
                 }
@@ -162,16 +162,16 @@ struct ThoughtRow: View {
             } label: {
                 HStack(spacing: 4) {
                     Text("Thought for \(Act.span(ms))")
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.scaled(size: 9, weight: .semibold))
                 }
-                .font(.system(size: Theme.mac ? 13 : 14))
+                .font(.scaled(size: Theme.mac ? 13 : 14))
                 .foregroundStyle(Theme.text3)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             if open {
                 Text(text)
-                    .font(.system(size: Theme.mac ? 13 : 15))
+                    .font(.scaled(size: Theme.mac ? 13 : 15))
                     .lineSpacing(Theme.mac ? 3 : 3)
                     .foregroundStyle(Theme.text3)
                     .textSelection(.enabled)
@@ -196,7 +196,7 @@ struct StreamingText: View {
             if streaming {
                 TimelineView(.animation(paused: reduce)) { tl in
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
-                    (Text(attr) + Text(" ●").font(.system(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))
+                    Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))")
                 }
             } else {
                 Text(attr)
@@ -226,12 +226,12 @@ struct ToolGroup: View {
             } label: {
                 HStack(spacing: 10) {
                     Text(Act.summary(tools))
-                        .font(.system(size: Theme.mac ? 13 : 15))
+                        .font(.scaled(size: Theme.mac ? 13 : 15))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     Image(systemName: open ? "chevron.down" : "chevron.right")
-                        .font(.system(size: Theme.mac ? 10 : 11, weight: .semibold))
+                        .font(.scaled(size: Theme.mac ? 10 : 11, weight: .semibold))
                         .foregroundStyle(Theme.text3)
                 }
                 .padding(.horizontal, Theme.mac ? 10 : 14)
@@ -290,17 +290,17 @@ struct ToolRow: View {
                             Spinner(size: Theme.mac ? 10 : 12)
                         } else {
                             Image(systemName: failed ? "xmark" : "checkmark")
-                                .font(.system(size: Theme.mac ? 9 : 10, weight: .bold))
+                                .font(.scaled(size: Theme.mac ? 9 : 10, weight: .bold))
                                 .foregroundStyle(failed ? Theme.danger : Theme.text3)
                                 .contentTransition(.symbolEffect(.replace))
                         }
                     }
                     .frame(width: 16)
                     Text(held ? "Waiting" : tool.running ? v.present : v.past)
-                        .font(.system(size: Theme.mac ? 12.5 : 14))
+                        .font(.scaled(size: Theme.mac ? 12.5 : 14))
                         .shimmer(moving)
                     Text(object)
-                        .font(.system(size: Theme.mac ? 12 : 13, design: .monospaced))
+                        .font(.scaled(size: Theme.mac ? 12 : 13, design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -310,12 +310,12 @@ struct ToolRow: View {
                     } else if moving {
                         TimelineView(.periodic(from: .now, by: 1)) { tl in
                             Text(Act.elapsed(Int64(tl.date.timeIntervalSince1970 * 1000) - tool.tsMs))
-                                .font(.system(size: Theme.mac ? 12 : 13).monospacedDigit())
+                                .font(.scaled(size: Theme.mac ? 12 : 13).monospacedDigit())
                                 .foregroundStyle(Theme.text3)
                         }
                     } else if !result.isEmpty {
                         Text(result)
-                            .font(.system(size: Theme.mac ? 12 : 13))
+                            .font(.scaled(size: Theme.mac ? 12 : 13))
                             .foregroundStyle(failed && result.contains("fail") ? Theme.danger : Theme.text3)
                             .lineLimit(1)
                     }
@@ -368,7 +368,7 @@ struct OutputPeek: View {
             Spacer(minLength: 0)
             ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
                 Text(l.isEmpty ? " " : l)
-                    .font(.system(size: Theme.mac ? 11.5 : 12, design: .monospaced))
+                    .font(.scaled(size: Theme.mac ? 11.5 : 12, design: .monospaced))
                     .foregroundStyle(i == lines.count - 1 ? Theme.text2 : Theme.text3)
                     .lineLimit(1)
             }
@@ -405,15 +405,15 @@ struct NeedsYouBlock: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Needs you")
-                            .font(.system(size: Theme.mac ? 11 : 13, weight: .semibold))
+                            .font(.scaled(size: Theme.mac ? 11 : 13, weight: .semibold))
                             .foregroundStyle(Color.black.opacity(0.55))
                         Text(what)
-                            .font(.system(size: Theme.mac ? 14 : 16, weight: .semibold))
+                            .font(.scaled(size: Theme.mac ? 14 : 16, weight: .semibold))
                             .foregroundStyle(Color.black)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 13, weight: .semibold))
+                    Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 11 : 13, weight: .semibold))
                         .foregroundStyle(Color.black.opacity(0.55))
                 }
                 .padding(.horizontal, Theme.mac ? 12 : 14)
@@ -445,7 +445,7 @@ struct QueuedBubble: View {
         VStack(alignment: .trailing, spacing: 4) {
             YouBubble(text: text).opacity(0.5)
             Text("Sends after this step")
-                .font(.system(size: Theme.mac ? 12 : 13))
+                .font(.scaled(size: Theme.mac ? 12 : 13))
                 .foregroundStyle(Theme.text3)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -467,7 +467,7 @@ struct FailureBlock: View {
                 Text("Failed").foregroundStyle(Theme.text)
                 Text(Fmt.clock(ts)).font(Theme.mono(14)).foregroundStyle(Theme.text2)
             }
-            .font(.system(size: Theme.mac ? 12 : 14, weight: .semibold))
+            .font(.scaled(size: Theme.mac ? 12 : 14, weight: .semibold))
             Text(title)
                 .font(Theme.F.name)
                 .foregroundStyle(Theme.text)
@@ -508,10 +508,10 @@ struct DoneLine: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+            Image(systemName: "checkmark").font(.scaled(size: 10, weight: .semibold))
             Text("Done in \(Act.span(ms))")
         }
-        .font(.system(size: Theme.mac ? 12 : 13))
+        .font(.scaled(size: Theme.mac ? 12 : 13))
         .foregroundStyle(Theme.text3)
         .frame(maxWidth: .infinity)
         #if os(iOS)
@@ -535,6 +535,7 @@ struct PlanCard: View {
     var body: some View {
         let now = steps.firstIndex { PlanCard.isNow($0) }
         VStack(alignment: .leading, spacing: 0) {
+            Header(text: "Plan")
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                 let done = s.state == "done"
                 let current = i == now
@@ -562,11 +563,11 @@ struct PlanCard: View {
                     .frame(width: 22)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(s.text)
-                            .font(.system(size: Theme.mac ? 13 : 16, weight: current ? .semibold : .regular))
+                            .font(.scaled(size: Theme.mac ? 13 : 16, weight: current ? .semibold : .regular))
                             .foregroundStyle(done ? Theme.text2 : current ? Theme.text : Theme.text3)
                         if current, needsYou {
                             Text("Needs you")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.scaled(size: 13, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
                                 .padding(.horizontal, 10)
                                 .frame(height: 24)
@@ -579,13 +580,11 @@ struct PlanCard: View {
                 .animation(.easeOut(duration: 0.25), value: s.state)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 14)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous).fill(Theme.card))
         .onAppear {
             guard !still else { return }
-            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
+            withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { pulse = true }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("checklist")
@@ -604,9 +603,9 @@ struct ActivityCapsule: View {
     var body: some View {
         HStack(spacing: 7) {
             if spinning { Spinner(size: Theme.mac ? 10 : 12, line: 1.5) }
-            if !icon.isEmpty { Image(systemName: icon).font(.system(size: Theme.mac ? 11 : 12, weight: .semibold)) }
-            Text(text).font(.system(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
-            if !count.isEmpty { Text(count).font(.system(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }
+            if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 11 : 12, weight: .semibold)) }
+            Text(text).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
+            if !count.isEmpty { Text(count).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }
         }
         .padding(.horizontal, 14)
         .frame(height: Theme.mac ? 30 : 36)
@@ -638,13 +637,13 @@ struct MarkGlyph: View {
                         withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
                     }
             case .needsYou: RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(c).frame(width: 9, height: 9)
-            case .scheduled: Image(systemName: "clock").font(.system(size: 11, weight: .semibold))
-            case .done: Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
-            case .paused: Image(systemName: "pause").font(.system(size: 10, weight: .bold))
+            case .scheduled: Image(systemName: "clock").font(.scaled(size: 11, weight: .semibold))
+            case .done: Image(systemName: "checkmark").font(.scaled(size: 10, weight: .bold))
+            case .paused: Image(systemName: "pause").font(.scaled(size: 10, weight: .bold))
             case .offline: Circle().strokeBorder(c, lineWidth: 1.6).frame(width: 9, height: 9)
             case .failed:
                 Circle().fill(Theme.danger).frame(width: 14, height: 14)
-                    .overlay(Image(systemName: "xmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(.white))
+                    .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(.white))
             case .none: EmptyView()
             }
         }

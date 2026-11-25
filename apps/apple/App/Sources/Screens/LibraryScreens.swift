@@ -291,7 +291,7 @@ private extension View {
     /// The Library's own title and connection capsule; inside a project's panel the panel keeps its own.
     @ViewBuilder func libraryChrome(_ title: (project: String?, name: String?)?) -> some View {
         if let title {
-            libraryTitle(title.project, title.name).largeTitle().connectionInTitle()
+            libraryTitle(title.project, title.name).inlineTitle().connectionUnderBar()
         } else {
             self
         }

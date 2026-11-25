@@ -44,7 +44,7 @@ struct MachinesHome: View {
         }
         .filterBar(MachinesView.allCases, $nav.machinesView)
         .navigationTitle("Machines")
-        .largeTitle()
+        .inlineTitle()
     }
 }
 
@@ -93,8 +93,8 @@ struct MachinesScreen: View {
             }
         }
         .navigationTitle("Machines")
-        .largeTitle()
-        .connectionInTitle()
+        .inlineTitle()
+        .connectionUnderBar()
         .searchable(!nav.compact, text: $query)
         .toolbar {
             if !all.isEmpty {
@@ -131,9 +131,9 @@ struct MachinesScreen: View {
     private func row(_ m: MachineVm, work: [ThreadVm], on: Bool) -> some View {
         Button { selected = m.id } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(m.name).font(.system(size: Theme.mac ? 13 : 15, weight: .semibold)).foregroundStyle(Theme.text)
+                Text(m.name).font(.scaled(size: Theme.mac ? 13 : 15, weight: .semibold)).foregroundStyle(Theme.text)
                 Text("\(Fmt.env(m.env)) · \(work.first?.title ?? m.stateWord)")
-                    .font(.system(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2).lineLimit(1)
+                    .font(.scaled(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2).lineLimit(1)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -163,7 +163,7 @@ struct MachineCard: View {
                             .font(Theme.F.status)
                             .foregroundStyle(Theme.text2)
                             .accessibilityIdentifier("node-face")
-                        Text("Node").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text2)
+                        Text("Node").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(Theme.text2)
                             .padding(.horizontal, 8).frame(height: 22)
                             .background(Capsule().fill(Theme.fill3))
                     }
@@ -171,9 +171,7 @@ struct MachineCard: View {
                     ThreadFace(thread: t, radius: Theme.R.inner)
                         .padding(6)
                 } else {
-                    Image(systemName: machine.os == "ios" ? "iphone" : machine.os == "macos" ? "laptopcomputer" : "desktopcomputer")
-                        .font(.system(size: 26))
-                        .foregroundStyle(Theme.text3)
+                    MonoMark(name: machine.name)
                 }
             }
             .aspectRatio(16 / 10, contentMode: .fit)
@@ -197,7 +195,7 @@ struct MachineCard: View {
             return d.isEmpty || d == "now" ? "Offline" : "Offline \u{00B7} \(d)"
         }
         if let t = working.first { return working.count > 1 ? "\(working.count) running" : t.title }
-        return "Idle \u{00B7} \(Fmt.env(machine.env))"
+        return "Idle"
     }
 }
 
@@ -402,7 +400,7 @@ struct ApproveMachine: View {
                     if i > 0 { Sep() }
                     Cell(e.1, action: { env = e.0 }) {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.scaled(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.text)
                             .opacity(env == e.0 ? 1 : 0)
                     }
@@ -499,7 +497,7 @@ struct PairCommand: View {
                 }
                 .contentTransition(.opacity)
                 .animation(.easeOut(duration: 0.15), value: copied)
-                .font(.system(size: Theme.mac ? 13 : 15, weight: .medium))
+                .font(.scaled(size: Theme.mac ? 13 : 15, weight: .medium))
                 .foregroundStyle(Theme.text)
                 .buttonStyle(.plain)
             }
@@ -611,7 +609,7 @@ struct CopyLabel: LabelStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {
-            if check { configuration.icon.font(.system(size: 13, weight: .semibold)) }
+            if check { configuration.icon.font(.scaled(size: 13, weight: .semibold)) }
             configuration.title
         }
     }

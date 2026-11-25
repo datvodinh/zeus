@@ -58,16 +58,20 @@ struct ThreadScreen: View {
             } skeleton: {
                 ThreadSkeleton()
             }
-            if let t, t.state == "needs_you", !t.signIn.isEmpty {
-                OpenSignIn(thread: t).padding(.top, 6)
-            }
-            Composer(active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text in
-                let ok = await model.run(.threadSend(.with {
-                    $0.thread = id
-                    $0.text = text
-                })) != nil
-                if ok { model.haptic(.send) }
-                return ok
+            .safeAreaBar(edge: .bottom) {
+                VStack(spacing: 0) {
+                    if let t, t.state == "needs_you", !t.signIn.isEmpty {
+                        OpenSignIn(thread: t).padding(.top, 6)
+                    }
+                    Composer(project: nav.compact && !project.isEmpty ? project : nil, active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text in
+                        let ok = await model.run(.threadSend(.with {
+                            $0.thread = id
+                            $0.text = text
+                        })) != nil
+                        if ok { model.haptic(.send) }
+                        return ok
+                    }
+                }
             }
         }
         .background(Theme.bg.ignoresSafeArea())
@@ -217,7 +221,7 @@ struct ThreadScreenFace: View {
 struct ClearGlass: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 14, weight: .semibold))
+            .font(.scaled(size: 14, weight: .semibold))
             .foregroundStyle(Color.white)
             .padding(.horizontal, 14)
             .frame(height: 36)
@@ -268,7 +272,7 @@ struct ThreadInspector: View {
             Text("Details").font(Theme.F.headline)
             HStack {
                 Button { nav.inspector = false } label: {
-                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44)
+                    Image(systemName: "xmark").font(.scaled(size: 17, weight: .semibold)).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: .circle)

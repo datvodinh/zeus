@@ -29,7 +29,7 @@ struct ProjectsScreen: View {
                 SearchResults(query: nav.query)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                    LazyVGrid(columns: Theme.coverColumns, alignment: .leading, spacing: 20) {
                         ForEach(covers, id: \.0.id) { p, st in
                             ProjectCover(project: p, status: st)
                         }
@@ -48,10 +48,10 @@ struct ProjectsScreen: View {
             }
         } skeleton: {
             SkeletonScreen {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                LazyVGrid(columns: Theme.coverColumns, alignment: .leading, spacing: 20) {
                     ForEach(0..<6, id: \.self) { i in
                         VStack(alignment: .leading, spacing: 0) {
-                            SkeletonBlock(radius: Theme.R.card).frame(height: 112)
+                            SkeletonBlock(radius: Theme.R.card).frame(height: Theme.coverHeight)
                             SkeletonBar(size: .text, width: [96, 120, 84, 104, 112, 90][i]).padding(.top, 13)
                             SkeletonBar(size: .small, width: [72, 88, 64, 96, 80, 70][i]).padding(.top, 8)
                         }
@@ -64,25 +64,23 @@ struct ProjectsScreen: View {
         }
         .screen()
         .navigationTitle("Projects")
-        .largeTitle()
-        .connectionInTitle()
-        .searchable(text: $nav.query, isPresented: $nav.searching, prompt: "Projects, threads, messages")
+        .inlineTitle()
+        .connectionUnderBar()
+        .searchable(text: $nav.query, isPresented: $nav.searching, prompt: "Search")
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { nav.account = true } label: {
-                    Text(Fmt.initials(model.authState?.name ?? ""))
-                        .font(.system(size: 15, weight: .semibold))
+                    Text(String((model.authState?.name ?? "").trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
+                        .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
                 }
                 .accessibilityLabel("Account")
                 .accessibilityIdentifier("open-account")
             }
-            if !model.projects.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { nav.newProject = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("New Project")
-                        .accessibilityIdentifier("new-project-phone")
-                }
+            ToolbarItem(placement: .primaryAction) {
+                Button { nav.newProject = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("New Project")
+                    .accessibilityIdentifier("new-project-phone")
             }
         }
         .task(id: model.projects.map(\.id)) {
@@ -102,58 +100,14 @@ struct ProjectsScreen: View {
     }
 }
 
-/// First run: three floating windows, one line, one tinted button.
+/// First run: the floating windows, one line, one tinted button.
 struct FirstRun: View {
     let action: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        GeometryReader { g in
-            VStack(spacing: 0) {
-                TimelineView(.animation(paused: still)) { tl in
-                    let t = still ? 0 : tl.date.timeIntervalSinceReferenceDate
-                    ZStack {
-                        window(t, lag: 0).frame(width: 120, height: 80).rotationEffect(.degrees(-8)).offset(x: -62, y: 18)
-                        window(t, lag: 2.6).frame(width: 120, height: 80).rotationEffect(.degrees(7)).offset(x: 64, y: 24)
-                        window(t, lag: 1.3).frame(width: 140, height: 92).offset(y: -14)
-                    }
-                    .frame(width: 280, height: 170)
-                }
-                .accessibilityHidden(true)
-                Text("Start a project and send the first task")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 28)
-                Button("New Project", action: action)
-                    .buttonStyle(.pillPrimaryLarge)
-                    .fixedSize()
-                    .padding(.top, 24)
-                    .accessibilityIdentifier("new-project-zero")
-            }
-            .padding(.horizontal, 32)
-            .frame(width: g.size.width)
-            .position(x: g.size.width / 2, y: g.size.height * 0.42)
-        }
-        .region("first-run")
-    }
-
-    private func window(_ t: Double, lag: Double) -> some View {
-        let dy = CGFloat(4 * sin(2 * .pi * (t + lag) / 4.2))
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 3) {
-                ForEach(0..<3, id: \.self) { _ in Circle().fill(Theme.text3).frame(width: 5, height: 5) }
-            }
-            ForEach([0.7, 0.5, 0.6], id: \.self) { f in
-                Capsule().fill(Theme.bg4).frame(width: 100 * f, height: 5)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.bg3))
-        .shadow(color: .black.opacity(0.5), radius: 18, y: 14)
-        .offset(y: dy)
+        StateView(scene: .projects, title: "Start a project and send the first task", button: "New Project",
+                  buttonID: "new-project-zero") { action() }
+            .region("first-run")
     }
 }
 
@@ -248,10 +202,12 @@ struct ChatScreen: View {
             } skeleton: {
                 ChatSkeleton()
             }
-            Composer(project: nav.compact ? project : nil) { text in
-                client.outbox.send(project: project, text: text)
-                model.haptic(.send)
-                return true
+            .safeAreaBar(edge: .bottom) {
+                Composer(project: nav.compact ? project : nil) { text in
+                    client.outbox.send(project: project, text: text)
+                    model.haptic(.send)
+                    return true
+                }
             }
         }
         .connectionUnderBar()
@@ -397,7 +353,7 @@ struct PendingBubble: View {
                 YouBubble(text: item.text)
                 if failed {
                     Image(systemName: "exclamationmark.circle.fill")
-                        .font(.system(size: 16))
+                        .font(.scaled(size: 16))
                         .foregroundStyle(Theme.danger)
                         .accessibilityHidden(true)
                 }
@@ -405,7 +361,7 @@ struct PendingBubble: View {
             .opacity(waiting ? 0.5 : 1)
             if failed || waiting {
                 Text(failed ? "Not sent \u{00B7} Tap to retry" : "Sends when online")
-                    .font(.system(size: 13))
+                    .font(.scaled(size: 13))
                     .foregroundStyle(failed ? Theme.danger : Theme.text3)
             }
         }

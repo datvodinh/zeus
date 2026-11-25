@@ -23,7 +23,7 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
   - lists and forms: `Group2`, `Header`, `Cell`, `PickCell`, `ToggleCell`, `Sec`, `.boardForm()`
   - actions (`PillButtonStyle`): glass for secondary actions and Deny (`.pill`), tinted glass for primary actions that
     are not approvals (`.pillPrimary`: Run Now, Create, New Project, Resume, Undo, Open), white `.approve` on dark and
-    black `.approveInk` inside a white block; `Large` versions are 50 pt, small ones 36 pt, `fill: true` shares a row
+    black `.approveInk` inside a white block; `Large` versions are 50 pt, small ones 40 pt, `fill: true` shares a row
   - `ClearGlass` only over a live screen (Pause, Take Over); `GlassEffectContainer` around neighbouring glass
   - small parts: `Chip`, `Badge` (white with black digits, Inbox only), `Segments` (the one segmented control),
     `ScreenTag`
@@ -31,8 +31,17 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
 - **White is needs you.** Where it sits among other things (a project cover, the agenda's pinned group, a chat card,
   the panel's threads) it is a white block in ink. In the Inbox and the approval sheet, where everything needs you,
   rows stay dark and only Approve is white. Other buttons, zero-state ones included, are tinted glass. Red
-  (`Theme.danger`) is only the failed × and destructive text. The Inbox tab badge is white with black digits; the
-  selected tab sits on a pill of white at 12% (`PhoneRoot.tabBarLook`, set before the tab bar exists).
+  (`Theme.danger`) is only the failed × and destructive text. The tab bar is the system Liquid Glass one, tinted
+  white, with the system's selection and Inbox badge.
+- **Text size** (`Kit/TextScale.swift`): Account > Text size has five steps mapped to Dynamic Type (`.large`,
+  `.xLarge` by default, `.xxLarge`, `.xxxLarge`, `.accessibility1`), stored as `textSize` and applied at the root, so
+  the whole app follows live and the system setting does not move it. Write sizes with `Font.scaled(size:)` or
+  `Theme.mono`: text under 24 pt is written at its `.large` size and display text at its default-step size. Row
+  heights, cover heights and columns use `.grown`. From `.xxxLarge` up, covers are one column 160 tall and Deny and
+  Approve stack (`Theme.pair`).
+- **Titles** sit centered in the nav row (`.inlineTitle()`); there are no large titles. Every scroll view gets the
+  system's soft scroll edge (`.scrollEdgeEffectStyle(.soft)` at the root), and bars over content are
+  `.safeAreaBar` (the composer, the approval sheet's buttons) so the content fades under them.
 - **Status is a glyph plus a word** (`Mark`, `MarkGlyph`, `StatusWords` in `Kit/Activity.swift`): running a pulsing
   8 pt dot, needs you a white rounded square, scheduled a clock, done a check, paused, offline a ring, failed the red ×,
   idle nothing.
@@ -42,16 +51,21 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
 ## Navigation
 
 - iPhone (`Shell/Root.swift`, `Shell/Nav.swift`): four tabs in the floating glass tab bar, one stack each.
-  - **Projects**: the avatar opens the Account sheet, + makes a project, the one search (projects, threads,
-    messages), then the projects as 112 pt covers in two columns, sorted needs you, running, scheduled, done, idle.
-    A project opens with a zoom from its cover.
+  - **Projects**: the avatar (one initial) opens the Account sheet, + makes a project (both in every state), the one
+    search (projects, threads, messages), then the projects as 112 pt covers in two columns (one column 160 tall from `.xxxLarge` text), sorted needs you,
+    running, scheduled, done, idle. A cover with no picture yet, like a machine tile or a thread thumbnail, shows the
+    name's initial (`MonoMark`), never a symbol. A project opens with a zoom from its cover.
   - **Inbox**: Production, Staging, Sign-ins, Messages and Dev (Approve All), each row with Deny and Approve in
     place. Production Approve carries the Face ID glyph and asks for Face ID unless Account turns it off
     (`approveProdWith`). A tap elsewhere on a row opens the approval sheet.
   - **Schedules**: Agenda (failed runs and schedules waiting for approval pinned white, then Now, Later today,
     Tomorrow, with today's successes folded into one line) and All (by project). New Schedule is a sheet with one big
     field, repeat chips, Time, Project, Notify and Advanced.
-  - **Machines**: Machines, Agents and Credentials under one segmented control.
+  - **Machines**: Machines, Agents and Credentials under one segmented control. Agents opens on the subscription
+    meters, then each agent with the machines it runs on, then one Coordinator row (its order and when it switches)
+    that opens the hosts and the switch toggles.
+  - Schedule times are 24-hour and set in Geist Mono (`Theme.timed`): "Every day 08:00", "Next run Tomorrow 08:00",
+    quiet hours "22:00–07:00". A schedule's detail has its name centered in the nav row and Edit on the right.
 - A project is chat first: back, the project's name in a capsule, and the panel button (a white dot when something
   needs you). A thread that waits on you shows in the chat as one white block (`NeedsYouCard`: "Needs you · now",
   the action, the command in mono) that opens the approval sheet, and turns back into the dark thread card once
@@ -105,9 +119,10 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
 - **Loading.** `Loading(ready:failed:)` shows nothing for 300 ms, then a skeleton for at least 400 ms, then
   cross-fades (200 ms) to the content. Skeletons are bars and blocks with one shared sweep (`SkeletonScreen`), and
   thumbnails show ghost window chrome (`GhostWindow`). Chat and thread skeletons sit at the bottom like the feed.
-- **Empty.** `StateView` is a small animated scene (240 x 176 pt, paused under Reduce Motion), a title and at most one
-  button (New Schedule, Add Machine, Add Credential, with the toolbar + hidden), glass Try Again for a failure. First
-  run on Projects (`FirstRun`) is three floating windows, one 24 pt line and a tinted New Project. Cleared lists (Inbox, Threads, Library) show the line only; search and filters show
+- **Empty.** `StateView` is one scene for every screen (240 x 176 pt, paused under Reduce Motion): three floating
+  windows at radius 14, only the front one's content changing with the screen. Then a 24 pt title and at most one
+  tinted-glass button (New Schedule, Add Machine, Add Credential, with the toolbar + hidden), glass Try Again for a
+  failure. First run on Projects (`FirstRun`) is the same scene, one line and New Project. Cleared lists (Inbox, Threads, Library) show the line only; search and filters show
   `No results for "…"`.
 - **Offline.** A glass capsule (Offline, Reconnecting, then Can't reach server after 30 s; tap retries) hangs 8 pt
   under the title or the bar. Cached content

@@ -39,17 +39,50 @@ struct AgentsScreen: View {
         Loading(ready: loaded, failed: client.loadFailure("agents", loaded: loaded, model: model)) {
             if nav.compact {
                 Form {
+                    SubscriptionMeters()
                     if !agents.isEmpty {
                         Sec("Agents") {
                             ForEach(agents, id: \.id) { a in
-                                Button { nav.open(.agent(a.id)) } label: { LabeledContent(Fmt.harness(a.harness), value: Fmt.model(a.model)) }
-                                    .foregroundStyle(Theme.text)
-                                    .accessibilityIdentifier("agent-row")
+                                Button { nav.open(.agent(a.id)) } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(Fmt.harness(a.harness)).font(Theme.F.body).foregroundStyle(Theme.text)
+                                        Text(a.machines.isEmpty ? "Any machine with it" : a.machines.joined(separator: ", "))
+                                            .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("agent-row")
                             }
                         }
                         .region("agent-list")
                     }
-                    CoordinatorSections(agents: agents)
+                    if let hosts = model.settings?.coordinatorHosts, !hosts.isEmpty {
+                        Sec {
+                            Button { nav.open(.agent("coordinator")) } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text("Coordinator").font(Theme.F.body).foregroundStyle(Theme.text)
+                                        Text(hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
+                                            .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                                        if let s = model.settings, s.switchOnLimit || s.switchBackAfterReset {
+                                            Text([s.switchOnLimit ? "Switches on limit" : "", s.switchBackAfterReset ? "back after reset" : ""]
+                                                .filter { !$0.isEmpty }.joined(separator: ", "))
+                                                .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                                        }
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("coordinator-row")
+                        }
+                    } else {
+                        CoordinatorSections(agents: agents)
+                    }
                 }
                 .boardForm()
                 .refreshable { agents = await loadAgents(client) }
@@ -118,13 +151,14 @@ struct AgentsScreen: View {
 
 struct AgentDetailScreen: View {
     @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
     let id: String
     @State private var agents: [Agent]?
 
     var body: some View {
         Group {
             if id == "coordinator" {
-                Form { CoordinatorSections(agents: agents ?? []) }.boardForm().navigationTitle("Coordinator")
+                Form { CoordinatorSections(agents: agents ?? [], meters: !nav.compact) }.boardForm().navigationTitle("Coordinator")
             } else if let a = agents?.first(where: { $0.id == id }) {
                 AgentDetail(a: a) { agents = await loadAgents(client) }.navigationTitle(Fmt.harness(a.harness))
             } else if agents != nil {
@@ -137,11 +171,32 @@ struct AgentDetailScreen: View {
     }
 }
 
+/// Each subscription's use of its window: a bar, the percent and when it resets.
+struct SubscriptionMeters: View {
+    @Environment(Client.self) private var client
+
+    var body: some View {
+        let usage = client.fleet().usage.filter { $0.login.hasSuffix(":subscription") || $0.login.contains("subscription") }
+        if !usage.isEmpty {
+            Sec("Subscriptions") {
+                ForEach(Array(usage.enumerated()), id: \.offset) { _, u in
+                    Meter(label: ["anthropic": "Claude", "openai": "ChatGPT", "xai": "SuperGrok", "google": "Gemini"][u.provider] ?? u.provider,
+                          value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " · resets \(Fmt.clock(u.resetsMs))" : ""),
+                          pct: u.utilization * 100)
+                }
+            }
+            .region("subscriptions")
+        }
+    }
+}
+
 /// The coordinator's hosts, in failover order, and when to switch between them.
 struct CoordinatorSections: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     let agents: [Agent]
+    /// iPhone shows the meters at the top of Agents instead.
+    var meters = true
     @State private var sheet: Int?
     @State private var adding = false
 
@@ -158,7 +213,7 @@ struct CoordinatorSections: View {
                             }
                             Spacer()
                             if hosts.count > 1 {
-                                Image(systemName: "line.3.horizontal").font(.system(size: 15)).foregroundStyle(Theme.text3)
+                                Image(systemName: "line.3.horizontal").font(.scaled(size: 15)).foregroundStyle(Theme.text3)
                             }
                         }
                         .contentShape(Rectangle())
@@ -175,7 +230,7 @@ struct CoordinatorSections: View {
                     HStack {
                         Text("Add Host").font(Theme.F.body).foregroundStyle(Theme.text)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                     }
                     .contentShape(Rectangle())
                 }
@@ -200,16 +255,7 @@ struct CoordinatorSections: View {
                 Toggle("Switch on Limit or Error", isOn: Binding(get: { s.switchOnLimit }, set: { v in save(s) { $0.switchOnLimit = v } }))
                 Toggle("Switch Back After Reset", isOn: Binding(get: { s.switchBackAfterReset }, set: { v in save(s) { $0.switchBackAfterReset = v } }))
             }
-            let usage = client.fleet().usage.filter { $0.login.hasSuffix(":subscription") || $0.login.contains("subscription") }
-            if !usage.isEmpty {
-                Sec("Subscriptions") {
-                    ForEach(Array(usage.enumerated()), id: \.offset) { _, u in
-                        Meter(label: ["anthropic": "Claude", "openai": "ChatGPT", "xai": "SuperGrok", "google": "Gemini"][u.provider] ?? u.provider,
-                              value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " · resets \(Fmt.clock(u.resetsMs))" : ""),
-                              pct: u.utilization * 100)
-                    }
-                }
-            }
+            if meters { SubscriptionMeters() }
         }
     }
 

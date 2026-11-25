@@ -86,7 +86,7 @@ struct SchedulesScreen: View {
         .overlay { if items.isEmpty, !wide { EmptyState(title: "No schedules") } }
         .background(Theme.bg.ignoresSafeArea())
         .projectTabs(project, .schedules, title: "Schedules")
-        .largeTitle()
+        .inlineTitle()
         .searchable(text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -148,7 +148,7 @@ struct ScheduleDetailScreen: View {
         let rev = client.rev(Streams.schedules(project))
         Group {
             if let s = list?.first(where: { $0.id == id }) {
-                ScheduleDetail(s: s, project: project) { await reload() }.navigationTitle(s.name)
+                ScheduleDetail(s: s, project: project) { await reload() }.navigationTitle(s.name).inlineTitle()
             } else if list != nil {
                 EmptyState(title: "")
             } else {
@@ -182,7 +182,7 @@ struct ScheduleDetail: View {
                 if Theme.mac || !nav.compact {
                     Text(s.name).font(Theme.F.title2)
                 }
-                StatusWords(mark, words)
+                StatusWords(mark, Theme.timed(words, 14))
             }
             .padding(.horizontal, 4)
             if s.state == "pending_approval" {
@@ -236,7 +236,7 @@ struct ScheduleDetail: View {
                     Cell("Goal") { Text(s.goal) }
                 }
                 Sep()
-                Cell("Repeat", value: s.label)
+                Cell("Repeat") { Theme.timed(s.label, 17) }
                 Sep()
                 Cell("Notify", value: notifyWord[s.notify] ?? s.notify)
                 Sep()
@@ -254,7 +254,7 @@ struct ScheduleDetail: View {
                         .font(Theme.F.body)
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
+                        .frame(minHeight: Theme.S.cellHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -290,7 +290,7 @@ struct ScheduleDetail: View {
     }
 
     private var words: String {
-        if s.state == "paused" { return "Paused" }
+        if s.state == "paused" { return ["Paused", model.project(s.project)?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ") }
         if s.state == "pending_approval" { return "Waiting for your approval" }
         let next = s.nextRunMs > 0 ? "Next run \(Fmt.dayTime(s.nextRunMs))" : s.label
         return s.lastState == "failed" ? "Last run failed \u{00B7} \(next)" : next
@@ -305,11 +305,11 @@ struct ScheduleDetail: View {
                 Text(r.when).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 8)
                 StatusWords(failed ? .failed : r.state == "running" ? .running : r.state == "succeeded" ? .done : .none, r.result)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .frame(minHeight: 52)
+            .frame(minHeight: Theme.S.cellHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -385,7 +385,7 @@ struct ScheduleRunScreen: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(r.result).font(Theme.F.sub).foregroundStyle(r.state == "failed" || r.state == "timed_out" ? Theme.danger : Theme.text2)
                         Text(r.log.isEmpty ? " " : r.log)
-                            .font(.system(size: 12.5, design: .monospaced))
+                            .font(.scaled(size: 12.5, design: .monospaced))
                             .lineSpacing(5)
                             .foregroundStyle(Theme.text2)
                             .textSelection(.enabled)
@@ -467,7 +467,7 @@ struct NewScheduleSheet: View {
                     .frame(minHeight: 120, alignment: .topLeading)
                     .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg3))
                     .accessibilityIdentifier("schedule-what")
-                FlowChips {
+                WrapChips {
                     ForEach(Self.repeats, id: \.0) { k, label in
                         Chip(title: label, primary: when == k) { withAnimation(.snappy) { when = k } }
                             .accessibilityIdentifier("repeat-\(k)")
@@ -478,7 +478,7 @@ struct NewScheduleSheet: View {
                         DatePicker("Time", selection: $once, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
                             .font(Theme.F.body)
                             .padding(.horizontal, Theme.S.cell)
-                            .frame(minHeight: 52)
+                            .frame(minHeight: Theme.S.cellHeight)
                     } else if when == "hourly" {
                         PickCell(label: "Every", selection: $every, options: ["15m", "30m", "1h", "2h", "6h", "12h"].map {
                             ($0, $0.replacingOccurrences(of: "m", with: " min").replacingOccurrences(of: "h", with: " h"))
@@ -487,7 +487,7 @@ struct NewScheduleSheet: View {
                         DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                             .font(Theme.F.body)
                             .padding(.horizontal, Theme.S.cell)
-                            .frame(minHeight: 52)
+                            .frame(minHeight: Theme.S.cellHeight)
                         if when == "weekly" {
                             Sep()
                             PickCell(label: "Day", selection: $day, options: (0..<7).map { ($0, Calendar.current.weekdaySymbols[$0]) })
@@ -510,7 +510,9 @@ struct NewScheduleSheet: View {
             .navigationTitle(editing == nil ? "New Schedule" : "Edit Schedule")
             .inlineTitle()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(editing == nil ? "Create" : "Save") { Task { await save() } }
                         .disabled(busy || chosen.isEmpty || what.trimmingCharacters(in: .whitespaces).isEmpty)

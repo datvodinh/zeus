@@ -3,15 +3,10 @@ import SwiftUI
 
 private let hours = (0..<24).map { String(format: "%02d:00", $0) }
 
-private func hourLabel(_ v: String) -> String {
-    let h = Int(v.prefix(2)) ?? 0
-    return "\(h % 12 == 0 ? 12 : h % 12):00 \(h < 12 ? "AM" : "PM")"
-}
-
 private let quietOptions = ["", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
 
 private func quietLabel(_ v: String) -> String {
-    v.isEmpty ? "Off" : v.split(separator: "-").map { hourLabel(String($0)).replacingOccurrences(of: ":00", with: "") }.joined(separator: " – ")
+    v.isEmpty ? "Off" : v.split(separator: "-").joined(separator: "\u{2013}")
 }
 
 private let topicSets = ["threads,approvals", "threads,approvals,usage", "threads,approvals,usage,schedules", ""]
@@ -82,6 +77,29 @@ struct AccountSheet: View {
     }
 }
 
+/// Account > Text size: a small A, five steps, a large A. The whole app follows each step live.
+struct TextSizeRow: View {
+    @State private var scale = TextScale.shared
+
+    var body: some View {
+        let last = Double(TextScale.sizes.count - 1)
+        HStack(spacing: 14) {
+            Text(verbatim: "A").font(.system(size: 15)).foregroundStyle(Theme.text2).accessibilityHidden(true)
+            Slider(value: Binding(get: { Double(scale.step) }, set: { scale.step = Int($0.rounded()) }), in: 0...last, step: 1) {
+                Text("Text size")
+            } tick: { SliderTick($0) }
+                .tint(Theme.text)
+                .accessibilityLabel("Text size")
+                .accessibilityValue("\(scale.step + 1) of \(TextScale.sizes.count)")
+                .accessibilityIdentifier("text-size")
+            Text(verbatim: "A").font(.system(size: 25)).foregroundStyle(Theme.text2).accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: Theme.S.cellHeight)
+        .sensoryFeedback(.selection, trigger: scale.step)
+    }
+}
+
 struct PhoneSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -98,7 +116,7 @@ struct PhoneSettings: View {
                 } label: {
                     HStack(spacing: 14) {
                         Text(Fmt.initials(st?.name ?? st?.email ?? "?"))
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.scaled(size: 20, weight: .semibold))
                             .frame(width: 54, height: 54)
                             .background(Circle().fill(Theme.bg4))
                         VStack(alignment: .leading, spacing: 2) {
@@ -106,7 +124,7 @@ struct PhoneSettings: View {
                             Text(accountsLine(st?.github ?? "")).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -115,6 +133,7 @@ struct PhoneSettings: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("profile")
             }
+            Group2 { TextSizeRow() }
             if let s = model.settings {
                 Group2(head: "Approvals") {
                     ToggleCell(label: "Face ID for Production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
@@ -138,7 +157,7 @@ struct PhoneSettings: View {
                     Sep()
                     #endif
                     PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
-                             options: [("", "Off")] + hours.map { ($0, hourLabel($0)) }, id: "brief-time")
+                             options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
                     Sep()
                     let topics = s.briefTopics.joined(separator: ",")
                     PickCell(label: "Brief Topics", selection: Binding(get: { topics }, set: { v in
@@ -163,7 +182,7 @@ struct PhoneSettings: View {
                         .font(Theme.F.body)
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
+                        .frame(minHeight: Theme.S.cellHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -207,7 +226,7 @@ struct BriefPickers: View {
         let topics = s.briefTopics.joined(separator: ",")
         Picker("Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } })) {
             Text("Off").tag("")
-            ForEach(hours, id: \.self) { Text(hourLabel($0)).tag($0) }
+            ForEach(hours, id: \.self) { Text($0).tag($0) }
         }
         .accessibilityIdentifier("brief-time")
         Picker("Brief Topics", selection: Binding(get: { topics }, set: { v in

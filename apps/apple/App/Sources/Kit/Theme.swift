@@ -70,7 +70,7 @@ enum Theme {
     enum S {
         static let edge = Tokens.nativeSpaceEdge
         static let cell = Theme.mac ? Tokens.nativeSpaceMacCell : Tokens.nativeSpaceCell
-        static let cellHeight = Theme.mac ? Tokens.nativeSpaceMacCellHeight : Tokens.nativeSpaceCellHeight
+        static var cellHeight: CGFloat { Theme.mac ? Tokens.nativeSpaceMacCellHeight : Tokens.nativeSpaceCellHeight.grown }
         static let section = Theme.mac ? CGFloat(18) : Tokens.nativeSpaceSection
         static let header = Theme.mac ? CGFloat(6) : Tokens.nativeSpaceHeader
         static let cardGap = Tokens.nativeSpaceCardGap
@@ -81,53 +81,75 @@ enum Theme {
     }
 
     /// The type ramp: iOS sizes from the boards, Mac sizes from the Mac boards.
-    enum F {
-        static let largeTitle = Font.system(size: 34, weight: .bold)
-        static let title1 = Font.system(size: 28, weight: .bold)
-        static let title2 = Font.system(size: 22, weight: .bold)
-        static let title3 = Font.system(size: Theme.mac ? 15 : 20, weight: .semibold)
-        static let sectionTitle = Font.system(size: Theme.mac ? 13 : 20, weight: Theme.mac ? .semibold : .bold)
-        static let headline = Font.system(size: Theme.mac ? 13 : 17, weight: .semibold)
-        static let body = Font.system(size: Theme.mac ? 13 : 17)
-        static let callout = Font.system(size: Theme.mac ? 13 : 16)
-        static let sub = Font.system(size: Theme.mac ? 12 : 14)
-        static let footnote = Font.system(size: Theme.mac ? 12 : 13)
-        static let caption = Font.system(size: Theme.mac ? 11 : 12)
-        static let caption2 = Font.system(size: 11, weight: .semibold)
-        static let header = Font.system(size: 13, weight: .semibold)
-        static let mono = Font.system(size: Theme.mac ? 12.5 : 15, design: .monospaced)
-        static let monoBody = Font.system(size: Theme.mac ? 13 : 17, design: .monospaced)
-        static let chat = Font.system(size: Theme.mac ? 14 : 19)
-        static let bubble = Font.system(size: Theme.mac ? 14 : 19)
-        /// Card and row names, status lines, section labels and tab labels.
-        static let name = Font.system(size: Theme.mac ? 13 : 17, weight: .semibold)
-        static let status = Font.system(size: Theme.mac ? 12 : 14)
-        static let section = Font.system(size: 13, weight: .semibold)
-        static let ask = Font.system(size: Theme.mac ? 15 : 19, weight: .semibold)
-        static let action = Font.system(size: Theme.mac ? 15 : 21, weight: .semibold)
-        static let amount = Theme.mono(Theme.mac ? 36 : 44, .semibold)
-        static let agendaTime = Theme.mono(Theme.mac ? 14 : 17, .medium)
-        static let cardTitle = Font.system(size: Theme.mac ? 13 : 15, weight: .semibold)
-        static let cardMeta = Font.system(size: Theme.mac ? 12 : 13)
-        static let rowTitle = Font.system(size: Theme.mac ? 14 : 16, weight: .semibold)
-        static let button = Font.system(size: Theme.mac ? 14 : 17, weight: Theme.mac ? .medium : .semibold)
-        static let chip = Font.system(size: Theme.mac ? 13 : 15)
-        static let inboxMeta = Font.system(size: Theme.mac ? 12 : 15)
-        static let inboxAction = Font.system(size: Theme.mac ? 14 : 19, weight: .semibold)
-        static let inboxActionMono = Font.system(size: Theme.mac ? 12.5 : 16, weight: .medium, design: .monospaced)
-        static let heroLabel = Font.system(size: 13, weight: .semibold)
-        static let heroAmount = Font.system(size: Theme.mac ? 64 : 56, weight: .bold)
-        static let heroCommand = Font.system(size: Theme.mac ? 28 : 24, weight: .semibold, design: .monospaced)
-        static let heroWhat = Font.system(size: Theme.mac ? 17 : 19, weight: .semibold)
-        static let heroMeta = Font.system(size: Theme.mac ? 13 : 15)
-        static let code = Font.system(size: Theme.mac ? 12.5 : 14, design: .monospaced)
-        static let tool = Font.system(size: Theme.mac ? 13 : 14)
+    /// Projects covers: two columns 112 tall, or one column 160 tall from `.xxxLarge` text up.
+    static var coverHeight: CGFloat { TextScale.shared.roomy ? 160 : CGFloat(112).grown }
+    static var coverColumns: [GridItem] {
+        TextScale.shared.roomy ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
     }
 
-    /// Geist Mono, only for times, amounts, counts, commands and code. Scales with Dynamic Type like the text around it.
+    /// Deny and Approve: side by side, or stacked 8 apart from `.xxxLarge` text up.
+    static var pair: AnyLayout {
+        TextScale.shared.roomy ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+    }
+
+    enum F {
+        static var largeTitle: Font { Font.scaled(size: 34, weight: .bold) }
+        static var title1: Font { Font.scaled(size: 28, weight: .bold) }
+        static var title2: Font { Font.scaled(size: 22, weight: .bold) }
+        static var title3: Font { Font.scaled(size: Theme.mac ? 15 : 20, weight: .semibold) }
+        static var sectionTitle: Font { Font.scaled(size: Theme.mac ? 13 : 20, weight: Theme.mac ? .semibold : .bold) }
+        static var headline: Font { Font.scaled(size: Theme.mac ? 13 : 17, weight: .semibold) }
+        static var body: Font { Font.scaled(size: Theme.mac ? 13 : 17) }
+        static var callout: Font { Font.scaled(size: Theme.mac ? 13 : 16) }
+        static var sub: Font { Font.scaled(size: Theme.mac ? 12 : 14) }
+        static var footnote: Font { Font.scaled(size: Theme.mac ? 12 : 13) }
+        static var caption: Font { Font.scaled(size: Theme.mac ? 11 : 12) }
+        static var caption2: Font { Font.scaled(size: 11, weight: .semibold) }
+        static var header: Font { Font.scaled(size: 13, weight: .semibold) }
+        static var mono: Font { Font.scaled(size: Theme.mac ? 12.5 : 15, design: .monospaced) }
+        static var monoBody: Font { Font.scaled(size: Theme.mac ? 13 : 17, design: .monospaced) }
+        static var chat: Font { Font.scaled(size: Theme.mac ? 14 : 19) }
+        static var bubble: Font { Font.scaled(size: Theme.mac ? 14 : 19) }
+        /// Card and row names, status lines, section labels and tab labels.
+        static var name: Font { Font.scaled(size: Theme.mac ? 13 : 17, weight: .semibold) }
+        static var status: Font { Font.scaled(size: Theme.mac ? 12 : 14) }
+        static var section: Font { Font.scaled(size: 13, weight: .semibold) }
+        static var ask: Font { Font.scaled(size: Theme.mac ? 15 : 19, weight: .semibold) }
+        static var action: Font { Font.scaled(size: Theme.mac ? 15 : 21, weight: .semibold) }
+        static var amount: Font { Theme.mono(Theme.mac ? 36 : 48, .semibold) }
+        static var agendaTime: Font { Theme.mono(Theme.mac ? 14 : 17, .medium) }
+        static var cardTitle: Font { Font.scaled(size: Theme.mac ? 13 : 15, weight: .semibold) }
+        static var cardMeta: Font { Font.scaled(size: Theme.mac ? 12 : 13) }
+        static var rowTitle: Font { Font.scaled(size: Theme.mac ? 14 : 16, weight: .semibold) }
+        static var button: Font { Font.scaled(size: Theme.mac ? 14 : 16, weight: Theme.mac ? .medium : .semibold) }
+        static var chip: Font { Font.scaled(size: Theme.mac ? 13 : 15) }
+        static var inboxMeta: Font { Font.scaled(size: Theme.mac ? 12 : 14) }
+        static var inboxAction: Font { Font.scaled(size: Theme.mac ? 14 : 21, weight: .semibold) }
+        static var inboxActionMono: Font { Font.scaled(size: Theme.mac ? 12.5 : 15, weight: .medium, design: .monospaced) }
+        static var heroLabel: Font { Font.scaled(size: 13, weight: .semibold) }
+        static var heroAmount: Font { Font.scaled(size: Theme.mac ? 64 : 56, weight: .bold) }
+        static var heroCommand: Font { Font.scaled(size: Theme.mac ? 28 : 24, weight: .semibold, design: .monospaced) }
+        static var heroWhat: Font { Font.scaled(size: Theme.mac ? 17 : 19, weight: .semibold) }
+        static var heroMeta: Font { Font.scaled(size: Theme.mac ? 13 : 15) }
+        static var code: Font { Font.scaled(size: Theme.mac ? 12.5 : 13.5, design: .monospaced) }
+        static var tool: Font { Font.scaled(size: Theme.mac ? 13 : 14) }
+    }
+
+    /// Geist Mono, only for times, amounts, counts, commands and code. Follows the text size like the text around it.
     static func mono(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
         let face = weight == .semibold || weight == .bold ? "GeistMono-SemiBold" : weight == .medium ? "GeistMono-Medium" : "GeistMono-Regular"
-        return Font.custom(face, size: size, relativeTo: size >= 28 ? .largeTitle : size >= 17 ? .body : .subheadline)
+        return Font.custom(face, fixedSize: TextScale.shared.font(size))
+    }
+
+    /// Words with their clock times in Geist Mono: "Every day 08:00", "Next run Tomorrow 08:00".
+    static func timed(_ words: String, _ size: CGFloat) -> Text {
+        var out = Text(verbatim: "")
+        var rest = Substring(words)
+        while let r = rest.range(of: #"\d{1,2}:\d{2}"#, options: .regularExpression) {
+            out = Text("\(out)\(Text(verbatim: String(rest[..<r.lowerBound])))\(Text(verbatim: String(rest[r])).font(mono(size)))")
+            rest = rest[r.upperBound...]
+        }
+        return Text("\(out)\(Text(verbatim: String(rest)))")
     }
 
     static let mac: Bool = {
@@ -190,14 +212,6 @@ extension View {
         #endif
     }
 
-    /// Large title on iOS; nothing on the Mac.
-    func largeTitle() -> some View {
-        #if os(iOS)
-        modifier(LargeTitle())
-        #else
-        self
-        #endif
-    }
 
     /// A search field only where the screen keeps one (the iPhone searches from its Search tab).
     @ViewBuilder
@@ -206,16 +220,6 @@ extension View {
     }
 }
 
-#if os(iOS)
-/// Large titles on iPhone tab roots and lists; iPad uses the inline toolbar title, as the Mac does.
-private struct LargeTitle: ViewModifier {
-    @Environment(\.horizontalSizeClass) private var size
-
-    func body(content: Content) -> some View {
-        content.navigationBarTitleDisplayMode(size == .regular ? .inline : .large)
-    }
-}
-#endif
 
 private struct ScreenFill: ViewModifier {
     @Environment(\.inSheet) private var inSheet
@@ -281,15 +285,15 @@ struct ToastView: View {
                 HStack(spacing: 10) {
                     if t.failed {
                         Image(systemName: "xmark")
-                            .font(.system(size: 9, weight: .heavy))
+                            .font(.scaled(size: 9, weight: .heavy))
                             .foregroundStyle(Color.white)
                             .frame(width: 18, height: 18)
                             .background(Circle().fill(Theme.danger))
                             .accessibilityIdentifier("action-failed")
                     } else if t.action == "Undo" {
-                        Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold))
+                        Image(systemName: "checkmark").font(.scaled(size: 15, weight: .semibold))
                     }
-                    Text(t.text).font(.system(size: 16, weight: .semibold))
+                    Text(t.text).font(.scaled(size: 16, weight: .semibold))
                     if let a = t.action {
                         Button(a) {
                             t.onAction?()
@@ -340,7 +344,7 @@ struct Header: View {
             Spacer(minLength: 8)
             if let action, let perform {
                 Button(action, action: perform)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.scaled(size: 13, weight: .medium))
                     .foregroundStyle(Theme.text)
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("header-\(action.lowercased().replacingOccurrences(of: " ", with: "-"))")
@@ -405,7 +409,7 @@ struct Cell<Right: View>: View {
                 .lineLimit(1)
             if chevron || action != nil {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
+                    .font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
                     .foregroundStyle(Theme.text3)
             }
         }
@@ -566,9 +570,9 @@ struct PillButtonStyle: ButtonStyle {
     }
 
     func makeBody(configuration: Configuration) -> some View {
-        let h: CGFloat = large ? (Theme.mac ? Theme.S.button : 50) : (Theme.mac ? 28 : 36)
+        let h: CGFloat = large ? (Theme.mac ? Theme.S.button : CGFloat(50).grown) : (Theme.mac ? 28 : CGFloat(40).grown)
         let label = configuration.label
-            .font(large ? Theme.F.button : .system(size: Theme.mac ? 13 : 15, weight: .semibold))
+            .font(large ? Theme.F.button : .scaled(size: Theme.mac ? 13 : 15, weight: .semibold))
             .lineLimit(1)
             .padding(.horizontal, large ? 18 : (Theme.mac ? 14 : 16))
             .frame(maxWidth: (large && !Theme.mac) || fill ? .infinity : nil)
@@ -628,7 +632,7 @@ struct RoundGlass<Label: View>: View {
     var body: some View {
         Button(action: action) {
             label
-                .font(.system(size: 17, weight: .semibold))
+                .font(.scaled(size: 17, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
@@ -676,10 +680,10 @@ struct Chip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                if !icon.isEmpty { Image(systemName: icon).font(.system(size: Theme.mac ? 12 : 14)) }
+                if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 12 : 14)) }
                 Text(title).lineLimit(1)
             }
-            .font(.system(size: Theme.mac ? 13 : 15, weight: .medium))
+            .font(.scaled(size: Theme.mac ? 13 : 15, weight: .medium))
             .padding(.horizontal, Theme.mac ? 11 : 15)
             .frame(height: Theme.mac ? 28 : 36)
             .foregroundStyle(Theme.text)
@@ -688,6 +692,54 @@ struct Chip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(primary ? .isSelected : [])
+    }
+}
+
+/// Chips that wrap onto more rows instead of scrolling off the edge.
+struct WrapChips: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(width: proposal.width ?? .infinity, subviews)
+        let width = rows.map { $0.width }.max() ?? 0
+        let height = rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(width: bounds.width, subviews) {
+            var x = bounds.minX
+            for i in row.items {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(width: CGFloat, _ subviews: Subviews) -> [Row] {
+        var rows: [Row] = []
+        var row = Row()
+        for (i, v) in subviews.enumerated() {
+            let size = v.sizeThatFits(.unspecified)
+            if !row.items.isEmpty, row.width + spacing + size.width > width {
+                rows.append(row)
+                row = Row()
+            }
+            row.width += (row.items.isEmpty ? 0 : spacing) + size.width
+            row.height = max(row.height, size.height)
+            row.items.append(i)
+        }
+        if !row.items.isEmpty { rows.append(row) }
+        return rows
     }
 }
 
@@ -709,7 +761,7 @@ struct Badge: View {
 
     var body: some View {
         Text("\(count)")
-            .font(.system(size: small ? 11 : 13, weight: .bold))
+            .font(.scaled(size: small ? 11 : 13, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, small ? 5 : 6)
@@ -728,7 +780,7 @@ struct ScreenTag: View {
     var body: some View {
         HStack(spacing: 5) {
             if dot { Circle().fill(Color.white).frame(width: 6, height: 6) }
-            Text(text).font(.system(size: dot ? 11 : 12, weight: dot ? .semibold : .medium)).lineLimit(1)
+            Text(text).font(.scaled(size: dot ? 11 : 12, weight: dot ? .semibold : .medium)).lineLimit(1)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, dot ? 8 : 10)
@@ -754,7 +806,7 @@ struct Segments<T: Hashable & CustomStringConvertible>: View {
                     withAnimation(.snappy(duration: 0.25)) { value = o }
                 } label: {
                     Text(o.description)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.scaled(size: 14, weight: .semibold))
                         .foregroundStyle(value == o ? Theme.text : Theme.text2)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -773,7 +825,7 @@ struct Segments<T: Hashable & CustomStringConvertible>: View {
             }
         }
         .padding(3)
-        .frame(height: 40)
+        .frame(height: CGFloat(40).grown)
         #if os(iOS)
         .sensoryFeedback(.selection, trigger: value)
         #endif
