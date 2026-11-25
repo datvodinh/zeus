@@ -68,9 +68,7 @@ struct LibraryScreen: View {
             GridSkeleton(header: true)
         }
         .screen()
-        .libraryTitle(project, model.project(project ?? "")?.name)
-        .largeTitle()
-        .connectionInTitle()
+        .libraryChrome(embedded ? nil : (project, model.project(project ?? "")?.name))
         .searchable(!embedded, text: $query)
         .filterBar(LibraryFilter.allCases, $filter, shown: !embedded && !items.isEmpty && !(list.isEmpty && !query.isEmpty))
         .sheet(item: $preview) { FilePreview(url: $0) }
@@ -290,6 +288,15 @@ private struct SearchField: ViewModifier {
 }
 
 private extension View {
+    /// The Library's own title and connection capsule; inside a project's panel the panel keeps its own.
+    @ViewBuilder func libraryChrome(_ title: (project: String?, name: String?)?) -> some View {
+        if let title {
+            libraryTitle(title.project, title.name).largeTitle().connectionInTitle()
+        } else {
+            self
+        }
+    }
+
     @ViewBuilder func libraryTitle(_ project: String?, _ name: String?) -> some View {
         if let project {
             projectTabs(project, .library, title: name ?? "Library")

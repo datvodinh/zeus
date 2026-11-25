@@ -502,7 +502,7 @@ struct ApprovalScreen: View {
         }
         .background((inSheet ? Color.clear : Theme.bg).ignoresSafeArea())
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionUnderBar(!inSheet)
         .region("approval-detail")
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
     }
@@ -548,6 +548,7 @@ struct ApprovalScreen: View {
         let machineName = client.fleet().machines.first { $0.id == a.machine }?.name ?? a.machine
         let what = a.isNode ? (a.write ? "Write" : "Read") : (a.amount != nil ? a.actionText : a.consequence)
         VStack(alignment: .leading, spacing: 0) {
+            if inSheet { ConnectionCapsule().frame(maxWidth: .infinity).padding(.top, 14) }
             labelLine(label, a).padding(.top, wide ? 40 : 18)
             if let amount = a.amount {
                 Text(amount)

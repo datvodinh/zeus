@@ -122,7 +122,7 @@ final class Broker: @unchecked Sendable {
     @discardableResult
     func schedule(_ project: String, _ name: String, run: String, cron: String = "0 8 * * *") async throws -> String {
         let r = try await self.do(["scheduleSet": ["schedule": ["project": project, "name": name, "kind": "script", "run": run,
-                                                               "cron": cron, "env": "dev"]]])
+                                                               "cron": cron, "tz": TimeZone.current.identifier, "env": "dev"]]])
         return (r["schedule"] as? JSON)?["id"] as? String ?? ""
     }
 

@@ -3,6 +3,9 @@ import SwiftUI
 #if canImport(Network)
 import Network
 #endif
+#if os(iOS)
+import UIKit
+#endif
 
 // Screen states (native-states-spec.md): skeletons for a cold cache, empty states, load failures and the connection
 // capsule. Every state takes the content area under the real chrome.
@@ -293,16 +296,38 @@ struct ConnectionCapsule: View {
 }
 
 extension View {
-    /// Large-title screens: the capsule hangs 8 pt under the title (a large title hides the bar's principal slot).
+    /// Large-title screens: the capsule takes the empty middle of the bar's top row, between the avatar and +.
+    @ViewBuilder
     func connectionInTitle() -> some View {
+        #if os(iOS)
+        overlay(alignment: .top) {
+            ConnectionCapsule()
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .padding(.top, BarRow.top)
+                .ignoresSafeArea(edges: .top)
+        }
+        #else
         overlay(alignment: .top) { ConnectionCapsule().padding(.top, 8) }
+        #endif
     }
 
-    /// Inline-title screens: the capsule hangs 8 pt under the nav bar.
-    func connectionUnderBar() -> some View {
-        overlay(alignment: .top) { ConnectionCapsule().padding(.top, 8) }
+    /// Inline-title screens: the capsule hangs 8 pt under the nav bar. A sheet shows it in its own content instead.
+    @ViewBuilder
+    func connectionUnderBar(_ on: Bool = true) -> some View {
+        if on { overlay(alignment: .top) { ConnectionCapsule().padding(.top, 8) } } else { self }
     }
 }
+
+#if os(iOS)
+/// Where the navigation bar's top row starts: under the status bar of the window.
+private enum BarRow {
+    @MainActor static var top: CGFloat {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        return scene?.keyWindow?.safeAreaInsets.top ?? 62
+    }
+}
+#endif
 
 private struct OnlineKey: EnvironmentKey {
     static let defaultValue = true

@@ -323,7 +323,7 @@ struct ScheduleRow: View {
     }
 }
 
-/// The last 14 runs as capsule bars in a 64 pt card, oldest on the left: failures white, the rest raised; empty
+/// The last 14 runs as capsule bars in a 64 pt card, oldest on the left: failures white, the rest gray; empty
 /// slots on the plain raised fill.
 struct RunHistory: View {
     let runs: [ScheduleRun]
@@ -334,7 +334,7 @@ struct RunHistory: View {
             ForEach(0..<14, id: \.self) { i in
                 let r: ScheduleRun? = i < 14 - last.count ? nil : last[i - (14 - last.count)]
                 Capsule()
-                    .fill(r == nil ? Theme.bg3 : ["failed", "timed_out"].contains(r!.state) ? Theme.needsYou : Theme.bg4)
+                    .fill(r == nil ? Theme.bg3 : ["failed", "timed_out"].contains(r!.state) ? Theme.needsYou : Theme.text3)
                     .frame(maxWidth: .infinity)
                     .frame(height: 32)
             }
