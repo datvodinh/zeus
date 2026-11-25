@@ -145,6 +145,7 @@ final class InboxTests: AppCase {
         try await eventually("the approval is decided", 20) { try await broker.approvals().isEmpty }
         gone(el("settled-row"), 20)
         tab("Projects")
+        if !el("composer").exists { openChat("Billing web") }
         let chip = el("thread-chip")
         see(chip)
         chip.tap()
@@ -222,6 +223,7 @@ final class SettingsTests: AppCase {
 final class MachinesTests: AppCase {
     func testAddAMachineApproveItInStagingAndItShowsReady() async throws {
         try XCTSkipIf(wide)
+        try await broker.onboarded()
         try await launch()
         openMachines()
         tap("add-machine")
@@ -278,6 +280,7 @@ final class SchedulesTests: AppCase {
 final class CredentialsTests: AppCase {
     func testAddAnAPIKey() async throws {
         try XCTSkipIf(wide)
+        try await broker.onboarded()
         try await launch()
         openMachines("credentials")
         tap("add-credential")
@@ -329,7 +332,7 @@ final class SearchAndLibraryTests: AppCase {
         openChat("Billing web")
         send("start: fix the totals")
         see(el("thread-chip"), 60)
-        see(text("PR #486"), 60)
+        see(text("Patched: listen to pointerup only."), 60)
 
         openPanel("files")
         see(el("library-tile"), 30)
