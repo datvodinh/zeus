@@ -59,13 +59,12 @@ struct AgentsScreen: View {
                         .region("agent-list")
                     }
                     if let hosts = model.settings?.coordinatorHosts, !hosts.isEmpty {
-                        Sec {
+                        Sec("Coordinator") {
                             Button { nav.open(.agent("coordinator")) } label: {
                                 HStack {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text("Coordinator").font(Theme.F.body).foregroundStyle(Theme.text)
                                         Text(hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
-                                            .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                                            .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                                         if let s = model.settings, s.switchOnLimit || s.switchBackAfterReset {
                                             Text([s.switchOnLimit ? "Switches on limit" : "", s.switchBackAfterReset ? "back after reset" : ""]
                                                 .filter { !$0.isEmpty }.joined(separator: ", "))

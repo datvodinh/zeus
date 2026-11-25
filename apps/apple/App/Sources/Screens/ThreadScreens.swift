@@ -27,21 +27,23 @@ struct ThreadScreen: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("thread-status")
                     ThreadScreenFace(tv: tv, card: true)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, Theme.S.edge)
                 .padding(.top, 4)
                 .padding(.bottom, 4)
             }
             Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
-                FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)") {
+                FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)", top: true) {
                     if !tv.plan.isEmpty {
                         PlanCard(steps: tv.plan, failed: t?.state == "failed", needsYou: t?.state == "needs_you")
+                            .padding(.top, nav.compact ? 14 : 0)
                             .id("plan")
                             .onScrollVisibilityChange(threshold: 0.05) { planVisible = $0 }
                     }
                     FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
-                } top: { proxy in
-                    if !planVisible, let now = tv.plan.firstIndex(where: PlanCard.isNow) {
+                } header: { proxy in
+                    if !nav.compact, !planVisible, let now = tv.plan.firstIndex(where: PlanCard.isNow) {
                         Button {
                             withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("plan", anchor: .top) }
                         } label: {
@@ -170,28 +172,32 @@ struct ThreadScreenFace: View {
     @Environment(Nav.self) private var nav
     let tv: ThreadView
     var card = false
+    @State private var controls: CGFloat = 0
 
     var body: some View {
         let over = ["failed", "done", "review_ready"].contains(tv.thread?.state ?? "")
+        let working = card && tv.thread?.state == "working"
+        let inset = working && controls > 0 ? controls + 8 : 0
         Group {
             if let sc = tv.screen {
                 ScreenView(run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
-                           radius: card ? Theme.R.card : Theme.R.screen)
+                           radius: card ? Theme.R.card : Theme.R.screen, captionInset: inset)
                     .onTapGesture { if sc.live, let t = tv.thread { nav.open(.takeover(t.id)) } }
             } else {
                 let term = Feed.lastTerminal(tv)
                 if !term.caption.isEmpty {
                     TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false,
-                                 radius: card ? Theme.R.card : nil)
+                                 radius: card ? Theme.R.card : nil, captionInset: inset)
                 } else if card {
                     FrameSkeleton()
                 }
             }
         }
+        .frame(maxWidth: .infinity)
         .opacity(card && over ? 0.45 : 1)
         .overlay(alignment: .bottomTrailing) {
-            if card, let t = tv.thread, t.state == "working" {
-                GlassEffectContainer {
+            if working, let t = tv.thread {
+                GlassEffectContainer(spacing: 8) {
                     HStack(spacing: 8) {
                         if t.active {
                             Button {
@@ -202,7 +208,7 @@ struct ThreadScreenFace: View {
                             .buttonStyle(ClearGlass())
                             .accessibilityIdentifier("pause-thread")
                         }
-                        if tv.screen?.live == true {
+                        if tv.screen != nil {
                             Button { nav.open(.takeover(t.id)) } label: {
                                 Label("Take Over", systemImage: "cursorarrow").labelStyle(.titleAndIcon)
                             }
@@ -211,6 +217,7 @@ struct ThreadScreenFace: View {
                         }
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { controls = $0 }
                 .padding(10)
             }
         }
@@ -472,9 +479,9 @@ struct FrameSkeleton: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
-            .fill(Theme.bg2)
+            .fill(Color.white.opacity(0.08))
             .aspectRatio(16 / 10, contentMode: .fit)
-            .opacity(dim ? 0.55 : 1)
+            .opacity(dim ? 0.4 : 1)
             .onAppear {
                 guard !reduce else { return }
                 withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }

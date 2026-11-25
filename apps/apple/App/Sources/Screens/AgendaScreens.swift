@@ -334,7 +334,7 @@ struct RunHistory: View {
             ForEach(0..<14, id: \.self) { i in
                 let r: ScheduleRun? = i < 14 - last.count ? nil : last[i - (14 - last.count)]
                 Capsule()
-                    .fill(r == nil ? Theme.bg3 : ["failed", "timed_out"].contains(r!.state) ? Theme.needsYou : Theme.bg4)
+                    .fill(r.map { ["failed", "timed_out"].contains($0.state) } == true ? Theme.needsYou : Theme.bg4)
                     .frame(maxWidth: .infinity)
                     .frame(height: 32)
             }

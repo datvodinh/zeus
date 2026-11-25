@@ -114,8 +114,10 @@ struct FirstRun: View {
 /// A feed that keeps to the bottom while you're at the bottom.
 struct FeedScroll<Content: View, Top: View>: View {
     let last: String
+    /// A thread starts at the top when it is short (live screen, Plan, transcript); chat sits at the bottom.
+    var top = false
     @ViewBuilder var content: Content
-    @ViewBuilder var top: (ScrollViewProxy) -> Top
+    @ViewBuilder var header: (ScrollViewProxy) -> Top
     @State private var nearBottom = true
     @State private var fresh = false
 
@@ -132,7 +134,9 @@ struct FeedScroll<Content: View, Top: View>: View {
                 .frame(maxWidth: .infinity)
             }
             .screen()
-            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
+            .defaultScrollAnchor(top ? .top : .bottom, for: .alignment)
             .scrollDismissesKeyboard(.interactively)
             .onScrollGeometryChange(for: Bool.self) { g in
                 g.visibleRect.maxY >= g.contentSize.height - 80
@@ -147,7 +151,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                     withAnimation(.easeOut(duration: 0.2)) { fresh = true }
                 }
             }
-            .overlay(alignment: .top) { top(proxy).padding(.top, 8) }
+            .overlay(alignment: .top) { header(proxy).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if fresh {
                     Button {
@@ -170,7 +174,7 @@ extension FeedScroll where Top == EmptyView {
     init(last: String, @ViewBuilder content: () -> Content) {
         self.last = last
         self.content = content()
-        top = { _ in EmptyView() }
+        header = { _ in EmptyView() }
     }
 }
 

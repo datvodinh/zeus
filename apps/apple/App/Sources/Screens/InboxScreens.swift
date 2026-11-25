@@ -541,10 +541,10 @@ struct ApprovalScreen: View {
             Text(text).lineLimit(1)
             Spacer(minLength: 8)
             if a.expiresMs > 0, a.status == "pending" {
-                Text("Expires \(Text(Fmt.clock(a.expiresMs)).font(Theme.mono(14, .medium)))")
+                Text("Expires \(Text(Fmt.clock(a.expiresMs)).font(Theme.mono(13.5, .medium)))")
             }
         }
-        .font(.scaled(size: 14, weight: .semibold))
+        .font(.scaled(size: 13.5, weight: .semibold))
         .foregroundStyle(Theme.text2)
         .accessibilityIdentifier("approval-label")
     }

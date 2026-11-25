@@ -72,9 +72,11 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
   answered. The panel is a sheet with Threads (Needs you, Working, Scheduled, Done), Files and Settings
   (`project.update`). The composer's + offers New Schedule for the project; its mic dictates.
 - A thread has the chat's nav (back, its name in a glass capsule, one more circle with Details) and pins its status
-  line ("Working · mac-studio · Claude Sonnet 5", tap for details) and the true-aspect live screen (radius 22, Pause
-  and Take Over in clear glass) above the feed. Before a first frame the tile breathes at the same size
-  (`FrameSkeleton`); a failed or done thread shows its last frame at 45%. The plan follows as an itinerary.
+  line ("Working · mac-studio · Claude Sonnet 5", tap for details) and the full-width, true-aspect live screen
+  (radius 22, Pause and Take Over in clear glass at the bottom right, the caption stopping short of them) above the
+  feed; the keyboard never shrinks it. Before a first frame the tile breathes at the same size (`FrameSkeleton`); a
+  failed or done thread shows its last frame at 45%. A short thread sits at the top (Plan, then the transcript); chat
+  sits at the bottom.
 - The approval sheet fits its content: the label line ("Production · Billing web", "Expires" and the time in mono),
   the amount or the action at 28, what it does, the code block, Thread and Machine, then Deny and Approve. Only Dev
   adds the quiet "Always Allow in <project>".
@@ -101,8 +103,9 @@ item moves, new items append at the bottom without shifting anything, and red ma
   result; a running command shows its last lines in a fixed `OutputPeek`. While the thread waits on you, a call in
   flight is held: a quiet dot and "Waiting", with no elapsed time and no peek.
 - The plan is a `PlanCard` itinerary: a dot per step on a hairline, done steps in text2, the current one a white dot
-  with a pulsing ring (a white "Needs you" label when it waits on you), the next ones in text3; once it scrolls away a
-  glass capsule under the bar names the step. Approvals in a thread are a white `NeedsYouBlock`, a failed turn a
+  with a pulsing ring (a white "Needs you" label when it waits on you), the next ones in text3. On iPad and Mac, once
+  it scrolls away a glass capsule under the bar names the step; the iPhone's pinned status line already does.
+  Approvals in a thread are the same white block as in chat (`NeedsYouBlock` around `NeedsYouCard`), a failed turn a
   `FailureBlock` with the red ×, Open Log and Run Again (`ThreadAct retry`), a finished turn "Done in 6m 12s" (Resolve is in the thread's More menu). While a turn runs, an empty composer offers Stop
   (`ThreadAct stop`).
 - Spinner and shimmer are drawn by hand (`Spinner`, `.shimmer()`), not `ProgressView`, and hold still under Reduce
