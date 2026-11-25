@@ -44,4 +44,7 @@ in the pull request that closes it.
 | SuperGrok login for OpenCode | Subscription login | Not built; Grok models use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
 | `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
+| iPhone design system: ETA | Running covers and the itinerary show when work lands ("2 running · 10:11") | The broker has no estimate; covers show the running count and the itinerary has no times |
+| iPhone design system: subscription meters | Agents opens on subscription meters | No usage numbers reach the app; Agents lists agents, then the coordinator order |
+| iPhone design system: search files | The one search covers projects, threads, messages and files | Files are not searched (Library lists load per project) |
 

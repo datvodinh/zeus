@@ -62,8 +62,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   session, so it opens the page without one, and the page hands the new session back as a one-time redeem code
   (`/v1/auth/native/handback`). No extra Secure Enclave factor.
 - **Push:** the app registers its APNs token per signed-in session (`device.register`); sign-out removes it. A push
-  carries the project name, an action word and the thread title. Allow and Deny on the notification appear only for
+  carries the project name, an action word and the thread title. Approve and Deny on the notification appear only for
   non-production approvals that need no step-up; production and secret approvals open the app.
+- **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
+  runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
+- **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
+  only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
   `group.<bundle prefix>.shared` (`Support/GlanceWriter.swift`, `Shared/Sources/Glance`). The Live Activity shows a
   thread's title, current step and progress.
@@ -89,7 +93,8 @@ whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the bro
 (`services/internal/broker/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
 store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
 `Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
-machine tiles. A code thread has no screen; its cover is its last terminal lines.
+machine tiles (`Kit/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no
+screen; its cover is its last terminal lines, and a project with no thread yet shows its monochrome mark.
 
 ## Design system
 
