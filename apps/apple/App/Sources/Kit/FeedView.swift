@@ -372,7 +372,7 @@ struct NeedsYouCard: View {
                 .multilineTextAlignment(.leading)
             if let command, !command.isEmpty {
                 Text(command)
-                    .font(Theme.mono(14))
+                    .font(Theme.mono(13.5))
                     .foregroundStyle(Theme.ink.opacity(0.5))
                     .lineLimit(1)
                     .truncationMode(.tail)

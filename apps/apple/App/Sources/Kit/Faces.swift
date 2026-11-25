@@ -26,6 +26,7 @@ struct ScreenView: View {
     var driving = false
     var frozen = false
     var radius: CGFloat = Theme.R.screen
+    var captionInset: CGFloat = 0
     var onInput: ((ScreenInputEvent) -> Void)?
     @State private var frame: ScreenFrame?
     @State private var image: PlatformImage?
@@ -53,7 +54,7 @@ struct ScreenView: View {
             }
         }
         .overlay(alignment: .bottomLeading) {
-            if !caption.isEmpty { ScreenTag(text: caption).padding(8) }
+            if !caption.isEmpty { ScreenTag(text: caption).padding(8).padding(.trailing, captionInset) }
         }
         .aspectRatio(aspect(video), contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -155,6 +156,7 @@ struct TerminalFace: View {
     var busy = false
     var small = false
     var radius: CGFloat?
+    var captionInset: CGFloat = 0
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -179,7 +181,7 @@ struct TerminalFace: View {
         }
         .background(Theme.bg2)
         .overlay(alignment: .bottomLeading) {
-            if !small, !caption.isEmpty { ScreenTag(text: caption).padding(8) }
+            if !small, !caption.isEmpty { ScreenTag(text: caption).padding(8).padding(.trailing, captionInset) }
         }
         .aspectRatio(16 / 10, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: radius ?? (small ? Theme.R.face : Theme.R.screen), style: .continuous))

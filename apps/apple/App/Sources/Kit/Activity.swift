@@ -388,44 +388,18 @@ struct NeedsYouBlock: View {
     let approval: ApprovalVm
     @State private var shown = false
 
-    private var what: String {
-        guard approval.isMono else { return approval.actionText }
-        if approval.action == "shell" {
-            let cmd = approval.actionText.split(separator: "\n").first.map(String.init) ?? approval.actionText
-            return "Run " + cmd.replacingOccurrences(of: " 2>/dev/null", with: "")
-        }
-        return approval.consequence.isEmpty ? approval.actionText : approval.consequence
-    }
-
     var body: some View {
         if approval.status == "pending" {
             Button {
                 nav.open(.approval(approval.id))
             } label: {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Needs you")
-                            .font(.scaled(size: Theme.mac ? 11 : 13, weight: .semibold))
-                            .foregroundStyle(Color.black.opacity(0.55))
-                        Text(what)
-                            .font(.scaled(size: Theme.mac ? 14 : 16, weight: .semibold))
-                            .foregroundStyle(Color.black)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 11 : 13, weight: .semibold))
-                        .foregroundStyle(Color.black.opacity(0.55))
-                }
-                .padding(.horizontal, Theme.mac ? 12 : 14)
-                .padding(.vertical, Theme.mac ? 10 : 12)
-                .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous).fill(Color.white))
-                .contentShape(Rectangle())
+                NeedsYouCard(since: approval.createdMs, headline: NeedsYouCard.headline(approval), command: NeedsYouCard.command(approval))
             }
             .buttonStyle(.plain)
-            .scaleEffect(shown ? 1 : 0.97)
-            .onAppear { withAnimation(.spring(duration: 0.3)) { shown = true } }
+            .opacity(shown ? 1 : 0)
+            .onAppear { withAnimation(.easeOut(duration: 0.25)) { shown = true } }
             #if os(iOS)
-            .sensoryFeedback(.warning, trigger: shown) { _, now in now }
+            .sensoryFeedback(.impact(weight: .heavy), trigger: shown) { _, now in now }
             #endif
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("approval-pointer")

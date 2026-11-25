@@ -115,7 +115,7 @@ struct PhoneSettings: View {
                     Form { AccountsSettings() }.boardForm().navigationTitle("Accounts")
                 } label: {
                     HStack(spacing: 14) {
-                        Text(Fmt.initials(st?.name ?? st?.email ?? "?"))
+                        Text(String((st?.name ?? st?.email ?? "?").trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
                             .font(.scaled(size: 20, weight: .semibold))
                             .frame(width: 54, height: 54)
                             .background(Circle().fill(Theme.bg4))
