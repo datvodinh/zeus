@@ -115,6 +115,8 @@ type Server struct {
 	capCalls map[string]chan *pb.CapabilityResult
 	wakeKick chan struct{}
 	inflight map[string]*coordSess // wake id -> coordinator running it
+	// replied holds a *wakeReply per running wake that posted its reply with post_message.
+	replied sync.Map
 	runLogin sync.Map              // run id -> subscription | api_key (from its last lease)
 	placeMu  sync.Mutex            // one re-placement pass at a time
 	turns    sync.Map              // run id -> *turnState

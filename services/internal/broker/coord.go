@@ -51,6 +51,7 @@ func (s *Server) serveCoordinator(w http.ResponseWriter, r *http.Request) {
 		if cs == c {
 			lost = append(lost, id)
 			delete(s.inflight, id)
+			s.replied.Delete(id)
 		}
 	}
 	s.mu.Unlock()
@@ -252,7 +253,9 @@ func (s *Server) handleCoord(ctx context.Context, c *coordSess, req *pb.Request)
 }
 
 // coordEvents puts the host's live output into the project chat while the wake runs: thinking, tool calls, and its
-// text as the coordinator's message, streamed by append. post_message calls show as the message they post.
+// text as the coordinator's message, streamed by append. post_message calls show as the message they post. Once
+// post_message has posted the reply (no thread_refs), later text in the wake is the host narrating what it did, not a
+// message for the person, and is left out.
 func (s *Server) coordEvents(ctx context.Context, c *coordSess, b *pb.CoordEvents) {
 	s.mu.Lock()
 	mine := s.inflight[b.Wake] == c
@@ -272,12 +275,18 @@ func (s *Server) coordEvents(ctx context.Context, c *coordSess, b *pb.CoordEvent
 			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: body})
 		case *pb.StreamEvent_ToolCall:
 			if strings.HasSuffix(body.ToolCall.GetTool().GetNative(), "post_message") {
+				if r, ok := s.replied.Load(w.ID); ok {
+					r.(*wakeReply).cut = true
+				}
 				continue
 			}
 			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: body})
 		case *pb.StreamEvent_AgentMessage:
 			m := body.AgentMessage
 			if !m.Append && strings.TrimSpace(m.Text) == "" {
+				continue
+			}
+			if r, ok := s.replied.Load(w.ID); ok && r.(*wakeReply).cut {
 				continue
 			}
 			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
@@ -291,6 +300,11 @@ func (s *Server) coordEvents(ctx context.Context, c *coordSess, b *pb.CoordEvent
 		s.logger.Error("coordinator live events", "err", err)
 	}
 }
+
+// wakeReply marks a wake whose reply went out through post_message. cut is set at that call's next tool event in
+// the live stream (it arrives after the call ran), so text written before the call still shows and text after it
+// does not. Only coordEvents touches cut, one batch at a time per wake.
+type wakeReply struct{ cut bool }
 
 // coordWorking marks the project chat while a wake runs (the app's Thinking line before any output), one id per wake.
 func (s *Server) coordWorking(ctx context.Context, project, wake string, on bool) {
@@ -316,6 +330,7 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 		c.busy--
 	}
 	s.mu.Unlock()
+	s.replied.Delete(d.Wake)
 	w, err := s.q.GetWake(ctx, d.Wake)
 	if err != nil {
 		return
@@ -382,6 +397,9 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		cm := &pb.ChatMessage{Author: "coordinator", AuthorName: "Coordinator", Text: msg}
 		cm.ThreadRefs = append(cm.ThreadRefs, anyStrings(args["thread_refs"])...)
+		if len(cm.ThreadRefs) == 0 && call.Wake != "" {
+			s.replied.LoadOrStore(call.Wake, &wakeReply{})
+		}
 		ev := s.emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})
 		return out(map[string]string{"message": ev.Id})
 	case "start_thread":

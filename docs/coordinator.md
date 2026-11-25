@@ -86,7 +86,7 @@ connection that holds the wake, and appends them to the project chat stream (`co
 | --- | --- |
 | Thinking | `thought`, id `co:<wake>:<event id>` |
 | Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
-| Text | The coordinator's `chat.message`, streamed by `append` to one id |
+| Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs`), text after that call is the host narrating what it did and is left out, so each message gets one reply |
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
 its connection is lost, so the apps can show Thinking before any output arrives (contract v1.23).
