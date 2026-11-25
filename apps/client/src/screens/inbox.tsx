@@ -162,7 +162,7 @@ export function InboxScreen({ id: target }: { id?: string }) {
       project={a.projectName}
       thread={threadWord(a)}
       action={actionText(a)}
-      actionMono={monoActions.has(a.action)}
+      actionMono={monoActions.has(a.action.split(":")[0] ?? a.action)}
       consequence={consequence(a)}
       age={age(a.createdMs, now)}
       selected={sel?.id === a.id}
@@ -369,6 +369,7 @@ function Detail({
           a.action === "pair" ||
           a.action === "secret" ||
           a.action === "push_branch" ||
+          a.action.startsWith("cu_action:") ||
           (node && a.write) ? (
             <button type="button" className="mbtn lg" onClick={askWhy} data-testid="ask-why">
               Ask Why

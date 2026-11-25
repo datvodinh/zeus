@@ -8,12 +8,10 @@ in the pull request that closes it.
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Prod machine approval from Machines skips step-up | Pairing a production computer is a production approval and needs the passkey (contract 12) | Enforced only on the Inbox card. `machine.decide approve` from Machines, and `machine.decide update` moving a machine to `prod`, do not check step-up | `broker/app.go` `decideMachine`, `broker/screens.go` `scopeMachine` |
 | Machine key in the OS keystore | macOS login Keychain, Windows DPAPI | `machine.key` file (0600) on every OS | `daemon/keystore` |
 | Agent sandboxes beyond Linux | Lume macOS VMs, Cua Driver or Windows Sandbox, rootless Podman or QEMU fallbacks; agents root only inside sandboxes; a separate task user | Terminal agents run as the daemon's user on the host; Linux gets a network namespace only (bubblewrap); computer desktops are Linux Cua containers only | `daemon/sandbox.go`, `sidecars/sandbox` |
 | Egress enforcement off Linux | Every connection through the proxy | On macOS and Windows the proxy is only set via `HTTP(S)_PROXY` | `daemon/run.go` |
 | Grok Build sandbox-only | Grok runs only where its network is enforced, because its hook fails open | Placement does not restrict it | `broker/threads.go` `harnessesWithRoom` |
-| Computer action classes | `cu_action:send`, `buy`, `delete` always ask | The daemon reports every computer action as plain `cu_action`, so in `dev` all are allowed | `daemon/hook/hook.go`, `policy` |
 | Task tokens | Each run gets a scoped task token | `RunAssigned.task_token` exists on the wire and is never set; runs are identified by the daemon's mTLS identity and `ownRun` | `api.proto`, `broker/threads.go` |
 | Lease expiry | Short-lived credentials | Lease expiry is recorded; a value already in a process env lives until the process ends (revocation ends the run) | `broker/lease`, `broker/screens.go` |
 | Vault key | "A KMS-wrapped data key replaces the file key in production" | File key `vault.key` | `broker/vault` |
@@ -24,7 +22,7 @@ in the pull request that closes it.
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Daemon as a service | LaunchAgent (macOS), `systemd --user` with linger (Linux), logon scheduled task (Windows); "Finish setup" list | The install scripts start `daemon run` with `nohup` / a hidden process; nothing restarts it after a reboot |
+| "Finish setup" list | After install, a "Finish setup" list on the machine (contract) | The install scripts register the service (LaunchAgent, `systemd --user`, logon task) and print what is left, such as `sudo loginctl enable-linger`; the app shows no list |
 | Moves to a better machine | A thread can move when a better computer frees up | Moves happen only when a machine goes offline past `-move-after`, is revoked, or a held credential is revoked |
 | Object storage | Blobs in object storage (MinIO in compose) | Local disk under `<data>/blobs`; MinIO is started but unused |
 | Compose broker | `deploy/compose.yaml` runs the broker | The `app` profile's broker binds loopback inside the container and only the daemon port is published; use the binaries |

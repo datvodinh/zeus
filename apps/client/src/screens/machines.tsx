@@ -1,5 +1,5 @@
 // Machines: card grid, detail (live screen, access, leases), and the Add a Machine sheet.
-import type { MachineVm, ThreadVm } from "@app/client";
+import { type MachineVm, stepUp, type ThreadVm } from "@app/client";
 import { LiveScreen, MachineCard, Pill, Segmented, Sheet, Toggle } from "@app/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useProjects, useWorkingThreads } from "../ctx.tsx";
@@ -263,6 +263,7 @@ function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
   const t = working[0];
   const setAccess = async (env: string, harnesses: string[]) => {
     try {
+      if (env === "prod" && m.env !== "prod") await stepUp();
       await c.request("machineDecide", { machine: m.id, decision: "update", env, harnesses });
     } catch (e) {
       toast((e as Error).message);
@@ -395,6 +396,7 @@ function NodeDetail({ m }: { m: MachineVm }) {
   const [confirm, setConfirm] = useState(false);
   const setEnv = async (env: string) => {
     try {
+      if (env === "prod" && m.env !== "prod") await stepUp();
       await c.request("machineDecide", { machine: m.id, decision: "update", env, harnesses: m.harnesses });
     } catch (e) {
       toast((e as Error).message);

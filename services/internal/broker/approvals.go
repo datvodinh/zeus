@@ -271,6 +271,9 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	if res.Scope == "always" && ap.Action == "capability" && ap.Write {
 		return wire.Errf("forbidden", "a write command is approved one call at a time")
 	}
+	if res.Scope == "always" && strings.HasPrefix(ap.Action, "cu_action:") {
+		return wire.Errf("forbidden", "sending, buying and deleting on the screen are approved one step at a time")
+	}
 	// A production write always needs the passkey, whatever the hold setting.
 	prodWrite := ap.Action == "capability" && ap.Write
 	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && (prodWrite || s.settings(ctx).ApproveProdWith != "hold") && !s.auth.SteppedUp(ctx, who) {

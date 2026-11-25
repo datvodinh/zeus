@@ -40,7 +40,8 @@ func (s *Server) registerDevice(ctx context.Context, who auth.Identity, d *pb.De
 
 var actionWord = map[string]string{
 	"shell": "Run a command", "file_write": "Write a file", "file_read": "Read a file", "network": "Reach the network",
-	"cu_action": "Act on the screen", "capability": "Use a capability", "push": "Push", "push_branch": "Push a branch",
+	"cu_action": "Act on the screen", "cu_action:send": "Send from the screen", "cu_action:buy": "Buy on the screen",
+	"cu_action:delete": "Delete on the screen", "capability": "Use a capability", "push": "Push", "push_branch": "Push a branch",
 	"spend": "Spend", "schedule": "New schedule", "login": "Sign in", "pair": "Add a machine", "secret": "Use a credential",
 	"peer_message": "Message",
 }

@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"bytes"
+	"fmt"
 	"image/jpeg"
 	"strings"
 	"testing"
@@ -92,4 +93,51 @@ func TestLiveScreenAndTakeOver(t *testing.T) {
 	}
 	// The final frame shows both your typing and the agent's (the drawn test screen renders typed text).
 	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: false}})
+}
+
+const workerScreenClasses = `{"rules":[
+ {"match":["start: screen"],"steps":[
+   {"mcp":"computer_click","args":{"x":300,"y":230,"why":"focus the reply field"}},
+   {"mcp":"computer_type","args":{"text":"see you at nine"}},
+   {"mcp":"computer_click","args":{"x":900,"y":700,"why":"Send the reply to Sam"}},
+   {"mcp":"computer_click","args":{"x":900,"y":740,"why":"delete the draft"}},
+   {"text":"Sent."}]}
+]}`
+
+// On a dev computer screen steps run without asking, except sending, buying and deleting: those reach the Inbox one
+// step at a time, and Always Allow is refused for them.
+func TestScreenSendBuyDeleteAlwaysAsk(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Desk")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerScreenClasses})
+
+	th := startThread(t, app, pr.Id, "start: screen")
+	seen := map[string]bool{}
+	send := pendingCard(t, app, th, seen)
+	if send.Action != "cu_action:send" || !strings.HasPrefix(send.Detail, "click") {
+		t.Fatalf("send card %+v", send)
+	}
+	var ran []string
+	for _, c := range calls(m.Calls(), "mcp") {
+		ran = append(ran, fmt.Sprint(c["tool"], " ", c["is_error"]))
+	}
+	if strings.Join(ran, ",") != "computer_click false,computer_type false" {
+		t.Fatalf("plain steps should run without asking, got %v", ran)
+	}
+	if err := resolve(app, send.Id, "allow", "always", &pb.RuleInfo{}); err == nil {
+		t.Fatal("always allow accepted for sending")
+	}
+	if err := resolve(app, send.Id, "allow", "once", nil); err != nil {
+		t.Fatal(err)
+	}
+	del := pendingCard(t, app, th, seen)
+	if del.Action != "cu_action:delete" {
+		t.Fatalf("delete card %+v", del)
+	}
+	if err := resolve(app, del.Id, "allow", "once", nil); err != nil {
+		t.Fatal(err)
+	}
+	waitFinished(t, app, th.Id, 1)
 }

@@ -22,14 +22,29 @@ environment and which agents may run there later (Machines > the machine, `machi
    ```
 
 2. The script downloads `daemon-<os>-<arch>[.exe]` from the broker's downloads folder into `~/.local/bin` (Windows:
-   `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts `daemon run` in the background
-   (`nohup`, log in `~/.local/state/daemon.log`; Windows: a hidden process). No admin rights are needed.
+   `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts `daemon run` as a user service that
+   comes back after a reboot. No admin rights are needed. Log in `~/.local/state/daemon.log` (Windows: `daemon.log` in
+   the install folder).
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
    waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there or from
    Machines. Details of the handshake: [security.md](security.md#machine-identity).
 
-The install script does not register a service: the daemon does not restart after a reboot or logout until you start
-it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](gaps.md)).
+| OS | Service | Starts again |
+| --- | --- | --- |
+| macOS | LaunchAgent `~/Library/LaunchAgents/daemon.agent.plist`, `KeepAlive` | At login |
+| Linux | `systemd --user` unit `~/.config/systemd/user/daemon.service`, `Restart=always` | At boot when linger is on (the script runs `loginctl enable-linger`; if that needs admin it prints `sudo loginctl enable-linger <you>`), else at login |
+| Windows | Scheduled task `daemon` at logon, restarted on failure (else the `HKCU\…\Run` key) | At sign-in |
+| Other | `nohup` | Not until you run `daemon run` again |
+
+The service keeps the `PATH` of the shell that ran the script, so harness CLIs in `~/.local/bin` or nvm are found. To
+give the machine computer-use desktops, set `DAEMON_SIDECAR` for the install and the service keeps it:
+
+```sh
+curl -fsSL <public-url>/v1/install.sh | DAEMON_SIDECAR='uv run --project /path/to/sidecars/sandbox python -m sandbox cua' sh -s -- CODE-CODE#fingerprint
+```
+
+After a self-update the daemon exits once the new version is healthy, and the service starts it again on the new
+binary. Stop it with `systemctl --user disable --now daemon.service` or `launchctl bootout gui/$(id -u)/daemon.agent`.
 
 To pair by hand, or to give a machine checkouts and apps:
 

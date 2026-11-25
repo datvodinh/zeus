@@ -5,6 +5,7 @@ import {
   emailStart,
   oauthURL,
   passkeySignIn,
+  stepUp,
   useRecoveryCode,
 } from "@app/client";
 import { Icon, Sheet, Toggle } from "@app/ui";
@@ -511,6 +512,7 @@ export function ApproveMachine({
   const [err, setErr] = useState("");
   const decide = async (decision: "approve" | "revoke") => {
     try {
+      if (decision === "approve" && env === "prod") await stepUp();
       await c.request("machineDecide", {
         machine: machine.id,
         decision,

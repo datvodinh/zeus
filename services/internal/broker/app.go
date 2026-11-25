@@ -145,6 +145,9 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return &pb.Response{Result: &pb.Response_Machines{Machines: &pb.Machines{Machines: ms}}}, nil
 	case *pb.Request_MachineDecide:
 		md := p.MachineDecide
+		if err := s.prodMachineStepUp(ctx, a.who, md); err != nil {
+			return nil, err
+		}
 		if md.Decision == "update" || (md.Decision == "approve" && (md.Env != "" || md.Harnesses != nil)) {
 			if err := s.scopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses, md.HostScripts); err != nil {
 				return nil, err
@@ -400,6 +403,24 @@ func (s *Server) machineView(ctx context.Context, m store.Machine) *pb.Machine {
 	s.mu.Unlock()
 	runs, _ := s.q.ActiveRunsOnMachine(ctx, ptext(m.ID))
 	return machinePB(m, online, len(runs))
+}
+
+// prodMachineStepUp: approving a production computer, or moving one to production, is a production approval. It needs
+// the passkey within the last two minutes, as the Inbox card does, unless production approves with Hold alone.
+func (s *Server) prodMachineStepUp(ctx context.Context, who auth.Identity, md *pb.MachineDecide) error {
+	m, err := s.q.GetMachine(ctx, md.Machine)
+	if err != nil {
+		return nil
+	}
+	env := md.Env
+	if env == "" {
+		env = m.Env
+	}
+	toProd := env == "prod" && (md.Decision == "approve" || (md.Decision == "update" && m.Env != "prod"))
+	if !toProd || s.settings(ctx).ApproveProdWith == "hold" || s.auth.SteppedUp(ctx, who) {
+		return nil
+	}
+	return wire.Errf("forbidden", "confirm with your passkey to approve production")
 }
 
 func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decision string) error {

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -60,10 +61,41 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	if !strings.HasPrefix(sc.Command, "curl -fsSL "+b.URL+"/v1/install.sh | sh -s -- ") {
 		t.Fatalf("pairing command %q", sc.Command)
 	}
+	// The script installs a login service (systemd --user, or launchd on macOS). Stand-ins record the calls and start
+	// the daemon the way the service manager would, so the test never touches this computer's own services.
 	home := t.TempDir()
+	fakes, svcLog := t.TempDir(), filepath.Join(t.TempDir(), "calls.log")
+	writeExe := func(name, body string) {
+		if err := os.WriteFile(filepath.Join(fakes, name), []byte("#!/bin/sh\necho \""+name+" $*\" >>\""+svcLog+"\"\n"+body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeExe("systemctl", `case "$*" in
+*"enable --now daemon.service"*)
+  u="$XDG_CONFIG_HOME/systemd/user/daemon.service"
+  eval "set -- $(sed -n 's/^Environment=//p' "$u" | tr '\n' ' ')"
+  env -i HOME="$HOME" "$@" nohup $(sed -n 's/^ExecStart=//p' "$u") >/dev/null 2>&1 & ;;
+esac
+exit 0
+`)
+	writeExe("loginctl", "exit 1\n")
+	writeExe("launchctl", `case "$1" in
+bootstrap) DAEMON_SERVICE=1 nohup $(sed -n 's/.*<array><string>\([^<]*\)<\/string><string>run.*/\1/p' "$3") run >/dev/null 2>&1 & ;;
+esac
+exit 0
+`)
+	// A harness CLI in a folder only the user's shell has on PATH, as with ~/.local/bin or nvm: the service must still
+	// find it, so a server paired this way can run agents.
+	tools := filepath.Join(home, ".local", "tools")
+	if err := os.MkdirAll(tools, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(tools, "claude"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	cmd := exec.Command("sh", "-c", sc.Command)
 	cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "INSTALL_DIR="+filepath.Join(home, "bin"),
-		"PATH=/usr/local/bin:/usr/bin:/bin")
+		"PATH="+fakes+":"+tools+":/usr/local/bin:/usr/bin:/bin")
 	out := &strings.Builder{}
 	cmd.Stdout, cmd.Stderr = out, out
 	if err := cmd.Start(); err != nil {
@@ -86,12 +118,32 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	if !strings.Contains(out.String(), "Daemon running") {
 		t.Fatalf("install output %s", out)
 	}
-	app.Wait("fleet", 30*time.Second, "new-laptop online", func(ev *pb.StreamEvent) bool {
+	app.Wait("fleet", 30*time.Second, "new-laptop online with its claude CLI", func(ev *pb.StreamEvent) bool {
 		c := ev.GetComputer()
-		return c != nil && c.Machine.GetName() == "new-laptop" && c.Machine.Online
+		return c != nil && c.Machine.GetName() == "new-laptop" && c.Machine.Online && slices.Contains(c.Machine.Harnesses, "claude-code")
 	})
 	if _, err := os.Stat(filepath.Join(home, "bin", "daemon")); err != nil {
 		t.Fatal("daemon not installed in INSTALL_DIR")
+	}
+	// It comes back after a reboot: a service that restarts it, started now.
+	calls, _ := os.ReadFile(svcLog)
+	if runtime.GOOS == "linux" {
+		unit, err := os.ReadFile(filepath.Join(home, ".config", "systemd", "user", "daemon.service"))
+		if err != nil || !strings.Contains(string(unit), "ExecStart="+filepath.Join(home, "bin", "daemon")+" run") ||
+			!strings.Contains(string(unit), "Restart=always") || !strings.Contains(string(unit), "WantedBy=default.target") {
+			t.Fatalf("systemd unit %v:\n%s", err, unit)
+		}
+		if !strings.Contains(string(calls), "systemctl --user enable --now daemon.service") || !strings.Contains(string(calls), "loginctl enable-linger") {
+			t.Fatalf("service calls:\n%s", calls)
+		}
+		if !strings.Contains(out.String(), "sudo loginctl enable-linger") {
+			t.Fatalf("without linger the script should say how to start at boot:\n%s", out)
+		}
+	} else {
+		plist, err := os.ReadFile(filepath.Join(home, "Library", "LaunchAgents", "daemon.agent.plist"))
+		if err != nil || !strings.Contains(string(plist), "<key>KeepAlive</key><true/>") || !strings.Contains(string(calls), "launchctl bootstrap") {
+			t.Fatalf("launch agent %v:\n%s\n%s", err, plist, calls)
+		}
 	}
 	// The setup code was used up.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

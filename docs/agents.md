@@ -124,7 +124,7 @@ A thread whose needs say `kind: computer` runs on a machine with role `computer`
    same tools, for machines without Claude Code. It needs an Anthropic **API key** under today's spend cap (never the
    subscription token) and defaults to `claude-opus-5-5`. Placement offers it only when such a key exists.
 
-Either way, each computer action is checked by policy first (`cu_action`), the daemon waits while you are driving,
+Either way, each computer action is checked by policy first (`cu_action`; send, buy and delete steps as `cu_action:<class>`, which always ask), the daemon waits while you are driving,
 acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip.
 
 ### Desktops and their lifecycle

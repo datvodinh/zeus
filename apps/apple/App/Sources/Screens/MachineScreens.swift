@@ -214,6 +214,14 @@ struct MachineDetailScreen: View {
 
     private func decide(_ m: MachineVm, env: String, harnesses: [String], hostScripts: Bool? = nil) {
         Task {
+            if env == "prod", m.env != "prod", model.settings?.approveProdWith != "hold" {
+                do {
+                    try await Passkeys.stepUp(model: model)
+                } catch {
+                    model.show(error.localizedDescription)
+                    return
+                }
+            }
             await model.run(.machineDecide(.with {
                 $0.machine = m.id
                 $0.decision = "update"
@@ -392,6 +400,9 @@ struct ApproveMachine: View {
         Task {
             guard let client = model.client else { return }
             do {
+                if decision == "approve", env == "prod", model.settings?.approveProdWith != "hold" {
+                    try await Passkeys.stepUp(model: model)
+                }
                 try await client.send(.machineDecide(.with {
                     $0.machine = machine.id
                     $0.decision = decision

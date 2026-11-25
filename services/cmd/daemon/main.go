@@ -117,9 +117,15 @@ func main() {
 		check(st.PinReleaseKey(*releaseKey))
 		d, err := daemon.New(st, cfg(), log)
 		check(err)
-		if err := d.Run(ctx); err != nil && !errors.Is(err, daemon.ErrUpdated) {
-			check(err)
+		err = d.Run(ctx)
+		if errors.Is(err, daemon.ErrUpdated) {
+			if daemon.Service() {
+				// A non-zero exit makes every service manager start the new binary, Windows tasks included.
+				os.Exit(3)
+			}
+			return
 		}
+		check(err)
 	case "hook":
 		_ = fs.Parse(args)
 		in, _ := io.ReadAll(os.Stdin)

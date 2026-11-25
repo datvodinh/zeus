@@ -30,8 +30,64 @@ curl -fsSL "{{PUBLIC}}/v1/download/daemon-$os-$arch" -o "$dir/daemon.tmp"
 chmod +x "$dir/daemon.tmp"
 mv "$dir/daemon.tmp" "$dir/daemon"
 "$dir/daemon" pair "{{DAEMON}}" "$code"
-nohup "$dir/daemon" run >"$HOME/.local/state/daemon.log" 2>&1 &
-echo "Daemon running"
+log="$HOME/.local/state/daemon.log"
+sidecar_plist=""
+sidecar_unit=""
+if [ -n "${DAEMON_SIDECAR:-}" ]; then
+  sidecar_plist="<key>DAEMON_SIDECAR</key><string>$DAEMON_SIDECAR</string>"
+  sidecar_unit="Environment=\"DAEMON_SIDECAR=$DAEMON_SIDECAR\""
+fi
+if [ "$os" = darwin ]; then
+  plist="$HOME/Library/LaunchAgents/daemon.agent.plist"
+  mkdir -p "$HOME/Library/LaunchAgents"
+  cat >"$plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>daemon.agent</string>
+<key>ProgramArguments</key><array><string>$dir/daemon</string><string>run</string></array>
+<key>EnvironmentVariables</key><dict><key>DAEMON_SERVICE</key><string>1</string><key>PATH</key><string>$PATH</string>$sidecar_plist</dict>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><true/>
+<key>StandardOutPath</key><string>$log</string>
+<key>StandardErrorPath</key><string>$log</string>
+</dict></plist>
+PLIST
+  launchctl bootout "gui/$(id -u)/daemon.agent" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$plist"
+  echo "Daemon running (starts again at login)"
+elif command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+  units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  mkdir -p "$units"
+  cat >"$units/daemon.service" <<UNIT
+[Unit]
+Description=Agent daemon
+After=network-online.target
+
+[Service]
+ExecStart=$dir/daemon run
+Environment=DAEMON_SERVICE=1
+Environment="PATH=$PATH"
+$sidecar_unit
+Restart=always
+RestartSec=5
+StandardOutput=append:$log
+StandardError=append:$log
+
+[Install]
+WantedBy=default.target
+UNIT
+  systemctl --user daemon-reload
+  systemctl --user enable --now daemon.service
+  if loginctl enable-linger "$(id -un)" 2>/dev/null; then
+    echo "Daemon running (starts again at boot)"
+  else
+    echo "Daemon running (starts again at login; to start it at boot, run: sudo loginctl enable-linger $(id -un))"
+  fi
+else
+  nohup "$dir/daemon" run >"$log" 2>&1 &
+  echo "Daemon running (no service manager found: after a reboot, start it with: $dir/daemon run)"
+fi
 `
 
 const installPs1 = `# $env:SETUP_CODE='<setup-code>'; irm {{PUBLIC}}/v1/install.ps1 | iex
@@ -47,8 +103,20 @@ Invoke-WebRequest -UseBasicParsing "{{PUBLIC}}/v1/download/daemon-windows-$arch.
 Move-Item -Force "$exe.tmp" $exe
 & $exe pair "{{DAEMON}}" $env:SETUP_CODE
 if ($LASTEXITCODE -ne 0) { throw 'Pairing did not finish' }
-Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList 'run' -RedirectStandardError (Join-Path $dir 'daemon.log') -RedirectStandardOutput (Join-Path $dir 'daemon.out.log')
-Write-Output 'Daemon running'
+$log = Join-Path $dir 'daemon.log'
+$run = Join-Path $dir 'run.cmd'
+Set-Content -Path $run -Encoding ASCII -Value ('@set DAEMON_SERVICE=1' + [Environment]::NewLine + '@"' + $exe + '" run >> "' + $log + '" 2>&1')
+try {
+  $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c "' + $run + '"')
+  $trigger = New-ScheduledTaskTrigger -AtLogOn -User ($env:USERDOMAIN + '\' + $env:USERNAME)
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+  Register-ScheduledTask -TaskName 'daemon' -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
+} catch {
+  Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'daemon' -Value ('cmd.exe /c "' + $run + '"')
+}
+$env:DAEMON_SERVICE = '1'
+Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList 'run' -RedirectStandardError $log -RedirectStandardOutput (Join-Path $dir 'daemon.out.log')
+Write-Output 'Daemon running (starts again at sign-in)'
 `
 
 var downloadName = regexp.MustCompile(`^daemon-[a-z]+-[a-z0-9]+(\.exe)?$`)
