@@ -16,7 +16,7 @@ struct ThreadScreen: View {
         VStack(spacing: 0) {
             FeedScroll(last: "\(tv.items.count):\(tv.items.last?.tsMs ?? 0)") {
                 if nav.compact {
-                    ThreadScreenFace(tv: tv)
+                    ThreadScreenFace(tv: tv, card: true)
                 }
                 if !tv.plan.isEmpty { ChecklistPin(steps: tv.plan) }
                 FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true)
@@ -27,7 +27,7 @@ struct ThreadScreen: View {
             }
             if t?.state == "review_ready" {
                 Button("Resolve") { Task { await act("resolve") } }
-                    .buttonStyle(.pill)
+                    .buttonStyle(.pillPrimary)
                     .padding(.top, 6)
                     .accessibilityIdentifier("resolve-capsule")
             }
@@ -38,17 +38,16 @@ struct ThreadScreen: View {
                 })) != nil
             }
         }
+        .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(t?.title ?? "")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .inlineTitle()
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if tv.screen?.live == true {
-                    Button { nav.open(.takeover(id)) } label: { Image(systemName: "hand.point.up.left") }
+                    Button { nav.open(.takeover(id)) } label: { Image(systemName: "cursorarrow") }
                         .accessibilityLabel("Take Over")
                 }
-                Button { nav.inspector.toggle() } label: { Image(systemName: "sidebar.right") }
+                Button { nav.inspector.toggle() } label: { Image(systemName: "info.circle") }
                     .accessibilityLabel("Details")
                     .accessibilityIdentifier("toggle-details")
                 if let t {
@@ -74,7 +73,8 @@ struct ThreadScreen: View {
         }
         .inspector(isPresented: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
             ThreadInspector(tv: tv, id: id)
-                .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
+                .inspectorColumnWidth(min: 300, ideal: 340, max: 460)
+                .presentationDetents([.medium, .large])
         }
         .onAppear { if nav.compact { nav.inspector = false } }
         .task(id: id) {
@@ -97,19 +97,43 @@ struct ThreadScreen: View {
     }
 }
 
-/// The screen (or terminal) at the top of a thread.
+/// The screen (or terminal) at the top of a thread. On iPhone it sits in a card with a Pause button on the glass.
 struct ThreadScreenFace: View {
+    @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     let tv: ThreadView
+    var card = false
 
     var body: some View {
-        if let sc = tv.screen {
-            ScreenView(run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you")
-                .onTapGesture { if sc.live, let t = tv.thread { nav.open(.takeover(t.id)) } }
-        } else {
-            let term = Feed.lastTerminal(tv)
-            if !term.caption.isEmpty {
-                TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false)
+        Group {
+            if let sc = tv.screen {
+                ScreenView(run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
+                           radius: card ? 12 : Theme.R.screen)
+                    .onTapGesture { if sc.live, let t = tv.thread { nav.open(.takeover(t.id)) } }
+            } else {
+                let term = Feed.lastTerminal(tv)
+                if !term.caption.isEmpty {
+                    TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false)
+                }
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if card, let t = tv.thread, t.state == "working", t.active {
+                Button {
+                    Task { await model.run(.threadAct(.with { $0.thread = t.id; $0.action = "pause" })) }
+                } label: {
+                    Image(systemName: "pause.fill").font(.system(size: 15)).frame(width: 36, height: 36)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .padding(8)
+                .accessibilityLabel("Pause")
+            }
+        }
+        .padding(card && (tv.screen != nil || !Feed.lastTerminal(tv).caption.isEmpty) ? 8 : 0)
+        .background {
+            if card, tv.screen != nil || !Feed.lastTerminal(tv).caption.isEmpty {
+                RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2)
             }
         }
     }
@@ -130,15 +154,21 @@ struct ThreadInspector: View {
                 if !nav.compact { ThreadScreenFace(tv: tv) }
                 controls
                 if !kids.isEmpty {
-                    Text("Sub-agents").font(.footnote).foregroundStyle(Theme.text2)
+                    Header(text: "Sub-agents")
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                         ForEach(kids) { ThreadCard(thread: $0) }
                     }
                 }
                 DetailsGroup(tv: tv)
             }
-            .padding(14)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
         }
+        .scrollContentBackground(.hidden)
+        .background {
+            if !nav.compact { Theme.macInspector.ignoresSafeArea() }
+        }
+        .environment(\.groupFill, nav.compact ? Color.white.opacity(0.07) : nil)
         .region("thread-inspector")
     }
 
@@ -147,14 +177,16 @@ struct ThreadInspector: View {
         if let t = tv.thread {
             HStack(spacing: 8) {
                 if tv.screen?.live == true {
-                    Button("Take Over") { nav.open(.takeover(t.id)) }
+                    Button { nav.open(.takeover(t.id)) } label: { Text("Take Over").frame(maxWidth: .infinity) }
                         .buttonStyle(.pillPrimary)
                         .accessibilityIdentifier("take-over")
                 }
                 if t.state == "paused" {
-                    Button("Resume") { act(t.id, "resume") }.buttonStyle(.pill).accessibilityIdentifier("resume")
+                    Button { act(t.id, "resume") } label: { Text("Resume").frame(maxWidth: .infinity) }
+                        .buttonStyle(.pill).accessibilityIdentifier("resume")
                 } else if t.state == "working", t.active {
-                    Button("Pause") { act(t.id, "pause") }.buttonStyle(.pill).accessibilityIdentifier("pause")
+                    Button { act(t.id, "pause") } label: { Text("Pause").frame(maxWidth: .infinity) }
+                        .buttonStyle(.pill).accessibilityIdentifier("pause")
                 }
             }
         }
@@ -172,6 +204,7 @@ struct ThreadInspector: View {
 
 struct DetailsGroup: View {
     @Environment(AppModel.self) private var model
+    @Environment(Nav.self) private var nav
     let tv: ThreadView
 
     private static let inboundWord = ["accept": "Accept", "ask": "Ask", "refuse": "Refuse"]
@@ -183,7 +216,7 @@ struct DetailsGroup: View {
             let last = tv.runs.last
             let models = Fmt.modelsByProvider[t.provider] ?? []
             let current = t.model.isEmpty ? (last?.model ?? "") : t.model
-            Group2(head: "Details") {
+            Group2(head: nav.compact ? nil : "Details") {
                 Cell("Running on", value: last?.machineName ?? "—")
                 if let moved = moved() {
                     Sep()
@@ -248,7 +281,7 @@ struct TakeoverScreen: View {
         let run = tv.screen?.run ?? ""
         VStack {
             if !run.isEmpty {
-                ScreenView(run: run, on: true, liveBadge: true, driving: true) { e in
+                ScreenView(run: run, on: true, liveBadge: true, driving: true, radius: Theme.R.card) { e in
                     Task {
                         await model.run(.screenInput(.with {
                             $0.run = run
@@ -263,26 +296,26 @@ struct TakeoverScreen: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(16)
-        .navigationTitle(tv.thread?.title ?? "")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .padding(.horizontal, Theme.mac ? 24 : 8)
+        .padding(.top, 4)
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle(Theme.mac ? tv.thread?.title ?? "" : "")
+        .inlineTitle()
         .navigationBarBackButtonHidden()
         .toolbar {
-            ToolbarItem(placement: .secondaryAction) {
+            ToolbarItem(placement: .navigation) {
+                Button("Hand Back") { Task { await handBack(run) } }
+                    .buttonStyle(.pillPrimary)
+                    .accessibilityIdentifier("hand-back")
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     Task {
                         await model.run(.threadAct(.with { $0.thread = id; $0.action = "pause" }))
                         await handBack(run)
                     }
-                } label: { Image(systemName: "pause") }
+                } label: { Image(systemName: "pause.fill") }
                     .accessibilityLabel("Pause")
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Hand Back") { Task { await handBack(run) } }
-                    .buttonStyle(.pillPrimary)
-                    .accessibilityIdentifier("hand-back")
             }
         }
         .task(id: run) {

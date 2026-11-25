@@ -1,31 +1,114 @@
 import ClientKit
 import SwiftUI
 
-/// Centered first-run page: big title, content, and a footer of pills.
+/// A first-run page as on the boards. iPhone: back and skip on the glass, a large title, groups, then full-width
+/// buttons 50 pt above the bottom edge. Mac: a centered column with Back on the left of the footer.
 struct OnboardingPage<Content: View, Foot: View>: View {
     var title = ""
     var id: String
+    var back: (() -> Void)?
+    var skip: String = ""
+    var onSkip: (() -> Void)?
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
 
     var body: some View {
         VStack(spacing: 0) {
+            if !Theme.mac, back != nil || onSkip != nil {
+                HStack {
+                    if let back {
+                        Button(action: back) {
+                            Image(systemName: "chevron.left").font(.system(size: 18, weight: .medium)).frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        .accessibilityLabel("Back")
+                        .accessibilityIdentifier("back")
+                    }
+                    Spacer()
+                    if let onSkip {
+                        Button(action: onSkip) {
+                            Text(skip).font(.system(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .accessibilityIdentifier("skip")
+                    }
+                }
+                .padding(.horizontal, Theme.S.edge)
+                .frame(height: 54)
+            }
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if !title.isEmpty { Text(title).font(.largeTitle.weight(.bold)) }
+                VStack(alignment: .leading, spacing: Theme.S.section) {
+                    if !title.isEmpty {
+                        Text(title)
+                            .font(Theme.mac ? .system(size: 26, weight: .bold) : Theme.F.largeTitle)
+                            .tracking(Theme.mac ? 0 : 0.37)
+                            .padding(.horizontal, Theme.mac ? 4 : 0)
+                            .padding(.top, Theme.mac ? 36 : (back == nil && onSkip == nil ? 54 : 2))
+                            .padding(.bottom, Theme.mac ? 0 : -6)
+                    }
                     content
                 }
-                .padding(24)
-                .frame(maxWidth: 520, alignment: .leading)
+                .padding(.horizontal, Theme.S.edge)
+                .frame(maxWidth: Theme.mac ? 464 : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            HStack(spacing: 10) { foot }
+            .scrollBounceBehavior(.basedOnSize)
+            if Theme.mac {
+                HStack(spacing: 10) {
+                    if let back { Button("Back", action: back).buttonStyle(.pillLarge).accessibilityIdentifier("back") }
+                    Spacer()
+                    if let onSkip { Button(skip, action: onSkip).buttonStyle(.pillLarge).accessibilityIdentifier("skip") }
+                    foot
+                }
                 .padding(20)
-                .frame(maxWidth: 520)
+            } else {
+                BottomBar { foot }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.bg)
+        .background(Theme.bg.ignoresSafeArea())
         .region(id)
+    }
+}
+
+extension OnboardingPage where Foot == EmptyView {
+    init(title: String = "", id: String, back: (() -> Void)? = nil, skip: String = "", onSkip: (() -> Void)? = nil,
+         @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.id = id
+        self.back = back
+        self.skip = skip
+        self.onSkip = onSkip
+        self.content = content()
+        foot = EmptyView()
+    }
+}
+
+/// One text field in a group row, as the boards draw inputs.
+struct FieldCell: View {
+    let placeholder: String
+    @Binding var text: String
+    var mono = false
+    var secure = false
+    var center = false
+
+    var body: some View {
+        Group {
+            if secure {
+                SecureField("", text: $text, prompt: Text(placeholder).foregroundStyle(Theme.text3))
+            } else {
+                TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(Theme.text3))
+            }
+        }
+        .textFieldStyle(.plain)
+        .font(mono ? Theme.F.monoBody : Theme.F.body)
+        .multilineTextAlignment(center ? .center : .leading)
+        .autocorrectionDisabled()
+        .accessibilityLabel(placeholder)
+        .padding(.horizontal, Theme.S.cell)
+        .frame(minHeight: Theme.S.cellHeight)
     }
 }
 
@@ -36,23 +119,22 @@ struct BrokerScreen: View {
     @State private var busy = false
 
     var body: some View {
-        OnboardingPage(title: "Connect", id: "broker") {
-            TextField("Broker address", text: $text, prompt: Text("https://"))
-                .textContentType(.URL)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .keyboardType(.URL)
-                #endif
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: Theme.radiusControl).fill(Theme.surface2))
-                .onSubmit(go)
-                .accessibilityIdentifier("broker-url")
+        OnboardingPage(title: "Server", id: "broker") {
+            Group2 {
+                FieldCell(placeholder: "https://", text: $text)
+                    .textContentType(.URL)
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.URL)
+                    #endif
+                    .onSubmit(go)
+                    .accessibilityIdentifier("broker-url")
+            }
             if !model.error.isEmpty {
-                Text(model.error).foregroundStyle(Theme.danger).accessibilityIdentifier("error")
+                Text(model.error).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 16)
+                    .accessibilityIdentifier("error")
             }
         } foot: {
-            Spacer()
             Button("Continue", action: go)
                 .buttonStyle(.pillPrimaryLarge)
                 .disabled(busy || url == nil)
@@ -87,9 +169,8 @@ struct WelcomeScreen: View {
             Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "")
                 .font(.system(size: 44, weight: .heavy))
                 .frame(maxWidth: .infinity)
-                .padding(.top, 110)
+                .padding(.top, Theme.mac ? 120 : 300)
         } foot: {
-            Spacer()
             Button("Continue", action: next).buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("welcome-continue")
         }
     }
@@ -100,11 +181,13 @@ struct SignInScreen: View {
     @Environment(AppModel.self) private var model
     let state: AuthState
     @State private var welcome = true
+    @State private var step = 0
     @State private var email = ""
-    @State private var sent = false
     @State private var code = ""
     @State private var err = ""
     @State private var busy = false
+
+    private var providers: Bool { state.providers.apple || state.providers.github }
 
     var body: some View {
         if state.setup, welcome, err.isEmpty, model.setupToken != nil {
@@ -114,71 +197,71 @@ struct SignInScreen: View {
         }
     }
 
+    /// 0: the provider buttons; 1: the email address; 2: the code that was mailed.
+    private var current: Int { step == 0 && !providers ? 1 : step }
+
+    private var backAction: (() -> Void)? {
+        if current == 2 { return { step = 1; code = "" } }
+        if current == 1, providers { return { step = 0 } }
+        if state.setup, model.setupToken != nil { return { welcome = true } }
+        return { model.forgetBroker() }
+    }
+
     private var form: some View {
-        OnboardingPage(title: "Sign In", id: "signin") {
-            VStack(spacing: 10) {
-                if !sent {
-                    if state.providers.apple {
-                        Button { provider("apple") } label: { Label("Sign in with Apple", systemImage: "apple.logo").frame(maxWidth: .infinity) }
-                            .buttonStyle(.pillPrimaryLarge)
-                            .accessibilityIdentifier("apple")
-                    }
-                    if state.providers.github {
-                        Button { provider("github") } label: { Text("Continue with GitHub").frame(maxWidth: .infinity) }
-                            .buttonStyle(.pillLarge)
-                            .accessibilityIdentifier("github")
-                    }
-                    TextField("Email address", text: $email)
+        OnboardingPage(title: "Sign In", id: "signin", back: backAction) {
+            if current == 1 {
+                Group2 {
+                    FieldCell(placeholder: "Email address", text: $email)
                         .textContentType(.emailAddress)
-                        .autocorrectionDisabled()
                         #if os(iOS)
                         .textInputAutocapitalization(.never)
                         .keyboardType(.emailAddress)
                         #endif
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: Theme.radiusControl).fill(Theme.surface2))
-                        .padding(.top, state.providers.apple || state.providers.github ? 10 : 0)
                         .onSubmit { if email.contains("@") { start() } }
                         .accessibilityIdentifier("email")
-                } else {
-                    Text(email).foregroundStyle(Theme.text2)
-                    TextField("Code", text: $code)
+                }
+            } else if current == 2 {
+                Group2 {
+                    FieldCell(placeholder: "Code", text: $code, mono: true)
                         .textContentType(.oneTimeCode)
                         #if os(iOS)
                         .keyboardType(.numberPad)
                         #endif
-                        .font(.system(.title3, design: .monospaced))
-                        .multilineTextAlignment(.center)
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: Theme.radiusControl).fill(Theme.surface2))
                         .onChange(of: code) { _, v in code = String(v.filter(\.isNumber).prefix(6)) }
                         .onSubmit(finish)
                         .accessibilityIdentifier("code")
                 }
-                if !err.isEmpty {
-                    Text(err).foregroundStyle(Theme.danger).accessibilityIdentifier("error")
-                }
+                Text(email).font(Theme.F.footnote).foregroundStyle(Theme.text2).padding(.leading, Theme.mac ? 4 : 16).padding(.top, -14)
             }
-            .padding(.top, 30)
+            if !err.isEmpty {
+                Text(err).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 16).accessibilityIdentifier("error")
+            }
         } foot: {
-            if sent {
-                Button("Back") { sent = false; code = "" }.buttonStyle(.pillLarge)
-            } else if state.setup, model.setupToken != nil {
-                Button("Back") { welcome = true }.buttonStyle(.pillLarge)
-            } else {
-                Button("Other Broker") { model.forgetBroker() }.buttonStyle(.pillLarge)
-            }
-            Spacer()
-            if sent {
+            switch current {
+            case 0:
+                if state.providers.apple {
+                    Button { provider("apple") } label: { Label("Sign in with Apple", systemImage: "apple.logo") }
+                        .buttonStyle(.pillPrimaryLarge)
+                        .accessibilityIdentifier("apple")
+                }
+                if state.providers.github {
+                    Button("Continue with GitHub") { provider("github") }
+                        .buttonStyle(.pillLarge)
+                        .accessibilityIdentifier("github")
+                }
+                Button("Continue with Email") { step = 1 }
+                    .buttonStyle(.pillLarge)
+                    .accessibilityIdentifier("email-option")
+            case 1:
+                Button("Continue", action: start)
+                    .buttonStyle(.pillPrimaryLarge)
+                    .disabled(busy || !email.contains("@"))
+                    .accessibilityIdentifier("email-start")
+            default:
                 Button("Sign In", action: finish)
                     .buttonStyle(.pillPrimaryLarge)
                     .disabled(busy || code.count < 6)
                     .accessibilityIdentifier("email-finish")
-            } else {
-                Button("Continue with Email", action: start)
-                    .buttonStyle(.pillLarge)
-                    .disabled(busy || !email.contains("@"))
-                    .accessibilityIdentifier("email-start")
             }
         }
     }
@@ -195,7 +278,7 @@ struct SignInScreen: View {
     private func start() {
         run {
             try await model.auth?.emailStart(email.trimmingCharacters(in: .whitespaces), setupToken: model.setupToken)
-            sent = true
+            step = 2
         }
     }
 
@@ -221,20 +304,37 @@ struct PasskeyStepScreen: View {
     @State private var code = ""
     @State private var err = ""
 
+    private var backAction: (() -> Void)? {
+        recover ? { recover = false } : nil
+    }
+
     var body: some View {
-        OnboardingPage(title: "Confirm It’s You", id: "passkey") {
-            if recover {
-                TextField("Recovery code", text: $code)
-                    .font(.system(.body, design: .monospaced))
-                    .autocorrectionDisabled()
-                    .padding(14)
-                    .background(RoundedRectangle(cornerRadius: Theme.radiusControl).fill(Theme.surface2))
-                    .accessibilityIdentifier("recovery-code")
+        OnboardingPage(id: "passkey", back: backAction) {
+            VStack(spacing: 14) {
+                Image(systemName: recover ? "key" : "person")
+                    .font(.system(size: 30, weight: .regular))
+                    .frame(width: 84, height: 84)
+                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.bg3))
+                Text(recover ? "Recovery Code" : "Confirm It’s You").font(Theme.F.title1)
+                if let e = model.authState?.email, !e.isEmpty {
+                    Text(e).font(Theme.F.sub).foregroundStyle(Theme.text2)
+                }
             }
-            if !err.isEmpty { Text(err).foregroundStyle(Theme.danger).accessibilityIdentifier("error") }
+            .frame(maxWidth: .infinity)
+            .padding(.top, recover ? 40 : (Theme.mac ? 80 : 220))
+            if recover {
+                Group2 {
+                    FieldCell(placeholder: "Recovery code", text: $code, mono: true, center: true)
+                        .accessibilityIdentifier("recovery-code")
+                }
+            }
+            if !err.isEmpty {
+                Text(err).font(Theme.F.footnote).foregroundStyle(Theme.danger).frame(maxWidth: .infinity).accessibilityIdentifier("error")
+            }
         } foot: {
-            Button(recover ? "Use Passkey" : "Use Recovery Code") { recover.toggle() }.buttonStyle(.pillLarge)
-            Spacer()
+            if !recover {
+                Button("Use Recovery Code") { recover = true }.buttonStyle(.pillLarge)
+            }
             Button("Continue") {
                 err = ""
                 Task {

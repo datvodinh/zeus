@@ -25,50 +25,43 @@ struct ScreenView: View {
     var caption = ""
     var driving = false
     var frozen = false
+    var radius: CGFloat = Theme.R.screen
     var onInput: ((ScreenInputEvent) -> Void)?
     @State private var frame: ScreenFrame?
     @State private var image: PlatformImage?
 
     var body: some View {
         let video = on ? LiveScreens.shared.tracks[run] : nil
-        ZStack(alignment: .topLeading) {
-            Rectangle().fill(Theme.surface2)
+        ZStack {
+            Rectangle().fill(Theme.bg2)
             if let video {
                 LiveVideo(track: video)
-                    .saturation(frozen ? 0.4 : 1)
+                    .saturation(frozen ? 0 : 1)
+                    .brightness(frozen ? -0.3 : 0)
             } else if let image {
                 Image(platform: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .saturation(frozen ? 0.4 : 1)
+                    .saturation(frozen ? 0 : 1)
+                    .brightness(frozen ? -0.3 : 0)
                     .accessibilityIdentifier("live-frame")
             }
+        }
+        .overlay(alignment: .topTrailing) {
             if liveBadge, image != nil || video != nil {
-                HStack(spacing: 5) {
-                    Circle().fill(driving ? Color.white : Theme.danger).frame(width: 6, height: 6)
-                    Text(driving ? "YOU" : "LIVE").font(.caption2.weight(.bold))
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(.black.opacity(0.55)))
-                .padding(8)
-            }
-            if !caption.isEmpty {
-                VStack {
-                    Spacer()
-                    Text(caption)
-                        .font(.caption)
-                        .lineLimit(1)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Capsule().fill(.black.opacity(0.55)))
-                        .padding(8)
-                }
-                .frame(maxWidth: .infinity)
+                ScreenTag(text: driving ? "YOU" : "LIVE", dot: true).padding(8)
             }
         }
+        .overlay(alignment: .bottomLeading) {
+            if !caption.isEmpty { ScreenTag(text: caption).padding(8) }
+        }
         .aspectRatio(aspect(video), contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius))
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay {
+            if driving {
+                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.white, lineWidth: 2.5)
+            }
+        }
         .overlay {
             if let onInput {
                 ScreenInputLayer(size: pixels(on ? LiveScreens.shared.tracks[run] : nil), send: onInput)
@@ -155,7 +148,7 @@ struct ScreenInputLayer: View {
     }
 }
 
-/// A code thread's face: its last command and output lines.
+/// A code thread's face: its last command and output lines on a dark terminal.
 struct TerminalFace: View {
     let caption: String
     let lines: [String]
@@ -164,26 +157,31 @@ struct TerminalFace: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
+            VStack(alignment: .leading, spacing: small ? 2 : 3) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
                     Text(l)
-                        .font(.system(size: small ? 8 : 10, design: .monospaced))
-                        .foregroundStyle(Theme.text2)
+                        .font(.system(size: small ? 7 : 10, design: .monospaced))
+                        .foregroundStyle(i == 0 ? Theme.text : Theme.text2)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if !small, !caption.isEmpty {
-                    Text(caption).font(.caption).foregroundStyle(Theme.text2).lineLimit(1)
-                }
             }
-            .padding(small ? 6 : 10)
+            .padding(small ? 6 : 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: small ? 4 : 6).fill(Color(red: 0x2c / 255, green: 0x2c / 255, blue: 0x30 / 255)))
+            .padding(.horizontal, small ? 5 : 12)
+            .padding(.top, small ? 6 : 12)
+            .padding(.bottom, small ? 4 : 10)
             if busy {
-                ProgressView().controlSize(.small).padding(8).accessibilityIdentifier("face-spin")
+                ProgressView().controlSize(.small).padding(10).accessibilityIdentifier("face-spin")
             }
         }
-        .background(RoundedRectangle(cornerRadius: small ? 10 : Theme.radius).fill(Theme.surface2))
+        .background(Theme.bg2)
+        .overlay(alignment: .bottomLeading) {
+            if !small, !caption.isEmpty { ScreenTag(text: caption).padding(8) }
+        }
         .aspectRatio(16 / 10, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: small ? Theme.R.face : Theme.R.screen, style: .continuous))
         .region("terminal-face")
     }
 }
@@ -194,6 +192,7 @@ struct ThreadFace: View {
     @Environment(Client.self) private var client
     let thread: ThreadVm
     var live = true
+    var radius: CGFloat = Theme.R.face
 
     var body: some View {
         let tv = client.thread(thread.id)
@@ -201,15 +200,15 @@ struct ThreadFace: View {
             if thread.state == "paused" {
                 mark("pause.fill")
             } else if let sc = tv.screen {
-                ScreenView(run: sc.run, on: live && sc.live, liveBadge: thread.inTurn && sc.live, frozen: !thread.active)
+                ScreenView(run: sc.run, on: live && sc.live, liveBadge: thread.inTurn && sc.live, frozen: !thread.active, radius: radius)
             } else {
                 let term = Feed.lastTerminal(tv)
                 if !term.caption.isEmpty, thread.state != "done" {
                     TerminalFace(caption: term.caption, lines: term.lines, busy: thread.inTurn, small: true)
                 } else if thread.state == "working" {
-                    if thread.inTurn { ProgressView() } else { Color.clear }
+                    if thread.inTurn { ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity) } else { Color.clear }
                 } else if thread.state == "needs_you" || thread.state == "failed" {
-                    mark("exclamationmark.triangle.fill")
+                    mark("exclamationmark")
                 } else {
                     mark("checkmark")
                 }
@@ -219,31 +218,47 @@ struct ThreadFace: View {
     }
 
     private func mark(_ s: String) -> some View {
-        Image(systemName: s).font(.title2).foregroundStyle(Theme.text2).frame(maxWidth: .infinity, maxHeight: .infinity)
+        Image(systemName: s)
+            .font(.system(size: 22, weight: .medium))
+            .foregroundStyle(Theme.text2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-/// The card for a thread in grids and inspectors.
+/// The card for a thread in grids and inspectors: its face, title and state, on a gray card.
 struct ThreadCard: View {
     @Environment(Nav.self) private var nav
     let thread: ThreadVm
 
     var body: some View {
+        let inv = thread.state == "needs_you"
         VStack(alignment: .leading, spacing: 8) {
             Button {
                 nav.open(.thread(thread.id))
             } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    ThreadFace(thread: thread)
+                VStack(alignment: .leading, spacing: 2) {
+                    ThreadFace(thread: thread, radius: Theme.mac ? 13 : 17)
                         .frame(maxWidth: .infinity)
                         .aspectRatio(16 / 10, contentMode: .fit)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface2))
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    Text(thread.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(thread.stateLine).font(.caption).foregroundStyle(Theme.text2).lineLimit(1)
+                        .background(RoundedRectangle(cornerRadius: Theme.mac ? 13 : 17, style: .continuous).fill(inv ? Color.black : Theme.bg3))
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.mac ? 13 : 17, style: .continuous))
+                        .padding(.bottom, 8)
+                    Text(thread.title)
+                        .font(Theme.F.cardTitle)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                    Text(thread.stateLine)
+                        .font(Theme.F.cardMeta)
+                        .foregroundStyle(inv ? Color.black.opacity(0.55) : Theme.text2)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
                 }
-                .padding(8)
-                .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surface))
+                .foregroundStyle(inv ? Color.black : Theme.text)
+                .padding(.horizontal, 8)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(inv ? Color.white : Theme.card))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

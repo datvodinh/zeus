@@ -34,7 +34,7 @@ final class Held {
     }
 }
 
-/// Inbox: the only place approvals happen. Groups Production, Staging, Sign In, Messages and Dev.
+/// Inbox: the only place approvals happen. Groups Production, Staging, Sign In, Messages and Dev, Mail-style rows.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -55,38 +55,54 @@ struct InboxScreen: View {
         let staging = asks.filter { $0.env == "staging" }
         let dev = asks.filter { $0.env != "prod" && $0.env != "staging" }
         let ordered = prod + staging + messages + dev
-        let list = List(selection: nav.compact ? nil : $selected) {
-            if !prod.isEmpty { Section("Production") { ForEach(prod) { row($0) } } }
-            if !staging.isEmpty { Section("Staging") { ForEach(staging) { row($0) } } }
-            if !inbox.logins.isEmpty {
-                Section("Sign In") { ForEach(inbox.logins) { login($0) } }
-            }
-            if !messages.isEmpty { Section("Messages") { ForEach(messages) { row($0) } } }
-            if !dev.isEmpty {
-                Section {
-                    ForEach(dev) { row($0) }
-                } header: {
-                    HStack {
-                        Text("Dev")
-                        Spacer()
-                        Button("Approve All") { Held.shared.approve(dev.map(\.id), model: model, label: "Approved \(dev.count)") }
-                            .font(.footnote.weight(.semibold))
-                            .accessibilityIdentifier("approve-all")
-                    }
-                }
-            }
-        }
-        .region("inbox-list")
-        .searchable(text: $query)
-        .navigationTitle("Inbox")
-        .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         Group {
             if nav.compact {
-                list
+                #if os(iOS)
+                List {
+                    section("Production", prod)
+                    section("Staging", staging)
+                    if !inbox.logins.isEmpty {
+                        Section {
+                            ForEach(inbox.logins) { login($0) }
+                        } header: {
+                            head("Sign In")
+                        }
+                        .listRowBackground(Theme.bg2)
+                    }
+                    section("Messages", messages)
+                    section("Dev", dev, approveAll: true)
+                }
+                .listStyle(.insetGrouped)
+                .listSectionSpacing(14)
+                .environment(\.defaultMinListRowHeight, 44)
+                .screen()
+                .region("inbox-list")
+                .overlay { if ordered.isEmpty, inbox.logins.isEmpty, inbox.loaded { EmptyState(title: "Nothing needs you") } }
+                #endif
             } else {
                 HStack(spacing: 0) {
-                    list.frame(width: 340)
-                    Divider()
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            wideSection("Production", prod)
+                            wideSection("Staging", staging)
+                            if !inbox.logins.isEmpty {
+                                head("Sign In")
+                                ForEach(inbox.logins) { l in
+                                    login(l)
+                                        .background(RoundedRectangle(cornerRadius: Theme.R.macRow).fill(selected == l.id ? Theme.macRowOn : .clear))
+                                        .contentShape(Rectangle())
+                                        .onTapGesture { selected = l.id }
+                                }
+                            }
+                            wideSection("Messages", messages)
+                            wideSection("Dev", dev, approveAll: true)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                    }
+                    .frame(width: 330)
+                    .region("inbox-list")
+                    Rectangle().fill(Theme.macLine).frame(width: 0.5)
                     Group {
                         if let id = selected ?? ordered.first?.id {
                             ApprovalScreen(id: id) { after in selected = next(after, ordered) }
@@ -97,12 +113,66 @@ struct InboxScreen: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .background(Theme.bg.ignoresSafeArea())
             }
         }
+        .searchable(text: $query)
+        .navigationTitle("Inbox")
+        .largeTitle()
+        .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         .onChange(of: nav.path) { _, p in
             if case .approval(let id)? = p.last, !nav.compact {
                 selected = id
                 nav.path = []
+            }
+        }
+    }
+
+    private func head(_ title: String, approveAll ids: [String]? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(Theme.F.sectionTitle).foregroundStyle(Theme.mac ? Theme.text2 : Theme.text)
+            Spacer()
+            if let ids {
+                Button("Approve All") { Held.shared.approve(ids, model: model, label: "Approved \(ids.count)") }
+                    .font(.system(size: Theme.mac ? 13 : 17, weight: Theme.mac ? .medium : .regular))
+                    .foregroundStyle(Theme.mac ? Theme.text : Theme.text2)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("approve-all")
+            }
+        }
+        .textCase(nil)
+        .padding(.horizontal, Theme.mac ? 2 : 4)
+        .padding(.top, Theme.mac ? 14 : 10)
+        .padding(.bottom, Theme.mac ? 6 : 4)
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, _ list: [ApprovalVm], approveAll: Bool = false) -> some View {
+        if !list.isEmpty {
+            Section {
+                ForEach(list) { row($0) }
+            } header: {
+                head(title, approveAll: approveAll ? list.map(\.id) : nil)
+            }
+            .listRowBackground(Theme.bg2)
+            .listRowSeparatorTint(Theme.sep)
+            .listRowInsets(EdgeInsets())
+        }
+    }
+
+    @ViewBuilder
+    private func wideSection(_ title: String, _ list: [ApprovalVm], approveAll: Bool = false) -> some View {
+        if !list.isEmpty {
+            head(title, approveAll: approveAll ? list.map(\.id) : nil)
+            ForEach(Array(list.enumerated()), id: \.element.id) { i, a in
+                let on = (selected ?? "") == a.id
+                if i > 0, !on, (selected ?? "") != list[i - 1].id {
+                    Rectangle().fill(Color.white.opacity(0.07)).frame(height: 0.5).padding(.horizontal, 12)
+                }
+                InboxRow(approval: a)
+                    .background(RoundedRectangle(cornerRadius: Theme.R.macRow, style: .continuous).fill(on ? Theme.macRowOn : .clear))
+                    .contentShape(Rectangle())
+                    .onTapGesture { selected = a.id }
             }
         }
     }
@@ -120,14 +190,14 @@ struct InboxScreen: View {
     @ViewBuilder
     private func row(_ a: ApprovalVm) -> some View {
         let r = InboxRow(approval: a)
-            .tag(a.id)
             .contentShape(Rectangle())
-            .onTapGesture { if nav.compact { nav.open(.approval(a.id)) } else { selected = a.id } }
+            .onTapGesture { nav.open(.approval(a.id)) }
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 18 }
         if a.needsDetail || a.action == "peer_message" {
             r
         } else {
             r.swipeActions(edge: .trailing) {
-                Button("Approve") { Held.shared.approve([a.id], model: model) }.tint(.green)
+                Button("Approve") { Held.shared.approve([a.id], model: model) }.tint(Color(white: 0.42))
             }
             .swipeActions(edge: .leading) {
                 Button("Deny") {
@@ -143,51 +213,65 @@ struct InboxScreen: View {
     }
 
     private func login(_ l: LoginVm) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(l.machineName).font(.caption).foregroundStyle(Theme.text2)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: Theme.mac ? 2 : 3) {
+                Text(l.machineName).font(Theme.F.inboxMeta).foregroundStyle(Theme.text2).lineLimit(1)
                 Text("Sign in to \(Fmt.loginName(l.harness))\(l.machine == "coordinator" ? " for the coordinator" : "")")
-                    .font(.subheadline.weight(.semibold))
-                Text(l.code).font(.system(.callout, design: .monospaced)).foregroundStyle(Theme.text2)
+                    .font(Theme.F.inboxAction)
+                    .lineLimit(1)
+                Text(l.code).font(Theme.F.inboxActionMono).foregroundStyle(Theme.text2)
                     .textSelection(.enabled)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Button("Open") { if let u = URL(string: l.url) { openURL(u) } }
-                .buttonStyle(.pillPrimary)
+                .buttonStyle(.pill)
                 .accessibilityIdentifier("open-login")
         }
-        .padding(.vertical, 4)
+        .padding(.leading, Theme.mac ? 12 : 18)
+        .padding(.trailing, Theme.mac ? 12 : 16)
+        .padding(.top, Theme.mac ? 10 : 14)
+        .padding(.bottom, Theme.mac ? 11 : 15)
+        .listRowInsets(EdgeInsets())
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 18 }
         .accessibilityIdentifier("inbox-row")
     }
 }
 
+/// One Inbox row: project and thread with the age, the action (monospaced for commands), what it does.
 struct InboxRow: View {
     let approval: ApprovalVm
 
     var body: some View {
         let a = approval
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
+        VStack(alignment: .leading, spacing: Theme.mac ? 2 : 3) {
+            HStack(spacing: 8) {
                 Text([a.projectName, a.threadWord].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(Theme.text2).lineLimit(1)
-                Spacer()
-                Text(Fmt.age(a.createdMs)).font(.caption).foregroundStyle(Theme.text3)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(Fmt.age(a.createdMs))
             }
+            .font(Theme.F.inboxMeta)
+            .foregroundStyle(Theme.text2)
             Text(a.actionText)
-                .font(a.isMono ? .system(.subheadline, design: .monospaced) : .subheadline.weight(.semibold))
-                .lineLimit(2)
+                .font(a.isMono ? Theme.F.inboxActionMono : Theme.F.inboxAction)
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .padding(.vertical, a.isMono ? 2 : 0)
             if !a.consequence.isEmpty {
-                Text(a.consequence).font(.caption).foregroundStyle(Theme.text2).lineLimit(1)
+                Text(a.consequence).font(Theme.F.inboxMeta).foregroundStyle(Theme.text2).lineLimit(1)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, Theme.mac ? 12 : 18)
+        .padding(.top, Theme.mac ? 10 : 14)
+        .padding(.bottom, Theme.mac ? 11 : 15)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("inbox-row")
     }
 }
 
-/// One approval: the exact action, then Approve (Hold to Approve with the passkey for production), Deny, Ask Why or
-/// Always Allow with a rule.
+/// One approval: the exact action as the hero, its facts, then Approve (Hold to Approve with the passkey for
+/// production), Deny, Ask Why or Always Allow with a rule.
 struct ApprovalScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -202,7 +286,17 @@ struct ApprovalScreen: View {
         Group {
             if let a = inbox.pending.first(where: { $0.id == id }) ?? inbox.decided.first(where: { $0.id == id }) {
                 ScrollView {
-                    if a.action == "peer_message" { message(a) } else { detail(a) }
+                    VStack(spacing: 0) {
+                        if a.action == "peer_message" { message(a) } else { detail(a) }
+                        if Theme.mac { bar(a).padding(.top, 4) }
+                    }
+                    .frame(maxWidth: Theme.mac ? 520 : .infinity)
+                    .padding(.horizontal, Theme.mac ? 0 : Theme.S.edge)
+                    .frame(maxWidth: .infinity)
+                }
+                .screen()
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !Theme.mac { BottomBar { bar(a) } }
                 }
                 .sheet(isPresented: $rule) {
                     RuleSheet(approval: a) {
@@ -217,6 +311,8 @@ struct ApprovalScreen: View {
                 EmptyState(title: inbox.loaded ? "This was decided" : "")
             }
         }
+        .background(Theme.bg.ignoresSafeArea())
+        .inlineTitle()
         .region("approval-detail")
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
     }
@@ -225,99 +321,146 @@ struct ApprovalScreen: View {
         if let onDone { onDone(aid) } else if nav.compact { nav.back() }
     }
 
+    /// The centered hero: environment label, the amount or command, what it does, where it came from.
+    private func hero(label: String, amount: String?, action: String, mono: Bool, what: String, meta: String) -> some View {
+        VStack(spacing: 6) {
+            Text(label.uppercased())
+                .font(Theme.F.heroLabel)
+                .tracking(0.8)
+                .foregroundStyle(Theme.text2)
+            if let amount {
+                Text(amount)
+                    .font(Theme.F.heroAmount)
+                    .tracking(-2)
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("approval-action")
+            } else {
+                Text(action)
+                    .font(mono ? Theme.F.heroCommand : .system(size: Theme.mac ? 28 : 24, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .textSelection(.enabled)
+                    .padding(.top, 6)
+                    .padding(.bottom, 2)
+                    .accessibilityIdentifier("approval-action")
+            }
+            if !what.isEmpty {
+                Text(what).font(Theme.F.heroWhat).multilineTextAlignment(.center)
+            }
+            Text(meta).font(Theme.F.heroMeta).foregroundStyle(Theme.text2).multilineTextAlignment(.center).padding(.top, 6)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, Theme.mac ? 64 : 26)
+        .padding(.bottom, Theme.mac ? 34 : 30)
+        .padding(.horizontal, 8)
+    }
+
     @ViewBuilder
     private func detail(_ a: ApprovalVm) -> some View {
-        let held = Held.shared.ids.contains(a.id)
-        let prod = a.env == "prod"
         let label = (Fmt.envLong[a.env] ?? a.env) + (a.action == "schedule" ? " · New schedule" : a.isNode ? " · \(a.nodeName)" : "")
         let meta = [a.projectName, a.action == "schedule" ? (a.harness.isEmpty ? "Coordinator" : Fmt.harness(a.harness)) : a.threadTitle,
                     Fmt.age(a.createdMs)].filter { !$0.isEmpty }.joined(separator: " · ")
         let machineName = client.fleet().machines.first { $0.id == a.machine }?.name ?? a.machine
-        VStack(spacing: 18) {
-            VStack(spacing: 10) {
-                Text(label.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.text2).tracking(1)
-                if let amount = a.amount {
-                    Text(amount).font(.system(size: 44, weight: .bold))
-                } else {
-                    Text(a.actionText)
-                        .font(.system(.title2, design: a.isMono ? .monospaced : .default).weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("approval-action")
-                }
-                let what = a.isNode ? (a.write ? "Write" : "Read") : a.consequence
-                if !what.isEmpty { Text(what).font(.headline) }
-                Text(meta).font(.footnote).foregroundStyle(Theme.text2)
-            }
-            .padding(.top, 30)
+        let what = a.isNode ? (a.write ? "Write" : "Read") : (a.amount != nil ? a.actionText : a.consequence)
+        VStack(spacing: Theme.mac ? 18 : 22) {
+            hero(label: label, amount: a.amount, action: a.actionText, mono: a.isMono, what: what, meta: meta)
+                .padding(.bottom, Theme.mac ? -18 : -22)
             let facts = a.factLines
             if !facts.isEmpty {
-                let w = max(10, (facts.map(\.key.count).max() ?? 0) + 2)
-                VStack(alignment: .leading, spacing: 2) {
+                let w = max(8, (facts.map(\.key.count).max() ?? 0) + 2)
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(facts.enumerated()), id: \.offset) { _, f in
-                        (Text(f.key.padding(toLength: w, withPad: " ", startingAt: 0)) + Text(f.value).bold())
-                            .font(.system(.footnote, design: .monospaced))
+                        (Text(f.key.padding(toLength: w, withPad: " ", startingAt: 0)).foregroundStyle(Theme.text2)
+                         + Text(f.value).foregroundStyle(Theme.text))
+                            .font(Theme.F.code)
+                            .lineSpacing(Theme.mac ? 7 : 8)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surface))
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+                .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.group))
+                .textSelection(.enabled)
                 .accessibilityIdentifier("facts")
             }
             if !a.thread.isEmpty {
                 Group2 {
-                    Cell(label: "Thread", action: { nav.open(.thread(a.thread)) }) {
-                        Text(a.threadTitle).foregroundStyle(Theme.text)
-                    }
+                    Cell("Thread", action: { nav.open(.thread(a.thread)) }) { Text(a.threadTitle) }
                     if !a.machine.isEmpty {
                         Sep()
                         Cell("Machine", value: machineName)
                     }
                 }
             }
-            if !error.isEmpty {
-                Text(error).foregroundStyle(Theme.danger).font(.footnote).accessibilityIdentifier("approve-error")
+            if a.status == "pending", !Held.shared.ids.contains(a.id), !offerWhy(a), a.env != "prod" {
+                Group2 {
+                    Cell("\(a.action == "network" ? "Allow This Host" : "Always Allow") on \(Fmt.env(a.env.isEmpty ? "dev" : a.env))",
+                         action: { rule = true })
+                        .accessibilityIdentifier("always-allow")
+                }
             }
-            if a.status == "pending", !held {
-                buttons(a, prod: prod)
-            } else {
-                Text(held ? "Approved" : a.status == "allowed" ? "Approved\(a.decidedBy.isEmpty ? "" : " by \(a.decidedBy)")"
-                     : a.status == "denied" ? "Denied" : "Expired")
-                    .foregroundStyle(Theme.text2)
-                    .accessibilityIdentifier("decided")
+            if !error.isEmpty {
+                Text(error).foregroundStyle(Theme.danger).font(Theme.F.footnote).accessibilityIdentifier("approve-error")
             }
         }
-        .padding(20)
-        .frame(maxWidth: 640)
-        .frame(maxWidth: .infinity)
     }
 
+    private func offerWhy(_ a: ApprovalVm) -> Bool {
+        a.env == "prod" || ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
+    }
+
+    /// The decision buttons: a full-width bottom bar on iPhone and iPad, a row under the detail on the Mac.
     @ViewBuilder
-    private func buttons(_ a: ApprovalVm, prod: Bool) -> some View {
-        let offerWhy = prod || ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
-        VStack(spacing: 10) {
-            if prod {
-                HoldButton { Task { await approve(a) } }
-            } else {
-                Button { Task { await approve(a) } } label: { Text("Approve").frame(maxWidth: .infinity) }
+    private func bar(_ a: ApprovalVm) -> some View {
+        let held = Held.shared.ids.contains(a.id)
+        if a.status != "pending" || held {
+            Text(held ? "Approved" : a.status == "allowed" ? "Approved\(a.decidedBy.isEmpty ? "" : " by \(a.decidedBy)")"
+                 : a.status == "denied" ? "Denied" : a.status == "pending" ? "" : "Expired")
+                .font(Theme.F.sub)
+                .foregroundStyle(Theme.text2)
+                .frame(maxWidth: .infinity)
+                .frame(height: Theme.S.button)
+                .accessibilityIdentifier("decided")
+        } else if a.action == "peer_message" {
+            messageButtons(a)
+        } else if Theme.mac {
+            HStack(spacing: 10) {
+                if offerWhy(a) {
+                    Button("Ask Why") { Task { await askWhy(a) } }.buttonStyle(.pillLarge).accessibilityIdentifier("ask-why")
+                }
+                Spacer()
+                Button("Deny") { Task { await deny(a) } }
+                    .buttonStyle(.pillDestructiveLarge)
+                    .frame(width: 110)
+                    .accessibilityIdentifier("deny")
+                if a.env == "prod" {
+                    HoldButton { Task { await approve(a) } }.frame(width: 240)
+                } else {
+                    Button { Task { await approve(a) } } label: { Text("Approve").frame(width: 200) }
+                        .buttonStyle(.pillPrimaryLarge)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .accessibilityIdentifier("approve")
+                }
+            }
+            .padding(.top, 8)
+        } else if a.env == "prod" {
+            HoldButton { Task { await approve(a) } }
+            HStack(spacing: 10) {
+                Button("Deny") { Task { await deny(a) } }.buttonStyle(.pillDestructiveLarge).accessibilityIdentifier("deny")
+                Button("Ask Why") { Task { await askWhy(a) } }.buttonStyle(.pillLarge).accessibilityIdentifier("ask-why")
+            }
+        } else {
+            HStack(spacing: 10) {
+                Button("Deny") { Task { await deny(a) } }
+                    .buttonStyle(.pillDestructiveLarge)
+                    .frame(maxWidth: 120)
+                    .accessibilityIdentifier("deny")
+                Button("Approve") { Task { await approve(a) } }
                     .buttonStyle(.pillPrimaryLarge)
                     .keyboardShortcut(.return, modifiers: .command)
                     .accessibilityIdentifier("approve")
             }
-            Button { Task { await deny(a) } } label: { Text("Deny").frame(maxWidth: .infinity) }
-                .buttonStyle(.pillDestructiveLarge)
-                .accessibilityIdentifier("deny")
-            if offerWhy {
-                Button { Task { await askWhy(a) } } label: { Text("Ask Why").frame(maxWidth: .infinity) }
-                    .buttonStyle(.pillLarge)
-                    .accessibilityIdentifier("ask-why")
-            } else {
-                Button { rule = true } label: {
-                    Text("\(a.action == "network" ? "Allow This Host" : "Always Allow") on \(Fmt.env(a.env.isEmpty ? "dev" : a.env))")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.pillLarge)
-                .accessibilityIdentifier("always-allow")
+            if offerWhy(a) {
+                Button("Ask Why") { Task { await askWhy(a) } }.buttonStyle(.pillLarge).accessibilityIdentifier("ask-why")
             }
         }
     }
@@ -358,44 +501,36 @@ struct ApprovalScreen: View {
 
     @ViewBuilder
     private func message(_ a: ApprovalVm) -> some View {
-        VStack(spacing: 18) {
-            VStack(spacing: 10) {
-                Text("MESSAGE").font(.caption.weight(.semibold)).foregroundStyle(Theme.text2).tracking(1)
-                Text(a.actionText).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
-                Text(a.consequence).font(.headline)
-                Text([a.projectName, "from \(a.fromTitle)", Fmt.age(a.createdMs)].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.footnote).foregroundStyle(Theme.text2)
-            }
-            .padding(.top, 30)
+        VStack(spacing: Theme.mac ? 18 : 22) {
+            hero(label: "Message", amount: nil, action: a.actionText, mono: false, what: a.consequence,
+                 meta: [a.projectName, "from \(a.fromTitle)", Fmt.age(a.createdMs)].filter { !$0.isEmpty }.joined(separator: " · "))
+                .padding(.bottom, Theme.mac ? -18 : -22)
             Text(a.detail)
+                .font(Theme.F.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surface))
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+                .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.group))
                 .textSelection(.enabled)
                 .accessibilityIdentifier("message-text")
             Group2 {
-                Cell(label: "From", action: { nav.open(.thread(a.fromThread)) }) { Text(a.fromTitle).foregroundStyle(Theme.text) }
+                Cell("From", action: { nav.open(.thread(a.fromThread)) }) { Text(a.fromTitle) }
                 Sep()
-                Cell(label: "To", action: { nav.open(.thread(a.thread)) }) { Text(a.threadTitle).foregroundStyle(Theme.text) }
+                Cell("To", action: { nav.open(.thread(a.thread)) }) { Text(a.threadTitle) }
             }
-            if !error.isEmpty { Text(error).foregroundStyle(Theme.danger).font(.footnote) }
-            if a.status == "pending" {
-                VStack(spacing: 10) {
-                    Button { decide(a, "allow", "once") } label: { Text("Allow").frame(maxWidth: .infinity) }
-                        .buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("approve")
-                    Button { decide(a, "deny", "once") } label: { Text("Deny").frame(maxWidth: .infinity) }
-                        .buttonStyle(.pillDestructiveLarge).accessibilityIdentifier("deny")
-                    Button { decide(a, "allow", "conversation") } label: { Text("Allow This Conversation").frame(maxWidth: .infinity) }
-                        .buttonStyle(.pillLarge).accessibilityIdentifier("allow-conversation")
-                }
-            } else {
-                Text(a.status == "allowed" ? "Allowed" : a.status == "denied" ? "Denied" : "Expired")
-                    .foregroundStyle(Theme.text2).accessibilityIdentifier("decided")
-            }
+            if !error.isEmpty { Text(error).foregroundStyle(Theme.danger).font(Theme.F.footnote) }
         }
-        .padding(20)
-        .frame(maxWidth: 640)
-        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func messageButtons(_ a: ApprovalVm) -> some View {
+        HStack(spacing: 10) {
+            Button("Deny") { decide(a, "deny", "once") }.buttonStyle(.pillDestructiveLarge).accessibilityIdentifier("deny")
+            Button("Allow") { decide(a, "allow", "once") }.buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("approve")
+        }
+        Button("Allow This Conversation") { decide(a, "allow", "conversation") }
+            .buttonStyle(.pillLarge)
+            .accessibilityIdentifier("allow-conversation")
     }
 
     private func decide(_ a: ApprovalVm, _ decision: String, _ scope: String) {
@@ -417,20 +552,24 @@ struct LoginDetail: View {
     let login: LoginVm
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Sign in to \(Fmt.loginName(login.harness))").font(.title2.weight(.semibold))
-            Text(login.machineName).foregroundStyle(Theme.text2)
-            Text(login.code).font(.system(.largeTitle, design: .monospaced).weight(.semibold)).textSelection(.enabled)
+        VStack(spacing: 6) {
+            Text(login.machineName.uppercased()).font(Theme.F.heroLabel).tracking(0.8).foregroundStyle(Theme.text2)
+            Text("Sign in to \(Fmt.loginName(login.harness))").font(Theme.F.heroWhat).padding(.top, 6)
+            Text(login.code).font(Theme.F.heroCommand).textSelection(.enabled).padding(.top, 10)
+            Spacer().frame(height: 24)
             Button("Open") { if let u = URL(string: login.url) { openURL(u) } }
                 .buttonStyle(.pillPrimaryLarge)
+                .frame(maxWidth: Theme.mac ? 240 : .infinity)
                 .accessibilityIdentifier("open-login")
         }
-        .padding(30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, Theme.S.ctaSide)
+        .padding(.top, Theme.mac ? 64 : 40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Theme.bg.ignoresSafeArea())
     }
 }
 
-/// Press and hold for a production approval.
+/// Press and hold for a production approval: a white capsule that darkens from the left while held.
 struct HoldButton: View {
     let onConfirm: () -> Void
     @State private var progress: CGFloat = 0
@@ -438,16 +577,16 @@ struct HoldButton: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Capsule().fill(Theme.surface2)
+            Capsule().fill(Color.white)
             GeometryReader { g in
-                Capsule().fill(Color.white).frame(width: g.size.width * progress)
+                Rectangle().fill(Color.black.opacity(0.14)).frame(width: g.size.width * progress)
             }
             Text(holding ? "Keep Holding" : "Hold to Approve")
-                .font(.headline)
-                .foregroundStyle(progress > 0.5 ? Color.black : Theme.text)
+                .font(Theme.F.button)
+                .foregroundStyle(Color.black)
                 .frame(maxWidth: .infinity)
         }
-        .frame(height: 50)
+        .frame(height: Theme.S.button)
         .clipShape(Capsule())
         .contentShape(Capsule())
         .onLongPressGesture(minimumDuration: 1.2, maximumDistance: 40) {
@@ -479,7 +618,7 @@ struct RuleSheet: View {
         NavigationStack {
             Form {
                 TextField("Pattern", text: $pattern)
-                    .font(.system(.body, design: .monospaced))
+                    .font(Theme.F.monoBody)
                     .accessibilityIdentifier("rule-pattern")
                 Picker("Agent", selection: $harness) {
                     ForEach(Array(Set([approval.harness, "claude-code", "codex", "opencode", "computer-use"])).filter { !$0.isEmpty }.sorted(), id: \.self) {
@@ -499,7 +638,7 @@ struct RuleSheet: View {
                 .accessibilityIdentifier("rule-expires")
                 if !error.isEmpty { Text(error).foregroundStyle(Theme.danger) }
             }
-            .formStyle(.grouped)
+            .boardForm()
             .navigationTitle("New Rule")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -511,6 +650,7 @@ struct RuleSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .sheetStyle()
         .onAppear {
             pattern = approval.rulePattern
             harness = approval.harness

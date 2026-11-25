@@ -24,9 +24,12 @@ struct Root: View {
                     }
                 }
             }
-            .background(Theme.bg)
+            .background(Theme.bg.ignoresSafeArea())
             ToastView()
         }
+        .tint(Theme.text)
+        .toggleStyle(.board)
+        .foregroundStyle(Theme.text)
     }
 }
 
@@ -62,8 +65,11 @@ struct SignedIn: View {
         .overlay(alignment: .top) {
             if client.connection == .offline {
                 Text("Reconnecting…")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(Theme.F.footnote)
+                    .foregroundStyle(Theme.text2)
+                    .padding(.horizontal, 12)
+                    .frame(height: 28)
+                    .glassEffect(.regular, in: .capsule)
                     .padding(4)
                     .accessibilityIdentifier("offline")
             }
@@ -180,16 +186,16 @@ struct Sidebar: View {
                         get: { openProject == p.id },
                         set: { if $0 { nav.select(.chat(p.id)) } }
                     )) {
-                        row("Chat", .chat(p.id), "bubble.left")
-                        row("Threads", .threads(p.id), "square.grid.2x2")
-                        row("Schedules", .schedules(p.id), "clock")
-                        row("Library", .library(p.id), "doc.text")
+                        row("Chat", .chat(p.id))
+                        row("Threads", .threads(p.id))
+                        row("Schedules", .schedules(p.id))
+                        row("Library", .library(p.id))
                     } label: {
                         HStack {
-                            Text(p.name).fontWeight(.semibold)
+                            Text(p.name).font(Theme.F.headline)
                             Spacer()
                             if p.openThreads > 0 {
-                                Text("\(p.openThreads)").foregroundStyle(.secondary).monospacedDigit()
+                                Text("\(p.openThreads)").font(Theme.F.caption).foregroundStyle(Theme.text2).monospacedDigit()
                             }
                         }
                         .contentShape(Rectangle())
@@ -197,21 +203,20 @@ struct Sidebar: View {
                     }
                 }
                 Button("New Project") { nav.newProject = true }
-                    .foregroundStyle(.secondary)
+                    .font(Theme.F.body)
+                    .foregroundStyle(Theme.text2)
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("new-project")
             }
             Section {
-                row("Inbox", .inbox, "tray", badge: inbox.pending.count + inbox.logins.count)
-                    .accessibilityIdentifier("side-inbox")
+                row("Inbox", .inbox, badge: inbox.pending.count + inbox.logins.count)
             }
             Section {
-                row("Machines", .machines, "desktopcomputer",
-                    count: fleet.machines.filter { $0.status == "approved" }.count)
-                row("Agents", .agents, "person.2", count: agents)
-                row("Credentials", .credentials, "key", count: credentials)
+                row("Machines", .machines, count: fleet.machines.filter { $0.status == "approved" }.count)
+                row("Agents", .agents, count: agents)
+                row("Credentials", .credentials, count: credentials)
                 #if os(iOS)
-                row("Settings", .settings, "gearshape")
+                row("Settings", .settings)
                 #endif
             }
         }
@@ -230,39 +235,39 @@ struct Sidebar: View {
             if let st = model.authState {
                 HStack(spacing: 10) {
                     Text(Fmt.initials(st.name))
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: 10, weight: .semibold))
                         .frame(width: 26, height: 26)
-                        .background(Circle().fill(Theme.fill))
-                    Text(st.name)
+                        .background(Circle().fill(Theme.bg4))
+                    Text(st.name).font(Theme.F.body)
                     Spacer()
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
             }
         }
     }
 
-    private func row(_ label: String, _ r: Route, _ icon: String, badge: Int = 0, count: Int? = nil) -> some View {
+    private func row(_ label: String, _ r: Route, badge: Int = 0, count: Int? = nil) -> some View {
         Button {
             nav.select(r)
         } label: {
             HStack {
-                Label(label, systemImage: icon)
+                Text(label).font(Theme.F.body)
                 Spacer()
                 if badge > 0 {
-                    Text("\(badge)")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 6)
-                        .background(Capsule().fill(Theme.danger))
-                        .accessibilityIdentifier("inbox-badge")
+                    Badge(count: badge, small: true).accessibilityIdentifier("inbox-badge")
                 } else if let count {
-                    Text("\(count)").foregroundStyle(.secondary).monospacedDigit()
+                    Text("\(count)").font(Theme.F.caption).foregroundStyle(Theme.text2).monospacedDigit()
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("side-\(label.lowercased())")
-        .listRowBackground(nav.section == r ? Theme.fill : Color.clear)
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(nav.section == r ? Color.white.opacity(0.13) : Color.clear)
+                .padding(.horizontal, 10)
+        )
     }
 }

@@ -39,7 +39,7 @@ struct AgentsScreen: View {
                 Form {
                     CoordinatorSections(agents: agents)
                     if !agents.isEmpty {
-                        Section("Agents") {
+                        Sec("Agents") {
                             ForEach(agents, id: \.id) { a in
                                 Button { nav.open(.agent(a.id)) } label: { LabeledContent(Fmt.harness(a.harness), value: Fmt.model(a.model)) }
                                     .foregroundStyle(Theme.text)
@@ -49,21 +49,22 @@ struct AgentsScreen: View {
                         .region("agent-list")
                     }
                 }
+                .boardForm()
             } else {
                 HStack(spacing: 0) {
                     List(selection: $selection) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Coordinator").fontWeight(.semibold)
+                            Text("Coordinator").font(Theme.F.headline)
                             if let h = model.settings?.coordinatorHosts.first {
-                                Text("\(Fmt.harness(h.harness)) · \(Fmt.model(h.model))").font(.caption).foregroundStyle(Theme.text2)
+                                Text("\(Fmt.harness(h.harness)) · \(Fmt.model(h.model))").font(Theme.F.footnote).foregroundStyle(Theme.text2)
                             }
                         }
                         .tag("coordinator")
-                        Section("Agents") {
+                        Sec("Agents") {
                             ForEach(agents, id: \.id) { a in
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(Fmt.harness(a.harness)).fontWeight(.semibold)
-                                    Text(Fmt.model(a.model)).font(.caption).foregroundStyle(Theme.text2)
+                                    Text(Fmt.harness(a.harness)).font(Theme.F.headline)
+                                    Text(Fmt.model(a.model)).font(Theme.F.footnote).foregroundStyle(Theme.text2)
                                 }
                                 .tag(a.id)
                                 .accessibilityIdentifier("agent-row")
@@ -76,7 +77,7 @@ struct AgentsScreen: View {
                         if let a = agents.first(where: { $0.id == selection }) {
                             AgentDetail(a: a) { agents = await loadAgents(client) }
                         } else {
-                            Form { CoordinatorSections(agents: agents) }.formStyle(.grouped)
+                            Form { CoordinatorSections(agents: agents) }.boardForm()
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -112,7 +113,7 @@ struct AgentDetailScreen: View {
     var body: some View {
         Group {
             if id == "coordinator" {
-                Form { CoordinatorSections(agents: agents ?? []) }.formStyle(.grouped).navigationTitle("Coordinator")
+                Form { CoordinatorSections(agents: agents ?? []) }.boardForm().navigationTitle("Coordinator")
             } else if let a = agents?.first(where: { $0.id == id }) {
                 AgentDetail(a: a) { agents = await loadAgents(client) }.navigationTitle(Fmt.harness(a.harness))
             } else if agents != nil {
@@ -135,7 +136,7 @@ struct CoordinatorSections: View {
     var body: some View {
         if let s = model.settings {
             let hosts = s.coordinatorHosts
-            Section("Hosts") {
+            Sec("Hosts") {
                 ForEach(Array(hosts.enumerated()), id: \.offset) { i, h in
                     Button { sheet = i } label: { LabeledContent(Fmt.harness(h.harness), value: hostWords(h)) }
                         .foregroundStyle(Theme.text)
@@ -151,7 +152,7 @@ struct CoordinatorSections: View {
                     .accessibilityIdentifier("add-host")
             }
             .region("hosts")
-            Section {
+            Sec {
                 Toggle("Switch on Limit or Error", isOn: Binding(get: { s.switchOnLimit }, set: { v in save(s) { $0.switchOnLimit = v } }))
                 Toggle("Switch Back After Reset", isOn: Binding(get: { s.switchBackAfterReset }, set: { v in save(s) { $0.switchBackAfterReset = v } }))
             }
@@ -209,10 +210,10 @@ struct HostSheet: View {
                     ForEach(logins, id: \.0) { Text($0.1).tag($0.0) }
                 }
                 if host != nil, canRemove {
-                    Section { Button("Remove Host", role: .destructive) { remove() } }
+                    Sec { Button("Remove Host", role: .destructive) { remove() } }
                 }
             }
-            .formStyle(.grouped)
+            .boardForm()
             .navigationTitle(host == nil ? "Add Host" : "Host")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -224,6 +225,7 @@ struct HostSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .sheetStyle()
         .frame(minWidth: 440, minHeight: 300)
     }
 }
@@ -244,7 +246,7 @@ struct AgentDetail: View {
         let usage = fleet.usage.filter { $0.login.hasPrefix("\(a.harness):subscription") || ($0.provider == prov && $0.login.hasSuffix(":subscription")) }
         let machines = fleet.machines.filter { $0.status == "approved" && (a.machines.isEmpty || a.machines.contains($0.name)) }
         Form {
-            Section("Setup") {
+            Sec("Setup") {
                 Picker("Model", selection: Binding(get: { a.model }, set: { v in save { $0.model = v } })) {
                     ForEach(Array(Set([a.model] + modelsFor(a.harness))).filter { !$0.isEmpty }.sorted(), id: \.self) {
                         Text(Fmt.model($0)).tag($0)
@@ -261,7 +263,7 @@ struct AgentDetail: View {
                 }
             }
             if a.login != "api_key", !usage.isEmpty {
-                Section("Usage") {
+                Sec("Usage") {
                     ForEach(usage, id: \.self) { u in
                         let weekly = u.window == "7d" || u.window == "week"
                         Meter(label: weekly ? "Weekly limit" : "5-hour limit",
@@ -271,14 +273,14 @@ struct AgentDetail: View {
                 }
                 .accessibilityIdentifier("usage")
             }
-            Section("Without Asking, on Dev") {
+            Sec("Without Asking, on Dev") {
                 Toggle("Run Tests and Linters", isOn: Binding(get: { a.autoTests }, set: { v in save { $0.autoTests = v } }))
                 Toggle("Edit Files and Open PRs", isOn: Binding(get: { a.autoEdits }, set: { v in save { $0.autoEdits = v } }))
                 Toggle("Install Packages", isOn: Binding(get: { a.autoPackages }, set: { v in save { $0.autoPackages = v } }))
                     .accessibilityIdentifier("auto-packages")
             }
         }
-        .formStyle(.grouped)
+        .boardForm()
         .region("agent-detail")
         .task(id: a.id) { creds = await loadCredentials(client) }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
@@ -328,10 +330,10 @@ struct AddAgentSheet: View {
         let hasSub = ["claude-code", "codex", "computer-use"].contains(harness)
         NavigationStack {
             Form {
-                Section { StepDots(count: 3, current: step) }.listRowBackground(Color.clear)
+                Sec { StepDots(count: 3, current: step) }.listRowBackground(Color.clear)
                 switch step {
                 case 0:
-                    Section("Harness") {
+                    Sec("Harness") {
                         ForEach(harnessList, id: \.self) { h in
                             pick(Fmt.harness(h), harness == h) {
                                 harness = h
@@ -342,10 +344,10 @@ struct AddAgentSheet: View {
                         }
                     }
                 case 1:
-                    Section("Model") {
+                    Sec("Model") {
                         ForEach(modelsFor(harness), id: \.self) { m in pick(Fmt.model(m), agentModel == m) { agentModel = m } }
                     }
-                    Section("Key") {
+                    Sec("Key") {
                         if hasSub {
                             pick(subscriptionName[providerOf(harness)] ?? "Subscription", login == "subscription") { login = "subscription" }
                         }
@@ -358,25 +360,25 @@ struct AddAgentSheet: View {
                         Button("Add a New Key…") { newKey = true }.foregroundStyle(Theme.text)
                     }
                 default:
-                    Section("Can Run On") {
+                    Sec("Can Run On") {
                         ForEach(approved, id: \.self) { m in
                             Toggle(m, isOn: Binding(get: { machines.contains(m) }, set: { on in
                                 machines = on ? machines + [m] : machines.filter { $0 != m }
                             }))
                         }
                     }
-                    Section("Without Asking, on Dev") {
+                    Sec("Without Asking, on Dev") {
                         Toggle("Run Tests and Linters", isOn: $autoTests)
                         Toggle("Edit Files, Open PRs", isOn: $autoEdits)
                         Toggle("Install Packages", isOn: $autoPackages)
                     }
-                    Section {
+                    Sec {
                         Picker("Threads at Once", selection: $max) { ForEach(1...5, id: \.self) { Text("\($0)").tag($0) } }
                     }
                 }
-                if !err.isEmpty { Section { Text(err).foregroundStyle(Theme.danger) } }
+                if !err.isEmpty { Sec { Text(err).foregroundStyle(Theme.danger) } }
             }
-            .formStyle(.grouped)
+            .boardForm()
             .region("add-agent-sheet")
             .navigationTitle("Add an Agent")
             .toolbar {
@@ -394,6 +396,7 @@ struct AddAgentSheet: View {
             }
         }
         .presentationDetents([.large])
+        .sheetStyle()
         .frame(minWidth: 520, minHeight: 480)
         .sheet(isPresented: $newKey) {
             AddCredentialSheet(initialKind: "api_key") { k in

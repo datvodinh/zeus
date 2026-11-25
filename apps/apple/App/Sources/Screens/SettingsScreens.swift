@@ -43,11 +43,11 @@ struct SettingsScreen: View {
     private var content: some View {
         #if os(macOS)
         TabView {
-            Tab("General", systemImage: "gearshape") { Form { GeneralSettings() }.formStyle(.grouped) }
-            Tab("Accounts", systemImage: "person.2") { Form { AccountsSettings() }.formStyle(.grouped) }
-            Tab("Approvals", systemImage: "checkmark.shield") { Form { ApprovalSettings() }.formStyle(.grouped) }
+            Tab("General", systemImage: "gearshape") { Form { GeneralSettings() }.boardForm() }
+            Tab("Accounts", systemImage: "person.2") { Form { AccountsSettings() }.boardForm() }
+            Tab("Approvals", systemImage: "checkmark.shield") { Form { ApprovalSettings() }.boardForm() }
                 .accessibilityIdentifier("tab-approvals")
-            Tab("Advanced", systemImage: "slider.horizontal.3") { Form { AdvancedSettings() }.formStyle(.grouped) }
+            Tab("Advanced", systemImage: "slider.horizontal.3") { Form { AdvancedSettings() }.boardForm() }
         }
         .region("settings")
         #else
@@ -66,54 +66,80 @@ struct PhoneSettings: View {
     var body: some View {
         let st = model.authState
         let fleet = client.fleet()
-        Form {
-            Section {
+        Page {
+            Group2 {
                 NavigationLink {
-                    Form { AccountsSettings() }.navigationTitle("Accounts")
+                    Form { AccountsSettings() }.boardForm().navigationTitle("Accounts")
                 } label: {
                     HStack(spacing: 14) {
                         Text(Fmt.initials(st?.name ?? st?.email ?? "?"))
-                            .font(.title3.weight(.semibold))
+                            .font(.system(size: 20, weight: .semibold))
                             .frame(width: 54, height: 54)
-                            .background(Circle().fill(Theme.surface3))
-                        Text(st?.name ?? st?.email ?? "").font(.title3.weight(.semibold))
+                            .background(Circle().fill(Theme.bg4))
+                        Text(st?.name ?? st?.email ?? "").font(.system(size: 20, weight: .semibold)).lineLimit(1)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("profile")
             }
-            Section {
-                Button { nav.open(.machines) } label: { LabeledContent("Machines", value: "\(fleet.machines.filter { $0.status == "approved" }.count)") }
+            Group2 {
+                Cell("Machines", action: { nav.open(.machines) }) { Text("\(fleet.machines.filter { $0.status == "approved" }.count)") }
                     .accessibilityIdentifier("go-machines")
-                Button { nav.open(.agents) } label: { LabeledContent("Agents", value: "\(agents)") }
+                Sep()
+                Cell("Agents", action: { nav.open(.agents) }) { Text("\(agents)") }
                     .accessibilityIdentifier("go-agents")
-                Button { nav.open(.credentials) } label: { LabeledContent("Credentials", value: "\(creds.count)") }
+                Sep()
+                Cell("Credentials", action: { nav.open(.credentials) }) { Text("\(creds.count)") }
                     .accessibilityIdentifier("go-credentials")
             }
-            .foregroundStyle(Theme.text)
-            Section {
-                Button { nav.open(.credentials) } label: { LabeledContent("AI Accounts", value: aiAccounts.isEmpty ? "None" : aiAccounts) }
-                LabeledContent("GitHub", value: st?.github ?? "—")
+            Group2 {
+                Cell("AI Accounts", action: { nav.open(.credentials) }) { Text(aiAccounts.isEmpty ? "None" : aiAccounts) }
+                Sep()
+                Cell("GitHub", value: st?.github ?? "—")
             }
-            .foregroundStyle(Theme.text)
             if let s = model.settings {
-                Section("Coordinator") { BriefPickers(s: s) }
-                Section("Approvals") {
-                    QuietPicker(s: s)
-                    Toggle("Face ID for Production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
-                        var n = s
-                        n.approveProdWith = v ? "hold_passkey" : "hold"
-                        Task { await model.saveSettings(n) }
-                    }))
-                    .accessibilityIdentifier("face-id-prod")
-                    NavigationLink("Approval Rules") { Form { ApprovalSettings() }.navigationTitle("Approvals") }
+                Group2(head: "Coordinator") {
+                    PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
+                             options: [("", "Off")] + hours.map { ($0, hourLabel($0)) }, id: "brief-time")
+                    Sep()
+                    let topics = s.briefTopics.joined(separator: ",")
+                    PickCell(label: "Brief Topics", selection: Binding(get: { topics }, set: { v in
+                        save(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
+                    }), options: Array(Set([topics] + topicSets)).sorted().map { ($0, topicLabel($0)) })
                 }
-                Section {
-                    NavigationLink("General") { Form { GeneralSettings() }.navigationTitle("General") }
-                    NavigationLink("Advanced") { Form { AdvancedSettings() }.navigationTitle("Advanced") }
+                Group2(head: "Approvals") {
+                    PickCell(label: "Quiet Hours", selection: Binding(get: { s.quietHours }, set: { v in save(model, s) { $0.quietHours = v } }),
+                             options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
+                    Sep()
+                    ToggleCell(label: "Face ID for Production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
+                        save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
+                    }), id: "face-id-prod")
+                    Sep()
+                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Approvals") } label: {
+                        Cell("Approval Rules", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Group2 {
+                    NavigationLink { Form { GeneralSettings() }.boardForm().navigationTitle("General") } label: {
+                        Cell("General", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
+                    Sep()
+                    NavigationLink { Form { AdvancedSettings() }.boardForm().navigationTitle("Advanced") } label: {
+                        Cell("Advanced", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
         .navigationTitle("Settings")
+        .largeTitle()
         .region("settings-phone")
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
         .task {
@@ -195,7 +221,7 @@ struct AccountsSettings: View {
 
     var body: some View {
         let st = model.authState
-        Section("Sign In") {
+        Sec("Sign In") {
             LabeledContent("Email", value: st?.email ?? "—")
             if let g = st?.github, !g.isEmpty {
                 LabeledContent("GitHub", value: g)
@@ -210,7 +236,7 @@ struct AccountsSettings: View {
                 }
             }
         }
-        Section("Passkeys") {
+        Sec("Passkeys") {
             LabeledContent(st?.passkeys.map { $0 > 0 ? "\($0) passkey\($0 == 1 ? "" : "s")" : "No passkey" } ?? "No passkey") {
                 Button("Add Passkey") {
                     Task {
@@ -227,12 +253,12 @@ struct AccountsSettings: View {
             }
         }
         if !codes.isEmpty {
-            Section("Recovery Codes") {
-                ForEach(codes, id: \.self) { Text($0).font(.system(.body, design: .monospaced)).textSelection(.enabled) }
+            Sec("Recovery Codes") {
+                ForEach(codes, id: \.self) { Text($0).font(Theme.F.monoBody).textSelection(.enabled) }
             }
             .accessibilityIdentifier("recovery-codes")
         }
-        Section {
+        Sec {
             Button("Sign Out", role: .destructive) { Task { await model.signOut() } }
                 .accessibilityIdentifier("sign-out")
             Button("Use Another Broker") { model.forgetBroker() }
@@ -257,9 +283,9 @@ struct ApprovalSettings: View {
 
     var body: some View {
         if let s = model.settings {
-            Section("Coordinator") { BriefPickers(s: s) }
+            Sec("Coordinator") { BriefPickers(s: s) }
                 .task { await loadRules() }
-            Section("How You Approve") {
+            Sec("How You Approve") {
                 Picker("Approve Production With", selection: Binding(get: { s.approveProdWith }, set: { v in
                     save(model, s) { $0.approveProdWith = v }
                 })) {
@@ -274,7 +300,7 @@ struct ApprovalSettings: View {
                 Toggle("Approvals on iPhone", isOn: Binding(get: { s.approvalsOnPhone }, set: { v in save(model, s) { $0.approvalsOnPhone = v } }))
                 QuietPicker(s: s)
             }
-            Section("Defaults by Environment") {
+            Sec("Defaults by Environment") {
                 ForEach(["dev", "staging", "prod"], id: \.self) { e in
                     Picker(Fmt.env(e), selection: Binding(get: { s.envDefaults[e] ?? "ask_risky" }, set: { v in
                         save(model, s) { $0.envDefaults[e] = v }
@@ -283,7 +309,7 @@ struct ApprovalSettings: View {
                     }
                 }
             }
-            Section("Messages from Threads") {
+            Sec("Messages from Threads") {
                 ForEach(["dev", "staging", "prod"], id: \.self) { e in
                     Picker(Fmt.env(e), selection: Binding(get: { (s.envInbound[e] ?? "").isEmpty ? (e == "prod" ? "ask" : "accept") : s.envInbound[e]! },
                                                           set: { v in save(model, s) { $0.envInbound[e] = v } })) {
@@ -295,10 +321,10 @@ struct ApprovalSettings: View {
                 }
             }
             if !rules.isEmpty {
-                Section("Standing Rules") {
+                Sec("Standing Rules") {
                     ForEach(rules, id: \.id) { r in
                         HStack {
-                            Text(r.pattern).font(.system(.body, design: .monospaced))
+                            Text(r.pattern).font(Theme.F.monoBody)
                             Text([r.harness.isEmpty ? "" : Fmt.harness(r.harness), r.env.isEmpty ? "" : Fmt.env(r.env)]
                                 .filter { !$0.isEmpty }.map { " · " + $0 }.joined())
                             Spacer()

@@ -65,10 +65,13 @@ struct SchedulesScreen: View {
         let wide = !nav.compact
         HStack(spacing: 0) {
             List(selection: wide ? $selection : .constant(nil)) {
-                ForEach(items, id: \.id) { s in
-                    row(s).tag(s.id)
+                Sec {
+                    ForEach(items, id: \.id) { s in
+                        row(s).tag(s.id)
+                    }
                 }
             }
+            .boardForm()
             .accessibilityIdentifier("schedule-list")
             .frame(maxWidth: wide ? 340 : .infinity)
             if wide {
@@ -81,7 +84,9 @@ struct SchedulesScreen: View {
             }
         }
         .overlay { if items.isEmpty, !wide { EmptyState(title: "No schedules") } }
+        .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Schedules")
+        .largeTitle()
         .searchable(text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -105,10 +110,11 @@ struct SchedulesScreen: View {
     private func row(_ s: Schedule) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(s.name).fontWeight(.semibold)
+                Text(s.name).font(Theme.F.body).lineLimit(1)
                 Text([s.nextWord, s.lastWord].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(Theme.text2)
+                    .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
             }
+            .padding(.vertical, Theme.mac ? 4 : 6)
             .contentShape(Rectangle())
             .onTapGesture { if nav.compact { nav.open(.schedule(project, s.id)) } else { selection = s.id } }
             Spacer()
@@ -170,33 +176,37 @@ struct ScheduleDetail: View {
     var body: some View {
         Form {
             Section {
-                HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(s.name).font(.title2.weight(.semibold))
-                        Text(s.label).foregroundStyle(Theme.text2)
+                        Text(s.name).font(Theme.mac ? Theme.F.title2 : Theme.F.title1)
+                        Text(s.label).font(Theme.F.callout).foregroundStyle(Theme.text2)
                     }
-                    Spacer()
-                    if s.state == "active" {
-                        Button("Pause") { Task { await act("pause") } }.buttonStyle(.pillLarge).accessibilityIdentifier("pause")
-                    }
-                    if s.state == "paused" {
-                        Button("Resume") { Task { await act("resume") } }.buttonStyle(.pillLarge).accessibilityIdentifier("resume")
-                    }
-                    if s.state != "pending_approval" {
-                        Button("Run Now") {
-                            Task {
-                                await act("run_now")
-                                runs = await loadRuns(client, s.id)
+                    HStack(spacing: 10) {
+                        if s.state != "pending_approval" {
+                            Button("Run Now") {
+                                Task {
+                                    await act("run_now")
+                                    runs = await loadRuns(client, s.id)
+                                }
                             }
+                            .buttonStyle(PillButtonStyle(primary: true, large: true))
+                            .accessibilityIdentifier("run-now")
                         }
-                        .buttonStyle(.pillPrimaryLarge)
-                        .accessibilityIdentifier("run-now")
+                        if s.state == "active" {
+                            Button("Pause") { Task { await act("pause") } }.buttonStyle(.pillLarge).accessibilityIdentifier("pause")
+                        }
+                        if s.state == "paused" {
+                            Button("Resume") { Task { await act("resume") } }.buttonStyle(.pillLarge).accessibilityIdentifier("resume")
+                        }
                     }
+                    .controlSize(.small)
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
             }
-            Section("Action") {
+            Sec("Action") {
                 if s.kind == "script" {
-                    LabeledContent("Script") { Text(s.run).font(.system(.body, design: .monospaced)) }
+                    LabeledContent("Script") { Text(s.run).font(Theme.F.monoBody) }
                 } else {
                     LabeledContent("Goal", value: s.goal)
                 }
@@ -204,7 +214,7 @@ struct ScheduleDetail: View {
                 LabeledContent("Runs On", value: s.machine.isEmpty ? "Any machine" : s.machine)
                 LabeledContent("Environment", value: Fmt.env(s.env))
             }
-            Section("Grant and Policy") {
+            Sec("Grant and Policy") {
                 LabeledContent("Secrets", value: s.secrets.isEmpty ? "None" : s.secrets.joined(separator: ", "))
                 LabeledContent("Network", value: s.egress.isEmpty ? "None" : s.egress.joined(separator: ", "))
                 LabeledContent("Commands", value: s.commands.isEmpty
@@ -213,7 +223,7 @@ struct ScheduleDetail: View {
                 LabeledContent("Notify", value: notifyWord[s.notify] ?? s.notify)
             }
             if !runs.isEmpty {
-                Section("Runs") {
+                Sec("Runs") {
                     ForEach(runs.prefix(20), id: \.id) { r in
                         Button {
                             if !r.thread.isEmpty, s.kind == "agent" { nav.open(.thread(r.thread)) } else { nav.open(.scheduleRun(project, s.id, r.id)) }
@@ -226,12 +236,12 @@ struct ScheduleDetail: View {
                 }
                 .region("runs")
             }
-            Section {
+            Sec {
                 Button("Delete Schedule", role: .destructive) { confirm = true }
                     .accessibilityIdentifier("delete")
             }
         }
-        .formStyle(.grouped)
+        .boardForm()
         .region("schedule-detail")
         .confirmationDialog("Delete \(s.name)?", isPresented: $confirm) {
             Button("Delete \(s.name)", role: .destructive) {
@@ -265,19 +275,24 @@ struct ScheduleRunScreen: View {
             if let r = runs?.first(where: { $0.id == run }) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(r.result).foregroundStyle(r.state == "failed" || r.state == "timed_out" ? Theme.danger : Theme.text2)
+                        Text(r.result).font(Theme.F.sub).foregroundStyle(r.state == "failed" || r.state == "timed_out" ? Theme.danger : Theme.text2)
                         Text(r.log.isEmpty ? " " : r.log)
-                            .font(.system(.footnote, design: .monospaced))
+                            .font(.system(size: 12.5, design: .monospaced))
+                            .lineSpacing(5)
+                            .foregroundStyle(Theme.text2)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surface))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: Theme.R.tool, style: .continuous).fill(Theme.code))
                             .accessibilityIdentifier("run-log")
                     }
-                    .padding(16)
-                    .frame(maxWidth: 760)
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: 720)
                     .frame(maxWidth: .infinity)
                 }
+                .screen()
                 .navigationTitle(r.when)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
@@ -325,7 +340,7 @@ struct NewScheduleSheet: View {
         let machines = client.fleet().machines.filter { $0.status == "approved" }.map(\.name)
         NavigationStack {
             Form {
-                Section {
+                Sec {
                     TextField("Name", text: $name).accessibilityIdentifier("schedule-name")
                     Picker("Runs", selection: $kind) {
                         Text("Script").tag("script")
@@ -337,7 +352,7 @@ struct NewScheduleSheet: View {
                         .autocorrectionDisabled(kind == "script")
                         .accessibilityIdentifier("schedule-what")
                 }
-                Section {
+                Sec {
                     Picker("When", selection: $when) {
                         Text("Every day").tag("daily")
                         Text("Weekdays").tag("weekdays")
@@ -362,10 +377,10 @@ struct NewScheduleSheet: View {
                         }
                     }
                     if when == "cron" {
-                        TextField("Cron", text: $cron).font(.system(.body, design: .monospaced)).autocorrectionDisabled()
+                        TextField("Cron", text: $cron).font(Theme.F.monoBody).autocorrectionDisabled()
                     }
                 }
-                Section {
+                Sec {
                     Picker("Environment", selection: $env) {
                         Text("Dev").tag("dev")
                         Text("Staging").tag("staging")
@@ -383,9 +398,9 @@ struct NewScheduleSheet: View {
                         ForEach(["always", "on_failure", "never", "digest"], id: \.self) { Text(notifyWord[$0] ?? $0).tag($0) }
                     }
                 }
-                if !err.isEmpty { Section { Text(err).foregroundStyle(Theme.danger) } }
+                if !err.isEmpty { Sec { Text(err).foregroundStyle(Theme.danger) } }
             }
-            .formStyle(.grouped)
+            .boardForm()
             .region("new-schedule-sheet")
             .navigationTitle("New Schedule")
             .toolbar {
@@ -398,6 +413,7 @@ struct NewScheduleSheet: View {
             }
         }
         .presentationDetents([.large])
+        .sheetStyle()
         .frame(minWidth: 520, minHeight: 540)
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }

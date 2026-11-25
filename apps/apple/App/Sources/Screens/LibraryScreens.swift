@@ -36,18 +36,22 @@ struct LibraryScreen: View {
             .filter { query.isEmpty || $0.o.name.localizedCaseInsensitiveContains(query) }
             .sorted { $0.item.createdMs > $1.item.createdMs }
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
+                      spacing: Theme.mac ? 18 : 12) {
                 ForEach(list) { it in
                     Button { open(it) } label: { tile(it) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("library-tile")
                 }
             }
-            .padding(16)
+            .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
+            .padding(.vertical, 8)
             .region("library-grid")
         }
+        .screen()
         .overlay { if list.isEmpty { EmptyState(title: "Nothing yet") } }
         .navigationTitle(project.flatMap { model.project($0)?.name } ?? "Library")
+        .largeTitle()
         .searchable(text: $query)
         .filterBar(LibraryFilter.allCases, $filter)
         .sheet(item: $preview) { FilePreview(url: $0) }
@@ -55,24 +59,30 @@ struct LibraryScreen: View {
     }
 
     private func tile(_ it: LibraryItem) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let r: CGFloat = Theme.mac ? 13 : 17
+        let ext = it.o.kind == "pr" ? "PR" : (it.o.name.split(separator: ".").last.map { $0.uppercased() } ?? "")
+        return VStack(alignment: .leading, spacing: 2) {
             ZStack {
-                RoundedRectangle(cornerRadius: 10).fill(Theme.surface2)
+                RoundedRectangle(cornerRadius: r, style: .continuous).fill(Theme.bg3)
                 if it.isImage, let u = url(it.o) {
                     AsyncImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
                 } else {
-                    Image(systemName: it.o.kind == "pr" ? "arrow.triangle.pull" : it.o.kind == "link" ? "link" : "doc")
-                        .font(.title2)
+                    Text(ext.count <= 4 ? ext : "")
+                        .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(Theme.text2)
                 }
             }
-            .aspectRatio(4 / 3, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            Text(it.o.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(it.item.threadTitle).font(.caption).foregroundStyle(Theme.text2).lineLimit(1)
+            .aspectRatio(16 / 10, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: r, style: .continuous))
+            .padding(.bottom, 8)
+            Text(it.o.name).font(Theme.F.cardTitle).lineLimit(1).padding(.horizontal, 6)
+            Text(it.item.threadTitle).font(Theme.F.cardMeta).foregroundStyle(Theme.text2).lineLimit(1).padding(.horizontal, 6)
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surface))
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(Theme.card))
     }
 
     private func url(_ o: Protocol_V1_Output) -> URL? {
@@ -122,7 +132,7 @@ struct FilePreview: View {
                     if let img = NSImage(contentsOf: file) {
                         Image(nsImage: img).resizable().scaledToFit()
                     } else {
-                        ScrollView { Text((try? String(contentsOf: file, encoding: .utf8)) ?? "").font(.system(.body, design: .monospaced)).textSelection(.enabled).padding() }
+                        ScrollView { Text((try? String(contentsOf: file, encoding: .utf8)) ?? "").font(Theme.F.monoBody).textSelection(.enabled).padding() }
                     }
                     #endif
                 } else if !err.isEmpty {

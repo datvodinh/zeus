@@ -39,6 +39,8 @@ final class OnboardingTests: AppCase {
         tap("create-project")
         see(el("composer"))
         try await eventually("onboarded") { try await broker.settings()["onboarded"] as? Bool == true }
+        let names = try await broker.projectNames()
+        XCTAssertEqual(names, ["Billing web"])
     }
 
     func testAWrongCodeIsRefused() async throws {
@@ -52,6 +54,22 @@ final class OnboardingTests: AppCase {
         tap("email-finish")
         see(el("error"))
         XCTAssertFalse(el("connect").exists)
+    }
+}
+
+final class ProjectsTests: AppCase {
+    func testANewProjectKeepsTheNameYouTyped() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await launch()
+        tap("new-project-phone")
+        see(el("new-project-sheet"))
+        type("project-name", "Zeus")
+        tap("create-project")
+        see(el("composer"))
+        try await eventually("the project is saved as Zeus") { try await broker.projectNames().contains("Zeus") }
+        let names = try await broker.projectNames()
+        XCTAssertEqual(names.sorted(), ["Billing web", "Zeus"])
     }
 }
 

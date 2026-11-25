@@ -27,21 +27,21 @@ struct Meter: View {
     let pct: Double
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(label)
+                Text(label).font(Theme.F.body)
                 Spacer()
-                Text(value).foregroundStyle(Theme.text2)
+                Text(value).font(Theme.F.sub).foregroundStyle(Theme.text2)
             }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.surface3)
-                    Capsule().fill(Theme.text).frame(width: g.size.width * min(1, max(0, pct / 100)))
+                    Capsule().fill(Theme.fill)
+                    Capsule().fill(Color.white).frame(width: g.size.width * min(1, max(0, pct / 100)))
                 }
             }
             .frame(height: 4)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("meter")
     }
@@ -76,15 +76,16 @@ struct CredentialsScreen: View {
         HStack(spacing: 0) {
             List(selection: wide ? $selection : .constant(nil)) {
                 ForEach(groups, id: \.0) { g in
-                    Section(g.0) {
+                    Sec(g.0) {
                         ForEach(g.1, id: \.key) { c in
                             row(c).tag(c.key)
                         }
                     }
                 }
             }
+            .boardForm()
             .accessibilityIdentifier("credential-list")
-            .frame(maxWidth: wide ? 320 : .infinity)
+            .frame(maxWidth: wide ? 330 : .infinity)
             if wide {
                 if let cur = list.first(where: { $0.key == selection }) ?? list.first {
                     CredentialDetail(c: cur) { await reload() }
@@ -94,7 +95,9 @@ struct CredentialsScreen: View {
                 }
             }
         }
+        .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Credentials")
+        .largeTitle()
         .searchable(text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -116,15 +119,24 @@ struct CredentialsScreen: View {
 
     @ViewBuilder
     private func row(_ c: Credential) -> some View {
-        let live = c.liveLeases().count
-        let label = VStack(alignment: .leading, spacing: 2) {
-            Text(c.name).font(.system(.callout, design: .monospaced).weight(.semibold))
-            Text("\(kindName[c.kind] ?? c.kind) · \(live > 0 ? "Leased to \(live)" : "Not in use")")
-                .font(.caption).foregroundStyle(Theme.text2)
+        let live = c.liveLeases()
+        let left = live.map(\.expiresMs).max().map { Fmt.minutesLeft($0) } ?? ""
+        let label = HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(c.name).font(Theme.F.monoBody).lineLimit(1)
+                Text("\(kindName[c.kind] ?? c.kind) · \(live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
+                    .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if nav.compact {
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+            }
         }
+        .padding(.vertical, Theme.mac ? 4 : 6)
         .accessibilityIdentifier("credential-row")
         if nav.compact {
-            Button { nav.open(.credential(c.key)) } label: { label.frame(maxWidth: .infinity, alignment: .leading) }
+            Button { nav.open(.credential(c.key)) } label: { label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
                 .foregroundStyle(Theme.text)
         } else {
             label
@@ -167,13 +179,13 @@ struct CredentialDetail: View {
             let now = Fmt.nowMs()
             let leases = c.liveLeases(now)
             Form {
-                Section {
+                Sec {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(c.name).font(.system(.title3, design: .monospaced).weight(.semibold))
+                            Text(c.name).font(.system(size: Theme.mac ? 15 : 20, weight: .semibold, design: .monospaced))
                             Text(([kindName[c.kind] ?? c.kind, Fmt.envWord[c.env] ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                                 + (c.hint.isEmpty ? "" : " · ••••\(c.hint)"))
-                                .font(.caption).foregroundStyle(Theme.text2)
+                                .font(Theme.F.footnote).foregroundStyle(Theme.text2)
                         }
                         Spacer()
                         if !leases.isEmpty {
@@ -183,7 +195,7 @@ struct CredentialDetail: View {
                         }
                     }
                 }
-                Section("Leases Now") {
+                Sec("Leases Now") {
                     if leases.isEmpty {
                         Text("Not in use")
                     } else {
@@ -195,7 +207,7 @@ struct CredentialDetail: View {
                     }
                 }
                 .accessibilityIdentifier("leases")
-                Section("Who Can Use It") {
+                Sec("Who Can Use It") {
                     Button { edit = true } label: { LabeledContent("Computers", value: c.machines.isEmpty ? "All" : c.machines.joined(separator: ", ")) }
                         .accessibilityIdentifier("scope-machines")
                     Button { edit = true } label: {
@@ -208,7 +220,7 @@ struct CredentialDetail: View {
                 }
                 .foregroundStyle(Theme.text)
             }
-            .formStyle(.grouped)
+            .boardForm()
         }
         .region("credential-detail")
         .sheet(isPresented: $edit) {
@@ -256,21 +268,21 @@ struct ScopeFields: View {
 
     var body: some View {
         let machines = client.fleet().machines.filter { $0.status == "approved" }.map(\.name)
-        Section("Computers") {
+        Sec("Computers") {
             ForEach(machines, id: \.self) { m in
                 Toggle(m, isOn: Binding(get: { scope.machines.isEmpty || scope.machines.contains(m) }, set: { on in
                     scope.machines = toggle(scope.machines.isEmpty ? machines : scope.machines, m, on)
                 }))
             }
         }
-        Section("Agents") {
+        Sec("Agents") {
             ForEach(harnesses, id: \.self) { h in
                 Toggle(Fmt.harness(h), isOn: Binding(get: { scope.agents.isEmpty || scope.agents.contains(h) }, set: { on in
                     scope.agents = toggle(scope.agents.isEmpty ? harnesses : scope.agents, h, on)
                 }))
             }
         }
-        Section("Lease") {
+        Sec("Lease") {
             Picker("Lease Length", selection: Binding(get: { scope.leaseS == 0 ? 3600 : scope.leaseS }, set: { scope.leaseS = $0 })) {
                 ForEach(leaseLengths, id: \.0) { Text($0.1).tag($0.0) }
             }
@@ -298,7 +310,7 @@ struct ScopeSheet: View {
     var body: some View {
         NavigationStack {
             Form { ScopeFields(scope: $scope) }
-                .formStyle(.grouped)
+                .boardForm()
                 .navigationTitle(title)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -306,6 +318,7 @@ struct ScopeSheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .sheetStyle()
         .frame(minWidth: 480, minHeight: 420)
     }
 }
@@ -334,11 +347,11 @@ struct AddCredentialSheet: View {
         let k = kind.isEmpty ? initialKind : kind
         NavigationStack {
             Form {
-                Section { StepDots(count: 3, current: step) }
+                Sec { StepDots(count: 3, current: step) }
                     .listRowBackground(Color.clear)
                 switch step {
                 case 0:
-                    Section {
+                    Sec {
                         Picker("Environment", selection: $env) {
                             Text("Dev").tag("dev")
                             Text("Staging").tag("staging")
@@ -347,7 +360,7 @@ struct AddCredentialSheet: View {
                         .pickerStyle(.segmented)
                         .accessibilityIdentifier("cred-env")
                     }
-                    Section("Type") {
+                    Sec("Type") {
                         ForEach(types, id: \.0) { t in
                             Button { kind = t.0 } label: {
                                 HStack {
@@ -361,9 +374,9 @@ struct AddCredentialSheet: View {
                         }
                     }
                 case 1:
-                    Section {
+                    Sec {
                         TextField("Name", text: $name, prompt: Text(k == "api_key" ? "openrouter/api-key" : k == "env_var" ? "GITHUB_TOKEN" : ""))
-                            .font(.system(.body, design: .monospaced))
+                            .font(Theme.F.monoBody)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("cred-name")
                         if k == "login" {
@@ -372,14 +385,14 @@ struct AddCredentialSheet: View {
                         if k == "ssh_key" {
                             TextField("Private Key", text: $value, axis: .vertical)
                                 .lineLimit(6...12)
-                                .font(.system(.body, design: .monospaced))
+                                .font(Theme.F.monoBody)
                                 .accessibilityIdentifier("cred-value")
                         } else {
                             HStack {
                                 Group {
                                     if show { TextField(valueLabel(k), text: $value) } else { SecureField(valueLabel(k), text: $value) }
                                 }
-                                .font(.system(.body, design: .monospaced))
+                                .font(Theme.F.monoBody)
                                 .autocorrectionDisabled()
                                 .accessibilityIdentifier("cred-value")
                                 Button { show.toggle() } label: { Image(systemName: show ? "eye.slash" : "eye") }
@@ -393,10 +406,10 @@ struct AddCredentialSheet: View {
                     ScopeFields(scope: $scope)
                 }
                 if !err.isEmpty {
-                    Section { Text(err).foregroundStyle(Theme.danger) }
+                    Sec { Text(err).foregroundStyle(Theme.danger) }
                 }
             }
-            .formStyle(.grouped)
+            .boardForm()
             .region("add-credential-sheet")
             .navigationTitle("Add a Credential")
             .toolbar {
@@ -413,6 +426,7 @@ struct AddCredentialSheet: View {
             }
         }
         .presentationDetents([.large])
+        .sheetStyle()
         .frame(minWidth: 520, minHeight: 480)
     }
 

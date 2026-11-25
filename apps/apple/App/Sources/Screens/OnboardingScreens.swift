@@ -6,17 +6,20 @@ struct OnboardingFlow: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     @State private var step = 0
+    @State private var draft = ProjectDraft()
 
     var body: some View {
         switch step {
         case 0: ConnectScreen { step = 1 }
         case 1: PairScreen(back: { step = 0 }, next: { step = 2 })
         default:
-            OnboardingPage(title: "New Project", id: "new-project-sheet") {
-                NewProjectFields { id in Task { await done(id) } }
+            OnboardingPage(title: "New Project", id: "new-project-sheet", back: { step = 1 }) {
+                NewProjectFields(draft: $draft) { id in Task { await done(id) } }
             } foot: {
-                Button("Back") { step = 1 }.buttonStyle(.pillLarge)
-                Spacer()
+                Button("Create Project") { draft.submit += 1 }
+                    .buttonStyle(.pillPrimaryLarge)
+                    .disabled(!draft.ready)
+                    .accessibilityIdentifier("create-project")
             }
         }
     }
@@ -38,10 +41,9 @@ struct ConnectScreen: View {
     @State private var creds: [Credential] = []
 
     var body: some View {
-        OnboardingPage(title: "Connect", id: "connect") {
+        OnboardingPage(title: "Connect", id: "connect", skip: "Skip", onSkip: next) {
             ConnectGroups(creds: creds) { creds = await loadCredentials(client) }
         } foot: {
-            Spacer()
             Button("Continue", action: next).buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("continue")
         }
         .task { creds = await loadCredentials(client) }
@@ -56,29 +58,37 @@ struct ConnectGroups: View {
 
     var body: some View {
         let has = { (k: String) in creds.contains { $0.kind == k } }
-        VStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: Theme.S.section) {
             Group2(head: "Subscriptions") {
-                Cell("Claude") { has("claude_token") ? AnyView(connected) : AnyView(add("claude", "add-claude")) }
-                    .accessibilityIdentifier("claude")
+                if has("claude_token") {
+                    Cell("Claude") { connected }
+                } else {
+                    Cell("Claude", action: { sheet = "claude" }) { EmptyView() }
+                        .accessibilityIdentifier("add-claude")
+                }
                 Sep()
-                Cell("ChatGPT", value: "Per machine")
+                Cell("ChatGPT") { Text("Per Machine").font(Theme.F.sub) }
             }
             Group2(head: "Fallback") {
-                Cell("API key") { has("api_key") ? AnyView(connected) : AnyView(add("key", "add-key")) }
-                    .accessibilityIdentifier("api-key")
+                if has("api_key") {
+                    Cell("API Key") { connected }
+                } else {
+                    Cell("Add API Key", action: { sheet = "key" }) { EmptyView() }
+                        .accessibilityIdentifier("add-key")
+                }
             }
             Group2 {
-                Cell("GitHub") {
-                    if has("github_token") {
-                        AnyView(connected)
-                    } else if model.authState?.providers.github == true {
-                        AnyView(Button("Connect") { Task { await connectGitHub() } }.buttonStyle(.pill).accessibilityIdentifier("connect-github"))
-                    } else {
-                        AnyView(add("github", "connect-github"))
-                    }
+                if has("github_token") {
+                    Cell("GitHub") { connected }
+                } else if model.authState?.providers.github == true {
+                    Cell("GitHub", action: { Task { await connectGitHub() } }) { EmptyView() }
+                        .accessibilityIdentifier("connect-github")
+                } else {
+                    Cell("GitHub", action: { sheet = "github" }) { EmptyView() }
+                        .accessibilityIdentifier("connect-github")
                 }
-                .region("github-row")
             }
+            .region("github-row")
         }
         .sheet(item: Binding(get: { sheet.map(SheetID.init) }, set: { sheet = $0?.id })) { s in
             switch s.id {
@@ -97,16 +107,12 @@ struct ConnectGroups: View {
     }
 
     private var connected: some View {
-        HStack(spacing: 6) {
-            Text("Connected")
-            Image(systemName: "checkmark")
+        HStack(spacing: 5) {
+            Text("Connected").font(Theme.F.sub)
+            if Theme.mac { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)) }
         }
         .foregroundStyle(Theme.text2)
         .accessibilityIdentifier("connected")
-    }
-
-    private func add(_ s: String, _ id: String) -> some View {
-        Button("Add…") { sheet = s }.buttonStyle(.pill).accessibilityIdentifier(id)
     }
 
     private func connectGitHub() async {
@@ -138,11 +144,11 @@ struct TokenSheet: View {
         NavigationStack {
             Form {
                 SecureField(kind == "claude_token" ? "claude setup-token" : "Token", text: $value)
-                    .font(.system(.body, design: .monospaced))
+                    .font(Theme.F.monoBody)
                     .accessibilityIdentifier("token")
                 if !err.isEmpty { Text(err).foregroundStyle(Theme.danger) }
             }
-            .formStyle(.grouped)
+            .boardForm()
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -154,6 +160,7 @@ struct TokenSheet: View {
             }
         }
         .presentationDetents([.medium])
+        .sheetStyle()
         .frame(minWidth: 440, minHeight: 220)
     }
 
@@ -181,11 +188,12 @@ struct PairScreen: View {
         let fleet = client.fleet()
         let approved = fleet.machines.filter { $0.status == "approved" }
         let pending = fleet.machines.first { $0.status == "pending" }
-        OnboardingPage(title: "Pair a Computer", id: "pair") {
+        OnboardingPage(title: "Pair a Computer", id: "pair", back: back) {
             if !approved.isEmpty {
                 Group2 {
-                    ForEach(approved) { m in
-                        Cell(m.name) { Image(systemName: "checkmark") }
+                    ForEach(Array(approved.enumerated()), id: \.element.id) { i, m in
+                        if i > 0 { Sep() }
+                        Cell(m.name) { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text) }
                     }
                 }
             }
@@ -195,41 +203,63 @@ struct PairScreen: View {
                 PairCommand()
             }
         } foot: {
-            Button("Back", action: back).buttonStyle(.pillLarge)
-            Spacer()
+            if approved.isEmpty, pending == nil {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text("Waiting…").font(Theme.F.sub).foregroundStyle(Theme.text2)
+                }
+                .frame(maxWidth: Theme.mac ? nil : .infinity)
+                .padding(.bottom, Theme.mac ? 0 : 8)
+            }
             if approved.isEmpty {
                 Button("Pair Later", action: next).buttonStyle(.pillLarge).accessibilityIdentifier("pair-later")
+            } else {
+                Button("Continue", action: next)
+                    .buttonStyle(.pillPrimaryLarge)
+                    .accessibilityIdentifier("continue")
             }
-            Button("Continue", action: next)
-                .buttonStyle(.pillPrimaryLarge)
-                .disabled(approved.isEmpty)
-                .accessibilityIdentifier("continue")
         }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }
+}
+
+/// What New Project collects; the container's button bumps `submit` to create it.
+struct ProjectDraft {
+    var name = ""
+    var submit = 0
+    var busy = false
+    var ready: Bool { !busy && !name.trimmingCharacters(in: .whitespaces).isEmpty }
 }
 
 /// New Project: name, repositories, machines and environment.
 struct NewProjectFields: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
+    @Binding var draft: ProjectDraft
     let created: (String) -> Void
-    @State private var name = ""
     @State private var repos: [String] = []
     @State private var picked: Set<String> = []
     @State private var machine = "all"
     @State private var env = "dev"
     @State private var err = ""
-    @State private var busy = false
 
     var body: some View {
         let machines = client.fleet().machines.filter { $0.status == "approved" }
-        VStack(spacing: 14) {
+        VStack(alignment: .leading, spacing: Theme.S.section) {
             Group2 {
                 Cell("Name") {
-                    TextField("", text: $name)
+                    TextField("", text: $draft.name, prompt: Text("Name").foregroundStyle(Theme.text3))
+                        .textFieldStyle(.plain)
+                        .font(Theme.F.body)
+                        .foregroundStyle(Theme.text)
                         .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: .infinity)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.words)
+                        #endif
                         .onSubmit(create)
+                        .accessibilityLabel("Name")
                         .accessibilityIdentifier("project-name")
                 }
             }
@@ -237,45 +267,28 @@ struct NewProjectFields: View {
                 Group2(head: "Repositories") {
                     ForEach(Array(repos.enumerated()), id: \.element) { i, r in
                         if i > 0 { Sep() }
-                        Button {
+                        Cell(r, action: {
                             if picked.contains(r) { picked.remove(r) } else { picked.insert(r) }
-                        } label: {
-                            Cell(r) { Image(systemName: picked.contains(r) ? "checkmark" : "").frame(width: 16) }
+                        }) {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.text)
+                                .opacity(picked.contains(r) ? 1 : 0)
                         }
-                        .buttonStyle(.plain)
                         .accessibilityAddTraits(picked.contains(r) ? .isSelected : [])
-                        .region("repo")
+                        .accessibilityIdentifier("repo")
                     }
                 }
             }
             Group2 {
-                Cell("Machines") {
-                    Picker("Machines", selection: $machine) {
-                        Text("All").tag("all")
-                        ForEach(machines) { Text($0.name).tag($0.id) }
-                    }
-                    .labelsHidden()
-                }
+                PickCell(label: "Machines", selection: $machine, options: [("all", "All")] + machines.map { ($0.id, $0.name) })
                 Sep()
-                Cell("Environment") {
-                    Picker("Environment", selection: $env) {
-                        Text("Dev").tag("dev")
-                        Text("Staging").tag("staging")
-                        Text("Prod").tag("prod")
-                    }
-                    .labelsHidden()
-                    .accessibilityIdentifier("project-env")
-                }
+                PickCell(label: "Environment", selection: $env, options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
+                         id: "project-env")
             }
-            if !err.isEmpty { Text(err).foregroundStyle(Theme.danger) }
-            HStack {
-                Spacer()
-                Button("Create Project", action: create)
-                    .buttonStyle(.pillPrimaryLarge)
-                    .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty)
-                    .accessibilityIdentifier("create-project")
-            }
+            if !err.isEmpty { Text(err).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 16) }
         }
+        .onChange(of: draft.submit) { _, _ in create() }
         .task {
             if let r = try? await client.call(.repoList(.init()), { if case .repos(let x) = $0 { x } else { nil } }) { repos = r.repos }
         }
@@ -283,12 +296,12 @@ struct NewProjectFields: View {
     }
 
     private func create() {
-        let n = name.trimmingCharacters(in: .whitespaces)
-        guard !n.isEmpty, !busy else { return }
-        busy = true
+        let n = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty, !draft.busy else { return }
+        draft.busy = true
         err = ""
         Task {
-            defer { busy = false }
+            defer { draft.busy = false }
             do {
                 let r = try await client.call(.projectCreate(.with {
                     $0.name = n
@@ -305,22 +318,51 @@ struct NewProjectFields: View {
     }
 }
 
+/// New Project as a sheet: close and confirm on the glass (iPhone), Cancel and Create Project (Mac).
 struct NewProjectSheet: View {
     @Environment(\.dismiss) private var dismiss
     let created: (String) -> Void
+    @State private var draft = ProjectDraft()
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                NewProjectFields(created: created).padding(20)
+                NewProjectFields(draft: $draft, created: created)
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.top, 8)
+                if Theme.mac {
+                    HStack(spacing: 10) {
+                        Spacer()
+                        Button("Cancel") { dismiss() }.buttonStyle(.pill)
+                        Button("Create Project") { draft.submit += 1 }
+                            .buttonStyle(.pillPrimary)
+                            .disabled(!draft.ready)
+                            .accessibilityIdentifier("create-project")
+                    }
+                    .padding(Theme.S.edge)
+                }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg2.ignoresSafeArea())
             .navigationTitle("New Project")
+            .inlineTitle()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                if !Theme.mac {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button { draft.submit += 1 } label: { Image(systemName: "checkmark") }
+                            .disabled(!draft.ready)
+                            .accessibilityLabel("Create Project")
+                            .accessibilityIdentifier("create-project")
+                    }
+                }
             }
         }
-        .accessibilityIdentifier("new-project-sheet")
-        .presentationDetents([.medium, .large])
+        .region("new-project-sheet")
+        .presentationDetents([.large])
+        .sheetStyle()
         .frame(minWidth: 520, minHeight: 420)
     }
 }

@@ -10,16 +10,18 @@ struct ProjectsScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 12) {
+            LazyVStack(spacing: Theme.S.cardGap) {
                 ForEach(model.projects, id: \.id) { p in
                     card(p)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 40)
+            .padding(.horizontal, Theme.S.edge)
+            .padding(.bottom, 120)
             .region("projects")
         }
+        .screen()
         .navigationTitle("Projects")
+        .largeTitle()
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { nav.open(.settings) } label: { Image(systemName: "person") }
@@ -49,12 +51,9 @@ struct ProjectsScreen: View {
         } label: {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text(p.name).font(.title3.weight(.bold))
+                    Text(p.name).font(.system(size: 20, weight: .semibold)).tracking(-0.4).lineLimit(1)
                     Spacer()
-                    if needs > 0 {
-                        Text("\(needs)").font(.caption.weight(.bold)).frame(minWidth: 22, minHeight: 22)
-                            .background(Circle().fill(Theme.danger))
-                    }
+                    if needs > 0 { Badge(count: needs) }
                 }
                 HStack(spacing: 6) {
                     ForEach(0..<3, id: \.self) { i in
@@ -67,14 +66,14 @@ struct ProjectsScreen: View {
                         }
                         .frame(maxWidth: .infinity)
                         .aspectRatio(16 / 10, contentMode: .fit)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface2))
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .background(RoundedRectangle(cornerRadius: Theme.R.face, style: .continuous).fill(Theme.bg3))
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.R.face, style: .continuous))
                     }
                 }
-                Text(status).foregroundStyle(Theme.text2)
+                Text(status).font(Theme.F.sub).foregroundStyle(Theme.text2)
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 22).fill(Theme.surface))
+            .background(RoundedRectangle(cornerRadius: Theme.R.group, style: .continuous).fill(Theme.bg2))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -91,13 +90,16 @@ struct FeedScroll<Content: View>: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Theme.mac ? 10 : 12) {
                     content
                     Color.clear.frame(height: 1).id("bottom")
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Theme.mac ? 28 : Theme.S.edge)
                 .padding(.top, 8)
+                .frame(maxWidth: Theme.mac ? 720 : .infinity)
+                .frame(maxWidth: .infinity)
             }
+            .screen()
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: last) { _, _ in
@@ -122,7 +124,7 @@ struct ChatScreen: View {
         let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
         VStack(spacing: 0) {
             if chat.loaded, chat.items.isEmpty {
-                Text(name).font(.title2.weight(.bold)).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(name).font(Theme.F.title2).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 FeedScroll(last: "\(chat.items.count):\(chat.items.last?.tsMs ?? 0)") {
                     FeedView(items: chat.items, stream: Streams.chat(project), project: project)
@@ -136,32 +138,39 @@ struct ChatScreen: View {
                 })) != nil
             }
         }
+        .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(name)
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .inlineTitle()
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
                 Button { nav.open(.threads(project)) } label: { Image(systemName: "square.grid.2x2") }
                     .accessibilityLabel("Threads")
                     .accessibilityIdentifier("open-threads")
+                Menu {
+                    Button("Schedules") { nav.open(.schedules(project)) }
+                    Button("Library") { nav.open(.library(project)) }
+                } label: { Image(systemName: "ellipsis") }
+                    .accessibilityLabel("More")
             }
         }
         .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     if !working.isEmpty {
-                        Text("Working").font(.footnote).foregroundStyle(Theme.text2)
+                        Text("Working").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2)
                         grid(working)
                     }
                     if !needs.isEmpty {
-                        Text("Needs you").font(.footnote).foregroundStyle(Theme.text2).padding(.top, 8)
+                        Text("Needs you").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2).padding(.top, 10)
                         grid(needs)
                     }
                 }
-                .padding(14)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
             }
-            .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
+            .scrollContentBackground(.hidden)
+            .background(Theme.macInspector.ignoresSafeArea())
+            .inspectorColumnWidth(min: 280, ideal: 340, max: 420)
             .region("chat-inspector")
         }
         .task(id: project) {
@@ -202,12 +211,15 @@ struct ThreadsScreen: View {
                 return a != b ? a < b : $0.updatedMs > $1.updatedMs
             }
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 220 : 150), spacing: Theme.mac ? 18 : 12)],
+                      spacing: Theme.mac ? 18 : 12) {
                 ForEach(list) { ThreadCard(thread: $0) }
             }
-            .padding(16)
+            .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
+            .padding(.vertical, 8)
             .region("threads-grid")
         }
+        .screen()
         .navigationTitle("Threads")
         .searchable(text: $query)
         .filterBar(ThreadFilter.allCases, $filter)

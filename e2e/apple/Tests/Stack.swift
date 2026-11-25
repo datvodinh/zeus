@@ -73,6 +73,11 @@ final class Broker: @unchecked Sendable {
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
     }
 
+    func projectNames() async throws -> [String] {
+        let list = ((try await self.do(["projectList": [:]])["projects"] as? JSON)?["projects"] as? [JSON]) ?? []
+        return list.compactMap { $0["name"] as? String }
+    }
+
     func coordinator(_ scenario: String) async throws {
         try await Stack.call("/broker/\(id)/coordinator", ["scenario": scenario])
     }

@@ -25,6 +25,10 @@ on:
       only:
         description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
         required: false
+      shots:
+        description: "Capture the design-review screenshots on the iPhone and iPad simulators instead of running the tests"
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -44,6 +48,8 @@ jobs:
       LC_ALL: en_US.UTF-8
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
+      SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
+      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
@@ -139,7 +145,8 @@ jobs:
         run: |
           set -o pipefail
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
+          [ "${{ github.event.inputs.shots }}" = "true" ] && only="$SHOTS_ONLY"
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
@@ -147,12 +154,14 @@ jobs:
         working-directory: apps/apple
         run: |
           set -o pipefail
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
-            -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/pad.xcresult" \
-            -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
+          only="-only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
+          [ "${{ github.event.inputs.shots }}" = "true" ] && only="$SHOTS_ONLY"
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
+            -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
+            -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on the Mac
-        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac == 'true'
+        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac == 'true' && github.event.inputs.shots != 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -166,6 +175,20 @@ jobs:
           [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
           "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
           tail -n 80 "$RUNNER_TEMP/stack.log" || true
+      - name: Export the screenshots
+        if: always() && github.event.inputs.shots == 'true'
+        run: |
+          for d in phone pad; do
+            [ -d "$RUNNER_TEMP/$d.xcresult" ] || continue
+            mkdir -p "$RUNNER_TEMP/shots/$d"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.inputs.shots == 'true'
+        with:
+          name: shots
+          path: ${{ runner.temp }}/shots
+          retention-days: 5
       - uses: actions/upload-artifact@v4
         if: always()
         with:
