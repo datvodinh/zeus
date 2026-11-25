@@ -224,7 +224,9 @@ final class SettingsTests: AppCase {
         see(el("machine-card"))
         see(text("linux-02"))
         tap("filter-agents")
+        tap("coordinator-row")
         see(el("hosts"))
+        app.navigationBars.buttons.firstMatch.tap()
         tap("filter-credentials")
         see(el("add-credential"))
     }
@@ -247,6 +249,8 @@ final class MachinesTests: AppCase {
             try await broker.machines().contains { $0["status"] as? String == "approved" && $0["env"] as? String == "staging" }
         }
         see(el("machine-card"), 30)
+        tap("machine-card")
+        see(el("machine-env"))
         see(text("Staging"))
     }
 }
