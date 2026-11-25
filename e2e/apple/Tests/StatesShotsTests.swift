@@ -143,7 +143,7 @@ final class StatesShotsTests: ShotCase {
         see(el("approval-detail"))
         tap("approve")
         see(el("action-failed"), 30)
-        Thread.sleep(forTimeInterval: 0.3)
+        try await Task.sleep(for: .milliseconds(300))
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "PApproveFailed"
         a.lifetime = .keepAlways
