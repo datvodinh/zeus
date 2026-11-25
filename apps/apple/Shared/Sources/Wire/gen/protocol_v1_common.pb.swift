@@ -944,6 +944,18 @@ public nonisolated struct Protocol_V1_Schedule: @unchecked Sendable {
     set {_uniqueStorage()._runtime = newValue}
   }
 
+  /// List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
+  public var recent: [Protocol_V1_ScheduleRun] {
+    get {_storage._recent}
+    set {_uniqueStorage()._recent = newValue}
+  }
+
+  /// List only: when it fires next over the coming two days, at most four times (the agenda).
+  public var upcomingMs: [Int64] {
+    get {_storage._upcomingMs}
+    set {_uniqueStorage()._upcomingMs = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2457,7 +2469,7 @@ nonisolated extension Protocol_V1_LeaseInfo: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Schedule"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}name\0\u{1}cron\0\u{1}every\0\u{3}at_ms\0\u{1}tz\0\u{1}kind\0\u{1}run\0\u{1}goal\0\u{3}timeout_s\0\u{1}env\0\u{1}machine\0\u{1}secrets\0\u{1}egress\0\u{1}commands\0\u{1}overlap\0\u{1}catchup\0\u{1}retries\0\u{1}notify\0\u{1}state\0\u{3}created_by\0\u{3}approved_by\0\u{3}next_run_ms\0\u{3}last_state\0\u{3}last_run_ms\0\u{1}label\0\u{1}runtime\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}name\0\u{1}cron\0\u{1}every\0\u{3}at_ms\0\u{1}tz\0\u{1}kind\0\u{1}run\0\u{1}goal\0\u{3}timeout_s\0\u{1}env\0\u{1}machine\0\u{1}secrets\0\u{1}egress\0\u{1}commands\0\u{1}overlap\0\u{1}catchup\0\u{1}retries\0\u{1}notify\0\u{1}state\0\u{3}created_by\0\u{3}approved_by\0\u{3}next_run_ms\0\u{3}last_state\0\u{3}last_run_ms\0\u{1}label\0\u{1}runtime\0\u{1}recent\0\u{3}upcoming_ms\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2488,6 +2500,8 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
     var _lastRunMs: Int64 = 0
     var _label: String = String()
     var _runtime: String = String()
+    var _recent: [Protocol_V1_ScheduleRun] = []
+    var _upcomingMs: [Int64] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2526,6 +2540,8 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
       _lastRunMs = source._lastRunMs
       _label = source._label
       _runtime = source._runtime
+      _recent = source._recent
+      _upcomingMs = source._upcomingMs
     }
   }
 
@@ -2572,6 +2588,8 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
         case 26: try { try decoder.decodeSingularInt64Field(value: &_storage._lastRunMs) }()
         case 27: try { try decoder.decodeSingularStringField(value: &_storage._label) }()
         case 28: try { try decoder.decodeSingularStringField(value: &_storage._runtime) }()
+        case 29: try { try decoder.decodeRepeatedMessageField(value: &_storage._recent) }()
+        case 30: try { try decoder.decodeRepeatedInt64Field(value: &_storage._upcomingMs) }()
         default: break
         }
       }
@@ -2664,6 +2682,12 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
       if !_storage._runtime.isEmpty {
         try visitor.visitSingularStringField(value: _storage._runtime, fieldNumber: 28)
       }
+      if !_storage._recent.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._recent, fieldNumber: 29)
+      }
+      if !_storage._upcomingMs.isEmpty {
+        try visitor.visitPackedInt64Field(value: _storage._upcomingMs, fieldNumber: 30)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2701,6 +2725,8 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._lastRunMs != rhs_storage._lastRunMs {return false}
         if _storage._label != rhs_storage._label {return false}
         if _storage._runtime != rhs_storage._runtime {return false}
+        if _storage._recent != rhs_storage._recent {return false}
+        if _storage._upcomingMs != rhs_storage._upcomingMs {return false}
         return true
       }
       if !storagesAreEqual {return false}

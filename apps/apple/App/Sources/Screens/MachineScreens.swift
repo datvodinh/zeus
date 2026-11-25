@@ -29,10 +29,30 @@ func workByMachine(_ model: AppModel, _ client: Client) -> [String: [ThreadVm]] 
     return out
 }
 
+/// iPhone: the Machines tab, one segmented control over Machines, Agents and Credentials.
+struct MachinesHome: View {
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        @Bindable var nav = nav
+        Group {
+            switch nav.machinesView {
+            case .machines: MachinesScreen(embedded: true)
+            case .agents: AgentsScreen(embedded: true)
+            case .credentials: CredentialsScreen(embedded: true)
+            }
+        }
+        .filterBar(MachinesView.allCases, $nav.machinesView)
+        .navigationTitle("Machines")
+        .largeTitle()
+    }
+}
+
 struct MachinesScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    var embedded = false
     @State private var query = ""
     @State private var add = false
     @State private var selected: String?
@@ -40,7 +60,8 @@ struct MachinesScreen: View {
     var body: some View {
         let fleet = client.fleet()
         let work = workByMachine(model, client)
-        let list = fleet.machines.filter { $0.status != "revoked" && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+        let all = fleet.machines.filter { $0.status != "revoked" }
+        let list = all.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         Group {
             if !nav.compact, let sel = selected, list.contains(where: { $0.id == sel }) {
                 HStack(spacing: 0) {
@@ -57,35 +78,53 @@ struct MachinesScreen: View {
                 }
                 .background(Theme.bg.ignoresSafeArea())
             } else {
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
-                              spacing: Theme.mac ? 18 : 12) {
-                        ForEach(list) { m in
-                            Button {
-                                if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
-                            } label: { MachineCard(machine: m, working: work[m.id] ?? []) }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("machine-card")
-                        }
+                Loading(ready: fleet.loaded, failed: client.loadFailure("Machines", loaded: fleet.loaded, model: model)) {
+                    if all.isEmpty {
+                        StateView(scene: .machines, title: "No machines", button: "Add Machine", buttonID: "add-machine") { add = true }
+                    } else if list.isEmpty {
+                        StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
+                    } else {
+                        grid(list, work: work)
                     }
-                    .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
-                    .padding(.vertical, 8)
-                    .region("machines-grid")
+                } skeleton: {
+                    GridSkeleton(dot: true)
                 }
                 .screen()
             }
         }
         .navigationTitle("Machines")
         .largeTitle()
-        .searchable(text: $query)
+        .connectionInTitle()
+        .searchable(!nav.compact, text: $query)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { add = true } label: { Label("Add Machine", systemImage: "plus") }
-                    .accessibilityIdentifier("add-machine")
+            if !all.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { add = true } label: { Label("Add Machine", systemImage: "plus") }
+                        .accessibilityIdentifier("add-machine")
+                }
             }
         }
         .sheet(isPresented: $add) { AddMachineSheet() }
         .task(id: "fleet") { await client.watching([Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
+    }
+
+    private func grid(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
+                      alignment: .leading, spacing: Theme.mac ? 18 : 20) {
+                ForEach(list) { m in
+                    Button {
+                        if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
+                    } label: { MachineCard(machine: m, working: work[m.id] ?? []) }
+                        .buttonStyle(.card)
+                        .accessibilityIdentifier("machine-card")
+                }
+            }
+            .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
+            .padding(.vertical, 8)
+            .region("machines-grid")
+        }
+        .refreshable { await client.refresh([Streams.fleet]) }
     }
 
     /// A machine in the list beside the detail: name, then environment and what it works on.
@@ -107,19 +146,21 @@ struct MachinesScreen: View {
     }
 }
 
+/// A machine tile: its screen inside a fixed 16:10 tile, letterboxed on the raised matte so a phone shows as a
+/// phone, then the name (17 semibold) and the status (glyph plus words).
 struct MachineCard: View {
     let machine: MachineVm
     let working: [ThreadVm]
 
     var body: some View {
-        let r: CGFloat = Theme.mac ? 13 : 17
-        VStack(alignment: .leading, spacing: 2) {
+        let shape = RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
             ZStack {
-                RoundedRectangle(cornerRadius: r, style: .continuous).fill(Theme.bg3)
+                shape.fill(Theme.bg3)
                 if machine.role == "capability" {
                     VStack(spacing: 6) {
                         Text("\(machine.commands.count) \(machine.commands.count == 1 ? "command" : "commands")")
-                            .font(Theme.F.sub)
+                            .font(Theme.F.status)
                             .foregroundStyle(Theme.text2)
                             .accessibilityIdentifier("node-face")
                         Text("Node").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text2)
@@ -127,33 +168,36 @@ struct MachineCard: View {
                             .background(Capsule().fill(Theme.fill3))
                     }
                 } else if let t = working.first {
-                    ThreadFace(thread: t, radius: r)
+                    ThreadFace(thread: t, radius: Theme.R.inner)
+                        .padding(6)
                 } else {
-                    Text(machine.online ? "Idle" : "Asleep").font(Theme.F.sub).foregroundStyle(Theme.text3)
+                    Image(systemName: machine.os == "ios" ? "iphone" : machine.os == "macos" ? "laptopcomputer" : "desktopcomputer")
+                        .font(.system(size: 26))
+                        .foregroundStyle(Theme.text3)
                 }
             }
             .aspectRatio(16 / 10, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: r, style: .continuous))
-            .padding(.bottom, 8)
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(machine.activityWord == "work" ? Color.white : machine.activityWord == "off" ? Theme.text3 : Color.clear)
-                    .overlay { if machine.activityWord == "idle" { Circle().strokeBorder(Theme.text2, lineWidth: 1.5) } }
-                    .frame(width: 8, height: 8)
-                Text(machine.name).font(Theme.F.cardTitle).lineLimit(1)
-            }
-            .padding(.horizontal, 6)
-            Text("\(Fmt.env(machine.env)) · \(working.first?.title ?? machine.stateWord)")
-                .font(Theme.F.cardMeta)
-                .foregroundStyle(Theme.text2)
-                .lineLimit(1)
-                .padding(.horizontal, 6)
+            .clipShape(shape)
+            .opacity(machine.online ? 1 : 0.45)
+            Text(machine.name).font(Theme.F.name).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 9)
+            StatusWords(mark, line).padding(.top, 2)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(Theme.card))
+        .contentShape(Rectangle())
+    }
+
+    private var mark: Mark {
+        if !machine.online { return .offline }
+        return working.isEmpty ? .none : .running
+    }
+
+    private var line: String {
+        if !machine.online {
+            let d = machine.lastSeenMs > 0 ? Fmt.age(machine.lastSeenMs) : ""
+            return d.isEmpty || d == "now" ? "Offline" : "Offline \u{00B7} \(d)"
+        }
+        if let t = working.first { return working.count > 1 ? "\(working.count) running" : t.title }
+        return "Idle \u{00B7} \(Fmt.env(machine.env))"
     }
 }
 
@@ -322,7 +366,7 @@ struct MachineDetailScreen: View {
 
     private func remove(_ m: MachineVm) -> some View {
         Button("Unpair \(m.name)", role: .destructive) { confirm = true }
-            .buttonStyle(PillButtonStyle(destructive: true, large: true))
+            .buttonStyle(PillButtonStyle.pillDestructiveLarge)
             .accessibilityIdentifier("remove")
             .confirmationDialog("Remove \(m.name)?", isPresented: $confirm) {
                 Button("Remove \(m.name)", role: .destructive) {
@@ -416,6 +460,7 @@ struct PairCommand: View {
     @State private var os = 0
     @State private var code: Protocol_V1_SetupCode?
     @State private var error = ""
+    @State private var copied = false
 
 
     /// The command in l2 with its pairing code in semibold white.
@@ -440,10 +485,20 @@ struct PairCommand: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("command")
-                Button("Copy Command") {
+                Button {
                     Clipboard.copy(cmd)
-                    model.show("Copied")
+                    model.haptic(.success)
+                    copied = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.5))
+                        copied = false
+                    }
+                } label: {
+                    Label(copied ? "Copied" : "Copy Command", systemImage: "checkmark")
+                        .labelStyle(CopyLabel(check: copied))
                 }
+                .contentTransition(.opacity)
+                .animation(.easeOut(duration: 0.15), value: copied)
                 .font(.system(size: Theme.mac ? 13 : 15, weight: .medium))
                 .foregroundStyle(Theme.text)
                 .buttonStyle(.plain)
@@ -477,6 +532,7 @@ enum PairOS: String, CaseIterable, CustomStringConvertible {
 
 /// Add a Machine: the command, then approve the computer that shows up.
 struct AddMachineSheet: View {
+    @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(\.dismiss) private var dismiss
     @State private var known: Set<String>?
@@ -514,7 +570,12 @@ struct AddMachineSheet: View {
         .sheetStyle()
         .sheetSize(520, 460)
         .onAppear { known = Set(fleet.machines.map(\.id)) }
-        .onChange(of: fresh?.status) { _, s in if s == "approved" { dismiss() } }
+        .onChange(of: fresh?.status) { _, s in
+            if s == "approved" {
+                model.haptic(.success)
+                dismiss()
+            }
+        }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }
 }
@@ -541,5 +602,17 @@ enum Clipboard {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(s, forType: .string)
         #endif
+    }
+}
+
+/// "Copy Command", or "Copied" with a check for 1.5 s after a tap.
+struct CopyLabel: LabelStyle {
+    let check: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            if check { configuration.icon.font(.system(size: 13, weight: .semibold)) }
+            configuration.title
+        }
     }
 }

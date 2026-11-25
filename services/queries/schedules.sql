@@ -41,3 +41,6 @@ SELECT * FROM schedule_runs WHERE schedule_id = $1 AND state IN ('queued', 'runn
 
 -- name: ScheduleRunByThread :one
 SELECT * FROM schedule_runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1;
+
+-- name: ListAllSchedules :many
+SELECT * FROM schedules ORDER BY project_id, created_at;

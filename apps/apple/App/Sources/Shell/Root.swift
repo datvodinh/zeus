@@ -13,6 +13,16 @@ struct Root: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .needBroker:
                     BrokerScreen()
+                case .unreachable(let cause, let offline):
+                    StateView(scene: offline ? .offline : .server,
+                              title: offline ? "You\u{2019}re offline" : "Can\u{2019}t reach server",
+                              cause: offline ? nil : cause, button: "Try Again", buttonID: "try-again", glass: true) {
+                        await model.refresh()
+                    }
+                    .region("cold-offline")
+                    .task(id: Connectivity.shared.pathOK) {
+                        if Connectivity.shared.pathOK { await model.refresh() }
+                    }
                 case .signedOut(let st):
                     SignInScreen(state: st)
                 case .needPasskey:
@@ -41,8 +51,6 @@ struct SignedIn: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
     #endif
-    @State private var offline = false
-
     private var compact: Bool {
         #if os(iOS)
         size == .compact
@@ -64,20 +72,8 @@ struct SignedIn: View {
         }
         .onAppear { nav.compact = compact }
         .onChange(of: compact) { _, c in nav.compact = c }
-        .overlay(alignment: .top) {
-            if offline {
-                ActivityCapsule(text: "Reconnecting")
-                    .padding(.top, 4)
-                    .transition(.opacity)
-                    .accessibilityIdentifier("offline")
-            }
-        }
-        .animation(.easeOut(duration: 0.2), value: offline)
-        .task(id: client.connection == .offline) {
-            guard client.connection == .offline else { offline = false; return }
-            try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled, client.connection == .offline { offline = true }
-        }
+        .environment(\.online, client.connection == .open && model.debugState != "offline")
+        .modifier(Haptics(tick: model.hapticTick))
         .onChange(of: client.connection) { _, c in
             if c == .signedOut { Task { await model.refresh() } }
         }
@@ -93,20 +89,46 @@ struct SignedIn: View {
     }
 }
 
-/// iPhone: Projects, Inbox and Library tabs plus Search.
+/// Plays the model's haptic ticks: iPhone only, one per user action.
+struct Haptics: ViewModifier {
+    let tick: AppModel.HapticTick?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.sensoryFeedback(trigger: tick) { _, new in
+            switch new?.kind {
+            case .send?, .turnDone?: .impact(weight: .light)
+            case .success?: .success
+            case .deny?: .impact(weight: .medium)
+            case .stop?: .impact(flexibility: .rigid)
+            case .warning?: .warning
+            case .error?: .error
+            case nil: nil
+            }
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+/// iPhone: four tabs (Projects, Inbox, Schedules, Machines) in the floating glass tab bar. The account, a project's
+/// panel, approvals and new schedules open as sheets over whatever you were on.
 struct PhoneRoot: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
+    @Namespace private var zoom
 
     var body: some View {
         @Bindable var nav = nav
         let inbox = client.inbox()
         TabView(selection: $nav.tab) {
-            Tab("Projects", systemImage: "bubble.left.and.bubble.right", value: PhoneTab.projects) {
+            Tab("Projects", systemImage: "square.grid.2x2", value: PhoneTab.projects) {
                 NavigationStack(path: $nav.projectsPath) {
                     ProjectsScreen()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.coverZoom, zoom)
             }
             Tab("Inbox", systemImage: "tray", value: PhoneTab.inbox) {
                 NavigationStack(path: $nav.inboxPath) {
@@ -115,23 +137,92 @@ struct PhoneRoot: View {
                 }
             }
             .badge(inbox.pending.count + inbox.logins.count)
-            Tab("Library", systemImage: "doc.text", value: PhoneTab.library) {
-                NavigationStack(path: $nav.libraryPath) {
-                    LibraryScreen(project: nil)
+            Tab("Schedules", systemImage: "calendar", value: PhoneTab.schedules) {
+                NavigationStack(path: $nav.schedulesPath) {
+                    SchedulesHome()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
-            Tab(value: PhoneTab.search, role: .search) {
-                NavigationStack(path: $nav.searchPath) {
-                    SearchScreen(field: false)
+            Tab("Machines", systemImage: "display", value: PhoneTab.machines) {
+                NavigationStack(path: $nav.machinesPath) {
+                    MachinesHome()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
         }
-        .searchable(text: $nav.query, prompt: "Projects and threads")
-        .searchTabActivation()
+        .task {
+            PhoneRoot.tabBarLook()
+            try? await Task.sleep(for: .milliseconds(500))
+            PhoneRoot.tabBarLook()
+        }
+        .onChange(of: inbox.pending.count + inbox.logins.count) { _, _ in
+            Task { @MainActor in PhoneRoot.tabBarLook() }
+        }
+        .sheet(isPresented: $nav.account) { AccountSheet() }
+        .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
+            ProjectPanel(project: k.id)
+        }
+        .sheet(item: Binding(get: { nav.approval.map(SheetKey.init) }, set: { nav.approval = $0?.id })) { k in
+            ApprovalSheet(id: k.id)
+        }
+        .sheet(isPresented: $nav.newSchedule) {
+            NewScheduleSheet(project: nav.newScheduleProject) { s in
+                nav.newSchedule = false
+                nav.select(.schedule(s.project, s.id))
+            }
+        }
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
+
+    /// The Inbox count is the only badge, white with black digits (11 bold); the selected tab sits on a 54 pt pill of
+    /// white at 12%; labels are text when selected and text2 otherwise. SwiftUI owns the tab bar, so this is set on
+    /// the bar itself once it exists and again whenever the count changes.
+    static func tabBarLook() {
+        #if os(iOS)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              let root = scene.keyWindow?.rootViewController, let tabs = tabController(root) else { return }
+        let bar = tabs.tabBar
+        let look = bar.standardAppearance.copy()
+        let white = UIColor(Theme.needsYou)
+        let digits: [NSAttributedString.Key: Any] = [.foregroundColor: UIColor(Theme.ink), .font: UIFont.systemFont(ofSize: 11, weight: .bold)]
+        for item in [look.stackedLayoutAppearance, look.inlineLayoutAppearance, look.compactInlineLayoutAppearance] {
+            item.normal.badgeBackgroundColor = white
+            item.normal.badgeTextAttributes = digits
+            item.normal.iconColor = UIColor(Theme.text2)
+            item.normal.titleTextAttributes = [.foregroundColor: UIColor(Theme.text2)]
+            item.selected.iconColor = UIColor(Theme.text)
+            item.selected.titleTextAttributes = [.foregroundColor: UIColor(Theme.text)]
+            item.selected.badgeBackgroundColor = white
+            item.selected.badgeTextAttributes = digits
+        }
+        let side: CGFloat = 54
+        let pill = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            UIColor.white.withAlphaComponent(0.12).setFill()
+            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: side, height: side), cornerRadius: side / 2).fill()
+        }
+        look.selectionIndicatorImage = pill.resizableImage(withCapInsets: UIEdgeInsets(top: side / 2, left: side / 2, bottom: side / 2, right: side / 2))
+        bar.standardAppearance = look
+        bar.scrollEdgeAppearance = look
+        for item in bar.items ?? [] {
+            item.badgeColor = white
+            item.setBadgeTextAttributes(digits, for: .normal)
+            item.setBadgeTextAttributes(digits, for: .selected)
+        }
+        #endif
+    }
+
+    #if os(iOS)
+    private static func tabController(_ vc: UIViewController) -> UITabBarController? {
+        if let t = vc as? UITabBarController { return t }
+        for child in vc.children { if let t = tabController(child) { return t } }
+        return nil
+    }
+    #endif
+}
+
+/// An id that a sheet opens for.
+struct SheetKey: Identifiable, Hashable {
+    let id: String
 }
 
 /// Mac and iPad: the sidebar, then the section with its own stack.
@@ -333,12 +424,3 @@ struct AccountFooter: View {
     }
 }
 
-private extension View {
-    func searchTabActivation() -> some View {
-        #if os(iOS)
-        tabViewSearchActivation(.searchTabSelection)
-        #else
-        self
-        #endif
-    }
-}

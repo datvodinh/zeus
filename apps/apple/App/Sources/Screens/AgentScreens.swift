@@ -29,15 +29,16 @@ struct AgentsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    var embedded = false
     @State private var agents: [Agent] = []
+    @State private var loaded = false
     @State private var add = false
     @State private var selection: String? = "coordinator"
 
     var body: some View {
-        Group {
+        Loading(ready: loaded, failed: client.loadFailure("agents", loaded: loaded, model: model)) {
             if nav.compact {
                 Form {
-                    CoordinatorSections(agents: agents)
                     if !agents.isEmpty {
                         Sec("Agents") {
                             ForEach(agents, id: \.id) { a in
@@ -48,8 +49,10 @@ struct AgentsScreen: View {
                         }
                         .region("agent-list")
                     }
+                    CoordinatorSections(agents: agents)
                 }
                 .boardForm()
+                .refreshable { agents = await loadAgents(client) }
             } else {
                 HStack(spacing: 0) {
                     List(selection: $selection) {
@@ -85,8 +88,11 @@ struct AgentsScreen: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+        } skeleton: {
+            CellsSkeleton(groups: [2, 3])
         }
-        .navigationTitle("Agents")
+        .navigationTitle(embedded ? "Machines" : "Agents")
+        .connectionUnderBar()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { add = true } label: { Label("Add Agent", systemImage: "plus") }
@@ -103,7 +109,10 @@ struct AgentsScreen: View {
                 }
             }
         }
-        .task { agents = await loadAgents(client) }
+        .task {
+            agents = await loadAgents(client)
+            loaded = true
+        }
     }
 }
 
@@ -139,7 +148,7 @@ struct CoordinatorSections: View {
     var body: some View {
         if let s = model.settings {
             let hosts = s.coordinatorHosts
-            Sec("Coordinator") {
+            Sec(Theme.mac ? "Coordinator" : "Coordinator order") {
                 ForEach(Array(hosts.enumerated()), id: \.offset) { i, h in
                     Button { sheet = i } label: {
                         HStack {

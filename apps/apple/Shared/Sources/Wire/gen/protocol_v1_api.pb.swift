@@ -100,6 +100,36 @@ public nonisolated struct Protocol_V1_ProjectCreate: Sendable {
   public init() {}
 }
 
+/// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
+/// ProjectCreate; answers ProjectResult.
+public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  public var name: String = String()
+
+  public var instructions: String = String()
+
+  public var repos: [String] = []
+
+  public var machines: [String] = []
+
+  public var env: String = String()
+
+  public var sessionVisibility: String = String()
+
+  public var icon: String = String()
+
+  public var color: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// RepoList lists repositories the paired machines have, for New Project.
 public nonisolated struct Protocol_V1_RepoList: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -668,7 +698,7 @@ public nonisolated struct Protocol_V1_Outputs: Sendable {
   public init() {}
 }
 
-/// ScheduleList lists a project's schedules.
+/// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
 public nonisolated struct Protocol_V1_ScheduleList: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1224,6 +1254,10 @@ public nonisolated struct Protocol_V1_ScreenFrame: Sendable {
 
   public var frame: UInt64 = 0
 
+  /// Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
+  /// not anyone watches.
+  public var cover: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1527,6 +1561,21 @@ public nonisolated struct Protocol_V1_CoordToolCall: Sendable {
   public var tool: String = String()
 
   public var argsJson: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
+public nonisolated struct Protocol_V1_CoordEvents: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var wake: String = String()
+
+  public var events: [Protocol_V1_StreamEvent] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2033,6 +2082,76 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
   }
 
   public static func ==(lhs: Protocol_V1_ProjectCreate, rhs: Protocol_V1_ProjectCreate) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.instructions != rhs.instructions {return false}
+    if lhs.repos != rhs.repos {return false}
+    if lhs.machines != rhs.machines {return false}
+    if lhs.env != rhs.env {return false}
+    if lhs.sessionVisibility != rhs.sessionVisibility {return false}
+    if lhs.icon != rhs.icon {return false}
+    if lhs.color != rhs.color {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ProjectUpdate"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.instructions) }()
+      case 4: try { try decoder.decodeRepeatedStringField(value: &self.repos) }()
+      case 5: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.env) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.sessionVisibility) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.icon) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.color) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.instructions.isEmpty {
+      try visitor.visitSingularStringField(value: self.instructions, fieldNumber: 3)
+    }
+    if !self.repos.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.repos, fieldNumber: 4)
+    }
+    if !self.machines.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 5)
+    }
+    if !self.env.isEmpty {
+      try visitor.visitSingularStringField(value: self.env, fieldNumber: 6)
+    }
+    if !self.sessionVisibility.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionVisibility, fieldNumber: 7)
+    }
+    if !self.icon.isEmpty {
+      try visitor.visitSingularStringField(value: self.icon, fieldNumber: 8)
+    }
+    if !self.color.isEmpty {
+      try visitor.visitSingularStringField(value: self.color, fieldNumber: 9)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ProjectUpdate, rhs: Protocol_V1_ProjectUpdate) -> Bool {
+    if lhs.id != rhs.id {return false}
     if lhs.name != rhs.name {return false}
     if lhs.instructions != rhs.instructions {return false}
     if lhs.repos != rhs.repos {return false}
@@ -4327,7 +4446,7 @@ nonisolated extension Protocol_V1_RunSetModel: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenFrame"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}jpeg\0\u{1}width\0\u{1}height\0\u{1}frame\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}jpeg\0\u{1}width\0\u{1}height\0\u{1}frame\0\u{1}cover\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4340,6 +4459,7 @@ nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProto
       case 3: try { try decoder.decodeSingularInt32Field(value: &self.width) }()
       case 4: try { try decoder.decodeSingularInt32Field(value: &self.height) }()
       case 5: try { try decoder.decodeSingularUInt64Field(value: &self.frame) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.cover) }()
       default: break
       }
     }
@@ -4361,6 +4481,9 @@ nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProto
     if self.frame != 0 {
       try visitor.visitSingularUInt64Field(value: self.frame, fieldNumber: 5)
     }
+    if self.cover != false {
+      try visitor.visitSingularBoolField(value: self.cover, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4370,6 +4493,7 @@ nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProto
     if lhs.width != rhs.width {return false}
     if lhs.height != rhs.height {return false}
     if lhs.frame != rhs.frame {return false}
+    if lhs.cover != rhs.cover {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4981,6 +5105,41 @@ nonisolated extension Protocol_V1_CoordToolCall: SwiftProtobuf.Message, SwiftPro
     if lhs.project != rhs.project {return false}
     if lhs.tool != rhs.tool {return false}
     if lhs.argsJson != rhs.argsJson {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_CoordEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CoordEvents"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}wake\0\u{1}events\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.wake) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.events) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.wake.isEmpty {
+      try visitor.visitSingularStringField(value: self.wake, fieldNumber: 1)
+    }
+    if !self.events.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.events, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_CoordEvents, rhs: Protocol_V1_CoordEvents) -> Bool {
+    if lhs.wake != rhs.wake {return false}
+    if lhs.events != rhs.events {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

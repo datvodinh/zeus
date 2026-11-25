@@ -22,7 +22,7 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         super.init()
         let c = UNUserNotificationCenter.current()
         c.delegate = self
-        let allow = UNNotificationAction(identifier: "allow", title: "Allow", options: [.authenticationRequired])
+        let allow = UNNotificationAction(identifier: "allow", title: "Approve", options: [.authenticationRequired])
         let deny = UNNotificationAction(identifier: "deny", title: "Deny", options: [.authenticationRequired, .destructive])
         c.setNotificationCategories([
             UNNotificationCategory(identifier: "approval", actions: [allow, deny], intentIdentifiers: []),

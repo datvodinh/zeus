@@ -154,6 +154,7 @@ struct TerminalFace: View {
     let lines: [String]
     var busy = false
     var small = false
+    var radius: CGFloat?
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -181,7 +182,7 @@ struct TerminalFace: View {
             if !small, !caption.isEmpty { ScreenTag(text: caption).padding(8) }
         }
         .aspectRatio(16 / 10, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: small ? Theme.R.face : Theme.R.screen, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: radius ?? (small ? Theme.R.face : Theme.R.screen), style: .continuous))
         .region("terminal-face")
     }
 }

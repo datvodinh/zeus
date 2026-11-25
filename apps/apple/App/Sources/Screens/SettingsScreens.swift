@@ -30,10 +30,15 @@ struct SettingsScreen: View {
 
     var body: some View {
         Group {
-            if let client = model.client, model.settings != nil {
-                content.environment(client)
+            if let client = model.client {
+                Loading(ready: model.settings != nil, failed: client.loadFailure("settings", loaded: model.settings != nil, model: model)) {
+                    content
+                } skeleton: {
+                    CellsSkeleton(groups: [2, 3, 2])
+                }
+                .environment(client)
             } else {
-                ProgressView()
+                CellsSkeleton(groups: [2, 3, 2])
             }
         }
         .task { await model.loadSettings() }
@@ -56,16 +61,36 @@ struct SettingsScreen: View {
     }
 }
 
+/// iPhone: the Account sheet from the Projects avatar. Your name with your accounts, then Face ID for production,
+/// quiet hours, notifications and the daily brief, the rest of Settings, and Sign Out in red.
+struct AccountSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            SettingsScreen()
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }.accessibilityIdentifier("account-done")
+                    }
+                }
+        }
+        .environment(\.inSheet, true)
+        .environment(\.groupFill, Theme.bg3)
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(Theme.R.sheet)
+    }
+}
+
 struct PhoneSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @State private var agents = 0
+    @Environment(\.openURL) private var openURL
     @State private var creds: [Protocol_V1_CredentialInfo] = []
 
     var body: some View {
         let st = model.authState
-        let fleet = client.fleet()
         Page {
             Group2 {
                 NavigationLink {
@@ -76,7 +101,10 @@ struct PhoneSettings: View {
                             .font(.system(size: 20, weight: .semibold))
                             .frame(width: 54, height: 54)
                             .background(Circle().fill(Theme.bg4))
-                        Text(st?.name ?? st?.email ?? "").font(.system(size: 20, weight: .semibold)).lineLimit(1)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(st?.name ?? st?.email ?? "").font(Theme.F.name).lineLimit(1)
+                            Text(accountsLine(st?.github ?? "")).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
+                        }
                         Spacer()
                         Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                     }
@@ -87,23 +115,28 @@ struct PhoneSettings: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("profile")
             }
-            Group2 {
-                Cell("Machines", action: { nav.open(.machines) }) { Text("\(fleet.machines.filter { $0.status == "approved" }.count)") }
-                    .accessibilityIdentifier("go-machines")
-                Sep()
-                Cell("Agents", action: { nav.open(.agents) }) { Text("\(agents)") }
-                    .accessibilityIdentifier("go-agents")
-                Sep()
-                Cell("Credentials", action: { nav.open(.credentials) }) { Text("\(creds.count)") }
-                    .accessibilityIdentifier("go-credentials")
-            }
-            Group2 {
-                Cell("AI Accounts", action: { nav.open(.credentials) }) { Text(aiAccounts.isEmpty ? "None" : aiAccounts) }
-                Sep()
-                Cell("GitHub", value: st?.github ?? "—")
-            }
             if let s = model.settings {
-                Group2(head: "Coordinator") {
+                Group2(head: "Approvals") {
+                    ToggleCell(label: "Face ID for Production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
+                        save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
+                    }), id: "face-id-prod")
+                    Sep()
+                    PickCell(label: "Quiet Hours", selection: Binding(get: { s.quietHours }, set: { v in save(model, s) { $0.quietHours = v } }),
+                             options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
+                    Sep()
+                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Approval Rules") } label: {
+                        Cell("Approval Rules", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Group2(head: "Notifications") {
+                    #if os(iOS)
+                    Cell("Notifications", action: {
+                        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
+                    })
+                    .accessibilityIdentifier("notifications")
+                    Sep()
+                    #endif
                     PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
                              options: [("", "Off")] + hours.map { ($0, hourLabel($0)) }, id: "brief-time")
                     Sep()
@@ -111,19 +144,6 @@ struct PhoneSettings: View {
                     PickCell(label: "Brief Topics", selection: Binding(get: { topics }, set: { v in
                         save(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
                     }), options: Array(Set([topics] + topicSets)).sorted().map { ($0, topicLabel($0)) })
-                }
-                Group2(head: "Approvals") {
-                    PickCell(label: "Quiet Hours", selection: Binding(get: { s.quietHours }, set: { v in save(model, s) { $0.quietHours = v } }),
-                             options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
-                    Sep()
-                    ToggleCell(label: "Face ID for Production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
-                        save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
-                    }), id: "face-id-prod")
-                    Sep()
-                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Approvals") } label: {
-                        Cell("Approval Rules", chevron: true) { EmptyView() }
-                    }
-                    .buttonStyle(.plain)
                 }
                 Group2 {
                     NavigationLink { Form { GeneralSettings() }.boardForm().navigationTitle("General") } label: {
@@ -137,15 +157,29 @@ struct PhoneSettings: View {
                     .buttonStyle(.plain)
                 }
             }
+            Group2 {
+                Button { Task { await model.signOut() } } label: {
+                    Text("Sign Out")
+                        .font(Theme.F.body)
+                        .foregroundStyle(Theme.danger)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 52)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("sign-out")
+            }
         }
-        .navigationTitle("Settings")
-        .largeTitle()
+        .navigationTitle("Account")
+        .inlineTitle()
         .region("settings-phone")
-        .task(id: "fleet") { await client.watching([Streams.fleet]) }
         .task {
-            if let a = try? await client.call(.agentList(.init()), { if case .agents(let x) = $0 { x } else { nil } }) { agents = a.agents.count }
             if let c = try? await client.call(.credentialList(.init()), { if case .credentials(let x) = $0 { x } else { nil } }) { creds = c.credentials }
         }
+    }
+
+    private func accountsLine(_ github: String) -> String {
+        ([github.isEmpty ? "" : "GitHub \(github)"] + (aiAccounts.isEmpty ? [] : [aiAccounts])).filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
     }
 
     private var aiAccounts: String {

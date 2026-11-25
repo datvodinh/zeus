@@ -25,9 +25,10 @@ struct FeedView: View {
     var body: some View {
         let rows = Feed.rows(items)
         let marks = Marks(items: items, thread: live?.thread, working: working)
+        let chips = Set(items.compactMap { if case .thread(_, _, let t, _) = $0 { t.id } else { nil } })
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
-                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live)
+                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, chips: chips)
             }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
@@ -121,6 +122,8 @@ struct FeedRowView: View {
     let inThread: Bool
     var marks = Marks(items: [], thread: nil)
     var live: ThreadLive?
+    /// Threads with a chip in this feed: their pending approval shows on the chip, not twice.
+    var chips: Set<String> = []
 
     var body: some View {
         switch row {
@@ -185,7 +188,11 @@ struct FeedRowView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("decision")
         case .approval(_, _, let a):
-            if inThread { NeedsYouBlock(approval: a) } else { ApprovalPointer(approval: a, inThread: false) }
+            if inThread {
+                NeedsYouBlock(approval: a)
+            } else if !(a.status == "pending" && chips.contains(a.thread)) {
+                ApprovalPointer(approval: a, inThread: false)
+            }
         case .question(_, _, let text, let thread):
             VStack(alignment: .leading, spacing: 8) {
                 Markdown(text: text)
@@ -286,44 +293,96 @@ struct QuietLine: View {
     }
 }
 
-/// A thread in a feed: its face, title and state line. A thread that needs you is white, without a face.
+/// A thread in a feed: a surface card (radius 22) with its 104 × 66 live thumbnail, the name and its status. A
+/// thread that needs you is a white block without buttons: the meta in mono, then the ask; a tap opens the approval.
 struct ThreadChip: View {
     @Environment(Nav.self) private var nav
+    @Environment(Client.self) private var client
     let thread: ThreadVm
 
     var body: some View {
-        let inverted = thread.state == "needs_you"
+        let needs = thread.state == "needs_you"
+        let ask = needs ? client.inbox().pending.first { $0.thread == thread.id } : nil
         VStack(alignment: .leading, spacing: 8) {
             Button {
-                nav.open(.thread(thread.id))
+                if let ask { nav.open(.approval(ask.id)) } else { nav.open(.thread(thread.id)) }
             } label: {
-                HStack(spacing: 12) {
-                    if !inverted {
-                        ThreadFace(thread: thread, radius: Theme.mac ? 12 : 14)
-                            .frame(width: Theme.mac ? 88 : 104)
-                            .aspectRatio(16 / 10, contentMode: .fit)
-                            .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 14, style: .continuous).fill(Theme.bg3))
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 14, style: .continuous))
+                if needs {
+                    NeedsYouCard(since: ask?.createdMs ?? thread.updatedMs,
+                                 headline: ask.map(NeedsYouCard.headline) ?? (thread.reason.isEmpty ? thread.title : thread.reason),
+                                 command: ask.flatMap(NeedsYouCard.command))
+                } else {
+                    HStack(spacing: 12) {
+                        ThreadFace(thread: thread, radius: Theme.R.inner)
+                            .frame(width: Theme.mac ? 88 : 104, height: Theme.mac ? 55 : 66)
+                            .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.bg3))
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(thread.title).font(.system(size: Theme.mac ? 13 : 16, weight: .semibold)).lineLimit(1)
+                            StatusWords(thread.mark, thread.stateLine)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
+                            .foregroundStyle(Theme.text3)
+                            .padding(.trailing, 8)
                     }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(thread.title).font(Theme.F.rowTitle).lineLimit(1)
-                        StatusLine(thread: thread, inverted: inverted)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 15, weight: .semibold))
-                        .padding(.trailing, 6)
+                    .padding(8)
+                    .foregroundStyle(Theme.text)
+                    .background(RoundedRectangle(cornerRadius: Theme.mac ? 18 : Theme.R.card, style: .continuous)
+                        .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2))
+                    .contentShape(Rectangle())
                 }
-                .padding(inverted ? EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16) : EdgeInsets(top: Theme.mac ? 6 : 8, leading: Theme.mac ? 6 : 8, bottom: Theme.mac ? 6 : 8, trailing: Theme.mac ? 6 : 8))
-                .foregroundStyle(inverted ? Color.black : Theme.text)
-                .background(RoundedRectangle(cornerRadius: Theme.mac ? 18 : Theme.R.threadCard, style: .continuous)
-                    .fill(inverted ? Color.white : (Theme.mac ? Color.white.opacity(0.06) : Theme.bg2)))
-                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(needs ? "\(thread.title), needs you" : thread.title)
             .accessibilityIdentifier("thread-chip")
             OpenSignIn(thread: thread)
         }
+    }
+}
+
+/// What needs you, in a chat: one white block. "Needs you · now", the action, then the command in mono. A tap opens
+/// the approval sheet; there are no buttons on it.
+struct NeedsYouCard: View {
+    let since: Int64
+    let headline: String
+    var command: String?
+
+    static func headline(_ a: ApprovalVm) -> String {
+        if let amount = a.amount { return amount }
+        if a.isMono { return a.consequence.isEmpty ? a.actionText : a.consequence }
+        return a.actionText
+    }
+
+    static func command(_ a: ApprovalVm) -> String? {
+        a.isMono && a.amount == nil ? a.actionText : nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 7) {
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.ink).frame(width: 9, height: 9)
+                Text("Needs you \u{00B7} \(Fmt.age(since))").font(.system(size: 14)).foregroundStyle(Theme.ink.opacity(0.55))
+            }
+            Text(headline)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            if let command, !command.isEmpty {
+                Text(command)
+                    .font(Theme.mono(14))
+                    .foregroundStyle(Theme.ink.opacity(0.5))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
+        .contentShape(Rectangle())
     }
 }
 
@@ -338,31 +397,23 @@ struct ApprovalPointer: View {
         Button {
             nav.open(.approval(approval.id))
         } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
+            if white {
+                NeedsYouCard(since: approval.createdMs, headline: NeedsYouCard.headline(approval), command: NeedsYouCard.command(approval))
+            } else {
+                HStack(spacing: 10) {
                     Text(approval.actionText)
                         .font(approval.isMono ? Theme.F.inboxActionMono : Theme.F.rowTitle)
                         .lineLimit(1)
-                    if white {
-                        Text(approval.threadTitle + (approval.env == "prod" ? " · production" : ""))
-                            .font(Theme.F.cardMeta)
-                            .foregroundStyle(Color.black.opacity(0.55))
-                    }
-                }
-                if !white {
                     Spacer(minLength: 8)
                     Text(statusWord).font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                } else {
-                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
                 }
-                Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .foregroundStyle(Theme.text)
+                .background(RoundedRectangle(cornerRadius: Theme.R.tool, style: .continuous).fill(Theme.card))
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, white ? 16 : 12)
-            .padding(.vertical, white ? 12 : 10)
-            .foregroundStyle(white ? Color.black : Theme.text)
-            .background(RoundedRectangle(cornerRadius: white ? (Theme.mac ? 18 : Theme.R.threadCard) : Theme.R.tool, style: .continuous)
-                .fill(white ? Color.white : Theme.card))
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -478,93 +529,172 @@ struct CodeBlock: View {
     }
 }
 
-/// The message box at the bottom of a chat or thread: a plus button and a glass capsule field.
+/// The composer: one glass block (radius 30, 12 pt from the edges). The field on top, then a bar with + on the left
+/// (New Schedule for this project) and the mic and the white Send on the right; while a turn runs, an empty field
+/// offers Stop instead. Dictating swaps the bar for Cancel, the live waveform, Stop and Send.
 struct Composer: View {
     @Environment(Nav.self) private var nav
     var placeholder = "Message"
+    var project: String?
     /// A turn is running: an empty field offers Stop in the send slot.
     var active = false
     var stop: (() async -> Void)?
     let send: (String) async -> Bool
     @State private var text = ""
     @State private var busy = false
+    @State private var dictation = Dictation()
     @FocusState private var focused: Bool
 
     var body: some View {
         let ready = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        HStack(alignment: .bottom, spacing: Theme.mac ? 0 : 10) {
-            if !Theme.mac {
-                Image(systemName: "plus")
-                    .font(.system(size: 19, weight: .regular))
-                    .frame(width: 44, height: 44)
-                    .glassEffect(.regular, in: .circle)
-            }
-            HStack(alignment: .bottom, spacing: 8) {
-                if Theme.mac {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.text2)
-                        .frame(width: 28, height: 44)
+        VStack(alignment: .leading, spacing: 2) {
+            TextField(placeholder, text: dictation.on ? .constant(dictation.text) : $text,
+                      prompt: Text(dictation.on ? "Listening\u{2026}" : placeholder).foregroundStyle(Theme.text3), axis: .vertical)
+                .font(.system(size: Theme.mac ? 14 : 17))
+                .lineLimit(1...8)
+                .focused($focused)
+                .disabled(dictation.on)
+                .padding(.horizontal, Theme.mac ? 12 : 16)
+                .padding(.top, Theme.mac ? 10 : 14)
+                .onSubmit(submit)
+                #if os(macOS)
+                .textFieldStyle(.plain)
+                .onKeyPress(.return, phases: .down) { press in
+                    if press.modifiers.contains(.shift) { return .ignored }
+                    submit()
+                    return .handled
                 }
-                TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical)
-                    .font(.system(size: Theme.mac ? 14 : 17))
-                    .lineLimit(1...8)
-                    .focused($focused)
-                    .padding(.vertical, 11)
-                    .onSubmit(submit)
-                    #if os(macOS)
-                    .textFieldStyle(.plain)
-                    .onKeyPress(.return, phases: .down) { press in
-                        if press.modifiers.contains(.shift) { return .ignored }
-                        submit()
-                        return .handled
-                    }
-                    #endif
-                    .accessibilityIdentifier("composer")
-                ZStack {
-                    if ready {
-                        Button(action: submit) {
-                            Image(systemName: "arrow.up").font(.system(size: Theme.mac ? 13 : 15, weight: .bold))
-                                .frame(width: Theme.mac ? 30 : 34, height: Theme.mac ? 30 : 34)
-                                .foregroundStyle(Color.black)
-                                .background(Circle().fill(Color.white))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(busy)
-                        .accessibilityIdentifier("send")
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .transition(.opacity)
-                    } else if active, let stop {
-                        Button {
-                            Task { await stop() }
-                        } label: {
-                            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color.black)
-                                .frame(width: 11, height: 11)
-                                .frame(width: Theme.mac ? 30 : 34, height: Theme.mac ? 30 : 34)
-                                .background(Circle().fill(Color.white))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Stop")
-                        .accessibilityIdentifier("stop")
-                        .transition(.opacity)
-                    }
-                }
-                .padding(.bottom, Theme.mac ? 7 : 5)
-                .animation(.easeOut(duration: 0.2), value: ready)
-                .animation(.easeOut(duration: 0.2), value: active)
+                #endif
+                .accessibilityIdentifier("composer")
+            if dictation.on {
+                listening
+            } else {
+                bar(ready: ready)
             }
-            .padding(.leading, Theme.mac ? 10 : 16)
-            .padding(.trailing, 6)
-            .frame(minHeight: 44)
-            .glassEffect(.regular, in: .rect(cornerRadius: 22))
+            if !dictation.error.isEmpty {
+                Text(dictation.error).font(Theme.F.footnote).foregroundStyle(Theme.text2)
+                    .padding(.horizontal, 16).padding(.bottom, 8)
+            }
         }
+        .glassEffect(.regular, in: .rect(cornerRadius: Theme.mac ? 18 : Theme.R.composer))
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
         .padding(.horizontal, Theme.mac ? 20 : 12)
         .padding(.top, 8)
         .padding(.bottom, Theme.mac ? 16 : 6)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
-        .onDisappear { focused = false }
+        .onDisappear {
+            focused = false
+            if dictation.on { dictation.cancel() }
+        }
+        #if os(iOS)
+        .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
+        #endif
+    }
+
+    private func bar(ready: Bool) -> some View {
+        HStack(spacing: 6) {
+            if let project {
+                Menu {
+                    Button { nav.newScheduleProject = project; nav.newSchedule = true } label: {
+                        Label("New Schedule", systemImage: "calendar.badge.plus")
+                    }
+                    .accessibilityIdentifier("composer-new-schedule")
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 19))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Circle())
+                }
+                .menuIndicator(.hidden)
+                .accessibilityLabel("Add")
+                .accessibilityIdentifier("composer-plus")
+            }
+            Spacer(minLength: 0)
+            #if os(iOS)
+            if !ready {
+                Button { Task { await dictation.start() } } label: {
+                    Image(systemName: "mic")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dictate")
+                .accessibilityIdentifier("dictate")
+            }
+            #endif
+            ZStack {
+                if ready {
+                    Button(action: submit) { round("arrow.up") }
+                        .buttonStyle(.plain)
+                        .disabled(busy)
+                        .accessibilityLabel("Send")
+                        .accessibilityIdentifier("send")
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .transition(.opacity)
+                } else if active, let stop {
+                    Button { Task { await stop() } } label: {
+                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.ink)
+                            .frame(width: 11, height: 11)
+                            .frame(width: 34, height: 34)
+                            .background(Circle().fill(Theme.needsYou))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Stop")
+                    .accessibilityIdentifier("stop")
+                    .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: ready)
+            .animation(.easeOut(duration: 0.2), value: active)
+        }
+        .padding(.horizontal, 6)
+        .padding(.bottom, 6)
+        .frame(minHeight: 46)
+    }
+
+    /// Dictating: Cancel, the waveform, Stop (keep the words) and Send.
+    private var listening: some View {
+        HStack(spacing: 10) {
+            Button("Cancel") { dictation.cancel() }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.text2)
+                .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 40)
+                .padding(.leading, 10)
+                .accessibilityIdentifier("dictation-cancel")
+            Waveform(levels: dictation.levels).frame(maxWidth: .infinity)
+            Button { text = dictation.stop() } label: {
+                RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.text)
+                    .frame(width: 11, height: 11)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Theme.fill3))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop")
+            .accessibilityIdentifier("dictation-stop")
+            Button {
+                text = dictation.stop()
+                submit()
+            } label: { round("arrow.up") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Send")
+                .accessibilityIdentifier("dictation-send")
+        }
+        .padding(.trailing, 6)
+        .padding(.bottom, 6)
+        .frame(minHeight: 46)
+        .transition(.opacity)
+    }
+
+    private func round(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.system(size: Theme.mac ? 13 : 15, weight: .bold))
+            .frame(width: Theme.mac ? 30 : 34, height: Theme.mac ? 30 : 34)
+            .foregroundStyle(Theme.ink)
+            .background(Circle().fill(Theme.needsYou))
     }
 
     private func submit() {

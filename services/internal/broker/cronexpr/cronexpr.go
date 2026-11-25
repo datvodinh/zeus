@@ -86,8 +86,14 @@ func (t Trigger) Label() string {
 		return t.Cron
 	}
 	min, hr, dom, mon, dow := f[0], f[1], f[2], f[3], f[4]
-	h, herr := strconv.Atoi(hr)
 	m, merr := strconv.Atoi(min)
+	if merr == nil && hr == "*" && dom == "*" && mon == "*" && dow == "*" {
+		if m == 0 {
+			return "hourly"
+		}
+		return fmt.Sprintf("hourly at :%02d", m)
+	}
+	h, herr := strconv.Atoi(hr)
 	if herr != nil || merr != nil || dom != "*" || mon != "*" {
 		return "cron " + t.Cron
 	}

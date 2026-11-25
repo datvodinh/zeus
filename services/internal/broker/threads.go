@@ -1104,6 +1104,10 @@ func (s *Server) updateScreenWatch(ctx context.Context, run string) {
 }
 
 func (s *Server) relayFrame(ctx context.Context, f *pb.ScreenFrame) {
+	if f.Cover {
+		s.keepCover(ctx, f)
+		return
+	}
 	s.mu.Lock()
 	var to []*appSess
 	for a := range s.watchers[f.Run] {

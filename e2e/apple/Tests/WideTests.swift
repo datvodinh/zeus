@@ -11,7 +11,7 @@ final class WideTests: AppCase {
         see(el("sidebar"))
         openChat("Billing web")
         send("start: push the branch")
-        see(el("approval-pointer"), 60)
+        see(needsYou(), 60)
         let chip = el("thread-chip")
         see(chip)
         chip.tap()

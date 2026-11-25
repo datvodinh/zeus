@@ -59,6 +59,16 @@ impl Core {
         self.core().mark_loaded(&stream);
     }
 
+    /// The folded state as JSON for the disk cache; each stream keeps its newest `per_stream` events.
+    pub fn snapshot(&self, per_stream: u32) -> String {
+        self.core().snapshot(per_stream as usize)
+    }
+
+    /// Loads a snapshot from the disk cache into this (empty) core. False when it can't be read.
+    pub fn restore(&self, json: String) -> bool {
+        self.core().restore(&json)
+    }
+
     pub fn drop_stream(&self, stream: String) {
         self.core().drop_stream(&stream);
     }

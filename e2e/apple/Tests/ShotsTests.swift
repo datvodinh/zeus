@@ -56,96 +56,111 @@ class ShotCase: AppCase {
     }
 }
 
+/// The iPhone design-system boards (zeus/design-system/implementation-spec.md), named as on the page.
 final class ShotsTests: ShotCase {
-    func testWork() async throws {
+    func testProjectsChatPanelThreadAndInbox() async throws {
         try XCTSkipUnless(shots)
+        try XCTSkipIf(wide)
         try await seed()
-        landscape()
+        let prod = try await broker.project("Payments", env: "prod")
+        try await broker.machine("prod-01", env: "prod")
         try await launch()
-        if !wide { shot("Projects") }
         openChat("Billing web")
-        shot("Chat")
         send("start: push the branch")
-        see(el("approval-pointer"), 60)
-        if !wide {
-            shot("ChatSent")
-            hideKeyboard()
-        }
+        see(needsYou(), 60)
+        hideKeyboard()
+        shot("ProjectChat")
+        openPanel()
+        shot("PanelThreads")
+        tap("filter-files")
+        shot("PanelFiles")
+        tap("filter-settings")
+        shot("PanelSettings")
+        tap("panel-done")
         let chip = el("thread-chip")
         see(chip)
         chip.tap()
+        see(el("approval-detail"))
+        shot("ChatApproval")
+        tap("approval-thread")
         see(el("thread-feed"))
         shot("Thread")
-        if !wide, el("toggle-details").exists {
-            tap("toggle-details")
-            shot("Details")
-            dismissSheet()
-        }
-        if wide {
-            openChat("Billing web")
-            projectPage("Threads")
-            see(el("threads-grid"))
-            shot("Threads")
-            projectPage("Chat")
-        } else {
-            back()
-        }
-        see(el("composer"))
-        if wide { shot("ChatSent") }
+
+        try await broker.chat(prod, "start: push the branch")
+        try await eventually("two approvals wait", 60) { try await broker.approvals().count >= 2 }
+        tab("Projects")
+        see(el("needs-you-cover"), 30)
+        shot("Projects")
+        let field = app.searchFields.firstMatch
+        if !field.exists { app.swipeDown() }
+        see(field)
+        field.tap()
+        field.typeText("push")
+        hideKeyboard()
+        shot("Search")
+        let cancel = app.buttons["Cancel"].firstMatch
+        if cancel.exists { cancel.tap() }
 
         openInbox()
         see(el("inbox-row"))
-        shot("Approvals")
-        if !wide { el("inbox-row").tap() }
+        shot("Inbox")
+        all("inbox-row").element(boundBy: 0).tap()
         see(el("approval-detail"))
-        shot(wide ? "ApprovalDetail" : "ApprovalDev")
+        shot("ProductionApproval")
+        dismissSheet()
+        all("inbox-row").element(boundBy: 1).tap()
+        see(el("approval-detail"))
+        shot("DevApproval")
+        tap("approve")
+        see(el("toast"))
+        shot("Approved")
     }
 
-    func testFleet() async throws {
+    func testSchedulesMachinesAndAccount() async throws {
         try XCTSkipUnless(shots)
+        try XCTSkipIf(wide)
         try await seed()
-        landscape()
+        let p = try await broker.project("Ops")
+        try await broker.machine("build-01", hostScripts: true)
+        let ok = try await broker.schedule(p, "Nightly backup", run: "echo backup-ok")
+        let bad = try await broker.schedule(p, "Refresh the cache", run: "echo warming && exit 3", cron: "0 * * * *")
+        let paused = try await broker.schedule(p, "Weekly report", run: "echo report", cron: "0 9 * * 1")
+        try await broker.scheduleAct(paused, "pause")
+        try await broker.scheduleAct(ok, "run_now")
+        try await broker.scheduleAct(bad, "run_now")
         try await launch()
-        if wide {
-            tap("side-machines")
-            see(el("machine-card"))
-            shot("Computers")
-            el("machine-card").tap()
-            shot("Computer")
-            tap("side-agents")
-            shot("Agents")
-            tap("side-credentials")
-            shot("Credentials")
-            openSettings()
-            shot("Settings")
-            openChat("Billing web")
-            tap("new-project")
-            see(el("new-project-sheet"))
-            shot("NewProject")
-        } else {
-            openSettings()
-            shot("Settings")
-            tap("go-machines")
-            see(el("machine-card"))
-            shot("Machines")
-            el("machine-card").tap()
-            shot("Machine")
-            back()
-            back()
-            tap("go-agents")
-            shot("Agents")
-            back()
-            tap("go-credentials")
-            shot("Credentials")
-            back()
-            tab("Library")
-            shot("Library")
-            tab("Projects")
-            tab("Projects")
-            tap("new-project-phone")
-            see(el("new-project-sheet"))
-            shot("NewProject")
-        }
+        tab("Schedules")
+        see(el("agenda-failed"), 90)
+        shot("Agenda")
+        tap("filter-all")
+        see(el("schedule-row"))
+        shot("SchedulesAll")
+        all("schedule-row").matching(NSPredicate(format: "label CONTAINS %@", "Nightly backup")).firstMatch.tap()
+        see(el("schedule-detail"))
+        shot("Schedule")
+        back()
+        all("schedule-row").matching(NSPredicate(format: "label CONTAINS %@", "Weekly report")).firstMatch.tap()
+        see(el("schedule-detail"))
+        shot("SchedulePaused")
+        back()
+        tap("new-schedule")
+        see(el("new-schedule-sheet"))
+        type("schedule-what", "Check the deploy and tell me what changed")
+        shot("NewSchedule")
+        tap("repeat-weekdays")
+        hideKeyboard()
+        dismissSheet()
+
+        openMachines()
+        see(el("machine-card"))
+        shot("Machines")
+        tap("filter-agents")
+        shot("Agents")
+        tap("filter-credentials")
+        shot("Credentials")
+        tab("Projects")
+        openSettings()
+        shot("Account")
     }
 }
 
@@ -239,6 +254,7 @@ final class ActivityShotsTests: ShotCase {
         let chip = all("thread-chip").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         see(chip, 60)
         chip.tap()
+        if el("approval-detail").waitForExistence(timeout: 2) { tap("approval-thread") }
         see(el("thread-feed"))
     }
 

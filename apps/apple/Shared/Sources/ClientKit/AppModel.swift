@@ -16,6 +16,8 @@ public final class AppModel {
     public enum Phase: Equatable {
         case loading
         case needBroker
+        /// The server didn't answer at a cold start with nothing cached: the reason, and whether there is no network.
+        case unreachable(String, offline: Bool)
         case signedOut(AuthState)
         case needPasskey(AuthState)
         case signedIn(AuthState)
@@ -24,7 +26,14 @@ public final class AppModel {
     public private(set) var phase: Phase = .loading
     public private(set) var client: Client?
     public private(set) var projects: [Project] = []
+    /// The project list arrived at least once (from the broker or the disk cache).
+    public private(set) var projectsLoaded = false
+    /// Why the project list could not load, when nothing was cached.
+    public private(set) var projectsError: String?
     public private(set) var settings: AppSettings?
+    /// Design-review states from the `-state` launch argument (Debug builds): cold (skeletons stay), slow (every
+    /// first load takes `-slow` seconds, 3 by default), offline, error, failing (sends and approvals refused).
+    public let debugState: String
     public var error = ""
     public var toast: Toast?
     /// The claim token from a setup link, until the owner exists.
@@ -42,12 +51,36 @@ public final class AppModel {
         public var text: String
         public var action: String?
         public var onAction: (@MainActor () -> Void)?
+        /// An action that failed: the HUD leads with a red "!".
+        public var failed = false
 
         public static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
     }
 
     public init() {
+        #if DEBUG
+        debugState = UserDefaults.standard.string(forKey: "state") ?? ""
+        #else
+        debugState = ""
+        #endif
         if let s = UserDefaults.standard.string(forKey: "broker"), let u = URL(string: s) { broker = u }
+        restoreCache()
+    }
+
+    private var cache: DiskCache? { broker.map { DiskCache(broker: $0) } }
+
+    /// Cache first: with a signed-in session on disk, the app opens on the last projects and streams at once and
+    /// checks the session in the background.
+    private func restoreCache() {
+        guard debugState != "cold", debugState != "error", let cache,
+              let st = cache.readJSON("auth.json", as: AuthState.self), st.signedIn else { return }
+        if let list = cache.readMessage("projects.pb", as: Protocol_V1_Projects.self) {
+            projects = list.projects
+            projectsLoaded = true
+        }
+        settings = cache.readMessage("settings.pb", as: AppSettings.self)
+        phase = .signedIn(st)
+        openClient()
     }
 
     public var auth: AuthAPI? { broker.map { AuthAPI(base: $0) } }
@@ -65,20 +98,28 @@ public final class AppModel {
             phase = .needBroker
             return
         }
+        if debugState == "offline", !projectsLoaded {
+            phase = .unreachable("", offline: true)
+            return
+        }
         do {
             let st = try await stateRetrying(auth)
             if st.signedIn {
                 phase = .signedIn(st)
+                cache?.writeJSON("auth.json", st)
                 openClient()
                 await loadProjects()
                 await loadSettings()
             } else {
                 closeClient()
+                cache?.wipe()
                 phase = st.needPasskey == true ? .needPasskey(st) : .signedOut(st)
             }
         } catch {
-            if case .loading = phase { phase = .needBroker }
+            if case .loading = phase { phase = Self.isNetwork(error) ? .unreachable(Self.cause(error), offline: Self.isOffline(error)) : .needBroker }
+            if case .unreachable = phase { phase = .unreachable(Self.cause(error), offline: Self.isOffline(error)) }
             self.error = error.localizedDescription
+            if !projectsLoaded { projectsError = Self.cause(error) }
         }
     }
 
@@ -104,6 +145,7 @@ public final class AppModel {
         broker = url
         phase = .loading
         await refresh()
+        if case .unreachable = phase { phase = .needBroker }
     }
 
     public func forgetBroker() {
@@ -118,6 +160,7 @@ public final class AppModel {
     public func signOut() async {
         onSignOut?()
         try? await auth?.signOut()
+        cache?.wipe()
         if let b = broker, let cookies = HTTPCookieStorage.shared.cookies(for: b) {
             for c in cookies { HTTPCookieStorage.shared.deleteCookie(c) }
         }
@@ -127,7 +170,11 @@ public final class AppModel {
 
     private func openClient() {
         guard client == nil, let broker else { return }
-        let c = Client(base: broker)
+        let c = Client(base: broker, cache: debugState == "cold" || debugState == "error" ? nil : cache)
+        c.forceOffline = debugState == "offline" || debugState == "error"
+        c.holdLoading = debugState == "cold"
+        if debugState == "slow" { c.loadDelay = Self.slow }
+        c.failActions = debugState == "failing"
         client = c
         c.start()
         offChange = c.onChange { [weak self] s in
@@ -150,6 +197,7 @@ public final class AppModel {
         client?.close()
         client = nil
         projects = []
+        projectsLoaded = false
         settings = nil
     }
 
@@ -165,16 +213,65 @@ public final class AppModel {
     }
 
     public func loadProjects() async {
-        guard let client else { return }
-        if let p = try? await client.call(.projectList(.init()), { if case .projects(let x) = $0 { x } else { nil } }) {
-            projects = p.projects
+        guard let client, debugState != "cold" else { return }
+        if debugState == "slow", !projectsLoaded { try? await Task.sleep(for: Self.slow) }
+        if debugState == "error" {
+            projectsError = "The server isn\u{2019}t responding."
+            return
         }
+        do {
+            let p = try await client.call(.projectList(.init()), { if case .projects(let x) = $0 { x } else { nil } })
+            projects = p.projects
+            projectsLoaded = true
+            projectsError = nil
+            cache?.writeMessage("projects.pb", p)
+        } catch {
+            if !projectsLoaded { projectsError = Self.cause(error) }
+        }
+    }
+
+    /// How long a first load takes under `-state slow`.
+    public static var slow: Duration {
+        let s = UserDefaults.standard.double(forKey: "slow")
+        return .seconds(s > 0 ? s : 3)
+    }
+
+    static func isNetwork(_ error: any Error) -> Bool {
+        guard let e = error as? URLError else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
+                .dnsLookupFailed, .secureConnectionFailed].contains(e.code)
+    }
+
+    static func isOffline(_ error: any Error) -> Bool {
+        guard let e = error as? URLError else { return false }
+        return e.code == .notConnectedToInternet || e.code == .networkConnectionLost
+    }
+
+    /// A failed load's cause in one line.
+    public static func cause(_ error: any Error) -> String {
+        if let e = error as? BrokerError, e.code == "unavailable" { return "The server isn\u{2019}t responding." }
+        if let e = error as? URLError {
+            switch e.code {
+            case .notConnectedToInternet, .networkConnectionLost: return "You\u{2019}re offline."
+            case .timedOut, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed: return "The server isn\u{2019}t responding."
+            default: break
+            }
+        }
+        return error.localizedDescription
+    }
+
+    /// Try Again on a failed cold load.
+    public func retryProjects() async {
+        projectsError = nil
+        client?.retryNow()
+        await loadProjects()
     }
 
     public func loadSettings() async {
         guard let client else { return }
         if let s = try? await client.call(.settingsGet(.init()), { if case .settings(let x) = $0 { x } else { nil } }) {
             settings = s
+            cache?.writeMessage("settings.pb", s)
         }
     }
 
@@ -183,6 +280,7 @@ public final class AppModel {
         do {
             try await client.send(.settingsSet(s))
             settings = s
+            cache?.writeMessage("settings.pb", s)
         } catch {
             show(error.localizedDescription)
         }
@@ -190,11 +288,41 @@ public final class AppModel {
 
     public func project(_ id: String) -> Project? { projects.first { $0.id == id } }
 
+    /// One haptic per user action (iPhone only), never for passive updates.
+    public enum Haptic: Sendable, Equatable {
+        case send, success, deny, stop, warning, error, turnDone
+    }
+
+    public struct HapticTick: Equatable, Sendable {
+        public let id = UUID()
+        public let kind: Haptic
+    }
+
+    public private(set) var hapticTick: HapticTick?
+
+    public func haptic(_ kind: Haptic) {
+        hapticTick = HapticTick(kind: kind)
+    }
+
+    /// An action the broker refused or didn't answer: the glass HUD "! Couldn't approve · Retry" for 4 s, with the
+    /// error haptic. Retry repeats the exact action.
+    public func failed(_ text: String, retry: @escaping @MainActor () -> Void) {
+        haptic(.error)
+        var t = Toast(text: text, action: "Retry", onAction: retry)
+        t.failed = true
+        toast = t
+        let id = t.id
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            if self?.toast?.id == id { self?.toast = nil }
+        }
+    }
+
     public func show(_ text: String, action: String? = nil, onAction: (@MainActor () -> Void)? = nil) {
         toast = Toast(text: text, action: action, onAction: onAction)
         let id = toast?.id
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(action == nil ? 4 : 5))
             if self?.toast?.id == id { self?.toast = nil }
         }
     }

@@ -17,55 +17,91 @@ struct ThreadScreen: View {
         let live = ThreadLive(thread: t, plan: tv.plan, machine: tv.runs.last?.machineName ?? "",
                               retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
         VStack(spacing: 0) {
-            FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)") {
-                if nav.compact, tv.screen != nil {
-                    ThreadScreenFace(tv: tv, card: true)
-                }
-                if !tv.plan.isEmpty {
-                    PlanCard(steps: tv.plan, failed: t?.state == "failed")
-                        .id("plan")
-                        .onScrollVisibilityChange(threshold: 0.05) { planVisible = $0 }
-                }
-                FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
-            } top: { proxy in
-                if !planVisible, let now = tv.plan.firstIndex(where: PlanCard.isNow) {
-                    Button {
-                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("plan", anchor: .top) }
-                    } label: {
-                        ActivityCapsule(text: tv.plan[now].text, count: "\(now + 1)/\(tv.plan.count)",
-                                        spinning: t?.inTurn ?? false)
+            if nav.compact, tv.loaded, let t {
+                VStack(spacing: 12) {
+                    Button { nav.inspector = true } label: {
+                        StatusWords(t.mark, statusLine(t, machine: tv.runs.last?.machineName ?? ""))
+                            .frame(minHeight: 22)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
-                    .accessibilityIdentifier("plan-capsule")
+                    .accessibilityIdentifier("thread-status")
+                    ThreadScreenFace(tv: tv, card: true)
                 }
+                .padding(.horizontal, Theme.S.edge)
+                .padding(.top, 4)
+                .padding(.bottom, 4)
             }
-            .animation(.easeOut(duration: 0.2), value: planVisible)
-            .region("thread-feed")
+            Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
+                FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)") {
+                    if !tv.plan.isEmpty {
+                        PlanCard(steps: tv.plan, failed: t?.state == "failed", needsYou: t?.state == "needs_you")
+                            .id("plan")
+                            .onScrollVisibilityChange(threshold: 0.05) { planVisible = $0 }
+                    }
+                    FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
+                } top: { proxy in
+                    if !planVisible, let now = tv.plan.firstIndex(where: PlanCard.isNow) {
+                        Button {
+                            withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("plan", anchor: .top) }
+                        } label: {
+                            ActivityCapsule(text: tv.plan[now].text, count: "\(now + 1)/\(tv.plan.count)",
+                                            spinning: t?.inTurn ?? false)
+                        }
+                        .buttonStyle(.plain)
+                        .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                        .accessibilityIdentifier("plan-capsule")
+                    }
+                }
+                .animation(.easeOut(duration: 0.2), value: planVisible)
+                .region("thread-feed")
+            } skeleton: {
+                ThreadSkeleton()
+            }
             if let t, t.state == "needs_you", !t.signIn.isEmpty {
                 OpenSignIn(thread: t).padding(.top, 6)
             }
-            Composer(active: t?.inTurn ?? false, stop: { await act("stop", undo: false) }) { text in
-                await model.run(.threadSend(.with {
+            Composer(active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text in
+                let ok = await model.run(.threadSend(.with {
                     $0.thread = id
                     $0.text = text
                 })) != nil
+                if ok { model.haptic(.send) }
+                return ok
             }
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
+        .connectionUnderBar()
         .toolbar {
+            if nav.compact, let t {
+                ToolbarItem(placement: .principal) {
+                    Button { nav.inspector = true } label: {
+                        Text(t.title).font(Theme.F.name).lineLimit(1).padding(.horizontal, 14).frame(height: 36)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .frame(maxWidth: 230)
+                    .accessibilityIdentifier("thread-title-capsule")
+                }
+            }
             ToolbarItemGroup(placement: .primaryAction) {
-                if tv.screen?.live == true {
+                if tv.screen?.live == true, !nav.compact {
                     Button { nav.open(.takeover(id)) } label: { Image(systemName: "cursorarrow") }
                         .accessibilityLabel("Take Over")
                 }
-                Button { nav.inspector.toggle() } label: { Image(systemName: "info.circle") }
-                    .accessibilityLabel("Details")
-                    .accessibilityIdentifier("toggle-details")
+                if !nav.compact {
+                    Button { nav.inspector.toggle() } label: { Image(systemName: "info.circle") }
+                        .accessibilityLabel("Details")
+                        .accessibilityIdentifier("toggle-details")
+                }
                 if let t {
                     Menu {
+                        if nav.compact {
+                            Button("Details", systemImage: "info.circle") { nav.inspector = true }
+                                .accessibilityIdentifier("toggle-details")
+                        }
                         if t.state == "done" {
                             Button("Reopen") { Task { await act("reopen") } }.accessibilityIdentifier("reopen")
                         } else {
@@ -92,11 +128,23 @@ struct ThreadScreen: View {
                 .presentationDetents([.medium, .large])
         }
         .onAppear { if nav.compact { nav.inspector = false } }
+        .onChange(of: t?.state) { was, now in
+            guard was != nil, tv.loaded else { return }
+            if now == "needs_you" { model.haptic(.warning) } else if now == "failed" { model.haptic(.error) }
+        }
+        .onChange(of: t?.inTurn) { was, now in if was == true, now == false, t?.state != "failed" { model.haptic(.turnDone) } }
         .task(id: id) {
             var streams = [Streams.thread(id)]
             if !project.isEmpty { streams.append(Streams.chat(project)) }
             await client.watching(streams)
         }
+    }
+
+    /// "Working · mac-studio · Claude Sonnet 5": the state, where it runs and which model.
+    private func statusLine(_ t: ThreadVm, machine: String) -> String {
+        let state = ["working": t.inTurn ? "Working" : "Waiting", "needs_you": "Needs you", "done": "Done", "review_ready": "Review ready",
+                     "failed": "Failed", "paused": "Paused"][t.state] ?? t.state
+        return [state, machine, t.model.isEmpty ? Fmt.harness(t.harness) : Fmt.model(t.model)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
     }
 
     private func act(_ action: String, undo: Bool = true) async {
@@ -120,37 +168,61 @@ struct ThreadScreenFace: View {
     var card = false
 
     var body: some View {
+        let over = ["failed", "done", "review_ready"].contains(tv.thread?.state ?? "")
         Group {
             if let sc = tv.screen {
                 ScreenView(run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
-                           radius: card ? 12 : Theme.R.screen)
+                           radius: card ? Theme.R.card : Theme.R.screen)
                     .onTapGesture { if sc.live, let t = tv.thread { nav.open(.takeover(t.id)) } }
             } else {
                 let term = Feed.lastTerminal(tv)
                 if !term.caption.isEmpty {
-                    TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false)
+                    TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false,
+                                 radius: card ? Theme.R.card : nil)
+                } else if card {
+                    FrameSkeleton()
                 }
             }
         }
+        .opacity(card && over ? 0.45 : 1)
         .overlay(alignment: .bottomTrailing) {
-            if card, let t = tv.thread, t.state == "working", t.active {
-                Button {
-                    Task { await model.run(.threadAct(.with { $0.thread = t.id; $0.action = "pause" })) }
-                } label: {
-                    Image(systemName: "pause.fill").font(.system(size: 15)).frame(width: 36, height: 36)
+            if card, let t = tv.thread, t.state == "working" {
+                GlassEffectContainer {
+                    HStack(spacing: 8) {
+                        if t.active {
+                            Button {
+                                Task { await model.run(.threadAct(.with { $0.thread = t.id; $0.action = "pause" })) }
+                            } label: {
+                                Label("Pause", systemImage: "pause.fill").labelStyle(.titleAndIcon)
+                            }
+                            .buttonStyle(ClearGlass())
+                            .accessibilityIdentifier("pause-thread")
+                        }
+                        if tv.screen?.live == true {
+                            Button { nav.open(.takeover(t.id)) } label: {
+                                Label("Take Over", systemImage: "cursorarrow").labelStyle(.titleAndIcon)
+                            }
+                            .buttonStyle(ClearGlass())
+                            .accessibilityIdentifier("take-over")
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .padding(8)
-                .accessibilityLabel("Pause")
+                .padding(10)
             }
         }
-        .padding(card && (tv.screen != nil || !Feed.lastTerminal(tv).caption.isEmpty) ? 8 : 0)
-        .background {
-            if card, tv.screen != nil || !Feed.lastTerminal(tv).caption.isEmpty {
-                RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2)
-            }
-        }
+    }
+}
+
+/// Clear glass, only over a live screen: Pause and Take Over.
+struct ClearGlass: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .glassEffect(.clear.interactive(), in: .capsule)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
     }
 }
 
@@ -385,5 +457,54 @@ struct TakeoverScreen: View {
     private func handBack(_ run: String) async {
         if !run.isEmpty { await model.run(.screenControl(.with { $0.run = run; $0.takeOver = false })) }
         nav.back()
+    }
+}
+
+/// A thread while it loads: the screen card, the checklist card, then conversation lines.
+/// The live screen's place before its first frame: the tile at 16:10, its opacity breathing over 1.6 s.
+struct FrameSkeleton: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var dim = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
+            .fill(Theme.bg2)
+            .aspectRatio(16 / 10, contentMode: .fit)
+            .opacity(dim ? 0.55 : 1)
+            .onAppear {
+                guard !reduce else { return }
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
+            }
+            .accessibilityHidden(true)
+            .region("frame-skeleton")
+    }
+}
+
+struct ThreadSkeleton: View {
+    var body: some View {
+        SkeletonScreen {
+            VStack(alignment: .leading, spacing: 18) {
+                GhostWindow().frame(maxWidth: .infinity).aspectRatio(16 / 10, contentMode: .fit)
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach([170, 210, 140], id: \.self) { w in
+                        HStack(spacing: 10) {
+                            SkeletonBlock(radius: 9).frame(width: 18, height: 18)
+                            SkeletonBar(width: CGFloat(w))
+                        }
+                    }
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
+                VStack(alignment: .leading, spacing: 8) {
+                    SkeletonBar(width: 280)
+                    SkeletonBar(width: 250)
+                    SkeletonBar(width: 120)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Theme.S.edge)
+            .padding(.top, 8)
+        }
     }
 }

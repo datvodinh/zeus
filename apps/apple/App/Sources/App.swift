@@ -70,6 +70,7 @@ enum TestHooks {
         #if DEBUG
         let env = ProcessInfo.processInfo.environment
         guard let s = env["E2E_BROKER_URL"], let url = URL(string: s) else { return }
+        if env["E2E_KEEP_CACHE"] != "1" { DiskCache.wipeAll() }
         for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
         UserDefaults.standard.removeObject(forKey: "followed")
         UserDefaults.standard.set(s, forKey: "broker")

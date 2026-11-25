@@ -24,8 +24,21 @@ enum Route: Hashable, Codable {
     case search
 }
 
+/// iPhone: four tabs, one per kind of thing.
 enum PhoneTab: Hashable {
-    case projects, inbox, library, search
+    case projects, inbox, schedules, machines
+}
+
+/// The Machines tab's three views.
+enum MachinesView: String, CaseIterable, CustomStringConvertible {
+    case machines = "Machines", agents = "Agents", credentials = "Credentials"
+    var description: String { rawValue }
+}
+
+/// The project panel's three pages.
+enum PanelPage: String, CaseIterable, CustomStringConvertible {
+    case threads = "Threads", files = "Files", settings = "Settings"
+    var description: String { rawValue }
 }
 
 @MainActor
@@ -34,13 +47,23 @@ final class Nav {
     /// Mac and iPad: the sidebar section, and what's pushed on it.
     var section: Route?
     var path: [Route] = []
-    /// iPhone: one stack per tab.
+    /// iPhone: one stack per tab, and what opens as a sheet over it.
     var tab: PhoneTab = .projects
     var projectsPath: [Route] = []
     var inboxPath: [Route] = []
-    var libraryPath: [Route] = []
-    var searchPath: [Route] = []
+    var schedulesPath: [Route] = []
+    var machinesPath: [Route] = []
+    var machinesView = MachinesView.machines
+    /// The one search, on Projects.
     var query = ""
+    var searching = false
+    /// Sheets: the account (from the avatar), a project's panel, an approval, a new schedule.
+    var account = false
+    var panel: String?
+    var panelPage = PanelPage.threads
+    var approval: String?
+    var newSchedule = false
+    var newScheduleProject = ""
     var inspector = true
     var focusComposer = 0
     var newProject = false
@@ -51,9 +74,18 @@ final class Nav {
         if compact {
             switch r {
             case .inbox: tab = .inbox; inboxPath = []
-            case .approval: tab = .inbox; inboxPath = [r]
-            case .library(nil): tab = .library; libraryPath = []
-            case .search: tab = .search
+            case .approval(let id): approval = id
+            case .library(let p):
+                if let p { openPanel(p, .files) } else { tab = .projects; projectsPath = [] }
+            case .threads(let p): openPanel(p, .threads)
+            case .search: tab = .projects; projectsPath = []; searching = true
+            case .settings: account = true
+            case .machines: tab = .machines; machinesView = .machines; machinesPath = []
+            case .agents: tab = .machines; machinesView = .agents; machinesPath = []
+            case .credentials: tab = .machines; machinesView = .credentials; machinesPath = []
+            case .machine, .agent, .credential: tab = .machines; machinesPath = [r]
+            case .schedules: tab = .schedules; schedulesPath = []
+            case .schedule, .scheduleRun: tab = .schedules; schedulesPath = [r]
             default: tab = .projects; projectsPath = [r]
             }
             return
@@ -69,11 +101,20 @@ final class Nav {
     /// Opens a screen on top of the current one (a thread from the chat, an approval from a thread).
     func open(_ r: Route) {
         if compact {
-            switch tab {
-            case .projects: projectsPath.append(r)
-            case .inbox: inboxPath.append(r)
-            case .library: libraryPath.append(r)
-            case .search: searchPath.append(r)
+            switch r {
+            case .approval(let id): approval = id
+            case .threads(let p): openPanel(p, .threads)
+            case .library(let p): if let p { openPanel(p, .files) } else { select(r) }
+            case .settings, .search, .inbox, .machines, .agents, .credentials, .schedules: select(r)
+            default:
+                if panel != nil { panel = nil }
+                if approval != nil { approval = nil }
+                switch tab {
+                case .projects: projectsPath.append(r)
+                case .inbox: inboxPath.append(r)
+                case .schedules: schedulesPath.append(r)
+                case .machines: machinesPath.append(r)
+                }
             }
             return
         }
@@ -88,6 +129,11 @@ final class Nav {
         }
     }
 
+    func openPanel(_ project: String, _ page: PanelPage) {
+        panelPage = page
+        panel = project
+    }
+
     func goChat() {
         if let p = lastProject { select(.chat(p)) }
     }
@@ -97,8 +143,8 @@ final class Nav {
             switch tab {
             case .projects: _ = projectsPath.popLast()
             case .inbox: _ = inboxPath.popLast()
-            case .library: _ = libraryPath.popLast()
-            case .search: _ = searchPath.popLast()
+            case .schedules: _ = schedulesPath.popLast()
+            case .machines: _ = machinesPath.popLast()
             }
         } else {
             _ = path.popLast()
@@ -118,7 +164,7 @@ struct RouteView: View {
         #endif
     }
 
-    /// Chat, thread, take-over and approval screens own the whole iPhone screen, as on the boards.
+    /// Chat, thread and take-over screens own the whole iPhone screen, as on the boards.
     private var fullScreen: Bool {
         switch route {
         case .chat, .thread, .takeover, .approval: true
@@ -128,7 +174,7 @@ struct RouteView: View {
 
     @ViewBuilder private var screen: some View {
         switch route {
-        case .chat(let p): ChatScreen(project: p)
+        case .chat(let p): ChatScreen(project: p).modifier(ZoomDestination(id: p))
         case .threads(let p): ThreadsScreen(project: p)
         case .schedules(let p): SchedulesScreen(project: p)
         case .schedule(let p, let id): ScheduleDetailScreen(project: p, id: id)

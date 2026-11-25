@@ -35,8 +35,27 @@ public final class Client {
         case connecting, open, offline, signedOut
     }
 
-    public private(set) var connection: Connection = .connecting
+    public private(set) var connection: Connection = .connecting {
+        didSet {
+            if connection == .open { downSince = nil } else if downSince == nil { downSince = Date() }
+        }
+    }
+    /// When the socket last stopped being open (nil while open): 30 s of failed reconnects reads as unreachable.
+    public private(set) var downSince: Date? = Date()
+    /// Failed connection attempts in a row (0 once open).
+    public private(set) var attempts = 0
+    /// Streams drawn from the disk cache at launch, before the socket was up.
+    public private(set) var restored = false
+    /// Debug states for design review: never connect (offline), or never finish loading (cold skeletons).
+    @ObservationIgnored public var forceOffline = false
+    @ObservationIgnored public var holdLoading = false
+    /// Design review (`-state slow`): streams count as loaded only this long after their snapshot, so skeletons show.
+    @ObservationIgnored public var loadDelay: Duration?
+    /// Design review (`-state failing`): chat sends and approvals are refused, to show Not sent and Couldn't approve.
+    @ObservationIgnored public var failActions = false
     public let base: URL
+    @ObservationIgnored private let cache: DiskCache?
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored public let core = Core()
     @ObservationIgnored public let auth: AuthAPI
 
@@ -60,10 +79,66 @@ public final class Client {
     /// Called when nothing watches a run's screen any more, so its video room can be left.
     @ObservationIgnored public var onScreenStop: ((String) -> Void)?
 
-    public init(base: URL, session: URLSession = .shared) {
+    /// Chat messages waiting to go out (queued while offline, or failed after three tries).
+    public let outbox = Outbox()
+
+    public init(base: URL, session: URLSession = .shared, cache: DiskCache? = nil) {
         self.base = base
         self.session = session
+        self.cache = cache
         auth = AuthAPI(base: base, session: session)
+        outbox.client = self
+        if let d = cache?.read("core.json"), let json = String(data: d, encoding: .utf8) {
+            restored = core.restore(json: json)
+        }
+    }
+
+    /// Writes the folded streams to the disk cache now (also done a moment after changes, and when the app leaves).
+    public func saveCache() {
+        saveTask?.cancel()
+        saveTask = nil
+        guard let cache else { return }
+        let core = core
+        Task.detached(priority: .utility) {
+            let json = core.snapshot(perStream: 2000)
+            cache.write("core.json", Data(json.utf8))
+        }
+    }
+
+    private func scheduleSave() {
+        guard cache != nil, saveTask == nil else { return }
+        saveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            self?.saveCache()
+        }
+    }
+
+    /// Tries the socket again now (the "Can't reach server · Retry" capsule).
+    public func retryNow() {
+        guard !closed, !paused, connection != .open else { return }
+        retry = 0
+        attempts = 0
+        connect()
+    }
+
+    /// Pull to refresh: subscribes the streams again from their cursors and returns once the broker answered.
+    public func refresh(_ streams: [String]) async {
+        guard connection == .open, !streams.isEmpty else { return }
+        let cur = Dictionary(core.cursors().map { ($0.stream, $0.sinceSeq) }, uniquingKeysWith: { a, _ in a })
+        var sub = Protocol_V1_Subscribe()
+        sub.streams = streams.map { s in
+            var c = Protocol_V1_StreamCursor()
+            c.stream = s
+            c.sinceSeq = cur[s] ?? 0
+            return c
+        }
+        sub.detail = "full"
+        guard (try? await send(.subscribe(sub))) != nil else { return }
+        for s in streams {
+            core.markLoaded(stream: s)
+            markDirty(s)
+        }
     }
 
     public func start() {
@@ -79,6 +154,7 @@ public final class Client {
 
     /// The app went to the background: drop the socket (iOS would anyway). Push covers the gap.
     public func pause() {
+        saveCache()
         paused = true
         generation += 1
         socket?.cancel(with: .goingAway, reason: nil)
@@ -105,6 +181,10 @@ public final class Client {
 
     private func connect() {
         guard !closed, !paused else { return }
+        if forceOffline {
+            connection = .offline
+            return
+        }
         generation += 1
         let gen = generation
         connection = .connecting
@@ -150,6 +230,7 @@ public final class Client {
 
     private func didOpen(_ ws: URLSessionWebSocketTask) {
         retry = 0
+        attempts = 0
         connection = .open
         let q = queue
         queue = []
@@ -169,6 +250,7 @@ public final class Client {
         connection = .offline
         let wait = min(15.0, 0.3 * pow(2.0, Double(retry))) * Double.random(in: 0.75...1.25)
         retry += 1
+        attempts = retry
         try? await Task.sleep(for: .seconds(wait))
         if connection == .offline { connect() }
     }
@@ -232,6 +314,7 @@ public final class Client {
             revs[s]?.n += 1
             for (_, f) in changeListeners { f(s) }
         }
+        if !d.isEmpty { scheduleSave() }
     }
 
     /// Reading a stream's view inside SwiftUI makes the view redraw when that stream changes.
@@ -264,6 +347,12 @@ public final class Client {
     /// Sends one request and returns the broker's response (or throws its error).
     @discardableResult
     public func send(_ params: Params, idem: String = "") async throws -> Response {
+        if failActions {
+            switch params {
+            case .chatSend, .approvalResolve: throw BrokerError("The broker didn't answer", code: "unavailable")
+            default: break
+            }
+        }
         seq += 1
         var req = Request()
         req.id = "q\(seq)"
@@ -311,7 +400,8 @@ public final class Client {
         }
         sub.detail = "full"
         Task {
-            guard (try? await send(.subscribe(sub))) != nil else { return }
+            guard (try? await send(.subscribe(sub))) != nil, !holdLoading else { return }
+            if let loadDelay { try? await Task.sleep(for: loadDelay) }
             for s in streams {
                 core.markLoaded(stream: s)
                 markDirty(s)

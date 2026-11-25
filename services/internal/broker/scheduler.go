@@ -62,20 +62,59 @@ func triggerOf(sc *pb.Schedule) (cronexpr.Trigger, error) {
 	return cronexpr.Parse(sc.Cron, sc.Every, sc.AtMs, sc.Tz)
 }
 
+// listSchedules returns one project's schedules, or every project's for an empty project, each with its last 14 runs
+// (no logs) and its fire times over the next two days.
 func (s *Server) listSchedules(ctx context.Context, project string) ([]*pb.Schedule, error) {
-	rows, err := s.q.ListSchedules(ctx, project)
+	var rows []store.Schedule
+	var err error
+	if project == "" {
+		rows, err = s.q.ListAllSchedules(ctx)
+	} else {
+		rows, err = s.q.ListSchedules(ctx, project)
+	}
 	if err != nil {
 		return nil, err
 	}
+	now := time.Now()
 	out := make([]*pb.Schedule, 0, len(rows))
 	for _, r := range rows {
 		sc := scheduleOf(r)
 		if runs, err := s.q.ListScheduleRuns(ctx, r.ID); err == nil && len(runs) > 0 {
 			sc.LastState, sc.LastRunMs = runs[0].State, ms(runs[0].ForAt)
+			for _, run := range runs {
+				if len(sc.Recent) == 14 {
+					break
+				}
+				if len(sc.Recent) > 0 && sc.Recent[len(sc.Recent)-1].ForMs == ms(run.ForAt) {
+					continue
+				}
+				sc.Recent = append(sc.Recent, &pb.ScheduleRun{
+					Id: run.ID, Schedule: run.ScheduleID, ForMs: ms(run.ForAt), StartedMs: ms(run.StartedAt), EndedMs: ms(run.EndedAt),
+					MachineName: run.MachineName, State: run.State, ExitCode: run.ExitCode, Attempt: run.Attempt, Thread: text(run.ThreadID),
+				})
+			}
 		}
+		sc.UpcomingMs = upcoming(sc, now)
 		out = append(out, sc)
 	}
 	return out, nil
+}
+
+// upcoming is when an active schedule fires over the next two days, at most four times.
+func upcoming(sc *pb.Schedule, now time.Time) []int64 {
+	if sc.State != "active" || sc.NextRunMs == 0 {
+		return nil
+	}
+	tr, err := triggerOf(sc)
+	if err != nil {
+		return nil
+	}
+	end := now.Add(48 * time.Hour)
+	var out []int64
+	for t := time.UnixMilli(sc.NextRunMs); !t.IsZero() && t.Before(end) && len(out) < 4; t = tr.Next(t) {
+		out = append(out, t.UnixMilli())
+	}
+	return out
 }
 
 // setSchedule creates or updates a schedule. From the app it is active at once, except prod; from the coordinator it

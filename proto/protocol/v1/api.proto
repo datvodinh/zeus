@@ -42,6 +42,20 @@ message ProjectCreate {
   string color = 8;
 }
 
+// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
+// ProjectCreate; answers ProjectResult.
+message ProjectUpdate {
+  string id = 1;
+  string name = 2;
+  string instructions = 3;
+  repeated string repos = 4;
+  repeated string machines = 5;
+  string env = 6;
+  string session_visibility = 7;
+  string icon = 8;
+  string color = 9;
+}
+
 // RepoList lists repositories the paired machines have, for New Project.
 message RepoList {}
 
@@ -256,7 +270,7 @@ message Outputs {
   repeated OutputItem outputs = 1;
 }
 
-// ScheduleList lists a project's schedules.
+// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
 message ScheduleList {
   string project = 1;
 }
@@ -467,6 +481,9 @@ message ScreenFrame {
   int32 width = 3;
   int32 height = 4;
   uint64 frame = 5;
+  // Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
+  // not anyone watches.
+  bool cover = 6;
 }
 
 // LeaseGet asks for a run's short-lived credentials.

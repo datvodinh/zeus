@@ -59,9 +59,13 @@ func loadAgents(_ client: Client) async -> [Protocol_V1_Agent] {
 
 /// Credentials grouped by environment; a list beside the detail on wide screens.
 struct CredentialsScreen: View {
+    @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    var embedded = false
     @State private var creds: [Credential] = []
+    @State private var loaded = false
+    @State private var failed: String?
     @State private var query = ""
     @State private var add = false
     @State private var selection: String?
@@ -70,9 +74,49 @@ struct CredentialsScreen: View {
         let list = creds.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         let groups: [(String, [Credential])] = [
             ("Accounts", list.filter { $0.env.isEmpty }), ("Dev", list.filter { $0.env == "dev" }),
-            ("Staging", list.filter { $0.env == "staging" }), ("Prod", list.filter { $0.env == "prod" }),
+            ("Staging", list.filter { $0.env == "staging" }), ("Production", list.filter { $0.env == "prod" }),
         ].filter { !$0.1.isEmpty }
         let wide = !nav.compact
+        let failure = failed.map { cause in
+            Connectivity.shared.pathOK
+                ? LoadFailure(title: "Couldn\u{2019}t load Credentials", cause: cause) { await reload() }
+                : LoadFailure(title: "You\u{2019}re offline", cause: "", retry: { await reload() }, offline: true)
+        }
+        Loading(ready: loaded, failed: loaded ? nil : failure) {
+            if creds.isEmpty {
+                StateView(scene: .credentials, title: "No credentials", button: "Add Credential", buttonID: "add-credential") { add = true }
+            } else {
+                content(groups: groups, list: list, wide: wide)
+            }
+        } skeleton: {
+            CellsSkeleton(groups: [3, 2])
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle(embedded ? "Machines" : "Credentials")
+        .largeTitle()
+        .connectionInTitle()
+        .searchable(wide, text: $query)
+        .toolbar {
+            if !creds.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { add = true } label: { Label("Add Credential", systemImage: "plus") }
+                        .accessibilityIdentifier("add-credential")
+                }
+            }
+        }
+        .sheet(isPresented: $add) {
+            AddCredentialSheet { k in
+                add = false
+                Task {
+                    await reload()
+                    if wide { selection = k } else { nav.open(.credential(k)) }
+                }
+            }
+        }
+        .task { await reload() }
+    }
+
+    private func content(groups: [(String, [Credential])], list: [Credential], wide: Bool) -> some View {
         HStack(spacing: 0) {
             List(selection: wide ? $selection : .constant(nil)) {
                 ForEach(groups, id: \.0) { g in
@@ -95,26 +139,7 @@ struct CredentialsScreen: View {
                 }
             }
         }
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Credentials")
-        .largeTitle()
-        .searchable(wide, text: $query)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { add = true } label: { Label("Add Credential", systemImage: "plus") }
-                    .accessibilityIdentifier("add-credential")
-            }
-        }
-        .sheet(isPresented: $add) {
-            AddCredentialSheet { k in
-                add = false
-                Task {
-                    await reload()
-                    if wide { selection = k } else { nav.open(.credential(k)) }
-                }
-            }
-        }
-        .task { await reload() }
+        .refreshable { await reload() }
     }
 
     @ViewBuilder
@@ -123,11 +148,14 @@ struct CredentialsScreen: View {
         let left = live.map(\.expiresMs).max().map { Fmt.minutesLeft($0) } ?? ""
         let label = HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(c.name).font(Theme.F.monoBody).lineLimit(1)
-                Text("\(kindName[c.kind] ?? c.kind) · \(live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
-                    .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                Text(c.name).font(Theme.mono(17)).lineLimit(1)
+                Text("\(kindName[c.kind] ?? c.kind) · \(c.env == "prod" ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
+                    .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
             }
             Spacer(minLength: 4)
+            if c.env == "prod" {
+                Image(systemName: "lock.fill").font(.system(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
+            }
             if nav.compact {
                 Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
@@ -143,7 +171,21 @@ struct CredentialsScreen: View {
         }
     }
 
-    private func reload() async { creds = await loadCredentials(client) }
+    private func reload() async {
+        if model.debugState == "cold" { return }
+        if model.debugState == "slow", !loaded { try? await Task.sleep(for: AppModel.slow) }
+        if model.debugState == "error" {
+            failed = "The server isn\u{2019}t responding."
+            return
+        }
+        do {
+            creds = try await client.call(.credentialList(.init()), { if case .credentials(let x) = $0 { x } else { nil } }).credentials
+            loaded = true
+            failed = nil
+        } catch {
+            if !loaded { failed = AppModel.cause(error) }
+        }
+    }
 }
 
 struct CredentialDetailScreen: View {

@@ -457,7 +457,7 @@ pub struct LeaseInfo {
     pub expires_ms: i64,
 }
 /// Schedule runs an agent thread or a script on a trigger.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Schedule {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
@@ -525,6 +525,12 @@ pub struct Schedule {
     /// Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
     #[prost(string, tag="28")]
     pub runtime: ::prost::alloc::string::String,
+    /// List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
+    #[prost(message, repeated, tag="29")]
+    pub recent: ::prost::alloc::vec::Vec<ScheduleRun>,
+    /// List only: when it fires next over the coming two days, at most four times (the agenda).
+    #[prost(int64, repeated, tag="30")]
+    pub upcoming_ms: ::prost::alloc::vec::Vec<i64>,
 }
 /// ScheduleRun is one firing.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -947,7 +953,7 @@ pub struct Other {
 }
 /// ScheduleEvent is one change on a project's schedules stream (schedule.created, schedule.run_finished, ...).
 /// The kind names it; run is set for run events. Run logs stay on the run's own thread stream.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleEvent {
     #[prost(message, optional, tag="1")]
     pub schedule: ::core::option::Option<Schedule>,
@@ -999,6 +1005,29 @@ pub struct ProjectCreate {
     #[prost(string, tag="7")]
     pub icon: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
+    pub color: ::prost::alloc::string::String,
+}
+/// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
+/// ProjectCreate; answers ProjectResult.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectUpdate {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub instructions: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="4")]
+    pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="5")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="6")]
+    pub env: ::prost::alloc::string::String,
+    #[prost(string, tag="7")]
+    pub session_visibility: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub icon: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
     pub color: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for New Project.
@@ -1295,14 +1324,14 @@ pub struct Outputs {
     #[prost(message, repeated, tag="1")]
     pub outputs: ::prost::alloc::vec::Vec<OutputItem>,
 }
-/// ScheduleList lists a project's schedules.
+/// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScheduleList {
     #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
 }
 /// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleSet {
     #[prost(message, optional, tag="1")]
     pub schedule: ::core::option::Option<Schedule>,
@@ -1591,6 +1620,10 @@ pub struct ScreenFrame {
     pub height: i32,
     #[prost(uint64, tag="5")]
     pub frame: u64,
+    /// Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
+    /// not anyone watches.
+    #[prost(bool, tag="6")]
+    pub cover: bool,
 }
 /// LeaseGet asks for a run's short-lived credentials.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1981,7 +2014,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2069,6 +2102,8 @@ pub mod request {
         DeviceRegister(super::DeviceRegister),
         #[prost(message, tag="49")]
         DeviceUnregister(super::DeviceUnregister),
+        #[prost(message, tag="84")]
+        ProjectUpdate(super::ProjectUpdate),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),
