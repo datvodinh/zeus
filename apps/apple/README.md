@@ -30,7 +30,9 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
   - pages and sheets: `Page`, `.screen()`, `.sheetStyle()`; sheets use radius 48 and a grabber
 - **White is needs you.** Where it sits among other things (a project cover, the agenda's pinned group, a chat card,
   the panel's threads) it is a white block in ink. In the Inbox and the approval sheet, where everything needs you,
-  rows stay dark and only Approve is white. Red (`Theme.danger`) is only the failed × and destructive text.
+  rows stay dark and only Approve is white. Other buttons, zero-state ones included, are tinted glass. Red
+  (`Theme.danger`) is only the failed × and destructive text. The Inbox tab badge is white with black digits; the
+  selected tab sits on a pill of white at 12% (`PhoneRoot.tabBarLook`, set before the tab bar exists).
 - **Status is a glyph plus a word** (`Mark`, `MarkGlyph`, `StatusWords` in `Kit/Activity.swift`): running a pulsing
   8 pt dot, needs you a white rounded square, scheduled a clock, done a check, paused, offline a ring, failed the red ×,
   idle nothing.
@@ -51,12 +53,19 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
     field, repeat chips, Time, Project, Notify and Advanced.
   - **Machines**: Machines, Agents and Credentials under one segmented control.
 - A project is chat first: back, the project's name in a capsule, and the panel button (a white dot when something
-  needs you). The panel is a sheet with Threads (Needs you, Working, Scheduled, Done), Files and Settings
+  needs you). A thread that waits on you shows in the chat as one white block (`NeedsYouCard`: "Needs you · now",
+  the action, the command in mono) that opens the approval sheet, and turns back into the dark thread card once
+  answered. The panel is a sheet with Threads (Needs you, Working, Scheduled, Done), Files and Settings
   (`project.update`). The composer's + offers New Schedule for the project; its mic dictates.
-- A thread opens on its status line ("Working · mac-studio · Claude Sonnet 5", tap for details), the true-aspect live
-  screen with Pause and Take Over in clear glass, and the plan as an itinerary.
-- Approve turns into the "Approved · Undo" capsule for 5 s before it is sent; decided rows show their result line and
-  collapse together once 5 s pass without a touch. The lock-screen notification has Approve and Deny for approvals
+- A thread has the chat's nav (back, its name in a glass capsule, one more circle with Details) and pins its status
+  line ("Working · mac-studio · Claude Sonnet 5", tap for details) and the true-aspect live screen (radius 22, Pause
+  and Take Over in clear glass) above the feed. Before a first frame the tile breathes at the same size
+  (`FrameSkeleton`); a failed or done thread shows its last frame at 45%. The plan follows as an itinerary.
+- The approval sheet fits its content: the label line ("Production · Billing web", "Expires" and the time in mono),
+  the amount or the action at 28, what it does, the code block, Thread and Machine, then Deny and Approve. Only Dev
+  adds the quiet "Always Allow in <project>".
+- Approve turns into the "Approved · Undo" capsule for 5 s before it is sent; decided rows keep their full height in
+  text3 with the result line where the buttons were, and collapse together once 5 s pass without a touch. The lock-screen notification has Approve and Deny for approvals
   that need no step-up.
 - iPad and Mac keep the split view: a lean sidebar (New Project, Search, Inbox, Machines, Agents, Credentials, then
   the projects with their icon and color), and a project's pages as a toolbar segmented control
