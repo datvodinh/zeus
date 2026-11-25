@@ -267,7 +267,7 @@ final class SchedulesTests: AppCase {
         see(text("backup-ok"))
         for _ in 0..<3 where !el("agenda").exists {
             app.navigationBars.buttons.firstMatch.tap()
-            Thread.sleep(forTimeInterval: 0.8)
+            try await Task.sleep(for: .milliseconds(800))
         }
         see(el("agenda"))
         tap("filter-all")
