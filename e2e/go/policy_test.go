@@ -285,3 +285,41 @@ func TestAlwaysAllowRules(t *testing.T) {
 		t.Fatal("deleted rule still allowed")
 	}
 }
+
+// Approving a production computer from Machines, or moving one to production there, is a production approval too:
+// without the passkey in the last two minutes the broker refuses it, as it does on the Inbox card.
+func TestProductionMachineFromMachinesNeedsThePasskey(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	br, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Env: "dev"})
+	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "new-box", Role: "code", Env: "dev"}}).GetSetupCode()
+	b.PairPending(stack.MachineOpts{Name: "new-box", Role: "code"}, sc.Code)
+	ids := map[string]string{}
+	stack.Eventually(t, 20*time.Second, "both machines listed", func() bool {
+		for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+			ids[m.Name] = m.Id
+		}
+		return ids["dev-box"] != "" && ids["new-box"] != ""
+	})
+
+	toProd := &pb.MachineDecide{Machine: ids["dev-box"], Decision: "update", Env: "prod"}
+	approveProd := &pb.MachineDecide{Machine: ids["new-box"], Decision: "approve", Env: "prod", Harnesses: []string{"claude-code"}}
+	for _, md := range []*pb.MachineDecide{toProd, approveProd} {
+		if _, err := app.Try(&pb.Request_MachineDecide{MachineDecide: md}); err == nil || !strings.Contains(err.Error(), "passkey") {
+			t.Fatalf("%s %s without the passkey: %v", md.Decision, md.Machine, err)
+		}
+	}
+	// Moving within dev and staging needs nothing.
+	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: ids["dev-box"], Decision: "update", Env: "staging"}})
+
+	stepUp(t, br)
+	for _, md := range []*pb.MachineDecide{toProd, approveProd} {
+		app.Do(&pb.Request_MachineDecide{MachineDecide: md})
+	}
+	for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+		if m.Env != "prod" {
+			t.Fatalf("%s is %s", m.Name, m.Env)
+		}
+	}
+}

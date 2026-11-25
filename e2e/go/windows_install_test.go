@@ -56,6 +56,10 @@ func TestWindowsInstallScript(t *testing.T) {
 		"Stop-Process",
 		"$LASTEXITCODE",
 		"daemon.log",
+		"Register-ScheduledTask -TaskName 'daemon'",
+		"-AtLogOn",
+		"CurrentVersion\\Run",
+		"DAEMON_SERVICE=1",
 	} {
 		if !bytes.Contains(script, []byte(want)) {
 			t.Fatalf("install.ps1 lacks %q:\n%s", want, script)

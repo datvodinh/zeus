@@ -265,6 +265,11 @@ func (d *Daemon) trial(ctx context.Context, u update) error {
 		case <-tick.C:
 			if b, err := os.ReadFile(healthy); err == nil && strings.TrimSpace(string(b)) == u.version {
 				d.log.Info("updated", "from", common.Version, "to", u.version, "previous", old)
+				// Under a service manager the manager starts the new binary; the trial copy stops so only one runs.
+				if Service() {
+					_ = procgroup.Kill(cmd)
+					<-exited
+				}
 				return ErrUpdated
 			}
 		case err := <-exited:
@@ -283,3 +288,6 @@ func (d *Daemon) markHealthy() {
 		_ = os.WriteFile(filepath.Join(d.st.Dir, "update-healthy"), []byte(v+"\n"), 0o600)
 	}
 }
+
+// Service says a service manager (launchd, systemd, a Windows logon task) runs this daemon and restarts it.
+func Service() bool { return os.Getenv("DAEMON_SERVICE") == "1" }

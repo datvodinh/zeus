@@ -409,6 +409,7 @@ struct ApprovalScreen: View {
 
     private func offerWhy(_ a: ApprovalVm) -> Bool {
         a.env == "prod" || ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
+            || a.action.hasPrefix("cu_action:")
     }
 
     /// The decision buttons: a full-width bottom bar on iPhone and iPad, a row under the detail on the Mac.

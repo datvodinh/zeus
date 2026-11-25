@@ -239,6 +239,13 @@ func (ws *webStack) routes() http.Handler {
 			return
 		}
 		req.Id = fmt.Sprintf("web-%d", time.Now().UnixNano())
+		// Seeding a production computer is a production approval: confirm with the owner's passkey first.
+		if md := req.GetMachineDecide(); md != nil && md.Env == "prod" {
+			if err := seedStepUp(wb.br); err != nil {
+				reply(w, nil, err)
+				return
+			}
+		}
 		res, err := wb.app.Raw(req)
 		if err != nil {
 			reply(w, nil, err)
@@ -361,4 +368,20 @@ func (ws *webStack) routes() http.Handler {
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
 	return mux
+}
+
+// seedStepUp confirms the seeding browser's session with its passkey, for setup steps that need it.
+func seedStepUp(br *stack.Browser) error {
+	st, body := br.Post("/v1/auth/stepup/begin", nil)
+	if st != 200 {
+		return fmt.Errorf("step-up begin %d %s", st, body)
+	}
+	cred, err := br.Passkey.Get(body)
+	if err != nil {
+		return err
+	}
+	if st, body := br.Post("/v1/auth/stepup/finish", json.RawMessage(cred)); st != 200 {
+		return fmt.Errorf("step-up finish %d %s", st, body)
+	}
+	return nil
 }

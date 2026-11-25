@@ -149,7 +149,7 @@ func matches(r *Rule, q Request) bool {
 	if len(r.Env) > 0 && !slices.Contains(r.Env, q.Env) {
 		return false
 	}
-	if len(r.Action) > 0 && !slices.ContainsFunc(r.Action, func(a string) bool { return actionMatch(a, q.Action) }) {
+	if len(r.Action) > 0 && !slices.ContainsFunc(r.Action, func(a string) bool { return actionMatch(a, q.Action, r.Effect != Allow) }) {
 		return false
 	}
 	if r.Cmd != "" && !globAny(r.Cmd, q.Detail) {
@@ -183,12 +183,13 @@ func matches(r *Rule, q Request) bool {
 	return true
 }
 
-// actionMatch: "cu_action:send" matches action "cu_action:send"; "cu_action" matches every cu_action.
-func actionMatch(rule, action string) bool {
+// actionMatch: "cu_action:send" matches action "cu_action:send"; "cu_action" in an ask or deny rule matches every
+// cu_action, but an allow rule never covers the classes (send, buy, delete), which always ask.
+func actionMatch(rule, action string, classes bool) bool {
 	if rule == action {
 		return true
 	}
-	return !strings.Contains(rule, ":") && strings.HasPrefix(action, rule+":")
+	return classes && !strings.Contains(rule, ":") && strings.HasPrefix(action, rule+":")
 }
 
 func globAny(patterns, s string) bool {

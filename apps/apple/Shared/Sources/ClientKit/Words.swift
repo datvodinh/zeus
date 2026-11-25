@@ -168,7 +168,7 @@ public extension ApprovalVm {
     static let monoActions: Set<String> = ["shell", "secret", "push", "push_branch", "file_write", "file_read", "network",
                                            "capability", "schedule", "cu_action"]
 
-    var isMono: Bool { Self.monoActions.contains(action) }
+    var isMono: Bool { Self.monoActions.contains(String(action.split(separator: ":").first ?? Substring(action))) }
 
     var isNode: Bool { action == "capability" && !nodeName.isEmpty }
 

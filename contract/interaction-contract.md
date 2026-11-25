@@ -138,7 +138,8 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 
 ## 12. P1 as built (implementation thread, 2026-11-23)
 - Sign-in: GitHub, Apple or email first; passkey second factor. Passkey step-up for production approvals, valid 2 minutes per session. An owner's first passkey issues 8 recovery codes.
-- Pairing a production computer is a production approval (needs step-up). Install: `curl -fsSL …/install.sh | sh -s -- <code>` or `irm …/install.ps1 | iex`, served with the daemon downloads.
+- Pairing a production computer is a production approval (needs step-up), from onboarding or from Machines; so is moving a computer into prod. Install: `curl -fsSL …/install.sh | sh -s -- <code>` or `irm …/install.ps1 | iex`, served with the daemon downloads. The daemon runs as a user service so it starts again after a reboot: a LaunchAgent with KeepAlive on macOS, a systemd user unit (linger when allowed) on Linux, a logon scheduled task on Windows (else the HKCU Run key); a self-update exits so the service starts the new binary.
+- Computer actions that send, buy or delete (from the step's stated reason) are `cu_action:send`, `cu_action:buy`, `cu_action:delete`: they always ask, no allow rule covers them, and they are never always-allowable.
 - Environment default modes in Settings: `ask_risky`, `ask_installs`, `ask_every`; prod is always `ask_every`.
 - Credentials set to "ask each time" raise `secret` approvals; never always-allowable.
 - P3 decisions (2026-11-23): a session card is a thread (id = thread id; capability nodes keep n_ ids); status from thread state (needs_you→blocked, paused→idle with reason). Every send mode wakes an idle session; notify = no reply, next turn boundary; ask = reply expected (wait_s ≤300, else `pending` and a later reply_to message); steer = into the active turn (Claude Code: interrupt + resume), only coordinator, parent or you. Inbound hold: env default (prod hold), per-thread override in Details, only you loosen; Inbox card Allow / Allow this conversation / Deny. Visibility tree | env (default) | project. sessions_wait returns at once; the broker wakes the thread with the first result or a timeout notice.
@@ -191,3 +192,4 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.21: Apple app transport, sign-in, push and widget rules.
 - v1.22: Project icon and color; Mac project sections move to toolbar tabs.
 - v1.23: Coordinator thinking, tool calls and streamed replies in the project chat (`CoordEvents`); its text is the reply, post_message only for thread pointers.
+- v1.24: prod step-up from Machines too; send/buy/delete computer actions always ask; daemon as a user service.

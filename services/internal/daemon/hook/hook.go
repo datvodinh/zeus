@@ -3,6 +3,7 @@ package hook
 import (
 	"encoding/json"
 	"net/url"
+	"regexp"
 	"strings"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -66,6 +67,9 @@ func Approval(harness string, in Input) *pb.Approval {
 				a.Detail += ": " + k
 			}
 			a.Why = s(ti, "why")
+			if c := CuClass(a.Why); c != "" {
+				a.Action += ":" + c
+			}
 		} else {
 			b, _ := json.Marshal(ti)
 			a.Action, a.Detail = "capability", in.Tool+" "+string(b)
@@ -94,4 +98,24 @@ func Pushes(cmd string) bool {
 		}
 	}
 	return false
+}
+
+var cuClasses = []struct {
+	class string
+	re    *regexp.Regexp
+}{
+	{"buy", regexp.MustCompile(`\b(buy|buying|purchase|pay|paying|payment|checkout|check out|place (the |an |my )?order|order now|subscribe)\b`)},
+	{"delete", regexp.MustCompile(`\b(delete|deleting|remove|removing|trash|erase|discard|wipe|uninstall)\b`)},
+	{"send", regexp.MustCompile(`\b(send|sending|submit|submitting|post|posting|publish|publishing|share|tweet)\b`)},
+}
+
+// CuClass names the screen actions that always ask, from what the agent says the step does: buy, delete or send.
+func CuClass(why string) string {
+	w := strings.ToLower(why)
+	for _, c := range cuClasses {
+		if c.re.MatchString(w) {
+			return c.class
+		}
+	}
+	return ""
 }
