@@ -18,7 +18,7 @@ Everything else is manual only (`workflow_dispatch`) and never runs on a pull re
 | --- | --- |
 | `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
 | `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches |
-| `desktop.yml` | Tauri builds for Windows and Linux |
+| `desktop.yml` | Tauri builds for Windows and Linux; `release.yml` also calls it when a desktop release is cut |
 
 No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
