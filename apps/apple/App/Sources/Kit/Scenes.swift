@@ -247,7 +247,7 @@ private struct Ripples: View {
 }
 
 /// An empty or error state: the scene, then the title (22 pt semibold, l1) 26 pt below, an error's cause line 6 pt
-/// under it, and the one button 26 pt below that (white for a zero state, glass for Try Again). Centered at 42%.
+/// under it, and the one button 26 pt below that (tinted glass for a zero state, plain glass for Try Again; white is only for approvals). Centered at 42%.
 struct StateView: View {
     let scene: SceneKind
     let title: String
@@ -287,21 +287,17 @@ struct StateView: View {
                             busy = false
                         }
                     } label: {
-                        if glass {
-                            ZStack {
-                                Text(button).opacity(busy ? 0 : 1)
-                                if busy { Spinner(size: 16, line: 1.8) }
-                            }
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 24)
-                            .frame(height: 50)
-                            .glassEffect(.regular.interactive(), in: .capsule)
-                        } else {
-                            Text(button)
+                        ZStack {
+                            Text(button).opacity(busy ? 0 : 1)
+                            if busy { Spinner(size: 16, line: 1.8) }
                         }
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .padding(.horizontal, 24)
+                        .frame(height: 50)
+                        .glassEffect(glass ? .regular.interactive() : .regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
                     }
-                    .buttonStyle(ZeroOrPlain(glass: glass))
+                    .buttonStyle(PressDim())
                     .disabled(glass && busy)
                     .padding(.top, 26)
                     .accessibilityIdentifier(buttonID)
@@ -315,15 +311,8 @@ struct StateView: View {
     }
 }
 
-private struct ZeroOrPlain: ButtonStyle {
-    let glass: Bool
-
-    @ViewBuilder
+private struct PressDim: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        if glass {
-            configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
-        } else {
-            ZeroButtonStyle().makeBody(configuration: configuration)
-        }
+        configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

@@ -369,46 +369,31 @@ struct InboxCard: View {
         let a = approval
         ZStack {
             if let settled {
-                HStack(spacing: 8) {
-                    Image(systemName: settled == "Denied" ? "xmark" : "checkmark")
-                        .font(.system(size: 14, weight: .semibold))
-                    Text(settled).font(Theme.F.name)
-                    Text(a.actionText).font(a.isMono ? Theme.mono(15) : Theme.F.body).lineLimit(1)
-                        .foregroundStyle(Theme.text3)
-                    Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 4) {
+                    summary(a, done: true)
+                    HStack(spacing: 8) {
+                        Image(systemName: settled == "Denied" ? "xmark" : "checkmark")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text(settled).font(Theme.F.name)
+                    }
+                    .foregroundStyle(Theme.text2)
+                    .frame(height: 36)
+                    .padding(.top, 10)
                 }
-                .foregroundStyle(Theme.text2)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-                .frame(minHeight: 52)
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
+                .onTapGesture { Held.shared.touch() }
                 .transition(.opacity)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("settled-row")
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Button { nav.open(.approval(a.id)) } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Text([a.projectName, a.threadWord].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
-                                    .lineLimit(1)
-                                Spacer(minLength: 4)
-                                Text(Fmt.age(a.createdMs)).font(Theme.mono(14)).monospacedDigit()
-                            }
-                            .font(Theme.F.status)
-                            .foregroundStyle(Theme.text2)
-                            if let amount = a.amount {
-                                Text(amount).font(Theme.mono(21, .semibold)).lineLimit(1)
-                            } else {
-                                Text(a.actionText)
-                                    .font(a.isMono ? Theme.mono(15, .medium) : Theme.F.action)
-                                    .lineLimit(a.isMono ? 2 : 1)
-                                    .padding(.vertical, a.isMono ? 3 : 0)
-                            }
-                            if !a.consequence.isEmpty {
-                                Text(a.consequence).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
+                        summary(a, done: false)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
@@ -443,6 +428,34 @@ struct InboxCard: View {
         }
         .animation(.easeInOut(duration: 0.25), value: settled)
     }
+
+    /// Where it comes from and when, the amount or the action, and what it does. Once decided it all reads in text3.
+    private func summary(_ a: ApprovalVm, done: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text([a.projectName, a.threadWord].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text(Fmt.age(a.createdMs)).font(Theme.mono(14)).monospacedDigit()
+            }
+            .font(Theme.F.status)
+            .foregroundStyle(done ? Theme.text3 : Theme.text2)
+            Group {
+                if let amount = a.amount {
+                    Text(amount).font(Theme.mono(21, .semibold)).lineLimit(1)
+                } else {
+                    Text(a.actionText)
+                        .font(a.isMono ? Theme.mono(15, .medium) : Theme.F.action)
+                        .lineLimit(a.isMono ? 2 : 1)
+                        .padding(.vertical, a.isMono ? 3 : 0)
+                }
+            }
+            .foregroundStyle(done ? Theme.text3 : Theme.text)
+            if !a.consequence.isEmpty {
+                Text(a.consequence).font(Theme.F.status).foregroundStyle(done ? Theme.text3 : Theme.text2).lineLimit(1)
+            }
+        }
+    }
 }
 
 /// One approval. On iPhone it is a glass sheet: the label line (environment and when it expires), the amount (mono
@@ -455,8 +468,12 @@ struct ApprovalScreen: View {
     @Environment(\.inSheet) private var inSheet
     let id: String
     var onDone: ((String) -> Void)?
+    /// In a sheet: the height the content needs, so the sheet fits it.
+    var onHeight: ((CGFloat) -> Void)?
     @State private var error = ""
     @State private var rule = false
+    @State private var contentHeight: CGFloat = 0
+    @State private var barHeight: CGFloat = 0
 
     /// iPad and Mac: the buttons sit under the detail in one row; iPhone pins them to the bottom.
     private var wide: Bool { Theme.mac || !nav.compact }
@@ -474,8 +491,10 @@ struct ApprovalScreen: View {
                     .frame(maxWidth: wide ? 520 : .infinity, alignment: .leading)
                     .padding(.horizontal, wide ? 0 : 20)
                     .frame(maxWidth: .infinity)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0; fit() }
                 }
                 .scrollContentBackground(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !wide {
                         VStack(spacing: 14) {
@@ -483,8 +502,9 @@ struct ApprovalScreen: View {
                             quiet(a)
                         }
                         .padding(.horizontal, 20)
-                        .padding(.bottom, 12)
-                        .padding(.top, 8)
+                        .padding(.bottom, inSheet ? 20 : 12)
+                        .padding(.top, inSheet ? 22 : 8)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0; fit() }
                     }
                 }
                 .sheet(isPresented: $rule) {
@@ -507,26 +527,26 @@ struct ApprovalScreen: View {
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
     }
 
+    private func fit() {
+        if contentHeight > 0, barHeight > 0 { onHeight?(contentHeight + barHeight) }
+    }
+
     private func done(_ aid: String) {
         if let onDone { onDone(aid) } else if nav.compact { nav.back() }
     }
 
-    private func expires(_ a: ApprovalVm) -> String {
-        guard a.expiresMs > 0, a.status == "pending" else { return "" }
-        let m = max(0, Int((Double(a.expiresMs - Fmt.nowMs()) / 60000).rounded()))
-        return m >= 60 ? "Expires in \(Int((Double(m) / 60).rounded())) h" : "Expires in \(m) min"
-    }
-
-    /// The label line: what kind of ask, in which environment, and when it expires.
+    /// The label line: the environment and the project (or what kind of ask), and the time it expires in mono.
     private func labelLine(_ text: String, _ a: ApprovalVm) -> some View {
         HStack(spacing: 6) {
-            if a.env == "prod" { Image(systemName: "lock.fill").font(.system(size: 12, weight: .semibold)) }
             Text(text).lineLimit(1)
             Spacer(minLength: 8)
-            Text(expires(a)).monospacedDigit()
+            if a.expiresMs > 0, a.status == "pending" {
+                Text("Expires \(Text(Fmt.clock(a.expiresMs)).font(Theme.mono(14, .medium)))")
+            }
         }
         .font(.system(size: 14, weight: .semibold))
         .foregroundStyle(Theme.text2)
+        .accessibilityIdentifier("approval-label")
     }
 
     private func codeBlock(_ lines: [Text]) -> some View {
@@ -543,8 +563,9 @@ struct ApprovalScreen: View {
 
     @ViewBuilder
     private func detail(_ a: ApprovalVm) -> some View {
-        let kind = a.action == "schedule" ? "New schedule" : a.isNode ? a.nodeName : a.action == "pair" ? "New machine" : "Approval"
-        let label = "\(Fmt.envLong[a.env] ?? (a.env.isEmpty ? "Development" : a.env)) \u{00B7} \(kind)"
+        let kind = a.action == "schedule" ? "New schedule" : a.isNode ? a.nodeName : a.action == "pair" ? "New machine"
+            : a.projectName.isEmpty ? "Approval" : a.projectName
+        let label = "\(a.env == "prod" ? "Production" : Fmt.env(a.env.isEmpty ? "dev" : a.env)) \u{00B7} \(kind)"
         let machineName = client.fleet().machines.first { $0.id == a.machine }?.name ?? a.machine
         let what = a.isNode ? (a.write ? "Write" : "Read") : (a.amount != nil ? a.actionText : a.consequence)
         VStack(alignment: .leading, spacing: 0) {
@@ -559,17 +580,17 @@ struct ApprovalScreen: View {
                     .accessibilityIdentifier("approval-action")
             } else if !a.isMono {
                 Text(a.actionText)
-                    .font(.system(size: wide ? 26 : 24, weight: .semibold))
+                    .font(.system(size: 28, weight: .semibold))
                     .textSelection(.enabled)
                     .padding(.top, 10)
                     .accessibilityIdentifier("approval-action")
             }
             if !what.isEmpty, a.amount != nil || !a.isMono {
-                Text(what).font(Theme.F.body).foregroundStyle(Theme.text2).padding(.top, 6)
+                Text(what).font(.system(size: 17)).foregroundStyle(Theme.text2).padding(.top, 6)
             }
             if a.isMono, a.amount == nil {
                 if !a.consequence.isEmpty {
-                    Text(a.consequence).font(.system(size: 21, weight: .semibold)).padding(.top, 10)
+                    Text(a.consequence).font(.system(size: 28, weight: .semibold)).padding(.top, 10)
                 }
                 codeBlock([Text(a.actionText).foregroundStyle(Theme.text)])
                     .padding(.top, 14)
@@ -624,7 +645,7 @@ struct ApprovalScreen: View {
                     Button("Always Allow in \(a.projectName.isEmpty ? Fmt.env(a.env.isEmpty ? "dev" : a.env) : a.projectName)") { rule = true }
                         .accessibilityIdentifier("always-allow")
                 }
-                if offerWhy(a) {
+                if offerWhy(a), a.env != "prod" {
                     Button("Ask Why") { Task { await askWhy(a) } }.accessibilityIdentifier("ask-why")
                 }
             }
@@ -912,16 +933,17 @@ struct InboxSkeleton: View {
 struct ApprovalSheet: View {
     @Environment(\.dismiss) private var dismiss
     let id: String
+    @State private var height: CGFloat = 0
 
     var body: some View {
         NavigationStack {
-            ApprovalScreen(id: id) { _ in dismiss() }
+            ApprovalScreen(id: id, onDone: { _ in dismiss() }, onHeight: { h in height = ceil(h) + 24 })
                 #if os(iOS)
                 .toolbar(.hidden, for: .navigationBar)
                 #endif
         }
         .environment(\.inSheet, true)
-        .presentationDetents([.large])
+        .presentationDetents(height > 0 ? [.height(height)] : [.medium])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.R.sheet)
     }

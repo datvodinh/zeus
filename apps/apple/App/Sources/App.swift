@@ -14,6 +14,9 @@ struct MainApp: App {
 
     init() {
         TestHooks.apply()
+        #if os(iOS)
+        PhoneRoot.tabBarLook()
+        #endif
         _model = State(initialValue: AppModel())
     }
 

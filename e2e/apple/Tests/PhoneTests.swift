@@ -120,7 +120,7 @@ final class InboxTests: AppCase {
         try await launch()
         openChat("Billing web")
         send(text)
-        see(el("approval-pointer"), 60)
+        see(needsYou(), 60)
         return p
     }
 

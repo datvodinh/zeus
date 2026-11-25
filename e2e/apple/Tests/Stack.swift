@@ -249,6 +249,12 @@ class AppCase: XCTestCase {
 
     func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
+    /// A chat's white needs-you block: the waiting thread's chip.
+    func needsYou() -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "thread-chip")
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "needs you")).firstMatch
+    }
+
     func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
 
     func text(_ s: String) -> XCUIElement {

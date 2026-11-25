@@ -67,7 +67,7 @@ final class ShotsTests: ShotCase {
         try await launch()
         openChat("Billing web")
         send("start: push the branch")
-        see(el("approval-pointer"), 60)
+        see(needsYou(), 60)
         hideKeyboard()
         shot("ProjectChat")
         openPanel()

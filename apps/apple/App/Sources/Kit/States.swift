@@ -181,24 +181,6 @@ struct Loading<Content: View, Skeleton: View>: View {
     }
 }
 
-// MARK: empty states
-
-/// The zero state's white button: 50 pt, label 17 pt semibold.
-struct ZeroButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(Color.black)
-            .padding(.horizontal, 24)
-            .frame(height: 50)
-            .background(Capsule().fill(Color.white))
-            .contentShape(Capsule())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(.spring(duration: 0.25), value: configuration.isPressed)
-    }
-}
-
 // MARK: connection
 
 extension Client {

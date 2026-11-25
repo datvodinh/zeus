@@ -150,7 +150,6 @@ struct PhoneRoot: View {
                 }
             }
         }
-        .onAppear(perform: Self.whiteBadges)
         .sheet(isPresented: $nav.account) { AccountSheet() }
         .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
             ProjectPanel(project: k.id)
@@ -167,11 +166,23 @@ struct PhoneRoot: View {
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
 
-    /// The Inbox count is the only badge: white with black digits.
-    private static func whiteBadges() {
+    /// Set before the tab bar exists: the Inbox count is the only badge, white with black digits (11 bold); the
+    /// selected tab sits on a 54 pt pill of white at 12%; labels are text when selected and text2 otherwise.
+    static func tabBarLook() {
         #if os(iOS)
-        UITabBarItem.appearance().badgeColor = UIColor(Theme.needsYou)
-        UITabBarItem.appearance().setBadgeTextAttributes([.foregroundColor: UIColor(Theme.ink)], for: .normal)
+        let item = UITabBarItem.appearance()
+        item.badgeColor = UIColor(Theme.needsYou)
+        item.setBadgeTextAttributes([.foregroundColor: UIColor(Theme.ink), .font: UIFont.systemFont(ofSize: 11, weight: .bold)],
+                                    for: .normal)
+        let bar = UITabBar.appearance()
+        bar.tintColor = UIColor(Theme.text)
+        bar.unselectedItemTintColor = UIColor(Theme.text2)
+        let side: CGFloat = 54
+        let pill = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            UIColor.white.withAlphaComponent(0.12).setFill()
+            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: side, height: side), cornerRadius: side / 2).fill()
+        }
+        bar.selectionIndicatorImage = pill.resizableImage(withCapInsets: UIEdgeInsets(top: side / 2, left: side / 2, bottom: side / 2, right: side / 2))
         #endif
     }
 }

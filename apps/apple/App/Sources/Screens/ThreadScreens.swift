@@ -17,23 +17,23 @@ struct ThreadScreen: View {
         let live = ThreadLive(thread: t, plan: tv.plan, machine: tv.runs.last?.machineName ?? "",
                               retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
         VStack(spacing: 0) {
+            if nav.compact, tv.loaded, let t {
+                VStack(spacing: 12) {
+                    Button { nav.inspector = true } label: {
+                        StatusWords(t.mark, statusLine(t, machine: tv.runs.last?.machineName ?? ""))
+                            .frame(minHeight: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("thread-status")
+                    ThreadScreenFace(tv: tv, card: true)
+                }
+                .padding(.horizontal, Theme.S.edge)
+                .padding(.top, 4)
+                .padding(.bottom, 4)
+            }
             Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
                 FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)") {
-                    if nav.compact, let t {
-                        Button { nav.inspector = true } label: {
-                            HStack(spacing: 6) {
-                                StatusWords(t.mark, statusLine(t, machine: tv.runs.last?.machineName ?? ""))
-                                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.text3)
-                            }
-                            .frame(minHeight: 32)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("thread-status")
-                    }
-                    if nav.compact, tv.screen != nil {
-                        ThreadScreenFace(tv: tv, card: true)
-                    }
                     if !tv.plan.isEmpty {
                         PlanCard(steps: tv.plan, failed: t?.state == "failed", needsYou: t?.state == "needs_you")
                             .id("plan")
@@ -75,16 +75,33 @@ struct ThreadScreen: View {
         .inlineTitle()
         .connectionUnderBar()
         .toolbar {
+            if nav.compact, let t {
+                ToolbarItem(placement: .principal) {
+                    Button { nav.inspector = true } label: {
+                        Text(t.title).font(Theme.F.name).lineLimit(1).padding(.horizontal, 14).frame(height: 36)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .frame(maxWidth: 230)
+                    .accessibilityIdentifier("thread-title-capsule")
+                }
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 if tv.screen?.live == true, !nav.compact {
                     Button { nav.open(.takeover(id)) } label: { Image(systemName: "cursorarrow") }
                         .accessibilityLabel("Take Over")
                 }
-                Button { nav.inspector.toggle() } label: { Image(systemName: "info.circle") }
-                    .accessibilityLabel("Details")
-                    .accessibilityIdentifier("toggle-details")
+                if !nav.compact {
+                    Button { nav.inspector.toggle() } label: { Image(systemName: "info.circle") }
+                        .accessibilityLabel("Details")
+                        .accessibilityIdentifier("toggle-details")
+                }
                 if let t {
                     Menu {
+                        if nav.compact {
+                            Button("Details", systemImage: "info.circle") { nav.inspector = true }
+                                .accessibilityIdentifier("toggle-details")
+                        }
                         if t.state == "done" {
                             Button("Reopen") { Task { await act("reopen") } }.accessibilityIdentifier("reopen")
                         } else {
@@ -151,6 +168,7 @@ struct ThreadScreenFace: View {
     var card = false
 
     var body: some View {
+        let over = ["failed", "done", "review_ready"].contains(tv.thread?.state ?? "")
         Group {
             if let sc = tv.screen {
                 ScreenView(run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
@@ -159,11 +177,15 @@ struct ThreadScreenFace: View {
             } else {
                 let term = Feed.lastTerminal(tv)
                 if !term.caption.isEmpty {
-                    TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false)
+                    TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false,
+                                 radius: card ? Theme.R.card : nil)
+                } else if card {
+                    FrameSkeleton()
                 }
             }
         }
-        .overlay(alignment: .bottomTrailing) {
+        .opacity(card && over ? 0.45 : 1)
+        .overlay(alignment: .bottom) {
             if card, let t = tv.thread, t.state == "working" {
                 GlassEffectContainer {
                     HStack(spacing: 8) {
@@ -439,6 +461,25 @@ struct TakeoverScreen: View {
 }
 
 /// A thread while it loads: the screen card, the checklist card, then conversation lines.
+/// The live screen's place before its first frame: the tile at 16:10, its opacity breathing over 1.6 s.
+struct FrameSkeleton: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var dim = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
+            .fill(Theme.bg2)
+            .aspectRatio(16 / 10, contentMode: .fit)
+            .opacity(dim ? 0.55 : 1)
+            .onAppear {
+                guard !reduce else { return }
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
+            }
+            .accessibilityHidden(true)
+            .region("frame-skeleton")
+    }
+}
+
 struct ThreadSkeleton: View {
     var body: some View {
         SkeletonScreen {

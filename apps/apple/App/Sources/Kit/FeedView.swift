@@ -25,9 +25,10 @@ struct FeedView: View {
     var body: some View {
         let rows = Feed.rows(items)
         let marks = Marks(items: items, thread: live?.thread, working: working)
+        let chips = Set(items.compactMap { if case .thread(_, _, let t, _) = $0 { t.id } else { nil } })
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
-                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live)
+                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, chips: chips)
             }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
@@ -121,6 +122,8 @@ struct FeedRowView: View {
     let inThread: Bool
     var marks = Marks(items: [], thread: nil)
     var live: ThreadLive?
+    /// Threads with a chip in this feed: their pending approval shows on the chip, not twice.
+    var chips: Set<String> = []
 
     var body: some View {
         switch row {
@@ -185,7 +188,11 @@ struct FeedRowView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("decision")
         case .approval(_, _, let a):
-            if inThread { NeedsYouBlock(approval: a) } else { ApprovalPointer(approval: a, inThread: false) }
+            if inThread {
+                NeedsYouBlock(approval: a)
+            } else if !(a.status == "pending" && chips.contains(a.thread)) {
+                ApprovalPointer(approval: a, inThread: false)
+            }
         case .question(_, _, let text, let thread):
             VStack(alignment: .leading, spacing: 8) {
                 Markdown(text: text)
@@ -301,28 +308,9 @@ struct ThreadChip: View {
                 if let ask { nav.open(.approval(ask.id)) } else { nav.open(.thread(thread.id)) }
             } label: {
                 if needs {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(thread.title)
-                            .font(Theme.F.status)
-                            .foregroundStyle(Theme.ink.opacity(0.55))
-                            .lineLimit(1)
-                        if let a = ask, let amount = a.amount {
-                            Text(amount).font(Theme.mono(19, .semibold)).foregroundStyle(Theme.ink)
-                        } else if let a = ask, a.isMono {
-                            Text(a.actionText).font(Theme.mono(15, .medium)).foregroundStyle(Theme.ink).lineLimit(2)
-                        } else {
-                            Text(ask?.actionText ?? (thread.reason.isEmpty ? "Needs you" : thread.reason))
-                                .font(Theme.F.ask)
-                                .foregroundStyle(Theme.ink)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
-                    .contentShape(Rectangle())
+                    NeedsYouCard(since: ask?.createdMs ?? thread.updatedMs,
+                                 headline: ask.map(NeedsYouCard.headline) ?? (thread.reason.isEmpty ? thread.title : thread.reason),
+                                 command: ask.flatMap(NeedsYouCard.command))
                 } else {
                     HStack(spacing: 12) {
                         ThreadFace(thread: thread, radius: Theme.R.inner)
@@ -347,9 +335,54 @@ struct ThreadChip: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(needs ? "\(thread.title), needs you" : thread.title)
             .accessibilityIdentifier("thread-chip")
             OpenSignIn(thread: thread)
         }
+    }
+}
+
+/// What needs you, in a chat: one white block. "Needs you · now", the action, then the command in mono. A tap opens
+/// the approval sheet; there are no buttons on it.
+struct NeedsYouCard: View {
+    let since: Int64
+    let headline: String
+    var command: String?
+
+    static func headline(_ a: ApprovalVm) -> String {
+        if let amount = a.amount { return amount }
+        if a.isMono { return a.consequence.isEmpty ? a.actionText : a.consequence }
+        return a.actionText
+    }
+
+    static func command(_ a: ApprovalVm) -> String? {
+        a.isMono && a.amount == nil ? a.actionText : nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 7) {
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.ink).frame(width: 9, height: 9)
+                Text("Needs you \u{00B7} \(Fmt.age(since))").font(.system(size: 14)).foregroundStyle(Theme.ink.opacity(0.55))
+            }
+            Text(headline)
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            if let command, !command.isEmpty {
+                Text(command)
+                    .font(Theme.mono(14))
+                    .foregroundStyle(Theme.ink.opacity(0.5))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
+        .contentShape(Rectangle())
     }
 }
 
@@ -364,31 +397,23 @@ struct ApprovalPointer: View {
         Button {
             nav.open(.approval(approval.id))
         } label: {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
+            if white {
+                NeedsYouCard(since: approval.createdMs, headline: NeedsYouCard.headline(approval), command: NeedsYouCard.command(approval))
+            } else {
+                HStack(spacing: 10) {
                     Text(approval.actionText)
                         .font(approval.isMono ? Theme.F.inboxActionMono : Theme.F.rowTitle)
                         .lineLimit(1)
-                    if white {
-                        Text(approval.threadTitle + (approval.env == "prod" ? " · production" : ""))
-                            .font(Theme.F.status)
-                            .foregroundStyle(Theme.ink.opacity(0.55))
-                    }
-                }
-                if !white {
                     Spacer(minLength: 8)
                     Text(statusWord).font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                } else {
-                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
                 }
-                Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .foregroundStyle(Theme.text)
+                .background(RoundedRectangle(cornerRadius: Theme.R.tool, style: .continuous).fill(Theme.card))
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, white ? 16 : 12)
-            .padding(.vertical, white ? 12 : 10)
-            .foregroundStyle(white ? Theme.ink : Theme.text)
-            .background(RoundedRectangle(cornerRadius: white ? (Theme.mac ? 18 : Theme.R.card) : Theme.R.tool, style: .continuous)
-                .fill(white ? Theme.needsYou : Theme.card))
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
