@@ -135,4 +135,7 @@ it runs, a grant and a policy:
   is the run's log in the schedule's history; agent runs link to their thread. Events go on `schedules:<project>`.
 - `schedule.list` with no project lists every project's schedules (the iPhone Schedules tab). Each listed schedule
   carries its last 14 runs newest first, without logs (`recent`, for the run history bars and the agenda), and its
-  fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none.
+  fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it
+  was paused (`paused_ms`, kept across edits, cleared on resume).
+- A thread's plan comes from its latest `plan` event; client-core stamps each step with the time of the first plan
+  event that showed it done (`StepVm.done_ms`, cleared if it goes back), for the itinerary's time column.

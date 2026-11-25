@@ -308,10 +308,14 @@ func (q *Queries) GetThread(ctx context.Context, id string) (Thread, error) {
 }
 
 const lastRunAtOnMachine = `-- name: LastRunAtOnMachine :one
-SELECT coalesce(max(coalesce(ended_at, started_at, created_at)), 'epoch'::timestamptz)::timestamptz AS at FROM runs WHERE machine_id = $1
+SELECT coalesce(max(t), 'epoch'::timestamptz)::timestamptz AS at FROM (
+  SELECT coalesce(ended_at, started_at, created_at) AS t FROM runs WHERE runs.machine_id = $1
+  UNION ALL
+  SELECT coalesce(ended_at, started_at) AS t FROM schedule_runs WHERE schedule_runs.machine_id = $1::text
+) AS activity
 `
 
-// When the machine's latest run ended (or started, while it runs); the epoch when it never ran one.
+// When the machine's latest agent run or scheduled script ended (or started, while it runs); the epoch when it never ran one.
 func (q *Queries) LastRunAtOnMachine(ctx context.Context, machineID pgtype.Text) (pgtype.Timestamptz, error) {
 	row := q.db.QueryRow(ctx, lastRunAtOnMachine, machineID)
 	var at pgtype.Timestamptz

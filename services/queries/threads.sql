@@ -44,8 +44,12 @@ SELECT * FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1;
 SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off');
 
 -- name: LastRunAtOnMachine :one
--- When the machine's latest run ended (or started, while it runs); the epoch when it never ran one.
-SELECT coalesce(max(coalesce(ended_at, started_at, created_at)), 'epoch'::timestamptz)::timestamptz AS at FROM runs WHERE machine_id = $1;
+-- When the machine's latest agent run or scheduled script ended (or started, while it runs); the epoch when it never ran one.
+SELECT coalesce(max(t), 'epoch'::timestamptz)::timestamptz AS at FROM (
+  SELECT coalesce(ended_at, started_at, created_at) AS t FROM runs WHERE runs.machine_id = $1
+  UNION ALL
+  SELECT coalesce(ended_at, started_at) AS t FROM schedule_runs WHERE schedule_runs.machine_id = $1::text
+) AS activity;
 
 -- name: CountActiveRunsByHarness :one
 -- Busy runs only: a session idling after its turn holds no subscription slot.

@@ -519,6 +519,7 @@ struct PlanCard: View {
                         .foregroundStyle(Theme.text3)
                         .frame(width: CGFloat(58).grown, alignment: .leading)
                         .padding(.top, 1)
+                        .accessibilityIdentifier(s.doneMs > 0 ? "step-time" : "")
                     ZStack(alignment: .top) {
                         if i < steps.count - 1 {
                             Rectangle().fill(Theme.bg4).frame(width: 1).padding(.top, 14).frame(maxHeight: .infinity)
