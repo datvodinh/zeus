@@ -944,6 +944,7 @@ struct ApprovalSheet: View {
         }
         .environment(\.inSheet, true)
         .presentationDetents(height > 0 ? [.height(height)] : [.medium])
+        .presentationBackground(Theme.bg2)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.R.sheet)
     }

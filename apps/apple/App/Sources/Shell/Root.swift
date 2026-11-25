@@ -150,6 +150,14 @@ struct PhoneRoot: View {
                 }
             }
         }
+        .task {
+            PhoneRoot.tabBarLook()
+            try? await Task.sleep(for: .milliseconds(500))
+            PhoneRoot.tabBarLook()
+        }
+        .onChange(of: inbox.pending.count + inbox.logins.count) { _, _ in
+            Task { @MainActor in PhoneRoot.tabBarLook() }
+        }
         .sheet(isPresented: $nav.account) { AccountSheet() }
         .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
             ProjectPanel(project: k.id)
@@ -166,25 +174,50 @@ struct PhoneRoot: View {
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
 
-    /// Set before the tab bar exists: the Inbox count is the only badge, white with black digits (11 bold); the
-    /// selected tab sits on a 54 pt pill of white at 12%; labels are text when selected and text2 otherwise.
+    /// The Inbox count is the only badge, white with black digits (11 bold); the selected tab sits on a 54 pt pill of
+    /// white at 12%; labels are text when selected and text2 otherwise. SwiftUI owns the tab bar, so this is set on
+    /// the bar itself once it exists and again whenever the count changes.
     static func tabBarLook() {
         #if os(iOS)
-        let item = UITabBarItem.appearance()
-        item.badgeColor = UIColor(Theme.needsYou)
-        item.setBadgeTextAttributes([.foregroundColor: UIColor(Theme.ink), .font: UIFont.systemFont(ofSize: 11, weight: .bold)],
-                                    for: .normal)
-        let bar = UITabBar.appearance()
-        bar.tintColor = UIColor(Theme.text)
-        bar.unselectedItemTintColor = UIColor(Theme.text2)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              let root = scene.keyWindow?.rootViewController, let tabs = tabController(root) else { return }
+        let bar = tabs.tabBar
+        let look = bar.standardAppearance.copy()
+        let white = UIColor(Theme.needsYou)
+        let digits: [NSAttributedString.Key: Any] = [.foregroundColor: UIColor(Theme.ink), .font: UIFont.systemFont(ofSize: 11, weight: .bold)]
+        for item in [look.stackedLayoutAppearance, look.inlineLayoutAppearance, look.compactInlineLayoutAppearance] {
+            item.normal.badgeBackgroundColor = white
+            item.normal.badgeTextAttributes = digits
+            item.normal.iconColor = UIColor(Theme.text2)
+            item.normal.titleTextAttributes = [.foregroundColor: UIColor(Theme.text2)]
+            item.selected.iconColor = UIColor(Theme.text)
+            item.selected.titleTextAttributes = [.foregroundColor: UIColor(Theme.text)]
+            item.selected.badgeBackgroundColor = white
+            item.selected.badgeTextAttributes = digits
+        }
         let side: CGFloat = 54
         let pill = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
             UIColor.white.withAlphaComponent(0.12).setFill()
             UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: side, height: side), cornerRadius: side / 2).fill()
         }
-        bar.selectionIndicatorImage = pill.resizableImage(withCapInsets: UIEdgeInsets(top: side / 2, left: side / 2, bottom: side / 2, right: side / 2))
+        look.selectionIndicatorImage = pill.resizableImage(withCapInsets: UIEdgeInsets(top: side / 2, left: side / 2, bottom: side / 2, right: side / 2))
+        bar.standardAppearance = look
+        bar.scrollEdgeAppearance = look
+        for item in bar.items ?? [] {
+            item.badgeColor = white
+            item.setBadgeTextAttributes(digits, for: .normal)
+            item.setBadgeTextAttributes(digits, for: .selected)
+        }
         #endif
     }
+
+    #if os(iOS)
+    private static func tabController(_ vc: UIViewController) -> UITabBarController? {
+        if let t = vc as? UITabBarController { return t }
+        for child in vc.children { if let t = tabController(child) { return t } }
+        return nil
+    }
+    #endif
 }
 
 /// An id that a sheet opens for.
