@@ -1,6 +1,6 @@
 // Project chat with the coordinator; the inspector shows threads that are working and ones that need you.
 import type { ThreadVm } from "@app/client";
-import { Composer } from "@app/ui";
+import { Composer, StatusGlyph } from "@app/ui";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useProjects } from "../ctx.tsx";
 import { Feed } from "../feed.tsx";
@@ -40,7 +40,8 @@ export function ThreadMiniCard({ t }: { t: ThreadVm }) {
         <ThreadFace thread={t} />
       </span>
       <span className="t">
-        <b style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.title}</b>
+        <StatusGlyph state={t.state} active={t.active} />
+        <b>{t.title}</b>
       </span>
       <small style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
         {stateLine(t)}

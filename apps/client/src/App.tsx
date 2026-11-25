@@ -431,9 +431,10 @@ function AccountFooter({ on }: { on: boolean }) {
   return (
     <div className="foot-wrap">
       {open && (
-        <div className="mmenu" role="menu" style={{ left: 0, right: 0, bottom: "calc(100% + 6px)" }}>
+        <div className="mmenu acct" role="menu" style={{ left: 0, right: 0, bottom: "calc(100% + 6px)" }}>
           {item("Settings", () => navigate("/settings"), "side-settings")}
           {item("Machines", () => navigate("/machines"))}
+          {item("Usage", () => navigate("/agents"), "menu-usage")}
           {item(
             "Sign Out",
             async () => {

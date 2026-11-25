@@ -637,8 +637,7 @@ export function NewProjectSheet({
               aria-checked={sel.includes(r)}
               onClick={() => setPicked(sel.includes(r) ? sel.filter((x) => x !== r) : [...sel, r])}
             >
-              <Icon name="pr" size="s" />
-              <span>{r}</span>
+              <span style={{ flex: 1 }}>{r}</span>
               <Check on={sel.includes(r)} />
             </button>
           ))}

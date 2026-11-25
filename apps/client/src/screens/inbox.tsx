@@ -327,6 +327,15 @@ function Detail({
         what={node ? (a.write ? "Write" : "Read") : amount ? consequence(a) || a.detail : consequence(a)}
         meta={meta}
       />
+      {!amount && actionText(a).length > 64 && (
+        <div
+          className="icode mono"
+          style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+          data-testid="full-command"
+        >
+          {actionText(a)}
+        </div>
+      )}
       {facts.length > 0 && (
         <div className="icode" data-testid="facts">
           {facts.map((f) => (
@@ -363,50 +372,55 @@ function Detail({
         </p>
       )}
       {a.status === "pending" && !held ? (
-        <div className="abtns">
-          {prod ||
-          a.action === "schedule" ||
-          a.action === "pair" ||
-          a.action === "secret" ||
-          a.action === "push_branch" ||
-          (node && a.write) ? (
+        <>
+          {/* Ask Why · Deny · Approve, right-aligned; a standing rule is a link under them. */}
+          <div className="abtns" style={{ justifyContent: "flex-end" }}>
             <button type="button" className="mbtn lg" onClick={askWhy} data-testid="ask-why">
               Ask Why
             </button>
-          ) : (
             <button
               type="button"
-              className="mbtn lg"
-              onClick={() => setRule(true)}
-              data-testid="always-allow"
+              className="mbtn lg dest"
+              style={{ width: 110 }}
+              onClick={deny}
+              data-testid="deny"
             >
-              {a.action === "network" ? "Allow This Host" : "Always Allow"} on {envWord[a.env] ?? "Dev"}
+              Deny
             </button>
+            {prod ? (
+              <HoldButton onConfirm={approve} />
+            ) : (
+              <button
+                type="button"
+                className="mbtn pri lg"
+                style={{ width: 160 }}
+                onClick={approve}
+                data-testid="approve"
+              >
+                Approve
+              </button>
+            )}
+          </div>
+          {!(
+            prod ||
+            a.action === "schedule" ||
+            a.action === "pair" ||
+            a.action === "secret" ||
+            a.action === "push_branch" ||
+            (node && a.write)
+          ) && (
+            <div className="abtns" style={{ justifyContent: "flex-end", marginTop: 12 }}>
+              <button
+                type="button"
+                className="alink"
+                onClick={() => setRule(true)}
+                data-testid="always-allow"
+              >
+                {a.action === "network" ? "Allow This Host" : "Always Allow"} on {envWord[a.env] ?? "Dev"}
+              </button>
+            </div>
           )}
-          <span className="sp" />
-          <button
-            type="button"
-            className="mbtn lg dest"
-            style={{ width: 110 }}
-            onClick={deny}
-            data-testid="deny"
-          >
-            Deny
-          </button>
-          {prod ? (
-            <HoldButton onConfirm={approve} />
-          ) : (
-            <button
-              type="button"
-              className="mbtn pri lg"
-              style={{ width: 160 }}
-              onClick={approve}
-              data-testid="approve"
-            >
-              Approve
-            </button>
-          )}
-        </div>
+        </>
       ) : (
         decided && (
           <p className="l2" style={{ textAlign: "center", marginTop: 22 }} data-testid="decided">

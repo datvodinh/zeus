@@ -14,18 +14,26 @@ test("thread: checklist, collapsed tools that open to output and diff, outputs, 
   await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.");
 
   // Three tool calls fold into one row; agent bookkeeping (checklist, outputs) is not a tool row.
+  // A ToolGroup header sums them up by verb; it opens to one row per call, and a row opens its output or diff.
   const tool = app.getByTestId("tool");
   await expect(tool).toHaveCount(1);
-  await expect(tool).toContainText("Used 3 tools");
+  await expect(tool).toContainText("Ran 2 commands, edited 1 file");
   await expect(tool).toContainText("40 passed");
-  await expect(app.getByTestId("tool-body")).toHaveCount(0);
+  const rows = app.getByTestId("tool-row");
+  await expect(rows).toHaveCount(0);
   await tool.click();
-  await expect(app.getByTestId("tool-body")).toHaveCount(3);
-  await expect(app.getByTestId("tool-body").first()).toContainText("2 failed, 38 passed");
-  await expect(app.getByTestId("tool-body").nth(1)).toContainText("pay.ts");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("Ran");
+  await expect(rows.nth(0)).toContainText("2 failed");
+  await expect(rows.nth(1)).toContainText("Edited");
+  await expect(rows.nth(1)).toContainText("pay.ts");
+  await expect(app.getByTestId("tool-body")).toHaveCount(0);
+  await rows.nth(0).click();
+  await expect(app.getByTestId("tool-body")).toContainText("2 failed, 38 passed");
+  await rows.nth(1).click();
   await expect(app.getByTestId("tool-body").nth(1).locator(".ln.add")).toContainText("pointerup");
   await tool.click();
-  await expect(app.getByTestId("tool-body")).toHaveCount(0);
+  await expect(rows).toHaveCount(0);
 
   await expect(app.getByTestId("output-chip")).toHaveText("PR #486");
   await expect(app.getByTestId("output-chip")).toHaveAttribute("href", "https://example.com/pr/486");

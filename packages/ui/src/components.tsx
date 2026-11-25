@@ -457,8 +457,47 @@ function FaceFor({ state }: { state: string }) {
   return <Icon name="doc" size="l" />;
 }
 
+/** StatusGlyph (activity spec §2): 12 px thread status before a title in lists, cards and chips. */
+export function StatusGlyph({ state, active }: { state: string; active?: boolean }) {
+  const label =
+    {
+      working: "Working",
+      needs_you: "Needs you",
+      review_ready: "Review ready",
+      done: "Done",
+      failed: "Failed",
+      paused: "Paused",
+    }[state] ?? "Queued";
+  const kind =
+    state === "working"
+      ? active === false
+        ? "q"
+        : "spin"
+      : ({ needs_you: "ny", review_ready: "rev", done: "done", failed: "err", paused: "pause" }[state] ??
+        "q");
+  return (
+    <span className="sglyph-w" role="img" aria-label={label} data-testid="status-glyph" data-state={state}>
+      {kind === "spin" ? (
+        <span className="arc sm" />
+      ) : kind === "done" ? (
+        <span className="sglyph">
+          <Icon name="check" />
+        </span>
+      ) : kind === "pause" ? (
+        <span className="sglyph">
+          <Icon name="pause" />
+        </span>
+      ) : (
+        <span className={cx("sglyph", kind)} />
+      )}
+    </span>
+  );
+}
+
 export function ThreadChip({
   title,
+  state,
+  active,
   status,
   screen,
   inverted,
@@ -466,6 +505,7 @@ export function ThreadChip({
 }: {
   title: string;
   state?: string;
+  active?: boolean;
   status: string;
   screen?: ReactNode;
   inverted?: boolean;
@@ -481,7 +521,10 @@ export function ThreadChip({
     >
       {!inverted && <span className="th">{screen}</span>}
       <span className="tx">
-        <b>{title}</b>
+        <span className="ttl">
+          {state && !inverted && <StatusGlyph state={state} active={active} />}
+          <b>{title}</b>
+        </span>
         <small>{status}</small>
       </span>
       <Icon name="chevR" size="s" />
@@ -924,6 +967,13 @@ export function InboxGroup({
   );
 }
 
+/** Shortens text in the middle ("git push … main"), keeping both ends readable. */
+export function middle(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const head = Math.ceil((max - 1) * 0.6);
+  return `${text.slice(0, head)}…${text.slice(text.length - (max - 1 - head))}`;
+}
+
 export function ActionHero({
   label,
   amount,
@@ -941,7 +991,11 @@ export function ActionHero({
     <div className="ihero" data-testid="action-hero">
       <span className="lab">{label}</span>
       {amount && <span className="amt">{amount}</span>}
-      {command && <span className="cmd mono">{command}</span>}
+      {command && (
+        <span className="cmd mono" title={command}>
+          {middle(command, 64)}
+        </span>
+      )}
       {what && <span className="what">{what}</span>}
       <span className="meta">{meta}</span>
     </div>

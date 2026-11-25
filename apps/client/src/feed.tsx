@@ -10,7 +10,7 @@ import {
   ThreadChip,
   YouMessage,
 } from "@app/ui";
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { OpenSignIn, stateLine, ThreadFace } from "./kit.tsx";
 import { clock, navigate, toast, useClient } from "./lib.tsx";
 
@@ -203,17 +203,18 @@ function renderRow(
 }
 
 function ThreadRow({ t }: { t: ThreadVm }) {
-  const inv = t.state === "needs_you";
+  // Only the approval pointer is white; the thread card stays gray with its status glyph (activity spec rule 3).
   const chip = (
     <ThreadChip
       title={t.title}
+      state={t.state}
+      active={t.active}
       status={stateLine(t)}
-      inverted={inv}
-      screen={!inv && <ThreadFace thread={t} />}
+      screen={<ThreadFace thread={t} />}
       onClick={() => navigate(`/t/${t.id}`)}
     />
   );
-  if (!(inv && t.signIn)) return chip;
+  if (!(t.state === "needs_you" && t.signIn)) return chip;
   return (
     <div className="col" style={{ gap: 8 }}>
       {chip}
@@ -288,46 +289,145 @@ function toolResult(t: Tool): string {
   return t.status === "failed" ? "failed" : "";
 }
 
+// Verbs per ToolInfo.category (activity spec §2): present while running, past once done, and the summary noun.
+const verbs: Record<string, [string, string, string]> = {
+  read: ["Reading", "Read", "file"],
+  edit: ["Editing", "Edited", "file"],
+  execute: ["Running", "Ran", "command"],
+  search: ["Searching", "Searched", "search"],
+  fetch: ["Fetching", "Fetched", "page"],
+  mcp: ["Using", "Used", "tool"],
+  computer: ["Clicking", "Clicked", "action"],
+  other: ["Working", "Did", "step"],
+};
+
+function category(t: Tool): string {
+  if (isCmd(t)) return "execute";
+  if (t.category in verbs) return t.category;
+  if (/^(Write|Edit|MultiEdit)$/.test(t.native)) return "edit";
+  if (/^(Read)$/.test(t.native)) return "read";
+  if (/^(Grep|Glob)$/.test(t.native)) return "search";
+  if (t.native.startsWith("mcp__")) return "mcp";
+  return "other";
+}
+
+const running = (t: Tool) => t.status === "pending" || t.status === "in_progress";
+
+/** "Ran 2 commands, edited 1 file": counts in order of first appearance. */
+function summary(tools: Tool[]): string {
+  const counts = new Map<string, number>();
+  for (const t of tools) counts.set(category(t), (counts.get(category(t)) ?? 0) + 1);
+  const parts = [...counts].map(([c, n], i) => {
+    const [, past, noun] = verbs[c] ?? ["", "Did", "step"];
+    const verb = i === 0 ? past : past.toLowerCase();
+    return `${verb} ${n} ${noun}${n === 1 ? "" : noun === "search" ? "es" : "s"}`;
+  });
+  return parts.join(", ");
+}
+
+/** The object of a call: the command, or the path or title. */
+function toolObject(t: Tool): string {
+  if (isCmd(t)) return toolTitle(t);
+  try {
+    const inp = JSON.parse(t.input || "{}") as {
+      file_path?: string;
+      path?: string;
+      pattern?: string;
+      url?: string;
+    };
+    const o = inp.file_path ?? inp.path ?? inp.pattern ?? inp.url;
+    if (o) return o;
+  } catch {}
+  return toolTitle(t);
+}
+
+/**
+ * ToolGroup (activity spec §2): consecutive calls under one header ("Ran 2 commands, edited 1 file"). A single
+ * call is just its row. The group is open while a call runs and closes 600 ms after the last one ends; a click on
+ * the header toggles it, and a click on a row opens that call's output or diff.
+ */
 function ToolGroup({ tools }: { tools: Tool[] }) {
-  const [open, setOpen] = useState(false);
-  const cmds = tools.filter(isCmd).length;
+  const busy = tools.some(running);
+  const [open, setOpen] = useState(busy);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (touched) return;
+    if (busy) {
+      setOpen(true);
+      return;
+    }
+    const t = setTimeout(() => setOpen(false), 600);
+    return () => clearTimeout(t);
+  }, [busy, touched]);
   const first = tools[0];
   if (!first) return null;
-  const label =
-    tools.length === 1 ? (
-      isCmd(first) ? (
-        <span className="mono">{toolTitle(first)}</span>
-      ) : (
-        toolTitle(first)
-      )
-    ) : cmds === tools.length ? (
-      `Ran ${tools.length} commands`
-    ) : (
-      `Used ${tools.length} tools`
+  if (tools.length === 1)
+    return (
+      <div className="ag">
+        <ToolRow t={first} testId="tool" />
+      </div>
     );
-  const last = tools.at(-1) ?? first;
-  const res = toolResult(last);
+  const failed = tools.filter((t) => t.status === "failed" || (t.exitCode ?? 0) !== 0).length;
   return (
-    <>
+    <div className="ag">
       <button
         type="button"
-        className="tool"
-        onClick={() => setOpen(!open)}
-        style={{ width: "100%", textAlign: "left", fontSize: 13 }}
+        className="h"
+        onClick={() => {
+          setTouched(true);
+          setOpen(!open);
+        }}
+        style={{ width: "100%", textAlign: "left" }}
         aria-expanded={open}
         data-testid="tool"
       >
-        <span
-          style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-        >
-          {label}
+        <span className={busy ? "shim" : undefined}>{summary(tools)}</span>
+        <span className="m">
+          {failed > 0 ? <span className="red">{failed} failed</span> : toolResult(tools.at(-1) ?? first)}
         </span>
-        {tools.length > 1 && <span className="mono t-c1 l2">{toolTitle(last).slice(0, 40)}</span>}
-        {res && <span className={`t-c1 ${/failed|exit/.test(res) ? "red" : "l2"}`}>{res}</span>}
-        <Icon name={open ? "chevD" : "chevR"} size="xs" />
+        <Icon name={open ? "chevD" : "chevR"} />
       </button>
-      {open && tools.map((t) => <ToolBody key={t.id} t={t} several={tools.length > 1} />)}
-    </>
+      {open && tools.map((t) => <ToolRow key={t.id} t={t} testId="tool-row" />)}
+    </div>
+  );
+}
+
+/** ToolRow: glyph, verb, mono object, result. Running commands show a fixed output peek; a click opens the call. */
+function ToolRow({ t, testId }: { t: Tool; testId: string }) {
+  const [open, setOpen] = useState(false);
+  const [present, past] = verbs[category(t)] ?? ["Working", "Did"];
+  const run = running(t);
+  const bad = t.status === "failed" || (t.exitCode ?? 0) !== 0;
+  const res = run ? "" : toolResult(t);
+  const out = (t.output || t.content.map((c) => c.text).join("\n")).trimEnd().split("\n").slice(-3);
+  return (
+    <div className="ar">
+      <button
+        type="button"
+        className="ln1"
+        onClick={() => setOpen(!open)}
+        style={{ width: "100%", textAlign: "left" }}
+        aria-expanded={open}
+        data-testid={testId}
+      >
+        <span className={`g ${bad ? "x" : ""}`}>
+          {run ? <span className="arc sm" /> : <Icon name={bad ? "x" : "check"} />}
+        </span>
+        <span className={`v ${run ? "shim" : ""}`}>{run ? present : past}</span>
+        <span className="o">{toolObject(t)}</span>
+        {res && <span className={`r ${bad ? "red" : ""}`}>{res}</span>}
+      </button>
+      {run && isCmd(t) && out.some((l) => l) && (
+        <div className="pk" data-testid="output-peek">
+          {out.map((l, i) => (i === out.length - 1 ? <b key={i}>{l}</b> : <span key={i}>{l}</span>))}
+        </div>
+      )}
+      {open && (
+        <div style={{ padding: "0 10px 10px 34px" }}>
+          <ToolBody t={t} several={false} />
+        </div>
+      )}
+    </div>
   );
 }
 

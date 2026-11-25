@@ -2079,8 +2079,14 @@ h3 {
   line-height: 72px;
 }
 .mdet .ihero .cmd {
-  font-size: 28px;
-  line-height: 36px;
+  font-size: 20px;
+  line-height: 28px;
+  max-width: 520px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .mdet .ihero .what {
   font-size: 17px;
@@ -2249,4 +2255,566 @@ h3 {
 .ptabs a.on {
   background: rgb(255 255 255 / 14%);
   color: #fff;
+}
+
+/* ===== Agent activity v1 (design/native-activity-spec.md) ===== */
+@keyframes rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shim {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.78);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.arc {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.7px solid var(--l4);
+  border-top-color: #fff;
+  flex: none;
+  animation: rot 0.9s linear infinite;
+  box-sizing: border-box;
+}
+.arc.sm {
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+}
+.shim {
+  background: linear-gradient(90deg, var(--l3) 0%, var(--l3) 40%, #fff 50%, var(--l3) 60%, var(--l3) 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: shim 1.8s linear infinite;
+}
+.caret {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  margin-left: 4px;
+  vertical-align: 0;
+  animation: breathe 1.2s ease-in-out infinite;
+}
+.tail {
+  color: rgb(255 255 255 / 45%);
+}
+.tail2 {
+  color: rgb(255 255 255 / 22%);
+}
+.act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+}
+.act .el,
+.ag .el {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--l3);
+  font-variant-numeric: tabular-nums;
+}
+.think {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--l3);
+  letter-spacing: -0.2px;
+}
+.think .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+}
+.think-b {
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--l3);
+  letter-spacing: -0.2px;
+  margin-top: -6px;
+}
+.ag {
+  background: var(--bg2);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.ag .h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  color: inherit;
+  text-decoration: none;
+}
+.ag .h .m {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--l3);
+  white-space: nowrap;
+}
+.ag .h .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+  color: var(--l3);
+}
+.ar {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.ar + .ar::before,
+.ag .h + .ar::before {
+  content: "";
+  position: absolute;
+  left: 40px;
+  right: 0;
+  top: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.ar .ln1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 0 14px;
+  font-size: 14px;
+  letter-spacing: -0.15px;
+  min-width: 0;
+}
+.ar .g {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--l3);
+}
+.ar .g .i {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+.ar .g.x {
+  color: var(--red);
+}
+.ar .g.q::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--l4);
+}
+.ar .v {
+  color: var(--l2);
+  white-space: nowrap;
+}
+.ar .o {
+  color: var(--l1);
+  font: 500 13px var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.ar .r {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--l3);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding-left: 8px;
+}
+.ar .r.red {
+  color: var(--red);
+}
+.ar .pk {
+  margin: -6px 0 0 40px;
+  padding: 0 14px 10px 0;
+  height: 44px;
+  overflow: hidden;
+  font: 12px / 17px var(--mono);
+  color: var(--l3);
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
+  mask-image: linear-gradient(transparent, #000 45%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  white-space: pre;
+}
+.ar .pk b {
+  color: var(--l2);
+  font-weight: 400;
+}
+.needs {
+  background: #fff;
+  color: #000;
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+.needs .tx {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.needs small {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(0 0 0 / 55%);
+}
+.needs b {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.needs .i {
+  color: rgb(0 0 0 / 40%);
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+.fail {
+  background: var(--bg2);
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.fail .k {
+  font-size: 13px;
+  color: var(--l3);
+}
+.fail .k b {
+  color: var(--red);
+  font-weight: 600;
+}
+.fail .t {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.fail .s {
+  font-size: 15px;
+  color: var(--l2);
+  letter-spacing: -0.2px;
+}
+.fail .chips {
+  margin-top: 10px;
+}
+.qline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--l3);
+  padding: 2px 0;
+}
+.qline .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+}
+.me.q {
+  opacity: 0.5;
+}
+.qnote {
+  align-self: flex-end;
+  font-size: 13px;
+  color: var(--l3);
+  margin-top: -8px;
+}
+.cap2 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 36px;
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 30;
+  color: var(--l1);
+}
+.cap2 .n {
+  color: var(--l2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.cap2 .i {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+.sendb {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #000;
+}
+.sendb .i {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
+.sendb.stop::after {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: #000;
+}
+.sglyph {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.sglyph.ny {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  padding: 0;
+}
+.sglyph.rev {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.6px var(--l2);
+}
+.sglyph.err {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.sglyph.q {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--l4);
+}
+.sglyph .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
+  color: var(--l2);
+}
+.pin .ck.n i {
+  box-shadow: none;
+  border: 1.8px solid var(--l4);
+  border-top-color: #fff;
+  animation: rot 0.9s linear infinite;
+  box-sizing: border-box;
+}
+.pin .ck.x i {
+  background: var(--red);
+  box-shadow: none;
+}
+.pin .hd {
+  display: flex;
+  font-size: 13px;
+  color: var(--l3);
+  margin-bottom: -2px;
+}
+.pin .hd span:last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.segp {
+  display: flex;
+  gap: 3px;
+}
+.segp i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--l4);
+}
+.segp i.d {
+  background: var(--l2);
+}
+.segp i.n {
+  background: #fff;
+}
+.segp i.e {
+  background: var(--red);
+}
+/* Mac sizes */
+.mchat .act,
+.mchat .think,
+.mchat .think-b {
+  font-size: 13px;
+}
+.mchat .think-b {
+  line-height: 19px;
+}
+.mchat .ag {
+  border-radius: 12px;
+  background: rgb(255 255 255 / 6%);
+}
+.mchat .ag .h {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  gap: 8px;
+}
+.mchat .ag .h .m,
+.mchat .ag .el {
+  font-size: 12px;
+}
+.mchat .ar .ln1 {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  gap: 8px;
+}
+.mchat .ar .o {
+  font-size: 12px;
+}
+.mchat .ar .r {
+  font-size: 12px;
+}
+.mchat .ar + .ar::before,
+.mchat .ag .h + .ar::before {
+  left: 34px;
+}
+.mchat .ar .g {
+  width: 16px;
+}
+.mchat .ar .pk {
+  margin: -2px 0 0 34px;
+  height: 38px;
+  font-size: 11.5px;
+  line-height: 15px;
+  padding-bottom: 8px;
+}
+.mchat .needs {
+  border-radius: 12px;
+  padding: 9px 12px;
+}
+.mchat .needs b {
+  font-size: 14px;
+}
+.mchat .needs small {
+  font-size: 11px;
+}
+.mchat .fail {
+  border-radius: 12px;
+  padding: 12px;
+  background: rgb(255 255 255 / 6%);
+}
+.mchat .fail .t {
+  font-size: 14px;
+}
+.mchat .fail .s {
+  font-size: 13px;
+}
+.mchat .fail .k {
+  font-size: 12px;
+}
+.mchat .qline,
+.mchat .qnote {
+  font-size: 12px;
+}
+.mchat .caret {
+  width: 7px;
+  height: 7px;
+}
+.mchat .pin .hd {
+  font-size: 12px;
+}
+.mchat .cap2 {
+  height: 30px;
+  font-size: 12px;
+  padding: 0 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arc,
+  .pin .ck.n i {
+    animation: none;
+  }
+  .shim {
+    animation: none;
+    background: none;
+    color: var(--l2) !important;
+  }
+  .caret {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* StatusGlyph before a title (thread chips and cards) */
+.sglyph-w {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+.sglyph-w .arc.sm {
+  width: 11px;
+  height: 11px;
+}
+.tc .tx .ttl,
+.mcard .t {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.tc .tx .ttl b,
+.mcard .t b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

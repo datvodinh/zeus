@@ -99,45 +99,48 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
         }
       />
       <div className="mcols">
-        <div
-          className={`mlist ${cur && !wide ? "hide-mob" : ""}`}
-          style={{ width: 300 }}
-          data-testid="credential-list"
-        >
-          {groups
-            .filter(([, items]) => items.length)
-            .map(([env, items]) => (
-              <div key={env}>
-                <div className="mh" style={wide ? { padding: "12px 10px 4px", fontSize: 11 } : undefined}>
-                  {env}
+        {/* Nothing yet: one empty pane, no split. */}
+        {groups.some(([, items]) => items.length > 0) && (
+          <div
+            className={`mlist ${cur && !wide ? "hide-mob" : ""}`}
+            style={{ width: 300 }}
+            data-testid="credential-list"
+          >
+            {groups
+              .filter(([, items]) => items.length)
+              .map(([env, items]) => (
+                <div key={env}>
+                  <div className="mh" style={wide ? { padding: "12px 10px 4px", fontSize: 11 } : undefined}>
+                    {env}
+                  </div>
+                  <div className={wide ? undefined : "mrows"}>
+                    {items.map((c) => {
+                      const live = c.leases.filter((l) => Number(l.expiresMs) > now).length;
+                      return (
+                        <button
+                          type="button"
+                          key={keyOf(c)}
+                          className={`mrow ${cur && keyOf(cur) === keyOf(c) ? "on" : ""}`}
+                          style={{ alignItems: "center", width: "100%", textAlign: "left" }}
+                          onClick={() => navigate(`/credentials/${encodeURIComponent(keyOf(c))}`)}
+                          data-testid="credential-row"
+                        >
+                          <span className="col" style={{ minWidth: 0 }}>
+                            <b className="mono" style={{ fontSize: 12.5 }}>
+                              {c.name}
+                            </b>
+                            <small>
+                              {kindName[c.kind] ?? c.kind} · {live ? `Leased to ${live}` : "Not in use"}
+                            </small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className={wide ? undefined : "mrows"}>
-                  {items.map((c) => {
-                    const live = c.leases.filter((l) => Number(l.expiresMs) > now).length;
-                    return (
-                      <button
-                        type="button"
-                        key={keyOf(c)}
-                        className={`mrow ${cur && keyOf(cur) === keyOf(c) ? "on" : ""}`}
-                        style={{ alignItems: "center", width: "100%", textAlign: "left" }}
-                        onClick={() => navigate(`/credentials/${encodeURIComponent(keyOf(c))}`)}
-                        data-testid="credential-row"
-                      >
-                        <span className="col" style={{ minWidth: 0 }}>
-                          <b className="mono" style={{ fontSize: 12.5 }}>
-                            {c.name}
-                          </b>
-                          <small>
-                            {kindName[c.kind] ?? c.kind} · {live ? `Leased to ${live}` : "Not in use"}
-                          </small>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-        </div>
+              ))}
+          </div>
+        )}
         {cur && (
           <div className={`mdet ${!sel && !wide ? "hide-mob" : ""}`}>
             <CredentialDetail c={cur} now={now} onChanged={creds.reload} />

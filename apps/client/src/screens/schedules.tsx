@@ -113,24 +113,27 @@ export function SchedulesScreen({ project, id, run }: { project: string; id?: st
         }
       />
       <div className="mcols">
-        <div
-          className={`mlist ${!wide && id ? "hide-mob" : ""} ${wide ? "" : "mrows"}`}
-          style={{ width: wide ? 320 : undefined }}
-          data-testid="schedule-list"
-        >
-          {items.map((s) => (
-            <ScheduleRow
-              key={s.id}
-              name={s.name}
-              nextRun={s.state === "active" && s.nextRunMs ? dayTime(Number(s.nextRunMs)) : s.label}
-              lastResult={lastWord(s)}
-              on={s.state === "active"}
-              selected={sel?.id === s.id}
-              onToggle={(on) => void act(s.id, on ? "resume" : "pause")}
-              onClick={() => navigate(`/p/${project}/schedules/${s.id}`)}
-            />
-          ))}
-        </div>
+        {/* Nothing yet: one empty pane, no split. */}
+        {items.length > 0 && (
+          <div
+            className={`mlist ${!wide && id ? "hide-mob" : ""} ${wide ? "" : "mrows"}`}
+            style={{ width: wide ? 320 : undefined }}
+            data-testid="schedule-list"
+          >
+            {items.map((s) => (
+              <ScheduleRow
+                key={s.id}
+                name={s.name}
+                nextRun={s.state === "active" && s.nextRunMs ? dayTime(Number(s.nextRunMs)) : s.label}
+                lastResult={lastWord(s)}
+                on={s.state === "active"}
+                selected={sel?.id === s.id}
+                onToggle={(on) => void act(s.id, on ? "resume" : "pause")}
+                onClick={() => navigate(`/p/${project}/schedules/${s.id}`)}
+              />
+            ))}
+          </div>
+        )}
         {sel && (wide || id) && (
           <div className="mdet" style={{ overflowY: "auto" }}>
             {run ? (

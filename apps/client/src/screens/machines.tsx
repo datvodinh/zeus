@@ -3,7 +3,7 @@ import type { MachineVm, ThreadVm } from "@app/client";
 import { LiveScreen, MachineCard, Pill, Segmented, Sheet, Toggle } from "@app/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useProjects, useWorkingThreads } from "../ctx.tsx";
-import { Back, Gb, Grp, MCell, Mg, Popup, SearchField, Tbar } from "../kit.tsx";
+import { Back, Gb, Grp, MCell, Mg, Popup, SearchField, Tbar, ThreadFace } from "../kit.tsx";
 import {
   clock,
   dayTime,
@@ -107,7 +107,8 @@ function useWorkByMachine(): Map<string, ThreadVm[]> {
 function FaceOf({ thread }: { thread: ThreadVm }) {
   const v = useView([`thread:${thread.id}`], (c) => c.core.thread(thread.id).screen);
   const f = useScreen(v?.run, !!v?.live);
-  if (!v) return <span className="spin" />;
+  // No frame yet: the terminal placeholder; the status is the dot before the name.
+  if (!v) return <ThreadFace thread={thread} />;
   return <LiveScreen src={f?.url} video={f?.video} live={!!f} caption={v.caption} />;
 }
 

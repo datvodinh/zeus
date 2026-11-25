@@ -552,11 +552,10 @@ export function ThreadFace({ thread, live = true }: { thread: ThreadVm; live?: b
         frozen={!thread.active}
       />
     );
+  // Status lives in the StatusGlyph before the title, so the thumbnail never carries a spinner.
   const term = lastTerminal(tv);
-  if (term.caption && thread.state !== "done") return <TerminalFace term={term} busy={turn} small />;
-  if (thread.state === "working") return turn ? <span className="spin" /> : null;
-  if (thread.state === "needs_you" || thread.state === "failed") return <Icon name="warn" size="l" />;
-  return <Icon name="check" size="l" />;
+  if (term.caption) return <TerminalFace term={term} small />;
+  return <TerminalFace term={{ caption: "", lines: [] }} small />;
 }
 
 export function stateLine(t: ThreadVm): string {
