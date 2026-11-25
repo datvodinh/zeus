@@ -14,9 +14,6 @@ struct MainApp: App {
 
     init() {
         TestHooks.apply()
-        #if os(macOS) && DEBUG
-        MacShots.prepare()
-        #endif
         _model = State(initialValue: AppModel())
     }
 

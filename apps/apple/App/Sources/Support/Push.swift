@@ -117,6 +117,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 }
 #else
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        MacShots.prepare()
+        #endif
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = Push.shared
     }

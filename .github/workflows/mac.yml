@@ -114,6 +114,7 @@ jobs:
       - name: Mac shots (headless)
         if: env.SHOTS == 'true'
         run: |
+          rm -rf "$RUNNER_TEMP/mac-shots" "$RUNNER_TEMP/pad.xcresult"
           E2E_WEB_STACK="$STACK" python3 e2e/apple/mac-shots.py \
             "$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" "$RUNNER_TEMP/mac-shots"
       - name: iPad shots (simulator)
@@ -121,6 +122,7 @@ jobs:
         working-directory: apps/apple
         run: |
           set -o pipefail
+          rm -rf "$RUNNER_TEMP/pad.xcresult" # this runner keeps its temp folder between jobs
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS=1 xcodebuild test-without-building \
             -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
             -resultBundlePath "$RUNNER_TEMP/pad.xcresult" -only-testing:AppUITests/ShotsTests \
