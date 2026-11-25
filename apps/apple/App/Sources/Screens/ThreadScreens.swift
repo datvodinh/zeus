@@ -185,7 +185,7 @@ struct ThreadScreenFace: View {
             }
         }
         .opacity(card && over ? 0.45 : 1)
-        .overlay(alignment: .bottom) {
+        .overlay(alignment: .bottomTrailing) {
             if card, let t = tv.thread, t.state == "working" {
                 GlassEffectContainer {
                     HStack(spacing: 8) {
