@@ -67,6 +67,7 @@ message Request {
     NodeCalls node_calls = 47;
     DeviceRegister device_register = 48;
     DeviceUnregister device_unregister = 49;
+    ProjectUpdate project_update = 84;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;

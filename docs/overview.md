@@ -28,7 +28,7 @@ flowchart LR
 | Object | What it is | Where it lives |
 | --- | --- | --- |
 | Workspace | Everything one owner has: projects, machines, credentials, one Inbox | One broker and its Postgres database |
-| Project | A goal with instructions, memory, repositories, allowed machines and an environment (`dev`, `staging`, `prod`) | `projects` table; chat stream `chat:<project>` |
+| Project | A goal with instructions, memory, repositories, allowed machines and an environment (`dev`, `staging`, `prod`). `project.create` makes one; `project.update` rewrites its settings (name, instructions, repositories, machines, environment, thread visibility, icon, color) with the same checks | `projects` table; chat stream `chat:<project>` |
 | Coordinator chat | You and the coordinator. The only place work starts | `chat:<project>` |
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
 | Sub-thread | A thread with a `parent`, often on another computer; reports to its parent | Same as a thread |

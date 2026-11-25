@@ -91,6 +91,12 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
+	case *pb.Request_ProjectUpdate:
+		pr, err := s.updateProject(ctx, a.who, p.ProjectUpdate)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
 	case *pb.Request_ProjectList:
 		out, err := s.projectList(ctx)
 		if err != nil {
