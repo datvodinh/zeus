@@ -254,7 +254,7 @@ struct ScheduleDetail: View {
                         .font(Theme.F.body)
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
+                        .frame(minHeight: Theme.S.cellHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -265,17 +265,6 @@ struct ScheduleDetail: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { edit = true }.accessibilityIdentifier("edit-schedule")
-            }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button("Run Now", systemImage: "play") { Task { await runNow() } }
-                    Button("Delete Schedule", systemImage: "trash", role: .destructive) { confirm = true }
-                } label: {
-                    Image(systemName: "ellipsis")
-                }
-                .accessibilityLabel("More")
-                .accessibilityIdentifier("schedule-more")
             }
         }
         .sheet(isPresented: $edit) {
@@ -320,7 +309,7 @@ struct ScheduleDetail: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .frame(minHeight: 52)
+            .frame(minHeight: Theme.S.cellHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -489,7 +478,7 @@ struct NewScheduleSheet: View {
                         DatePicker("Time", selection: $once, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
                             .font(Theme.F.body)
                             .padding(.horizontal, Theme.S.cell)
-                            .frame(minHeight: 52)
+                            .frame(minHeight: Theme.S.cellHeight)
                     } else if when == "hourly" {
                         PickCell(label: "Every", selection: $every, options: ["15m", "30m", "1h", "2h", "6h", "12h"].map {
                             ($0, $0.replacingOccurrences(of: "m", with: " min").replacingOccurrences(of: "h", with: " h"))
@@ -498,7 +487,7 @@ struct NewScheduleSheet: View {
                         DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                             .font(Theme.F.body)
                             .padding(.horizontal, Theme.S.cell)
-                            .frame(minHeight: 52)
+                            .frame(minHeight: Theme.S.cellHeight)
                         if when == "weekly" {
                             Sep()
                             PickCell(label: "Day", selection: $day, options: (0..<7).map { ($0, Calendar.current.weekdaySymbols[$0]) })

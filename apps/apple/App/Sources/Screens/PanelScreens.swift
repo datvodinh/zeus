@@ -154,7 +154,7 @@ struct ProjectSettings: View {
                 TextField("Name", text: $name)
                     .font(Theme.F.body)
                     .padding(.horizontal, Theme.S.cell)
-                    .frame(minHeight: 52)
+                    .frame(minHeight: Theme.S.cellHeight)
                     .accessibilityIdentifier("project-name")
             }
             Group2(head: "Instructions") {

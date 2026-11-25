@@ -85,7 +85,9 @@ struct TextSizeRow: View {
         let last = Double(TextScale.sizes.count - 1)
         HStack(spacing: 14) {
             Text(verbatim: "A").font(.system(size: 15)).foregroundStyle(Theme.text2).accessibilityHidden(true)
-            Slider(value: Binding(get: { Double(scale.step) }, set: { scale.step = Int($0.rounded()) }), in: 0...last, step: 1)
+            Slider(value: Binding(get: { Double(scale.step) }, set: { scale.step = Int($0.rounded()) }), in: 0...last, step: 1) {
+                Text("Text size")
+            } tick: { SliderTick($0) }
                 .tint(Theme.text)
                 .accessibilityLabel("Text size")
                 .accessibilityValue("\(scale.step + 1) of \(TextScale.sizes.count)")

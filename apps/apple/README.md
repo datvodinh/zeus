@@ -65,7 +65,7 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
     meters, then each agent with the machines it runs on, then one Coordinator row (its order and when it switches)
     that opens the hosts and the switch toggles.
   - Schedule times are 24-hour and set in Geist Mono (`Theme.timed`): "Every day 08:00", "Next run Tomorrow 08:00",
-    quiet hours "22:00–07:00". A schedule's detail has its name as the nav title, Edit and a more menu.
+    quiet hours "22:00–07:00". A schedule's detail has its name centered in the nav row and Edit on the right.
 - A project is chat first: back, the project's name in a capsule, and the panel button (a white dot when something
   needs you). A thread that waits on you shows in the chat as one white block (`NeedsYouCard`: "Needs you · now",
   the action, the command in mono) that opens the approval sheet, and turns back into the dark thread card once
