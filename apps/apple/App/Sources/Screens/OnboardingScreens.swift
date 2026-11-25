@@ -362,6 +362,7 @@ struct NewProjectSheet: View {
         }
         .region("new-project-sheet")
         .presentationDetents([.large])
+        .presentationSizing(.form.fitted(horizontal: false, vertical: true))
         .sheetStyle()
         .sheetSize(520, 420)
     }

@@ -98,7 +98,7 @@ struct CredentialsScreen: View {
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Credentials")
         .largeTitle()
-        .searchable(text: $query)
+        .searchable(wide, text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { add = true } label: { Label("Add Credential", systemImage: "plus") }

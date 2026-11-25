@@ -281,6 +281,9 @@ struct ApprovalScreen: View {
     @State private var error = ""
     @State private var rule = false
 
+    /// iPad and Mac: the buttons sit under the detail in one row; iPhone pins them to the bottom.
+    private var wide: Bool { Theme.mac || !nav.compact }
+
     var body: some View {
         let inbox = client.inbox()
         Group {
@@ -288,15 +291,15 @@ struct ApprovalScreen: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         if a.action == "peer_message" { message(a) } else { detail(a) }
-                        if Theme.mac { bar(a).padding(.top, 4) }
+                        if wide { bar(a).padding(.top, 4) }
                     }
-                    .frame(maxWidth: Theme.mac ? 520 : .infinity)
-                    .padding(.horizontal, Theme.mac ? 0 : Theme.S.edge)
+                    .frame(maxWidth: wide ? 520 : .infinity)
+                    .padding(.horizontal, wide ? 0 : Theme.S.edge)
                     .frame(maxWidth: .infinity)
                 }
                 .screen()
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !Theme.mac { BottomBar { bar(a) } }
+                    if !wide { BottomBar { bar(a) } }
                 }
                 .sheet(isPresented: $rule) {
                     RuleSheet(approval: a) {
@@ -422,10 +425,10 @@ struct ApprovalScreen: View {
                 .accessibilityIdentifier("decided")
         } else if a.action == "peer_message" {
             messageButtons(a)
-        } else if Theme.mac {
+        } else if wide {
             HStack(spacing: 10) {
                 if offerWhy(a) {
-                    Button("Ask Why") { Task { await askWhy(a) } }.buttonStyle(.pillLarge).accessibilityIdentifier("ask-why")
+                    Button("Ask Why") { Task { await askWhy(a) } }.buttonStyle(.pillLarge).fixedSize().accessibilityIdentifier("ask-why")
                 }
                 Spacer()
                 Button("Deny") { Task { await deny(a) } }

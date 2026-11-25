@@ -35,25 +35,46 @@ struct MachinesScreen: View {
     @Environment(Nav.self) private var nav
     @State private var query = ""
     @State private var add = false
+    @State private var selected: String?
 
     var body: some View {
         let fleet = client.fleet()
         let work = workByMachine(model, client)
         let list = fleet.machines.filter { $0.status != "revoked" && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 220 : 150), spacing: Theme.mac ? 18 : 12)],
-                      spacing: Theme.mac ? 18 : 12) {
-                ForEach(list) { m in
-                    Button { nav.open(.machine(m.id)) } label: { MachineCard(machine: m, working: work[m.id] ?? []) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("machine-card")
+        Group {
+            if !nav.compact, let sel = selected, list.contains(where: { $0.id == sel }) {
+                HStack(spacing: 0) {
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(list) { m in row(m, work: work[m.id] ?? [], on: m.id == sel) }
+                        }
+                        .padding(10)
+                    }
+                    .frame(width: Theme.mac ? 240 : 300)
+                    Rectangle().fill(Theme.macLine).frame(width: 0.5)
+                    MachineDetailScreen(id: sel)
+                        .frame(maxWidth: .infinity)
                 }
+                .background(Theme.bg.ignoresSafeArea())
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
+                              spacing: Theme.mac ? 18 : 12) {
+                        ForEach(list) { m in
+                            Button {
+                                if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
+                            } label: { MachineCard(machine: m, working: work[m.id] ?? []) }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("machine-card")
+                        }
+                    }
+                    .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
+                    .padding(.vertical, 8)
+                    .region("machines-grid")
+                }
+                .screen()
             }
-            .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
-            .padding(.vertical, 8)
-            .region("machines-grid")
         }
-        .screen()
         .navigationTitle("Machines")
         .largeTitle()
         .searchable(text: $query)
@@ -65,6 +86,24 @@ struct MachinesScreen: View {
         }
         .sheet(isPresented: $add) { AddMachineSheet() }
         .task(id: "fleet") { await client.watching([Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
+    }
+
+    /// A machine in the list beside the detail: name, then environment and what it works on.
+    private func row(_ m: MachineVm, work: [ThreadVm], on: Bool) -> some View {
+        Button { selected = m.id } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(m.name).font(.system(size: Theme.mac ? 13 : 15, weight: .semibold)).foregroundStyle(Theme.text)
+                Text("\(Fmt.env(m.env)) · \(work.first?.title ?? m.stateWord)")
+                    .font(.system(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2).lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? Theme.macRowOn : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("machine-row")
     }
 }
 
@@ -378,15 +417,26 @@ struct PairCommand: View {
     @State private var code: Protocol_V1_SetupCode?
     @State private var error = ""
 
+
+    /// The command in l2 with its pairing code in semibold white.
+    private func highlighted(_ cmd: String, code: String) -> AttributedString {
+        var a = AttributedString(cmd)
+        a.foregroundColor = Theme.text2
+        if !code.isEmpty, let r = a.range(of: code) {
+            a[r].foregroundColor = Theme.text
+            a[r].font = Theme.F.code.weight(.semibold)
+        }
+        return a
+    }
+
     var body: some View {
         let cmd = code.map { os == 2 ? $0.windowsCommand : $0.command } ?? ""
         VStack(alignment: .leading, spacing: Theme.S.section) {
             Segments(options: PairOS.allCases, value: Binding(get: { PairOS.allCases[os] }, set: { os = PairOS.allCases.firstIndex(of: $0) ?? 0 }))
             VStack(alignment: .leading, spacing: 14) {
-                Text(cmd)
+                Text(highlighted(cmd, code: code?.code ?? ""))
                     .font(Theme.F.code)
                     .lineSpacing(6)
-                    .foregroundStyle(Theme.text)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("command")

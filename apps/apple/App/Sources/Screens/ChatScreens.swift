@@ -160,7 +160,7 @@ struct ChatScreen: View {
         let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
         VStack(spacing: 0) {
             if chat.loaded, chat.items.isEmpty {
-                Text(name).font(Theme.F.title2).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0)") {
                     FeedView(items: chat.items, stream: Streams.chat(project), project: project)
@@ -206,7 +206,8 @@ struct ChatScreen: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.macInspector.ignoresSafeArea())
-            .inspectorColumnWidth(min: 280, ideal: 340, max: 420)
+            .containerBackground(Theme.macInspector, for: .navigation)
+            .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
             .region("chat-inspector")
         }
         .task(id: project) {

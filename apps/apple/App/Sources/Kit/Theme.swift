@@ -157,12 +157,29 @@ extension View {
     /// Large title on iOS; nothing on the Mac.
     func largeTitle() -> some View {
         #if os(iOS)
-        navigationBarTitleDisplayMode(.large)
+        modifier(LargeTitle())
         #else
         self
         #endif
     }
+
+    /// A search field only where the screen keeps one (the iPhone searches from its Search tab).
+    @ViewBuilder
+    func searchable(_ on: Bool, text: Binding<String>) -> some View {
+        if on { searchable(text: text) } else { self }
+    }
 }
+
+#if os(iOS)
+/// Large titles on iPhone tab roots and lists; iPad uses the inline toolbar title, as the Mac does.
+private struct LargeTitle: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var size
+
+    func body(content: Content) -> some View {
+        content.navigationBarTitleDisplayMode(size == .regular ? .inline : .large)
+    }
+}
+#endif
 
 private struct ScreenFill: ViewModifier {
     @Environment(\.inSheet) private var inSheet

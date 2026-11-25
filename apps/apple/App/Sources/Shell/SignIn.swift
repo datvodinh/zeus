@@ -14,9 +14,11 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     @ViewBuilder let foot: Foot
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
-    private var column: CGFloat { size == .regular ? 540 : .infinity }
+    private var column: CGFloat { size == .regular ? 480 : .infinity }
+    private var centered: Bool { size == .regular }
     #else
     private var column: CGFloat { 464 }
+    private var centered: Bool { false }
     #endif
 
     var body: some View {
@@ -61,6 +63,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 .padding(.horizontal, Theme.S.edge)
                 .frame(maxWidth: column, alignment: .leading)
                 .frame(maxWidth: .infinity)
+                .modifier(MiddleThird(on: centered))
             }
             .scrollBounceBehavior(.basedOnSize)
             if Theme.mac {
@@ -78,6 +81,19 @@ struct OnboardingPage<Content: View, Foot: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg.ignoresSafeArea())
         .region(id)
+    }
+}
+
+/// iPad onboarding pages sit in the middle of the screen rather than hugging the top.
+private struct MiddleThird: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content.containerRelativeFrame(.vertical, alignment: .center) { h, _ in h * 0.8 }
+        } else {
+            content
+        }
     }
 }
 

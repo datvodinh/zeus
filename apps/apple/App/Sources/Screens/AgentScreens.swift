@@ -71,6 +71,8 @@ struct AgentsScreen: View {
                             }
                         }
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(Theme.bg)
                     .region("agent-list")
                     .frame(width: 280)
                     Group {
@@ -129,6 +131,7 @@ struct AgentDetailScreen: View {
 /// The coordinator's hosts, in failover order, and when to switch between them.
 struct CoordinatorSections: View {
     @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
     let agents: [Agent]
     @State private var sheet: Int?
     @State private var adding = false
@@ -136,25 +139,54 @@ struct CoordinatorSections: View {
     var body: some View {
         if let s = model.settings {
             let hosts = s.coordinatorHosts
-            Sec("Hosts") {
+            Sec("Coordinator") {
                 ForEach(Array(hosts.enumerated()), id: \.offset) { i, h in
-                    Button { sheet = i } label: { LabeledContent(Fmt.harness(h.harness), value: hostWords(h)) }
-                        .foregroundStyle(Theme.text)
-                        .accessibilityIdentifier("host")
+                    Button { sheet = i } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Fmt.harness(h.harness)).font(Theme.F.body).foregroundStyle(Theme.text)
+                                Text(hostWords(h)).font(Theme.F.sub).foregroundStyle(Theme.text2)
+                            }
+                            Spacer()
+                            if hosts.count > 1 {
+                                Image(systemName: "line.3.horizontal").font(.system(size: 15)).foregroundStyle(Theme.text3)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("host")
                 }
                 .onMove { from, to in
                     var next = hosts
                     next.move(fromOffsets: from, toOffset: to)
                     save(s) { $0.coordinatorHosts = next }
                 }
-                Button("Add Host…") { adding = true }
-                    .foregroundStyle(Theme.text)
-                    .accessibilityIdentifier("add-host")
+                Button { adding = true } label: {
+                    HStack {
+                        Text("Add Host").font(Theme.F.body).foregroundStyle(Theme.text)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("add-host")
             }
             .region("hosts")
             Sec {
                 Toggle("Switch on Limit or Error", isOn: Binding(get: { s.switchOnLimit }, set: { v in save(s) { $0.switchOnLimit = v } }))
                 Toggle("Switch Back After Reset", isOn: Binding(get: { s.switchBackAfterReset }, set: { v in save(s) { $0.switchBackAfterReset = v } }))
+            }
+            let usage = client.fleet().usage.filter { $0.login.hasSuffix(":subscription") || $0.login.contains("subscription") }
+            if !usage.isEmpty {
+                Sec("Subscriptions") {
+                    ForEach(Array(usage.enumerated()), id: \.offset) { _, u in
+                        Meter(label: ["anthropic": "Claude", "openai": "ChatGPT", "xai": "SuperGrok", "google": "Gemini"][u.provider] ?? u.provider,
+                              value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " · resets \(Fmt.clock(u.resetsMs))" : ""),
+                              pct: u.utilization * 100)
+                    }
+                }
             }
             .sheet(isPresented: Binding(get: { sheet != nil || adding }, set: { if !$0 { sheet = nil; adding = false } })) {
                 HostSheet(host: sheet.map { hosts[$0] }, canRemove: hosts.count > 1, save: { h in

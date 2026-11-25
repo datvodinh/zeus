@@ -62,6 +62,11 @@ struct ThreadScreen: View {
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         .toolbar {
+            #if os(iOS)
+            ToolbarItem(placement: .principal) {
+                Text(t?.title ?? "").font(.system(size: 17, weight: .semibold)).lineLimit(1)
+            }
+            #endif
             ToolbarItemGroup(placement: .primaryAction) {
                 if tv.screen?.live == true {
                     Button { nav.open(.takeover(id)) } label: { Image(systemName: "cursorarrow") }
@@ -93,7 +98,8 @@ struct ThreadScreen: View {
         }
         .inspector(isPresented: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
             ThreadInspector(tv: tv, id: id)
-                .inspectorColumnWidth(min: 300, ideal: 340, max: 460)
+                .containerBackground(nav.compact ? Theme.bg2 : Theme.macInspector, for: .navigation)
+                .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
                 .presentationDetents([.medium, .large])
         }
         .onAppear { if nav.compact { nav.inspector = false } }
@@ -277,26 +283,46 @@ struct DetailsGroup: View {
                             }
                         }
                         .labelsHidden()
+                        .lineLimit(1)
                         .accessibilityIdentifier("model")
                     }
                 }
                 Sep()
-                Cell(label: "Messages from Threads") {
-                    Picker("Messages from Threads", selection: Binding(get: { t.inbound }, set: { v in
+                Cell("State", value: stateWord(t))
+                Sep()
+                Cell(label: "Thread messages") {
+                    Picker("Thread messages", selection: Binding(get: { t.inbound }, set: { v in
                         Task { await model.run(.threadSetInbound(.with { $0.thread = t.id; $0.inbound = v })) }
                     })) {
                         Text("\(Self.inboundWord[inherited] ?? inherited) · \(Fmt.env(env))").tag("")
                         ForEach(["accept", "ask", "refuse"], id: \.self) { Text(Self.inboundWord[$0] ?? $0).tag($0) }
                     }
                     .labelsHidden()
+                    .lineLimit(1)
                     .accessibilityIdentifier("inbound")
-                }
-                ForEach(tv.runs) { r in
-                    Sep()
-                    Cell(r.machineName, value: "\(Fmt.clock(r.startedMs)) – \(r.endedMs > 0 ? Fmt.clock(r.endedMs) : "now")")
                 }
             }
             .region("details")
+            if !tv.runs.isEmpty {
+                Group2(head: "Runs") {
+                    ForEach(Array(tv.runs.enumerated()), id: \.element.id) { i, r in
+                        if i > 0 { Sep() }
+                        Cell(r.machineName, sub: "\(Fmt.clock(r.startedMs)) – \(r.endedMs > 0 ? Fmt.clock(r.endedMs) : "now")")
+                    }
+                }
+            }
+        }
+    }
+
+    private func stateWord(_ t: ThreadVm) -> String {
+        switch t.state {
+        case "working": return t.active ? "Working" : "Idle"
+        case "needs_you": return "Needs you"
+        case "review_ready": return "Review ready"
+        case "done": return "Done"
+        case "failed": return "Failed"
+        case "paused": return "Paused"
+        default: return t.state.capitalized
         }
     }
 

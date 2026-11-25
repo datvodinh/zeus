@@ -120,7 +120,7 @@ struct PhoneRoot: View {
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
-            Tab(value: PhoneTab.search, role: .search) {
+            Tab("Search", systemImage: "magnifyingglass", value: PhoneTab.search, role: .search) {
                 NavigationStack(path: $nav.searchPath) {
                     SearchScreen(field: false)
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
@@ -142,6 +142,7 @@ struct SplitRoot: View {
         NavigationSplitView {
             Sidebar()
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
+                .containerBackground(Theme.bg, for: .navigation)
         } detail: {
             NavigationStack(path: $nav.path) {
                 Group {
@@ -154,6 +155,7 @@ struct SplitRoot: View {
                     }
                 }
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                .containerBackground(Theme.bg, for: .navigation)
             }
             .id(nav.section)
         }
@@ -225,6 +227,8 @@ struct Sidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+        .ignoresSafeArea(.keyboard)
         .accessibilityIdentifier("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: nav.section) {
