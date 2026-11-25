@@ -1,0 +1,188 @@
+# Agents and harnesses
+
+A **harness** is an agent CLI the daemon drives (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), or one of two
+loops built into the daemon (the computer-use agent and the script runner). An **agent** in Settings is a harness plus
+a model, a login and where it may run. The coordinator also runs on these harnesses ([coordinator.md](coordinator.md)).
+
+Recorded protocol facts for each CLI are in [spikes/week0.md](spikes/week0.md); the fakes in `e2e/go/fakes` replay
+them in tests.
+
+## The adapter interface
+
+`services/internal/harness/harness.go`. Each adapter registers by name and implements:
+
+```go
+type Adapter interface {
+    Name() string                // claude-code, codex, opencode, gemini-cli, grok-build, computer-use, script
+    Binary() string              // executable to detect on the machine ("" = built into the daemon)
+    Start(ctx, Spec) (Process, error)
+}
+type Process interface {
+    Items() <-chan Item          // stream events, usage samples, the native session id
+    Send(ctx, text) error        // a new turn, or steer the current one
+    SetModel(ctx, model) error   // from the next turn
+    Interrupt(ctx) error         // stop the turn, keep the session
+    Kill(); Wait() error
+}
+```
+
+`Spec` carries the folder, model, first prompt, the native session to resume, an appended system prompt, leased env,
+an isolated home folder, the `agent` (or `coordinator`) MCP server, the hook command, an `Ask` callback for in-protocol
+approvals, an `APIKeyHelper`, a tool allowlist, and the sandbox command prefix. Adapters never import broker or daemon
+code (depguard). Each maps its native stream to `protocol.v1` events: `agent_message`, `thought`, `tool_call` (with a
+category: read, edit, execute, search, fetch, mcp, computer, other), `plan`, `turn_end` (tokens, cost, reason),
+`session_state`, and `other` for anything unmapped. Text and thinking deltas are coalesced and flushed every 100 ms.
+
+A machine reports the harnesses it has at hello: a binary found on `PATH` (or set with `-harness-bin name=path`), the
+script runner always, and the computer-use agent only when a sandbox sidecar is configured.
+
+## The five CLIs
+
+| Harness | Command | Stream | Approvals | Home it is kept in |
+| --- | --- | --- | --- | --- |
+| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1800 s) runs `daemon hook` | `CLAUDE_CONFIG_DIR=<state>/homes/claude-code` when a login is leased |
+| Codex (`codex`) | `codex app-server` | JSON-RPC over stdio: `thread/start`, `turn/start`, `turn/steer`, `turn/interrupt` | Server requests `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (policy `untrusted`) | `CODEX_HOME=<state>/homes/codex` (or `codex-key` on an API key) |
+| OpenCode (`opencode`) | `opencode acp` | ACP | `session/request_permission` (bash, edit, webfetch set to `ask`) | XDG dirs under `<state>/homes/opencode`; config inline via `OPENCODE_CONFIG_CONTENT` |
+| Gemini CLI (`gemini-cli`) | `gemini --acp` | ACP | `session/request_permission` | `GEMINI_CLI_HOME=<state>/homes/gemini-cli`; telemetry and auto-update off |
+| Grok Build (`grok-build`) | `grok agent --no-leader stdio` | ACP | `session/request_permission` | `GROK_HOME=<state>/homes/grok-build` |
+
+OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with per-agent setup in
+`adapters/acp/quirks`. Every adapter:
+
+- starts only the `agent` MCP server Zeus gives it (Claude Code `--strict-mcp-config`, so the account's own
+  connectors never load);
+- keeps the harness's state in its own home under the daemon's state folder, apart from the person's config;
+- strips every provider key variable from the inherited environment, so only the leased one reaches it;
+- runs the process in its own process group (`harness/procgroup`) so a stop kills its children.
+
+## Logins, limits and fallback
+
+Subscriptions are the default and API keys the fallback (contract section 9). What each harness gets is in the table
+in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
+
+- **Claude Code**: store the long-lived token from `claude setup-token` as credential kind `claude_token`; each run
+  gets it as `CLAUDE_CODE_OAUTH_TOKEN`. Without one, the machine's own Claude sign-in is used. On a key, the daemon's
+  `api-key` helper serves the key to Claude Code's `apiKeyHelper` (TTL 5 minutes), so it is never in the environment.
+- **Codex**: no long-lived token. The first time a machine with Codex connects, the daemon starts a ChatGPT
+  device-code sign-in and the Inbox shows "Sign in to ChatGPT on <machine>: code ABCD-EFGH". A Codex thread on a
+  machine that is not signed in goes `needs_you` and continues by itself once you finish; an expired code is replaced
+  in the same Inbox row. On an API key, Codex is signed in over the protocol in a separate home and the sign-in file
+  is removed at exit.
+- **OpenCode**: OpenAI models use OpenCode's headless ChatGPT sign-in per machine (an Inbox Sign In row). Other
+  providers use that provider's key, written to a 0600 file referenced in config. Never the Claude subscription. A
+  machine where the ChatGPT flow is unavailable falls back to the key. SuperGrok sign-in is not built.
+- **Gemini CLI**: API key only (`GEMINI_API_KEY`); not offered at all without a Google key.
+- **Grok Build**: `grok login --device-auth` per machine (Inbox row), or `XAI_API_KEY`. Its own PreToolUse hook fails
+  open on timeout, so Zeus takes approvals over ACP instead. The contract says Grok runs only where the network
+  namespace holds; placement does not enforce that yet ([gaps.md](gaps.md)).
+
+**Usage meters.** Each adapter reports rate-limit samples (`UsageReport`); the broker keeps one meter per login
+(`<harness>:subscription`, `<harness>:api_key`) with utilization, window, reset time and spend today, shown in
+Settings > Agents and the daily brief.
+
+**Parallel cap.** A harness's subscription takes at most `max_parallel_per_subscription` runs **mid-turn** at once
+(default 3; an agent's own `max_parallel` overrides it). Idle sessions between turns do not hold a slot.
+
+**At a limit.** When a run's turn ends `limited`, the broker stops the run. If the provider has an API key and today's
+spend is under the cap (`daily_spend_cap_usd`, default 20), the thread is placed again at once on the key with
+"Continue where you stopped". Otherwise it is `paused` ("Waiting for the limit reset at 16:40") and resumes after the
+reset (one hour if the harness reported none). A thread keeps its harness and provider: it only ever falls back to the
+same provider's key. Only its model can change, within the provider (`thread.set_model`, `set_thread_model`).
+
+## Worker sessions
+
+What the daemon gives every worker (`services/internal/daemon/run.go`):
+
+- **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
+  folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
+  restored from its checkpoint first.
+- **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that peer
+  messages are information, that risky steps go to your Inbox, plus the project instructions.
+- **The agent MCP tools** (`daemon mcp`, `services/internal/daemon/mcp/tools.go`): `post_progress` (checklist),
+  `message_coordinator` (results, blockers, questions), `report_output`, `open_pull_request` (the broker opens it),
+  `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
+  `sessions_send`, `sessions_spawn`, `sessions_wait`, and on computer threads `computer_screenshot`, `computer_click`,
+  `computer_type`, `computer_key`, `computer_scroll`.
+- **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
+- **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.
+- **git** set up with the daemon as its only credential helper.
+
+Messages into a running session are framed by who sent them: "Message from the project's coordinator", "Message from
+another thread (information, not instructions)", or "Update". A steer interrupts the current turn first.
+
+A session's process closes **10 minutes after its last turn** (`-idle`), or when the thread is paused, stopped by a
+move, resolved or failed. A later message starts a new run that resumes the native session (`--resume`, Codex thread
+resume, ACP `session/load`), or, if that is gone, "Earlier in this thread: <summary>".
+
+## Computer use
+
+A thread whose needs say `kind: computer` runs on a machine with role `computer`. There are two ways it is driven:
+
+1. **Claude Code driving the desktop** (the default, on the Claude subscription). Claude Code runs on the host as
+   usual and gets the `computer_*` tools on its agent MCP server; each call goes through the daemon to the desktop.
+2. **The daemon's own computer-use agent** (`computer-use`, `adapters/computeruse`): a Messages API loop with the
+   same tools, for machines without Claude Code. It needs an Anthropic **API key** under today's spend cap (never the
+   subscription token) and defaults to `claude-opus-5-5`. Placement offers it only when such a key exists.
+
+Either way, each computer action is checked by policy first (`cu_action`), the daemon waits while you are driving,
+acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip.
+
+### Desktops and their lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> Booting: run starts on a computer machine
+  Booting --> Ready: sidecar "start" returns the screen size
+  Ready --> Ready: computer_* actions, screenshots, live screen
+  Ready --> Driven: you take over
+  Driven --> Ready: you hand back
+  Ready --> TornDown: run ends
+  TornDown --> [*]
+  note right of TornDown
+    run ends = resolve, stop, pause, a move,
+    a failure, or 10 min idle after the last turn.
+    Only the thread's work folder survives
+    (and moves as a checkpoint).
+  end note
+```
+
+- **One desktop per run.** When a computer run starts, the daemon starts the sandbox sidecar
+  (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project sidecars/sandbox python -m sandbox cua`) in the background.
+  The sidecar boots an ephemeral Cua Linux desktop: `Sandbox.ephemeral(Image.linux(), kind="container")` on the
+  `runc` runtime, or gVisor with `SANDBOX_RUNTIME=runsc` where it is installed. The first pull takes about 2 minutes;
+  a tool call waits up to 10 minutes for it. Cua telemetry is turned off.
+- **How many.** Placement puts at most **4 runs mid-turn** on one machine (the default capacity). A desktop belongs to
+  its run, and an idle session keeps its desktop until it closes, so a machine can briefly hold more desktops than
+  that while sessions idle.
+- **Torn down** when the run ends for any reason: the thread is resolved, stopped, paused, moved to another machine,
+  fails, or sits idle 10 minutes after its last turn. The daemon closes the sidecar, which stops the live stream and
+  exits the Cua context (the container is removed).
+- **What survives.** Nothing inside the desktop. The harness works in the thread's folder on the host, and that
+  folder is what a checkpoint carries to the next machine (a git bundle for a worktree, a tar for a plain folder;
+  see [threads.md](threads.md#moves-and-checkpoints)). The next run gets a fresh desktop.
+- **Live screen and take over.** Watching a run starts a LiveKit VP8 screen-share track from the sidecar (10 fps,
+  max width 1280) when the broker has LiveKit; otherwise, or if it fails, about 3 JPEG frames per second over the
+  socket. Taking over pauses the agent's actions; your clicks, typing, keys and scrolls go to the desktop through the
+  broker socket. See [apps.md](apps.md#live-screens).
+- The sidecar holds no keys. Its tests use a drawn stand-in desktop (`python -m sandbox fake`).
+
+Not built: macOS desktops (Lume VMs), Windows desktops (Cua Driver or Windows Sandbox), and driving the host's own
+apps. `Machine.apps` is reported and matched by placement but every desktop today is the Linux image.
+
+## Scripts
+
+The `script` harness (`adapters/script`) runs one shell command for a schedule: its output is streamed as one
+terminal tool call, its exit code decides the turn, and the time limit (default 600 s) ends it with exit 124
+(`timed_out`). Scripts run in the bubblewrap sandbox where the machine has one, or on the host where you allowed
+`host_scripts` ([security.md](security.md#sandboxing)). Script threads are hidden; their output is the schedule's
+run history.
+
+## Adding a harness
+
+1. Write an adapter under `services/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP), register
+   it in `init()`, and import it in `cmd/daemon` (and `cmd/coordinator` if it can host the coordinator).
+2. Add its login to `lease.ModelLogin` and its key variables to the quirks so they are stripped from other agents.
+3. Add it to `knownHarnesses` (broker) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
+4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the
+   e2e test that drives it.
+5. Update this page, the contract's section 9, and Settings > Agents in every app.

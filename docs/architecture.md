@@ -1,0 +1,208 @@
+# Architecture
+
+## Components
+
+| Component | Code | Runs where | Job |
+| --- | --- | --- | --- |
+| Broker | `services/cmd/broker`, `services/internal/broker/...` | Your server, one per owner | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
+| Coordinator service | `services/cmd/coordinator`, `services/internal/coordinator` | Next to the broker (any host that reaches it) | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
+| Daemon | `services/cmd/daemon`, `services/internal/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
+| Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon and the coordinator | Start one harness and map its native stream to protocol events |
+| Sandbox sidecar | `sidecars/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
+| Client core | `crates/client-core` (Rust), `crates/ffi` (UniFFI), `crates/wasm` | Inside every app | Folds stream events into state and builds view models |
+| Web app | `apps/client` (Vite + React), `packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
+| Desktop shell | `apps/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
+| Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
+| Postgres | `deploy/compose.yaml` | Next to the broker | All durable state |
+| LiveKit (optional) | `deploy/compose.yaml` | Next to the broker | WebRTC video for live screens |
+
+Go import boundaries are enforced by depguard (`services/.golangci.yml`, ADR 0005): only `internal/broker/lease`
+imports `vault`; `internal/harness` never imports broker or daemon code; the daemon never imports broker packages;
+`placement`, `policy` and `cronexpr` are pure (no network, files, database or store).
+
+## Inside the broker
+
+```mermaid
+flowchart TB
+  subgraph http["HTTP listener (BROKER_HTTP_ADDR, put TLS in front)"]
+    auth["auth: passkeys, email, GitHub, Apple, step-up, native handoff"]
+    appws["/v1/ws app socket (cookie)"]
+    coordws["/v1/coordinator (bearer token)"]
+    web["/ web app, /v1/install.sh, /v1/download"]
+  end
+  subgraph tls["Daemon listener (BROKER_DAEMON_ADDR, TLS 1.3, broker CA)"]
+    pair["/v1/pair (setup code + key proof)"]
+    dws["/v1/daemon (client cert + signed nonce)"]
+    ckpt["/v1/checkpoints/{run}"]
+  end
+  core["threads · approvals · sessions · scheduler · screens · capability · coord"]
+  pure["placement · policy · cronexpr (pure)"]
+  log["eventlog (per-stream seq, fan-out)"]
+  lease["lease"] --> vault["vault (AES-256-GCM, vault.key)"]
+  blob["blob store (per-project sealed chunks)"]
+  gh["github App (installation tokens)"]
+  push["push (APNs)"]
+  pg[(Postgres)]
+  appws --> core
+  coordws --> core
+  dws --> core
+  core --> pure
+  core --> log --> pg
+  core --> lease
+  core --> blob
+  core --> gh
+  core --> push
+  core --> pg
+```
+
+`Server.housekeeping` ticks every second: marks machines offline after two missed heartbeats, moves runs off machines
+that stay away (`-move-after`, default 1 minute), expires approvals (`-approval-ttl`, default 30 minutes, an expired
+request is a deny), fires due schedules, posts the daily brief, sweeps old checkpoints, offers new daemon releases
+every 30 s and compacts the event log hourly.
+
+State the broker keeps only in memory: which daemons and coordinators are connected, who watches which screen, who
+is driving, pending approval waiters and capability calls, and which login each run is on. Because of that, **run
+exactly one broker process per database**. The scheduler's `FOR UPDATE SKIP LOCKED` claim would tolerate replicas,
+the socket routing does not.
+
+## How a message becomes work
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant You as App
+  participant B as Broker
+  participant C as Coordinator service
+  participant H as Host harness
+  participant D as Daemon (machine)
+  participant W as Worker harness
+  You->>B: chat.send {project, text}
+  B->>B: append chat.message to the project chat stream, enqueue a wake
+  B->>C: Event Wake {envelope, context pack, host, resume session}
+  C->>H: start host session with coordinator MCP tools
+  C->>B: CoordEvents (thinking, tool calls, reply text streamed into the chat)
+  H->>C: start_thread {title, goal, needs}
+  C->>B: CoordToolCall start_thread
+  B->>B: placement.Place(needs, machines)
+  B->>D: Event RunAssigned {run, thread, prompt}
+  D->>B: LeaseGet {run, kinds:[model]}
+  B-->>D: Lease {env, login, key_helper}
+  D->>W: start harness (hooks, agent MCP, egress proxy)
+  W->>D: PreToolUse hook / protocol approval
+  D->>B: ApprovalAsk
+  B->>B: policy.Decide, else Inbox and wait
+  B-->>D: ApprovalDecision
+  W->>D: stream events
+  D->>B: RunEvents {first_dseq, events}
+  B->>B: dedupe by dseq, append to the thread stream
+  B-->>You: Event StreamEvent (live)
+  D->>B: RunEvents (turn_end), checkpoint PUT
+  B->>B: thread idle, wake coordinator (thread.idle)
+```
+
+1. Your message is stored on `chat:<project>` and queues a **wake** (`wakes` table). The broker hands one wake at a
+   time per project to a connected coordinator service.
+2. The coordinator runs a host harness (Claude Code by default) with the coordinator tools. It never touches files or
+   secrets beyond its own model login. Its thinking, tool calls and reply stream into the project chat as it works.
+3. `start_thread` creates the thread and asks **placement** for a machine and harness. Nothing fits: the thread is
+   `paused` with a reason and a fix.
+4. The daemon on that machine gets `RunAssigned`, prepares a folder (a git worktree on branch `thread/<id>` or a plain
+   folder), leases the model login and secrets, starts the egress proxy and the harness.
+5. Every tool call the harness wants passes through the daemon to the broker's **policy**; anything policy does not
+   allow waits in the **Inbox** for you.
+6. The harness stream is mapped to protocol events, spooled with a per-run `dseq`, and sent in batches. The broker
+   dedupes by `dseq`, assigns a per-stream `seq`, stores and fans out.
+7. At each turn end the daemon checkpoints the folder, the thread goes idle, and the coordinator gets a wake to
+   report or resolve.
+
+## Wire protocol
+
+Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust
+(`crates/protocol`), TypeScript (`packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
+carries **protojson** text frames.
+
+| File | Contents |
+| --- | --- |
+| `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, idem, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
+| `api.proto` | Request, result and push bodies for the three socket roles: app, daemon, coordinator |
+| `common.proto` | Shared records: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Schedule`, `Usage`, capability commands |
+| `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
+
+Three socket roles, each with its own endpoint and authentication:
+
+| Role | Endpoint | Auth | Sends | Receives |
+| --- | --- | --- | --- | --- |
+| App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
+| Coordinator | `GET /v1/coordinator` on the HTTP listener | `Authorization: Bearer <data>/coordinator-token` | `coord.hello`, `wake.done`, `coord.tool`, `coord.events` (live output for the chat), `lease.get` (host login), login reports | `Wake` |
+
+Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it
+(`ownRun`), and only an app session can resolve an approval.
+
+Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
+
+Compatibility rules (ADR 0002): `buf lint` and `buf breaking` against `main` on every pull request; a breaking change
+is a new `protocol.v2` beside v1; event bodies are a `oneof`, and clients render unknown kinds as `other`. Event
+`Other { harness, raw_json }` keeps any native event an adapter does not map, so nothing is dropped.
+
+## Streams
+
+The event log is one table (`events`), keyed by stream and `seq`. `seq` is assigned per stream by the broker under a
+per-stream lock (`stream_heads`).
+
+| Stream | Carries |
+| --- | --- |
+| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), decisions, quiet lines, host changes, briefs |
+| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, turn ends, placement and moves, computer-use steps, screen info, peer messages, outputs |
+| `inbox` | `approval.requested` / `approval.resolved`, sign-in rows |
+| `fleet` | `computer.joined`, `computer.offline`, `computer.updated` |
+| `schedules:<project>` | `schedule.*` events |
+
+An event's `id` is its **merge key**: a later event with the same id replaces the earlier one (streamed text appends
+with `append: true`, a tool call updates its status). UI state is each stream's events folded in `seq` order, merged
+by `id` (`crates/client-core/src/fold.rs`). The broker sets `visibility`: `chat` (shown in the conversation) or
+`details` (placement, moves, sessions).
+
+A client subscribes with `{stream, since_seq}` per stream. The broker replays everything after `since_seq` in pages of
+500, then streams live; the `subscribe` response comes after the replay so the client knows it caught up. After a
+reconnect the client resubscribes with the cursors the core keeps, so only missed events are sent.
+
+Retention (`-retention`, default 30 days): superseded events older than the window (streamed deltas, terminal
+chunks, earlier states of the same id) are deleted hourly. The latest event of every id stays as long as its thread.
+
+## Delivery guarantees
+
+- Daemon to broker: each run's events carry a `dseq` from 1. The daemon keeps them in an in-memory spool until
+  `RunEventsAck { upto_dseq }`, resends from the first unacknowledged event after a gap or reconnect, and the broker
+  skips anything at or below the run's `last_dseq`. A daemon restart loses the spool, but it also ends the harness
+  process, so there is nothing after it to lose.
+- Broker to apps: at-least-once through replay by cursor; folding by `id` makes duplicates harmless.
+- `Request.idem` exists on the wire for idempotent side effects but the broker does not yet read it
+  ([gaps.md](gaps.md)). Retried app requests can repeat a side effect.
+
+## Storage
+
+Postgres, migrated with goose on start (`services/internal/broker/migrations`, queries in `services/queries`, Go code
+generated by sqlc into `internal/broker/store`). Tables: `users`, `passkeys`, `recovery_codes`, `web_sessions`,
+`email_codes`, `devices`, `projects`, `machines`, `setup_codes`, `threads`, `runs`, `stream_heads`, `events`,
+`approvals`, `credentials`, `leases`, `usage_meters`, `wakes`, `coordinator_state`, `settings`, `audit`, `schedules`,
+`schedule_runs`, `conversations`, `peer_messages`, `checkpoints`, `capability_calls`.
+
+The broker's data folder (`-data`) holds the keys and files that are not in Postgres:
+
+| File | What | Sensitivity |
+| --- | --- | --- |
+| `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert and every machine cert | `ca.key` is critical: it mints machine identities |
+| `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres | Critical: with a database dump it opens every secret |
+| `blobs/blob.key`, `blobs/` | Key for per-project checkpoint sealing, and the sealed blobs | Critical for checkpoint contents |
+| `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |
+| `coordinator-token` | The coordinator service's bearer token | High: lets a process act as the coordinator |
+| `mail-outbox.jsonl` | Sign-in codes when no SMTP is configured | High while codes are fresh |
+
+`deploy/compose.yaml` also starts MinIO, but the blob store writes to local disk; object storage is not wired up.
+
+## The interaction contract
+
+`contract/interaction-contract.md` is the agreement between the UI and the architecture: objects, states, events per
+surface, screens, placement, logins, coordinator hosts, schedules, and section 12, "as built". Change it only when
+both sides agree, in the same pull request as the proto and UI changes.

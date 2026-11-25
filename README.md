@@ -7,4 +7,5 @@ Apple app, all generated from one protobuf contract and one design contract.
 mise install && mise run gen && mise run check
 ```
 
+Start with [`docs/README.md`](docs/README.md) for how the system works (architecture, security, agents, operations).
 See `CLAUDE.md` for the repo map and `docs/adr/` for the decisions behind it.

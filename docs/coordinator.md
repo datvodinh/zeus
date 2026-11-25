@@ -1,0 +1,147 @@
+# Coordinator
+
+One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. It is
+**not** an agent session that lives on a machine. It is a Zeus service (`services/cmd/coordinator`,
+`services/internal/coordinator`) plus broker logic (`services/internal/broker/coord.go`) that runs each coordinator
+turn on whichever harness you set as its host. Its state (memory, host session, which host is active) lives in the
+broker, so no harness is locked in.
+
+## What it does and cannot do
+
+It can: reply in chat, start threads (and sub-threads), message or steer a thread, read threads, put a decision card
+in front of you, change a thread's model within its provider, resolve, reopen or resume threads, read and write
+project memory, read usage and the fleet, and create, update, run or pause schedules.
+
+It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read stored
+secrets other than its own host login, touch files or run commands (its host runs with its own tools off), or delete
+a schedule (yours only). Schedules it creates or widens wait in your Inbox.
+
+## Wakes
+
+Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
+envelope `{kind, id, from, trust, name, text}`. The broker's `wakeLoop` hands queued wakes to a connected coordinator
+service, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when the
+coordinator disconnected is requeued; on broker start every running wake is requeued.
+
+| Wake kind | Raised when | Trust |
+| --- | --- | --- |
+| `chat.message` | You post in the project chat | `principal` |
+| `decision.answered` | You answer a decision card | `principal` |
+| `thread.message` | A worker calls `message_coordinator` | `relay` |
+| `question` | A worker calls `message_coordinator` with `question: true` (the thread goes `needs_you`) | `relay` |
+| `thread.idle` | A thread's turn ended | `relay` |
+| `thread.failed` | A thread's turn ended in an error, or its run failed | `relay` |
+| `approval.requested` | A thread's request went to the Inbox | `relay` |
+| `thread.spawned` | A thread started a sub-thread with `sessions_spawn` | `relay` |
+| `thread.message` (peer) | A thread sent the coordinator a session message | `peer` |
+
+Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
+instructions, and that only your words approve a step.
+
+## One wake, step by step
+
+```mermaid
+sequenceDiagram
+  participant B as Broker
+  participant C as Coordinator service
+  participant H as Host harness
+  B->>C: Wake {id, project, kind, envelope, host, resume_session, context_pack?}
+  C->>B: LeaseGet {host harness, model} (its own login, this wake only)
+  C->>C: open a localhost MCP endpoint with a one-wake token
+  B->>B: session_state running (the chat shows Thinking)
+  C->>H: start (resume the host session if the same host is still in use)
+  par live output
+    H-->>C: thought, text, tool_call
+    C->>B: CoordEvents {wake, events} (batched, in order)
+    B->>B: append to the project chat stream
+  and tool calls
+    H->>C: coordinator tool
+    C->>B: CoordToolCall {wake, project, tool, args}
+    B-->>C: CoordToolResult
+  end
+  H-->>C: turn_end
+  C->>B: WakeDone {outcome ok | limit | error | no_login, host_session, usage}
+  B->>B: session_state idle
+```
+
+- The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
+  instructions, memory files, every thread with its state and latest line, items waiting in the Inbox, and the last
+  50 chat messages (streamed replies folded into one message each).
+- The host gets a fixed system brief (`brief` in `service.go`): its plain text is its reply and streams to you as it
+  writes, `post_message` is only for pointing at threads, an event that needs nothing from you ends without text;
+  open with the outcome or the ask, start threads with needs and never pick a computer, never approve, report idle threads and resolve them
+  once their goal is met, save lasting facts with `memory_write`.
+- The host's own tools are off (`AllowedTools` is only the coordinator tools). Codex as a host has commands declined
+  and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
+  OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
+- A wake times out after 20 minutes.
+
+### Live output in the project chat
+
+While a wake runs, the coordinator service forwards the host's thinking, text and tool calls to the broker as they
+come (`live.go`, request `coord.events`, up to 200 events per call). The broker accepts them only from the coordinator
+connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/coord.go`):
+
+| Host output | In the chat |
+| --- | --- |
+| Thinking | `thought`, id `co:<wake>:<event id>` |
+| Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
+| Text | The coordinator's `chat.message`, streamed by `append` to one id |
+
+The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
+its connection is lost, so the apps can show Thinking before any output arrives (contract v1.23).
+
+## Hosts and failover
+
+Settings > Agents > Coordinator holds an ordered host list (`Settings.coordinator_hosts`: harness, model, login).
+Default: Claude Code, `opus`, subscription. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
+CLI, Grok Build).
+
+On `WakeDone`:
+
+- `ok`: the host session id is saved, so the next wake resumes it without a context pack.
+- `error`: retried on the same host up to twice, then treated like a limit.
+- `limit`, `no_login`: the next host in the list takes over until the reported reset (or one hour). The chat shows a
+  quiet line ("Coordinator on Codex until 4:40 PM", event `coordinator.host_changed`), the new host starts fresh with
+  a context pack, and the wake is requeued. With `switch_back_after_reset`, the first wake after the reset goes back
+  to the primary.
+- When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
+  its limit" (or "no host has a login for its model").
+
+Logins per wake: the host leases its model login from the vault like a worker (the Claude token for Claude Code, a
+provider key where needed). OpenCode hosts get the key in a `{file:}` in the host's own home, removed at turn end;
+an OpenAI model on OpenCode can use a ChatGPT sign-in made for the coordinator (an Inbox row). A host with no usable
+login is skipped and shown as "No login for <model>".
+
+## Tools
+
+Defined in `services/internal/coordinator/tools.go`, executed by the broker in `coordTool`:
+
+| Tool | Does |
+| --- | --- |
+| `post_message` | Post a message that points at threads (`thread_refs`). The host's plain text is already its reply |
+| `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model`, `parent` |
+| `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
+| `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
+| `request_decision` | A decision card with 2 to 4 options and a recommendation; your answer comes back as `decision.answered` |
+| `set_thread_model` | Change a thread's model within its provider, from the next turn |
+| `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
+| `memory_read`, `memory_write` | Project memory files, shown in every context pack |
+| `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state |
+| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); creating or widening needs your approval |
+
+## The daily brief
+
+Not the coordinator: the broker posts it (`brief.go`). At `brief_time` in the workspace time zone (default 08:00,
+within the hour after), it posts one `brief.posted` per project with the topics you chose (threads, approvals,
+usage, schedules), covering the last 24 hours.
+
+## Running it
+
+```sh
+coordinator -broker http://127.0.0.1:8080 -token-file <broker data>/coordinator-token
+```
+
+Flags: `-broker` (`COORDINATOR_BROKER_URL`), `-token-file` (`COORDINATOR_TOKEN_FILE`, or `COORDINATOR_TOKEN`),
+`-home` (`COORDINATOR_HOME`, the hosts' own folders, default `<user config>/coordinator`), `-harness-bin name=path`.
+It reconnects with backoff. Several coordinator processes can connect; the broker sends each wake to the least busy.
