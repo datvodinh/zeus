@@ -194,6 +194,7 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/native/ticket", a.nativeTicket)
 	mux.HandleFunc("GET /v1/auth/native/enter", a.nativeEnter)
 	mux.HandleFunc("POST /v1/auth/native/redeem", a.nativeRedeem)
+	mux.HandleFunc("POST /v1/auth/native/handback", a.nativeHandback)
 	mux.HandleFunc("GET /v1/auth/web/passkey", a.webPasskey)
 }
 

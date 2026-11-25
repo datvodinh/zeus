@@ -201,8 +201,22 @@ func (a *Auth) nativeRedeem(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true, "needPasskey": !row.MfaOk})
 }
 
+// nativeHandback turns the session a passkey sign-in just started in the sheet into a redeem code for the app, and
+// clears it from the sheet.
+func (a *Auth) nativeHandback(w http.ResponseWriter, r *http.Request) {
+	c, err := r.Cookie(CookieName)
+	if _, full := a.Check(r); err != nil || !full {
+		http.Error(w, "sign in first", http.StatusUnauthorized)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	writeJSON(w, map[string]any{"redeem": a.saveRedeem(c.Value)})
+}
+
 // webPasskey runs a passkey step for the app in the sheet: step-up before a production approval, the second factor
-// of a sign-in, or adding a passkey. It ends on the app's scheme.
+// of a sign-in, or adding a passkey, each with the app's session from a ticket. A first-factor sign-in (an owner with
+// only a passkey) has no session yet: it runs without a ticket and hands the new session back as a redeem code. It
+// ends on the app's scheme.
 func (a *Auth) webPasskey(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	mode := q.Get("mode")
@@ -211,16 +225,21 @@ func (a *Auth) webPasskey(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "start again", http.StatusBadRequest)
 		return
 	}
-	tok, ok := a.takeTicket(q.Get("ticket"))
-	if !ok {
-		http.Error(w, "start again", http.StatusBadRequest)
-		return
+	handback := false
+	if t := q.Get("ticket"); t != "" || mode != "login" {
+		tok, ok := a.takeTicket(t)
+		if !ok {
+			http.Error(w, "start again", http.StatusBadRequest)
+			return
+		}
+		a.sessionCookie(w, tok)
+	} else {
+		handback = true
 	}
-	a.sessionCookie(w, tok)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
-	_ = passkeyPage.Execute(w, map[string]string{"Mode": mode, "Back": scheme + "://passkey"})
+	_ = passkeyPage.Execute(w, map[string]any{"Mode": mode, "Back": scheme + "://passkey", "Handback": handback})
 }
 
 var passkeyPage = template.Must(template.New("p").Parse(`<!doctype html>
@@ -234,7 +253,7 @@ p{margin:0;color:#a3a3a3;text-align:center}
 </style></head>
 <body><main><button id="go" type="button">Continue with Passkey</button><p id="msg"></p></main>
 <script>
-const mode = {{.Mode}}, back = {{.Back}};
+const mode = {{.Mode}}, back = {{.Back}}, handback = {{.Handback}};
 const b2u = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const bin = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer; };
 const u2b = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 async function post(path, body) {
@@ -268,6 +287,7 @@ async function run() {
         await post(base + "finish", { id: c.id, rawId: u2b(c.rawId), type: c.type,
           response: { clientDataJSON: u2b(c.response.clientDataJSON), authenticatorData: u2b(c.response.authenticatorData), signature: u2b(c.response.signature), userHandle: c.response.userHandle ? u2b(c.response.userHandle) : null } });
       }
+      if (handback) out.set("redeem", (await post("/v1/auth/native/handback")).redeem);
     }
     location.href = back + "?" + out.toString();
   } catch (e) {

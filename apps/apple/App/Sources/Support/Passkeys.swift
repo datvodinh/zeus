@@ -132,10 +132,12 @@ enum Passkeys {
 
     private static func web(_ model: AppModel, mode: String) async throws -> [String] {
         guard let auth = model.auth else { throw BrokerError("No broker") }
-        let t = try await auth.ticket()
+        let first = mode == "login" && model.authState?.needPasskey != true
+        let t = first ? nil : try await auth.ticket()
         let back = try await WebAuth.open(auth.passkeyPageURL(ticket: t, mode: mode, scheme: AppInfo.scheme))
         let q = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
         guard q.contains(where: { $0.name == "ok" }) else { throw BrokerError("Canceled") }
+        if let code = q.first(where: { $0.name == "redeem" })?.value { _ = try await auth.redeem(code) }
         return q.first { $0.name == "codes" }?.value?.split(separator: ",").map(String.init) ?? []
     }
 

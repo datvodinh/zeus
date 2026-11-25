@@ -106,10 +106,10 @@ public struct AuthAPI: Sendable {
     }
 
     /// The broker's passkey page for hosts the app can't use passkeys on itself.
-    public func passkeyPageURL(ticket: String, mode: String, scheme: String) -> URL {
+    public func passkeyPageURL(ticket: String?, mode: String, scheme: String) -> URL {
         var c = URLComponents(url: url("/v1/auth/web/passkey"), resolvingAgainstBaseURL: true)!
-        c.queryItems = [URLQueryItem(name: "ticket", value: ticket), URLQueryItem(name: "mode", value: mode),
-                        URLQueryItem(name: "scheme", value: scheme)]
+        c.queryItems = [URLQueryItem(name: "mode", value: mode), URLQueryItem(name: "scheme", value: scheme)]
+        if let ticket { c.queryItems?.append(URLQueryItem(name: "ticket", value: ticket)) }
         return c.url!
     }
 
