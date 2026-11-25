@@ -5,17 +5,8 @@ name: mac
 # them itself, apps/apple/App/Sources/Mac/MacShots.swift) and of the iPad (simulator), so nothing touches the Mac's
 # screen, mouse or keyboard. Artifact review-shots holds mac/ and ipad/, named by board.
 on:
-  # Pushes to desktop/* branches build and take the pictures (a workflow only on a branch can't be dispatched).
-  push:
-    branches: ["desktop/**"]
-    paths:
-      - "apps/apple/**"
-      - "e2e/apple/**"
-      - "crates/client-core/**"
-      - "crates/ffi/**"
-      - "proto/**"
-      - "design/**"
-      - ".github/workflows/mac.yml"
+  # Manual only, and off until Dat says Mac app runs may resume: two launch crashes of the Mac app put macOS
+  # "quit unexpectedly" dialogs on his screen (2026-11-25).
   workflow_dispatch:
     inputs:
       shots:
