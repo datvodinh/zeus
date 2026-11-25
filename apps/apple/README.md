@@ -66,15 +66,17 @@ item moves, new items append at the bottom without shifting anything, and red ma
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
 - Tests are the end-to-end UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
-  self-hosted Mac runner (see `docs/apple-runner.md`). iPhone tests are the default; `E2E_WIDE=1` runs `WideTests`
-  and `LiveScreenTests` on iPad (and on the Mac when asked for).
+  self-hosted Mac runner (see `docs/apple-runner.md`). The iPhone suite is the default and runs on three simulator
+  clones in parallel; `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), and `-f mac=true`
+  the Mac.
 - Accessibility identifiers go on the control itself. An identifier on a container renames every control inside it,
   so screens mark themselves with `.region(id)`.
 
 ## Screenshots for design review
 
 `gh workflow run apple.yml --ref <branch> -f shots=true` builds the apps and runs `ShotsTests`,
-`OnboardingShotsTests` and `ActivityShotsTests` on the iPhone and iPad simulators (iPad in landscape), and records 3 s
+`OnboardingShotsTests` and `ActivityShotsTests` on the iPhone simulator (add `-f pad=true` for the iPad, in
+landscape), and records 3 s
 of the live thread on the iPhone (`PThreadLive.mov`). Each picture is named after its board
 (`P…` for iPhone, `D…` for iPad) and the `shots` artifact holds them, exported from the result bundles. Nothing in
 this run touches the Mac's own screen. The seed matches the boards: two projects, one machine that reports two

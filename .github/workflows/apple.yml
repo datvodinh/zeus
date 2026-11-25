@@ -26,7 +26,11 @@ on:
         description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
         required: false
       shots:
-        description: "Capture the design-review screenshots on the iPhone and iPad simulators instead of running the tests"
+        description: "Capture the design-review screenshots instead of running the tests"
+        type: boolean
+        default: false
+      pad:
+        description: "Also run the iPad tests (or iPad screenshots with shots)"
         type: boolean
         default: false
   workflow_call:
@@ -47,6 +51,8 @@ jobs:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
+      # iPhone tests run on three simulator clones at once (one broker per test, so they never share state).
+      PARALLEL: -parallel-testing-enabled YES -parallel-testing-worker-count 3 -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
       SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests
@@ -145,7 +151,9 @@ jobs:
         run: |
           set -o pipefail
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
+          limits="$PARALLEL"
           if [ "${{ github.event.inputs.shots }}" = "true" ]; then
+            limits="$LIMITS"
             only="$SHOTS_ONLY"
             mkdir -p "$RUNNER_TEMP/shots"
             # A 3 s recording of the live thread, started when the test reaches it (headless simulator only).
@@ -155,9 +163,9 @@ jobs:
           fi
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
-            $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
+            $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != ''
+        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
