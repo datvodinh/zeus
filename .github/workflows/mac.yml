@@ -1,0 +1,110 @@
+name: mac
+
+# The Mac app on Dat's own Mac (self-hosted runner; hosted macOS minutes are never used): builds the Debug Mac app and,
+# with shots, takes the design-review pictures headlessly. The app hides its windows and draws them itself
+# (apps/apple/App/Sources/Mac/MacShots.swift), so nothing touches the Mac's screen, mouse or keyboard.
+on:
+  workflow_dispatch:
+    inputs:
+      shots:
+        description: "Take the Mac design-review pictures (artifact mac-shots)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 60
+    env:
+      E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - uses: actions/cache/restore@v4
+        id: core
+        with:
+          path: apps/apple/Shared/CoreFFI.xcframework
+          key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/Library/Caches/go-build
+            ~/go/pkg/mod
+          key: apple-go-${{ hashFiles('services/go.sum', 'e2e/go/go.sum') }}
+      - name: Build the Rust core
+        run: '[ -d apps/apple/Shared/CoreFFI.xcframework ] || mise run //apps/apple:core'
+      - uses: actions/cache/save@v4
+        if: steps.core.outputs.cache-hit != 'true'
+        with:
+          path: apps/apple/Shared/CoreFFI.xcframework
+          key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
+      - name: Generate the Xcode project
+        working-directory: apps/apple
+        run: |
+          mise install
+          mise exec -- tuist install
+          mise exec -- tuist generate --no-open
+      - name: Build the Mac app (Debug)
+        working-directory: apps/apple
+        run: |
+          set -o pipefail
+          xcodebuild build -workspace App.xcworkspace -scheme AppMac -configuration Debug \
+            -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            > "$RUNNER_TEMP/build-mac.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build-mac.log" | sort -u | head -150; tail -20 "$RUNNER_TEMP/build-mac.log"; exit 1; }
+          grep -E 'warning:' "$RUNNER_TEMP/build-mac.log" | grep -v '/Wire/gen/\|/CoreFFI/' | sort -u | head -40 || true
+      - name: Postgres
+        if: github.event.inputs.shots == 'true'
+        run: |
+          brew install postgresql@17 >/dev/null
+          pg="$(brew --prefix postgresql@17)/bin"
+          rm -rf "$RUNNER_TEMP/pg"
+          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 54329 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start \
+            || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:54329 -sTCP:LISTEN || true; exit 1; }
+          "$pg/psql" -h 127.0.0.1 -p 54329 -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
+      - name: Start the web stack
+        if: github.event.inputs.shots == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
+          cd e2e/go
+          E2E_WEB_STACK="$RUNNER_TEMP/stack-addr" E2E_WEB_DIR="$RUNNER_TEMP/web" \
+            nohup go test -count=1 -run '^TestWebStack$' -timeout 50m . > "$RUNNER_TEMP/stack.log" 2>&1 &
+          for i in $(seq 1 600); do [ -s "$RUNNER_TEMP/stack-addr" ] && break; sleep 1; done
+          test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
+          echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
+      - name: Mac shots (headless)
+        if: github.event.inputs.shots == 'true'
+        run: |
+          E2E_WEB_STACK="$STACK" python3 e2e/apple/mac-shots.py \
+            "$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" "$RUNNER_TEMP/mac-shots"
+      - name: Stop the web stack
+        if: always() && github.event.inputs.shots == 'true'
+        run: |
+          [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
+          "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
+          tail -n 40 "$RUNNER_TEMP/stack.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.inputs.shots == 'true'
+        with:
+          name: mac-shots
+          path: ${{ runner.temp }}/mac-shots
+          retention-days: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-logs
+          path: |
+            ${{ runner.temp }}/build-mac.log
+            ${{ runner.temp }}/stack.log
+          retention-days: 5

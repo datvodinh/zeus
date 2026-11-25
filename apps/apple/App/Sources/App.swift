@@ -14,6 +14,9 @@ struct MainApp: App {
 
     init() {
         TestHooks.apply()
+        #if os(macOS) && DEBUG
+        MacShots.prepare()
+        #endif
         _model = State(initialValue: AppModel())
     }
 
@@ -35,6 +38,9 @@ struct MainApp: App {
                     #endif
                     await model.refresh()
                 }
+                #if os(macOS) && DEBUG
+                .task { await MacShots.run(model: model, nav: nav) }
+                #endif
                 .onOpenURL { url in Links.open(url, model: model, nav: nav) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { a in
                     if let url = a.webpageURL { Links.open(url, model: model, nav: nav) }
@@ -51,7 +57,14 @@ struct MainApp: App {
                 break
             }
         }
-        .commands { AppCommands(nav: nav) }
+        .commands {
+            AppCommands(nav: nav)
+            #if os(macOS)
+            SidebarCommands()
+            ToolbarCommands()
+            ThreadCommands(model: model, nav: nav)
+            #endif
+        }
         #if os(macOS)
         Settings {
             SettingsScreen()
@@ -105,8 +118,10 @@ struct AppCommands: Commands {
             Divider()
             Button("Inbox") { nav.select(.inbox) }
             Button("Machines") { nav.select(.machines) }
+            #if os(iOS)
             Divider()
             Button("Show Inspector") { nav.inspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
+            #endif
         }
     }
 }
