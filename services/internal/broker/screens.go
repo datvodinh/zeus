@@ -193,39 +193,68 @@ func (s *Server) repoList(ctx context.Context) ([]string, error) {
 }
 
 func (s *Server) createProject(ctx context.Context, who auth.Identity, p *pb.ProjectCreate) (*pb.Project, error) {
-	name := strings.TrimSpace(p.Name)
-	if name == "" {
-		return nil, bad("a project needs a name")
-	}
-	env := p.Env
-	if env == "" {
-		env = "dev"
-	}
-	if !slices.Contains([]string{"dev", "staging", "prod"}, env) {
-		return nil, bad("environment is dev, staging or prod")
-	}
-	vis := p.SessionVisibility
-	if vis == "" {
-		vis = "env"
-	}
-	if !slices.Contains([]string{"tree", "env", "project"}, vis) {
-		return nil, bad("session visibility is tree, env or project")
-	}
-	if p.Icon != "" && !projectIcons[p.Icon] {
-		return nil, bad("unknown project icon %s", p.Icon)
-	}
-	if p.Color != "" && !projectColors[p.Color] {
-		return nil, bad("unknown project color %s", p.Color)
+	f, err := projectFields(p.Name, p.Env, p.SessionVisibility, p.Icon, p.Color)
+	if err != nil {
+		return nil, err
 	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
-		ID: ids.New("p"), Name: name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: env,
-		SessionVisibility: vis, Icon: p.Icon, Color: p.Color,
+		ID: ids.New("p"), Name: f.name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: f.env,
+		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
 	})
 	if err != nil {
 		return nil, err
 	}
 	s.audit(ctx, who.UserID, "project.create", map[string]string{"id": pr.ID, "name": pr.Name})
 	return projectPB(pr, 0), nil
+}
+
+// updateProject writes a project's settings from the project panel, with the same rules as a new project.
+func (s *Server) updateProject(ctx context.Context, who auth.Identity, p *pb.ProjectUpdate) (*pb.Project, error) {
+	if _, err := s.q.GetProject(ctx, p.Id); err != nil {
+		return nil, wire.Errf("not_found", "no such project")
+	}
+	f, err := projectFields(p.Name, p.Env, p.SessionVisibility, p.Icon, p.Color)
+	if err != nil {
+		return nil, err
+	}
+	pr, err := s.q.UpdateProject(ctx, store.UpdateProjectParams{
+		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: f.env,
+		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name, "env": pr.Env})
+	return projectPB(pr, 0), nil
+}
+
+type projectSettings struct{ name, env, vis string }
+
+// projectFields checks a project's name, environment, thread visibility and appearance keys, filling the defaults.
+func projectFields(name, env, vis, icon, color string) (projectSettings, error) {
+	f := projectSettings{name: strings.TrimSpace(name), env: env, vis: vis}
+	if f.name == "" {
+		return f, bad("a project needs a name")
+	}
+	if f.env == "" {
+		f.env = "dev"
+	}
+	if !slices.Contains([]string{"dev", "staging", "prod"}, f.env) {
+		return f, bad("environment is dev, staging or prod")
+	}
+	if f.vis == "" {
+		f.vis = "env"
+	}
+	if !slices.Contains([]string{"tree", "env", "project"}, f.vis) {
+		return f, bad("session visibility is tree, env or project")
+	}
+	if icon != "" && !projectIcons[icon] {
+		return f, bad("unknown project icon %s", icon)
+	}
+	if color != "" && !projectColors[color] {
+		return f, bad("unknown project color %s", color)
+	}
+	return f, nil
 }
 
 func (s *Server) projectList(ctx context.Context) (*pb.Projects, error) {

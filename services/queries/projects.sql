@@ -28,3 +28,7 @@ SELECT e.body, e.ts, t.id AS thread_id, t.title AS thread_title
 FROM events e JOIN threads t ON e.stream = 'thread:' || t.id
 WHERE t.project_id = $1 AND e.id LIKE 'out:%'
 ORDER BY e.ts DESC LIMIT 500;
+
+-- name: UpdateProject :one
+UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, env = $6, session_visibility = $7, icon = $8, color = $9
+WHERE id = $1 RETURNING *;

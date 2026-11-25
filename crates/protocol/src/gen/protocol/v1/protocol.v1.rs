@@ -1007,6 +1007,29 @@ pub struct ProjectCreate {
     #[prost(string, tag="8")]
     pub color: ::prost::alloc::string::String,
 }
+/// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
+/// ProjectCreate; answers ProjectResult.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectUpdate {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub instructions: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="4")]
+    pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="5")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="6")]
+    pub env: ::prost::alloc::string::String,
+    #[prost(string, tag="7")]
+    pub session_visibility: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub icon: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub color: ::prost::alloc::string::String,
+}
 /// RepoList lists repositories the paired machines have, for New Project.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RepoList {
@@ -1991,7 +2014,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2079,6 +2102,8 @@ pub mod request {
         DeviceRegister(super::DeviceRegister),
         #[prost(message, tag="49")]
         DeviceUnregister(super::DeviceUnregister),
+        #[prost(message, tag="84")]
+        ProjectUpdate(super::ProjectUpdate),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),

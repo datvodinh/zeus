@@ -42,6 +42,20 @@ message ProjectCreate {
   string color = 8;
 }
 
+// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
+// ProjectCreate; answers ProjectResult.
+message ProjectUpdate {
+  string id = 1;
+  string name = 2;
+  string instructions = 3;
+  repeated string repos = 4;
+  repeated string machines = 5;
+  string env = 6;
+  string session_visibility = 7;
+  string icon = 8;
+  string color = 9;
+}
+
 // RepoList lists repositories the paired machines have, for New Project.
 message RepoList {}
 

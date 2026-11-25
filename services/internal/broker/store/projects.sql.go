@@ -282,3 +282,49 @@ func (q *Queries) SetProjectMemory(ctx context.Context, arg SetProjectMemoryPara
 	_, err := q.db.Exec(ctx, setProjectMemory, arg.ID, arg.Memory)
 	return err
 }
+
+const updateProject = `-- name: UpdateProject :one
+UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, env = $6, session_visibility = $7, icon = $8, color = $9
+WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color
+`
+
+type UpdateProjectParams struct {
+	ID                string
+	Name              string
+	Instructions      string
+	Repos             []string
+	Machines          []string
+	Env               string
+	SessionVisibility string
+	Icon              string
+	Color             string
+}
+
+func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (Project, error) {
+	row := q.db.QueryRow(ctx, updateProject,
+		arg.ID,
+		arg.Name,
+		arg.Instructions,
+		arg.Repos,
+		arg.Machines,
+		arg.Env,
+		arg.SessionVisibility,
+		arg.Icon,
+		arg.Color,
+	)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Instructions,
+		&i.Memory,
+		&i.CreatedAt,
+		&i.Repos,
+		&i.Machines,
+		&i.Env,
+		&i.SessionVisibility,
+		&i.Icon,
+		&i.Color,
+	)
+	return i, err
+}
