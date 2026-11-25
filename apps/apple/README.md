@@ -31,8 +31,8 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
 - **White is needs you.** Where it sits among other things (a project cover, the agenda's pinned group, a chat card,
   the panel's threads) it is a white block in ink. In the Inbox and the approval sheet, where everything needs you,
   rows stay dark and only Approve is white. Other buttons, zero-state ones included, are tinted glass. Red
-  (`Theme.danger`) is only the failed × and destructive text. The Inbox tab badge is white with black digits; the
-  selected tab sits on a pill of white at 12% (`PhoneRoot.tabBarLook`, set before the tab bar exists).
+  (`Theme.danger`) is only the failed × and destructive text. The tab bar is the native Liquid Glass one, selection
+  included; only its Inbox badge is restyled, white with black digits (`PhoneRoot.tabBarLook`).
 - **Status is a glyph plus a word** (`Mark`, `MarkGlyph`, `StatusWords` in `Kit/Activity.swift`): running a pulsing
   8 pt dot, needs you a white rounded square, scheduled a clock, done a check, paused, offline a ring, failed the red ×,
   idle nothing.

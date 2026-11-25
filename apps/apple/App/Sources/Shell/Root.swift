@@ -174,9 +174,9 @@ struct PhoneRoot: View {
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
 
-    /// The Inbox count is the only badge, white with black digits (11 bold); the selected tab sits on a 54 pt pill of
-    /// white at 12%; labels are text when selected and text2 otherwise. SwiftUI owns the tab bar, so this is set on
-    /// the bar itself once it exists and again whenever the count changes.
+    /// The tab bar is the native Liquid Glass one with its own selection. Only the Inbox badge is restyled, white with
+    /// black digits (11 bold), and labels are text when selected and text2 otherwise. SwiftUI owns the tab bar, so this
+    /// is set on the bar itself once it exists and again whenever the count changes.
     static func tabBarLook() {
         #if os(iOS)
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
@@ -195,12 +195,6 @@ struct PhoneRoot: View {
             item.selected.badgeBackgroundColor = white
             item.selected.badgeTextAttributes = digits
         }
-        let side: CGFloat = 54
-        let pill = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-            UIColor.white.withAlphaComponent(0.12).setFill()
-            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: side, height: side), cornerRadius: side / 2).fill()
-        }
-        look.selectionIndicatorImage = pill.resizableImage(withCapInsets: UIEdgeInsets(top: side / 2, left: side / 2, bottom: side / 2, right: side / 2))
         bar.standardAppearance = look
         bar.scrollEdgeAppearance = look
         for item in bar.items ?? [] {
