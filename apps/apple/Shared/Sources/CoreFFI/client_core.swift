@@ -723,6 +723,14 @@ public struct ChatView: Equatable, Hashable {
     public var project: String
     public var items: [Item]
     /**
+     * The coordinator is answering (a wake is running): its thinking, tools and reply stream in.
+     */
+    public var working: Bool
+    /**
+     * When the running wake started.
+     */
+    public var workingSinceMs: Int64
+    /**
      * The project's threads, newest first, for the inspector.
      */
     public var threads: [ThreadVm]
@@ -732,10 +740,18 @@ public struct ChatView: Equatable, Hashable {
     // declare one manually.
     public init(project: String, items: [Item], 
         /**
+         * The coordinator is answering (a wake is running): its thinking, tools and reply stream in.
+         */working: Bool, 
+        /**
+         * When the running wake started.
+         */workingSinceMs: Int64, 
+        /**
          * The project's threads, newest first, for the inspector.
          */threads: [ThreadVm], loaded: Bool) {
         self.project = project
         self.items = items
+        self.working = working
+        self.workingSinceMs = workingSinceMs
         self.threads = threads
         self.loaded = loaded
     }
@@ -758,6 +774,8 @@ public struct FfiConverterTypeChatView: FfiConverterRustBuffer {
             try ChatView(
                 project: FfiConverterString.read(from: &buf), 
                 items: FfiConverterSequenceTypeItem.read(from: &buf), 
+                working: FfiConverterBool.read(from: &buf), 
+                workingSinceMs: FfiConverterInt64.read(from: &buf), 
                 threads: FfiConverterSequenceTypeThreadVm.read(from: &buf), 
                 loaded: FfiConverterBool.read(from: &buf)
         )
@@ -766,6 +784,8 @@ public struct FfiConverterTypeChatView: FfiConverterRustBuffer {
     public static func write(_ value: ChatView, into buf: inout [UInt8]) {
         FfiConverterString.write(value.project, into: &buf)
         FfiConverterSequenceTypeItem.write(value.items, into: &buf)
+        FfiConverterBool.write(value.working, into: &buf)
+        FfiConverterInt64.write(value.workingSinceMs, into: &buf)
         FfiConverterSequenceTypeThreadVm.write(value.threads, into: &buf)
         FfiConverterBool.write(value.loaded, into: &buf)
     }

@@ -32,8 +32,8 @@ cargo-deny = "0.22.0"
 config_roots = ["deploy", "services", "crates", "packages", "apps/client", "apps/desktop", "apps/apple", "sidecars/sandbox", "proto", "design"]
 
 [tasks.gen]
-description = "Run every generator (proto, tokens, components)"
-run = ["mise run //proto:gen", "mise run //design:gen"]
+description = "Run every generator (proto, tokens, components, Swift bindings for the core)"
+run = ["mise run //proto:gen", "mise run //design:gen", "cargo xtask swift"]
 
 [tasks.check]
 description = "Lint, type-check and build every lane (tests are end-to-end only: mise run e2e)"

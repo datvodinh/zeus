@@ -23,7 +23,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 
 ```sh
 mise install                 # every pinned tool
-mise run gen                 # proto + tokens + component contracts (commit the output)
+mise run gen                 # proto + tokens + component contracts + Swift core bindings (commit the output)
 mise run check               # lint, type-check and build every lane that runs on Linux
 mise run //services:check    # one lane
 mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/ci.md)
