@@ -94,7 +94,7 @@ func toolUse(id, name string, input map[string]any, toolset bool) map[string]any
 const coordComputerUse = `{"rules":[
  {"match":["chat.message","start:"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"computer"},"harness":"computer-use"}}]},
- {"match":["New event"],"steps":[{"text":"noted"}]}
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
 // On a computer with no Claude Code, the daemon's own agent drives the screen on the Anthropic API key: the computer

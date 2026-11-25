@@ -17,7 +17,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
 | `tools/` | `affected` (CI lanes), `rename` (product.json), `gen-components` | |
-| `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, gaps), `adr/` | |
+| `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, CI, gaps), `adr/` | |
 
 ## Commands
 
@@ -26,7 +26,7 @@ mise install                 # every pinned tool
 mise run gen                 # proto + tokens + component contracts (commit the output)
 mise run check               # lint, type-check and build every lane that runs on Linux
 mise run //services:check    # one lane
-mise run e2e                 # every end-to-end test (the only tests): e2e:go, then e2e:web
+mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/ci.md)
 mise run //deploy:up         # Postgres, object storage, LiveKit
 mise run affected            # lanes your diff touches
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
@@ -41,5 +41,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
   import broker or daemon code; `@app/ui` never imports `@app/client`.
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
-- Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
 - Docs ship with the change: update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you open or close a gap.
+- Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
+- CI never runs end-to-end tests. Before pushing, run only the e2e tests your change touches, or none for docs and
+  config; the full suite only for broad changes. Say in the PR what ran. See `docs/ci.md`.

@@ -56,6 +56,9 @@ func (s *Server) serveCoordinator(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 	for _, id := range lost {
 		_ = s.q.RequeueWake(context.Background(), id)
+		if w, err := s.q.GetWake(context.Background(), id); err == nil {
+			s.coordWorking(context.Background(), w.ProjectID, w.ID, false)
+		}
 	}
 	s.kickWakes()
 }
@@ -113,6 +116,7 @@ func (s *Server) wakeLoop(ctx context.Context) {
 				_ = s.q.RequeueWake(ctx, w.ID)
 				break
 			}
+			s.coordWorking(ctx, w.ProjectID, w.ID, true)
 		}
 	}
 }
@@ -189,14 +193,32 @@ func (s *Server) contextPack(ctx context.Context, project string) (string, error
 			}
 		}
 	}
-	evs, _ := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 50)
-	if len(evs) > 0 {
-		sb.WriteString("Recent chat:\n")
-		for _, ev := range evs {
-			m := ev.GetChatMessage()
-			if m != nil && !m.Append {
-				fmt.Fprintf(&sb, "[%s %s] %s\n", m.Author, ev.Id, m.Text)
+	// Streamed replies come as appends to one id; fold them before taking the last 50 messages.
+	evs, _ := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 2000)
+	var order []string
+	msgs := map[string]*pb.ChatMessage{}
+	for _, ev := range evs {
+		m := ev.GetChatMessage()
+		if m == nil {
+			continue
+		}
+		if old, ok := msgs[ev.Id]; ok {
+			if m.Append {
+				old.Text += m.Text
 			}
+			continue
+		}
+		if m.Append {
+			continue
+		}
+		order = append(order, ev.Id)
+		msgs[ev.Id] = &pb.ChatMessage{Author: m.Author, Text: m.Text}
+	}
+	order = order[max(0, len(order)-50):]
+	if len(order) > 0 {
+		sb.WriteString("Recent chat:\n")
+		for _, id := range order {
+			fmt.Fprintf(&sb, "[%s %s] %s\n", msgs[id].Author, id, msgs[id].Text)
 		}
 	}
 	return sb.String(), nil
@@ -218,12 +240,65 @@ func (s *Server) handleCoord(ctx context.Context, c *coordSess, req *pb.Request)
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: res}}}, nil
+	case *pb.Request_CoordEvents:
+		s.coordEvents(ctx, c, p.CoordEvents)
+		return nil, nil
 	case *pb.Request_LeaseGet:
 		// The host's model login, for the host process only; "api_key" in kinds asks for the provider key.
 		g, _ := s.lease.ModelLogin(ctx, firstOr(p.LeaseGet.Kinds, "claude-code"), p.LeaseGet.Model, slices.Contains(p.LeaseGet.Kinds, "api_key"))
 		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}}}, nil
 	}
 	return nil, wire.Errf("forbidden", "%s is not a coordinator method", req.Method)
+}
+
+// coordEvents puts the host's live output into the project chat while the wake runs: thinking, tool calls, and its
+// text as the coordinator's message, streamed by append. post_message calls show as the message they post.
+func (s *Server) coordEvents(ctx context.Context, c *coordSess, b *pb.CoordEvents) {
+	s.mu.Lock()
+	mine := s.inflight[b.Wake] == c
+	s.mu.Unlock()
+	if !mine {
+		return
+	}
+	w, err := s.q.GetWake(ctx, b.Wake)
+	if err != nil {
+		return
+	}
+	var out []*pb.StreamEvent
+	for _, ev := range b.Events {
+		id := "co:" + w.ID + ":" + ev.Id
+		switch body := ev.Body.(type) {
+		case *pb.StreamEvent_Thought:
+			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: body})
+		case *pb.StreamEvent_ToolCall:
+			if strings.HasSuffix(body.ToolCall.GetTool().GetNative(), "post_message") {
+				continue
+			}
+			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: body})
+		case *pb.StreamEvent_AgentMessage:
+			m := body.AgentMessage
+			if !m.Append && strings.TrimSpace(m.Text) == "" {
+				continue
+			}
+			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
+				Author: "coordinator", AuthorName: "Coordinator", Text: m.Text, Append: m.Append}}})
+		}
+	}
+	if len(out) == 0 {
+		return
+	}
+	if _, err := s.log.AppendMany(ctx, eventlog.ChatStream(w.ProjectID), out); err != nil {
+		s.logger.Error("coordinator live events", "err", err)
+	}
+}
+
+// coordWorking marks the project chat while a wake runs (the app's Thinking line before any output), one id per wake.
+func (s *Server) coordWorking(ctx context.Context, project, wake string, on bool) {
+	state := "idle"
+	if on {
+		state = "running"
+	}
+	s.emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Id: "coordinator:" + wake, Body: &pb.StreamEvent_SessionState{SessionState: &pb.SessionState{State: state}}})
 }
 
 func firstOr(xs []string, d string) string {
@@ -245,6 +320,7 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 	if err != nil {
 		return
 	}
+	s.coordWorking(ctx, w.ProjectID, w.ID, false)
 	cs, _ := s.q.GetCoordinatorState(ctx, w.ProjectID)
 	switch d.Outcome {
 	case "ok":

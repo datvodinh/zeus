@@ -48,26 +48,48 @@ sequenceDiagram
   B->>C: Wake {id, project, kind, envelope, host, resume_session, context_pack?}
   C->>B: LeaseGet {host harness, model} (its own login, this wake only)
   C->>C: open a localhost MCP endpoint with a one-wake token
+  B->>B: session_state running (the chat shows Thinking)
   C->>H: start (resume the host session if the same host is still in use)
-  loop tool calls
+  par live output
+    H-->>C: thought, text, tool_call
+    C->>B: CoordEvents {wake, events} (batched, in order)
+    B->>B: append to the project chat stream
+  and tool calls
     H->>C: coordinator tool
     C->>B: CoordToolCall {wake, project, tool, args}
     B-->>C: CoordToolResult
   end
   H-->>C: turn_end
   C->>B: WakeDone {outcome ok | limit | error | no_login, host_session, usage}
+  B->>B: session_state idle
 ```
 
 - The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
   instructions, memory files, every thread with its state and latest line, items waiting in the Inbox, and the last
-  50 chat messages.
-- The host gets a fixed system brief (`brief` in `service.go`): reply with `post_message`, open with the outcome or
-  the ask, start threads with needs and never pick a computer, never approve, report idle threads and resolve them
+  50 chat messages (streamed replies folded into one message each).
+- The host gets a fixed system brief (`brief` in `service.go`): its plain text is its reply and streams to you as it
+  writes, `post_message` is only for pointing at threads, an event that needs nothing from you ends without text;
+  open with the outcome or the ask, start threads with needs and never pick a computer, never approve, report idle threads and resolve them
   once their goal is met, save lasting facts with `memory_write`.
 - The host's own tools are off (`AllowedTools` is only the coordinator tools). Codex as a host has commands declined
   and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
 - A wake times out after 20 minutes.
+
+### Live output in the project chat
+
+While a wake runs, the coordinator service forwards the host's thinking, text and tool calls to the broker as they
+come (`live.go`, request `coord.events`, up to 200 events per call). The broker accepts them only from the coordinator
+connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/coord.go`):
+
+| Host output | In the chat |
+| --- | --- |
+| Thinking | `thought`, id `co:<wake>:<event id>` |
+| Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
+| Text | The coordinator's `chat.message`, streamed by `append` to one id |
+
+The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
+its connection is lost, so the apps can show Thinking before any output arrives (contract v1.23).
 
 ## Hosts and failover
 
@@ -97,7 +119,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 
 | Tool | Does |
 | --- | --- |
-| `post_message` | Reply in the project chat, optionally pointing at threads |
+| `post_message` | Post a message that points at threads (`thread_refs`). The host's plain text is already its reply |
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model`, `parent` |
 | `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |

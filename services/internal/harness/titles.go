@@ -50,3 +50,53 @@ func AgentToolTitle(t string, in map[string]any) string {
 	}
 	return strings.ReplaceAll(t, "_", " ")
 }
+
+// CoordToolTitle is the line a coordinator tool call shows in the project chat, for every harness.
+func CoordToolTitle(t string, in map[string]any) string {
+	str := func(k string) string {
+		v, _ := in[k].(string)
+		return v
+	}
+	switch t {
+	case "start_thread":
+		if v := str("title"); v != "" {
+			return "Start a thread: " + v
+		}
+		return "Start a thread"
+	case "message_thread":
+		return "Message a thread"
+	case "list_threads":
+		return "Look at the threads"
+	case "read_thread":
+		return "Read a thread"
+	case "request_decision":
+		return "Ask you to decide"
+	case "set_thread_model":
+		return "Change a thread's model"
+	case "resolve_thread":
+		return "Resolve a thread"
+	case "reopen_thread":
+		return "Reopen a thread"
+	case "resume_thread":
+		return "Resume a thread"
+	case "memory_read":
+		return "Read project memory"
+	case "memory_write":
+		return "Save to project memory"
+	case "usage":
+		return "Check usage"
+	case "fleet":
+		return "Check the computers"
+	case "schedule_create":
+		return "Create a schedule"
+	case "schedule_update":
+		return "Change a schedule"
+	case "schedule_list", "schedule_runs":
+		return "Look at the schedules"
+	case "schedule_run_now":
+		return "Run a schedule now"
+	case "schedule_pause":
+		return "Pause a schedule"
+	}
+	return strings.ReplaceAll(t, "_", " ")
+}

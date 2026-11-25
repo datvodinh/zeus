@@ -73,6 +73,24 @@ final class ProjectsTests: AppCase {
     }
 }
 
+final class ChatTests: AppCase {
+    func testTheCoordinatorThinksAndItsReplyStreams() async throws {
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.streaming)
+        try await launch()
+        openChat("Billing web")
+        send("Plan the launch")
+        see(el("activity-line"))
+        see(text("Here is the plan"), 60)
+        see(text("●"))
+        gone(text("●"), 60)
+        see(text("watch the numbers all week"))
+        see(el("thought"))
+        see(text("Thought for"))
+        see(text("Look at the threads"))
+    }
+}
+
 final class InboxTests: AppCase {
     private func waitingThread(_ text: String) async throws -> String {
         let p = try await broker.project("Billing web")

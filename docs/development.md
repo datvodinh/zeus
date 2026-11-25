@@ -64,34 +64,22 @@ own database.
 
 Decide from the change whether e2e is needed at all: docs, styling and non-functional changes do not need it.
 
-## CI policy
+## CI
 
-The owner's GitHub Actions minutes and the Mac are limited. The rules (project instructions, 2026-11-25):
+The owner's GitHub Actions minutes and the Mac are limited, so only release and deploy run on their own. Checks and
+end-to-end tests run on the agent's own machine (the Linux server or the self-hosted Mac) before it pushes, and only
+the ones the change touches. [ci.md](ci.md) has the full rules and the "what to run before you push" table.
 
-1. **No e2e in pull request CI.** PR checks are fast lint, type-check and build. Agents run the affected e2e
-   tests themselves before pushing, on the Linux server or the self-hosted Mac.
-2. **Only affected tests**, never the full suite by default.
-3. **Skip e2e** when the change does not need it.
-4. **Never GitHub-hosted macOS runners.** Apple jobs run only on the self-hosted runner `[self-hosted, macOS, ARM64]`.
-5. The iPhone suite runs on **one simulator** (the Mac has 18 GB of RAM).
-6. **Docs are updated in every change.**
+| Workflow | When it runs | Does |
+| --- | --- | --- |
+| `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component (image, installer and Apple release steps are TODOs) |
+| `testflight.yml` | Push to `main` that touches the iPhone app or the core; manual | Signed build uploaded to TestFlight, on the self-hosted Mac |
+| `ci.yml` | Manual only | Lint, type-check, build and the generated-code check for the affected lanes; never e2e |
+| `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `mac` |
+| `desktop.yml` | Manual only | Tauri builds for Windows and Linux |
 
-### What the workflows do today
-
-| Workflow | Trigger | Runs on | Does |
-| --- | --- | --- | --- |
-| `ci.yml` | every PR, push to `main`, merge queue | `ubuntu-latest` | `changes` picks lanes with `tools/affected/affected.sh`; then `proto` (buf lint, buf breaking, gen:verify), `go` (vet, golangci-lint with depguard, govulncheck), `rust` (check, cargo-deny, wasm build), `ts` (Biome, types, web build), `python`, **`e2e`** (Go and web e2e); `summary` is the one required check |
-| `desktop.yml` | PRs touching desktop, client, packages, crates | Linux and Windows matrix | Tauri clippy and build |
-| `apple.yml` | PRs touching Apple, crates, design, services, `e2e/go`; manual | self-hosted Mac | Builds the core and apps, then **runs the iPhone UI tests on three simulator clones**; manual inputs `only`, `shots`, `pad`, `mac` |
-| `testflight.yml` | push to `main` and PRs touching Apple or the core; manual | self-hosted Mac | PRs: signed build and validate. `main`: upload to TestFlight |
-| `nightly.yml` | 02:00 Asia/Ho_Chi_Minh, manual | `ubuntu-latest` | `mise run check`, desktop; real-sandbox and live-harness runs are a TODO |
-| `release.yml` | push to `main` | Linux; self-hosted Mac | release-please PRs per component; image, installer and Apple release steps are TODOs |
-
-Where these break the policy (tracked in [gaps.md](gaps.md)): `ci.yml` still runs the `e2e` lane on pull requests,
-and `apple.yml` runs the iPhone UI tests on pull requests with three parallel simulator clones instead of one. Until
-the workflows change, keep PRs that do not need e2e away from `services/`, `crates/`, `packages/`, `apps/client/`,
-`sidecars/` and `e2e/`, and remember that `proto/`, `design/`, `contract/`, `mise.toml` and `.github/` changes run
-every lane. A docs-only change under `docs/` runs no lane.
+- Never GitHub-hosted macOS runners: Apple jobs run only on `[self-hosted, macOS, ARM64]`.
+- Docs are updated in every change.
 
 Affected lanes (`tools/affected/affected.sh`):
 

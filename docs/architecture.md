@@ -80,6 +80,7 @@ sequenceDiagram
   B->>B: append chat.message to the project chat stream, enqueue a wake
   B->>C: Event Wake {envelope, context pack, host, resume session}
   C->>H: start host session with coordinator MCP tools
+  C->>B: CoordEvents (thinking, tool calls, reply text streamed into the chat)
   H->>C: start_thread {title, goal, needs}
   C->>B: CoordToolCall start_thread
   B->>B: placement.Place(needs, machines)
@@ -102,7 +103,7 @@ sequenceDiagram
 1. Your message is stored on `chat:<project>` and queues a **wake** (`wakes` table). The broker hands one wake at a
    time per project to a connected coordinator service.
 2. The coordinator runs a host harness (Claude Code by default) with the coordinator tools. It never touches files or
-   secrets beyond its own model login.
+   secrets beyond its own model login. Its thinking, tool calls and reply stream into the project chat as it works.
 3. `start_thread` creates the thread and asks **placement** for a machine and harness. Nothing fits: the thread is
    `paused` with a reason and a fix.
 4. The daemon on that machine gets `RunAssigned`, prepares a folder (a git worktree on branch `thread/<id>` or a plain
@@ -133,7 +134,7 @@ Three socket roles, each with its own endpoint and authentication:
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
 | Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
-| Coordinator | `GET /v1/coordinator` on the HTTP listener | `Authorization: Bearer <data>/coordinator-token` | `coord.hello`, `wake.done`, `coord.tool`, `lease.get` (host login), login reports | `Wake` |
+| Coordinator | `GET /v1/coordinator` on the HTTP listener | `Authorization: Bearer <data>/coordinator-token` | `coord.hello`, `wake.done`, `coord.tool`, `coord.events` (live output for the chat), `lease.get` (host login), login reports | `Wake` |
 
 Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it
 (`ownRun`), and only an app session can resolve an approval.

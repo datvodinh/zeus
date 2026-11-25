@@ -393,6 +393,9 @@ func (m *mapper) item(it item, done bool) {
 				category = "computer"
 			}
 		}
+		if it.Server == "coordinator" {
+			title = harness.CoordToolTitle(it.Tool, in)
+		}
 		tc := &pb.ToolCall{Status: status(it.Status, done), Tool: &pb.ToolInfo{Category: category, Title: title, Native: native}}
 		if !done {
 			tc.Tool.InputJson = truncate(string(it.Arguments), 8000)

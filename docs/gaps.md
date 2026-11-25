@@ -45,11 +45,3 @@ in the pull request that closes it.
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
 | `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
 
-## CI
-
-| Gap | Rule (project instructions, 2026-11-25) | Today |
-| --- | --- | --- |
-| e2e in PR CI | No e2e in pull request CI; agents run it locally | `ci.yml` runs the `e2e` lane (Go and web) on pull requests that touch services, crates, packages, the web app, sidecars or `e2e/` |
-| Apple UI tests in PR CI | Same rule | `apple.yml` runs the iPhone UI tests on pull requests that touch Apple, crates, design, services or `e2e/go` |
-| One simulator | iPhone suite on one simulator (18 GB Mac) | `apple.yml` uses three parallel simulator clones (`PARALLEL`), and `apps/apple/README.md` and `apple-runner.md` describe that |
-| Nightly real runs | Real Linux sandbox and live-harness runs nightly | TODO step in `nightly.yml` |

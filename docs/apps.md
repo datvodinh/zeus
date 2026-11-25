@@ -16,7 +16,10 @@ component contracts in `design/components.json`.
 
 `crates/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
 `Core::ingest`, which folds it into per-stream state (by `seq`, merged by `id`, `fold.rs`) and returns which stream
-changed (or nothing for a duplicate). Views (`view.rs`) are plain structs per screen: chat, thread, inbox, fleet. After
+changed (or nothing for a duplicate). Views (`view.rs`) are plain structs per screen: chat, thread, inbox, fleet. The
+chat view carries the coordinator's live output like a thread carries an agent's: `working` and `working_since_ms`
+come from the wake's `session_state`, and its thoughts, tool calls and streamed reply are ordinary items
+([coordinator.md](coordinator.md#live-output-in-the-project-chat)). After
 a reconnect the shell resubscribes with `Core::cursors()`, so the broker replays only what was missed.
 
 It is exposed as:
