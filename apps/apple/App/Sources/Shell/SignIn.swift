@@ -366,6 +366,10 @@ struct PasskeyStepScreen: View {
             if recover {
                 Group2 {
                     FieldCell(placeholder: "Recovery code", text: $code, mono: true, center: true)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
                         .accessibilityIdentifier("recovery-code")
                 }
             }

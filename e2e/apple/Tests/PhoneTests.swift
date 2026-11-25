@@ -69,8 +69,8 @@ final class SignInTests: AppCase {
         tap("passkey-go")
         see(el("error"))
         let field = el("recovery-code")
-        field.tap()
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + codes[0])
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + codes[0])
         tap("passkey-go")
         see(el("new-project-phone"), 30)
     }
