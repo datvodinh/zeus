@@ -73,8 +73,10 @@ jobs:
       - name: Pick simulators
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
-          phone=$(jq -r '[.devices | to_entries[] | select(.key | test("iOS-26")) | .value[] | select(.name | test("^iPhone"))][0].udid' "$RUNNER_TEMP/sims.json")
-          pad=$(jq -r '[.devices | to_entries[] | select(.key | test("iOS-26")) | .value[] | select(.name | test("^iPad"))][0].udid' "$RUNNER_TEMP/sims.json")
+          newest='[.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | {v: (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)") | (.a|tonumber)*100 + (.b|tonumber)), d: .value[]}] | sort_by(-.v)'
+          phone=$(jq -r "$newest | map(select(.d.name | test(\"^iPhone\")))[0].d.udid // empty" "$RUNNER_TEMP/sims.json")
+          pad=$(jq -r "$newest | map(select(.d.name | test(\"^iPad\")))[0].d.udid // empty" "$RUNNER_TEMP/sims.json")
+          [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this Mac: building and testing the Mac app only"
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           echo "PAD=$pad" >> "$GITHUB_ENV"
           echo "iPhone $phone, iPad $pad"
@@ -83,9 +85,12 @@ jobs:
         working-directory: apps/apple
         run: |
           ios=0; mac=0
-          xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
-            -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
-            > "$RUNNER_TEMP/build-ios.log" 2>&1 || ios=1
+          : > "$RUNNER_TEMP/build-ios.log"
+          if [ -n "$PHONE" ]; then
+            xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
+              -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
+              > "$RUNNER_TEMP/build-ios.log" 2>&1 || ios=1
+          fi
           xcodebuild build-for-testing -workspace App.xcworkspace -scheme AppMac -configuration Debug \
             -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
@@ -124,6 +129,7 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
+        if: env.PHONE != ''
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -132,7 +138,7 @@ jobs:
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
-        if: always() && steps.build.outcome == 'success'
+        if: always() && steps.build.outcome == 'success' && env.PAD != ''
         working-directory: apps/apple
         run: |
           set -o pipefail
