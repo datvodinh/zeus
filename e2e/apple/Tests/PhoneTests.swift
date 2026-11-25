@@ -57,6 +57,25 @@ final class OnboardingTests: AppCase {
     }
 }
 
+final class SignInTests: AppCase {
+    func testAnOwnerWithOnlyAPasskeySignsInWithARecoveryCode() async throws {
+        try XCTSkipIf(wide)
+        let codes = try await broker.recoveryCodes()
+        XCTAssertEqual(codes.count, 8)
+        try await launch(signedIn: false)
+        tap("passkey-option")
+        button("Use Recovery Code").tap()
+        type("recovery-code", "wrong-code")
+        tap("passkey-go")
+        see(el("error"))
+        let field = el("recovery-code")
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + codes[0])
+        tap("passkey-go")
+        see(el("connect"), 30)
+    }
+}
+
 final class ProjectsTests: AppCase {
     func testANewProjectKeepsTheNameYouTyped() async throws {
         try XCTSkipIf(wide)
@@ -87,7 +106,8 @@ final class ChatTests: AppCase {
         see(text("watch the numbers all week"))
         see(el("thought"))
         see(text("Thought for"))
-        see(text("Look at the threads"))
+        el("thought").tap()
+        see(text("look at the threads"))
     }
 }
 

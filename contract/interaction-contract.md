@@ -137,7 +137,7 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - Coordinator tools: `schedule_create`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause`, `schedule_update`; `schedule_delete` is the user's only.
 
 ## 12. P1 as built (implementation thread, 2026-11-23)
-- Sign-in: GitHub, Apple or email first; passkey second factor. Passkey step-up for production approvals, valid 2 minutes per session. An owner's first passkey issues 8 recovery codes.
+- Sign-in: GitHub, Apple or email first; passkey second factor. An owner with no email, GitHub or Apple signs in with the passkey alone, or a recovery code ("Sign In with Passkey"). Passkey step-up for production approvals, valid 2 minutes per session. An owner's first passkey issues 8 recovery codes.
 - Pairing a production computer is a production approval (needs step-up). Install: `curl -fsSL …/install.sh | sh -s -- <code>` or `irm …/install.ps1 | iex`, served with the daemon downloads.
 - Environment default modes in Settings: `ask_risky`, `ask_installs`, `ask_every`; prod is always `ask_every`.
 - Credentials set to "ask each time" raise `secret` approvals; never always-allowable.

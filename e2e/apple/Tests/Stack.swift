@@ -55,6 +55,11 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/owner")["cookie"] as? String ?? ""
     }
 
+    /// The owner's recovery codes (the owner is made on first use).
+    func recoveryCodes() async throws -> [String] {
+        try await Stack.call("/broker/\(id)/owner")["recoveryCodes"] as? [String] ?? []
+    }
+
     func mailCode(_ to: String) async throws -> String {
         for _ in 0..<100 {
             let r = try await Stack.call("/broker/\(id)/mail?to=\(to.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? to)", method: "GET")
