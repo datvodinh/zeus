@@ -17,7 +17,7 @@ const coordGeminiGrok = `{"rules":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"gemini-cli","model":"gemini-3.1-pro-preview"}}]},
  {"match":["chat.message","start: grok"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"grok-build","model":"grok-4.6"}}]},
- {"match":["New event"],"steps":[{"text":"noted"}]}
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
 const workerGeminiGrok = `{"rules":[

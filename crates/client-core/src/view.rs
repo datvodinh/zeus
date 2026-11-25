@@ -406,6 +406,10 @@ pub enum Item {
 pub struct ChatView {
     pub project: String,
     pub items: Vec<Item>,
+    /// The coordinator is answering (a wake is running): its thinking, tools and reply stream in.
+    pub working: bool,
+    /// When the running wake started.
+    pub working_since_ms: i64,
     /// The project's threads, newest first, for the inspector.
     pub threads: Vec<ThreadVm>,
     pub loaded: bool,

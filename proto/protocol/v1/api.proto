@@ -592,6 +592,12 @@ message CoordToolCall {
   string args_json = 4;
 }
 
+// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
+message CoordEvents {
+  string wake = 1;
+  repeated StreamEvent events = 2;
+}
+
 // CoordToolResult answers CoordToolCall.
 message CoordToolResult {
   string result_json = 1;

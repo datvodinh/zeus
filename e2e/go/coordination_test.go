@@ -34,7 +34,7 @@ func TestCoordinatorTools(t *testing.T) {
 	   {"mcp":"usage","args":{}},
 	   {"mcp":"memory_read","args":{"path":"stack.md"}},
 	   {"mcp":"post_message","args":{"text":"Read it: {{last.text}}"}}]},
-	 {"match":["New event"],"steps":[{"text":"ok"}]}
+	 {"match":["New event"],"steps":[{"sleep_ms":1}]}
 	]}`)
 	m := b.Pair(app, stack.MachineOpts{Name: "db-box", Role: "code", Scenario: `{"rules":[
 	 {"match":["Set up Postgres"],"steps":[{"sleep_ms":800},{"text":"Postgres is set up."}]},

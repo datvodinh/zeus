@@ -18,7 +18,7 @@ const coordEnvs = `{"rules":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","env":"prod"}}}]},
  {"match":["chat.message","start:"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
- {"match":["New event"],"steps":[{"text":"noted"}]}
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
 const workerEnvs = `{"rules":[

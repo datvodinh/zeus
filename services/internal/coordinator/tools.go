@@ -38,7 +38,7 @@ func Tools() []m.Tool {
 		"notify":    m.Str("always | on_failure | never | digest (default on_failure)"),
 	}
 	return []m.Tool{
-		{Name: "post_message", Description: "Reply to the person in the project chat. Lead with the outcome or the ask.",
+		{Name: "post_message", Description: "Post a message in the project chat that points at threads (thread_refs). Your plain text is already your reply.",
 			Schema: m.Obj(map[string]any{"text": m.Str("markdown"), "thread_refs": m.Arr(m.Str("thread id"), "threads this message is about")}, "text")},
 		{Name: "start_thread", Description: "Start a thread for a piece of work. The broker picks the computer from needs; you never pick one.",
 			Schema: m.Obj(map[string]any{"title": m.Str("3-6 words, verb first"), "goal": m.Str("the full brief for the worker"), "needs": needs,

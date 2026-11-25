@@ -17,7 +17,7 @@ const coordSchedules = `{"rules":[
  {"match":["chat.message","\"text\":\"sch_"],"steps":[
    {"mcp":"schedule_update","args":{"id":"{{env.text}}","name":"Nightly backup","cron":"0 2 * * *","kind":"script","run":"echo nightly","notify":"always","secrets":["openrouter/api-key"]}},
    {"mcp":"post_message","args":{"text":"Updated: {{last.state}}"}}]},
- {"match":["New event"],"steps":[{"text":"noted"}]}
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
 func setSchedule(t *testing.T, app *stack.App, sc *pb.Schedule) *pb.Schedule {

@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.22
+# Zeus interaction contract v1.23
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -77,6 +77,7 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `run.placed` / `run.moved` | Thread Details updates; coordinator note in chat for moves |
 | `plan` | Checklist pinned in the thread; current step on the card |
 | `agent_message`, `thought`, `tool_call` | Thread view (tool calls collapsed, expand for diff/terminal) |
+| Coordinator live output | Project chat while a wake runs: `session_state` id `coordinator:<wake>` (running, idle) drives Thinking; `thought` and `tool_call` (ids `co:<wake>:…`, post_message calls left out); the host's text is the coordinator's `chat.message`, streamed by `append` |
 | `screen.*`, `cu_step` | Live thumbnail on card, live screen in thread, full screen with Take over |
 | `approval.requested` | Inbox badge and row (with project label); read-only card linking to the Inbox in chat and in the thread |
 | `approval.resolved` | Inbox row clears; thread continues |
@@ -189,3 +190,4 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.20: install without admin, per OS.
 - v1.21: Apple app transport, sign-in, push and widget rules.
 - v1.22: Project icon and color; Mac project sections move to toolbar tabs.
+- v1.23: Coordinator thinking, tool calls and streamed replies in the project chat (`CoordEvents`); its text is the reply, post_message only for thread pointers.

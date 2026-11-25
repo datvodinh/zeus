@@ -165,6 +165,9 @@ export type Item =
 export interface ChatView {
   project: string;
   items: Item[];
+  /** The coordinator is answering: its thinking, tools and reply stream in. */
+  working: boolean;
+  workingSinceMs: number;
   threads: ThreadVm[];
   loaded: boolean;
 }
