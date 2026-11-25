@@ -114,7 +114,8 @@ struct FirstRun: View {
 /// A feed that keeps to the bottom while you're at the bottom.
 struct FeedScroll<Content: View, Top: View>: View {
     let last: String
-    /// A thread starts at the top when it is short (live screen, Plan, transcript); chat sits at the bottom.
+    /// A thread starts at the top when it is short (live screen, Plan, transcript) and fades out under the pinned
+    /// live screen; chat sits at the bottom.
     var top = false
     @ViewBuilder var content: Content
     @ViewBuilder var header: (ScrollViewProxy) -> Top
@@ -129,11 +130,12 @@ struct FeedScroll<Content: View, Top: View>: View {
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .padding(.horizontal, Theme.mac ? 28 : Theme.S.edge)
-                .padding(.top, 8)
+                .padding(.top, top ? FeedScroll.fade : 8)
                 .frame(maxWidth: Theme.mac ? 720 : .infinity)
                 .frame(maxWidth: .infinity)
             }
             .screen()
+            .modifier(TopFade(on: top, height: FeedScroll.fade))
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .defaultScrollAnchor(top ? .top : .bottom, for: .alignment)
@@ -166,6 +168,29 @@ struct FeedScroll<Content: View, Top: View>: View {
                     .accessibilityIdentifier("new-activity")
                 }
             }
+        }
+    }
+}
+
+extension FeedScroll {
+    static var fade: CGFloat { 24 }
+}
+
+/// Content fading out over its top edge, for a feed pinned under something that isn't a bar.
+private struct TopFade: ViewModifier {
+    let on: Bool
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        if on {
+            content.mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: height)
+                    Color.black.ignoresSafeArea(edges: [.horizontal, .bottom])
+                }
+            }
+        } else {
+            content
         }
     }
 }

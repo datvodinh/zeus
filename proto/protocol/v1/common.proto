@@ -124,6 +124,8 @@ message Machine {
   bool host_scripts = 16;
   // capability: the typed commands this node answers.
   repeated CapabilityCommand commands = 17;
+  // When its last run started or ended; 0 if it never ran one.
+  int64 last_active_ms = 18;
 }
 
 // CapabilityCommand is one typed command a capability node answers with its own credentials.
@@ -343,6 +345,8 @@ message Schedule {
   repeated ScheduleRun recent = 29;
   // List only: when it fires next over the coming two days, at most four times (the agenda).
   repeated int64 upcoming_ms = 30;
+  // When it was paused; 0 unless paused.
+  int64 paused_ms = 31;
 }
 
 // ScheduleRun is one firing.

@@ -186,6 +186,9 @@ pub struct Machine {
     /// capability: the typed commands this node answers.
     #[prost(message, repeated, tag="17")]
     pub commands: ::prost::alloc::vec::Vec<CapabilityCommand>,
+    /// When its last run started or ended; 0 if it never ran one.
+    #[prost(int64, tag="18")]
+    pub last_active_ms: i64,
 }
 /// CapabilityCommand is one typed command a capability node answers with its own credentials.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -531,6 +534,9 @@ pub struct Schedule {
     /// List only: when it fires next over the coming two days, at most four times (the agenda).
     #[prost(int64, repeated, tag="30")]
     pub upcoming_ms: ::prost::alloc::vec::Vec<i64>,
+    /// When it was paused; 0 unless paused.
+    #[prost(int64, tag="31")]
+    pub paused_ms: i64,
 }
 /// ScheduleRun is one firing.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

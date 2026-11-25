@@ -624,7 +624,9 @@ type Machine struct {
 	// You allowed scheduled scripts to run directly on this computer, outside a sandbox.
 	HostScripts bool `protobuf:"varint,16,opt,name=host_scripts,json=hostScripts,proto3" json:"host_scripts,omitempty"`
 	// capability: the typed commands this node answers.
-	Commands      []*CapabilityCommand `protobuf:"bytes,17,rep,name=commands,proto3" json:"commands,omitempty"`
+	Commands []*CapabilityCommand `protobuf:"bytes,17,rep,name=commands,proto3" json:"commands,omitempty"`
+	// When its last run started or ended; 0 if it never ran one.
+	LastActiveMs  int64 `protobuf:"varint,18,opt,name=last_active_ms,json=lastActiveMs,proto3" json:"last_active_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -776,6 +778,13 @@ func (x *Machine) GetCommands() []*CapabilityCommand {
 		return x.Commands
 	}
 	return nil
+}
+
+func (x *Machine) GetLastActiveMs() int64 {
+	if x != nil {
+		return x.LastActiveMs
+	}
+	return 0
 }
 
 // CapabilityCommand is one typed command a capability node answers with its own credentials.
@@ -2063,7 +2072,9 @@ type Schedule struct {
 	// List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
 	Recent []*ScheduleRun `protobuf:"bytes,29,rep,name=recent,proto3" json:"recent,omitempty"`
 	// List only: when it fires next over the coming two days, at most four times (the agenda).
-	UpcomingMs    []int64 `protobuf:"varint,30,rep,packed,name=upcoming_ms,json=upcomingMs,proto3" json:"upcoming_ms,omitempty"`
+	UpcomingMs []int64 `protobuf:"varint,30,rep,packed,name=upcoming_ms,json=upcomingMs,proto3" json:"upcoming_ms,omitempty"`
+	// When it was paused; 0 unless paused.
+	PausedMs      int64 `protobuf:"varint,31,opt,name=paused_ms,json=pausedMs,proto3" json:"paused_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2308,6 +2319,13 @@ func (x *Schedule) GetUpcomingMs() []int64 {
 	return nil
 }
 
+func (x *Schedule) GetPausedMs() int64 {
+	if x != nil {
+		return x.PausedMs
+	}
+	return 0
+}
+
 // ScheduleRun is one firing.
 type ScheduleRun struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -2498,7 +2516,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xc0\x03\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xe6\x03\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2518,7 +2536,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\aversion\x18\x0e \x01(\tR\aversion\x12\x18\n" +
 	"\asandbox\x18\x0f \x01(\bR\asandbox\x12!\n" +
 	"\fhost_scripts\x18\x10 \x01(\bR\vhostScripts\x12:\n" +
-	"\bcommands\x18\x11 \x03(\v2\x1e.protocol.v1.CapabilityCommandR\bcommands\"\xd7\x01\n" +
+	"\bcommands\x18\x11 \x03(\v2\x1e.protocol.v1.CapabilityCommandR\bcommands\x12$\n" +
+	"\x0elast_active_ms\x18\x12 \x01(\x03R\flastActiveMs\"\xd7\x01\n" +
 	"\x11CapabilityCommand\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12.\n" +
@@ -2641,7 +2660,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x1b\n" +
 	"\tissued_ms\x18\x05 \x01(\x03R\bissuedMs\x12\x1d\n" +
 	"\n" +
-	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\x86\x06\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\xa3\x06\n" +
 	"\bSchedule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
@@ -2677,7 +2696,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\aruntime\x18\x1c \x01(\tR\aruntime\x120\n" +
 	"\x06recent\x18\x1d \x03(\v2\x18.protocol.v1.ScheduleRunR\x06recent\x12\x1f\n" +
 	"\vupcoming_ms\x18\x1e \x03(\x03R\n" +
-	"upcomingMs\"\xa4\x02\n" +
+	"upcomingMs\x12\x1b\n" +
+	"\tpaused_ms\x18\x1f \x01(\x03R\bpausedMs\"\xa4\x02\n" +
 	"\vScheduleRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x15\n" +

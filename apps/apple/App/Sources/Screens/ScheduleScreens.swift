@@ -26,10 +26,12 @@ extension ScheduleRun {
 
 extension Schedule {
     var lastWord: String {
-        if state == "paused" { return "Paused" }
+        if state == "paused" { return pausedWords }
         if state == "pending_approval" { return "Waiting for approval" }
         return ["succeeded": "Succeeded", "failed": "Failed", "running": "Running", "missed": "Missed"][lastState] ?? ""
     }
+
+    var pausedWords: String { pausedMs > 0 ? "Paused since \(Fmt.since(pausedMs))" : "Paused" }
 
     var nextWord: String { state == "active" && nextRunMs > 0 ? Fmt.dayTime(nextRunMs) : label }
 }
@@ -290,7 +292,7 @@ struct ScheduleDetail: View {
     }
 
     private var words: String {
-        if s.state == "paused" { return ["Paused", model.project(s.project)?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ") }
+        if s.state == "paused" { return [s.pausedWords, model.project(s.project)?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ") }
         if s.state == "pending_approval" { return "Waiting for your approval" }
         let next = s.nextRunMs > 0 ? "Next run \(Fmt.dayTime(s.nextRunMs))" : s.label
         return s.lastState == "failed" ? "Last run failed \u{00B7} \(next)" : next

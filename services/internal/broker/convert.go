@@ -84,7 +84,7 @@ func factsOf(m store.Machine) machineFacts {
 	return f
 }
 
-func machinePB(m store.Machine, online bool, running int) *pb.Machine {
+func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timestamptz) *pb.Machine {
 	f := factsOf(m)
 	activity := "off"
 	if online {
@@ -96,7 +96,7 @@ func machinePB(m store.Machine, online bool, running int) *pb.Machine {
 	return &pb.Machine{
 		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: usableHarnesses(m, f.Harnesses, nil),
 		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: ms(m.LastSeen), Version: m.Version,
-		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands,
+		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: ms(lastRun),
 	}
 }
 

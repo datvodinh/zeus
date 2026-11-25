@@ -300,7 +300,7 @@ struct ScheduleRow: View {
         let s = schedule
         let mark: Mark = s.state == "paused" ? .paused : s.state == "pending_approval" ? .needsYou
             : s.lastState == "failed" ? .failed : .scheduled
-        let words = s.state == "paused" ? "Paused" : s.state == "pending_approval" ? "Waiting for approval"
+        let words = s.state == "paused" ? s.pausedWords : s.state == "pending_approval" ? "Waiting for approval"
             : s.lastState == "failed" ? "Failed \u{00B7} next \(Fmt.dayTime(s.nextRunMs))"
             : s.nextRunMs > 0 ? "Next run \(Fmt.dayTime(s.nextRunMs))" : s.label
         Button { nav.open(.schedule(s.project, s.id)) } label: {

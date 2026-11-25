@@ -181,7 +181,7 @@ func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule, fr
 			return nil, wire.Errf("not_found", "no such schedule")
 		}
 		old = scheduleOf(row)
-		sc.Project, sc.CreatedBy, sc.ApprovedBy = old.Project, old.CreatedBy, old.ApprovedBy
+		sc.Project, sc.CreatedBy, sc.ApprovedBy, sc.PausedMs = old.Project, old.CreatedBy, old.ApprovedBy, old.PausedMs
 		// Only a wider grant needs approval again.
 		needsApproval = needsApproval && (old.State == "pending_approval" || widens(old, sc))
 		if !needsApproval && old.State == "paused" {
@@ -240,6 +240,12 @@ func (s *Server) putSchedule(ctx context.Context, sc *pb.Schedule, trig cronexpr
 	sc.NextRunMs = 0
 	if !next.IsZero() {
 		sc.NextRunMs = next.UnixMilli()
+	}
+	switch {
+	case sc.State != "paused":
+		sc.PausedMs = 0
+	case sc.PausedMs == 0:
+		sc.PausedMs = time.Now().UnixMilli()
 	}
 	body := proto2(sc)
 	body.LastState, body.LastRunMs = "", 0

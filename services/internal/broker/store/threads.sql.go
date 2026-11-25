@@ -307,6 +307,18 @@ func (q *Queries) GetThread(ctx context.Context, id string) (Thread, error) {
 	return i, err
 }
 
+const lastRunAtOnMachine = `-- name: LastRunAtOnMachine :one
+SELECT coalesce(max(coalesce(ended_at, started_at, created_at)), 'epoch'::timestamptz)::timestamptz AS at FROM runs WHERE machine_id = $1
+`
+
+// When the machine's latest run ended (or started, while it runs); the epoch when it never ran one.
+func (q *Queries) LastRunAtOnMachine(ctx context.Context, machineID pgtype.Text) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, lastRunAtOnMachine, machineID)
+	var at pgtype.Timestamptz
+	err := row.Scan(&at)
+	return at, err
+}
+
 const lastRunForThread = `-- name: LastRunForThread :one
 SELECT id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1
 `

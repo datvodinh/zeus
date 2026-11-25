@@ -514,6 +514,11 @@ struct PlanCard: View {
                 let done = s.state == "done"
                 let current = i == now
                 HStack(alignment: .top, spacing: 12) {
+                    Text(verbatim: s.doneMs > 0 ? Fmt.clock(s.doneMs) : "")
+                        .font(Theme.mono(14))
+                        .foregroundStyle(Theme.text3)
+                        .frame(width: CGFloat(58).grown, alignment: .leading)
+                        .padding(.top, 1)
                     ZStack(alignment: .top) {
                         if i < steps.count - 1 {
                             Rectangle().fill(Theme.bg4).frame(width: 1).padding(.top, 14).frame(maxHeight: .infinity)

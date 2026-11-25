@@ -43,6 +43,10 @@ SELECT * FROM runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1;
 -- name: ActiveRunsOnMachine :many
 SELECT * FROM runs WHERE machine_id = $1 AND state IN ('queued', 'starting', 'running', 'handing_off');
 
+-- name: LastRunAtOnMachine :one
+-- When the machine's latest run ended (or started, while it runs); the epoch when it never ran one.
+SELECT coalesce(max(coalesce(ended_at, started_at, created_at)), 'epoch'::timestamptz)::timestamptz AS at FROM runs WHERE machine_id = $1;
+
 -- name: CountActiveRunsByHarness :one
 -- Busy runs only: a session idling after its turn holds no subscription slot.
 SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id

@@ -224,6 +224,7 @@ impl Core {
             return out;
         };
         let mut plan_seq = 0;
+        let mut done_at: HashMap<String, i64> = HashMap::new();
         let mut runs: Vec<(String, RunVm)> = Vec::new();
         for ev in s.events() {
             match &ev.body {
@@ -232,9 +233,18 @@ impl Core {
                     out.plan = p
                         .steps
                         .iter()
-                        .map(|s| StepVm {
-                            text: s.text.clone(),
-                            state: s.state.clone(),
+                        .map(|s| {
+                            let done_ms = if s.state == "done" {
+                                *done_at.entry(s.text.clone()).or_insert(ev.ts_ms)
+                            } else {
+                                done_at.remove(&s.text);
+                                0
+                            };
+                            StepVm {
+                                text: s.text.clone(),
+                                state: s.state.clone(),
+                                done_ms,
+                            }
                         })
                         .collect();
                 }
@@ -506,6 +516,7 @@ impl Core {
                     .map(|s| StepVm {
                         text: s.text.clone(),
                         state: s.state.clone(),
+                        done_ms: 0,
                     })
                     .collect(),
             },

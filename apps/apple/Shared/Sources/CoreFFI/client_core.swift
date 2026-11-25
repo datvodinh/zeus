@@ -1155,6 +1155,10 @@ public struct MachineVm: Equatable, Hashable {
     public var online: Bool
     public var activity: String
     public var lastSeenMs: Int64
+    /**
+     * When its last run started or ended; 0 if it never ran one.
+     */
+    public var lastActiveMs: Int64
     public var repos: [String]
     public var version: String
     public var sandbox: Bool
@@ -1163,7 +1167,10 @@ public struct MachineVm: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, name: String, role: String, env: String, os: String, arch: String, apps: [String], harnesses: [String], status: String, online: Bool, activity: String, lastSeenMs: Int64, repos: [String], version: String, sandbox: Bool, hostScripts: Bool, commands: [CommandVm]) {
+    public init(id: String, name: String, role: String, env: String, os: String, arch: String, apps: [String], harnesses: [String], status: String, online: Bool, activity: String, lastSeenMs: Int64, 
+        /**
+         * When its last run started or ended; 0 if it never ran one.
+         */lastActiveMs: Int64, repos: [String], version: String, sandbox: Bool, hostScripts: Bool, commands: [CommandVm]) {
         self.id = id
         self.name = name
         self.role = role
@@ -1176,6 +1183,7 @@ public struct MachineVm: Equatable, Hashable {
         self.online = online
         self.activity = activity
         self.lastSeenMs = lastSeenMs
+        self.lastActiveMs = lastActiveMs
         self.repos = repos
         self.version = version
         self.sandbox = sandbox
@@ -1211,6 +1219,7 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
                 online: FfiConverterBool.read(from: &buf), 
                 activity: FfiConverterString.read(from: &buf), 
                 lastSeenMs: FfiConverterInt64.read(from: &buf), 
+                lastActiveMs: FfiConverterInt64.read(from: &buf), 
                 repos: FfiConverterSequenceString.read(from: &buf), 
                 version: FfiConverterString.read(from: &buf), 
                 sandbox: FfiConverterBool.read(from: &buf), 
@@ -1232,6 +1241,7 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
         FfiConverterBool.write(value.online, into: &buf)
         FfiConverterString.write(value.activity, into: &buf)
         FfiConverterInt64.write(value.lastSeenMs, into: &buf)
+        FfiConverterInt64.write(value.lastActiveMs, into: &buf)
         FfiConverterSequenceString.write(value.repos, into: &buf)
         FfiConverterString.write(value.version, into: &buf)
         FfiConverterBool.write(value.sandbox, into: &buf)
@@ -1474,15 +1484,23 @@ public struct StepVm: Equatable, Hashable {
      * done | now | todo
      */
     public var state: String
+    /**
+     * When the step first showed as done, from the plan event that said so; 0 while it isn't.
+     */
+    public var doneMs: Int64
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(text: String, 
         /**
          * done | now | todo
-         */state: String) {
+         */state: String, 
+        /**
+         * When the step first showed as done, from the plan event that said so; 0 while it isn't.
+         */doneMs: Int64) {
         self.text = text
         self.state = state
+        self.doneMs = doneMs
     }
 
     
@@ -1502,13 +1520,15 @@ public struct FfiConverterTypeStepVm: FfiConverterRustBuffer {
         return
             try StepVm(
                 text: FfiConverterString.read(from: &buf), 
-                state: FfiConverterString.read(from: &buf)
+                state: FfiConverterString.read(from: &buf), 
+                doneMs: FfiConverterInt64.read(from: &buf)
         )
     }
 
     public static func write(_ value: StepVm, into buf: inout [UInt8]) {
         FfiConverterString.write(value.text, into: &buf)
         FfiConverterString.write(value.state, into: &buf)
+        FfiConverterInt64.write(value.doneMs, into: &buf)
     }
 }
 

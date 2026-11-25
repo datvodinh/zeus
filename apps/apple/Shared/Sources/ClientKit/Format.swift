@@ -38,6 +38,15 @@ public enum Fmt {
         return "\(f.string(from: d)), \(t)"
     }
 
+    /// A past moment as a short point in time: "14:02" today, "Nov 20" before.
+    public static func since(_ ms: Int64, now: Int64 = nowMs()) -> String {
+        guard ms > 0 else { return "" }
+        if Calendar.current.isDate(date(ms), inSameDayAs: date(now)) { return clock(ms) }
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("MMM d")
+        return f.string(from: date(ms))
+    }
+
     public static func minutesLeft(_ ms: Int64, now: Int64 = nowMs()) -> String {
         let m = max(0, Int((Double(ms - now) / 60000).rounded()))
         return m >= 60 ? "\(Int((Double(m) / 60).rounded())) h left" : "\(m) min left"

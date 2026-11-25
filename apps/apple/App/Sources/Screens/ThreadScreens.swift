@@ -37,7 +37,6 @@ struct ThreadScreen: View {
                 FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)", top: true) {
                     if !tv.plan.isEmpty {
                         PlanCard(steps: tv.plan, failed: t?.state == "failed", needsYou: t?.state == "needs_you")
-                            .padding(.top, nav.compact ? 14 : 0)
                             .id("plan")
                             .onScrollVisibilityChange(threshold: 0.05) { planVisible = $0 }
                     }
