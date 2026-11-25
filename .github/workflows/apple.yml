@@ -101,6 +101,9 @@ jobs:
             tail -n 15 "$RUNNER_TEMP/build-$f.log"
           done
           [ $ios = 0 ] && [ $mac = 0 ]
+      - name: Purpose strings (what App Store Connect rejects after upload, ITMS-90683)
+        if: env.PHONE != ''
+        run: python3 tools/purpose-strings/check.py "$RUNNER_TEMP/dd-ios/Build/Products/Debug-iphonesimulator/App.app"
       - uses: actions/cache@v4
         id: lk
         with:

@@ -64,6 +64,8 @@ platform :ios do
 
   lane :beta do
     build
+    # Missing purpose strings only show up in an email after upload (ITMS-90683): catch them before uploading.
+    sh("python3", File.expand_path("../../../tools/purpose-strings/check.py", __dir__), lane_context[SharedValues::IPA_OUTPUT_PATH])
     upload_to_testflight(
       api_key: lane_context[SharedValues::APP_STORE_CONNECT_API_KEY],
       skip_waiting_for_build_processing: true

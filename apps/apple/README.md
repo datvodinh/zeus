@@ -90,3 +90,8 @@ repositories, and Claude and GitHub connected during onboarding.
   Certificates and keys stay outside the repo; CI writes them from repository secrets into the job's temp folder.
 - `testflight.yml` builds the signed iPhone app on the self-hosted runner and uploads it to TestFlight on every merge
   to `main` (or when dispatched). Nothing runs on pull requests.
+- Before uploading, `tools/purpose-strings/check.py` scans every binary in the `.ipa` (frameworks included) for APIs
+  that need an Info.plist purpose string and fails the build when one is missing, so App Store Connect never rejects
+  a build with ITMS-90683 after upload. The Mac test run (`apple.yml`) runs the same check on the simulator build.
+  LiveKit links the camera and microphone APIs, so the app carries `NSCameraUsageDescription` and
+  `NSMicrophoneUsageDescription` although it only watches screens.
