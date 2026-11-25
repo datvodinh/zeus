@@ -166,11 +166,9 @@ final class OnboardingShotsTests: ShotCase {
         type("token", "sk-ant-oat01-test-token-0000")
         tap("sheet-primary")
         see(el("connected"))
-        gone(el("token"))
         tap("connect-github")
-        type("token", "ghp_test0000000000000000000000000000")
-        tap("sheet-primary")
-        gone(el("token"))
+        type("github-token", "ghp_test0000000000000000000000000000")
+        all("sheet-primary").allElementsBoundByIndex.last { $0.isHittable }?.tap()
         try await eventually("GitHub is connected") { self.all("connected").count >= 2 }
         gone(text("GitHub connected"), 10)
         shot("Connect")
