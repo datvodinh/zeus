@@ -28,22 +28,22 @@ final class TextScale: @unchecked Sendable {
     var roomy: Bool { step >= 3 }
 
     /// How much text under 24 pt grows from its `.large` size.
-    var text: CGFloat { Self.points(.body, size) / Self.points(.body, .large) }
+    var text: CGFloat { Self.points(display: false, size) / Self.points(display: false, .large) }
 
     /// How much display text and layout metrics grow from their default-step size.
-    var display: CGFloat { Self.points(.title1, size) / Self.points(.title1, .xLarge) }
+    var display: CGFloat { Self.points(display: true, size) / Self.points(display: true, .xLarge) }
 
     /// How much a row height, cover height or column width grows from its default-step size.
-    var layout: CGFloat { Self.points(.body, size) / Self.points(.body, .xLarge) }
+    var layout: CGFloat { Self.points(display: false, size) / Self.points(display: false, .xLarge) }
 
     func font(_ size: CGFloat) -> CGFloat {
         (size * (size >= 24 ? display : text)).rounded()
     }
 
-    private static func points(_ style: Font.TextStyle, _ size: DynamicTypeSize) -> CGFloat {
+    private static func points(display: Bool, _ size: DynamicTypeSize) -> CGFloat {
         #if os(iOS)
         let traits = UITraitCollection(preferredContentSizeCategory: category(size))
-        return UIFontMetrics(forTextStyle: style == .title1 ? .title1 : .body).scaledValue(for: 100, compatibleWith: traits)
+        return UIFontMetrics(forTextStyle: display ? .title1 : .body).scaledValue(for: 100, compatibleWith: traits)
         #else
         return 100
         #endif
