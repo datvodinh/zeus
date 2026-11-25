@@ -347,6 +347,7 @@ struct Cell<Right: View>: View {
                 }
             }
             .padding(.vertical, Theme.mac ? 6 : 11)
+            .layoutPriority(1)
             Spacer(minLength: 8)
             right
                 .font(Theme.F.body)

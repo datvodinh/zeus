@@ -153,11 +153,8 @@ struct ChatScreen: View {
     let project: String
 
     var body: some View {
-        @Bindable var nav = nav
         let chat = client.chat(project)
         let name = model.project(project)?.name ?? ""
-        let working = chat.threads.filter { $0.state == "working" }
-        let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
         VStack(spacing: 0) {
             if chat.loaded, chat.items.isEmpty {
                 Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -189,33 +186,50 @@ struct ChatScreen: View {
                     } label: { Image(systemName: "ellipsis") }
                         .accessibilityLabel("More")
                 }
-            }
-        }
-        .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    if !working.isEmpty {
-                        Text("Working").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2)
-                        grid(working)
-                    }
-                    if !needs.isEmpty {
-                        Text("Needs you").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2).padding(.top, 10)
-                        grid(needs)
-                    }
+            } else {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { nav.inspector.toggle() } label: { Image(systemName: "sidebar.trailing") }
+                        .accessibilityLabel(nav.inspector ? "Hide Threads" : "Show Threads")
+                        .accessibilityIdentifier("toggle-inspector")
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.macInspector.ignoresSafeArea())
-            .navBackground(Theme.macInspector)
-            .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
-            .region("chat-inspector")
         }
         .task(id: project) {
             nav.lastProject = project
             await client.watching([Streams.chat(project)])
         }
+    }
+}
+
+/// Mac and iPad: the chat's working and needs-you threads beside it. `SplitRoot` hangs it on the detail stack, not on
+/// the chat itself: an inspector on the stack's root view hides that view's title and toolbar on iPad.
+struct ChatInspector: View {
+    @Environment(Client.self) private var client
+    let project: String
+
+    var body: some View {
+        let chat = client.chat(project)
+        let working = chat.threads.filter { $0.state == "working" }
+        let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                if !working.isEmpty {
+                    Text("Working").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2)
+                    grid(working)
+                }
+                if !needs.isEmpty {
+                    Text("Needs you").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2).padding(.top, 10)
+                    grid(needs)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.macInspector.ignoresSafeArea())
+        .navBackground(Theme.macInspector)
+        .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
+        .region("chat-inspector")
     }
 
     private func grid(_ ts: [ThreadVm]) -> some View {

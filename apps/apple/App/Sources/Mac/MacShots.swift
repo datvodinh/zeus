@@ -25,7 +25,8 @@ enum MacShots {
     /// Called before launch finishes: no Dock icon, no activation, every window hidden as soon as it exists.
     static func prepare() {
         guard on else { return }
-        NSApp.setActivationPolicy(.accessory)
+        // `NSApp` is still nil while the App initializes; `shared` creates it.
+        NSApplication.shared.setActivationPolicy(.accessory)
         hider = NotificationCenter.default.addObserver(
             forName: NSApplication.didUpdateNotification, object: nil, queue: .main
         ) { _ in

@@ -27,9 +27,12 @@ class ShotCase: AppCase {
 
     func hideKeyboard() {
         #if os(iOS)
+        // iPad's software keyboard has its own hide key (named differently across releases); iPhone's goes with a swipe.
+        let keys = app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'keyboard' AND NOT (label CONTAINS[c] 'next')"))
+        if app.keyboards.count > 0, keys.count > 0 { keys.element(boundBy: keys.count - 1).tap() }
         if app.keyboards.count > 0 {
-            let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
-            if hide.exists { hide.tap() } else { app.scrollViews.firstMatch.swipeDown() }
+            let feed = app.scrollViews.containing(.any, identifier: "feed").firstMatch
+            (feed.exists ? feed : app.scrollViews.firstMatch).swipeDown(velocity: .fast)
         }
         #endif
         Thread.sleep(forTimeInterval: 0.8)

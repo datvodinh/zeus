@@ -80,13 +80,16 @@ of the live thread on the iPhone (`PThreadLive.mov`). Each picture is named afte
 this run touches the Mac's own screen. The seed matches the boards: two projects, one machine that reports two
 repositories, and Claude and GitHub connected during onboarding.
 
-### Mac shots
+### Mac and iPad shots
 
 The Mac's own pictures never take over its screen: `mac.yml` (on every push to a `desktop/*` branch, or run by hand)
-builds the Debug Mac app, seeds a broker through the web stack and runs `e2e/apple/mac-shots.py`. The script launches
+builds the Debug Mac app, seeds a broker through the web stack and runs `e2e/apple/mac-shots.py`. The same run takes
+the iPad pictures on the simulator (`ShotsTests`, `OnboardingShotsTests` and `ActivityShotsTests` with `E2E_WIDE=1`)
+and uploads both as the artifact `review-shots`: `mac/D<Board>.png` and `ipad/D<Board>.png`, the iPad ones turned
+to landscape. The script launches
 the app with `E2E_MAC_SHOTS=1`; `App/Sources/Mac/MacShots.swift` then runs it as an accessory (no Dock icon, never
 active) with fully transparent windows that ignore the mouse, walks the D boards by setting `Nav`, and draws each
-window to `D<Board>.png` with its sheet composited on top (artifact `mac-shots`). The seed is three projects (Billing
+window to `D<Board>.png` with its sheet composited on top. The seed is three projects (Billing
 web, Data reports, Website) with their icons and colors, one machine, and in Billing web a done thread, one waiting on
 an approval and one working. Drawing a window skips backdrop blur, so glass shows its tint without the blur behind it.
 

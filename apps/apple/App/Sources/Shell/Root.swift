@@ -139,6 +139,18 @@ struct SplitRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
 
+    /// The project whose chat is the open section; its threads show in the inspector.
+    private var chatProject: String? {
+        switch nav.section {
+        case .chat(let p): p
+        case nil: model.projects.first?.id
+        default: nil
+        }
+    }
+
+    /// The chat is the screen on show (nothing pushed on it), so its inspector belongs beside it.
+    private var chatRoot: Bool { chatProject != nil && nav.path.isEmpty }
+
     var body: some View {
         @Bindable var nav = nav
         NavigationSplitView {
@@ -159,7 +171,10 @@ struct SplitRoot: View {
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 .navBackground(Theme.bg)
             }
-            .id(nav.section)
+            .id(StackKey(section: nav.section, resets: nav.resets))
+            .inspector(isPresented: Binding(get: { chatRoot && nav.inspector }, set: { v in if chatRoot { nav.inspector = v } })) {
+                if let p = chatProject { ChatInspector(project: p) }
+            }
         }
         .onAppear {
             if nav.section == nil, let p = model.projects.first { nav.select(.chat(p.id)) }
@@ -168,6 +183,12 @@ struct SplitRoot: View {
             if nav.section == nil, let p = model.projects.first { nav.select(.chat(p.id)) }
         }
     }
+}
+
+/// The detail stack's identity: a new section, or the open one picked again, starts a fresh stack.
+private struct StackKey: Hashable {
+    let section: Route?
+    let resets: Int
 }
 
 /// The lean sidebar: actions, then projects with their own icon and color, then the account. Flat, no disclosure groups.

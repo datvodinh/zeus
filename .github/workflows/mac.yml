@@ -1,15 +1,16 @@
 name: mac
 
-# The Mac app on Dat's own Mac (self-hosted runner; hosted macOS minutes are never used): builds the Debug Mac app and,
-# with shots, takes the design-review pictures headlessly. The app hides its windows and draws them itself
-# (apps/apple/App/Sources/Mac/MacShots.swift), so nothing touches the Mac's screen, mouse or keyboard.
+# The Mac and iPad apps on Dat's own Mac (self-hosted runner; hosted macOS minutes are never used): builds the Debug
+# Mac app and, with shots, takes the design-review pictures of the Mac (headless: the app hides its windows and draws
+# them itself, apps/apple/App/Sources/Mac/MacShots.swift) and of the iPad (simulator), so nothing touches the Mac's
+# screen, mouse or keyboard. Artifact review-shots holds mac/ and ipad/, named by board.
 on:
   # Pushes to desktop/* branches build and take the pictures (a workflow only on a branch can't be dispatched).
   push:
     branches: ["desktop/**"]
     paths:
       - "apps/apple/**"
-      - "e2e/apple/mac-shots.py"
+      - "e2e/apple/**"
       - "crates/client-core/**"
       - "crates/ffi/**"
       - "proto/**"
@@ -18,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       shots:
-        description: "Take the Mac design-review pictures (artifact mac-shots)"
+        description: "Take the Mac and iPad design-review pictures (artifact review-shots)"
         type: boolean
         default: true
 
@@ -38,6 +39,8 @@ jobs:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       SHOTS: ${{ github.event_name == 'push' || github.event.inputs.shots == 'true' }}
+      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
+      SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
@@ -75,6 +78,19 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             > "$RUNNER_TEMP/build-mac.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build-mac.log" | sort -u | head -150; tail -20 "$RUNNER_TEMP/build-mac.log"; exit 1; }
           grep -E 'warning:' "$RUNNER_TEMP/build-mac.log" | grep -v '/Wire/gen/\|/CoreFFI/' | sort -u | head -40 || true
+      - name: Build the iPad app for testing
+        if: env.SHOTS == 'true'
+        working-directory: apps/apple
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
+          newest='[.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | {v: (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)") | (.a|tonumber)*100 + (.b|tonumber)), d: .value[]}] | sort_by(-.v)'
+          pad=$(jq -r "$newest | map(select(.d.name | test(\"^iPad\")))[0].d.udid // empty" "$RUNNER_TEMP/sims.json")
+          [ -n "$pad" ] || { echo "::warning::No iPad simulator on this Mac: Mac pictures only"; exit 0; }
+          echo "PAD=$pad" >> "$GITHUB_ENV"
+          set -o pipefail
+          xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
+            -destination "id=$pad" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
+            > "$RUNNER_TEMP/build-ios.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build-ios.log" | sort -u | head -150; tail -20 "$RUNNER_TEMP/build-ios.log"; exit 1; }
       - name: Postgres
         if: env.SHOTS == 'true'
         run: |
@@ -100,17 +116,43 @@ jobs:
         run: |
           E2E_WEB_STACK="$STACK" python3 e2e/apple/mac-shots.py \
             "$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" "$RUNNER_TEMP/mac-shots"
+      - name: iPad shots (simulator)
+        if: always() && env.SHOTS == 'true' && env.PAD != '' && env.STACK != ''
+        working-directory: apps/apple
+        run: |
+          set -o pipefail
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS=1 xcodebuild test-without-building \
+            -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
+            -resultBundlePath "$RUNNER_TEMP/pad.xcresult" -only-testing:AppUITests/ShotsTests \
+            -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests \
+            CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
       - name: Stop the web stack
         if: always() && env.SHOTS == 'true'
         run: |
           [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
           "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
           tail -n 40 "$RUNNER_TEMP/stack.log" || true
+      - name: Collect the pictures
+        if: always() && env.SHOTS == 'true'
+        run: |
+          r="$RUNNER_TEMP/review"; rm -rf "$r"; mkdir -p "$r/mac" "$r/ipad"
+          cp "$RUNNER_TEMP"/mac-shots/*.png "$r/mac/" 2>/dev/null || true
+          if [ -d "$RUNNER_TEMP/pad.xcresult" ]; then
+            x="$RUNNER_TEMP/pad-attachments"; rm -rf "$x"; mkdir -p "$x"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/pad.xcresult" --output-path "$x" || true
+            # Name each picture by its board (the tests name attachments D<Board>); iPad pictures come out portrait.
+            jq -r '.[].attachments[] | "\(.exportedFileName)\t\(.suggestedHumanReadableName)"' "$x/manifest.json" 2>/dev/null \
+              | while IFS="$(printf '\t')" read -r f n; do
+                  b="${n%%_*}"; b="${b%.png}"
+                  [ -f "$x/$f" ] && sips -r 90 "$x/$f" --out "$r/ipad/$b.png" >/dev/null
+                done || true
+          fi
+          ls -R "$r" | head -80
       - uses: actions/upload-artifact@v4
         if: always() && env.SHOTS == 'true'
         with:
-          name: mac-shots
-          path: ${{ runner.temp }}/mac-shots
+          name: review-shots
+          path: ${{ runner.temp }}/review
           retention-days: 5
       - uses: actions/upload-artifact@v4
         if: always()
@@ -118,5 +160,7 @@ jobs:
           name: mac-logs
           path: |
             ${{ runner.temp }}/build-mac.log
+            ${{ runner.temp }}/build-ios.log
+            ${{ runner.temp }}/test-pad.log
             ${{ runner.temp }}/stack.log
           retention-days: 5

@@ -128,12 +128,13 @@ def main():
     exe = os.path.join(app, "Contents", "MacOS", "App")
     env = dict(os.environ, E2E_BROKER_URL=url, E2E_COOKIE=cookie, E2E_MAC_SHOTS="1")
     proc = subprocess.Popen([exe], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    shots_dir, done, fails = None, False, []
+    shots_dir, done, fails, tail = None, False, [], []
     timer = threading.Timer(300, proc.kill)
     timer.start()
     try:
         for line in proc.stdout:
             line = line.rstrip()
+            tail = (tail + [line])[-60:]
             if line.startswith("MACSHOTS_"):
                 print(line, flush=True)
             if line.startswith("MACSHOTS_DIR "):
@@ -159,6 +160,7 @@ def main():
                 n += 1
     print(f"{n} pictures in {out}")
     if not done or n == 0:
+        print(f"the app exited with {proc.returncode}; its last output:", *tail, sep="\n")
         raise SystemExit("the app did not finish its shots")
     if fails:
         raise SystemExit("\n".join(fails))

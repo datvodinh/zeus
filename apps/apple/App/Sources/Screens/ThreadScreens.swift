@@ -295,7 +295,6 @@ struct DetailsGroup: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .fixedSize()
                     .accessibilityIdentifier("inbound")
                 }
             }

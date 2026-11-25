@@ -34,6 +34,8 @@ final class Nav {
     /// Mac and iPad: the sidebar section, and what's pushed on it.
     var section: Route?
     var path: [Route] = []
+    /// Bumped when the sidebar picks the section already open, so its stack starts fresh instead of popping.
+    var resets = 0
     /// iPhone: one stack per tab.
     var tab: PhoneTab = .projects
     var projectsPath: [Route] = []
@@ -58,6 +60,7 @@ final class Nav {
             }
             return
         }
+        if section == r, !path.isEmpty { resets += 1 }
         section = r
         path = []
         switch r {
