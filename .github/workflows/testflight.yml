@@ -22,6 +22,9 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
     env:
+      # The runner service starts without a locale; xcpretty crashes on non-ASCII build output without one.
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       TUIST_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
