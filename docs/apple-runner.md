@@ -2,8 +2,8 @@
 
 Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac registered with the labels
 `self-hosted, macOS, ARM64`. GitHub-hosted macOS runners are never used. `apple.yml` runs only when dispatched, with
-`only` set to the test classes a change touches (`docs/ci.md`); `testflight.yml` builds and uploads on merge to
-`main`.
+`only` set to the test classes a change touches (`docs/ci.md`); `testflight.yml` builds and uploads only when
+dispatched (Xcode Cloud uploads merges to `main`).
 
 ## The Mac
 

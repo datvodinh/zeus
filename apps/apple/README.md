@@ -88,8 +88,11 @@ repositories, and Claude and GitHub connected during onboarding.
 
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
   Certificates and keys stay outside the repo; CI writes them from repository secrets into the job's temp folder.
-- `testflight.yml` builds the signed iPhone app on the self-hosted runner and uploads it to TestFlight on every merge
-  to `main` (or when dispatched). Nothing runs on pull requests.
+- Xcode Cloud (below) uploads every merge to `main` to TestFlight. `testflight.yml` is the manual fallback: it builds
+  the signed iPhone app on the self-hosted runner and uploads it when dispatched. Nothing runs on pull requests.
+- Build numbers: Xcode Cloud counts up from 100. `testflight.yml` takes the latest TestFlight build number plus one,
+  which can collide with Xcode Cloud's next number, so after a manual run raise Xcode Cloud's next build number in App
+  Store Connect (Xcode Cloud > Settings > Build Number) above it.
 
 ## Xcode Cloud
 

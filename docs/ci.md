@@ -10,19 +10,20 @@ Only release and deploy run on their own:
 | Workflow | When |
 | --- | --- |
 | `release.yml` | Push to `main`: release-please opens the release PRs; merging one builds and publishes that component |
-| `testflight.yml` | Push to `main` that touches the iPhone app: signed build uploaded to TestFlight. Also on demand |
 
 Everything else is manual only (`workflow_dispatch`) and never runs on a pull request or a merge:
 
 | Workflow | What it does |
 | --- | --- |
 | `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
+| `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. The fallback when Xcode Cloud is down or out of hours |
 | `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches |
 | `desktop.yml` | Tauri builds for Windows and Linux |
 
-Xcode Cloud also builds the iPhone app, on Apple's machines and the team's free compute hours: on every push to
-`main` it archives the app and hands it to internal TestFlight. Its workflow lives in App Store Connect, not in this
-repo; the repo carries only `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
+Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
+hours: on every push to `main` that touches the app or the core it archives the app and hands it to internal
+TestFlight. Its workflow lives in App Store Connect, not in this repo; the repo carries only
+`apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
 
 No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
