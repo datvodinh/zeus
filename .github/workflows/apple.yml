@@ -116,7 +116,7 @@ jobs:
         run: |
           brew install postgresql@17 >/dev/null
           pg="$(brew --prefix postgresql@17)/bin"
-          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust >/dev/null
+          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
           "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 54329 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" start
           "$pg/psql" -h 127.0.0.1 -p 54329 -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
       - name: Start the web stack (real brokers for the UI tests)
