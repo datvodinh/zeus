@@ -47,10 +47,10 @@ let appInfo: [String: Plist.Value] = [
     "CFBundleURLTypes": [["CFBundleURLName": .string(bundlePrefix), "CFBundleURLSchemes": [.string(scheme)]]],
     // Local brokers in development and the end-to-end tests speak plain http on localhost.
     "NSAppTransportSecurity": ["NSAllowsLocalNetworking": true],
-    // The LiveKit video library links the camera and microphone APIs, so App Store Connect asks for these strings
-    // (ITMS-90683) although the app only watches screens. tools/purpose-strings checks every build for them.
-    "NSCameraUsageDescription": "Live screens use a video library that can reach the camera. The app only shows your computers' screens and never turns your camera on.",
-    "NSMicrophoneUsageDescription": "Live screens use a video library that can reach the microphone. The app never records audio.",
+    // LiveKit links camera and microphone APIs, so App Store Connect rejects an upload without these strings (ITMS-90683),
+    // even though live screens only play video and never turn either on.
+    "NSCameraUsageDescription": "Live screens only show your machines. The camera is never turned on.",
+    "NSMicrophoneUsageDescription": "Live screens only show your machines. The microphone is never turned on.",
 ]
 
 let sources: SourceFilesList = ["App/Sources/**"]
