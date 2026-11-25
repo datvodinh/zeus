@@ -196,7 +196,7 @@ struct StreamingText: View {
             if streaming {
                 TimelineView(.animation(paused: reduce)) { tl in
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
-                    (Text(attr) + Text(" ●").font(.system(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))
+                    Text("\(Text(attr))\(Text(verbatim: " ●").font(.system(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))")
                 }
             } else {
                 Text(attr)
