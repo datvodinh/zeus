@@ -29,10 +29,30 @@ func workByMachine(_ model: AppModel, _ client: Client) -> [String: [ThreadVm]] 
     return out
 }
 
+/// iPhone: the Machines tab, one segmented control over Machines, Agents and Credentials.
+struct MachinesHome: View {
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        @Bindable var nav = nav
+        Group {
+            switch nav.machinesView {
+            case .machines: MachinesScreen(embedded: true)
+            case .agents: AgentsScreen(embedded: true)
+            case .credentials: CredentialsScreen(embedded: true)
+            }
+        }
+        .filterBar(MachinesView.allCases, $nav.machinesView)
+        .navigationTitle("Machines")
+        .largeTitle()
+    }
+}
+
 struct MachinesScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    var embedded = false
     @State private var query = ""
     @State private var add = false
     @State private var selected: String?
@@ -75,7 +95,7 @@ struct MachinesScreen: View {
         .navigationTitle("Machines")
         .largeTitle()
         .connectionInTitle()
-        .searchable(text: $query)
+        .searchable(!nav.compact, text: $query)
         .toolbar {
             if !all.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
@@ -91,7 +111,7 @@ struct MachinesScreen: View {
     private func grid(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
-                      spacing: Theme.mac ? 18 : 12) {
+                      alignment: .leading, spacing: Theme.mac ? 18 : 20) {
                 ForEach(list) { m in
                     Button {
                         if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
@@ -126,19 +146,21 @@ struct MachinesScreen: View {
     }
 }
 
+/// A machine tile: its screen inside a fixed 16:10 tile, letterboxed on the raised matte so a phone shows as a
+/// phone, then the name (17 semibold) and the status (glyph plus words).
 struct MachineCard: View {
     let machine: MachineVm
     let working: [ThreadVm]
 
     var body: some View {
-        let r: CGFloat = Theme.mac ? 13 : 17
-        VStack(alignment: .leading, spacing: 2) {
+        let shape = RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
             ZStack {
-                RoundedRectangle(cornerRadius: r, style: .continuous).fill(Theme.bg3)
+                shape.fill(Theme.bg3)
                 if machine.role == "capability" {
                     VStack(spacing: 6) {
                         Text("\(machine.commands.count) \(machine.commands.count == 1 ? "command" : "commands")")
-                            .font(Theme.F.sub)
+                            .font(Theme.F.status)
                             .foregroundStyle(Theme.text2)
                             .accessibilityIdentifier("node-face")
                         Text("Node").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text2)
@@ -146,33 +168,36 @@ struct MachineCard: View {
                             .background(Capsule().fill(Theme.fill3))
                     }
                 } else if let t = working.first {
-                    ThreadFace(thread: t, radius: r)
+                    ThreadFace(thread: t, radius: Theme.R.inner)
+                        .padding(6)
                 } else {
-                    Text(machine.online ? "Idle" : "Asleep").font(Theme.F.sub).foregroundStyle(Theme.text3)
+                    Image(systemName: machine.os == "ios" ? "iphone" : machine.os == "macos" ? "laptopcomputer" : "desktopcomputer")
+                        .font(.system(size: 26))
+                        .foregroundStyle(Theme.text3)
                 }
             }
             .aspectRatio(16 / 10, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: r, style: .continuous))
-            .padding(.bottom, 8)
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(machine.activityWord == "work" ? Color.white : machine.activityWord == "off" ? Theme.text3 : Color.clear)
-                    .overlay { if machine.activityWord == "idle" { Circle().strokeBorder(Theme.text2, lineWidth: 1.5) } }
-                    .frame(width: 8, height: 8)
-                Text(machine.name).font(Theme.F.cardTitle).lineLimit(1)
-            }
-            .padding(.horizontal, 6)
-            Text("\(Fmt.env(machine.env)) · \(working.first?.title ?? machine.stateWord)")
-                .font(Theme.F.cardMeta)
-                .foregroundStyle(Theme.text2)
-                .lineLimit(1)
-                .padding(.horizontal, 6)
+            .clipShape(shape)
+            .opacity(machine.online ? 1 : 0.45)
+            Text(machine.name).font(Theme.F.name).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 9)
+            StatusWords(mark, line).padding(.top, 2)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(Theme.card))
+        .contentShape(Rectangle())
+    }
+
+    private var mark: Mark {
+        if !machine.online { return .offline }
+        return working.isEmpty ? .none : .running
+    }
+
+    private var line: String {
+        if !machine.online {
+            let d = machine.lastSeenMs > 0 ? Fmt.age(machine.lastSeenMs) : ""
+            return d.isEmpty || d == "now" ? "Offline" : "Offline \u{00B7} \(d)"
+        }
+        if let t = working.first { return working.count > 1 ? "\(working.count) running" : t.title }
+        return "Idle \u{00B7} \(Fmt.env(machine.env))"
     }
 }
 

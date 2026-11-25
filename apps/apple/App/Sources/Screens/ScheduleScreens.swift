@@ -162,7 +162,8 @@ struct ScheduleDetailScreen: View {
     private func reload() async { list = await loadSchedules(client, project) ?? list }
 }
 
-/// A schedule: what it runs, its grant and policy, its last runs, and Pause, Run Now, Delete.
+/// A schedule: its state, Run Now and Pause (Resume and Run Once when paused), the last 14 runs as bars, the last
+/// runs with All Runs, the task (what, repeat, notify, advanced) and Delete Schedule. Edit sits in the bar.
 struct ScheduleDetail: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -172,77 +173,106 @@ struct ScheduleDetail: View {
     let changed: () async -> Void
     @State private var runs: [ScheduleRun] = []
     @State private var confirm = false
+    @State private var edit = false
 
     var body: some View {
-        Form {
-            Section {
-                VStack(alignment: .leading, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.name).font(Theme.mac ? Theme.F.title2 : Theme.F.title1)
-                        Text(s.label).font(Theme.F.callout).foregroundStyle(Theme.text2)
-                    }
+        let history = runs.isEmpty ? s.recent : runs
+        Page(spacing: 22) {
+            VStack(alignment: .leading, spacing: 4) {
+                if Theme.mac || !nav.compact {
+                    Text(s.name).font(Theme.F.title2)
+                }
+                StatusWords(mark, words)
+            }
+            .padding(.horizontal, 4)
+            if s.state == "pending_approval" {
+                Button("Review in Inbox") { nav.select(.inbox) }
+                    .buttonStyle(.pillPrimaryLarge)
+                    .accessibilityIdentifier("review")
+            } else {
+                GlassEffectContainer {
                     HStack(spacing: 10) {
-                        if s.state != "pending_approval" {
-                            Button("Run Now") {
-                                Task {
-                                    await act("run_now")
-                                    runs = await loadRuns(client, s.id)
-                                }
-                            }
-                            .buttonStyle(PillButtonStyle(primary: true, large: true))
-                            .accessibilityIdentifier("run-now")
-                        }
-                        if s.state == "active" {
-                            Button("Pause") { Task { await act("pause") } }.buttonStyle(.pillLarge).accessibilityIdentifier("pause")
-                        }
                         if s.state == "paused" {
-                            Button("Resume") { Task { await act("resume") } }.buttonStyle(.pillLarge).accessibilityIdentifier("resume")
+                            Button("Resume") { Task { await act("resume") } }
+                                .buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("resume")
+                            Button("Run Once") { Task { await runNow() } }
+                                .buttonStyle(.pillLarge).accessibilityIdentifier("run-now")
+                        } else {
+                            Button("Run Now") { Task { await runNow() } }
+                                .buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("run-now")
+                            Button("Pause") { Task { await act("pause") } }
+                                .buttonStyle(.pillLarge).accessibilityIdentifier("pause")
                         }
                     }
-                    .controlSize(.small)
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
             }
-            Sec("Action") {
-                if s.kind == "script" {
-                    LabeledContent("Script") { Text(s.run).font(Theme.F.monoBody) }
-                } else {
-                    LabeledContent("Goal", value: s.goal)
+            if !history.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    Header(text: "Last 14 runs")
+                    RunHistory(runs: history)
                 }
-                LabeledContent("Timeout", value: "\(Int((Double(s.timeoutS) / 60).rounded())) min")
-                LabeledContent("Runs On", value: s.machine.isEmpty ? "Any machine" : s.machine)
-                LabeledContent("Environment", value: Fmt.env(s.env))
-            }
-            Sec("Grant and Policy") {
-                LabeledContent("Secrets", value: s.secrets.isEmpty ? "None" : s.secrets.joined(separator: ", "))
-                LabeledContent("Network", value: s.egress.isEmpty ? "None" : s.egress.joined(separator: ", "))
-                LabeledContent("Commands", value: s.commands.isEmpty
-                    ? (s.kind == "script" ? String(s.run.split(whereSeparator: \.isWhitespace).first ?? "") : "Agent")
-                    : s.commands.joined(separator: ", "))
-                LabeledContent("Notify", value: notifyWord[s.notify] ?? s.notify)
-            }
-            if !runs.isEmpty {
-                Sec("Runs") {
-                    ForEach(runs.prefix(20), id: \.id) { r in
-                        Button {
-                            if !r.thread.isEmpty, s.kind == "agent" { nav.open(.thread(r.thread)) } else { nav.open(.scheduleRun(project, s.id, r.id)) }
+                Group2(head: "Runs") {
+                    ForEach(Array(history.prefix(5).enumerated()), id: \.element.id) { i, r in
+                        if i > 0 { Sep() }
+                        runRow(r)
+                    }
+                    if history.count > 5 {
+                        Sep()
+                        NavigationLink {
+                            AllRuns(s: s, project: project, runs: history)
                         } label: {
-                            LabeledContent(r.when, value: r.result)
+                            Cell("All Runs", chevron: true) { Text("\(history.count)") }
                         }
-                        .foregroundStyle(Theme.text)
-                        .accessibilityIdentifier("run-row")
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("all-runs")
                     }
                 }
                 .region("runs")
             }
-            Sec {
-                Button("Delete Schedule", role: .destructive) { confirm = true }
-                    .accessibilityIdentifier("delete")
+            Group2(head: "Task") {
+                if s.kind == "script" {
+                    Cell("Script") { Text(s.run).font(Theme.mono(15)) }
+                } else {
+                    Cell("Goal") { Text(s.goal) }
+                }
+                Sep()
+                Cell("Repeat", value: s.label)
+                Sep()
+                Cell("Notify", value: notifyWord[s.notify] ?? s.notify)
+                Sep()
+                NavigationLink {
+                    advanced.navigationTitle("Advanced")
+                } label: {
+                    Cell("Advanced", chevron: true) { EmptyView() }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("advanced")
+            }
+            Group2 {
+                Button { confirm = true } label: {
+                    Text("Delete Schedule")
+                        .font(Theme.F.body)
+                        .foregroundStyle(Theme.danger)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 52)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("delete")
             }
         }
-        .boardForm()
         .region("schedule-detail")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Edit") { edit = true }.accessibilityIdentifier("edit-schedule")
+            }
+        }
+        .sheet(isPresented: $edit) {
+            NewScheduleSheet(project: s.project, editing: s) { _ in
+                edit = false
+                Task { await changed() }
+            }
+        }
         .confirmationDialog("Delete \(s.name)?", isPresented: $confirm) {
             Button("Delete \(s.name)", role: .destructive) {
                 Task {
@@ -255,8 +285,86 @@ struct ScheduleDetail: View {
         .task(id: "\(s.id):\(s.lastRunMs):\(s.lastState)") { runs = await loadRuns(client, s.id) }
     }
 
+    private var mark: Mark {
+        s.state == "paused" ? .paused : s.state == "pending_approval" ? .needsYou : s.lastState == "failed" ? .failed : .scheduled
+    }
+
+    private var words: String {
+        if s.state == "paused" { return "Paused" }
+        if s.state == "pending_approval" { return "Waiting for your approval" }
+        let next = s.nextRunMs > 0 ? "Next run \(Fmt.dayTime(s.nextRunMs))" : s.label
+        return s.lastState == "failed" ? "Last run failed \u{00B7} \(next)" : next
+    }
+
+    private func runRow(_ r: ScheduleRun) -> some View {
+        let failed = r.state == "failed" || r.state == "timed_out"
+        return Button {
+            if !r.thread.isEmpty, s.kind == "agent" { nav.open(.thread(r.thread)) } else { nav.open(.scheduleRun(project, s.id, r.id)) }
+        } label: {
+            HStack(spacing: 10) {
+                Text(r.when).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
+                Spacer(minLength: 8)
+                StatusWords(failed ? .failed : r.state == "running" ? .running : r.state == "succeeded" ? .done : .none, r.result)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("run-row")
+    }
+
+    private var advanced: some View {
+        Form {
+            Sec("Placement") {
+                LabeledContent("Timeout", value: "\(Int((Double(s.timeoutS) / 60).rounded())) min")
+                LabeledContent("Runs On", value: s.machine.isEmpty ? "Any machine" : s.machine)
+                LabeledContent("Environment", value: Fmt.env(s.env))
+            }
+            Sec("Grant and Policy") {
+                LabeledContent("Secrets", value: s.secrets.isEmpty ? "None" : s.secrets.joined(separator: ", "))
+                LabeledContent("Network", value: s.egress.isEmpty ? "None" : s.egress.joined(separator: ", "))
+                LabeledContent("Commands", value: s.commands.isEmpty
+                    ? (s.kind == "script" ? String(s.run.split(whereSeparator: \.isWhitespace).first ?? "") : "Agent")
+                    : s.commands.joined(separator: ", "))
+            }
+        }
+        .boardForm()
+    }
+
+    private func runNow() async {
+        await act("run_now")
+        runs = await loadRuns(client, s.id)
+    }
+
     private func act(_ action: String) async {
         if await model.run(.scheduleAct(.with { $0.id = s.id; $0.action = action })) != nil { await changed() }
+    }
+}
+
+/// Every run of a schedule, newest first.
+struct AllRuns: View {
+    @Environment(Nav.self) private var nav
+    let s: Schedule
+    let project: String
+    let runs: [ScheduleRun]
+
+    var body: some View {
+        Page {
+            Group2 {
+                ForEach(Array(runs.enumerated()), id: \.element.id) { i, r in
+                    if i > 0 { Sep() }
+                    Cell(r.when, action: {
+                        if !r.thread.isEmpty, s.kind == "agent" { nav.open(.thread(r.thread)) } else { nav.open(.scheduleRun(project, s.id, r.id)) }
+                    }) { Text(r.result) }
+                    .accessibilityIdentifier("run-row")
+                }
+            }
+        }
+        .navigationTitle("All Runs")
+        .inlineTitle()
     }
 }
 
@@ -314,20 +422,26 @@ struct ScheduleRunScreen: View {
     }
 }
 
-/// New Schedule: name, script or agent goal, when, environment, machine, timeout and notify.
+/// New Schedule: one big field for what should happen, the repeat chips (Hourly, Every day, Weekdays, Weekly, Once),
+/// then Time, Project and Notify, and Advanced (name, script or agent, environment, machine, timeout, cron). Opened
+/// with a schedule, it edits that one.
 struct NewScheduleSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(\.dismiss) private var dismiss
+    @Environment(Nav.self) private var nav
     let project: String
+    var editing: Schedule?
     let saved: (Schedule) -> Void
+    @State private var chosen = ""
     @State private var name = ""
-    @State private var kind = "script"
+    @State private var kind = "agent"
     @State private var what = ""
     @State private var when = "daily"
     @State private var time = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: .now) ?? .now
+    @State private var once = Date.now.addingTimeInterval(3600)
     @State private var day = 1
-    @State private var every = "15m"
+    @State private var every = "1h"
     @State private var cron = "0 8 * * *"
     @State private var env = "dev"
     @State private var machine = ""
@@ -335,87 +449,156 @@ struct NewScheduleSheet: View {
     @State private var notify = "on_failure"
     @State private var err = ""
     @State private var busy = false
+    @FocusState private var focused: Bool
+
+    private static let repeats = [("hourly", "Hourly"), ("daily", "Every day"), ("weekdays", "Weekdays"), ("weekly", "Weekly"),
+                                  ("once", "Once")]
 
     var body: some View {
-        let machines = client.fleet().machines.filter { $0.status == "approved" }.map(\.name)
+        let projects = model.projects
         NavigationStack {
-            Form {
-                Sec {
-                    TextField("Name", text: $name).accessibilityIdentifier("schedule-name")
-                    Picker("Runs", selection: $kind) {
-                        Text("Script").tag("script")
-                        Text("Agent").tag("agent")
+            Page(spacing: 22) {
+                TextField(kind == "script" ? "The script to run" : "What should happen, in your words", text: $what, axis: .vertical)
+                    .font(kind == "script" ? Theme.mono(17) : Theme.F.chat)
+                    .lineLimit(3...8)
+                    .autocorrectionDisabled(kind == "script")
+                    .focused($focused)
+                    .padding(16)
+                    .frame(minHeight: 120, alignment: .topLeading)
+                    .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg3))
+                    .accessibilityIdentifier("schedule-what")
+                FlowChips {
+                    ForEach(Self.repeats, id: \.0) { k, label in
+                        Chip(title: label, primary: when == k) { withAnimation(.snappy) { when = k } }
+                            .accessibilityIdentifier("repeat-\(k)")
                     }
-                    .pickerStyle(.segmented)
-                    TextField(kind == "script" ? "Script" : "Goal", text: $what)
-                        .font(kind == "script" ? .system(.body, design: .monospaced) : .body)
-                        .autocorrectionDisabled(kind == "script")
-                        .accessibilityIdentifier("schedule-what")
                 }
-                Sec {
-                    Picker("When", selection: $when) {
-                        Text("Every day").tag("daily")
-                        Text("Weekdays").tag("weekdays")
-                        Text("Every week").tag("weekly")
-                        Text("Repeating").tag("every")
-                        Text("Cron").tag("cron")
-                    }
-                    .accessibilityIdentifier("schedule-when")
-                    if when == "weekly" {
-                        Picker("Day", selection: $day) {
-                            ForEach(0..<7, id: \.self) { Text(Calendar.current.weekdaySymbols[$0]).tag($0) }
-                        }
-                    }
-                    if ["daily", "weekdays", "weekly"].contains(when) {
+                Group2 {
+                    if when == "once" {
+                        DatePicker("Time", selection: $once, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                            .font(Theme.F.body)
+                            .padding(.horizontal, Theme.S.cell)
+                            .frame(minHeight: 52)
+                    } else if when == "hourly" {
+                        PickCell(label: "Every", selection: $every, options: ["15m", "30m", "1h", "2h", "6h", "12h"].map {
+                            ($0, $0.replacingOccurrences(of: "m", with: " min").replacingOccurrences(of: "h", with: " h"))
+                        })
+                    } else if when != "cron" {
                         DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
-                    }
-                    if when == "every" {
-                        Picker("Every", selection: $every) {
-                            ForEach(["5m", "15m", "30m", "1h", "6h", "12h"], id: \.self) {
-                                Text($0.replacingOccurrences(of: "m", with: " min").replacingOccurrences(of: "h", with: " h")).tag($0)
-                            }
+                            .font(Theme.F.body)
+                            .padding(.horizontal, Theme.S.cell)
+                            .frame(minHeight: 52)
+                        if when == "weekly" {
+                            Sep()
+                            PickCell(label: "Day", selection: $day, options: (0..<7).map { ($0, Calendar.current.weekdaySymbols[$0]) })
                         }
                     }
-                    if when == "cron" {
-                        TextField("Cron", text: $cron).font(Theme.F.monoBody).autocorrectionDisabled()
+                    if editing == nil {
+                        if when != "cron" { Sep() }
+                        PickCell(label: "Project", selection: $chosen, options: projects.map { ($0.id, $0.name) }, id: "schedule-project")
                     }
+                    Sep()
+                    PickCell(label: "Notify", selection: $notify, options: ["always", "on_failure", "never", "digest"].map { ($0, notifyWord[$0] ?? $0) })
+                    Sep()
+                    NavigationLink { advanced } label: { Cell("Advanced", chevron: true) { EmptyView() } }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("schedule-advanced")
                 }
-                Sec {
-                    Picker("Environment", selection: $env) {
-                        Text("Dev").tag("dev")
-                        Text("Staging").tag("staging")
-                        Text("Prod").tag("prod")
-                    }
-                    .accessibilityIdentifier("schedule-env")
-                    Picker("Runs On", selection: $machine) {
-                        Text("Any machine").tag("")
-                        ForEach(machines, id: \.self) { Text($0).tag($0) }
-                    }
-                    Picker("Timeout", selection: $timeout) {
-                        ForEach([Int32(60), 300, 600, 1800, 3600], id: \.self) { Text("\($0 / 60) min").tag($0) }
-                    }
-                    Picker("Notify", selection: $notify) {
-                        ForEach(["always", "on_failure", "never", "digest"], id: \.self) { Text(notifyWord[$0] ?? $0).tag($0) }
-                    }
-                }
-                if !err.isEmpty { Sec { Text(err).foregroundStyle(Theme.danger) } }
+                if !err.isEmpty { Text(err).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 4) }
             }
-            .boardForm()
             .region("new-schedule-sheet")
-            .navigationTitle("New Schedule")
+            .navigationTitle(editing == nil ? "New Schedule" : "Edit Schedule")
+            .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save Schedule") { Task { await save() } }
-                        .disabled(busy || name.trimmingCharacters(in: .whitespaces).isEmpty || what.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button(editing == nil ? "Create" : "Save") { Task { await save() } }
+                        .disabled(busy || chosen.isEmpty || what.trimmingCharacters(in: .whitespaces).isEmpty)
                         .accessibilityIdentifier("sheet-primary")
                 }
             }
         }
         .presentationDetents([.large])
+        .presentationCornerRadius(Theme.R.sheet)
         .sheetStyle()
         .sheetSize(520, 540)
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
+        .onAppear {
+            chosen = project.isEmpty ? (nav.lastProject ?? projects.first?.id ?? "") : project
+            if let e = editing { fill(e) } else { focused = true }
+        }
+    }
+
+    private var advanced: some View {
+        let machines = client.fleet().machines.filter { $0.status == "approved" }.map(\.name)
+        return Form {
+            Sec {
+                TextField("Name", text: $name, prompt: Text(autoName.isEmpty ? "Name" : autoName)).accessibilityIdentifier("schedule-name")
+                Picker("Runs", selection: $kind) {
+                    Text("Agent").tag("agent")
+                    Text("Script").tag("script")
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("schedule-kind")
+            }
+            Sec {
+                Picker("Environment", selection: $env) {
+                    Text("Dev").tag("dev")
+                    Text("Staging").tag("staging")
+                    Text("Prod").tag("prod")
+                }
+                .accessibilityIdentifier("schedule-env")
+                Picker("Runs On", selection: $machine) {
+                    Text("Any machine").tag("")
+                    ForEach(machines, id: \.self) { Text($0).tag($0) }
+                }
+                Picker("Timeout", selection: $timeout) {
+                    ForEach([Int32(60), 300, 600, 1800, 3600], id: \.self) { Text("\($0 / 60) min").tag($0) }
+                }
+            }
+            Sec("Custom repeat") {
+                Toggle("Cron", isOn: Binding(get: { when == "cron" }, set: { when = $0 ? "cron" : "daily" }))
+                if when == "cron" {
+                    TextField("Cron", text: $cron).font(Theme.F.monoBody).autocorrectionDisabled()
+                }
+            }
+        }
+        .boardForm()
+        .navigationTitle("Advanced")
+    }
+
+    private var autoName: String {
+        let w = what.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\n", with: " ")
+        guard w.count > 40 else { return w }
+        let cut = w.prefix(40)
+        return String(cut[..<(cut.lastIndex(of: " ") ?? cut.endIndex)])
+    }
+
+    private func fill(_ e: Schedule) {
+        name = e.name
+        kind = e.kind
+        what = e.kind == "script" ? e.run : e.goal
+        env = e.env
+        machine = e.machine
+        timeout = e.timeoutS
+        notify = e.notify
+        if !e.every.isEmpty {
+            when = "hourly"
+            every = e.every
+        } else if e.atMs > 0 {
+            when = "once"
+            once = Fmt.date(e.atMs)
+        } else {
+            let f = e.cron.split(separator: " ").map(String.init)
+            if f.count == 5, let m = Int(f[0]), let h = Int(f[1]) {
+                time = Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: .now) ?? time
+                if f[4] == "*" { when = "daily" } else if f[4] == "1-5" { when = "weekdays" } else if let d = Int(f[4]) { when = "weekly"; day = d } else { when = "cron" }
+                if f[2] != "*" || f[3] != "*" { when = "cron" }
+            } else {
+                when = "cron"
+            }
+            cron = e.cron
+        }
     }
 
     private var cronOf: String {
@@ -435,24 +618,25 @@ struct NewScheduleSheet: View {
         busy = true
         err = ""
         defer { busy = false }
-        let w = what.trimmingCharacters(in: .whitespaces)
-        let s = Schedule.with {
-            $0.name = name.trimmingCharacters(in: .whitespaces)
-            $0.project = project
-            $0.kind = kind
-            $0.run = kind == "script" ? w : ""
-            $0.goal = kind == "agent" ? w : ""
-            $0.cron = when == "every" ? "" : cronOf
-            $0.every = when == "every" ? every : ""
-            $0.tz = TimeZone.current.identifier
-            $0.env = env
-            $0.machine = machine
-            $0.timeoutS = timeout
-            $0.notify = notify
-        }
+        let w = what.trimmingCharacters(in: .whitespacesAndNewlines)
+        let n = name.trimmingCharacters(in: .whitespaces)
+        var s = editing ?? Schedule()
+        s.name = n.isEmpty ? autoName : n
+        s.project = editing?.project ?? chosen
+        s.kind = kind
+        s.run = kind == "script" ? w : ""
+        s.goal = kind == "agent" ? w : ""
+        s.cron = when == "hourly" || when == "once" ? "" : cronOf
+        s.every = when == "hourly" ? every : ""
+        s.atMs = when == "once" ? Int64(once.timeIntervalSince1970 * 1000) : 0
+        if s.tz.isEmpty { s.tz = TimeZone.current.identifier }
+        s.env = env
+        s.machine = machine
+        s.timeoutS = timeout
+        s.notify = notify
         do {
             let sc = try await client.call(.scheduleSet(.with { $0.schedule = s }), { if case .schedule(let x) = $0 { x } else { nil } })
-            model.show(sc.state == "pending_approval" ? "Waiting for approval in the Inbox" : "Schedule saved")
+            model.show(sc.state == "pending_approval" ? "Waiting for approval in the Inbox" : editing == nil ? "Schedule created" : "Schedule saved")
             saved(sc)
         } catch {
             err = error.localizedDescription

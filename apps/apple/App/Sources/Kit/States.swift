@@ -293,11 +293,9 @@ struct ConnectionCapsule: View {
 }
 
 extension View {
-    /// Large-title screens: the capsule takes the empty title slot in the nav bar.
+    /// Large-title screens: the capsule hangs 8 pt under the title (a large title hides the bar's principal slot).
     func connectionInTitle() -> some View {
-        toolbar {
-            ToolbarItem(placement: .principal) { ConnectionCapsule() }
-        }
+        overlay(alignment: .top) { ConnectionCapsule().padding(.top, 8) }
     }
 
     /// Inline-title screens: the capsule hangs 8 pt under the nav bar.

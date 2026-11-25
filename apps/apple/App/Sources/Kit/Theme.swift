@@ -270,42 +270,44 @@ struct Page<Content: View>: View {
     }
 }
 
+/// The one toast: a 50 pt glass capsule 100 pt above the bottom. "✓ Approved" with a tinted Undo for 5 s after an
+/// approval, a red "!" with Retry when an action fails.
 struct ToastView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         if let t = model.toast {
-            HStack(spacing: 10) {
-                if t.failed {
-                    Text("!")
-                        .font(.system(size: 13, weight: .heavy))
-                        .foregroundStyle(Color.white)
-                        .frame(width: 16, height: 16)
-                        .background(Circle().fill(Theme.danger))
-                        .accessibilityIdentifier("action-failed")
-                }
-                Text(t.text).font(.system(size: 15, weight: .medium))
-                if let a = t.action {
-                    Button(a) {
-                        t.onAction?()
-                        model.toast = nil
+            GlassEffectContainer {
+                HStack(spacing: 10) {
+                    if t.failed {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9, weight: .heavy))
+                            .foregroundStyle(Color.white)
+                            .frame(width: 18, height: 18)
+                            .background(Circle().fill(Theme.danger))
+                            .accessibilityIdentifier("action-failed")
+                    } else if t.action == "Undo" {
+                        Image(systemName: "checkmark").font(.system(size: 15, weight: .semibold))
                     }
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 14)
-                    .frame(height: 32)
-                    .background(Capsule().fill(Theme.fill3))
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("toast-action")
+                    Text(t.text).font(.system(size: 16, weight: .semibold))
+                    if let a = t.action {
+                        Button(a) {
+                            t.onAction?()
+                            model.toast = nil
+                        }
+                        .buttonStyle(.pillPrimary)
+                        .accessibilityIdentifier("toast-action")
+                    }
                 }
+                .foregroundStyle(Theme.text)
+                .padding(.leading, 18)
+                .padding(.trailing, t.action == nil ? 18 : 7)
+                .frame(height: 50)
+                .glassEffect(.regular, in: .capsule)
             }
-            .padding(.leading, 18)
-            .padding(.trailing, t.action == nil ? 18 : 8)
-            .frame(height: 48)
-            .glassEffect(.regular, in: .capsule)
-            .padding(.bottom, 96)
+            .padding(.bottom, 100)
             .region("toast")
-            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .transition(.scale(scale: 0.9).combined(with: .opacity))
             .id(t.id)
         }
     }
@@ -547,11 +549,14 @@ struct PillButtonStyle: ButtonStyle {
     enum Kind { case glass, tinted, approve, approveInk, onWhite, destructive }
     var kind = Kind.glass
     var large = false
+    /// Small buttons that share a row equally (Deny and Approve in an Inbox row or a needs-you block).
+    var fill = false
     @Environment(\.isEnabled) private var enabled
 
-    init(kind: Kind = .glass, large: Bool = false) {
+    init(kind: Kind = .glass, large: Bool = false, fill: Bool = false) {
         self.kind = kind
         self.large = large
+        self.fill = fill
     }
 
     /// The older names: primary is tinted glass, destructive is glass with red text.
@@ -566,7 +571,7 @@ struct PillButtonStyle: ButtonStyle {
             .font(large ? Theme.F.button : .system(size: Theme.mac ? 13 : 15, weight: .semibold))
             .lineLimit(1)
             .padding(.horizontal, large ? 18 : (Theme.mac ? 14 : 16))
-            .frame(maxWidth: large && !Theme.mac ? .infinity : nil)
+            .frame(maxWidth: (large && !Theme.mac) || fill ? .infinity : nil)
             .frame(height: h)
             .foregroundStyle(foreground)
             .contentShape(Capsule())

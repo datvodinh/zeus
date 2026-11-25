@@ -462,26 +462,40 @@ struct FailureBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            (Text("Stopped").foregroundColor(Theme.danger) + Text(" · \(Fmt.clock(ts))").foregroundColor(Theme.text3))
-                .font(.system(size: Theme.mac ? 11 : 13, weight: .semibold))
+            HStack(spacing: 7) {
+                MarkGlyph(mark: .failed)
+                Text("Failed").foregroundStyle(Theme.text)
+                Text(Fmt.clock(ts)).font(Theme.mono(14)).foregroundStyle(Theme.text2)
+            }
+            .font(.system(size: Theme.mac ? 12 : 14, weight: .semibold))
             Text(title)
-                .font(.system(size: Theme.mac ? 14 : 16, weight: .semibold))
+                .font(Theme.F.name)
                 .foregroundStyle(Theme.text)
+                .padding(.top, 4)
             if !step.isEmpty {
-                Text("At \(step)").font(.system(size: Theme.mac ? 13 : 15)).foregroundStyle(Theme.text2)
+                Text("At \(step)").font(Theme.F.status).foregroundStyle(Theme.text2)
             }
-            HStack(spacing: 8) {
-                if let retry { Chip(title: "Retry", primary: true, action: retry).accessibilityIdentifier("retry") }
-                Chip(title: "Log", action: log)
+            GlassEffectContainer {
+                HStack(spacing: 10) {
+                    Button("Open Log", action: log)
+                        .buttonStyle(PillButtonStyle(kind: .glass, fill: true))
+                        .accessibilityIdentifier("open-log")
+                    if let retry {
+                        Button("Run Again", action: retry)
+                            .buttonStyle(PillButtonStyle(kind: .tinted, fill: true))
+                            .accessibilityIdentifier("retry")
+                    }
+                }
             }
-            .padding(.top, 8)
+            .padding(.top, 10)
         }
-        .padding(Theme.mac ? 12 : 14)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous)
+        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous)
             .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2))
         #if os(iOS)
-        .sensoryFeedback(.error, trigger: ts)
+        .sensoryFeedback(.warning, trigger: ts)
         #endif
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("failure")
@@ -508,41 +522,71 @@ struct DoneLine: View {
     }
 }
 
-/// The plan: done steps filled white with a black check, the current one a spinning ring, a failed one red.
+/// The plan as an itinerary: a 10 pt dot on a hairline per step. Done steps in text2, the current one a white dot
+/// with a pulsing ring (a white "Needs you" label when it waits on you, the red × when it failed), the next ones in
+/// text3.
 struct PlanCard: View {
     let steps: [StepVm]
     var failed = false
+    var needsYou = false
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var pulse = false
 
     var body: some View {
         let now = steps.firstIndex { PlanCard.isNow($0) }
-        VStack(alignment: .leading, spacing: Theme.mac ? 8 : 10) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                 let done = s.state == "done"
-                HStack(spacing: 10) {
-                    ZStack {
-                        if done {
-                            Circle().fill(Color.white)
-                            Image(systemName: "checkmark").font(.system(size: Theme.mac ? 8 : 9, weight: .heavy)).foregroundStyle(.black)
-                        } else if i == now, failed || s.state == "failed" {
-                            Circle().fill(Theme.danger)
-                        } else if i == now {
-                            Spinner(size: Theme.mac ? 16 : 18, line: 1.7)
-                        } else {
-                            Circle().strokeBorder(Theme.text3, lineWidth: 1.5)
+                let current = i == now
+                HStack(alignment: .top, spacing: 12) {
+                    ZStack(alignment: .top) {
+                        if i < steps.count - 1 {
+                            Rectangle().fill(Theme.bg4).frame(width: 1).padding(.top, 14).frame(maxHeight: .infinity)
+                        }
+                        Group {
+                            if current, failed || s.state == "failed" {
+                                MarkGlyph(mark: .failed)
+                            } else if current {
+                                Circle().fill(Theme.text).frame(width: 10, height: 10)
+                                    .background(Circle().stroke(Theme.text.opacity(pulse ? 0 : 0.5), lineWidth: 1.5)
+                                        .frame(width: pulse ? 22 : 10, height: pulse ? 22 : 10))
+                            } else {
+                                Circle().fill(done ? Theme.text2 : Color.clear)
+                                    .overlay(Circle().strokeBorder(done ? Color.clear : Theme.text3, lineWidth: 1.5))
+                                    .frame(width: 10, height: 10)
+                            }
+                        }
+                        .frame(width: 14, height: 14)
+                        .padding(.top, 4)
+                    }
+                    .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(s.text)
+                            .font(.system(size: Theme.mac ? 13 : 16, weight: current ? .semibold : .regular))
+                            .foregroundStyle(done ? Theme.text2 : current ? Theme.text : Theme.text3)
+                        if current, needsYou {
+                            Text("Needs you")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Theme.ink)
+                                .padding(.horizontal, 10)
+                                .frame(height: 24)
+                                .background(Capsule().fill(Theme.needsYou))
                         }
                     }
-                    .frame(width: Theme.mac ? 16 : 18, height: Theme.mac ? 16 : 18)
-                    Text(s.text)
-                        .font(.system(size: Theme.mac ? 13 : 15))
-                        .foregroundStyle(done ? Theme.text2 : Theme.text)
+                    .padding(.bottom, i < steps.count - 1 ? 14 : 0)
+                    Spacer(minLength: 0)
                 }
                 .animation(.easeOut(duration: 0.25), value: s.state)
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous).fill(Theme.card))
+        .onAppear {
+            guard !still else { return }
+            withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("checklist")
     }

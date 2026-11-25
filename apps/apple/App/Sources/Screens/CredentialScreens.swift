@@ -62,6 +62,7 @@ struct CredentialsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    var embedded = false
     @State private var creds: [Credential] = []
     @State private var loaded = false
     @State private var failed: String?
@@ -73,7 +74,7 @@ struct CredentialsScreen: View {
         let list = creds.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         let groups: [(String, [Credential])] = [
             ("Accounts", list.filter { $0.env.isEmpty }), ("Dev", list.filter { $0.env == "dev" }),
-            ("Staging", list.filter { $0.env == "staging" }), ("Prod", list.filter { $0.env == "prod" }),
+            ("Staging", list.filter { $0.env == "staging" }), ("Production", list.filter { $0.env == "prod" }),
         ].filter { !$0.1.isEmpty }
         let wide = !nav.compact
         let failure = failed.map { cause in
@@ -91,7 +92,7 @@ struct CredentialsScreen: View {
             CellsSkeleton(groups: [3, 2])
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle("Credentials")
+        .navigationTitle(embedded ? "Machines" : "Credentials")
         .largeTitle()
         .connectionInTitle()
         .searchable(wide, text: $query)
@@ -147,11 +148,14 @@ struct CredentialsScreen: View {
         let left = live.map(\.expiresMs).max().map { Fmt.minutesLeft($0) } ?? ""
         let label = HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(c.name).font(Theme.F.monoBody).lineLimit(1)
-                Text("\(kindName[c.kind] ?? c.kind) · \(live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
-                    .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                Text(c.name).font(Theme.mono(17)).lineLimit(1)
+                Text("\(kindName[c.kind] ?? c.kind) · \(c.env == "prod" ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
+                    .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
             }
             Spacer(minLength: 4)
+            if c.env == "prod" {
+                Image(systemName: "lock.fill").font(.system(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
+            }
             if nav.compact {
                 Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }

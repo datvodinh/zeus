@@ -173,7 +173,7 @@ struct RouteView: View {
 
     @ViewBuilder private var screen: some View {
         switch route {
-        case .chat(let p): ChatScreen(project: p)
+        case .chat(let p): ChatScreen(project: p).modifier(ZoomDestination(id: p))
         case .threads(let p): ThreadsScreen(project: p)
         case .schedules(let p): SchedulesScreen(project: p)
         case .schedule(let p, let id): ScheduleDetailScreen(project: p, id: id)

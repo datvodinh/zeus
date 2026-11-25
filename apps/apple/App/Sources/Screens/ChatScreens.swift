@@ -2,67 +2,80 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
-/// iPhone home: one card per project with a strip of its working threads.
+/// iPhone home: the avatar (Account) and + in the bar, the one search, then the projects as covers in two columns,
+/// sorted needs you, running, scheduled, done, idle.
 struct ProjectsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    @State private var next: [String: Int64] = [:]
 
     var body: some View {
+        @Bindable var nav = nav
         let failure = model.projectsError.map { cause in
             Connectivity.shared.pathOK
                 ? LoadFailure(title: "Couldn\u{2019}t load Projects", cause: cause) { await model.retryProjects() }
                 : LoadFailure(title: "You\u{2019}re offline", cause: "", retry: { await model.retryProjects() }, offline: true)
         }
+        let pending = client.inbox().pending
+        let covers = model.projects.map { p in
+            (p, ProjectStatus.of(p, threads: client.threads(p.id), asks: pending.filter { $0.project == p.id }, next: next[p.id]))
+        }
+        .sorted { a, b in a.1.kind.rawValue != b.1.kind.rawValue ? a.1.kind.rawValue < b.1.kind.rawValue : a.0.name < b.0.name }
         Loading(ready: model.projectsLoaded, failed: model.projectsLoaded ? nil : failure) {
             if model.projects.isEmpty {
-                StateView(scene: .projects, title: "No projects", button: "New Project", buttonID: "new-project-zero") { nav.newProject = true }
+                FirstRun { nav.newProject = true }
+            } else if !nav.query.trimmingCharacters(in: .whitespaces).isEmpty {
+                SearchResults(query: nav.query)
             } else {
                 ScrollView {
-                    LazyVStack(spacing: Theme.S.cardGap) {
-                        ForEach(model.projects, id: \.id) { p in
-                            card(p)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                        ForEach(covers, id: \.0.id) { p, st in
+                            ProjectCover(project: p, status: st)
                         }
                     }
                     .padding(.horizontal, Theme.S.edge)
+                    .padding(.top, 4)
                     .padding(.bottom, 120)
+                    .animation(.snappy(duration: 0.3), value: covers.map(\.0.id))
                     .region("projects")
                 }
                 .refreshable {
                     await model.loadProjects()
                     await client.refresh(model.projects.map { Streams.chat($0.id) })
+                    await loadNext()
                 }
             }
         } skeleton: {
             SkeletonScreen {
-                VStack(spacing: Theme.S.cardGap) {
-                    ForEach(0..<3, id: \.self) { i in
-                        VStack(alignment: .leading, spacing: 12) {
-                            SkeletonBar(size: .title, width: [118, 140, 92][i])
-                            HStack(spacing: 6) {
-                                ForEach(0..<3, id: \.self) { _ in
-                                    GhostWindow().aspectRatio(16 / 10, contentMode: .fit)
-                                }
-                            }
-                            SkeletonBar(size: .small, width: 120)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                    ForEach(0..<6, id: \.self) { i in
+                        VStack(alignment: .leading, spacing: 0) {
+                            SkeletonBlock(radius: Theme.R.card).frame(height: 112)
+                            SkeletonBar(size: .text, width: [96, 120, 84, 104, 112, 90][i]).padding(.top, 13)
+                            SkeletonBar(size: .small, width: [72, 88, 64, 96, 80, 70][i]).padding(.top, 8)
                         }
-                        .padding(16)
-                        .background(RoundedRectangle(cornerRadius: Theme.R.group, style: .continuous).fill(Theme.bg2))
                     }
-                    Spacer(minLength: 0)
                 }
                 .padding(.horizontal, Theme.S.edge)
+                .padding(.top, 4)
+                Spacer(minLength: 0)
             }
         }
         .screen()
         .navigationTitle("Projects")
         .largeTitle()
         .connectionInTitle()
+        .searchable(text: $nav.query, isPresented: $nav.searching, prompt: "Projects, threads, messages")
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button { nav.open(.settings) } label: { Image(systemName: "person") }
-                    .accessibilityLabel("Settings")
-                    .accessibilityIdentifier("open-settings")
+                Button { nav.account = true } label: {
+                    Text(Fmt.initials(model.authState?.name ?? ""))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                }
+                .accessibilityLabel("Account")
+                .accessibilityIdentifier("open-account")
             }
             if !model.projects.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
@@ -72,51 +85,75 @@ struct ProjectsScreen: View {
                 }
             }
         }
-        .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
+        .task(id: model.projects.map(\.id)) {
+            await loadNext()
+            await client.watching(model.projects.map { Streams.chat($0.id) })
+        }
     }
 
-    private func card(_ p: Project) -> some View {
-        let ts = client.threads(p.id)
-        let live = ts.filter { $0.state == "working" }
-        let needs = ts.filter { $0.state == "needs_you" }.count
-        let doneToday = ts.filter { $0.state == "done" && Fmt.nowMs() - $0.updatedMs < 86_400_000 }.count
-        var parts: [String] = []
-        if !live.isEmpty { parts.append("\(live.count) working") }
-        if needs > 0 { parts.append("\(needs) needs you") }
-        let status = parts.isEmpty ? (doneToday > 0 ? "\(doneToday) done today" : "Idle") : parts.joined(separator: " · ")
-        return Button {
-            nav.open(.chat(p.id))
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Text(p.name).font(.system(size: 20, weight: .semibold)).tracking(-0.4).lineLimit(1)
-                    Spacer()
-                    if needs > 0 { Badge(count: needs) }
-                }
-                HStack(spacing: 6) {
-                    ForEach(0..<3, id: \.self) { i in
-                        Group {
-                            if i < live.count {
-                                ThreadFace(thread: live[i])
-                            } else {
-                                Color.clear
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .aspectRatio(16 / 10, contentMode: .fit)
-                        .background(RoundedRectangle(cornerRadius: Theme.R.face, style: .continuous).fill(Theme.bg3))
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.R.face, style: .continuous))
-                    }
-                }
-                Text(status).font(Theme.F.sub).foregroundStyle(Theme.text2)
-            }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: Theme.R.group, style: .continuous).fill(Theme.bg2))
-            .contentShape(Rectangle())
+    /// The next run of each project's active schedules, for "Next run 08:00".
+    private func loadNext() async {
+        guard let all = await loadSchedules(client, "") else { return }
+        var n: [String: Int64] = [:]
+        for s in all where s.state == "active" && s.nextRunMs > 0 {
+            n[s.project] = min(n[s.project] ?? .max, s.nextRunMs)
         }
-        .buttonStyle(.card)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("project-card")
+        next = n
+    }
+}
+
+/// First run: three floating windows, one line, one tinted button.
+struct FirstRun: View {
+    let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        GeometryReader { g in
+            VStack(spacing: 0) {
+                TimelineView(.animation(paused: still)) { tl in
+                    let t = still ? 0 : tl.date.timeIntervalSinceReferenceDate
+                    ZStack {
+                        window(t, lag: 0).frame(width: 120, height: 80).rotationEffect(.degrees(-8)).offset(x: -62, y: 18)
+                        window(t, lag: 2.6).frame(width: 120, height: 80).rotationEffect(.degrees(7)).offset(x: 64, y: 24)
+                        window(t, lag: 1.3).frame(width: 140, height: 92).offset(y: -14)
+                    }
+                    .frame(width: 280, height: 170)
+                }
+                .accessibilityHidden(true)
+                Text("Start a project and send the first task")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 28)
+                Button("New Project", action: action)
+                    .buttonStyle(.pillPrimaryLarge)
+                    .fixedSize()
+                    .padding(.top, 24)
+                    .accessibilityIdentifier("new-project-zero")
+            }
+            .padding(.horizontal, 32)
+            .frame(width: g.size.width)
+            .position(x: g.size.width / 2, y: g.size.height * 0.42)
+        }
+        .region("first-run")
+    }
+
+    private func window(_ t: Double, lag: Double) -> some View {
+        let dy = CGFloat(4 * sin(2 * .pi * (t + lag) / 4.2))
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 3) {
+                ForEach(0..<3, id: \.self) { _ in Circle().fill(Theme.text3).frame(width: 5, height: 5) }
+            }
+            ForEach([0.7, 0.5, 0.6], id: \.self) { f in
+                Capsule().fill(Theme.bg4).frame(width: 100 * f, height: 5)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.bg3))
+        .shadow(color: .black.opacity(0.5), radius: 18, y: 14)
+        .offset(y: dy)
     }
 }
 
@@ -211,7 +248,7 @@ struct ChatScreen: View {
             } skeleton: {
                 ChatSkeleton()
             }
-            Composer { text in
+            Composer(project: nav.compact ? project : nil) { text in
                 client.outbox.send(project: project, text: text)
                 model.haptic(.send)
                 return true
@@ -224,15 +261,28 @@ struct ChatScreen: View {
         .inlineTitle()
         .toolbar {
             if nav.compact {
-                ToolbarItemGroup(placement: .primaryAction) {
-                    Button { nav.open(.threads(project)) } label: { Image(systemName: "square.grid.2x2") }
-                        .accessibilityLabel("Threads")
-                        .accessibilityIdentifier("open-threads")
-                    Menu {
-                        Button("Schedules") { nav.open(.schedules(project)) }
-                        Button("Library") { nav.open(.library(project)) }
-                    } label: { Image(systemName: "ellipsis") }
-                        .accessibilityLabel("More")
+                ToolbarItem(placement: .principal) {
+                    Button { nav.openPanel(project, .settings) } label: {
+                        Text(name).font(Theme.F.name).lineLimit(1).padding(.horizontal, 14).frame(height: 36)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .accessibilityIdentifier("project-name-capsule")
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    let dot = !needs.filter({ $0.state == "needs_you" }).isEmpty || client.inbox().pending.contains { $0.project == project }
+                    Button { nav.openPanel(project, .threads) } label: {
+                        Image(systemName: "sidebar.right")
+                            .overlay(alignment: .topTrailing) {
+                                if dot {
+                                    Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
+                                        .offset(x: 5, y: -4)
+                                        .accessibilityIdentifier("needs-you-dot")
+                                }
+                            }
+                    }
+                    .accessibilityLabel("Threads, Files and Settings")
+                    .accessibilityIdentifier("open-threads")
                 }
             }
         }

@@ -322,7 +322,7 @@ public final class AppModel {
         toast = Toast(text: text, action: action, onAction: onAction)
         let id = toast?.id
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(action == nil ? 4 : 5))
             if self?.toast?.id == id { self?.toast = nil }
         }
     }

@@ -1,6 +1,7 @@
 import XCTest
 
-/// iPhone: Projects, Inbox, Library and Search tabs; Settings from the avatar; sheets with detents.
+/// iPhone: Projects, Inbox, Schedules and Machines tabs; the Account sheet from the avatar; a project's panel and
+/// approvals as sheets.
 final class OnboardingTests: AppCase {
     override var claims: Bool { true }
 
@@ -139,9 +140,10 @@ final class InboxTests: AppCase {
         let pending = try await broker.approvals()
         XCTAssertEqual(pending.count, 1)
 
-        el("inbox-row").tap()
-        tap("approve")
+        tap("row-approve")
+        see(el("settled-row"))
         try await eventually("the approval is decided", 20) { try await broker.approvals().isEmpty }
+        gone(el("settled-row"), 20)
         tab("Projects")
         let chip = el("thread-chip")
         see(chip)
@@ -149,18 +151,16 @@ final class InboxTests: AppCase {
         see(text("Pushed."), 30)
     }
 
-    func testSwipeDeniesADevRow() async throws {
+    func testDenyFromTheRow() async throws {
         try XCTSkipIf(wide)
         _ = try await waitingThread("start: push one")
         openInbox()
-        let row = el("inbox-row")
-        see(row)
-        row.swipeLeft()
-        let deny = button("Deny")
-        see(deny)
-        deny.tap()
+        see(el("inbox-row"))
+        tap("row-deny")
         try await eventually("denied", 20) { try await broker.approvals().isEmpty }
+        see(el("settled-row"))
         gone(el("inbox-row"))
+        gone(el("settled-row"), 20)
     }
 }
 
@@ -190,33 +190,32 @@ final class ThreadTests: AppCase {
 }
 
 final class SettingsTests: AppCase {
-    func testSettingsListLeadsToMachinesAgentsCredentialsAndFaceIDSaves() async throws {
+    func testAccountSavesFaceIDAndTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.machine("linux-02")
         try await launch()
         openSettings()
         see(text("Dana"))
-        tap("go-machines")
-        see(el("machine-card"))
-        see(text("linux-02"))
-        app.navigationBars.buttons.firstMatch.tap()
-        tap("go-agents")
-        see(el("hosts"))
-        app.navigationBars.buttons.firstMatch.tap()
-        tap("go-credentials")
-        see(el("add-credential"))
-        app.navigationBars.buttons.firstMatch.tap()
-
         let faceID = el("face-id-prod")
         see(faceID)
         XCTAssertEqual(faceID.value as? String, "1")
         faceID.switches.firstMatch.exists ? faceID.switches.firstMatch.tap() : faceID.tap()
-        try await eventually("approve production with Hold") { try await broker.settings()["approveProdWith"] as? String == "hold" }
-
+        try await eventually("approve production without Face ID") { try await broker.settings()["approveProdWith"] as? String == "hold" }
+        see(el("sign-out"))
         tap("profile")
         see(text("Passkeys"))
-        see(el("sign-out"))
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("account-done")
+        gone(el("settings-phone"))
+
+        openMachines()
+        see(el("machine-card"))
+        see(text("linux-02"))
+        tap("filter-agents")
+        see(el("hosts"))
+        tap("filter-credentials")
+        see(el("add-credential"))
     }
 }
 
@@ -224,8 +223,7 @@ final class MachinesTests: AppCase {
     func testAddAMachineApproveItInStagingAndItShowsReady() async throws {
         try XCTSkipIf(wide)
         try await launch()
-        openSettings()
-        tap("go-machines")
+        openMachines()
         tap("add-machine")
         let cmd = el("command")
         see(cmd)
@@ -248,17 +246,16 @@ final class SchedulesTests: AppCase {
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02", hostScripts: true)
         try await launch()
-        openChat("Billing web")
-        tap("open-threads")
-        let schedules = button("Schedules")
-        see(schedules)
-        schedules.tap()
-        tap("new-schedule")
-        type("schedule-name", "Nightly backup")
+        tab("Schedules")
+        tap("new-schedule-zero")
+        see(el("new-schedule-sheet"))
         type("schedule-what", "echo backup-ok && echo 3 files")
+        tap("repeat-daily")
+        tap("schedule-advanced")
+        type("schedule-name", "Nightly backup")
+        app.segmentedControls.buttons["Script"].firstMatch.tap()
+        app.navigationBars["Advanced"].buttons.firstMatch.tap()
         tap("sheet-primary")
-        see(el("schedule-row"))
-        el("schedule-row").tap()
         see(el("schedule-detail"))
         see(text("echo backup-ok"))
         tap("run-now")
@@ -268,6 +265,13 @@ final class SchedulesTests: AppCase {
         run.tap()
         see(el("run-log"))
         see(text("backup-ok"))
+        for _ in 0..<3 where !el("agenda").exists {
+            app.navigationBars.buttons.firstMatch.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        see(el("agenda"))
+        tap("filter-all")
+        see(el("schedule-row"))
     }
 }
 
@@ -275,8 +279,7 @@ final class CredentialsTests: AppCase {
     func testAddAnAPIKey() async throws {
         try XCTSkipIf(wide)
         try await launch()
-        openSettings()
-        tap("go-credentials")
+        openMachines("credentials")
         tap("add-credential")
         tap("type-api_key")
         tap("sheet-primary")
@@ -299,8 +302,7 @@ final class AgentsTests: AppCase {
         try await broker.machine("linux-02")
         try await broker.do(["credentialSet": ["kind": "api_key", "name": "openrouter/api-key", "env": "dev", "value": "sk-or-test-1234"]])
         try await launch()
-        openSettings()
-        tap("go-agents")
+        openMachines("agents")
         tap("add-agent")
         tap("harness-opencode")
         tap("sheet-primary")
@@ -318,7 +320,7 @@ final class AgentsTests: AppCase {
 }
 
 final class SearchAndLibraryTests: AppCase {
-    func testSearchFindsTheThreadAndLibraryShowsItsPR() async throws {
+    func testSearchFindsTheThreadAndFilesShowItsPR() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
@@ -329,12 +331,16 @@ final class SearchAndLibraryTests: AppCase {
         see(el("thread-chip"), 60)
         see(text("PR #486"), 60)
 
-        tab("Library")
+        openPanel("files")
         see(el("library-tile"), 30)
         see(text("PR #486"))
+        tap("panel-done")
+        gone(el("project-panel"))
 
-        tab("Search")
+        tab("Projects")
+        tab("Projects")
         let field = app.searchFields.firstMatch
+        if !field.exists { app.swipeDown() }
         see(field)
         field.tap()
         field.typeText("totals")

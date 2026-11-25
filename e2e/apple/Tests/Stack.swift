@@ -118,6 +118,18 @@ final class Broker: @unchecked Sendable {
         throw StackError(description: "\(name) did not come online")
     }
 
+    /// Saves a script schedule in a project; returns its id.
+    @discardableResult
+    func schedule(_ project: String, _ name: String, run: String, cron: String = "0 8 * * *") async throws -> String {
+        let r = try await self.do(["scheduleSet": ["schedule": ["project": project, "name": name, "kind": "script", "run": run,
+                                                               "cron": cron, "env": "dev"]]])
+        return (r["schedule"] as? JSON)?["id"] as? String ?? ""
+    }
+
+    func scheduleAct(_ id: String, _ action: String) async throws {
+        try await self.do(["scheduleAct": ["id": id, "action": action]])
+    }
+
     /// Marks the workspace onboarded, so an empty workspace opens on Projects instead of the first-run steps.
     func onboarded() async throws {
         var s = try await settings()
@@ -333,7 +345,21 @@ class AppCase: XCTestCase {
         seg.tap()
     }
 
-    /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the avatar on Projects (iPhone).
+    /// iPhone: the Machines tab on one of its views (Machines, Agents or Credentials).
+    func openMachines(_ view: String = "machines") {
+        tab("Machines")
+        tap("filter-\(view)")
+    }
+
+    /// iPhone: a project's panel (Threads, Files or Settings) from the chat's top-right button.
+    func openPanel(_ page: String = "threads") {
+        tap("open-threads")
+        see(el("project-panel"))
+        tap("filter-\(page)")
+    }
+
+    /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the Account sheet from the Projects
+    /// avatar (iPhone).
     func openSettings() {
         if wide {
             tap("account-menu")
@@ -343,7 +369,7 @@ class AppCase: XCTestCase {
             return
         }
         if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
-        tap("open-settings")
+        tap("open-account")
         see(el("settings-phone"))
     }
 

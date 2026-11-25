@@ -24,6 +24,7 @@ struct LibraryScreen: View {
     @Environment(Nav.self) private var nav
     @Environment(\.openURL) private var openURL
     let project: String?
+    var embedded = false
     @State private var items: [LibraryItem] = []
     @State private var loaded = false
     @State private var failed: String?
@@ -50,7 +51,7 @@ struct LibraryScreen: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
-                              spacing: Theme.mac ? 18 : 12) {
+                              alignment: .leading, spacing: Theme.mac ? 18 : 20) {
                         ForEach(list) { it in
                             Button { open(it) } label: { tile(it) }
                                 .buttonStyle(.card)
@@ -70,8 +71,8 @@ struct LibraryScreen: View {
         .libraryTitle(project, model.project(project ?? "")?.name)
         .largeTitle()
         .connectionInTitle()
-        .searchable(text: $query)
-        .filterBar(LibraryFilter.allCases, $filter, shown: !items.isEmpty && !(list.isEmpty && !query.isEmpty))
+        .searchable(!embedded, text: $query)
+        .filterBar(LibraryFilter.allCases, $filter, shown: !embedded && !items.isEmpty && !(list.isEmpty && !query.isEmpty))
         .sheet(item: $preview) { FilePreview(url: $0) }
         .task(id: ids.joined(separator: ",")) {
             restore(ids)
@@ -80,30 +81,25 @@ struct LibraryScreen: View {
     }
 
     private func tile(_ it: LibraryItem) -> some View {
-        let r: CGFloat = Theme.mac ? 13 : 17
+        let shape = RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
         let ext = it.o.kind == "pr" ? "PR" : (it.o.name.split(separator: ".").last.map { $0.uppercased() } ?? "")
-        return VStack(alignment: .leading, spacing: 2) {
+        return VStack(alignment: .leading, spacing: 0) {
             ZStack {
-                RoundedRectangle(cornerRadius: r, style: .continuous).fill(Theme.bg3)
+                shape.fill(Theme.bg2)
                 if it.isImage, let u = url(it.o) {
                     AsyncImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
                 } else {
                     Text(ext.count <= 4 ? ext : "")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(Theme.mono(17, .medium))
                         .foregroundStyle(Theme.text2)
                 }
             }
             .aspectRatio(16 / 10, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: r, style: .continuous))
-            .padding(.bottom, 8)
-            Text(it.o.name).font(Theme.F.cardTitle).lineLimit(1).padding(.horizontal, 6)
-            Text(it.item.threadTitle).font(Theme.F.cardMeta).foregroundStyle(Theme.text2).lineLimit(1).padding(.horizontal, 6)
+            .clipShape(shape)
+            Text(it.o.name).font(Theme.F.name).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 9)
+            Text(it.item.threadTitle).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1).padding(.top, 2)
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(Theme.card))
     }
 
     private func url(_ o: Protocol_V1_Output) -> URL? {

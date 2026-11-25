@@ -117,6 +117,7 @@ struct Haptics: ViewModifier {
 struct PhoneRoot: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
+    @Namespace private var zoom
 
     var body: some View {
         @Bindable var nav = nav
@@ -127,6 +128,7 @@ struct PhoneRoot: View {
                     ProjectsScreen()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.coverZoom, zoom)
             }
             Tab("Inbox", systemImage: "tray", value: PhoneTab.inbox) {
                 NavigationStack(path: $nav.inboxPath) {
