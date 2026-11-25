@@ -1,19 +1,31 @@
 # CI and tests
 
-Pull request checks stay fast. End-to-end tests run on the agent's own machine before it pushes, and only the ones the
-change touches.
+Pull requests and merges run only release and deploy. Checks and end-to-end tests run on the agent's own machine
+before it pushes, and only the ones the change touches.
 
-## Pull requests
+## What runs on GitHub
 
-- `ci.yml` runs lint, type-check, build and the generated-code check for the lanes `tools/affected` picks from the diff.
-  It never runs end-to-end tests.
-- `testflight.yml` builds and signs the iPhone app on pull requests that touch it, without uploading.
-- `apple.yml` (the e2e UI tests on the self-hosted Mac) never runs on pull requests. Dispatch it by hand.
-- No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
+Only release and deploy run on their own:
+
+| Workflow | When |
+| --- | --- |
+| `release.yml` | Push to `main`: release-please opens the release PRs; merging one builds and publishes that component |
+| `testflight.yml` | Push to `main` that touches the iPhone app: signed build uploaded to TestFlight. Also on demand |
+
+Everything else is manual only (`workflow_dispatch`) and never runs on a pull request or a merge:
+
+| Workflow | What it does |
+| --- | --- |
+| `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
+| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches |
+| `desktop.yml` | Tauri builds for Windows and Linux |
+
+No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
 ## Before you push
 
-Decide from the change whether it needs an end-to-end run at all, then run only the affected tests.
+Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). Decide from the change
+whether it needs an end-to-end run at all, then run only the affected tests.
 
 | Change | What to run |
 | --- | --- |

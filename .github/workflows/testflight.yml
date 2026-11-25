@@ -1,12 +1,9 @@
 name: testflight
 
-# Signed App Store build of the iPhone app. Uploads to TestFlight on main and on demand;
-# pull requests that change the Apple app build and validate without uploading.
+# Signed App Store build of the iPhone app, uploaded to TestFlight on merge to main and on demand.
 on:
   push:
     branches: [main]
-    paths: ["apps/apple/**", "crates/client-core/**", "crates/ffi/**", "crates/protocol/**", ".github/workflows/testflight.yml"]
-  pull_request:
     paths: ["apps/apple/**", "crates/client-core/**", "crates/ffi/**", "crates/protocol/**", ".github/workflows/testflight.yml"]
   workflow_dispatch:
 
@@ -66,20 +63,7 @@ jobs:
           mise exec -- tuist generate --no-open
       - name: Install fastlane
         run: command -v fastlane || brew install fastlane
-      - name: Build
-        if: github.event_name == 'pull_request'
-        working-directory: apps/apple
-        run: fastlane ios build
-      - name: Validate with App Store Connect
-        if: github.event_name == 'pull_request'
-        working-directory: apps/apple
-        run: |
-          keys="$RUNNER_TEMP/signing/keys"; mkdir -p "$keys"
-          cp "$ASC_KEY_PATH" "$keys/AuthKey_${ASC_KEY_ID}.p8"
-          API_PRIVATE_KEYS_DIR="$keys" xcrun altool --validate-app -f build/App.ipa -t ios \
-            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
       - name: Build and upload to TestFlight
-        if: github.event_name != 'pull_request'
         working-directory: apps/apple
         run: fastlane ios beta
       - name: Remove signing files

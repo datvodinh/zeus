@@ -1,10 +1,7 @@
 name: desktop
 
 on:
-  pull_request:
-    paths: ["apps/desktop/**", "apps/client/**", "packages/**", "crates/**", "Cargo.*"]
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read

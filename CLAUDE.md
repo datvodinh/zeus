@@ -42,5 +42,6 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
 - Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
-- CI never runs end-to-end tests. Before pushing, run only the e2e tests your change touches, or none for docs and
-  config; the full suite only for broad changes. Say in the PR what ran. See `docs/ci.md`.
+- Pull requests and merges run only release and deploy (`release.yml`, `testflight.yml`). Before pushing, run the
+  checks for the lanes you touched and only the e2e tests your change touches, or none for docs and config; the full
+  suite only for broad changes. Say in the PR what ran. See `docs/ci.md`.
