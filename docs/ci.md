@@ -9,6 +9,8 @@ change touches.
   It never runs end-to-end tests.
 - `testflight.yml` builds and signs the iPhone app on pull requests that touch it, without uploading.
 - `apple.yml` (the e2e UI tests on the self-hosted Mac) never runs on pull requests. Dispatch it by hand.
+- Xcode Cloud archives the iPhone app on Apple's machines (`apps/apple/README.md`, Xcode Cloud). Its workflow lives
+  in App Store Connect, not in this repo; the repo carries only `apps/apple/ci_scripts/ci_post_clone.sh`.
 - No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
 ## Before you push
