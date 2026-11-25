@@ -1034,7 +1034,7 @@ pub struct ThreadSetModel {
 pub struct ThreadAct {
     #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    /// pause | resume
+    /// pause | resume | retry | stop | resolve | reopen
     #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
 }

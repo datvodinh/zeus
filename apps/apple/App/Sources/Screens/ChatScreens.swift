@@ -83,9 +83,12 @@ struct ProjectsScreen: View {
 }
 
 /// A feed that keeps to the bottom while you're at the bottom.
-struct FeedScroll<Content: View>: View {
+struct FeedScroll<Content: View, Top: View>: View {
     let last: String
     @ViewBuilder var content: Content
+    @ViewBuilder var top: (ScrollViewProxy) -> Top
+    @State private var nearBottom = true
+    @State private var fresh = false
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -102,10 +105,43 @@ struct FeedScroll<Content: View>: View {
             .screen()
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self) { g in
+                g.contentSize.height + g.contentInsets.bottom - (g.contentOffset.y + g.containerSize.height) < 80
+            } action: { _, near in
+                nearBottom = near
+                if near { fresh = false }
+            }
             .onChange(of: last) { _, _ in
-                withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                if nearBottom {
+                    withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                } else {
+                    withAnimation(.easeOut(duration: 0.2)) { fresh = true }
+                }
+            }
+            .overlay(alignment: .top) { top(proxy).padding(.top, 8) }
+            .overlay(alignment: .bottom) {
+                if fresh {
+                    Button {
+                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        fresh = false
+                    } label: {
+                        ActivityCapsule(text: "New activity", spinning: false, icon: "arrow.down")
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .accessibilityIdentifier("new-activity")
+                }
             }
         }
+    }
+}
+
+extension FeedScroll where Top == EmptyView {
+    init(last: String, @ViewBuilder content: () -> Content) {
+        self.last = last
+        self.content = content()
+        top = { _ in EmptyView() }
     }
 }
 
@@ -126,7 +162,7 @@ struct ChatScreen: View {
             if chat.loaded, chat.items.isEmpty {
                 Text(name).font(Theme.F.title2).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                FeedScroll(last: "\(chat.items.count):\(chat.items.last?.tsMs ?? 0)") {
+                FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0)") {
                     FeedView(items: chat.items, stream: Streams.chat(project), project: project)
                 }
                 .region("chat-feed")

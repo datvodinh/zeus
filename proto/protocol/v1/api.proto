@@ -74,7 +74,7 @@ message ThreadSetModel {
 // ThreadAct pauses a thread (its run stops; it waits until you resume) or resumes it.
 message ThreadAct {
   string thread = 1;
-  string action = 2; // pause | resume
+  string action = 2; // pause | resume | retry | stop | resolve | reopen
 }
 
 // ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).

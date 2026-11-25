@@ -40,6 +40,7 @@ struct SignedIn: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
     #endif
+    @State private var offline = false
 
     private var compact: Bool {
         #if os(iOS)
@@ -63,16 +64,18 @@ struct SignedIn: View {
         .onAppear { nav.compact = compact }
         .onChange(of: compact) { _, c in nav.compact = c }
         .overlay(alignment: .top) {
-            if client.connection == .offline {
-                Text("Reconnecting…")
-                    .font(Theme.F.footnote)
-                    .foregroundStyle(Theme.text2)
-                    .padding(.horizontal, 12)
-                    .frame(height: 28)
-                    .glassEffect(.regular, in: .capsule)
-                    .padding(4)
+            if offline {
+                ActivityCapsule(text: "Reconnecting")
+                    .padding(.top, 4)
+                    .transition(.opacity)
                     .accessibilityIdentifier("offline")
             }
+        }
+        .animation(.easeOut(duration: 0.2), value: offline)
+        .task(id: client.connection == .offline) {
+            guard client.connection == .offline else { offline = false; return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled, client.connection == .offline { offline = true }
         }
         .onChange(of: client.connection) { _, c in
             if c == .signedOut { Task { await model.refresh() } }

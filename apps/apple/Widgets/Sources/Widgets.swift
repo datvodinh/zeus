@@ -141,50 +141,86 @@ struct ThreadsView: View {
 struct ThreadLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ThreadActivity.self) { ctx in
+            let needs = ctx.state.state == "needs_you"
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(ctx.attributes.title).font(.headline).lineLimit(1)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(ctx.attributes.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Spacer()
-                    Text(progress(ctx.state)).font(.subheadline).foregroundStyle(Tokens.colorText2)
+                    if !needs { Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Tokens.nativeColorText2) }
                 }
-                Text(stateWord(ctx.state.state)).font(.subheadline.weight(.semibold))
-                Text(ctx.state.step).font(.subheadline).foregroundStyle(Tokens.colorText2).lineLimit(2)
+                Text(needs ? "\(ctx.state.line.isEmpty ? ctx.state.step : ctx.state.line) needs you" : ctx.state.step)
+                    .font(.system(size: 13))
+                    .foregroundStyle(needs ? Color.black.opacity(0.6) : Tokens.nativeColorText2)
+                    .lineLimit(1)
+                if !needs, ctx.state.total > 0 { Segments(state: ctx.state).padding(.top, 4) }
             }
             .padding(16)
-            .foregroundStyle(Tokens.colorText)
-            .activityBackgroundTint(Tokens.colorSurface)
+            .foregroundStyle(needs ? Color.black : Tokens.nativeColorText)
+            .activityBackgroundTint(needs ? Color.white : Color.black.opacity(0.45))
+            .activitySystemActionForegroundColor(needs ? .black : .white)
             .widgetURL(GlanceLink.thread(ctx.attributes.thread))
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(stateWord(ctx.state.state)).font(.caption.weight(.semibold))
+                    Arc(needs: ctx.state.state == "needs_you").frame(width: 22, height: 22).padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(progress(ctx.state)).font(.caption)
+                    Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Tokens.nativeColorText2)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(ctx.attributes.title).font(.caption.weight(.semibold)).lineLimit(1)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    HStack {
-                        Text(ctx.state.step).font(.caption).lineLimit(2)
-                        Spacer()
-                        Link("Open", destination: GlanceLink.thread(ctx.attributes.thread))
-                            .font(.caption.weight(.semibold))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(ctx.attributes.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                        Text(ctx.state.step).font(.system(size: 13)).foregroundStyle(Tokens.nativeColorText2).lineLimit(1)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } compactLeading: {
-                Text(stateWord(ctx.state.state)).font(.caption2.weight(.semibold))
+                Arc(needs: ctx.state.state == "needs_you").frame(width: 14, height: 14)
             } compactTrailing: {
-                Text(progress(ctx.state)).font(.caption2)
+                Text(count(ctx.state)).font(.system(size: 13).monospacedDigit())
             } minimal: {
-                Image(systemName: ctx.state.state == "needs_you" ? "exclamationmark" : "circle.dotted")
+                Arc(needs: ctx.state.state == "needs_you").frame(width: 14, height: 14)
             }
             .widgetURL(GlanceLink.thread(ctx.attributes.thread))
         }
     }
 
-    private func progress(_ s: ThreadActivity.ContentState) -> String {
-        s.total > 0 ? "\(s.done) of \(s.total)" : ""
+    private func count(_ s: ThreadActivity.ContentState) -> String {
+        s.total > 0 ? "\(min(s.done + 1, s.total))/\(s.total)" : ""
+    }
+}
+
+/// The spinner as a still arc (widgets do not animate), or a white dot when the thread needs you.
+private struct Arc: View {
+    let needs: Bool
+
+    var body: some View {
+        if needs {
+            Circle().fill(Color.white).padding(3)
+        } else {
+            ZStack {
+                Circle().stroke(Tokens.nativeColorText4, lineWidth: 1.7)
+                Circle().trim(from: 0, to: 0.25).stroke(Color.white, style: StrokeStyle(lineWidth: 1.7, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+    }
+}
+
+/// Up to eight 4 pt bars: done steps gray, the current one white, a failed one red, the rest faint.
+private struct Segments: View {
+    let state: ThreadActivity.ContentState
+
+    var body: some View {
+        let n = min(max(state.total, 1), 8)
+        let done = state.total > 8 ? state.done * 8 / state.total : state.done
+        HStack(spacing: 3) {
+            ForEach(0..<n, id: \.self) { i in
+                Capsule()
+                    .fill(i < done ? Tokens.nativeColorText2
+                        : i == done ? (state.state == "failed" ? Tokens.nativeColorDanger : Color.white) : Tokens.nativeColorText4)
+                    .frame(height: 4)
+            }
+        }
     }
 }

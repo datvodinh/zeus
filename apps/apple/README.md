@@ -26,6 +26,27 @@ helper text under controls.
   - pages and sheets: `.screen()`, `.sheetStyle()`
 - Faces (live screen, terminal, thread cards) are in `Kit/Faces.swift`; the chat and thread feed in `Kit/FeedView.swift`.
 
+## Agent activity
+
+A thread shows what its agent is doing (design spec "Agent activity v1", `Kit/Activity.swift`). Only the newest
+item moves, new items append at the bottom without shifting anything, and red marks only failures.
+
+- `FeedView` takes a `ThreadLive` (thread, plan, machine, Retry and Log actions) and derives `Marks` from the items:
+  how long each thought took, which message is still streaming, which of your messages waits for the next step, and
+  how long each turn took.
+- Thinking (`ActivityLine`) appears 400 ms into a turn with nothing streamed, shows the elapsed time from 3 s and turns
+  into "No output for 40s · waiting on <machine>" after 30 s. Agent text streams with a breathing dot.
+- Consecutive tool calls fold into a `ToolGroup` ("Ran 1 command, edited 1 file"), open while a call runs and closing
+  600 ms after the last one ends. Each `ToolRow` has a glyph, a verb from the call's category, the object and the
+  result; a running command shows its last lines in a fixed `OutputPeek`.
+- The plan is a `PlanCard` with a spinning ring on the current step; once it scrolls away a glass capsule under the
+  bar names the step. Approvals in a thread are a white `NeedsYouBlock`, a failed turn a `FailureBlock` with Retry
+  (`ThreadAct retry`), a finished turn "Done in 6m 12s". While a turn runs, an empty composer offers Stop
+  (`ThreadAct stop`).
+- Spinner and shimmer are drawn by hand (`Spinner`, `.shimmer()`), not `ProgressView`, and hold still under Reduce
+  Motion. Lists and cards show a `StatusGlyph` per thread state.
+- The Live Activity shows the title, the step and up to eight progress bars; the Dynamic Island shows the step count.
+
 ## Build and test
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
@@ -37,8 +58,9 @@ helper text under controls.
 
 ## Screenshots for design review
 
-`gh workflow run apple.yml --ref <branch> -f shots=true` builds the apps and runs `ShotsTests` and
-`OnboardingShotsTests` on the iPhone and iPad simulators (iPad in landscape). Each picture is named after its board
+`gh workflow run apple.yml --ref <branch> -f shots=true` builds the apps and runs `ShotsTests`,
+`OnboardingShotsTests` and `ActivityShotsTests` on the iPhone and iPad simulators (iPad in landscape), and records 3 s
+of the live thread on the iPhone (`PThreadLive.mov`). Each picture is named after its board
 (`P…` for iPhone, `D…` for iPad) and the `shots` artifact holds them, exported from the result bundles. Nothing in
 this run touches the Mac's own screen.
 

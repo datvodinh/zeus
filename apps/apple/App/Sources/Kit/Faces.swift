@@ -247,10 +247,7 @@ struct ThreadCard: View {
                         .font(Theme.F.cardTitle)
                         .lineLimit(1)
                         .padding(.horizontal, 6)
-                    Text(thread.stateLine)
-                        .font(Theme.F.cardMeta)
-                        .foregroundStyle(inv ? Color.black.opacity(0.55) : Theme.text2)
-                        .lineLimit(1)
+                    StatusLine(thread: thread, inverted: inv)
                         .padding(.horizontal, 6)
                 }
                 .foregroundStyle(inv ? Color.black : Theme.text)

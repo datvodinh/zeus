@@ -2,22 +2,106 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
+/// What a thread feed needs beyond its items to draw the agent's activity.
+struct ThreadLive {
+    var thread: ThreadVm?
+    var plan: [StepVm] = []
+    var machine = ""
+    var retry: () -> Void = {}
+    var log: () -> Void = {}
+}
+
 /// Chat and thread feeds: one renderer for every item kind from the core.
 struct FeedView: View {
     let items: [Item]
     let stream: String
     let project: String
     var inThread = false
+    var live: ThreadLive?
 
     var body: some View {
         let rows = Feed.rows(items)
+        let marks = Marks(items: items, thread: live?.thread)
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
-                FeedRowView(row: r, stream: stream, project: project, inThread: inThread)
+                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live)
+            }
+            if let live, let t = live.thread {
+                tail(t, live: live, rows: rows, marks: marks)
             }
         }
         .region("feed")
     }
+
+    /// The newest thing that moves: Thinking (or the stalled line), or the failure block.
+    @ViewBuilder
+    private func tail(_ t: ThreadVm, live: ThreadLive, rows: [FeedRow], marks: Marks) -> some View {
+        if t.state == "failed" {
+            FailureBlock(ts: marks.failedAt ?? t.updatedMs, title: t.reason.isEmpty ? (marks.failure ?? "The run failed") : t.reason,
+                         step: live.plan.first(where: PlanCard.isNow)?.text ?? "", retry: live.retry, log: live.log)
+        } else if t.inTurn, !marks.streaming, !rows.last.map(Marks.isRunningTools).orFalse {
+            ActivityLine(since: marks.lastTs ?? t.updatedMs, waitingOn: live.machine)
+                .id("activity:\(marks.lastId)")
+        }
+    }
+}
+
+/// Per-item facts the feed derives once: how long each thought took, which message streams, which of yours waits.
+struct Marks {
+    var thoughtMs: [String: Int64] = [:]
+    var turnMs: [String: Int64] = [:]
+    var queued: Set<String> = []
+    var streaming = false
+    var streamingId = ""
+    var openThought = ""
+    var lastTs: Int64?
+    var lastId = ""
+    var failedAt: Int64?
+    var failure: String?
+
+    init(items: [Item], thread: ThreadVm?) {
+        let inTurn = thread?.inTurn ?? false
+        var turnStart: Int64?
+        var midTurn = false
+        for (i, it) in items.enumerated() {
+            switch it {
+            case .thought(let id, let ts, _):
+                if i + 1 < items.count { thoughtMs[id] = max(1000, items[i + 1].tsMs - ts) } else { openThought = id }
+                midTurn = true
+            case .agent, .tool:
+                midTurn = true
+            case .you(let id, let ts, _, _):
+                if inTurn, midTurn, i == items.count - 1 || items[(i + 1)...].allSatisfy({ if case .you = $0 { true } else { false } }) {
+                    queued.insert(id)
+                }
+                if !midTurn, turnStart == nil { turnStart = ts }
+            case .turnEnd(let id, let ts, _):
+                turnMs[id] = ts - (turnStart ?? ts)
+                turnStart = nil
+                midTurn = false
+            case .finished(_, let ts, let summary, let failed, _):
+                if failed { failedAt = ts; failure = summary.isEmpty ? nil : summary }
+            default:
+                break
+            }
+            if turnStart == nil, midTurn { turnStart = it.tsMs }
+        }
+        if let last = items.last {
+            lastTs = last.tsMs
+            lastId = last.itemId
+            if inTurn, case .agent(let id, _, _) = last { streaming = true; streamingId = id }
+        }
+        if !inTurn { openThought = "" }
+    }
+
+    static func isRunningTools(_ r: FeedRow) -> Bool {
+        if case .tools(_, let ts) = r { return ts.contains(where: \.running) }
+        return false
+    }
+}
+
+extension Optional where Wrapped == Bool {
+    var orFalse: Bool { self ?? false }
 }
 
 struct FeedRowView: View {
@@ -27,11 +111,13 @@ struct FeedRowView: View {
     let stream: String
     let project: String
     let inThread: Bool
+    var marks = Marks(items: [], thread: nil)
+    var live: ThreadLive?
 
     var body: some View {
         switch row {
         case .tools(_, let tools):
-            ToolGroupView(tools: tools)
+            ToolGroup(tools: tools)
         case .item(let it):
             item(it)
         }
@@ -52,12 +138,12 @@ struct FeedRowView: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("coordinator-message")
             }
-        case .you(_, _, let text, _):
-            YouBubble(text: text)
-        case .agent(_, _, let text):
-            Markdown(text: text).accessibilityIdentifier("agent-text")
-        case .thought:
-            EmptyView()
+        case .you(let id, _, let text, _):
+            if marks.queued.contains(id) { QueuedBubble(text: text) } else { YouBubble(text: text) }
+        case .agent(let id, _, let text):
+            StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id).accessibilityIdentifier("agent-text")
+        case .thought(let id, _, let text):
+            if id != marks.openThought, inThread { ThoughtRow(text: text, ms: marks.thoughtMs[id] ?? 1000) }
         case .tool:
             EmptyView()
         case .thread(_, _, let t, _):
@@ -87,7 +173,7 @@ struct FeedRowView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("decision")
         case .approval(_, _, let a):
-            ApprovalPointer(approval: a, inThread: inThread)
+            if inThread { NeedsYouBlock(approval: a) } else { ApprovalPointer(approval: a, inThread: false) }
         case .question(_, _, let text, let thread):
             VStack(alignment: .leading, spacing: 8) {
                 Markdown(text: text)
@@ -97,22 +183,33 @@ struct FeedRowView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("question")
-        case .finished(_, _, let summary, let failed, let outputs):
-            VStack(alignment: .leading, spacing: 8) {
-                if !summary.isEmpty, failed || !inThread { Markdown(text: summary) }
-                OutputChips(outputs: outputs, project: project)
+        case .finished(_, let ts, let summary, let failed, let outputs):
+            if inThread, failed {
+                if live?.thread?.state != "failed" { QuietLine(text: "Stopped · \(Fmt.clock(ts))") }
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    if !summary.isEmpty, failed || !inThread { Markdown(text: summary) }
+                    OutputChips(outputs: outputs, project: project)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("finished")
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("finished")
         case .output(_, _, let o):
             OutputChips(outputs: [o], project: project)
         case .brief(_, let ts, let text, let items):
             VStack(alignment: .leading, spacing: 8) {
                 Who(name: text.isEmpty ? "Daily brief" : text, ts: ts)
-                ChecklistPin(steps: items)
+                PlanCard(steps: items)
             }
-        case .turnEnd(_, _, let reason):
-            if !reason.isEmpty, reason != "completed", reason != "end_turn" { QuietLine(text: reason) }
+        case .turnEnd(let id, let ts, let reason):
+            switch reason {
+            case "", "completed", "end_turn":
+                if inThread, let ms = marks.turnMs[id], ms > 0 { DoneLine(ms: ms) }
+            case "interrupted": QuietLine(text: "Stopped · \(Fmt.clock(ts))")
+            case "error": EmptyView()
+            case "limited": QuietLine(text: "Usage limit reached · \(Fmt.clock(ts))")
+            default: QuietLine(text: reason)
+            }
         }
     }
 }
@@ -198,8 +295,7 @@ struct ThreadChip: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(thread.title).font(Theme.F.rowTitle).lineLimit(1)
-                        Text(thread.stateLine).font(Theme.F.cardMeta)
-                            .foregroundStyle(inverted ? Color.black.opacity(0.55) : Theme.text2).lineLimit(1)
+                        StatusLine(thread: thread, inverted: inverted)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 15, weight: .semibold))
@@ -297,86 +393,6 @@ struct OutputChips: View {
     }
 }
 
-/// A checklist pinned in a feed: done steps dimmed with a filled mark, the current step ringed in white.
-struct ChecklistPin: View {
-    let steps: [StepVm]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.mac ? 8 : 10) {
-            ForEach(Array(steps.enumerated()), id: \.offset) { _, s in
-                let done = s.state == "done"
-                let now = s.state == "now" || s.state == "doing" || s.state == "in_progress"
-                HStack(spacing: 10) {
-                    ZStack {
-                        if done {
-                            Circle().fill(Color.white)
-                            Image(systemName: "checkmark").font(.system(size: Theme.mac ? 8 : 9, weight: .heavy)).foregroundStyle(.black)
-                        } else {
-                            Circle().strokeBorder(now ? Color.white : Theme.text3, lineWidth: 1.5)
-                        }
-                    }
-                    .frame(width: Theme.mac ? 16 : 18, height: Theme.mac ? 16 : 18)
-                    Text(s.text)
-                        .font(.system(size: Theme.mac ? 13 : 15))
-                        .foregroundStyle(done ? Theme.text2 : Theme.text)
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 16 : Theme.R.card, style: .continuous).fill(Theme.card))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("checklist")
-    }
-}
-
-/// Folded tool calls: "Ran 3 commands" with the last command on the right; open to see each one.
-struct ToolGroupView: View {
-    let tools: [ToolCall]
-    @State private var open = false
-
-    var body: some View {
-        if let first = tools.first {
-            let last = tools.last ?? first
-            let cmds = tools.filter(\.isCommand).count
-            let label = tools.count == 1 ? first.displayTitle
-                : cmds == tools.count ? "Ran \(tools.count) commands" : "Used \(tools.count) tools"
-            let res = last.result
-            let failed = res.contains("failed") || res.contains("exit")
-            VStack(alignment: .leading, spacing: 8) {
-                Button {
-                    withAnimation(.snappy(duration: 0.2)) { open.toggle() }
-                } label: {
-                    HStack(spacing: 10) {
-                        Text(label)
-                            .font(tools.count == 1 && first.isCommand ? .system(size: Theme.mac ? 12.5 : 13, design: .monospaced) : Theme.F.tool)
-                            .foregroundStyle(Theme.text)
-                            .lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text([tools.count > 1 ? String(last.displayTitle.prefix(32)) : "", res].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.system(size: Theme.mac ? 12.5 : 13, design: .monospaced))
-                            .foregroundStyle(failed ? Theme.text : Theme.text2)
-                            .lineLimit(1)
-                        Image(systemName: open ? "chevron.down" : "chevron.right")
-                            .font(.system(size: Theme.mac ? 10 : 12, weight: .semibold))
-                            .foregroundStyle(Theme.text2)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: Theme.R.tool, style: .continuous).fill(Theme.card))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("tool")
-                if open {
-                    ForEach(tools) { t in ToolBody(tool: t, several: tools.count > 1) }
-                }
-            }
-        }
-    }
-}
-
 struct ToolBody: View {
     let tool: ToolCall
     let several: Bool
@@ -454,6 +470,9 @@ struct CodeBlock: View {
 struct Composer: View {
     @Environment(Nav.self) private var nav
     var placeholder = "Message"
+    /// A turn is running: an empty field offers Stop in the send slot.
+    var active = false
+    var stop: (() async -> Void)?
     let send: (String) async -> Bool
     @State private var text = ""
     @State private var busy = false
@@ -490,19 +509,37 @@ struct Composer: View {
                     }
                     #endif
                     .accessibilityIdentifier("composer")
-                if ready {
-                    Button(action: submit) {
-                        Image(systemName: "arrow.up").font(.system(size: 15, weight: .bold))
-                            .frame(width: 32, height: 32)
-                            .foregroundStyle(Color.black)
-                            .background(Circle().fill(Color.white))
+                ZStack {
+                    if ready {
+                        Button(action: submit) {
+                            Image(systemName: "arrow.up").font(.system(size: Theme.mac ? 13 : 15, weight: .bold))
+                                .frame(width: Theme.mac ? 30 : 34, height: Theme.mac ? 30 : 34)
+                                .foregroundStyle(Color.black)
+                                .background(Circle().fill(Color.white))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(busy)
+                        .accessibilityIdentifier("send")
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .transition(.opacity)
+                    } else if active, let stop {
+                        Button {
+                            Task { await stop() }
+                        } label: {
+                            RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Color.black)
+                                .frame(width: 11, height: 11)
+                                .frame(width: Theme.mac ? 30 : 34, height: Theme.mac ? 30 : 34)
+                                .background(Circle().fill(Color.white))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Stop")
+                        .accessibilityIdentifier("stop")
+                        .transition(.opacity)
                     }
-                    .buttonStyle(.plain)
-                    .padding(.bottom, 6)
-                    .disabled(busy)
-                    .accessibilityIdentifier("send")
-                    .keyboardShortcut(.return, modifiers: .command)
                 }
+                .padding(.bottom, Theme.mac ? 7 : 5)
+                .animation(.easeOut(duration: 0.2), value: ready)
+                .animation(.easeOut(duration: 0.2), value: active)
             }
             .padding(.leading, Theme.mac ? 10 : 16)
             .padding(.trailing, 6)

@@ -190,3 +190,55 @@ func TestPauseAndResume(t *testing.T) {
 		}
 	}
 }
+
+const workerStopRetry = `{"rules":[
+ {"match":["Continue where you stopped"],"steps":[{"text":"Back on it after the crash."}]},
+ {"match":["start: long"],"steps":[{"text":"Starting the long job."},{"sleep_ms":60000},{"text":"never"}]},
+ {"match":["start: crash"],"steps":[{"text":"About to crash."},{"fail":"segfault"}]},
+ {"match":[""],"steps":[{"text":"Okay."}]}
+]}`
+
+// Stop ends the running turn and keeps the session; Retry places a failed thread again from where it stopped.
+func TestStopTheTurnAndRetryAFailedThread(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Jobs")
+	b.StartCoordinator(coordStart)
+	m := b.Pair(app, stack.MachineOpts{Name: "laptop", Role: "code", Scenario: workerStopRetry})
+
+	long := startThread(t, app, pr.Id, "start: long")
+	app.Wait("thread:"+long.Id, 30*time.Second, "first line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Starting the long job."
+	})
+	start := time.Now()
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: long.Id, Action: "stop"}})
+	waitIdle(t, app, pr.Id, long.Id)
+	if time.Since(start) > 30*time.Second {
+		t.Fatal("stop waited for the turn to finish")
+	}
+	if !strings.Contains(m.Calls(), `"interrupted"`) {
+		t.Fatal("the harness was not interrupted")
+	}
+	if rs := runsOf(t, app, long.Id); len(rs) != 1 || rs[0].State != "running" {
+		t.Fatalf("stop should keep the session: runs %v", rs)
+	}
+	if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: long.Id, Action: "stop"}}); err == nil {
+		t.Fatal("stopped a thread between turns")
+	}
+	if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: long.Id, Action: "retry"}}); err == nil {
+		t.Fatal("retried a thread that has not failed")
+	}
+
+	crash := startThread(t, app, pr.Id, "start: crash")
+	waitState(t, app, pr.Id, crash.Id, "failed")
+	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: crash.Id, Action: "retry"}})
+	app.Wait("thread:"+crash.Id, 30*time.Second, "retried line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Back on it after the crash."
+	})
+	waitIdle(t, app, pr.Id, crash.Id)
+	if rs := runsOf(t, app, crash.Id); len(rs) != 2 || rs[0].State != "failed" {
+		t.Fatalf("runs after retry %v", rs)
+	}
+}

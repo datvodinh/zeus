@@ -769,7 +769,8 @@ func (s *Server) resumeRunsOn(ctx context.Context, d *daemonSess) {
 // pausedByYou marks a thread you paused; it stays paused until you resume it.
 const pausedByYou = "Paused by you"
 
-// threadAct pauses a thread (its run stops after keeping a summary) or resumes it from where it stopped.
+// threadAct pauses a thread (its run stops after keeping a summary), resumes or retries it from where it stopped,
+// stops the running turn (the session stays), or resolves and reopens it.
 func (s *Server) threadAct(ctx context.Context, id, action string) error {
 	t, err := s.q.GetThread(ctx, id)
 	if err != nil {
@@ -785,30 +786,23 @@ func (s *Server) threadAct(ctx context.Context, id, action string) error {
 		s.closeRun(ctx, t, "paused")
 		return nil
 	case "resume":
-		// Placement is serialized, so a resume and a re-place on a new computer or key never both start a run.
-		s.placeMu.Lock()
-		defer s.placeMu.Unlock()
-		t, err := s.q.GetThread(ctx, t.ID)
+		return s.restart(ctx, t.ID, "paused")
+	case "retry":
+		return s.restart(ctx, t.ID, "failed")
+	case "stop":
+		run, err := s.q.ActiveRunForThread(ctx, t.ID)
 		if err != nil {
-			return err
+			return bad("the thread is not running")
 		}
-		if t.State != "paused" {
-			return bad("the thread is not paused")
+		ts := s.turnOf(run.ID)
+		ts.mu.Lock()
+		in := ts.inTurn
+		ts.mu.Unlock()
+		d := s.daemonFor(text(run.MachineID))
+		if !in || d == nil {
+			return bad("no turn is running")
 		}
-		if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
-			return nil
-		}
-		prompt := t.Goal
-		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
-			prompt = "Continue where you stopped. The goal: " + t.Goal
-			if prev.Summary != "" {
-				prompt += "\n\nWhere you were: " + prev.Summary
-			}
-		}
-		s.setThreadState(ctx, t.ID, "working", "", "")
-		t, _ = s.q.GetThread(ctx, t.ID)
-		s.place(ctx, t, nil, prompt)
-		return nil
+		return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Steer: true}}})
 	case "resolve":
 		_, err := s.resolveThread(ctx, t.ID)
 		return err
@@ -816,7 +810,35 @@ func (s *Server) threadAct(ctx context.Context, id, action string) error {
 		_, err := s.reopenThread(ctx, t.ID)
 		return err
 	}
-	return bad("action is pause, resume, resolve or reopen")
+	return bad("action is pause, resume, retry, stop, resolve or reopen")
+}
+
+// restart places a paused or failed thread again, continuing from the last run's summary.
+func (s *Server) restart(ctx context.Context, id, from string) error {
+	// Placement is serialized, so a restart and a re-place on a new computer or key never both start a run.
+	s.placeMu.Lock()
+	defer s.placeMu.Unlock()
+	t, err := s.q.GetThread(ctx, id)
+	if err != nil {
+		return err
+	}
+	if t.State != from {
+		return bad("the thread is not %s", from)
+	}
+	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+		return nil
+	}
+	prompt := t.Goal
+	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
+		prompt = "Continue where you stopped. The goal: " + t.Goal
+		if prev.Summary != "" {
+			prompt += "\n\nWhere you were: " + prev.Summary
+		}
+	}
+	s.setThreadState(ctx, t.ID, "working", "", "")
+	t, _ = s.q.GetThread(ctx, t.ID)
+	s.place(ctx, t, nil, prompt)
+	return nil
 }
 
 // replacePaused tries to place every paused thread again.

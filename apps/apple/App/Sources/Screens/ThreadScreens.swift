@@ -8,19 +8,39 @@ struct ThreadScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let id: String
+    @State private var planVisible = true
 
     var body: some View {
         let tv = client.thread(id)
         let t = tv.thread
         let project = t?.project ?? ""
+        let live = ThreadLive(thread: t, plan: tv.plan, machine: tv.runs.last?.machineName ?? "",
+                              retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
         VStack(spacing: 0) {
-            FeedScroll(last: "\(tv.items.count):\(tv.items.last?.tsMs ?? 0)") {
-                if nav.compact {
+            FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)") {
+                if nav.compact, tv.screen != nil {
                     ThreadScreenFace(tv: tv, card: true)
                 }
-                if !tv.plan.isEmpty { ChecklistPin(steps: tv.plan) }
-                FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true)
+                if !tv.plan.isEmpty {
+                    PlanCard(steps: tv.plan, failed: t?.state == "failed")
+                        .id("plan")
+                        .onScrollVisibilityChange(threshold: 0.05) { planVisible = $0 }
+                }
+                FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
+            } top: { proxy in
+                if !planVisible, let now = tv.plan.firstIndex(where: PlanCard.isNow) {
+                    Button {
+                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("plan", anchor: .top) }
+                    } label: {
+                        ActivityCapsule(text: tv.plan[now].text, count: "\(now + 1)/\(tv.plan.count)",
+                                        spinning: t?.inTurn ?? false)
+                    }
+                    .buttonStyle(.plain)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .accessibilityIdentifier("plan-capsule")
+                }
             }
+            .animation(.easeOut(duration: 0.2), value: planVisible)
             .region("thread-feed")
             if let t, t.state == "needs_you", !t.signIn.isEmpty {
                 OpenSignIn(thread: t).padding(.top, 6)
@@ -31,7 +51,7 @@ struct ThreadScreen: View {
                     .padding(.top, 6)
                     .accessibilityIdentifier("resolve-capsule")
             }
-            Composer { text in
+            Composer(active: t?.inTurn ?? false, stop: { await act("stop", undo: false) }) { text in
                 await model.run(.threadSend(.with {
                     $0.thread = id
                     $0.text = text

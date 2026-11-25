@@ -274,7 +274,7 @@ export type ThreadAct = Message<"protocol.v1.ThreadAct"> & {
   thread: string;
 
   /**
-   * pause | resume
+   * pause | resume | retry | stop | resolve | reopen
    *
    * @generated from field: string action = 2;
    */

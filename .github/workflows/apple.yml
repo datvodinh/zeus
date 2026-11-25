@@ -49,7 +49,7 @@ jobs:
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
-      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
@@ -145,7 +145,14 @@ jobs:
         run: |
           set -o pipefail
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
-          [ "${{ github.event.inputs.shots }}" = "true" ] && only="$SHOTS_ONLY"
+          if [ "${{ github.event.inputs.shots }}" = "true" ]; then
+            only="$SHOTS_ONLY"
+            mkdir -p "$RUNNER_TEMP/shots"
+            # A 3 s recording of the live thread, started when the test reaches it (headless simulator only).
+            (for i in $(seq 1 2400); do grep -q "RECORD:ThreadLive" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break; sleep 0.5; done
+             xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/PThreadLive.mov" & r=$!
+             sleep 3.5; kill -INT $r; wait $r) &
+          fi
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"

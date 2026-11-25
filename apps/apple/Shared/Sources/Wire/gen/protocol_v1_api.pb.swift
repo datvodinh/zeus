@@ -187,7 +187,7 @@ public nonisolated struct Protocol_V1_ThreadAct: Sendable {
 
   public var thread: String = String()
 
-  /// pause | resume
+  /// pause | resume | retry | stop | resolve | reopen
   public var action: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
