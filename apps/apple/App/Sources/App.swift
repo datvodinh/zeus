@@ -23,6 +23,8 @@ struct MainApp: App {
                 .environment(model)
                 .environment(nav)
                 .preferredColorScheme(.dark)
+                .modifier(TextSized())
+                .scrollEdgeEffectStyle(.soft, for: .all)
                 .task {
                     Push.shared.model = model
                     Push.shared.nav = nav
@@ -73,6 +75,7 @@ enum TestHooks {
         if env["E2E_KEEP_CACHE"] != "1" { DiskCache.wipeAll() }
         for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
         UserDefaults.standard.removeObject(forKey: "followed")
+        UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)
         UserDefaults.standard.set(s, forKey: "broker")
         for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") where kv.contains("=") {
             let i = kv.firstIndex(of: "=")!

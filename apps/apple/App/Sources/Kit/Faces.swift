@@ -161,7 +161,7 @@ struct TerminalFace: View {
             VStack(alignment: .leading, spacing: small ? 2 : 3) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
                     Text(l)
-                        .font(.system(size: small ? 7 : 10, design: .monospaced))
+                        .font(.scaled(size: small ? 7 : 10, design: .monospaced))
                         .foregroundStyle(i == 0 ? Theme.text : Theme.text2)
                         .lineLimit(1)
                 }
@@ -220,7 +220,7 @@ struct ThreadFace: View {
 
     private func mark(_ s: String) -> some View {
         Image(systemName: s)
-            .font(.system(size: 22, weight: .medium))
+            .font(.scaled(size: 22, weight: .medium))
             .foregroundStyle(Theme.text2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

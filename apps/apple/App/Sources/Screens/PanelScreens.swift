@@ -116,7 +116,7 @@ struct ThreadRow: View {
                     StatusWords(thread.mark, thread.stateLine, ink: ink)
                 }
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold))
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold))
                     .foregroundStyle(ink ? Theme.ink.opacity(0.3) : Theme.text3)
             }
             .padding(.horizontal, 16)

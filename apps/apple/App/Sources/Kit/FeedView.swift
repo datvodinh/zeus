@@ -240,8 +240,8 @@ struct Who: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(name).font(.system(size: Theme.mac ? 12 : 13, weight: .semibold)).foregroundStyle(Theme.text)
-            Text(Fmt.clock(ts)).font(.system(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2)
+            Text(name).font(.scaled(size: Theme.mac ? 12 : 13, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(Fmt.clock(ts)).font(.scaled(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2)
         }
         .padding(.top, 6)
     }
@@ -318,11 +318,11 @@ struct ThreadChip: View {
                             .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.bg3))
                             .clipShape(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous))
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(thread.title).font(.system(size: Theme.mac ? 13 : 16, weight: .semibold)).lineLimit(1)
+                            Text(thread.title).font(.scaled(size: Theme.mac ? 13 : 16, weight: .semibold)).lineLimit(1)
                             StatusWords(thread.mark, thread.stateLine)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
+                        Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
                             .foregroundStyle(Theme.text3)
                             .padding(.trailing, 8)
                     }
@@ -363,10 +363,10 @@ struct NeedsYouCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 7) {
                 RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.ink).frame(width: 9, height: 9)
-                Text("Needs you \u{00B7} \(Fmt.age(since))").font(.system(size: 14)).foregroundStyle(Theme.ink.opacity(0.55))
+                Text("Needs you \u{00B7} \(Fmt.age(since))").font(.scaled(size: 14)).foregroundStyle(Theme.ink.opacity(0.55))
             }
             Text(headline)
-                .font(.system(size: 21, weight: .semibold))
+                .font(.scaled(size: 21, weight: .semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
@@ -406,7 +406,7 @@ struct ApprovalPointer: View {
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     Text(statusWord).font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                    Image(systemName: "chevron.right").font(.system(size: Theme.mac ? 11 : 14, weight: .semibold))
+                    Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
@@ -466,7 +466,7 @@ struct ToolBody: View {
             if several {
                 HStack {
                     Text(tool.displayTitle)
-                        .font(tool.isCommand ? .system(size: 13, design: .monospaced) : Theme.F.tool)
+                        .font(tool.isCommand ? .scaled(size: 13, design: .monospaced) : Theme.F.tool)
                     Spacer()
                     Text(tool.result).font(Theme.F.footnote).foregroundStyle(Theme.text2)
                 }
@@ -499,7 +499,7 @@ struct CodeBlock: View {
         VStack(alignment: .leading, spacing: 0) {
             if let header {
                 Text(header)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.scaled(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.text2)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -510,7 +510,7 @@ struct CodeBlock: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
                         Text(l.0.isEmpty ? " " : l.0)
-                            .font(.system(size: 12.5, design: .monospaced))
+                            .font(.scaled(size: 12.5, design: .monospaced))
                             .lineSpacing(4)
                             .foregroundStyle(l.1 > 0 ? Theme.text : l.1 < 0 ? Theme.text3 : Theme.text2)
                             .strikethrough(l.1 < 0, color: Color.white.opacity(0.25))
@@ -550,7 +550,7 @@ struct Composer: View {
         VStack(alignment: .leading, spacing: 2) {
             TextField(placeholder, text: dictation.on ? .constant(dictation.text) : $text,
                       prompt: Text(dictation.on ? "Listening\u{2026}" : placeholder).foregroundStyle(Theme.text3), axis: .vertical)
-                .font(.system(size: Theme.mac ? 14 : 17))
+                .font(.scaled(size: Theme.mac ? 14 : 17))
                 .lineLimit(1...8)
                 .focused($focused)
                 .disabled(dictation.on)
@@ -602,7 +602,7 @@ struct Composer: View {
                     .accessibilityIdentifier("composer-new-schedule")
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 19))
+                        .font(.scaled(size: 19))
                         .foregroundStyle(Theme.text)
                         .frame(width: 40, height: 40)
                         .contentShape(Circle())
@@ -616,7 +616,7 @@ struct Composer: View {
             if !ready {
                 Button { Task { await dictation.start() } } label: {
                     Image(systemName: "mic")
-                        .font(.system(size: 18))
+                        .font(.scaled(size: 18))
                         .foregroundStyle(Theme.text)
                         .frame(width: 40, height: 40)
                         .contentShape(Circle())
@@ -660,7 +660,7 @@ struct Composer: View {
     private var listening: some View {
         HStack(spacing: 10) {
             Button("Cancel") { dictation.cancel() }
-                .font(.system(size: 15, weight: .semibold))
+                .font(.scaled(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.text2)
                 .buttonStyle(.plain)
                 .frame(minWidth: 44, minHeight: 40)
@@ -691,7 +691,7 @@ struct Composer: View {
     }
 
     private func round(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.system(size: Theme.mac ? 13 : 15, weight: .bold))
+        Image(systemName: symbol).font(.scaled(size: Theme.mac ? 13 : 15, weight: .bold))
             .frame(width: Theme.mac ? 30 : 34, height: Theme.mac ? 30 : 34)
             .foregroundStyle(Theme.ink)
             .background(Circle().fill(Theme.needsYou))

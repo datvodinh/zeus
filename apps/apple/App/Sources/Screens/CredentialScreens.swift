@@ -93,8 +93,8 @@ struct CredentialsScreen: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(embedded ? "Machines" : "Credentials")
-        .largeTitle()
-        .connectionInTitle()
+        .inlineTitle()
+        .connectionUnderBar()
         .searchable(wide, text: $query)
         .toolbar {
             if !creds.isEmpty {
@@ -154,10 +154,10 @@ struct CredentialsScreen: View {
             }
             Spacer(minLength: 4)
             if c.env == "prod" {
-                Image(systemName: "lock.fill").font(.system(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
+                Image(systemName: "lock.fill").font(.scaled(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
             }
             if nav.compact {
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
         }
         .padding(.vertical, Theme.mac ? 4 : 6)
@@ -224,7 +224,7 @@ struct CredentialDetail: View {
                 Sec {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(c.name).font(.system(size: Theme.mac ? 15 : 20, weight: .semibold, design: .monospaced))
+                            Text(c.name).font(.scaled(size: Theme.mac ? 15 : 20, weight: .semibold, design: .monospaced))
                             Text(([kindName[c.kind] ?? c.kind, Fmt.envWord[c.env] ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                                 + (c.hint.isEmpty ? "" : " · ••••\(c.hint)"))
                                 .font(Theme.F.footnote).foregroundStyle(Theme.text2)

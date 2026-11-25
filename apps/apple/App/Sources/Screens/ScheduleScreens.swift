@@ -86,7 +86,7 @@ struct SchedulesScreen: View {
         .overlay { if items.isEmpty, !wide { EmptyState(title: "No schedules") } }
         .background(Theme.bg.ignoresSafeArea())
         .projectTabs(project, .schedules, title: "Schedules")
-        .largeTitle()
+        .inlineTitle()
         .searchable(text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -148,7 +148,7 @@ struct ScheduleDetailScreen: View {
         let rev = client.rev(Streams.schedules(project))
         Group {
             if let s = list?.first(where: { $0.id == id }) {
-                ScheduleDetail(s: s, project: project) { await reload() }.navigationTitle(s.name).largeTitle()
+                ScheduleDetail(s: s, project: project) { await reload() }.navigationTitle(s.name).inlineTitle()
             } else if list != nil {
                 EmptyState(title: "")
             } else {
@@ -316,7 +316,7 @@ struct ScheduleDetail: View {
                 Text(r.when).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 8)
                 StatusWords(failed ? .failed : r.state == "running" ? .running : r.state == "succeeded" ? .done : .none, r.result)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -396,7 +396,7 @@ struct ScheduleRunScreen: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(r.result).font(Theme.F.sub).foregroundStyle(r.state == "failed" || r.state == "timed_out" ? Theme.danger : Theme.text2)
                         Text(r.log.isEmpty ? " " : r.log)
-                            .font(.system(size: 12.5, design: .monospaced))
+                            .font(.scaled(size: 12.5, design: .monospaced))
                             .lineSpacing(5)
                             .foregroundStyle(Theme.text2)
                             .textSelection(.enabled)

@@ -29,7 +29,7 @@ struct ProjectsScreen: View {
                 SearchResults(query: nav.query)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                    LazyVGrid(columns: Theme.coverColumns, alignment: .leading, spacing: 20) {
                         ForEach(covers, id: \.0.id) { p, st in
                             ProjectCover(project: p, status: st)
                         }
@@ -48,10 +48,10 @@ struct ProjectsScreen: View {
             }
         } skeleton: {
             SkeletonScreen {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                LazyVGrid(columns: Theme.coverColumns, alignment: .leading, spacing: 20) {
                     ForEach(0..<6, id: \.self) { i in
                         VStack(alignment: .leading, spacing: 0) {
-                            SkeletonBlock(radius: Theme.R.card).frame(height: 112)
+                            SkeletonBlock(radius: Theme.R.card).frame(height: Theme.coverHeight)
                             SkeletonBar(size: .text, width: [96, 120, 84, 104, 112, 90][i]).padding(.top, 13)
                             SkeletonBar(size: .small, width: [72, 88, 64, 96, 80, 70][i]).padding(.top, 8)
                         }
@@ -64,14 +64,14 @@ struct ProjectsScreen: View {
         }
         .screen()
         .navigationTitle("Projects")
-        .largeTitle()
-        .connectionInTitle()
+        .inlineTitle()
+        .connectionUnderBar()
         .searchable(text: $nav.query, isPresented: $nav.searching, prompt: "Search")
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { nav.account = true } label: {
                     Text(String((model.authState?.name ?? "").trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
                 }
                 .accessibilityLabel("Account")
@@ -202,10 +202,12 @@ struct ChatScreen: View {
             } skeleton: {
                 ChatSkeleton()
             }
-            Composer(project: nav.compact ? project : nil) { text in
-                client.outbox.send(project: project, text: text)
-                model.haptic(.send)
-                return true
+            .safeAreaBar(edge: .bottom) {
+                Composer(project: nav.compact ? project : nil) { text in
+                    client.outbox.send(project: project, text: text)
+                    model.haptic(.send)
+                    return true
+                }
             }
         }
         .connectionUnderBar()
@@ -351,7 +353,7 @@ struct PendingBubble: View {
                 YouBubble(text: item.text)
                 if failed {
                     Image(systemName: "exclamationmark.circle.fill")
-                        .font(.system(size: 16))
+                        .font(.scaled(size: 16))
                         .foregroundStyle(Theme.danger)
                         .accessibilityHidden(true)
                 }
@@ -359,7 +361,7 @@ struct PendingBubble: View {
             .opacity(waiting ? 0.5 : 1)
             if failed || waiting {
                 Text(failed ? "Not sent \u{00B7} Tap to retry" : "Sends when online")
-                    .font(.system(size: 13))
+                    .font(.scaled(size: 13))
                     .foregroundStyle(failed ? Theme.danger : Theme.text3)
             }
         }

@@ -68,7 +68,7 @@ struct StateScene: View {
             .padding(.horizontal, 12)
         case .library:
             HStack(spacing: 12) {
-                Image(systemName: "photo").font(.system(size: 22, weight: .light)).foregroundStyle(Theme.text2)
+                Image(systemName: "photo").font(.scaled(size: 22, weight: .light)).foregroundStyle(Theme.text2)
                 bars([50, 36, 44])
             }
         case .machines:
@@ -104,7 +104,7 @@ struct StateScene: View {
     }
 
     private func glyph(_ image: some View) -> some View {
-        image.font(.system(size: 28, weight: .light)).foregroundStyle(Theme.text)
+        image.font(.scaled(size: 28, weight: .light)).foregroundStyle(Theme.text)
     }
 
     /// A window's own chrome: three dots, then lines of text.
@@ -156,7 +156,7 @@ struct StateView: View {
             VStack(spacing: 0) {
                 StateScene(kind: scene)
                 Text(title)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(.scaled(size: 24, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
                     .padding(.top, 26)
@@ -164,7 +164,7 @@ struct StateView: View {
                     .accessibilityIdentifier(cause == nil ? "empty" : "load-failed-title")
                 if let cause {
                     Text(cause)
-                        .font(.system(size: 15))
+                        .font(.scaled(size: 15))
                         .foregroundStyle(Theme.text2)
                         .multilineTextAlignment(.center)
                         .padding(.top, 6)
@@ -183,7 +183,7 @@ struct StateView: View {
                             Text(button).opacity(busy ? 0 : 1)
                             if busy { Spinner(size: 16, line: 1.8) }
                         }
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 24)
                         .frame(height: 50)

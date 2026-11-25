@@ -56,7 +56,7 @@ public enum Tokens {
     public static let nativeSpaceButton = CGFloat(52)
     public static let nativeSpaceCardGap = CGFloat(12)
     public static let nativeSpaceCell = CGFloat(16)
-    public static let nativeSpaceCellHeight = CGFloat(52)
+    public static let nativeSpaceCellHeight = CGFloat(56)
     public static let nativeSpaceCtaBottom = CGFloat(50)
     public static let nativeSpaceCtaSide = CGFloat(20)
     public static let nativeSpaceEdge = CGFloat(16)

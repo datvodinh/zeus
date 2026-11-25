@@ -42,8 +42,8 @@ struct SchedulesHome: View {
         .screen()
         .filterBar(ScheduleTab.allCases, $tab, shown: !list.isEmpty)
         .navigationTitle("Schedules")
-        .largeTitle()
-        .connectionInTitle()
+        .inlineTitle()
+        .connectionUnderBar()
         .toolbar {
             if !list.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
@@ -136,7 +136,7 @@ struct SchedulesHome: View {
                         MarkGlyph(mark: .done)
                         Text("\(done.count) earlier run\(done.count == 1 ? "" : "s") succeeded")
                         Spacer()
-                        Image(systemName: showDone ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .semibold))
+                        Image(systemName: showDone ? "chevron.up" : "chevron.down").font(.scaled(size: 13, weight: .semibold))
                             .foregroundStyle(Theme.text3)
                     }
                     .font(Theme.F.status)
@@ -191,7 +191,7 @@ struct SchedulesHome: View {
                     .font(Theme.F.agendaTime)
                     .monospacedDigit()
                     .foregroundStyle(x.kind == .succeeded ? Theme.text2 : Theme.text)
-                    .frame(width: 58, alignment: .leading)
+                    .frame(width: CGFloat(64).grown, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                     StatusWords(x.kind == .running ? .running : x.kind == .succeeded ? .done : .none, Theme.timed(sub, 14))
@@ -200,7 +200,7 @@ struct SchedulesHome: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .frame(minHeight: 52)
+            .frame(minHeight: Theme.S.cellHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -218,7 +218,7 @@ struct SchedulesHome: View {
                     Text(failed ? Fmt.clock(x.ms) : "\u{2014}")
                         .font(Theme.F.agendaTime)
                         .monospacedDigit()
-                        .frame(width: 58, alignment: .leading)
+                        .frame(width: CGFloat(64).grown, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(s.name).font(Theme.F.name).lineLimit(1)
                         HStack(spacing: 6) {
@@ -310,11 +310,11 @@ struct ScheduleRow: View {
                     StatusWords(mark, Theme.timed(words, 14))
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .frame(minHeight: 52)
+            .frame(minHeight: Theme.S.cellHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

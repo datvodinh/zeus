@@ -88,7 +88,7 @@ struct MonoMark: View {
     var body: some View {
         GeometryReader { g in
             Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-                .font(.system(size: min(34, g.size.height * 0.45), weight: .semibold))
+                .font(.scaled(size: min(34, g.size.height * 0.45), weight: .semibold))
                 .foregroundStyle(Theme.text2)
                 .frame(width: g.size.width, height: g.size.height)
         }
@@ -162,7 +162,7 @@ struct ProjectCover: View {
                     needsYou
                 } else {
                     CoverImage(thread: status.lead, name: project.name)
-                        .frame(height: 112)
+                        .frame(height: Theme.coverHeight)
                         .opacity(status.kind == .idle || status.kind == .scheduled ? 0.45 : 1)
                 }
                 Text(project.name)
@@ -196,7 +196,7 @@ struct ProjectCover: View {
                     .lineLimit(1)
                 Spacer(minLength: 6)
                 Text("\(n)")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.scaled(size: 14, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Theme.needsYou)
                     .padding(.horizontal, 9)
@@ -213,7 +213,7 @@ struct ProjectCover: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 112)
+        .frame(height: Theme.coverHeight)
         .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
         .accessibilityIdentifier("needs-you-cover")
     }

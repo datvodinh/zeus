@@ -143,21 +143,14 @@ struct PhoneRoot: View {
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
-            Tab("Machines", systemImage: "display", value: PhoneTab.machines) {
+            Tab("Machines", systemImage: "desktopcomputer", value: PhoneTab.machines) {
                 NavigationStack(path: $nav.machinesPath) {
                     MachinesHome()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
         }
-        .task {
-            PhoneRoot.tabBarLook()
-            try? await Task.sleep(for: .milliseconds(500))
-            PhoneRoot.tabBarLook()
-        }
-        .onChange(of: inbox.pending.count + inbox.logins.count) { _, _ in
-            Task { @MainActor in PhoneRoot.tabBarLook() }
-        }
+        .tint(Theme.text)
         .sheet(isPresented: $nav.account) { AccountSheet() }
         .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
             ProjectPanel(project: k.id)
@@ -173,45 +166,6 @@ struct PhoneRoot: View {
         }
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
-
-    /// The tab bar is the native Liquid Glass one with its own selection. Only the Inbox badge is restyled, white with
-    /// black digits (11 bold), and labels are text when selected and text2 otherwise. SwiftUI owns the tab bar, so this
-    /// is set on the bar itself once it exists and again whenever the count changes.
-    static func tabBarLook() {
-        #if os(iOS)
-        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              let root = scene.keyWindow?.rootViewController, let tabs = tabController(root) else { return }
-        let bar = tabs.tabBar
-        let look = bar.standardAppearance.copy()
-        let white = UIColor(Theme.needsYou)
-        let digits: [NSAttributedString.Key: Any] = [.foregroundColor: UIColor(Theme.ink), .font: UIFont.systemFont(ofSize: 11, weight: .bold)]
-        for item in [look.stackedLayoutAppearance, look.inlineLayoutAppearance, look.compactInlineLayoutAppearance] {
-            item.normal.badgeBackgroundColor = white
-            item.normal.badgeTextAttributes = digits
-            item.normal.iconColor = UIColor(Theme.text2)
-            item.normal.titleTextAttributes = [.foregroundColor: UIColor(Theme.text2)]
-            item.selected.iconColor = UIColor(Theme.text)
-            item.selected.titleTextAttributes = [.foregroundColor: UIColor(Theme.text)]
-            item.selected.badgeBackgroundColor = white
-            item.selected.badgeTextAttributes = digits
-        }
-        bar.standardAppearance = look
-        bar.scrollEdgeAppearance = look
-        for item in bar.items ?? [] {
-            item.badgeColor = white
-            item.setBadgeTextAttributes(digits, for: .normal)
-            item.setBadgeTextAttributes(digits, for: .selected)
-        }
-        #endif
-    }
-
-    #if os(iOS)
-    private static func tabController(_ vc: UIViewController) -> UITabBarController? {
-        if let t = vc as? UITabBarController { return t }
-        for child in vc.children { if let t = tabController(child) { return t } }
-        return nil
-    }
-    #endif
 }
 
 /// An id that a sheet opens for.
@@ -285,7 +239,7 @@ struct Sidebar: View {
                 }
             } header: {
                 Text("Projects")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.scaled(size: 12, weight: .medium))
                     .foregroundStyle(Theme.text3)
                     .textCase(nil)
             }
@@ -305,7 +259,7 @@ struct Sidebar: View {
             if let perform { perform() } else if let route { nav.select(route) }
         } label: {
             Image(systemName: icon)
-                .font(.system(size: Theme.mac ? 15 : 17))
+                .font(.scaled(size: Theme.mac ? 15 : 17))
                 .foregroundStyle(Theme.text)
                 .frame(width: 22)
             Text(label).font(Theme.F.body).foregroundStyle(Theme.text)
@@ -368,7 +322,7 @@ struct ProjectIcon: View {
         let icon = ProjectLook.icon(id: project.id, icon: project.icon)
         let color = ProjectLook.color(id: project.id, color: project.color)
         Image(systemName: ProjectLook.symbols[icon] ?? "folder")
-            .font(.system(size: size))
+            .font(.scaled(size: size))
             .foregroundStyle(Color(hex: ProjectLook.colors[color] ?? "#A1A1AA"))
     }
 }
@@ -398,13 +352,13 @@ struct AccountFooter: View {
             } label: {
                 HStack(spacing: 10) {
                     Text(Fmt.initials(st.name))
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.scaled(size: 10, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .frame(width: 24, height: 24)
                         .background(Circle().fill(Theme.bg4))
                     Text(st.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                     Spacer()
-                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11)).foregroundStyle(Theme.text3)
+                    Image(systemName: "chevron.up.chevron.down").font(.scaled(size: 11)).foregroundStyle(Theme.text3)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)

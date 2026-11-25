@@ -116,6 +116,31 @@ final class ShotsTests: ShotCase {
         shot("Approved")
     }
 
+    /// The fourth Text size step (`.xxxLarge`): one column of covers, stacked Deny and Approve.
+    func testLargeText() async throws {
+        try XCTSkipUnless(shots)
+        try XCTSkipIf(wide)
+        try await seed()
+        let prod = try await broker.project("Payments", env: "prod")
+        try await broker.machine("prod-01", env: "prod")
+        try await launch(textSize: 3)
+        try await broker.chat(prod, "start: push the branch")
+        try await eventually("an approval waits", 60) { try await broker.approvals().count >= 1 }
+        see(el("needs-you-cover"), 30)
+        shot("ProjectsLargeText")
+        openInbox()
+        see(el("inbox-row"))
+        shot("InboxLargeText")
+        all("inbox-row").element(boundBy: 0).tap()
+        see(el("approval-detail"))
+        shot("ProductionApprovalLargeText")
+        dismissSheet()
+        openSettings()
+        see(el("text-size"))
+        XCTAssertEqual(el("text-size").value as? String, "4 of 5")
+        shot("AccountLargeText")
+    }
+
     func testSchedulesMachinesAndAccount() async throws {
         try XCTSkipUnless(shots)
         try XCTSkipIf(wide)

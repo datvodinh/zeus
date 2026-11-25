@@ -193,8 +193,8 @@ struct InboxScreen: View {
         }
         .searchable(!nav.compact, text: $query)
         .navigationTitle("Inbox")
-        .largeTitle()
-        .connectionInTitle()
+        .inlineTitle()
+        .connectionUnderBar()
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         .onChange(of: nav.path) { _, p in
             if case .approval(let id)? = p.last, !nav.compact {
@@ -257,7 +257,7 @@ struct InboxScreen: View {
                     let list = client.inbox().pending.filter { ids.contains($0.id) }
                     Held.shared.approve(list, model: model, label: "Approved \(ids.count)")
                 }
-                    .font(.system(size: Theme.mac ? 13 : 17, weight: Theme.mac ? .medium : .regular))
+                    .font(.scaled(size: Theme.mac ? 13 : 17, weight: Theme.mac ? .medium : .regular))
                     .foregroundStyle(Theme.mac ? Theme.text : Theme.text2)
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("approve-all")
@@ -373,7 +373,7 @@ struct InboxCard: View {
                     summary(a, done: true)
                     HStack(spacing: 8) {
                         Image(systemName: settled == "Denied" ? "xmark" : "checkmark")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.scaled(size: 14, weight: .semibold))
                         Text(settled).font(Theme.F.name)
                     }
                     .foregroundStyle(Theme.text2)
@@ -399,7 +399,7 @@ struct InboxCard: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("inbox-row")
                     GlassEffectContainer {
-                        HStack(spacing: 10) {
+                        Theme.pair {
                             Button("Deny") { Task { await Decide.deny(a, model: model) } }
                                 .buttonStyle(PillButtonStyle(kind: .glass, large: false, fill: true))
                                 .accessibilityIdentifier("row-deny")
@@ -495,7 +495,7 @@ struct ApprovalScreen: View {
                 }
                 .scrollContentBackground(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
+                .safeAreaBar(edge: .bottom, spacing: 0) {
                     if !wide {
                         VStack(spacing: 14) {
                             bar(a).offlineDimmed()
@@ -544,7 +544,7 @@ struct ApprovalScreen: View {
                 Text("Expires \(Text(Fmt.clock(a.expiresMs)).font(Theme.mono(14, .medium)))")
             }
         }
-        .font(.system(size: 14, weight: .semibold))
+        .font(.scaled(size: 14, weight: .semibold))
         .foregroundStyle(Theme.text2)
         .accessibilityIdentifier("approval-label")
     }
@@ -580,17 +580,17 @@ struct ApprovalScreen: View {
                     .accessibilityIdentifier("approval-action")
             } else if !a.isMono {
                 Text(a.actionText)
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.scaled(size: 28, weight: .semibold))
                     .textSelection(.enabled)
                     .padding(.top, 10)
                     .accessibilityIdentifier("approval-action")
             }
             if !what.isEmpty, a.amount != nil || !a.isMono {
-                Text(what).font(.system(size: 17)).foregroundStyle(Theme.text2).padding(.top, 6)
+                Text(what).font(.scaled(size: 17)).foregroundStyle(Theme.text2).padding(.top, 6)
             }
             if a.isMono, a.amount == nil {
                 if !a.consequence.isEmpty {
-                    Text(a.consequence).font(.system(size: 28, weight: .semibold)).padding(.top, 10)
+                    Text(a.consequence).font(.scaled(size: 28, weight: .semibold)).padding(.top, 10)
                 }
                 codeBlock([Text(a.actionText).foregroundStyle(Theme.text)])
                     .padding(.top, 14)
@@ -648,7 +648,7 @@ struct ApprovalScreen: View {
                     Button("Ask Why") { Task { await askWhy(a) } }.accessibilityIdentifier("ask-why")
                 }
             }
-            .font(.system(size: 15, weight: .medium))
+            .font(.scaled(size: 15, weight: .medium))
             .foregroundStyle(Theme.text2)
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
@@ -675,7 +675,7 @@ struct ApprovalScreen: View {
             messageButtons(a)
         } else {
             GlassEffectContainer {
-                HStack(spacing: 10) {
+                Theme.pair {
                     Button("Deny") { Task { await deny(a) } }
                         .buttonStyle(.pillLarge)
                         .frame(maxWidth: wide ? 140 : .infinity)
@@ -729,11 +729,11 @@ struct ApprovalScreen: View {
                 Spacer(minLength: 8)
                 Text(Fmt.age(a.createdMs)).monospacedDigit()
             }
-            .font(.system(size: 14, weight: .semibold))
+            .font(.scaled(size: 14, weight: .semibold))
             .foregroundStyle(Theme.text2)
             .padding(.top, wide ? 40 : 18)
             Text(a.actionText)
-                .font(.system(size: 24, weight: .semibold))
+                .font(.scaled(size: 24, weight: .semibold))
                 .padding(.top, 10)
                 .accessibilityIdentifier("approval-action")
             Text(a.consequence).font(Theme.F.body).foregroundStyle(Theme.text2).padding(.top, 6)
@@ -761,13 +761,13 @@ struct ApprovalScreen: View {
     private func messageButtons(_ a: ApprovalVm) -> some View {
         VStack(spacing: 10) {
             GlassEffectContainer {
-                HStack(spacing: 10) {
+                Theme.pair {
                     Button("Deny") { decide(a, "deny", "once") }.buttonStyle(.pillLarge).accessibilityIdentifier("deny")
                     Button("Allow") { decide(a, "allow", "once") }.buttonStyle(.approveLarge).accessibilityIdentifier("approve")
                 }
             }
             Button("Allow This Conversation") { decide(a, "allow", "conversation") }
-                .font(.system(size: 15, weight: .medium))
+                .font(.scaled(size: 15, weight: .medium))
                 .foregroundStyle(Theme.text2)
                 .buttonStyle(.plain)
                 .frame(minHeight: 44)
@@ -795,7 +795,7 @@ struct LoginDetail: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(login.machineName).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
+            Text(login.machineName).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
             Text("Sign in to \(Fmt.loginName(login.harness))").font(Theme.F.heroWhat).padding(.top, 6)
             Text(login.code).font(Theme.mono(28, .semibold)).textSelection(.enabled).padding(.top, 10)
             Spacer().frame(height: 24)

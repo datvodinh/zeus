@@ -23,7 +23,7 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
   - lists and forms: `Group2`, `Header`, `Cell`, `PickCell`, `ToggleCell`, `Sec`, `.boardForm()`
   - actions (`PillButtonStyle`): glass for secondary actions and Deny (`.pill`), tinted glass for primary actions that
     are not approvals (`.pillPrimary`: Run Now, Create, New Project, Resume, Undo, Open), white `.approve` on dark and
-    black `.approveInk` inside a white block; `Large` versions are 50 pt, small ones 36 pt, `fill: true` shares a row
+    black `.approveInk` inside a white block; `Large` versions are 50 pt, small ones 40 pt, `fill: true` shares a row
   - `ClearGlass` only over a live screen (Pause, Take Over); `GlassEffectContainer` around neighbouring glass
   - small parts: `Chip`, `Badge` (white with black digits, Inbox only), `Segments` (the one segmented control),
     `ScreenTag`
@@ -31,8 +31,17 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
 - **White is needs you.** Where it sits among other things (a project cover, the agenda's pinned group, a chat card,
   the panel's threads) it is a white block in ink. In the Inbox and the approval sheet, where everything needs you,
   rows stay dark and only Approve is white. Other buttons, zero-state ones included, are tinted glass. Red
-  (`Theme.danger`) is only the failed × and destructive text. The tab bar is the native Liquid Glass one, selection
-  included; only its Inbox badge is restyled, white with black digits (`PhoneRoot.tabBarLook`).
+  (`Theme.danger`) is only the failed × and destructive text. The tab bar is the system Liquid Glass one, tinted
+  white, with the system's selection and Inbox badge.
+- **Text size** (`Kit/TextScale.swift`): Account > Text size has five steps mapped to Dynamic Type (`.large`,
+  `.xLarge` by default, `.xxLarge`, `.xxxLarge`, `.accessibility1`), stored as `textSize` and applied at the root, so
+  the whole app follows live and the system setting does not move it. Write sizes with `Font.scaled(size:)` or
+  `Theme.mono`: text under 24 pt is written at its `.large` size and display text at its default-step size. Row
+  heights, cover heights and columns use `.grown`. From `.xxxLarge` up, covers are one column 160 tall and Deny and
+  Approve stack (`Theme.pair`).
+- **Titles** sit centered in the nav row (`.inlineTitle()`); there are no large titles. Every scroll view gets the
+  system's soft scroll edge (`.scrollEdgeEffectStyle(.soft)` at the root), and bars over content are
+  `.safeAreaBar` (the composer, the approval sheet's buttons) so the content fades under them.
 - **Status is a glyph plus a word** (`Mark`, `MarkGlyph`, `StatusWords` in `Kit/Activity.swift`): running a pulsing
   8 pt dot, needs you a white rounded square, scheduled a clock, done a check, paused, offline a ring, failed the red ×,
   idle nothing.
@@ -43,7 +52,7 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
 
 - iPhone (`Shell/Root.swift`, `Shell/Nav.swift`): four tabs in the floating glass tab bar, one stack each.
   - **Projects**: the avatar (one initial) opens the Account sheet, + makes a project (both in every state), the one
-    search (projects, threads, messages), then the projects as 112 pt covers in two columns, sorted needs you,
+    search (projects, threads, messages), then the projects as 112 pt covers in two columns (one column 160 tall from `.xxxLarge` text), sorted needs you,
     running, scheduled, done, idle. A cover with no picture yet, like a machine tile or a thread thumbnail, shows the
     name's initial (`MonoMark`), never a symbol. A project opens with a zoom from its cover.
   - **Inbox**: Production, Staging, Sign-ins, Messages and Dev (Approve All), each row with Deny and Approve in
@@ -56,7 +65,7 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
     meters, then each agent with the machines it runs on, then one Coordinator row (its order and when it switches)
     that opens the hosts and the switch toggles.
   - Schedule times are 24-hour and set in Geist Mono (`Theme.timed`): "Every day 08:00", "Next run Tomorrow 08:00",
-    quiet hours "22:00–07:00". A schedule's detail has the large title, Edit and a more menu.
+    quiet hours "22:00–07:00". A schedule's detail has its name as the nav title, Edit and a more menu.
 - A project is chat first: back, the project's name in a capsule, and the panel button (a white dot when something
   needs you). A thread that waits on you shows in the chat as one white block (`NeedsYouCard`: "Needs you · now",
   the action, the command in mono) that opens the approval sheet, and turns back into the dark thread card once

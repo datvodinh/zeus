@@ -77,6 +77,27 @@ struct AccountSheet: View {
     }
 }
 
+/// Account > Text size: a small A, five steps, a large A. The whole app follows each step live.
+struct TextSizeRow: View {
+    @State private var scale = TextScale.shared
+
+    var body: some View {
+        let last = Double(TextScale.sizes.count - 1)
+        HStack(spacing: 14) {
+            Text(verbatim: "A").font(.system(size: 15)).foregroundStyle(Theme.text2).accessibilityHidden(true)
+            Slider(value: Binding(get: { Double(scale.step) }, set: { scale.step = Int($0.rounded()) }), in: 0...last, step: 1)
+                .tint(Theme.text)
+                .accessibilityLabel("Text size")
+                .accessibilityValue("\(scale.step + 1) of \(TextScale.sizes.count)")
+                .accessibilityIdentifier("text-size")
+            Text(verbatim: "A").font(.system(size: 25)).foregroundStyle(Theme.text2).accessibilityHidden(true)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: Theme.S.cellHeight)
+        .sensoryFeedback(.selection, trigger: scale.step)
+    }
+}
+
 struct PhoneSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -93,7 +114,7 @@ struct PhoneSettings: View {
                 } label: {
                     HStack(spacing: 14) {
                         Text(Fmt.initials(st?.name ?? st?.email ?? "?"))
-                            .font(.system(size: 20, weight: .semibold))
+                            .font(.scaled(size: 20, weight: .semibold))
                             .frame(width: 54, height: 54)
                             .background(Circle().fill(Theme.bg4))
                         VStack(alignment: .leading, spacing: 2) {
@@ -101,7 +122,7 @@ struct PhoneSettings: View {
                             Text(accountsLine(st?.github ?? "")).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -110,6 +131,7 @@ struct PhoneSettings: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("profile")
             }
+            Group2 { TextSizeRow() }
             if let s = model.settings {
                 Group2(head: "Approvals") {
                     ToggleCell(label: "Face ID for Production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
@@ -158,7 +180,7 @@ struct PhoneSettings: View {
                         .font(Theme.F.body)
                         .foregroundStyle(Theme.danger)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
+                        .frame(minHeight: Theme.S.cellHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
