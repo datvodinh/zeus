@@ -247,7 +247,7 @@ final class ActivityShotsTests: ShotCase {
         shot("ThreadLive")
         if !wide {
             print("RECORD:ThreadLive")
-            Thread.sleep(forTimeInterval: 6)
+            try await Task.sleep(for: .seconds(6))
         }
         backToChat()
 

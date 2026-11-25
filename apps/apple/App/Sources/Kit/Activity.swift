@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Agent activity (design spec "Agent activity v1"): only the newest item moves, nothing shifts the layout, and
 /// red marks only failures.
-enum Activity {
+enum Act {
     static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
     /// "0:12", "1:05"; empty under three seconds.
@@ -126,7 +126,7 @@ struct ActivityLine: View {
             let stalled = ms > 30000
             HStack(spacing: 8) {
                 if stalled {
-                    Text("No output for \(Activity.span(ms))" + (waitingOn.isEmpty ? "" : " · waiting on \(waitingOn)"))
+                    Text("No output for \(Act.span(ms))" + (waitingOn.isEmpty ? "" : " · waiting on \(waitingOn)"))
                         .font(.system(size: Theme.mac ? 13 : 15))
                         .foregroundStyle(Theme.text3)
                 } else {
@@ -135,7 +135,7 @@ struct ActivityLine: View {
                 }
                 Spacer(minLength: 8)
                 if !stalled {
-                    Text(Activity.elapsed(ms))
+                    Text(Act.elapsed(ms))
                         .font(.system(size: Theme.mac ? 12 : 13).monospacedDigit())
                         .foregroundStyle(Theme.text3)
                         .contentTransition(.numericText())
@@ -161,7 +161,7 @@ struct ThoughtRow: View {
                 withAnimation(.spring(duration: 0.3)) { open.toggle() }
             } label: {
                 HStack(spacing: 4) {
-                    Text("Thought for \(Activity.span(ms))")
+                    Text("Thought for \(Act.span(ms))")
                     Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
                 }
                 .font(.system(size: Theme.mac ? 13 : 14))
@@ -225,7 +225,7 @@ struct ToolGroup: View {
                 withAnimation(.spring(duration: 0.3)) { choice = !open }
             } label: {
                 HStack(spacing: 10) {
-                    Text(Activity.summary(tools))
+                    Text(Act.summary(tools))
                         .font(.system(size: Theme.mac ? 13 : 15))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
@@ -267,7 +267,7 @@ struct ToolRow: View {
     @State private var open = false
 
     var body: some View {
-        let v = Activity.verb(tool.category, tool.native)
+        let v = Act.verb(tool.category, tool.native)
         let failed = tool.status == "failed" || (tool.isCommand && tool.exitCode != 0 && !tool.running)
         let result = resultText(failed: failed)
         VStack(alignment: .leading, spacing: 0) {
@@ -297,7 +297,7 @@ struct ToolRow: View {
                     Spacer(minLength: 6)
                     if tool.running {
                         TimelineView(.periodic(from: .now, by: 1)) { tl in
-                            Text(Activity.elapsed(Int64(tl.date.timeIntervalSince1970 * 1000) - tool.tsMs))
+                            Text(Act.elapsed(Int64(tl.date.timeIntervalSince1970 * 1000) - tool.tsMs))
                                 .font(.system(size: Theme.mac ? 12 : 13).monospacedDigit())
                                 .foregroundStyle(Theme.text3)
                         }
@@ -474,7 +474,7 @@ struct DoneLine: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
-            Text("Done in \(Activity.span(ms))")
+            Text("Done in \(Act.span(ms))")
         }
         .font(.system(size: Theme.mac ? 12 : 13))
         .foregroundStyle(Theme.text3)
