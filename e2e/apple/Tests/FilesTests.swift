@@ -7,11 +7,11 @@ final class FilesTests: AppCase {
     private func seedFiles() async throws -> String {
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.files)
-        try await broker.upload(p, "stripe-dashboard.png", w: 640, h: 400)
         try await broker.chat(p, "seed files")
         try await eventually("the coordinator wrote the files", 60) {
             try await broker.files(p).contains { ($0["conflictOf"] as? String) == "invoices/totals.md" }
         }
+        try await broker.upload(p, "stripe-dashboard.png", w: 640, h: 400)
         return p
     }
 
@@ -38,7 +38,7 @@ final class FilesTests: AppCase {
         outputs.tap()
         see(el("files-folder"))
         see(text("refunds.csv"))
-        app.navigationBars.buttons.firstMatch.tap()
+        backFrom("Outputs")
 
         let invoices = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "invoices")).firstMatch
         see(invoices)
@@ -55,9 +55,11 @@ final class FilesTests: AppCase {
         see(october)
         october.tap()
         tap("file-more")
-        tap("file-delete")
+        let del = app.buttons["Delete"].firstMatch
+        see(del)
+        del.tap()
         gone(el("file-viewer"))
-        app.navigationBars.buttons.firstMatch.tap()
+        backFrom("invoices")
         tap("files-deleted")
         see(el("files-trash"))
         let gone1 = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "october.md")).firstMatch
@@ -69,7 +71,7 @@ final class FilesTests: AppCase {
         try await eventually("october.md is back") {
             try await broker.files(p).contains { ($0["path"] as? String) == "invoices/october.md" }
         }
-        app.navigationBars.buttons.firstMatch.tap()
+        backFrom("Recently Deleted")
 
         tap("files-search")
         gone(el("project-panel"))
@@ -114,11 +116,11 @@ final class FilesShotsTests: ShotCase {
         try XCTSkipIf(wide)
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.files)
-        try await broker.upload(p, "stripe-dashboard.png", w: 640, h: 400)
         try await broker.chat(p, "seed files")
         try await eventually("the coordinator wrote the files", 60) {
             try await broker.files(p).contains { ($0["conflictOf"] as? String) == "invoices/totals.md" }
         }
+        try await broker.upload(p, "stripe-dashboard.png", w: 640, h: 400)
         try await broker.upload(p, "old-plan.md", text: "# Old plan\n")
         let up = try await broker.files(p).first { ($0["name"] as? String) == "old-plan.md" }
         try await broker.do(["fileDelete": ["project": p, "path": up?["path"] as? String ?? ""]])
@@ -142,17 +144,17 @@ final class FilesShotsTests: ShotCase {
         see(el("file-use-copy"))
         shot("FilesConflict")
         tap("file-close")
-        back()
+        backFrom("invoices")
         let memory = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Memory")).firstMatch
         see(memory)
         memory.tap()
         see(text("kept by the coordinator"))
         shot("FilesMemory")
-        back()
+        backFrom("Memory")
         tap("files-deleted")
         see(el("files-trash"))
         shot("FilesDeleted")
-        back()
+        backFrom("Recently Deleted")
         let outputs = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Outputs")).firstMatch
         outputs.tap()
         let plan = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "currency-fix-plan.md")).firstMatch
@@ -161,7 +163,7 @@ final class FilesShotsTests: ShotCase {
         see(el("file-markdown"))
         shot("FileMarkdown")
         tap("file-more")
-        see(el("file-versions"))
+        see(app.buttons["Versions"].firstMatch)
         shot("FileMore")
         app.tap()
         tap("file-close")
@@ -170,7 +172,7 @@ final class FilesShotsTests: ShotCase {
         see(el("file-text"))
         shot("FileText")
         tap("file-close")
-        back()
+        backFrom("Outputs")
         let shotPNG = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "stripe-dashboard.png")).firstMatch
         see(shotPNG)
         shotPNG.tap()

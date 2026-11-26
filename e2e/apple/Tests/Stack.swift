@@ -295,6 +295,11 @@ class AppCase: XCTestCase {
     private func settle() async throws {
         let connecting = el("connecting")
         for _ in 0..<30 where connecting.exists { try await Task.sleep(for: .seconds(1)) }
+        let off = el("offline")
+        for _ in 0..<10 where off.exists {
+            off.tap()
+            try await Task.sleep(for: .seconds(2))
+        }
         let cold = el("cold-offline")
         for _ in 0..<6 {
             guard cold.waitForExistence(timeout: 2) else { return }
@@ -434,6 +439,13 @@ class AppCase: XCTestCase {
         if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
         tap("open-account")
         see(el("settings-phone"))
+    }
+
+    /// Back from the screen with this title (the panel's own bar, not the chat's under the sheet).
+    func backFrom(_ title: String) {
+        let b = app.navigationBars[title].buttons["BackButton"].firstMatch
+        see(b)
+        b.tap()
     }
 
     /// The photo library prompt the composer's + asks once: full access.
