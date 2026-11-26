@@ -42,7 +42,7 @@ jobs:
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
-      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/FilesShotsTests
     steps:
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3

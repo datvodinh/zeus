@@ -36,7 +36,7 @@ in the pull request that closes it.
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Files panel in the apps | The iPhone's Files panel (approved design, with the mascot for empty and error states) and the web app's Library list the folder | The broker side is built (`files.*` requests, `file.changed` on `files:<project>`, uploads, downloads, thumbnails, versions, trash); the screens and the Swift wire types (`Shared/Sources/Wire/gen`, generated on a Mac) are not |
+| Files panel in the apps | The iPhone's Files panel (approved design) and the web app's Library list the folder | The iPhone is built (Files panel, viewer, search, composer uploads, file cards); the web app's Library still lists thread outputs, not the folder. Memory shows Rules, Commitments and Knowledge as the three files the broker renders, without "Recently changed" (memory has no per-entry files) |
 | Thumbnails for documents | PDFs and videos get a first-page or first-frame thumbnail | Images only (PNG, GIF, JPEG) |
 
 ## Protocol and clients
@@ -53,5 +53,4 @@ in the pull request that closes it.
 | `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
 | iPhone design system: ETAs | Running covers and the itinerary show when work lands ("2 running · 10:11"), with ETAs in the itinerary's time column | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
 | iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
-| iPhone design system: search files | The one search covers projects, threads, messages and files | Files are not searched (Library lists load per project) |
 

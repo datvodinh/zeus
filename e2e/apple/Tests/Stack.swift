@@ -162,6 +162,17 @@ final class Broker: @unchecked Sendable {
         try await self.do(["agentSet": ["agent": ["harness": harness, "machines": machines]]])
     }
 
+    /// Uploads a file into a project as the composer does: text, or a gradient PNG of w×h.
+    @discardableResult
+    func upload(_ project: String, _ name: String, text: String = "", w: Int = 0, h: Int = 0) async throws -> JSON {
+        try await Stack.call("/broker/\(id)/upload", ["project": project, "name": name, "text": text, "w": w, "h": h])
+    }
+
+    /// The project's files, every folder.
+    func files(_ project: String) async throws -> [JSON] {
+        ((try await self.do(["filesList": ["project": project, "recursive": true]])["files"] as? JSON)?["files"] as? [JSON]) ?? []
+    }
+
     /// Sends a chat message as the owner (the coordinator answers and may start a thread).
     func chat(_ project: String, _ text: String) async throws {
         try await self.do(["chatSend": ["project": project, "text": text]])
@@ -175,6 +186,21 @@ enum Scenarios {
      {"match":["chat.message","start:"],"steps":[{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
      {"match":["chat.message"],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]},
      {"match":["thread.idle"],"steps":[{"mcp":"post_message","args":{"text":"{{env.name}} is done."}}]},
+     {"match":["New event"],"steps":[{"sleep_ms":1}]}
+    ]}
+    """#
+
+    /// "seed files": the coordinator writes a plan, a CSV, invoice notes and a conflict copy, then points at two files.
+    static let files = #"""
+    {"rules":[
+     {"match":["chat.message","seed files"],"steps":[
+       {"mcp":"files_write","args":{"path":"outputs/currency-fix-plan.md","text":"# Currency fix plan\n\nThree October invoices were billed in USD for EU customers. Refund the difference, then reissue in EUR.\n\n## Steps\n\n1. Draft corrected invoices\n2. Refund $2,140.18 in Stripe\n3. Email the three customers\n\n```\nacct_1Nx · US · canonical for refunds\n```\n"}},
+       {"mcp":"files_write","args":{"path":"outputs/refunds.csv","text":"customer,amount\nAcme,812.40\nLumen,704.18\nOrbit,623.60\n"}},
+       {"mcp":"files_write","args":{"path":"invoices/october.md","text":"# October\n\nEU customers sit on acct_9Qa, never refund from it.\n"}},
+       {"mcp":"files_write","args":{"path":"invoices/totals.md","text":"Total 2,140.18"}},
+       {"mcp":"files_write","args":{"path":"invoices/totals.md","text":"Total 2,140.81","if_version":0}},
+       {"mcp":"post_message","args":{"text":"Done. The plan and the refunds are in Outputs.","files":["outputs/currency-fix-plan.md","outputs/refunds.csv"]}}]},
+     {"match":["chat.message"],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]},
      {"match":["New event"],"steps":[{"sleep_ms":1}]}
     ]}
     """#
@@ -408,6 +434,15 @@ class AppCase: XCTestCase {
         if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
         tap("open-account")
         see(el("settings-phone"))
+    }
+
+    /// The photo library prompt the composer's + asks once: full access.
+    func allowPhotos() {
+        #if os(iOS)
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = board.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow")).firstMatch
+        if allow.waitForExistence(timeout: 4) { allow.tap() }
+        #endif
     }
 
     func send(_ message: String) {

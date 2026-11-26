@@ -61,6 +61,12 @@ export interface OutputVm {
   blob: string;
 }
 
+export interface FileRefVm {
+  path: string;
+  size: number;
+  mime: string;
+}
+
 export interface MachineVm {
   id: string;
   name: string;
@@ -140,6 +146,7 @@ export type Item =
       threadRefs: string[];
       approvalRefs: string[];
       outputs: OutputVm[];
+      files: FileRefVm[];
     })
   | (Base & { type: "you"; text: string; authorName: string })
   | (Base & { type: "agent"; text: string })

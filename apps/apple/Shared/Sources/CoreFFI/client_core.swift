@@ -930,6 +930,67 @@ public func FfiConverterTypeContentVm_lower(_ value: ContentVm) -> RustBuffer {
 }
 
 
+/**
+ * A file a message carries: your attachments, or one the coordinator points at.
+ */
+public struct FileRefVm: Equatable, Hashable {
+    public var path: String
+    public var size: Int64
+    public var mime: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, size: Int64, mime: String) {
+        self.path = path
+        self.size = size
+        self.mime = mime
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension FileRefVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFileRefVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FileRefVm {
+        return
+            try FileRefVm(
+                path: FfiConverterString.read(from: &buf), 
+                size: FfiConverterInt64.read(from: &buf), 
+                mime: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FileRefVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterInt64.write(value.size, into: &buf)
+        FfiConverterString.write(value.mime, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFileRefVm_lift(_ buf: RustBuffer) throws -> FileRefVm {
+    return try FfiConverterTypeFileRefVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFileRefVm_lower(_ value: FileRefVm) -> RustBuffer {
+    return FfiConverterTypeFileRefVm.lower(value)
+}
+
+
 public struct FleetView: Equatable, Hashable {
     public var machines: [MachineVm]
     public var usage: [UsageVm]
@@ -1881,7 +1942,7 @@ public enum Item: Equatable, Hashable {
     /**
      * A message from you, the coordinator, a thread or the system.
      */
-    case message(id: String, tsMs: Int64, author: String, authorName: String, text: String, threadRefs: [String], approvalRefs: [String], outputs: [OutputVm]
+    case message(id: String, tsMs: Int64, author: String, authorName: String, text: String, threadRefs: [String], approvalRefs: [String], outputs: [OutputVm], files: [FileRefVm]
     )
     /**
      * Your message inside a thread.
@@ -1942,7 +2003,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         let variant: Int32 = try readInt(&buf)
         switch variant {
         
-        case 1: return .message(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), author: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf), threadRefs: try FfiConverterSequenceString.read(from: &buf), approvalRefs: try FfiConverterSequenceString.read(from: &buf), outputs: try FfiConverterSequenceTypeOutputVm.read(from: &buf)
+        case 1: return .message(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), author: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf), threadRefs: try FfiConverterSequenceString.read(from: &buf), approvalRefs: try FfiConverterSequenceString.read(from: &buf), outputs: try FfiConverterSequenceTypeOutputVm.read(from: &buf), files: try FfiConverterSequenceTypeFileRefVm.read(from: &buf)
         )
         
         case 2: return .you(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf)
@@ -1992,7 +2053,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         switch value {
         
         
-        case let .message(id,tsMs,author,authorName,text,threadRefs,approvalRefs,outputs):
+        case let .message(id,tsMs,author,authorName,text,threadRefs,approvalRefs,outputs,files):
             writeInt(&buf, Int32(1))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
@@ -2002,6 +2063,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterSequenceString.write(threadRefs, into: &buf)
             FfiConverterSequenceString.write(approvalRefs, into: &buf)
             FfiConverterSequenceTypeOutputVm.write(outputs, into: &buf)
+            FfiConverterSequenceTypeFileRefVm.write(files, into: &buf)
             
         
         case let .you(id,tsMs,text,authorName):
@@ -2273,6 +2335,31 @@ fileprivate struct FfiConverterSequenceTypeContentVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeContentVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeFileRefVm: FfiConverterRustBuffer {
+    typealias SwiftType = [FileRefVm]
+
+    public static func write(_ value: [FileRefVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeFileRefVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [FileRefVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [FileRefVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeFileRefVm.read(from: &buf))
         }
         return seq
     }

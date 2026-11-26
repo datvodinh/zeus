@@ -318,7 +318,9 @@ impl Core {
                         out.decided.push(vm);
                     }
                 }
-                Some(Body::LoginRequired(l)) if l.expires_ms == 0 || !l.code.is_empty() || l.paste => {
+                Some(Body::LoginRequired(l))
+                    if l.expires_ms == 0 || !l.code.is_empty() || l.paste =>
+                {
                     out.logins.push(LoginVm {
                         id: ev.id.clone(),
                         harness: l.harness.clone(),
@@ -383,6 +385,7 @@ impl Core {
                 thread_refs: m.thread_refs.clone(),
                 approval_refs: m.approval_refs.clone(),
                 outputs: m.outputs.iter().map(OutputVm::from).collect(),
+                files: m.files.iter().map(FileRefVm::from).collect(),
             },
             Body::UserMessage(m) => Item::You {
                 id,
@@ -506,6 +509,7 @@ impl Core {
                 thread_refs: vec![p.from_thread.clone()],
                 approval_refs: vec![],
                 outputs: vec![],
+                files: vec![],
             },
             Body::BriefPosted(b) => Item::Brief {
                 id,

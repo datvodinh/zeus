@@ -95,7 +95,15 @@ with `old_path`), id `file:<path>`, so the list folds like any stream. `chat.sen
 `upload_id` or a path already in the folder) and may then have no text: the message shows them as `files`, and the
 coordinator's wake lists their paths. The coordinator attaches files to a message with `post_message` `files`, and a
 `report_output` with a `project:` url carries the file (`Output.file`). The iPhone's Files panel (the project's
-top-right panel) follows the approved design (`zeus/ux/files/` in the project files).
+top-right panel) follows the approved design (`zeus/ux/files/` in the project files): Recent, the folders
+(Outputs, Uploads, yours, Memory read only) and Recently Deleted (swipe to restore), each list live from
+`files:<project>` and cached for offline. A file opens full screen (Markdown, text and code, PDF, images; Versions,
+Rename, Move, Delete; conflict copies offer Delete Copy and Use This One); Ask in Chat puts it in the composer as a
+path attachment. The search button opens the one search with the project as a token (backspace it to search every
+project): "File names" and "Inside files" (tapping a line opens the file there). The composer's + offers recent
+photos, Camera, Photos, Files and Project Files; uploads start at once (the tray shows a ring, a red × retries) and
+the message waits as Sending until they are done. Chat messages show your files above your bubble and the
+coordinator's as file cards.
 
 ## Live screens
 

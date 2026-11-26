@@ -33,6 +33,7 @@ enum PhoneTab: Hashable {
 /// The pages the project panel pushes over its threads.
 enum PanelPage: Hashable {
     case files, settings
+    case folder(String)
 }
 
 @MainActor
@@ -50,6 +51,8 @@ final class Nav {
     /// The one search, on Projects.
     var query = ""
     var searching = false
+    /// The search's project token (from Files); backspacing it searches every project.
+    var searchProject: String?
     /// Sheets: the account (from the avatar), a project's panel, an approval, a new schedule.
     var account = false
     var panel: String?

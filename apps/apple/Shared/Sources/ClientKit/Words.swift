@@ -82,7 +82,7 @@ public enum FeedRow: Identifiable, Sendable {
 public extension Item {
     var itemId: String {
         switch self {
-        case .message(let id, _, _, _, _, _, _, _), .you(let id, _, _, _), .agent(let id, _, _),
+        case .message(let id, _, _, _, _, _, _, _, _), .you(let id, _, _, _), .agent(let id, _, _),
              .thought(let id, _, _), .quiet(let id, _, _), .question(let id, _, _, _), .turnEnd(let id, _, _):
             return id
         case .tool(let id, _, _, _, _, _, _, _, _, _): return id
@@ -97,7 +97,7 @@ public extension Item {
 
     var tsMs: Int64 {
         switch self {
-        case .message(_, let ts, _, _, _, _, _, _), .you(_, let ts, _, _), .agent(_, let ts, _), .thought(_, let ts, _),
+        case .message(_, let ts, _, _, _, _, _, _, _), .you(_, let ts, _, _), .agent(_, let ts, _), .thought(_, let ts, _),
              .quiet(_, let ts, _), .question(_, let ts, _, _), .turnEnd(_, let ts, _):
             return ts
         case .tool(_, let ts, _, _, _, _, _, _, _, _): return ts

@@ -388,12 +388,16 @@ struct ZoomSource: ViewModifier {
     }
 }
 
-/// The one search, on Projects: projects, threads and messages that match, as grouped rows.
+/// The one search, on Projects: projects, threads and messages that match, then file names and lines inside files,
+/// as grouped rows. With a project token (from Files) everything is in that project.
 struct SearchResults: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    @Environment(\.openFile) private var openFile
     let query: String
+    var project: String?
+    @State private var files = Protocol_V1_FileSearchResult()
 
     private struct Hit: Identifiable {
         let id: String
@@ -404,22 +408,105 @@ struct SearchResults: View {
 
     var body: some View {
         let k = query.trimmingCharacters(in: .whitespaces)
-        let ps = model.projects.filter { $0.name.localizedCaseInsensitiveContains(k) }
-        let ts = Array(model.allThreads().filter { $0.title.localizedCaseInsensitiveContains(k) || $0.goal.localizedCaseInsensitiveContains(k) }.prefix(20))
-        let ms = Array(messages(k).prefix(20))
-        if ps.isEmpty, ts.isEmpty, ms.isEmpty {
-            StateView(scene: .search, title: "No results for \u{201C}\(k)\u{201D}")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .screen()
-                .region("search")
-        } else {
-            hits(ps, ts, ms)
+        let ps = project != nil ? [] : model.projects.filter { $0.name.localizedCaseInsensitiveContains(k) }
+        let ts = Array(model.allThreads().filter {
+            (project == nil || $0.project == project) && ($0.title.localizedCaseInsensitiveContains(k) || $0.goal.localizedCaseInsensitiveContains(k))
+        }.prefix(20))
+        let ms = Array(messages(k).filter { project == nil || $0.project == project }.prefix(20))
+        Group {
+            if ps.isEmpty, ts.isEmpty, ms.isEmpty, files.names.isEmpty, files.lines.isEmpty {
+                StateView(scene: .search, title: "No results for \u{201C}\(k)\u{201D}")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .screen()
+                    .region("search")
+            } else {
+                hits(ps, ts, ms)
+            }
+        }
+        .task(id: "\(k)|\(project ?? "")") {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, !k.isEmpty else { return }
+            let got = try? await client.call(.filesSearch(.with {
+                $0.project = project ?? ""
+                $0.query = k
+                $0.limit = 20
+            }), { if case .fileSearch(let x) = $0 { x } else { nil } })
+            if !Task.isCancelled { files = got ?? Protocol_V1_FileSearchResult() }
+        }
+    }
+
+    /// The project a file hit is in: the token's, or the one the broker named.
+    private func fileProject(_ p: String) -> String { project ?? p }
+
+    /// "Billing web · Memory › Knowledge" across projects; just the folders inside one.
+    private func place(_ project: String, _ words: String) -> String {
+        guard self.project == nil, let name = model.project(project)?.name else { return words }
+        return "\(name) \u{00B7} \(words)"
+    }
+
+    private func snippet(_ l: Protocol_V1_FileLine) -> Text {
+        let chars = Array(l.snippet)
+        var bold = Set<Int>()
+        for r in l.ranges { for i in Int(r.start)..<min(Int(r.end), chars.count) { bold.insert(i) } }
+        var out = Text(verbatim: "")
+        var i = 0
+        while i < chars.count {
+            let on = bold.contains(i)
+            var j = i
+            while j < chars.count, bold.contains(j) == on { j += 1 }
+            let part = Text(verbatim: String(chars[i..<j]))
+            out = Text("\(out)\(on ? part.bold().foregroundStyle(Theme.text) : part)")
+            i = j
+        }
+        return out
+    }
+
+    @ViewBuilder
+    private var fileHits: some View {
+        if !files.names.isEmpty {
+            Group2(head: "File names") {
+                ForEach(Array(files.names.enumerated()), id: \.offset) { i, e in
+                    if i > 0 { Sep() }
+                    let p = fileProject(e.project)
+                    FileRow(project: p, entry: e, sub: Text(place(p, FileWords.trail(e.path)))) {
+                        openFile?(FileOpen(project: p, path: e.path, entry: e))
+                    }
+                    .accessibilityIdentifier("search-file")
+                }
+            }
+        }
+        if !files.lines.isEmpty {
+            Group2(head: "Inside files") {
+                ForEach(Array(files.lines.enumerated()), id: \.offset) { i, l in
+                    if i > 0 { Sep() }
+                    let p = fileProject(l.project)
+                    Button { openFile?(FileOpen(project: p, path: l.path, line: Int(l.line))) } label: {
+                        HStack(alignment: .top, spacing: 14) {
+                            FileIcon(project: p, path: l.path, symbol: FileWords.icon(name: l.path))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text((l.path as NSString).lastPathComponent).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
+                                FileWords.line([place(p, FileWords.trail(l.path)), "line \(l.line)"])
+                                    .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
+                                snippet(l).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(2).padding(.top, 6)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, Theme.S.cell)
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("search-file-line")
+                }
+            }
         }
     }
 
     private func hits(_ ps: [Project], _ ts: [ThreadVm], _ ms: [Hit]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if project != nil { fileHits }
                 if !ps.isEmpty {
                     Group2(head: "Projects") {
                         ForEach(Array(ps.enumerated()), id: \.element.id) { i, p in
@@ -449,6 +536,7 @@ struct SearchResults: View {
                         }
                     }
                 }
+                if project == nil { fileHits }
             }
             .padding(.horizontal, Theme.S.edge)
             .padding(.top, 8)
@@ -461,7 +549,7 @@ struct SearchResults: View {
     private func messages(_ k: String) -> [Hit] {
         model.projects.flatMap { p in
             client.chat(p.id).items.compactMap { it -> Hit? in
-                if case .message(let id, let ts, _, _, let text, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
+                if case .message(let id, let ts, _, _, let text, _, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
                     return Hit(id: id, project: p.id, text: text.replacingOccurrences(of: "\n", with: " "), ts: ts)
                 }
                 return nil
