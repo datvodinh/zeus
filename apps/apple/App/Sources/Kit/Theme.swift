@@ -795,6 +795,25 @@ struct ScreenTag: View {
     }
 }
 
+/// Mac and iPad: a page's filter, a toolbar menu with the choices inline; the icon fills while a filter is on.
+struct FilterMenu<T: Hashable & CaseIterable & RawRepresentable>: View where T.RawValue == String, T.AllCases: RandomAccessCollection {
+    @Binding var value: T
+    let all: T
+
+    var body: some View {
+        Menu {
+            Picker("Show", selection: $value) {
+                ForEach(T.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: value == all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        }
+        .accessibilityLabel("Filter")
+        .accessibilityIdentifier("filter-menu")
+    }
+}
+
 extension View {
     /// Names a screen or region for the UI tests. An identifier on a container would rename every control inside it,
     /// so debug builds carry the name on a one-point marker in the corner instead; release builds carry nothing.

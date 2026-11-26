@@ -367,13 +367,12 @@ private struct SceneArt {
     }
 }
 
-/// An empty or error state: the page's scene, the line (24 pt semibold) 18 pt below, an error's cause 6 pt under it,
-/// and at most one button 20 pt below that (tinted glass for a zero state, plain glass for Try Again; white is only for
+/// An empty or error state: the page's scene, the line (24 pt semibold) 18 pt below, and at most one button 20 pt
+/// below that (tinted glass for a zero state, plain glass for Try Again; white is only for
 /// approvals). The group sits centered in the space above the tab bar.
 struct StateView: View {
     let scene: SceneKind
     let title: String
-    var cause: String?
     var button: String?
     var buttonID = "empty-action"
     var glass = false
@@ -391,15 +390,7 @@ struct StateView: View {
                     .multilineTextAlignment(.center)
                     .padding(.top, 18)
                     .opacity(titleShown ? 1 : 0)
-                    .accessibilityIdentifier(cause == nil ? "empty" : "load-failed-title")
-                if let cause {
-                    Text(cause)
-                        .font(.scaled(size: 15))
-                        .foregroundStyle(Theme.text2)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 6)
-                        .opacity(titleShown ? 1 : 0)
-                }
+                    .accessibilityIdentifier(glass ? "load-failed-title" : "empty")
                 if let button, let action {
                     Button {
                         busy = true

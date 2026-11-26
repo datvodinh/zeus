@@ -147,13 +147,13 @@ struct Loading<Content: View, Skeleton: View>: View {
                 content.transition(.opacity)
             case .skeleton:
                 if let failed {
-                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, cause: failed.cause.isEmpty ? nil : failed.cause, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
+                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
                 } else {
                     skeleton.transition(.opacity)
                 }
             case .nothing:
                 if let failed {
-                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, cause: failed.cause.isEmpty ? nil : failed.cause, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
+                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
                 } else {
                     Color.clear
                 }

@@ -147,6 +147,16 @@ final class Broker: @unchecked Sendable {
         ((try await self.do(["credentialList": [:]])["credentials"] as? JSON)?["credentials"] as? [JSON]) ?? []
     }
 
+    /// Stores a test credential (a made-up value).
+    func credential(_ name: String, kind: String = "env_var", env: String = "dev", ask: Bool = false) async throws {
+        try await self.do(["credentialSet": ["kind": kind, "name": name, "env": env, "value": "e2e-not-a-secret-0001", "askEachTime": ask]])
+    }
+
+    /// Adds an agent for a harness on the named machines.
+    func agent(_ harness: String, machines: [String] = []) async throws {
+        try await self.do(["agentSet": ["agent": ["harness": harness, "machines": machines]]])
+    }
+
     /// Sends a chat message as the owner (the coordinator answers and may start a thread).
     func chat(_ project: String, _ text: String) async throws {
         try await self.do(["chatSend": ["project": project, "text": text]])

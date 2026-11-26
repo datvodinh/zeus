@@ -36,17 +36,15 @@ struct SchedulesHome: View {
         .inlineTitle()
         .connectionUnderBar()
         .toolbar {
-            if !list.isEmpty {
-                ToolbarItem(placement: .navigation) {
-                    Button { nav.open(.allSchedules) } label: { Image(systemName: "list.bullet") }
-                        .accessibilityLabel("All Schedules")
-                        .accessibilityIdentifier("all-schedules")
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { newSchedule() } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("New Schedule")
-                        .accessibilityIdentifier("new-schedule")
-                }
+            ToolbarItem(placement: .navigation) {
+                Button { nav.open(.allSchedules) } label: { Image(systemName: "list.bullet") }
+                    .accessibilityLabel("All Schedules")
+                    .accessibilityIdentifier("all-schedules")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button { newSchedule() } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("New Schedule")
+                    .accessibilityIdentifier("new-schedule")
             }
         }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.schedules($0.id) }) }

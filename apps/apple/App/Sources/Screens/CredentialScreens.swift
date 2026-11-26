@@ -96,11 +96,9 @@ struct CredentialsScreen: View {
         .connectionUnderBar()
         .searchable(wide, text: $query)
         .toolbar {
-            if !creds.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { add = true } label: { Label("Add Credential", systemImage: "plus") }
-                        .accessibilityIdentifier("add-credential")
-                }
+            ToolbarItem(placement: .primaryAction) {
+                Button { add = true } label: { Label("Add Credential", systemImage: "plus") }
+                    .accessibilityIdentifier("add-credential")
             }
         }
         .sheet(isPresented: $add) {

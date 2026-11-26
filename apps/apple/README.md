@@ -27,7 +27,8 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
   - `ClearGlass` only over a live screen (Pause, Take Over); `GlassEffectContainer` around neighbouring glass
   - small parts: `Chip`, `Badge` (white with black digits, Inbox only), `ScreenTag`
   - no tabs inside screens: page sections are grouped rows that push their pages; the system
-    `Picker(.segmented)` appears only as a form field (Agent or Script, the OS when pairing)
+    `Picker(.segmented)` appears only as a form field (Agent or Script, the OS when pairing); Mac and iPad filters
+    are a toolbar `FilterMenu` (an inline picker; the icon fills while filtered)
   - pages and sheets: `Page`, `.screen()`, `.sheetStyle()`; sheets use radius 48 and a grabber
 - **White is needs you.** Where it sits among other things (a project cover, the agenda's pinned group, a chat card,
   the panel's threads) it is a white block in ink. In the Inbox and the approval sheet, where everything needs you,
@@ -133,8 +134,9 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
   floats, the check draws once, the clock hand turns, dots flow to the node, the key sways, a dot travels the thread
   line, the image rises, the lens drifts, the broken link blinks, the torn half drifts), still under Reduce Motion and
   off screen. Then the line (24 pt semibold) 18 pt below and at most one tinted-glass button (New Project, New
-  Schedule, Add Machine, Add Credential, with the toolbar + hidden), glass Try Again for a failure. Inbox, threads and
-  files show the line only; search shows `No results for "…"`.
+  Schedule, Add Machine, Add Credential); the nav buttons stay as they are with content. A failure shows only its
+  line ("Couldn't load Inbox") and glass Try Again. Inbox, threads and files show the line only; search shows
+  `No results for "…"`.
 - **Offline.** A glass capsule (Offline, Reconnecting, then Can't reach server after 30 s; tap retries) hangs 8 pt
   under the title or the bar. Cached content
   stays readable. A cold start with no network and nothing cached shows the offline scene and retries when the path
