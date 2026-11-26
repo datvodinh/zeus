@@ -40,6 +40,14 @@ struct FileViewer: View {
                 .navigationTitle(name)
                 .inlineTitle()
                 .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text(name)
+                            .font(.scaled(size: 17, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: 240)
+                    }
                     ToolbarItem(placement: .cancellationAction) {
                         Button { dismiss() } label: { Image(systemName: "xmark") }
                             .accessibilityLabel("Close")
@@ -84,9 +92,8 @@ struct FileViewer: View {
         let e = entry
         let v = version > 0 ? version : (e?.version ?? 0)
         let words: [String] = e.map { e in
-            let who = conflict ? "Conflict copy" : e.who
-            let src = conflict ? e.who : (e.path.hasPrefix("uploads/") ? "Uploads" : "")
-            return [who, src, v > 1 ? "v\(v)" : "", FileWords.when(e.modifiedMs), FileWords.size(e.size)]
+            let who = conflict ? ["Conflict copy", e.who] : [e.who]
+            return who + [FileWords.trail(e.path), v > 1 ? "v\(v)" : "", FileWords.when(e.modifiedMs), FileWords.size(e.size)]
         } ?? []
         return HStack(spacing: 4) {
             if conflict { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)) }
