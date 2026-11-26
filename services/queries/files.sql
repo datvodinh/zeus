@@ -22,3 +22,41 @@ DELETE FROM project_files WHERE project_id = $1 AND path = $2;
 
 -- name: ProjectFilesSize :one
 SELECT coalesce(sum(size), 0)::bigint FROM project_files WHERE project_id = $1;
+
+-- name: SetConflictOf :exec
+UPDATE project_files SET conflict_of = $3 WHERE project_id = $1 AND path = $2;
+
+-- name: KeepFileVersion :exec
+INSERT INTO project_file_versions (project_id, path, version, blob, sha256, size, actor, thread_id, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING;
+
+-- name: FileVersionsOf :many
+SELECT * FROM project_file_versions WHERE project_id = $1 AND path = $2 ORDER BY version DESC;
+
+-- name: GetFileVersion :one
+SELECT * FROM project_file_versions WHERE project_id = $1 AND path = $2 AND version = $3;
+
+-- name: DropFileVersion :exec
+DELETE FROM project_file_versions WHERE project_id = $1 AND path = $2 AND version = $3;
+
+-- name: OldFileVersions :many
+-- Versions past the 10 newest of their file, or older than 30 days.
+SELECT * FROM (
+  SELECT v.*, row_number() OVER (PARTITION BY project_id, path ORDER BY version DESC) AS n FROM project_file_versions v
+) x WHERE x.n > 10 OR x.updated_at < now() - interval '30 days';
+
+-- name: MoveFileVersions :exec
+UPDATE project_file_versions SET path = sqlc.arg(to_path) WHERE project_id = sqlc.arg(project_id) AND path = sqlc.arg(path);
+
+-- name: OldTrash :many
+-- Deleted more than 30 days ago.
+SELECT * FROM project_files WHERE path LIKE '.trash/%' AND updated_at < now() - interval '30 days';
+
+-- name: AllFiles :many
+SELECT * FROM project_files ORDER BY project_id, path;
+
+-- name: AddUpload :exec
+INSERT INTO file_uploads (id, project_id, path) VALUES ($1, $2, $3);
+
+-- name: GetUpload :one
+SELECT * FROM file_uploads WHERE id = $1;

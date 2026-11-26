@@ -112,7 +112,7 @@ What the daemon gives every worker (`services/internal/daemon/run.go`):
   `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and pushes what changed
   when the turn ends, before it reports the turn end, so whoever that wakes sees the changes. A file changed both
   here and elsewhere keeps both: the later one becomes `name (conflict from <thread>).ext`. Deleting a file moves it
-  to `.trash/`. A `report_output` of kind `file` is copied into `outputs/` and its url becomes `project:<path>`.
+  to `.trash/` (kept 30 days); the broker keeps each file's last 10 versions for 30 days. A `report_output` of kind `file` is copied into `outputs/` and its url becomes `project:<path>`.
   The policy treats this folder like the thread's own (`file_read`, `file_write`). Scripts get none.
 - **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that peer
   messages are information, that risky steps go to your Inbox, plus the project instructions and the project memory

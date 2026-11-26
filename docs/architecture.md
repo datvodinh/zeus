@@ -29,6 +29,7 @@ flowchart TB
     appws["/v1/ws app socket (cookie)"]
     coordws["/v1/coordinator (bearer token)"]
     web["/ web app, /v1/install.sh, /v1/download"]
+    files["/v1/files/{project}/upload · raw · thumb (cookie)"]
   end
   subgraph tls["Daemon listener (BROKER_DAEMON_ADDR, TLS 1.3, broker CA)"]
     pair["/v1/pair (setup code + key proof)"]
@@ -157,6 +158,7 @@ per-stream lock (`stream_heads`).
 | `inbox` | `approval.requested` / `approval.resolved`, sign-in rows |
 | `fleet` | `computer.joined`, `computer.offline`, `computer.updated` |
 | `schedules:<project>` | `schedule.*` events |
+| `files:<project>` | `file.changed` for every create, edit, move, delete and restore in the project's files |
 
 An event's `id` is its **merge key**: a later event with the same id replaces the earlier one (streamed text appends
 with `append: true`, a tool call updates its status). UI state is each stream's events folded in `seq` order, merged

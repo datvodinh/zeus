@@ -390,6 +390,13 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		cm := &pb.ChatMessage{Author: "coordinator", AuthorName: "Coordinator", Text: msg}
 		cm.ThreadRefs = append(cm.ThreadRefs, anyStrings(args["thread_refs"])...)
+		for _, p := range anyStrings(args["files"]) {
+			ref, err := s.fileRef(ctx, project, p)
+			if err != nil {
+				return "", err
+			}
+			cm.Files = append(cm.Files, ref)
+		}
 		if len(cm.ThreadRefs) == 0 && call.Wake != "" {
 			s.replied.LoadOrStore(call.Wake, &wakeReply{})
 		}
@@ -635,6 +642,10 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 		o := &pb.Output{Id: ids.New("out"), Kind: str("kind"), Name: str("name"), Url: str("url")}
 		if o.Kind == "" {
 			o.Kind = "link"
+		}
+		if p, ok := strings.CutPrefix(o.Url, "project:"); ok {
+			// The daemon put it in the project's files; it arrives there with the turn's other changes.
+			o.File = &pb.FileRef{Path: p, Mime: fileMime(p)}
 		}
 		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
 		return `{"ok":true}`, nil

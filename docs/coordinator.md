@@ -120,7 +120,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 
 | Tool | Does |
 | --- | --- |
-| `post_message` | Post a message that points at threads (`thread_refs`). The host's plain text is already its reply |
+| `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model`, `parent` |
 | `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
