@@ -379,3 +379,38 @@ func TestClaudeTokenOnce(t *testing.T) {
 		}
 	}
 }
+
+// A sign-in page nobody used is replaced by a fresh one, so the item waits in the Inbox until the owner comes to it.
+func TestClaudeSetupPageRefreshes(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	newProject(t, app, "Page refresh")
+	b.StartCoordinator(coordStart)
+	b.Pair(app, stack.MachineOpts{Name: "first", Role: "code", Scenario: workerChat, ExtraEnv: []string{"FAKE_SETUP_TOKEN=1"}, Args: []string{"-setup-page", "3s"}})
+	machine := ""
+	for _, state := range []string{"s1", "s2", "s3"} {
+		app.Wait("inbox", 30*time.Second, "the sign-in page "+state, func(ev *pb.StreamEvent) bool {
+			l := ev.GetLoginRequired()
+			if l != nil && l.Paste && l.MachineName == "first" && strings.HasSuffix(l.Url, "state="+state) {
+				machine = l.Machine
+				return true
+			}
+			return false
+		})
+	}
+	for _, ev := range app.Events("inbox") {
+		if l := ev.GetLoginRequired(); l != nil && l.Harness == "claude-code" && l.ExpiresMs == 1 {
+			t.Fatalf("the item cleared while waiting: %v", l)
+		}
+	}
+	id := "login:claude-code:" + machine
+	app.Do(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "GOOD-CODE"}})
+	stack.Eventually(t, 30*time.Second, "the token is stored", func() bool {
+		for _, c := range app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials().GetCredentials() {
+			if c.Kind == "claude_token" {
+				return true
+			}
+		}
+		return false
+	})
+}

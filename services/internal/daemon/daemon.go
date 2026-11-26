@@ -38,6 +38,8 @@ type Config struct {
 	Self string
 	// IdleAfter closes a session's process after its last turn (a later message resumes it).
 	IdleAfter time.Duration
+	// SetupPage is how long one Claude sign-in page waits for its code before a fresh page replaces it.
+	SetupPage time.Duration
 	// Commands this capability node answers.
 	Commands []Command
 	// HealthAfter is how long a new version has to connect before it is rolled back.
@@ -79,6 +81,9 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	}
 	if cfg.IdleAfter == 0 {
 		cfg.IdleAfter = 10 * time.Minute
+	}
+	if cfg.SetupPage == 0 {
+		cfg.SetupPage = 30 * time.Minute
 	}
 	if cfg.HealthAfter == 0 {
 		cfg.HealthAfter = time.Minute
