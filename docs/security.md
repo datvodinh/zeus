@@ -272,6 +272,11 @@ secret, the work is flattened onto the base. The broker seals each archive with 
 3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; pushing a work
 branch instead is an Inbox item.
 
+Project files (`broker/files.go`, `daemon/files.go`) use the same checks and the same sealing: a run's changed files
+go up at turn end only if they pass the secret checks above, are regular files (no links) and are at most 25 MB;
+`.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a token.
+Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB.
+
 ## Daemon updates
 
 Code: `services/cmd/release`, `services/internal/daemon/update.go`. Releases are signed offline with an Ed25519 key

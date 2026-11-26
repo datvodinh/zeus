@@ -56,8 +56,10 @@ type Request struct {
 	Detail   string
 	Cwd      string
 	Worktree string
-	Host     string
-	Write    bool
+	// Files is the run's copy of the project's files, which counts as the thread's folder too.
+	Files string
+	Host  string
+	Write bool
 	// You approved the same pattern earlier in this thread.
 	ApprovedInThread bool
 	// Hosts the run's grant allows.
@@ -158,7 +160,7 @@ func matches(r *Rule, q Request) bool {
 	if r.Except != "" && globAny(r.Except, q.Detail) {
 		return false
 	}
-	if r.InWorktree && !inside(q.Worktree, q.Cwd, q.Detail, q.Action) {
+	if r.InWorktree && !inside(q.Worktree, q.Cwd, q.Detail, q.Action) && !inside(q.Files, q.Cwd, q.Detail, q.Action) {
 		return false
 	}
 	if len(r.Host) > 0 {

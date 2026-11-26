@@ -356,6 +356,10 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
 	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpointPut)
 	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpointGet)
+	mux.HandleFunc("GET /v1/files/{run}", s.filesList)
+	mux.HandleFunc("GET /v1/files/{run}/raw", s.filesGet)
+	mux.HandleFunc("PUT /v1/files/{run}/raw", s.filesPut)
+	mux.HandleFunc("DELETE /v1/files/{run}/raw", s.filesDelete)
 	mux.HandleFunc("GET /v1/download/{file}", s.download)
 	return &http.Server{
 		Addr:              s.cfg.DaemonAddr,

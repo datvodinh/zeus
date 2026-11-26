@@ -132,6 +132,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you |
 | `memory_supersede` | Replace an entry with a newer one; the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
+| `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write text (`if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); creating or widening needs your approval |
 
