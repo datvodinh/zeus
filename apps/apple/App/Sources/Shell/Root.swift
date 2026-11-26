@@ -376,7 +376,7 @@ struct AccountFooter: View {
 private struct ConnectingView: View {
     var body: some View {
         VStack(spacing: 0) {
-            Mochi(state: .working, size: 200.grown)
+            Mochi(state: .working, size: CGFloat(200).grown)
             Text("Connecting to your machines")
                 .font(.scaled(size: 24, weight: .semibold))
                 .foregroundStyle(Theme.text)

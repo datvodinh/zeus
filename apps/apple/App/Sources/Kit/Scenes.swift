@@ -293,7 +293,7 @@ struct StateView: View {
         GeometryReader { g in
             VStack(spacing: 0) {
                 if let mood = scene.mochi {
-                    Mochi(state: mood, size: 200.grown)
+                    Mochi(state: mood, size: CGFloat(200).grown)
                 } else {
                     StateScene(kind: scene)
                 }
