@@ -39,8 +39,127 @@ func (q *Queries) CountProposals(ctx context.Context, arg CountProposalsParams) 
 	return count, err
 }
 
+const crowdedSubjects = `-- name: CrowdedSubjects :many
+SELECT project_id::text AS project, subject, count(*) AS n FROM memory_entries
+WHERE status = 'active' AND project_id IS NOT NULL AND kind <> 'rule'
+GROUP BY project_id, subject HAVING count(*) > 3 ORDER BY project_id, subject
+`
+
+type CrowdedSubjectsRow struct {
+	Project string
+	Subject string
+	N       int64
+}
+
+// Upkeep: subjects in a project with more than 3 active entries, for the coordinator to merge.
+func (q *Queries) CrowdedSubjects(ctx context.Context) ([]CrowdedSubjectsRow, error) {
+	rows, err := q.db.Query(ctx, crowdedSubjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CrowdedSubjectsRow
+	for rows.Next() {
+		var i CrowdedSubjectsRow
+		if err := rows.Scan(&i.Project, &i.Subject, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const dueCommitments = `-- name: DueCommitments :many
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
+WHERE kind = 'commitment' AND status = 'active' AND reminded_at IS NULL AND due_at IS NOT NULL AND due_at <= now() AND project_id IS NOT NULL
+ORDER BY due_at LIMIT 50
+`
+
+// Commitments whose time has come and that have not woken the coordinator yet.
+func (q *Queries) DueCommitments(ctx context.Context) ([]MemoryEntry, error) {
+	rows, err := q.db.Query(ctx, dueCommitments)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MemoryEntry
+	for rows.Next() {
+		var i MemoryEntry
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.Env,
+			&i.Kind,
+			&i.Subject,
+			&i.Body,
+			&i.Pinned,
+			&i.Status,
+			&i.Version,
+			&i.Supersedes,
+			&i.SupersededBy,
+			&i.Actor,
+			&i.Trust,
+			&i.ThreadID,
+			&i.Cite,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DueAt,
+			&i.RemindedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const foldDuplicates = `-- name: FoldDuplicates :many
+WITH ranked AS (
+  SELECT id, first_value(id) OVER w AS keep, row_number() OVER w AS n
+  FROM memory_entries
+  WHERE status = 'active'
+  WINDOW w AS (PARTITION BY coalesce(project_id, ''), env, kind, lower(btrim(body)) ORDER BY updated_at DESC, id DESC)
+)
+UPDATE memory_entries m SET status = 'superseded', superseded_by = ranked.keep, updated_at = now()
+FROM ranked WHERE m.id = ranked.id AND ranked.n > 1
+RETURNING m.id, m.project_id
+`
+
+type FoldDuplicatesRow struct {
+	ID        string
+	ProjectID pgtype.Text
+}
+
+// Upkeep: of active entries with the same scope, kind and text, the newest stays and the others point to it.
+func (q *Queries) FoldDuplicates(ctx context.Context) ([]FoldDuplicatesRow, error) {
+	rows, err := q.db.Query(ctx, foldDuplicates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FoldDuplicatesRow
+	for rows.Next() {
+		var i FoldDuplicatesRow
+		if err := rows.Scan(&i.ID, &i.ProjectID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getMemory = `-- name: GetMemory :one
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at FROM memory_entries WHERE id = $1
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries WHERE id = $1
 `
 
 func (q *Queries) GetMemory(ctx context.Context, id string) (MemoryEntry, error) {
@@ -65,13 +184,15 @@ func (q *Queries) GetMemory(ctx context.Context, id string) (MemoryEntry, error)
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DueAt,
+		&i.RemindedAt,
 	)
 	return i, err
 }
 
 const insertMemory = `-- name: InsertMemory :one
 INSERT INTO memory_entries (id, project_id, env, kind, subject, body, pinned, status, supersedes, actor, trust, thread_id, cite, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
 `
 
 type InsertMemoryParams struct {
@@ -128,6 +249,8 @@ func (q *Queries) InsertMemory(ctx context.Context, arg InsertMemoryParams) (Mem
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DueAt,
+		&i.RemindedAt,
 	)
 	return i, err
 }
@@ -157,7 +280,7 @@ func (q *Queries) InsertMemoryVersion(ctx context.Context, arg InsertMemoryVersi
 }
 
 const listMemory = `-- name: ListMemory :many
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at FROM memory_entries
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
 WHERE (project_id = $1::text OR project_id IS NULL)
   AND ($2::text = '' OR status = $2::text)
   AND (expires_at IS NULL OR expires_at > now())
@@ -200,6 +323,8 @@ func (q *Queries) ListMemory(ctx context.Context, arg ListMemoryParams) ([]Memor
 			&i.ExpiresAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DueAt,
+			&i.RemindedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -211,8 +336,17 @@ func (q *Queries) ListMemory(ctx context.Context, arg ListMemoryParams) ([]Memor
 	return items, nil
 }
 
+const markReminded = `-- name: MarkReminded :exec
+UPDATE memory_entries SET reminded_at = now() WHERE id = $1
+`
+
+func (q *Queries) MarkReminded(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markReminded, id)
+	return err
+}
+
 const memoryBySubject = `-- name: MemoryBySubject :many
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at FROM memory_entries
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
 WHERE (project_id = $1::text OR project_id IS NULL) AND subject = $2::text AND status = 'active'
 ORDER BY updated_at DESC
 `
@@ -250,6 +384,8 @@ func (q *Queries) MemoryBySubject(ctx context.Context, arg MemoryBySubjectParams
 			&i.ExpiresAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DueAt,
+			&i.RemindedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -291,8 +427,93 @@ func (q *Queries) MemoryVersions(ctx context.Context, entryID string) ([]MemoryV
 	return items, nil
 }
 
+const overdueCommitments = `-- name: OverdueCommitments :many
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
+WHERE kind = 'commitment' AND status = 'active' AND due_at IS NOT NULL AND due_at < now() - interval '7 days' AND project_id IS NOT NULL
+ORDER BY project_id, due_at
+`
+
+// Upkeep: commitments still open a week past their time.
+func (q *Queries) OverdueCommitments(ctx context.Context) ([]MemoryEntry, error) {
+	rows, err := q.db.Query(ctx, overdueCommitments)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MemoryEntry
+	for rows.Next() {
+		var i MemoryEntry
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.Env,
+			&i.Kind,
+			&i.Subject,
+			&i.Body,
+			&i.Pinned,
+			&i.Status,
+			&i.Version,
+			&i.Supersedes,
+			&i.SupersededBy,
+			&i.Actor,
+			&i.Trust,
+			&i.ThreadID,
+			&i.Cite,
+			&i.ExpiresAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DueAt,
+			&i.RemindedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setMemoryDue = `-- name: SetMemoryDue :one
+UPDATE memory_entries SET due_at = $2, reminded_at = NULL WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
+`
+
+type SetMemoryDueParams struct {
+	ID    string
+	DueAt pgtype.Timestamptz
+}
+
+func (q *Queries) SetMemoryDue(ctx context.Context, arg SetMemoryDueParams) (MemoryEntry, error) {
+	row := q.db.QueryRow(ctx, setMemoryDue, arg.ID, arg.DueAt)
+	var i MemoryEntry
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Env,
+		&i.Kind,
+		&i.Subject,
+		&i.Body,
+		&i.Pinned,
+		&i.Status,
+		&i.Version,
+		&i.Supersedes,
+		&i.SupersededBy,
+		&i.Actor,
+		&i.Trust,
+		&i.ThreadID,
+		&i.Cite,
+		&i.ExpiresAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DueAt,
+		&i.RemindedAt,
+	)
+	return i, err
+}
+
 const setMemoryStatus = `-- name: SetMemoryStatus :one
-UPDATE memory_entries SET status = $2, superseded_by = $3, updated_at = now() WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at
+UPDATE memory_entries SET status = $2, superseded_by = $3, updated_at = now() WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
 `
 
 type SetMemoryStatusParams struct {
@@ -323,14 +544,27 @@ func (q *Queries) SetMemoryStatus(ctx context.Context, arg SetMemoryStatusParams
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DueAt,
+		&i.RemindedAt,
 	)
 	return i, err
+}
+
+const staleProposals = `-- name: StaleProposals :exec
+UPDATE memory_entries SET status = 'rejected', updated_at = now()
+WHERE status = 'proposed' AND created_at < now() - interval '7 days'
+`
+
+// Upkeep: proposals nobody reviewed in a week are rejected.
+func (q *Queries) StaleProposals(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, staleProposals)
+	return err
 }
 
 const updateMemory = `-- name: UpdateMemory :one
 UPDATE memory_entries SET body = $3, kind = $4, subject = $5, pinned = $6, actor = $7, trust = $8, thread_id = $9,
   cite = $10, expires_at = $11, version = version + 1, updated_at = now()
-WHERE id = $1 AND version = $2 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at
+WHERE id = $1 AND version = $2 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
 `
 
 type UpdateMemoryParams struct {
@@ -382,6 +616,8 @@ func (q *Queries) UpdateMemory(ctx context.Context, arg UpdateMemoryParams) (Mem
 		&i.ExpiresAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DueAt,
+		&i.RemindedAt,
 	)
 	return i, err
 }

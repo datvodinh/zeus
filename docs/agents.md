@@ -101,7 +101,7 @@ What the daemon gives every worker (`services/internal/daemon/run.go`):
   brief ([coordinator.md](coordinator.md#project-memory)), which the daemon fetches from the broker at run start
   (`memory_brief`) and every harness gets the same way.
 - **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
-  `~/.claude`; Codex memories are off by default. Project memory lives only on the broker.
+  `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only on the broker.
 - **The agent MCP tools** (`daemon mcp`, `services/internal/daemon/mcp/tools.go`): `post_progress` (checklist),
   `message_coordinator` (results, blockers, questions), `report_output`, `open_pull_request` (the broker opens it),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,

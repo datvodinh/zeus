@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -58,6 +59,9 @@ func TestGeminiOnAPIKey(t *testing.T) {
 	settings, _ := l["settings"].(map[string]any)
 	if privacy, _ := settings["privacy"].(map[string]any); privacy["usageStatisticsEnabled"] != false {
 		t.Fatalf("usage statistics left on: %v", settings)
+	}
+	if tools, _ := settings["tools"].(map[string]any); !strings.Contains(fmt.Sprint(tools["exclude"]), "save_memory") {
+		t.Fatalf("Gemini's own memory left on: %v", settings)
 	}
 	if auth := calls(m.Calls(), "acp_auth"); len(auth) != 1 || auth[0]["method"] != "gemini-api-key" || auth[0]["ok"] != true {
 		t.Fatalf("sign-in %v", auth)

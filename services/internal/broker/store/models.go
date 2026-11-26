@@ -157,6 +157,8 @@ type MemoryEntry struct {
 	ExpiresAt    pgtype.Timestamptz
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+	DueAt        pgtype.Timestamptz
+	RemindedAt   pgtype.Timestamptz
 }
 
 type MemoryVersion struct {

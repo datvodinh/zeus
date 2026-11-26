@@ -74,6 +74,12 @@ func memoryJSON(e store.MemoryEntry) map[string]any {
 	if e.Supersedes != "" {
 		m["supersedes"] = e.Supersedes
 	}
+	if e.DueAt.Valid {
+		m["due"] = e.DueAt.Time.UTC().Format(time.RFC3339)
+	}
+	if e.ExpiresAt.Valid {
+		m["expires_at"] = e.ExpiresAt.Time.UTC().Format(time.RFC3339)
+	}
 	return m
 }
 
@@ -157,6 +163,17 @@ func (s *Server) memoryWrite(ctx context.Context, project string, args map[strin
 			cur = &es[0]
 		}
 	}
+	if done, _ := args["done"].(bool); done {
+		// A kept commitment: it leaves the brief and stays in history.
+		if cur == nil || cur.Kind != "commitment" || cur.Status != "active" {
+			return nil, bad("done needs the id of an open commitment")
+		}
+		e, err := s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: cur.ID, Status: "done"})
+		if err != nil {
+			return nil, err
+		}
+		return memoryJSON(e), nil
+	}
 	if cur != nil {
 		if kind == "" {
 			kind = cur.Kind
@@ -187,13 +204,29 @@ func (s *Server) memoryWrite(ctx context.Context, project string, args map[strin
 	if pinned && (cur == nil || !cur.Pinned) && s.pinnedFull(ctx, project, workspace) {
 		return nil, bad("too many pinned entries: unpin or merge one first")
 	}
-	var expires pgtype.Timestamptz
+	loc := s.workspaceTZ(ctx)
+	var expires, due pgtype.Timestamptz
 	if v := str("expires_at"); v != "" {
-		t, err := time.Parse(time.RFC3339, v)
+		t, err := parseWhen(v, loc)
 		if err != nil {
-			return nil, bad("expires_at is an RFC 3339 time")
+			return nil, bad("expires_at: %v", err)
 		}
 		expires = pgtype.Timestamptz{Time: t, Valid: true}
+	} else if cur != nil {
+		expires = cur.ExpiresAt
+	}
+	if v := str("due"); v != "" {
+		if kind != "commitment" {
+			return nil, bad("due is for commitments")
+		}
+		t, err := parseWhen(v, loc)
+		if err != nil {
+			return nil, bad("due: %v", err)
+		}
+		due = pgtype.Timestamptz{Time: t, Valid: true}
+	}
+	if cite == "" && cur != nil {
+		cite = cur.Cite
 	}
 	if cur != nil {
 		want := cur.Version
@@ -216,6 +249,9 @@ func (s *Server) memoryWrite(ctx context.Context, project string, args map[strin
 		if e.Status == "proposed" {
 			e, _ = s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: e.ID, Status: "active"})
 		}
+		if due.Valid {
+			e, _ = s.q.SetMemoryDue(ctx, store.SetMemoryDueParams{ID: e.ID, DueAt: due})
+		}
 		return memoryJSON(e), nil
 	}
 	pid := ptext(project)
@@ -226,6 +262,9 @@ func (s *Server) memoryWrite(ctx context.Context, project string, args map[strin
 		Pinned: pinned, Status: "active", Actor: actor, Trust: trust, Cite: cite, ExpiresAt: expires})
 	if err != nil {
 		return nil, err
+	}
+	if due.Valid {
+		e, _ = s.q.SetMemoryDue(ctx, store.SetMemoryDueParams{ID: e.ID, DueAt: due})
 	}
 	return memoryJSON(e), nil
 }
@@ -363,7 +402,7 @@ func (s *Server) memorySearch(ctx context.Context, project string, t *store.Thre
 		if !memVisible(e, t) || e.Status == "rejected" {
 			continue
 		}
-		if e.Status == "superseded" && !history {
+		if (e.Status == "superseded" || e.Status == "done") && !history {
 			continue
 		}
 		if e.Status == "proposed" && t != nil && e.ThreadID != t.ID {
@@ -424,6 +463,19 @@ func (s *Server) memoryGet(ctx context.Context, project string, t *store.Thread,
 		}
 		out["earlier_versions"] = hist
 	}
+	// The supersede chain: what this entry replaced, back to the first, and what replaced it.
+	var chain []map[string]any
+	for prev, n := e.Supersedes, 0; prev != "" && n < 10; n++ {
+		p, err := s.q.GetMemory(ctx, prev)
+		if err != nil {
+			break
+		}
+		chain = append(chain, map[string]any{"id": p.ID, "text": p.Body, "status": p.Status, "updated": p.UpdatedAt.Time.UTC().Format("2006-01-02")})
+		prev = p.Supersedes
+	}
+	if len(chain) > 0 {
+		out["replaced"] = chain
+	}
 	return out, nil
 }
 
@@ -471,8 +523,13 @@ func (s *Server) memoryBrief(ctx context.Context, project string, t *store.Threa
 	}
 	if len(commits) > 0 {
 		sb.WriteString("## Open commitments\n")
+		loc := s.workspaceTZ(ctx)
 		for _, e := range commits {
-			sb.WriteString(line(e, false))
+			l := line(e, false)
+			if e.DueAt.Valid {
+				l = strings.TrimSuffix(l, "\n") + " · due " + e.DueAt.Time.In(loc).Format("Jan 2 15:04 MST") + "\n"
+			}
+			sb.WriteString(l)
 		}
 	}
 	more := 0
