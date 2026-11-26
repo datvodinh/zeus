@@ -32,6 +32,15 @@ in the pull request that closes it.
 | Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
 | Several brokers | Replicas (the scheduler claims with `SKIP LOCKED`) | Socket routing and approval waiters are in memory: one broker per database |
 
+## Memory and project files
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| Commitments and upkeep | Open commitments tied to the scheduler; a nightly pass expires stale entries and folds duplicates | Commitments are plain entries the coordinator writes and supersedes; `expires` is honoured, nothing runs nightly |
+| Gemini CLI native memory | `save_memory` denied by policy | Not denied yet; only Claude Code's auto memory is turned off |
+| Project files folder | One folder per project (`README.md` map, `memory/`, `uploads/`, artifacts) synced into every run, on the blob store | Not built: work folders are per thread, and a `report_output` file is only a name |
+| Uploads | Files you send in the chat reach agents | `ChatSend` carries text only |
+
 ## Protocol and clients
 
 | Gap | Design | Built |

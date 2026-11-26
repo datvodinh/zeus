@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.23
+# Zeus interaction contract v1.24
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -158,6 +158,13 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - P2 decisions (2026-11-23): PRs via an `open_pull_request` agent tool run by the broker (no GH_TOKEN to agents). Egress to an unlisted host holds up to 2 min for an Inbox network card ("allow once" / "allow this host for <env>"), refused at once for unattended runs. A Claude Code thread at its subscription limit keeps Claude Code and switches only its login to the API key. Schedule events stream on `schedules:<project>`.
 - Script sandbox (built): scheduled scripts run in bubblewrap (no network namespace, read-only file system, home and daemon state hidden, run folder writable); the only way out is the egress proxy over a bound unix socket. `Schedule.runtime` is `sandbox`, `host` or empty; empty prefers sandbox and falls back to host only on a computer with `host_scripts` on (a per-computer setting; the daemon reports `Machine.sandbox`). If nothing fits, the run waits: "No computer can run this script in a sandbox" / "No computer allows scripts outside a sandbox". Switching a schedule to `host` counts as a widened grant and needs Inbox approval.
 
+## 13. Project memory and files (Dat, 2026-11-25; built in part, 2026-11-26)
+- One memory per project, kept by the broker and the same for every harness. Entries, not free files: kind (fact, decision, rule, preference, commitment, pointer, lesson), subject, short text (600 characters; detail goes in a project file the entry points to), author, version, status proposed | active | rejected | superseded. Nothing is overwritten: a newer entry supersedes the old one, which stays as history. Scope project or workspace. Never secrets: text shaped like a credential is refused.
+- Who writes: threads propose (at most 3 per turn, never commitments); the coordinator curates (accept, merge, reject, supersede) on the `thread.idle` wake, which lists the turn's proposals. Rules and workspace entries come only from your words: the coordinator records them with the id of your chat message as the cite, and they show as yours.
+- Every run starts with the same brief within a fixed budget: Now (derived from threads, Inbox and schedules, never written), your rules, open commitments, knowledge (pinned first, then newest). Workers search for the rest (`memory_search`, `memory_get`, `state_get`). Harnesses' own memories are off.
+- Search is plain text and grep over files, no embeddings.
+- Planned: one project folder (`README.md` map, read-only `memory/` render, `uploads/`, artifacts, topic folders) synced into every run and shown in the project's Files panel (iPhone: the project's top-right panel; no new tab). Chat uploads land in it. Event `file.changed` on `files:<project>`. The Files screens go through the UI design thread first.
+
 ## 7. Resolved questions
 
 1. Thread hopping: a thread moves between runs at a checkpoint; parallel work on other computers is a sub-thread.
@@ -191,3 +198,4 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.21: Apple app transport, sign-in, push and widget rules.
 - v1.22: Project icon and color; Mac project sections move to toolbar tabs.
 - v1.23: Coordinator thinking, tool calls and streamed replies in the project chat (`CoordEvents`); its text is the reply, post_message only for thread pointers.
+- v1.24: Project memory: entries with kinds, versions and supersede; threads propose, the coordinator curates, rules only with your cite; one budgeted brief for every harness; project files folder planned.

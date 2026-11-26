@@ -138,6 +138,35 @@ type Machine struct {
 	Allowed   []string
 }
 
+type MemoryEntry struct {
+	ID           string
+	ProjectID    pgtype.Text
+	Env          string
+	Kind         string
+	Subject      string
+	Body         string
+	Pinned       bool
+	Status       string
+	Version      int32
+	Supersedes   string
+	SupersededBy string
+	Actor        string
+	Trust        string
+	ThreadID     string
+	Cite         string
+	ExpiresAt    pgtype.Timestamptz
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type MemoryVersion struct {
+	EntryID   string
+	Version   int32
+	Body      string
+	Actor     string
+	UpdatedAt pgtype.Timestamptz
+}
+
 type Passkey struct {
 	ID         []byte
 	UserID     string

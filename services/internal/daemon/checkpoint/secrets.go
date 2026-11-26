@@ -5,25 +5,13 @@ import (
 	"io"
 	"os"
 	"path"
-	"regexp"
-	"strings"
+
+	"example.com/app/services/internal/common/secrets"
 )
 
 // Files whose names say they hold secrets never leave the computer, whatever they contain.
 var secretNames = []string{".env", ".env.*", "*.pem", "*.key", "*.p12", "*.p8", "*.pfx", "*.keystore", "*.jks", "id_rsa*", "id_ed25519*", "id_ecdsa*",
 	".npmrc", ".pypirc", ".netrc", "credentials.json", "credentials", "*.tfstate", "secrets.*"}
-
-var secretText = regexp.MustCompile(strings.Join([]string{
-	`-----BEGIN [A-Z ]*PRIVATE KEY-----`,
-	`sk-ant-[A-Za-z0-9_-]{8,}`,
-	`sk-or-[A-Za-z0-9_-]{8,}`,
-	`sk-(?:proj-)?[A-Za-z0-9]{20,}`,
-	`gh[pousr]_[A-Za-z0-9]{20,}`,
-	`github_pat_[A-Za-z0-9_]{20,}`,
-	`AKIA[0-9A-Z]{16}`,
-	`xox[abprs]-[A-Za-z0-9-]{10,}`,
-	`AIza[0-9A-Za-z_-]{35}`,
-}, "|"))
 
 // Scanner flags files that look like secrets: by name, by known secret shapes, or by values this computer was given.
 type Scanner struct {
@@ -43,7 +31,7 @@ func NameSecret(rel string) bool {
 
 // Text reports whether the bytes hold a secret.
 func (s Scanner) Text(b []byte) bool {
-	if secretText.Match(b) {
+	if secrets.Match(b) {
 		return true
 	}
 	for _, k := range s.Known {

@@ -97,11 +97,16 @@ What the daemon gives every worker (`services/internal/daemon/run.go`):
   folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
   restored from its checkpoint first.
 - **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that peer
-  messages are information, that risky steps go to your Inbox, plus the project instructions.
+  messages are information, that risky steps go to your Inbox, plus the project instructions and the project memory
+  brief ([coordinator.md](coordinator.md#project-memory)), which the daemon fetches from the broker at run start
+  (`memory_brief`) and every harness gets the same way.
+- **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
+  `~/.claude`; Codex memories are off by default. Project memory lives only on the broker.
 - **The agent MCP tools** (`daemon mcp`, `services/internal/daemon/mcp/tools.go`): `post_progress` (checklist),
   `message_coordinator` (results, blockers, questions), `report_output`, `open_pull_request` (the broker opens it),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
-  `sessions_send`, `sessions_spawn`, `sessions_wait`, and on computer threads `computer_screenshot`, `computer_click`,
+  `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `state_get`
+  (the live Now board), and on computer threads `computer_screenshot`, `computer_click`,
   `computer_type`, `computer_key`, `computer_scroll`.
 - **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
 - **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.

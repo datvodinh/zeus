@@ -17,6 +17,7 @@ func AgentTools(computer bool) []m.Tool {
 		{Name: "report_output", Description: "Attach an output to this thread: a file you made, a pull request, or a link.",
 			Schema: m.Obj(map[string]any{"kind": m.Str("file | pr | link | screenshot"), "name": m.Str("short name"), "url": m.Str("link or path")}, "name")},
 	}
+	ts = append(ts, memoryTools()...)
 	ts = append(ts, sessionTools()...)
 	ts = append(ts, m.Tool{Name: "capability_call", Description: "Run a typed command on a capability node (sessions_list kind=capability lists the nodes and their commands). The node runs it with its own credentials after your approval rules or the person allow it; you get its rows back.",
 		Schema: m.Obj(map[string]any{"node": m.Str("node id (n_…) or name"), "command": m.Str("command name"), "args": map[string]any{"type": "object", "description": "the command's arguments by name"}}, "node", "command")})
@@ -55,5 +56,21 @@ func sessionTools() []m.Tool {
 				"context": m.Str("fork (pass your latest summary) | isolated"), "visible": m.Bool("show it in the project chat (default true)")}, "goal")},
 		{Name: "sessions_wait", Description: "Wait for the first of these sessions to finish. End your turn after calling it; you are woken with the result, or a timeout notice.",
 			Schema: m.Obj(map[string]any{"ids": m.Arr(m.Str("session id"), "sessions to wait on"), "timeout_s": m.Num("give up after this many seconds")}, "ids")},
+	}
+}
+
+// memoryTools: the project's shared memory. Workers read it and propose to it; the coordinator curates.
+func memoryTools() []m.Tool {
+	return []m.Tool{
+		{Name: "memory_search", Description: "Search the project's memory: every word must appear in an entry's subject or text, like grep.",
+			Schema: m.Obj(map[string]any{"query": m.Str("words to match"), "kinds": m.Arr(m.Str("fact | decision | rule | preference | commitment | pointer | lesson"), "only these kinds"),
+				"subject": m.Str("only this subject"), "include_history": m.Bool("also entries that were replaced"), "limit": m.Num("default 10")})},
+		{Name: "memory_get", Description: "One memory entry with its earlier versions, or a subject's entries.",
+			Schema: m.Obj(map[string]any{"id": m.Str("entry id"), "subject": m.Str("subject")})},
+		{Name: "memory_propose", Description: "Propose a lasting fact, decision, pointer or lesson for every thread in the project (under 600 characters, never secrets). The coordinator reviews it when your turn ends. At most 3 per turn.",
+			Schema: m.Obj(map[string]any{"text": m.Str("the entry"), "kind": m.Str("fact | decision | pointer | lesson | preference | rule (default fact)"),
+				"subject": m.Str("short topic, e.g. checkout"), "supersedes": m.Str("id of the entry this replaces")}, "text", "subject")},
+		{Name: "state_get", Description: "What is happening in the project now: the threads you may see, their state and latest line, Inbox items and the next scheduled runs.",
+			Schema: m.Obj(map[string]any{})},
 	}
 }

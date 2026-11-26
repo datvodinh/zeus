@@ -540,6 +540,7 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 	if cur, err := s.q.GetThread(ctx, t.ID); err == nil && (cur.State == "paused" || cur.State == "done") {
 		return
 	}
+	proposals := takeProposals(r.ID)
 	summary := s.lastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
 	state, kind := "", "thread.idle"
@@ -566,7 +567,12 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 	}
 	s.threadEndedForSchedule(ctx, t, state == "failed", false)
 	if t.Harness != "script" {
-		s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, summary))
+		env := envelope(kind, t.ID, "thread", "relay", t.Title, summary)
+		if len(proposals) > 0 {
+			// The ids to review, space separated, so any harness can read them without parsing JSON arrays.
+			env = strings.TrimSuffix(env, "}") + `,"proposals":"` + strings.Join(proposals, " ") + `"}`
+		}
+		s.wake(ctx, t.ProjectID, kind, env)
 	}
 	// A subscription slot or machine slot just freed up.
 	go s.replacePaused(context.WithoutCancel(ctx))
