@@ -21,6 +21,7 @@ final class OnboardingTests: AppCase {
         type("token", "sk-ant-oat01-test-token-0000")
         tap("sheet-primary")
         see(el("connected"))
+        try await broker.signIn("dana@example.com")
         try await eventually("the Claude token is stored") { try await broker.credentials().contains { $0["kind"] as? String == "claude_token" } }
         tap("continue")
 

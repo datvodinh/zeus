@@ -55,6 +55,11 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/owner")["cookie"] as? String ?? ""
     }
 
+    /// Signs in as the owner the app claimed the workspace as, so the broker calls below work.
+    func signIn(_ email: String) async throws {
+        _ = try await Stack.call("/broker/\(id)/signin", ["email": email])
+    }
+
     /// The owner's recovery codes (the owner is made on first use).
     func recoveryCodes() async throws -> [String] {
         try await Stack.call("/broker/\(id)/owner")["recoveryCodes"] as? [String] ?? []
