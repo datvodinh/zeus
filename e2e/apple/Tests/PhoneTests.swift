@@ -347,7 +347,7 @@ final class AgentsTests: AppCase {
 }
 
 final class SearchAndLibraryTests: AppCase {
-    func testSearchFindsTheThreadAndFilesShowItsPR() async throws {
+    func testSearchFindsTheThread() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
@@ -358,12 +358,6 @@ final class SearchAndLibraryTests: AppCase {
         see(el("thread-chip"), 60)
         see(text("Patched: listen to pointerup only."), 60)
 
-        openPanel("files")
-        see(el("library-tile"), 30)
-        see(text("PR #486"))
-        app.navigationBars.buttons.firstMatch.tap()
-        tap("panel-done")
-        gone(el("project-panel"))
 
         tab("Projects")
         tab("Projects")

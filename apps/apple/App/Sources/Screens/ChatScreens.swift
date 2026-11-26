@@ -2,6 +2,11 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
+/// A project the search is narrowed to, shown as a token in the field.
+struct SearchToken: Identifiable, Hashable {
+    let id: String
+}
+
 /// iPhone home: the avatar (Account) and + in the bar, the one search, then the projects as covers in two columns,
 /// sorted needs you, running, scheduled, done, idle.
 struct ProjectsScreen: View {
@@ -26,7 +31,7 @@ struct ProjectsScreen: View {
             if model.projects.isEmpty {
                 FirstRun { nav.newProject = true }
             } else if !nav.query.trimmingCharacters(in: .whitespaces).isEmpty {
-                SearchResults(query: nav.query)
+                SearchResults(query: nav.query, project: nav.searchProject)
             } else {
                 ScrollView {
                     LazyVGrid(columns: Theme.coverColumns, alignment: .leading, spacing: 20) {
@@ -66,7 +71,13 @@ struct ProjectsScreen: View {
         .navigationTitle("Projects")
         .inlineTitle()
         .connectionUnderBar()
-        .searchable(text: $nav.query, isPresented: $nav.searching, prompt: "Search")
+        .searchable(text: $nav.query, tokens: Binding(get: { nav.searchProject.map { [SearchToken(id: $0)] } ?? [] },
+                                                      set: { nav.searchProject = $0.first?.id }),
+                    isPresented: $nav.searching, prompt: "Search") { t in
+            Text(model.project(t.id)?.name ?? "")
+        }
+        .onChange(of: nav.searching) { _, on in if !on { nav.searchProject = nil } }
+        .fileHost()
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { nav.account = true } label: {
@@ -241,6 +252,7 @@ struct ChatScreen: View {
             }
         }
         .connectionUnderBar()
+        .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
         .background(Theme.bg.ignoresSafeArea())
         .projectTabs(project, .chat, title: name)
@@ -372,15 +384,22 @@ struct ThreadsScreen: View {
 /// A message still on its way out: 50% while it waits for the connection ("Sends when online"); after three failed
 /// tries it stays at full strength with a red "!" ("Not sent · Tap to retry", long press to delete).
 struct PendingBubble: View {
+    @Environment(Client.self) private var client
     let item: Outbox.Item
     let outbox: Outbox
 
     var body: some View {
         let failed = item.state == .failed
-        let waiting = item.state == .queued
+        let files = client.attachments.items(item.files)
+        let uploading = files.contains { if case .uploading = $0.state { true } else { false } }
+        let waiting = item.state == .queued && !uploading
         VStack(alignment: .trailing, spacing: 4) {
+            if !files.isEmpty {
+                SentFiles(project: item.project, files: files.map { FileRefVm(path: $0.path.isEmpty ? $0.name : $0.path, size: $0.size, mime: $0.mime) })
+                    .opacity(failed ? 1 : 0.5)
+            }
             HStack(alignment: .center, spacing: 8) {
-                YouBubble(text: item.text)
+                if !item.text.isEmpty { YouBubble(text: item.text) }
                 if failed {
                     Image(systemName: "exclamationmark.circle.fill")
                         .font(.scaled(size: 16))
@@ -389,8 +408,8 @@ struct PendingBubble: View {
                 }
             }
             .opacity(waiting ? 0.5 : 1)
-            if failed || waiting {
-                Text(failed ? "Not sent \u{00B7} Tap to retry" : "Sends when online")
+            if failed || waiting || uploading {
+                Text(failed ? "Not sent \u{00B7} Tap to retry" : uploading ? "Sending" : "Sends when online")
                     .font(.scaled(size: 13))
                     .foregroundStyle(failed ? Theme.danger : Theme.text3)
             }

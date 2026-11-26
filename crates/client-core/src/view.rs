@@ -132,6 +132,26 @@ pub struct OutputVm {
     pub blob: String,
 }
 
+/// A file a message carries: your attachments, or one the coordinator points at.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct FileRefVm {
+    pub path: String,
+    pub size: i64,
+    pub mime: String,
+}
+
+impl From<&pb::FileRef> for FileRefVm {
+    fn from(f: &pb::FileRef) -> Self {
+        FileRefVm {
+            path: f.path.clone(),
+            size: f.size,
+            mime: f.mime.clone(),
+        }
+    }
+}
+
 impl From<&pb::Output> for OutputVm {
     fn from(o: &pb::Output) -> Self {
         OutputVm {
@@ -317,6 +337,7 @@ pub enum Item {
         thread_refs: Vec<String>,
         approval_refs: Vec<String>,
         outputs: Vec<OutputVm>,
+        files: Vec<FileRefVm>,
     },
     /// Your message inside a thread.
     You {

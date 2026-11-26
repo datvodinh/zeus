@@ -73,7 +73,7 @@ final class ShotsTests: ShotCase {
         openPanel()
         shot("PanelThreads")
         tap("panel-files")
-        _ = el("library-grid").waitForExistence(timeout: 10)
+        _ = el("files-empty").waitForExistence(timeout: 10)
         shot("PanelFiles")
         back()
         tap("panel-settings")

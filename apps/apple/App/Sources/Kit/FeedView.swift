@@ -98,7 +98,7 @@ struct Marks {
             lastTs = last.tsMs
             lastId = last.itemId
             if inTurn, case .agent(let id, _, _) = last { streaming = true; streamingId = id }
-            if inTurn, case .message(let id, _, let author, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
+            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
         }
         if !inTurn { openThought = "" }
     }
@@ -137,9 +137,12 @@ struct FeedRowView: View {
     @ViewBuilder
     private func item(_ it: Item) -> some View {
         switch it {
-        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs):
+        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files):
             if author == "human" {
-                YouBubble(text: text)
+                VStack(alignment: .trailing, spacing: 6) {
+                    if !files.isEmpty { SentFiles(project: project, files: files) }
+                    if !text.isEmpty { YouBubble(text: text) }
+                }
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     if author == "peer" { Who(name: "from \(authorName) (peer)", ts: ts) }
@@ -149,6 +152,7 @@ struct FeedRowView: View {
                         Markdown(text: text)
                     }
                     OutputChips(outputs: outputs, project: project)
+                    FileCards(project: project, files: files)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("coordinator-message")
@@ -534,6 +538,7 @@ struct CodeBlock: View {
 /// offers Stop instead. Dictating swaps the bar for Cancel, the live waveform, Stop and Send.
 struct Composer: View {
     @Environment(Nav.self) private var nav
+    @Environment(Client.self) private var client
     var placeholder = "Message"
     var project: String?
     /// A turn is running: an empty field offers Stop in the send slot.
@@ -543,11 +548,16 @@ struct Composer: View {
     @State private var text = ""
     @State private var busy = false
     @State private var dictation = Dictation()
+    @State private var attaching = false
     @FocusState private var focused: Bool
 
+    /// Files wait in the tray for the next message (the project chat on iPhone).
+    private var hasFiles: Bool { project.map { !client.attachments.tray($0).isEmpty } ?? false }
+
     var body: some View {
-        let ready = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let ready = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasFiles
         VStack(alignment: .leading, spacing: 2) {
+            if let project { ComposerTray(project: project) }
             TextField(placeholder, text: dictation.on ? .constant(dictation.text) : $text,
                       prompt: Text(dictation.on ? "Listening\u{2026}" : placeholder).foregroundStyle(Theme.text3), axis: .vertical)
                 .font(.scaled(size: Theme.mac ? 14 : 17))
@@ -583,6 +593,9 @@ struct Composer: View {
         .padding(.bottom, Theme.mac ? 16 : 6)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        #if os(iOS)
+        .sheet(isPresented: $attaching) { if let project { AttachSheet(project: project) } }
+        #endif
         .onDisappear {
             focused = false
             if dictation.on { dictation.cancel() }
@@ -594,6 +607,20 @@ struct Composer: View {
 
     private func bar(ready: Bool) -> some View {
         HStack(spacing: 6) {
+            #if os(iOS)
+            if project != nil {
+                Button { attaching = true } label: {
+                    Image(systemName: "plus")
+                        .font(.scaled(size: 19))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add")
+                .accessibilityIdentifier("composer-plus")
+            }
+            #else
             if let project {
                 Menu {
                     Button { nav.newScheduleProject = project; nav.newSchedule = true } label: {
@@ -611,6 +638,7 @@ struct Composer: View {
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("composer-plus")
             }
+            #endif
             Spacer(minLength: 0)
             #if os(iOS)
             if !ready {
@@ -699,7 +727,7 @@ struct Composer: View {
 
     private func submit() {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !busy else { return }
+        guard !t.isEmpty || hasFiles, !busy else { return }
         busy = true
         Task {
             if await send(t) { text = "" }

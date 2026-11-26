@@ -2,8 +2,8 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
-/// iPhone: a project's panel, a sheet from the chat's top-right button. One list: Files and Settings, pushed inside
-/// the sheet, then the threads grouped Needs you, Working, Scheduled and Done.
+/// iPhone: a project's panel, a sheet from the chat's top-right button. One list: Files (its own folders and viewer)
+/// and Settings, pushed inside the sheet, then the threads grouped Needs you, Working, Scheduled and Done.
 struct ProjectPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -26,13 +26,16 @@ struct ProjectPanel: View {
                 .navigationDestination(for: PanelPage.self) { page in
                     switch page {
                     case .files:
-                        LibraryScreen(project: project, embedded: true).navigationTitle("Files").inlineTitle()
+                        FilesScreen(project: project) { nav.panelPath.append(.folder($0)) }
+                    case .folder(let path):
+                        FilesScreen(project: project, path: path) { nav.panelPath.append(.folder($0)) }
                     case .settings:
                         ProjectSettings(project: project).navigationTitle("Settings").inlineTitle()
                     }
                 }
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+        .fileHost()
         .environment(\.inSheet, true)
         .environment(\.groupFill, Theme.bg3)
         .presentationDetents([.large])
@@ -60,7 +63,7 @@ struct PanelThreads: View {
         Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
             Page(spacing: 22) {
                 Group2 {
-                    Cell("Files", action: { nav.panelPath.append(.files) })
+                    Cell("Files", sub: "", action: { nav.panelPath.append(.files) }) { FilesCount(project: project) }
                         .accessibilityIdentifier("panel-files")
                     Sep()
                     Cell("Settings", sub: settingsLine, action: { nav.panelPath.append(.settings) })

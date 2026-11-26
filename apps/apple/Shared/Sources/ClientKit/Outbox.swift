@@ -3,7 +3,8 @@ import Observation
 
 /// Chat messages on their way out. A message sent while the socket is down waits ("Sends when online") and goes out
 /// in order once it is back. The broker gets three tries (same idempotency key); after that the bubble stays as
-/// "Not sent · Tap to retry".
+/// "Not sent · Tap to retry". A message with files waits as Sending until every upload is done; a failed upload makes
+/// it Not sent, and retrying tries the upload again.
 @MainActor
 @Observable
 public final class Outbox {
@@ -13,6 +14,8 @@ public final class Outbox {
         public let id: String
         public let project: String
         public let text: String
+        /// The attachments it carries (ids in the client's attachments).
+        public let files: [String]
         public var state: State
     }
 
@@ -26,18 +29,22 @@ public final class Outbox {
         items.filter { $0.project == project }
     }
 
+    /// Sends the text with the project's attachment tray.
     public func send(project: String, text: String) {
-        items.append(Item(id: "m-\(UUID().uuidString.lowercased())", project: project, text: text, state: .queued))
+        let files = client?.attachments.take(project) ?? []
+        items.append(Item(id: "m-\(UUID().uuidString.lowercased())", project: project, text: text, files: files, state: .queued))
         pump()
     }
 
     public func retry(_ id: String) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+        client?.attachments.retryFailed(items[i].files)
         items[i].state = .queued
         pump()
     }
 
     public func delete(_ id: String) {
+        for it in items where it.id == id && it.state == .failed { client?.attachments.release(it.files) }
         items.removeAll { $0.id == id && $0.state == .failed }
     }
 
@@ -52,6 +59,13 @@ public final class Outbox {
                     continue
                 }
                 self.set(next.id, .sending)
+                while client.attachments.uploading(next.files) {
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                if client.attachments.failed(next.files) {
+                    self.set(next.id, .failed)
+                    continue
+                }
                 let before = self.echoes(of: next)
                 var ok = false
                 for attempt in 0..<3 {
@@ -59,6 +73,7 @@ public final class Outbox {
                         try await client.send(.chatSend(.with {
                             $0.project = next.project
                             $0.text = next.text
+                            $0.attachments = client.attachments.refs(next.files)
                         }), idem: next.id)
                         ok = true
                         break
@@ -71,6 +86,7 @@ public final class Outbox {
                         try? await Task.sleep(for: .milliseconds(20))
                     }
                     self.items.removeAll { $0.id == next.id }
+                    client.attachments.release(next.files)
                 } else {
                     self.set(next.id, .failed)
                 }
@@ -84,7 +100,7 @@ public final class Outbox {
         guard let client else { return 0 }
         return client.core.chat(project: item.project).items.reduce(0) { n, it in
             switch it {
-            case .message(_, _, let author, _, let text, _, _, _) where author == "human" && text == item.text: n + 1
+            case .message(_, _, let author, _, let text, _, _, _, let files) where author == "human" && text == item.text && files.count == item.files.count: n + 1
             case .you(_, _, let text, _) where text == item.text: n + 1
             default: n
             }

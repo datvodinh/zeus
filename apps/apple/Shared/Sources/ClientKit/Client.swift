@@ -59,7 +59,7 @@ public final class Client {
     @ObservationIgnored public let core = Core()
     @ObservationIgnored public let auth: AuthAPI
 
-    @ObservationIgnored private let session: URLSession
+    @ObservationIgnored let session: URLSession
     @ObservationIgnored private var socket: URLSessionWebSocketTask?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var seq = 0
@@ -81,6 +81,8 @@ public final class Client {
 
     /// Chat messages waiting to go out (queued while offline, or failed after three tries).
     public let outbox = Outbox()
+    /// Files for the next message: uploads from the composer and files already in the project.
+    public let attachments = Attachments()
 
     public init(base: URL, session: URLSession = .shared, cache: DiskCache? = nil) {
         self.base = base
@@ -88,6 +90,7 @@ public final class Client {
         self.cache = cache
         auth = AuthAPI(base: base, session: session)
         outbox.client = self
+        attachments.client = self
         if let d = cache?.read("core.json"), let json = String(data: d, encoding: .utf8) {
             restored = core.restore(json: json)
         }

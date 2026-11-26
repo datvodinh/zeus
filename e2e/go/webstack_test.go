@@ -1,10 +1,16 @@
 package e2e
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -279,6 +285,52 @@ func (ws *webStack) routes() http.Handler {
 		b, _ := protojson.Marshal(res)
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write(b)
+	})
+	// Upload a file into a project as the owner, as the composer does: text, or a gradient PNG of w×h.
+	mux.HandleFunc("POST /broker/{id}/upload", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil && wb.br == nil {
+			err = fmt.Errorf("make the owner first")
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		var in struct {
+			Project string `json:"project"`
+			Name    string `json:"name"`
+			Text    string `json:"text"`
+			W       int    `json:"w"`
+			H       int    `json:"h"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		body := []byte(in.Text)
+		if in.W > 0 && in.H > 0 {
+			img := image.NewRGBA(image.Rect(0, 0, in.W, in.H))
+			for x := 0; x < in.W; x++ {
+				for y := 0; y < in.H; y++ {
+					img.Set(x, y, color.RGBA{uint8(60 + x*120/in.W), uint8(70 + y*100/in.H), 140, 255})
+				}
+			}
+			var b bytes.Buffer
+			_ = png.Encode(&b, img)
+			body = b.Bytes()
+		}
+		req, _ := http.NewRequest("POST", wb.b.URL+"/v1/files/"+in.Project+"/upload?name="+url.QueryEscape(in.Name), bytes.NewReader(body))
+		req.Header.Set("Origin", wb.b.URL)
+		res, err := wb.br.HTTP.Do(req)
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		defer func() { _ = res.Body.Close() }()
+		out, _ := io.ReadAll(res.Body)
+		if res.StatusCode != 200 {
+			reply(w, nil, fmt.Errorf("upload: %d %s", res.StatusCode, out))
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(out)
 	})
 	// Pair a machine with the fake harness using a setup code the app showed; it runs once approved.
 	mux.HandleFunc("POST /broker/{id}/pair", func(w http.ResponseWriter, r *http.Request) {
