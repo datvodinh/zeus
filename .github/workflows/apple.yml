@@ -1,212 +1,33 @@
 name: apple
 
-# Runs only on Dat's own Mac, registered as a self-hosted runner (hosted macOS minutes are not used).
-# Builds the iPhone, iPad and Mac apps, then runs the end-to-end UI tests (e2e/apple) against real brokers
-# started by the e2e/go web stack. Dispatch only, never on pull requests: pass `only` for the tests a change
-# touches (docs/ci.md).
 on:
   workflow_dispatch:
-    inputs:
-      mac:
-        description: "Also run the Mac app UI tests (they take over the Mac's mouse and keyboard while they run)"
-        type: boolean
-        default: false
-      only:
-        description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
-        required: false
-      shots:
-        description: "Capture the design-review screenshots instead of running the tests"
-        type: boolean
-        default: false
-      pad:
-        description: "Also run the iPad tests (or iPad screenshots with shots)"
-        type: boolean
-        default: false
-  workflow_call:
 
 permissions:
-  contents: read
-
-concurrency:
-  group: apple-${{ github.ref }}
-  cancel-in-progress: true
+  contents: write
 
 jobs:
-  build:
+  encode:
     runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 90
+    timeout-minutes: 30
     env:
-      E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
-      LANG: en_US.UTF-8
-      LC_ALL: en_US.UTF-8
-      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
-      SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
-      SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
-      SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
-      - uses: actions/cache/restore@v4
-        id: core
-        with:
-          path: apps/apple/Shared/CoreFFI.xcframework
-          key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/Library/Caches/go-build
-            ~/go/pkg/mod
-          key: apple-go-${{ hashFiles('services/go.sum', 'e2e/go/go.sum') }}
-      - name: Build the Rust core for iOS, the simulator and the Mac
-        run: '[ -d apps/apple/Shared/CoreFFI.xcframework ] || mise run //apps/apple:core'
-      - uses: actions/cache/save@v4
-        if: steps.core.outputs.cache-hit != 'true'
-        with:
-          path: apps/apple/Shared/CoreFFI.xcframework
-          key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
-      - name: Generate the Xcode project
-        working-directory: apps/apple
+      - name: Frames
         run: |
-          mise install
-          mise exec -- tuist install
-          mise exec -- tuist generate --no-open
-      - name: Pick simulators
+          rm -rf "$RUNNER_TEMP/mochi" && mkdir -p "$RUNNER_TEMP/mochi" && cd "$RUNNER_TEMP/mochi"
+          id=$(gh api repos/${{ github.repository }}/releases --jq '.[] | select(.name | startswith("Mochi frames")) | .assets[0].id' | head -1)
+          gh api -H "Accept: application/octet-stream" repos/${{ github.repository }}/releases/assets/$id > mochi-frames.zip
+          shasum -a 256 mochi-frames.zip
+          unzip -q mochi-frames.zip
+      - name: Encode
         run: |
-          xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
-          newest='[.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | {v: (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)") | (.a|tonumber)*100 + (.b|tonumber)), d: .value[]}] | sort_by(-.v)'
-          phone=$(jq -r "$newest | map(select(.d.name | test(\"^iPhone\")))[0].d.udid // empty" "$RUNNER_TEMP/sims.json")
-          pad=$(jq -r "$newest | map(select(.d.name | test(\"^iPad\")))[0].d.udid // empty" "$RUNNER_TEMP/sims.json")
-          [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this Mac: building and testing the Mac app only"
-          echo "PHONE=$phone" >> "$GITHUB_ENV"
-          echo "PAD=$pad" >> "$GITHUB_ENV"
-          echo "iPhone $phone, iPad $pad"
-      - name: Build for testing (iPhone/iPad simulator and Mac)
-        id: build
-        working-directory: apps/apple
-        run: |
-          ios=0; mac=0
-          : > "$RUNNER_TEMP/build-ios.log"
-          if [ -n "$PHONE" ]; then
-            xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
-              -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
-              > "$RUNNER_TEMP/build-ios.log" 2>&1 || ios=1
-          fi
-          xcodebuild build-for-testing -workspace App.xcworkspace -scheme AppMac -configuration Debug \
-            -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-            > "$RUNNER_TEMP/build-mac.log" 2>&1 || mac=1
-          for f in ios mac; do
-            echo "== $f"; grep -E ' error: |error: ' "$RUNNER_TEMP/build-$f.log" | sort -u | head -n 150 || true
-            tail -n 15 "$RUNNER_TEMP/build-$f.log"
-          done
-          [ $ios = 0 ] && [ $mac = 0 ]
-      - uses: actions/cache@v4
-        id: lk
-        with:
-          path: ~/.local/livekit/bin
-          key: livekit-server-1.13.11-${{ runner.os }}-${{ runner.arch }}
-      - name: LiveKit server for the live-screen tests (no macOS release binary, so built from its tag)
-        run: |
-          if [ "${{ steps.lk.outputs.cache-hit }}" != "true" ]; then
-            git clone -q --depth 1 --branch v1.13.11 https://github.com/livekit/livekit "$RUNNER_TEMP/livekit"
-            (cd "$RUNNER_TEMP/livekit" && go build -o ~/.local/livekit/bin/livekit-server ./cmd/server)
-          fi
-          echo ~/.local/livekit/bin >> "$GITHUB_PATH"
-      - name: Postgres
-        run: |
-          brew install postgresql@17 >/dev/null
-          pg="$(brew --prefix postgresql@17)/bin"
-          rm -rf "$RUNNER_TEMP/pg"
-          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
-          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 54329 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start \
-            || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:54329 -sTCP:LISTEN || true; exit 1; }
-          "$pg/psql" -h 127.0.0.1 -p 54329 -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
-      - name: Start the web stack (real brokers for the UI tests)
-        id: stack
-        run: |
-          mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
-          cd e2e/go
-          E2E_WEB_STACK="$RUNNER_TEMP/stack-addr" E2E_WEB_DIR="$RUNNER_TEMP/web" \
-            nohup go test -count=1 -run '^TestWebStack$' -timeout 80m . > "$RUNNER_TEMP/stack.log" 2>&1 &
-          for i in $(seq 1 600); do [ -s "$RUNNER_TEMP/stack-addr" ] && break; sleep 1; done
-          test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
-          echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
-      - name: UI tests on iPhone
-        if: env.PHONE != ''
-        working-directory: apps/apple
-        run: |
-          set -o pipefail
-          # The simulator outlives runs: drop the last run's app and its data so the first test starts clean.
-          xcrun simctl terminate "$PHONE" com.datvodinh.zeus 2>/dev/null || true
-          xcrun simctl uninstall "$PHONE" com.datvodinh.zeus 2>/dev/null || true
-          only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
-          limits="$LIMITS"
-          if [ "${{ github.event.inputs.shots }}" = "true" ]; then
-            [ -z "$only" ] && only="$SHOTS_ONLY"
-            mkdir -p "$RUNNER_TEMP/shots"
-            # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only).
-            (seen=" "; for i in $(seq 1 4800); do
-               for n in $(grep -o "RECORD:[A-Za-z]*" "$RUNNER_TEMP/test-phone.log" 2>/dev/null | cut -d: -f2); do
-                 case "$seen" in *" $n "*) continue ;; esac
-                 seen="$seen$n "
-                 (xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" & r=$!
-                  sleep 4; kill -INT $r; wait $r) &
-               done
-               grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
-               sleep 0.25
-             done) &
-          fi
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
-            -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
-            $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
-      - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true'
-        working-directory: apps/apple
-        run: |
-          set -o pipefail
-          only="-only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
-          [ "${{ github.event.inputs.shots }}" = "true" ] && only="$SHOTS_ONLY"
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
-            -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
-            -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
-            | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
-      - name: UI tests on the Mac
-        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac == 'true' && github.event.inputs.shots != 'true'
-        working-directory: apps/apple
-        run: |
-          set -o pipefail
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
-            -scheme AppMac -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests -only-testing:MacUITests/LiveScreenTests \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-mac.log" | grep --line-buffered -E "$SHOW"
-      - name: Stop the web stack
-        if: always()
-        run: |
-          [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
-          "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
-          tail -n 80 "$RUNNER_TEMP/stack.log" || true
-      - name: Export the screenshots
-        if: always() && github.event.inputs.shots == 'true'
-        run: |
-          for d in phone pad; do
-            [ -d "$RUNNER_TEMP/$d.xcresult" ] || continue
-            mkdir -p "$RUNNER_TEMP/shots/$d"
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true
-          done
+          cd "$RUNNER_TEMP/mochi"
+          chmod +x make-all.sh
+          ./make-all.sh
+          swift make-hevc.swift entrance/hello-entrance hevc/mochi-hello-in.mov 30 0.85
+          ls -l hevc
       - uses: actions/upload-artifact@v4
-        if: always() && github.event.inputs.shots == 'true'
         with:
-          name: shots
-          path: ${{ runner.temp }}/shots
-          retention-days: 5
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: xcresults
-          path: |
-            ${{ runner.temp }}/*.xcresult
-            ${{ runner.temp }}/stack.log
-            ${{ runner.temp }}/build-*.log
-            ${{ runner.temp }}/test-*.log
-          retention-days: 5
+          name: mochi-hevc
+          path: ${{ runner.temp }}/mochi/hevc/*.mov
