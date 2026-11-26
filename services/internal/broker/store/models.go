@@ -205,6 +205,18 @@ type Project struct {
 	Color             string
 }
 
+type ProjectFile struct {
+	ProjectID string
+	Path      string
+	Blob      string
+	Sha256    string
+	Size      int64
+	Version   int32
+	Actor     string
+	ThreadID  string
+	UpdatedAt pgtype.Timestamptz
+}
+
 type RecoveryCode struct {
 	UserID   string
 	CodeHash []byte

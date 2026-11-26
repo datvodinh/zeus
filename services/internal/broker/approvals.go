@@ -74,6 +74,10 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 		worktree = worktreeOf(ap.Cwd, t.ID)
 	}
 	req := policy.Request{Project: t.ProjectID, Env: m.Env, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree, Harness: r.Harness, NowMs: time.Now().UnixMilli()}
+	if work, ok := strings.CutSuffix(worktree, "/"+t.ID); ok && (ap.Action == "file_write" || ap.Action == "file_read") {
+		// The daemon keeps the run's copy of the project's files at <work>/projects/<project>/<thread>.
+		req.Files = work + "/projects/" + t.ProjectID + "/" + t.ID
+	}
 	var unattended bool
 	if ap.Action == "network" {
 		ap.Detail = strings.ToLower(strings.TrimSpace(ap.Detail))

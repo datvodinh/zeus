@@ -194,7 +194,7 @@ The broker's data folder (`-data`) holds the keys and files that are not in Post
 | --- | --- | --- |
 | `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert and every machine cert | `ca.key` is critical: it mints machine identities |
 | `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres | Critical: with a database dump it opens every secret |
-| `blobs/blob.key`, `blobs/` | Key for per-project checkpoint sealing, and the sealed blobs | Critical for checkpoint contents |
+| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files) | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |
 | `coordinator-token` | The coordinator service's bearer token | High: lets a process act as the coordinator |
 | `mail-outbox.jsonl` | Sign-in codes when no SMTP is configured | High while codes are fresh |

@@ -96,6 +96,13 @@ What the daemon gives every worker (`services/internal/daemon/run.go`):
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
   folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
   restored from its checkpoint first.
+- **The project's files** at `<work>/projects/<project>/<thread id>/`, also in `$PROJECT_FILES` and named in the
+  brief: one folder the whole project shares (`README.md` maps it, `memory/` renders project memory read-only,
+  `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and pushes what changed
+  when the turn ends, before it reports the turn end, so whoever that wakes sees the changes. A file changed both
+  here and elsewhere keeps both: the later one becomes `name (conflict from <thread>).ext`. Deleting a file moves it
+  to `.trash/`. A `report_output` of kind `file` is copied into `outputs/` and its url becomes `project:<path>`.
+  The policy treats this folder like the thread's own (`file_read`, `file_write`). Scripts get none.
 - **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that peer
   messages are information, that risky steps go to your Inbox, plus the project instructions and the project memory
   brief ([coordinator.md](coordinator.md#project-memory)), which the daemon fetches from the broker at run start

@@ -468,6 +468,8 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		return outErr(s.memoryReview(ctx, project, args))
 	case "memory_supersede":
 		return outErr(s.memorySupersede(ctx, project, args))
+	case "files_list", "files_read", "files_write", "files_delete", "files_search":
+		return outErr(s.filesTool(ctx, project, call.Tool, args))
 	case "usage":
 		us, err := s.usages(ctx)
 		if err != nil {

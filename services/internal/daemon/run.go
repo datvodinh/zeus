@@ -60,6 +60,8 @@ type run struct {
 	known      [][]byte          // secret values this run was given; checkpoints leave out files holding them
 	env        map[string]string // the harness environment (git credentials for a work-branch push)
 	restoreErr string
+
+	files *projFiles // the run's copy of the project's files; nil for scripts
 }
 
 func newRun(d *Daemon, a *pb.RunAssigned) *run {
@@ -81,6 +83,8 @@ func (r *run) start(ctx context.Context) error {
 		return err
 	}
 	r.cwd = cwd
+	r.files = r.projectFiles()
+	r.syncDown(ctx)
 	env := map[string]string{}
 	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"model"}}}})
 	if err != nil {
@@ -163,6 +167,11 @@ func (r *run) start(ctx context.Context) error {
 			}
 		}
 	}
+	if r.files != nil {
+		sys += "\n\nProject files: " + r.files.dir + " (also $PROJECT_FILES). One folder the whole project shares: README.md maps it, " +
+			"memory/ is project memory (read-only), uploads/ holds what the person sent. Search it with rg or grep. What you change there " +
+			"reaches every thread when your turn ends; never put secrets in it."
+	}
 	if r.computer {
 		sys += "\n\nYou drive a computer through the computer_* tools. Take a screenshot first, then act. The person may take over the screen; wait when told so."
 		go r.startSidecar(context.WithoutCancel(ctx))
@@ -208,6 +217,9 @@ func (r *run) start(ctx context.Context) error {
 	if r.a.Run.Harness == "claude-code" {
 		// One memory for the project, in the broker: Claude Code's own per-machine memory stays off.
 		env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
+	}
+	if r.files != nil {
+		env["PROJECT_FILES"] = r.files.dir
 	}
 	switch r.a.Run.Harness {
 	case "codex":
@@ -311,6 +323,13 @@ func (r *run) pump(ctx context.Context) {
 			it.Usage.Login = r.a.Run.Harness + ":" + r.login
 			_, _ = r.d.call(ctx, &pb.Request{Params: &pb.Request_UsageReport{UsageReport: &pb.UsageReport{Run: r.id, Usage: it.Usage}}})
 		case it.Event != nil:
+			if it.Event.GetTurnEnd() != nil {
+				// The turn's file changes reach the broker before the turn end does, so whoever is woken by it
+				// (the coordinator, a waiting thread) already sees them.
+				if left := r.syncUp(ctx); len(left) > 0 {
+					r.d.log.Info("project files left on this computer", "run", r.id, "paths", left)
+				}
+			}
 			r.spool.Add(it.Event)
 			if it.Event.GetTurnEnd() != nil {
 				r.armIdle()
@@ -440,6 +459,8 @@ func (r *run) input(text, trust string, steer bool) {
 	}
 	if steer {
 		_ = p.Interrupt(context.Background())
+	} else {
+		r.syncDown(context.Background())
 	}
 	_ = p.Send(context.Background(), text)
 }
@@ -502,6 +523,9 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		}
 		if req.Tool == "open_pull_request" {
 			req.Args = r.pullRequestArgs(req.Args)
+		}
+		if req.Tool == "report_output" {
+			req.Args = r.reportArgs(req.Args)
 		}
 		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: r.id, Tool: req.Tool, ArgsJson: string(req.Args)}}})
 		if err != nil {
