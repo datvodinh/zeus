@@ -1035,31 +1035,31 @@ type Request_ProjectUpdate struct {
 }
 
 type Request_FilesList struct {
-	FilesList *FilesList `protobuf:"bytes,85,opt,name=files_list,json=filesList,proto3,oneof"`
+	FilesList *FilesList `protobuf:"bytes,100,opt,name=files_list,json=filesList,proto3,oneof"`
 }
 
 type Request_FilesSearch struct {
-	FilesSearch *FilesSearch `protobuf:"bytes,86,opt,name=files_search,json=filesSearch,proto3,oneof"`
+	FilesSearch *FilesSearch `protobuf:"bytes,101,opt,name=files_search,json=filesSearch,proto3,oneof"`
 }
 
 type Request_FileVersions struct {
-	FileVersions *FileVersions `protobuf:"bytes,87,opt,name=file_versions,json=fileVersions,proto3,oneof"`
+	FileVersions *FileVersions `protobuf:"bytes,102,opt,name=file_versions,json=fileVersions,proto3,oneof"`
 }
 
 type Request_FileMove struct {
-	FileMove *FileMove `protobuf:"bytes,88,opt,name=file_move,json=fileMove,proto3,oneof"`
+	FileMove *FileMove `protobuf:"bytes,103,opt,name=file_move,json=fileMove,proto3,oneof"`
 }
 
 type Request_FileDelete struct {
-	FileDelete *FileDelete `protobuf:"bytes,89,opt,name=file_delete,json=fileDelete,proto3,oneof"`
+	FileDelete *FileDelete `protobuf:"bytes,104,opt,name=file_delete,json=fileDelete,proto3,oneof"`
 }
 
 type Request_FileRestore struct {
-	FileRestore *FileRestore `protobuf:"bytes,90,opt,name=file_restore,json=fileRestore,proto3,oneof"`
+	FileRestore *FileRestore `protobuf:"bytes,105,opt,name=file_restore,json=fileRestore,proto3,oneof"`
 }
 
 type Request_ConflictResolve struct {
-	ConflictResolve *ConflictResolve `protobuf:"bytes,91,opt,name=conflict_resolve,json=conflictResolve,proto3,oneof"`
+	ConflictResolve *ConflictResolve `protobuf:"bytes,106,opt,name=conflict_resolve,json=conflictResolve,proto3,oneof"`
 }
 
 type Request_PairJoin struct {
@@ -2272,14 +2272,14 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\x11device_unregister\x181 \x01(\v2\x1d.protocol.v1.DeviceUnregisterH\x00R\x10deviceUnregister\x12C\n" +
 	"\x0eproject_update\x18T \x01(\v2\x1a.protocol.v1.ProjectUpdateH\x00R\rprojectUpdate\x127\n" +
 	"\n" +
-	"files_list\x18U \x01(\v2\x16.protocol.v1.FilesListH\x00R\tfilesList\x12=\n" +
-	"\ffiles_search\x18V \x01(\v2\x18.protocol.v1.FilesSearchH\x00R\vfilesSearch\x12@\n" +
-	"\rfile_versions\x18W \x01(\v2\x19.protocol.v1.FileVersionsH\x00R\ffileVersions\x124\n" +
-	"\tfile_move\x18X \x01(\v2\x15.protocol.v1.FileMoveH\x00R\bfileMove\x12:\n" +
-	"\vfile_delete\x18Y \x01(\v2\x17.protocol.v1.FileDeleteH\x00R\n" +
+	"files_list\x18d \x01(\v2\x16.protocol.v1.FilesListH\x00R\tfilesList\x12=\n" +
+	"\ffiles_search\x18e \x01(\v2\x18.protocol.v1.FilesSearchH\x00R\vfilesSearch\x12@\n" +
+	"\rfile_versions\x18f \x01(\v2\x19.protocol.v1.FileVersionsH\x00R\ffileVersions\x124\n" +
+	"\tfile_move\x18g \x01(\v2\x15.protocol.v1.FileMoveH\x00R\bfileMove\x12:\n" +
+	"\vfile_delete\x18h \x01(\v2\x17.protocol.v1.FileDeleteH\x00R\n" +
 	"fileDelete\x12=\n" +
-	"\ffile_restore\x18Z \x01(\v2\x18.protocol.v1.FileRestoreH\x00R\vfileRestore\x12I\n" +
-	"\x10conflict_resolve\x18[ \x01(\v2\x1c.protocol.v1.ConflictResolveH\x00R\x0fconflictResolve\x124\n" +
+	"\ffile_restore\x18i \x01(\v2\x18.protocol.v1.FileRestoreH\x00R\vfileRestore\x12I\n" +
+	"\x10conflict_resolve\x18j \x01(\v2\x1c.protocol.v1.ConflictResolveH\x00R\x0fconflictResolve\x124\n" +
 	"\tpair_join\x182 \x01(\v2\x15.protocol.v1.PairJoinH\x00R\bpairJoin\x127\n" +
 	"\n" +
 	"pair_prove\x183 \x01(\v2\x16.protocol.v1.PairProveH\x00R\tpairProve\x12=\n" +

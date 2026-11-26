@@ -2240,7 +2240,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 85, 86, 87, 88, 89, 90, 91, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2330,19 +2330,19 @@ pub mod request {
         DeviceUnregister(super::DeviceUnregister),
         #[prost(message, tag="84")]
         ProjectUpdate(super::ProjectUpdate),
-        #[prost(message, tag="85")]
+        #[prost(message, tag="100")]
         FilesList(super::FilesList),
-        #[prost(message, tag="86")]
+        #[prost(message, tag="101")]
         FilesSearch(super::FilesSearch),
-        #[prost(message, tag="87")]
+        #[prost(message, tag="102")]
         FileVersions(super::FileVersions),
-        #[prost(message, tag="88")]
+        #[prost(message, tag="103")]
         FileMove(super::FileMove),
-        #[prost(message, tag="89")]
+        #[prost(message, tag="104")]
         FileDelete(super::FileDelete),
-        #[prost(message, tag="90")]
+        #[prost(message, tag="105")]
         FileRestore(super::FileRestore),
-        #[prost(message, tag="91")]
+        #[prost(message, tag="106")]
         ConflictResolve(super::ConflictResolve),
         /// daemon
         #[prost(message, tag="50")]
