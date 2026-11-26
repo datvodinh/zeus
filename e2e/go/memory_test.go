@@ -1,6 +1,8 @@
 package e2e
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -123,5 +125,84 @@ func TestProjectMemory(t *testing.T) {
 		if s["auto_memory_off"] != true {
 			t.Fatalf("auto memory on: %v", s)
 		}
+	}
+}
+
+// Commitments and the nightly upkeep: a commitment wakes the coordinator when it comes due and is marked done; the
+// nightly pass folds duplicates without a model and wakes the coordinator only for what needs judgment.
+func TestMemoryCommitmentsAndUpkeep(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Ops")
+	chat := "chat:" + pr.Id
+	due := time.Now().Add(3 * time.Second).UTC().Format(time.RFC3339)
+	c := b.StartCoordinator(fmt.Sprintf(`{"rules":[
+	 {"match":["commitment.due","invoice"],"steps":[
+	   {"mcp":"memory_write","args":{"id":"{{env.id}}","done":true}},
+	   {"mcp":"post_message","args":{"text":"Kept: {{last.status}}"}}]},
+	 {"match":["commitment.due","renewal"],"steps":[{"sleep_ms":1}]},
+	 {"match":["memory.upkeep"],"steps":[
+	   {"mcp":"memory_search","args":{"query":"staging lives"}},
+	   {"mcp":"post_message","args":{"text":"Folded to {{last.count}}"}}]},
+	 {"match":["chat.message","remind me"],"steps":[
+	   {"mcp":"memory_write","args":{"kind":"commitment","subject":"invoice","text":"Send the invoice summary","due":"%s"}},
+	   {"mcp":"memory_write","args":{"kind":"commitment","subject":"renewal","text":"Renew the certificate","due":"2026-01-02 09:00"}},
+	   {"mcp":"memory_write","args":{"kind":"fact","subject":"staging","text":"Staging lives on box-2"}},
+	   {"mcp":"memory_write","args":{"kind":"fact","subject":"hosts","text":"staging lives on box-2 "}},
+	   {"mcp":"memory_write","args":{"kind":"fact","subject":"crowded","text":"one"}},
+	   {"mcp":"memory_write","args":{"kind":"fact","subject":"crowded","text":"two"}},
+	   {"mcp":"memory_write","args":{"kind":"fact","subject":"crowded","text":"three"}},
+	   {"mcp":"memory_write","args":{"kind":"fact","subject":"crowded","text":"four"}},
+	   {"mcp":"memory_write","args":{"kind":"fact","subject":"x","text":"not a commitment","due":"2026-12-01"}},
+	   {"mcp":"post_message","args":{"text":"Noted."}}]},
+	 {"match":["New event"],"steps":[{"sleep_ms":1}]}
+	]}`, due))
+
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "remind me to send the invoice summary"}})
+	app.Wait(chat, 60*time.Second, "commitment kept", func(ev *pb.StreamEvent) bool {
+		m := ev.GetChatMessage()
+		return m != nil && m.Text == "Kept: done"
+	})
+	for _, call := range calls(c.Calls(), "mcp") {
+		if args, _ := call["args"].(map[string]any); args["subject"] == "x" && (call["is_error"] != true || !strings.Contains(call["result"].(string), "due is for commitments")) {
+			t.Fatalf("due on a fact accepted: %v", call)
+		}
+	}
+
+	// Make it 3 AM in your time zone: the nightly pass runs.
+	off := (3 - time.Now().UTC().Hour() + 24) % 24
+	if off > 14 {
+		off -= 24
+	}
+	tz := "Etc/GMT"
+	if off != 0 {
+		tz = fmt.Sprintf("Etc/GMT%+d", -off)
+	}
+	saveSettings(app, func(s *pb.Settings) { s.TimeZone = tz })
+	app.Wait(chat, 60*time.Second, "upkeep", func(ev *pb.StreamEvent) bool {
+		m := ev.GetChatMessage()
+		return m != nil && strings.HasPrefix(m.Text, "Folded to")
+	})
+	if m := app.Text(chat); !slices.Contains(m, "Folded to 1") {
+		t.Fatalf("duplicates not folded: %q", m)
+	}
+	var upkeep string
+	for _, tr := range calls(c.Calls(), "turn") {
+		if p, _ := tr["prompt"].(string); strings.Contains(p, "memory.upkeep") {
+			upkeep = p
+		}
+	}
+	if !strings.Contains(upkeep, `subject \"crowded\" has 4 active entries`) || !strings.Contains(upkeep, "renewal") || strings.Contains(upkeep, "invoice") {
+		t.Fatalf("upkeep wake %s", upkeep)
+	}
+	// Each commitment woke the coordinator once.
+	n := 0
+	for _, tr := range calls(c.Calls(), "turn") {
+		if p, _ := tr["prompt"].(string); strings.Contains(p, "commitment.due") {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Fatalf("commitment.due wakes %d", n)
 	}
 }

@@ -61,7 +61,7 @@ var OpenCode = Agent{Name: "opencode", Binary: "opencode", Args: []string{"acp"}
 	}}
 
 // Gemini keeps its settings and sessions under the run's home (GEMINI_CLI_HOME). It reads its key only from the
-// environment, so the key is set for the agent alone; usage statistics and updates are off.
+// environment, so the key is set for the agent alone; usage statistics, updates and its own memory tool are off.
 var Gemini = Agent{Name: "gemini-cli", Binary: "gemini", Args: []string{"--acp"},
 	KeyVars: map[string]string{"GEMINI_API_KEY": "google", "GOOGLE_API_KEY": "google"},
 	Setup: func(home, _ string, noTools bool, keys map[string]string) (map[string]string, error) {
@@ -71,10 +71,13 @@ var Gemini = Agent{Name: "gemini-cli", Binary: "gemini", Args: []string{"--acp"}
 		}
 		cfg := map[string]any{"privacy": map[string]any{"usageStatisticsEnabled": false}, "telemetry": map[string]any{"enabled": false},
 			"general": map[string]any{"enableAutoUpdate": false, "enableAutoUpdateNotification": false}}
+		// save_memory is always off: project memory lives on the broker, not in each machine's GEMINI.md.
+		exclude := []string{"save_memory"}
 		if noTools {
-			cfg["tools"] = map[string]any{"exclude": []string{"run_shell_command", "write_file", "replace", "web_fetch", "google_web_search",
-				"read_file", "read_many_files", "list_directory", "glob", "grep_search", "invoke_agent", "activate_skill"}}
+			exclude = append(exclude, "run_shell_command", "write_file", "replace", "web_fetch", "google_web_search",
+				"read_file", "read_many_files", "list_directory", "glob", "grep_search", "invoke_agent", "activate_skill")
 		}
+		cfg["tools"] = map[string]any{"exclude": exclude}
 		if k := keys["google"]; k != "" {
 			env["GEMINI_API_KEY"] = k
 			cfg["security"] = map[string]any{"auth": map[string]any{"selectedType": "gemini-api-key"}}

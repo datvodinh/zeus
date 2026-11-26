@@ -85,18 +85,20 @@ type Config struct {
 
 // Server is the broker.
 type Server struct {
-	cfg    Config
-	pool   *pgxpool.Pool
-	q      *store.Queries
-	log    *eventlog.Log
-	ca     *pairing.CA
-	auth   *auth.Auth
-	lease  *lease.Leaser
-	logger *slog.Logger
-	gh     *github.App
-	sw     sessionWaits
-	blobs  *blob.Store
-	apns   *push.APNs
+	cfg Config
+	// lastMemoryTick throttles memoryTick (housekeeping goroutine only).
+	lastMemoryTick time.Time
+	pool           *pgxpool.Pool
+	q              *store.Queries
+	log            *eventlog.Log
+	ca             *pairing.CA
+	auth           *auth.Auth
+	lease          *lease.Leaser
+	logger         *slog.Logger
+	gh             *github.App
+	sw             sessionWaits
+	blobs          *blob.Store
+	apns           *push.APNs
 
 	coordToken string
 
@@ -384,6 +386,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.expireApprovals(ctx)
 		s.scheduleTick(ctx)
 		s.briefTick(ctx)
+		s.memoryTick(ctx)
 		s.sweepCheckpoints(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()

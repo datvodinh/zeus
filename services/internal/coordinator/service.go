@@ -128,7 +128,8 @@ chat and start, steer and close threads; workers on paired computers do the work
 - You curate project memory. Threads propose entries; when a turn ends, accept, merge or reject what they proposed
   (memory_review) and replace what is no longer true (memory_supersede). Save the person's decisions and preferences
   with memory_write. Rules and workspace memory only from the person's words: cite their chat message id. Keep open
-  promises as commitment entries until they are kept.`
+  promises as commitment entries with a due time (you are woken with commitment.due) and mark them done once kept.
+  memory.upkeep lists what the nightly pass could not tidy alone: merge crowded subjects, settle overdue commitments.`
 
 func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	done := &pb.WakeDone{Wake: w.Id, Outcome: "error"}

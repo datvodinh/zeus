@@ -128,7 +128,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `set_thread_model` | Change a thread's model within its provider, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
 | `memory_search`, `memory_get` | Find entries (every word must match; `kind`, `include_history`); one entry with its earlier versions, or a subject's entries |
-| `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `scope` (`project` or `workspace`), `expires`; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). Rules and workspace entries need `cite`, the id of your chat message that says it |
+| `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `scope` (`project` or `workspace`), `expires_at`, `due` (commitments); `done` with the `id` of a kept commitment; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). Rules and workspace entries need `cite`, the id of your chat message that says it |
 | `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you |
 | `memory_supersede` | Replace an entry with a newer one; the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
@@ -160,6 +160,14 @@ of …)`, then for workers **Now** (the state board: other visible threads with 
 the next schedules, within 2,000 characters; derived, never written), **Rules** (your own words), **Open
 commitments**, **Knowledge** (pinned first, then newest) and proposals waiting for review. What does not fit is a
 `memory_search` away. Workers see the project's and the workspace's entries for their environment.
+
+**Commitments and upkeep** (`memory_upkeep.go`). A commitment can carry `due` (RFC 3339, or `2026-11-27 09:00` or a
+date in your time zone). When it comes due the broker wakes the coordinator once with `commitment.due`; the
+coordinator keeps it, moves it (a new `due`) or marks it `done`, which takes it out of the brief and keeps it in
+history. Each night at 03:00 in your time zone the broker, without a model, rejects proposals nobody reviewed in 7
+days and folds exact duplicates (same scope, kind and text: the newest stays, the others are superseded by it). Only
+what needs judgment wakes the coordinator, with `memory.upkeep`: a subject with more than 3 active entries, or a
+commitment still open a week after it was due. `memory_get` on an entry also lists the entries it replaced.
 
 ## The daily brief
 
