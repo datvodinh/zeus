@@ -120,7 +120,7 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 		m.args = append(m.args, "-repo", k+"="+v)
 	}
 	m.args = append(m.args, o.Args...)
-	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir}, o.ExtraEnv...)
+	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir, "CODEX_HOME=" + b.t.TempDir()}, o.ExtraEnv...)
 	m.pairProc = Start(b.t, "pair-"+o.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
 	return m
 }

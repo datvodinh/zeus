@@ -109,7 +109,7 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 // defaultEgress is every run's network allowlist before grants and rules: the model APIs the harnesses use, and
 // the code hosts and package registries a coding task needs. Anything else asks in the Inbox.
 var defaultEgress = []string{
-	"localhost", "api.anthropic.com", "statsig.anthropic.com", "*.anthropic.com", "claude.ai", "api.openai.com", "chatgpt.com", "auth.openai.com",
+	"localhost", "api.anthropic.com", "statsig.anthropic.com", "*.anthropic.com", "claude.ai", "platform.claude.com", "api.openai.com", "chatgpt.com", "auth.openai.com",
 	"generativelanguage.googleapis.com", "api.x.ai", "openrouter.ai",
 	"github.com", "api.github.com", "codeload.github.com", "objects.githubusercontent.com", "raw.githubusercontent.com",
 	"registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "proxy.golang.org", "sum.golang.org", "storage.googleapis.com",

@@ -71,8 +71,32 @@ func (d *Daemon) harnessBin(name string) string {
 // home is a harness's own folder on this machine, apart from the person's config.
 func (d *Daemon) home(name string) string { return filepath.Join(d.st.Dir, "homes", name) }
 
+// codexHome is where Codex runs on this machine: the daemon's own Codex home once it is signed in, else the
+// machine's own Codex sign-in ($CODEX_HOME or ~/.codex) when there is one, so a signed-in machine never asks again.
+func (d *Daemon) codexHome() string {
+	own := d.home("codex")
+	if signedInHome(own) {
+		return own
+	}
+	machine := os.Getenv("CODEX_HOME")
+	if machine == "" {
+		if h, err := os.UserHomeDir(); err == nil {
+			machine = filepath.Join(h, ".codex")
+		}
+	}
+	if machine != "" && signedInHome(machine) {
+		return machine
+	}
+	return own
+}
+
+func signedInHome(dir string) bool {
+	st, err := os.Stat(filepath.Join(dir, "auth.json"))
+	return err == nil && st.Size() > 0
+}
+
 func (d *Daemon) codexSigner() signer {
-	bin, home := d.harnessBin("codex"), d.home("codex")
+	bin, home := d.harnessBin("codex"), d.codexHome()
 	return signer{harness: "codex", bin: bin, home: home,
 		signedIn: func(ctx context.Context) (bool, error) { return codex.SignedIn(ctx, bin, home) },
 		device:   func(ctx context.Context, f func(harness.Device)) error { return codex.DeviceLogin(ctx, bin, home, f) }}
@@ -203,17 +227,18 @@ func (r *run) waitSignIn(ctx context.Context, name string, f *signIn) error {
 }
 
 // offerCodexLogin: the first time this machine connects, a Codex here that is not signed in asks for a sign-in in
-// the Inbox, once.
+// the Inbox, once. Once Codex here is signed in, by that sign-in or the machine's own, the item clears.
 func (d *Daemon) offerCodexLogin() {
 	s := d.codexSigner()
 	marker := filepath.Join(d.st.Dir, "codex-login-offered")
 	if s.bin == "" {
 		return
 	}
-	if _, err := os.Stat(marker); err == nil {
+	prev, err := os.ReadFile(marker)
+	offered := err == nil
+	if offered && string(prev) == "done" {
 		return
 	}
-	_ = os.WriteFile(marker, nil, 0o600)
 	d.loginMu.Lock()
 	life := d.life
 	d.loginMu.Unlock()
@@ -223,10 +248,18 @@ func (d *Daemon) offerCodexLogin() {
 	ctx, cancel := context.WithTimeout(life, time.Minute)
 	ok, err := s.signedIn(ctx)
 	cancel()
-	if err != nil || ok {
+	switch {
+	case err != nil:
 		return
+	case ok:
+		if offered {
+			d.report(life, &pb.LoginReport{Harness: s.harness, Done: true, Ok: true})
+		}
+		_ = os.WriteFile(marker, []byte("done"), 0o600)
+	case !offered:
+		_ = os.WriteFile(marker, nil, 0o600)
+		d.signInFor(s)
 	}
-	d.signInFor(s)
 }
 
 // openCodeChatGPT: an OpenCode run on an OpenAI model uses this machine's ChatGPT sign-in through OpenCode. Where
