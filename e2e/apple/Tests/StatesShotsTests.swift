@@ -67,6 +67,8 @@ final class StatesShotsTests: ShotCase {
         tab("Inbox")
         see(el("empty"))
         shot("InboxEmpty")
+        print("RECORD:InboxEmpty")
+        try await Task.sleep(for: .seconds(4))
         tab("Schedules")
         see(el("new-schedule-zero"))
         shot("SchedulesEmpty")
