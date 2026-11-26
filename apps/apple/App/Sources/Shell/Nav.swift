@@ -7,6 +7,7 @@ enum Route: Hashable, Codable {
     case chat(String)
     case threads(String)
     case schedules(String)
+    case allSchedules
     case schedule(String, String)
     case scheduleRun(String, String, String)
     case library(String?)
@@ -29,16 +30,9 @@ enum PhoneTab: Hashable {
     case projects, inbox, schedules, machines
 }
 
-/// The Machines tab's three views.
-enum MachinesView: String, CaseIterable, CustomStringConvertible {
-    case machines = "Machines", agents = "Agents", credentials = "Credentials"
-    var description: String { rawValue }
-}
-
-/// The project panel's three pages.
-enum PanelPage: String, CaseIterable, CustomStringConvertible {
-    case threads = "Threads", files = "Files", settings = "Settings"
-    var description: String { rawValue }
+/// The pages the project panel pushes over its threads.
+enum PanelPage: Hashable {
+    case files, settings
 }
 
 @MainActor
@@ -53,14 +47,13 @@ final class Nav {
     var inboxPath: [Route] = []
     var schedulesPath: [Route] = []
     var machinesPath: [Route] = []
-    var machinesView = MachinesView.machines
     /// The one search, on Projects.
     var query = ""
     var searching = false
     /// Sheets: the account (from the avatar), a project's panel, an approval, a new schedule.
     var account = false
     var panel: String?
-    var panelPage = PanelPage.threads
+    var panelPath: [PanelPage] = []
     var approval: String?
     var newSchedule = false
     var newScheduleProject = ""
@@ -77,15 +70,13 @@ final class Nav {
             case .approval(let id): approval = id
             case .library(let p):
                 if let p { openPanel(p, .files) } else { tab = .projects; projectsPath = [] }
-            case .threads(let p): openPanel(p, .threads)
+            case .threads(let p): openPanel(p, nil)
             case .search: tab = .projects; projectsPath = []; searching = true
             case .settings: account = true
-            case .machines: tab = .machines; machinesView = .machines; machinesPath = []
-            case .agents: tab = .machines; machinesView = .agents; machinesPath = []
-            case .credentials: tab = .machines; machinesView = .credentials; machinesPath = []
-            case .machine, .agent, .credential: tab = .machines; machinesPath = [r]
+            case .machines: tab = .machines; machinesPath = []
+            case .agents, .credentials, .machine, .agent, .credential: tab = .machines; machinesPath = [r]
             case .schedules: tab = .schedules; schedulesPath = []
-            case .schedule, .scheduleRun: tab = .schedules; schedulesPath = [r]
+            case .allSchedules, .schedule, .scheduleRun: tab = .schedules; schedulesPath = [r]
             default: tab = .projects; projectsPath = [r]
             }
             return
@@ -103,9 +94,9 @@ final class Nav {
         if compact {
             switch r {
             case .approval(let id): approval = id
-            case .threads(let p): openPanel(p, .threads)
+            case .threads(let p): openPanel(p, nil)
             case .library(let p): if let p { openPanel(p, .files) } else { select(r) }
-            case .settings, .search, .inbox, .machines, .agents, .credentials, .schedules: select(r)
+            case .settings, .search, .inbox, .machines, .schedules: select(r)
             default:
                 if panel != nil { panel = nil }
                 if approval != nil { approval = nil }
@@ -119,7 +110,7 @@ final class Nav {
             return
         }
         switch r {
-        case .inbox, .machines, .agents, .credentials, .settings, .search, .chat, .threads, .schedules, .library:
+        case .inbox, .machines, .agents, .credentials, .settings, .search, .chat, .threads, .schedules, .allSchedules, .library:
             select(r)
         case .approval:
             if section != .inbox { section = .inbox }
@@ -129,8 +120,9 @@ final class Nav {
         }
     }
 
-    func openPanel(_ project: String, _ page: PanelPage) {
-        panelPage = page
+    /// The project's panel on its threads, or with Files or Settings pushed.
+    func openPanel(_ project: String, _ page: PanelPage?) {
+        panelPath = page.map { [$0] } ?? []
         panel = project
     }
 
@@ -177,6 +169,7 @@ struct RouteView: View {
         case .chat(let p): ChatScreen(project: p).modifier(ZoomDestination(id: p))
         case .threads(let p): ThreadsScreen(project: p)
         case .schedules(let p): SchedulesScreen(project: p)
+        case .allSchedules: AllSchedulesScreen()
         case .schedule(let p, let id): ScheduleDetailScreen(project: p, id: id)
         case .scheduleRun(let p, let id, let run): ScheduleRunScreen(project: p, schedule: id, run: run)
         case .library(let p): LibraryScreen(project: p)

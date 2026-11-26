@@ -32,19 +32,19 @@ final class Covers {
     }
 }
 
-/// A thread's cover: its still, cropped to fill from the top left; a code thread's last terminal lines; otherwise the
-/// project's monochrome mark. It refreshes every 30 s while on screen and the thread runs.
+/// A cover: the thread's still, cropped to fill from the top left; a terminal thread's last lines when it has three or
+/// more; otherwise the generated art for `seed`. It refreshes every 30 s while on screen and the thread runs.
 struct CoverImage: View {
     @Environment(Client.self) private var client
     let thread: ThreadVm?
-    /// The name whose initial stands in when there has never been a picture.
-    var name = ""
+    /// The id the generated art is drawn from: the project's on Projects, the thread's or machine's elsewhere.
+    var seed = ""
     var radius: CGFloat = Theme.R.card
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack(alignment: .topLeading) {
-            shape.fill(Theme.bg3)
+            shape.fill(Theme.bg2)
             if let t = thread, let img = Covers.shared.images[t.id] {
                 GeometryReader { g in
                     Image(platform: img)
@@ -54,18 +54,22 @@ struct CoverImage: View {
                         .clipped()
                 }
                 .accessibilityIdentifier("cover-image")
-            } else if let t = thread, case let term = Feed.lastTerminal(client.thread(t.id)), !term.caption.isEmpty {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(Array(([term.caption] + term.lines).prefix(6).enumerated()), id: \.offset) { i, l in
+            } else if let t = thread, case let term = Feed.lastTerminal(client.thread(t.id)), term.lines.count >= 3 {
+                VStack(alignment: .leading, spacing: 2) {
+                    Spacer(minLength: 0)
+                    ForEach(Array(term.lines.suffix(8).enumerated()), id: \.offset) { _, l in
                         Text(l)
-                            .font(Theme.mono(10))
-                            .foregroundStyle(i == 0 ? Theme.text : Theme.text2)
+                            .font(Theme.mono(9))
+                            .foregroundStyle(Theme.text2)
                             .lineLimit(1)
                     }
                 }
-                .padding(12)
+                .padding(10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .background(Theme.terminal)
+                .accessibilityIdentifier("cover-terminal")
             } else {
-                MonoMark(name: name)
+                CoverArt(seed: seed.isEmpty ? (thread?.id ?? "") : seed)
             }
         }
         .clipShape(shape)
@@ -80,20 +84,145 @@ struct CoverImage: View {
     }
 }
 
-/// What stands in for a picture that never was: the name's initial, 34 pt semibold in text2 (smaller in a small
-/// tile), on the raised fill. Never a stock symbol.
-struct MonoMark: View {
-    let name: String
+/// The generated cover art: one family of six monochrome compositions (orbit, windows, bars, dot field, nested
+/// squares, contours) in four grays on the surface, each with one light accent. FNV-1a of the seed picks the
+/// composition and its positions, so a project's art never changes. Drawn in a 175 × 132 box that fills the cover.
+struct CoverArt: View {
+    let seed: String
 
     var body: some View {
-        GeometryReader { g in
-            Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-                .font(.scaled(size: min(34, g.size.height * 0.45), weight: .semibold))
-                .foregroundStyle(Theme.text2)
-                .frame(width: g.size.width, height: g.size.height)
+        let shapes = ArtShapes.of(seed)
+        return Canvas { ctx, size in
+            let k = max(size.width / 175, size.height / 132)
+            ctx.translateBy(x: (size.width - 175 * k) / 2, y: (size.height - 132 * k) / 2)
+            ctx.scaleBy(x: k, y: k)
+            for s in shapes {
+                let color = s.tone < 0 ? Theme.text.opacity(s.alpha) : Theme.art[s.tone]
+                if s.stroke > 0 {
+                    ctx.stroke(s.path, with: .color(color), style: StrokeStyle(lineWidth: s.stroke, lineCap: .round))
+                } else {
+                    ctx.fill(s.path, with: .color(color))
+                }
+            }
         }
-        .background(Theme.bg3)
+        .background(Theme.bg2)
         .accessibilityHidden(true)
+    }
+}
+
+/// One shape of the art. Tone 0–3 picks a gray; -1 is the accent.
+struct ArtShape: Sendable {
+    var path: Path
+    var tone: Int
+    var alpha: Double = 1
+    var stroke: CGFloat = 0
+}
+
+/// The art's shapes per seed, built once and kept.
+enum ArtShapes {
+    @MainActor private static var cache: [String: [ArtShape]] = [:]
+
+    @MainActor
+    static func of(_ seed: String) -> [ArtShape] {
+        if let c = cache[seed] { return c }
+        let a = build(seed)
+        cache[seed] = a
+        return a
+    }
+
+    static func hash(_ s: String) -> UInt32 {
+        var h: UInt32 = 2_166_136_261
+        for u in s.utf16 {
+            h ^= UInt32(u)
+            h = h &* 16_777_619
+        }
+        return h
+    }
+
+    private static func build(_ seed: String) -> [ArtShape] {
+        var h = hash(seed)
+        let kind = Int(h % 6)
+        func r(_ n: UInt32) -> CGFloat {
+            h = (h ^ (h >> 15)) &* 2_246_822_507
+            return CGFloat(h % n)
+        }
+        func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ hh: CGFloat, _ rx: CGFloat) -> Path {
+            Path(roundedRect: CGRect(x: x, y: y, width: w, height: hh), cornerRadius: rx, style: .continuous)
+        }
+        func circle(_ cx: CGFloat, _ cy: CGFloat, _ rr: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: cx - rr, y: cy - rr, width: rr * 2, height: rr * 2))
+        }
+        var out: [ArtShape] = []
+        switch kind {
+        case 0:
+            let cx = 120 + r(30), cy = 96 + r(20)
+            out.append(ArtShape(path: circle(cx, cy, 92), tone: 0))
+            out.append(ArtShape(path: circle(cx, cy, 64), tone: 1))
+            out.append(ArtShape(path: circle(cx, cy, 36), tone: 2))
+            let dx = 28 + r(20), dy = 28 + r(12)
+            out.append(ArtShape(path: circle(dx, dy, 5), tone: -1, alpha: 0.85))
+        case 1:
+            out.append(ArtShape(path: rect(18, 40, 96, 70, 14), tone: 0))
+            out.append(ArtShape(path: rect(40, 28, 104, 76, 14), tone: 1))
+            out.append(ArtShape(path: rect(64, 16, 96, 70, 14), tone: 2))
+            out.append(ArtShape(path: rect(78, 32, 44, 5, 2.5), tone: -1, alpha: 0.7))
+            out.append(ArtShape(path: rect(78, 44, 64, 5, 2.5), tone: 3))
+            out.append(ArtShape(path: rect(78, 56, 52, 5, 2.5), tone: 3))
+        case 2:
+            let hi = Int(r(8))
+            for i in 0..<8 {
+                let bh = 24 + r(70)
+                let p = rect(18 + CGFloat(i) * 18.5, 118 - bh, 10, bh, 5)
+                out.append(i == hi ? ArtShape(path: p, tone: -1, alpha: 0.85) : ArtShape(path: p, tone: 1 + i % 2))
+            }
+        case 3:
+            let cx = Int(2 + r(4)), cy = Int(1 + r(2))
+            for y in 0..<5 {
+                for x in 0..<8 {
+                    let on = x >= cx && x < cx + 2 && y >= cy && y < cy + 2
+                    let p = circle(20 + CGFloat(x) * 19.5, 22 + CGFloat(y) * 23, on ? 4.5 : 3)
+                    out.append(on ? ArtShape(path: p, tone: -1, alpha: 0.85) : ArtShape(path: p, tone: 2))
+                }
+            }
+        case 4:
+            let left = r(2) != 0
+            for q in 0..<4 {
+                let f = CGFloat(q)
+                out.append(ArtShape(path: rect(left ? -20 : 25 + f * 34, -20, 170 - f * 34, 150 - f * 34, 30 - f * 5), tone: q))
+            }
+            out.append(ArtShape(path: circle(left ? 150 : 28, 110, 5), tone: -1, alpha: 0.85))
+        default:
+            for j in 0..<7 {
+                let y0 = 24 + CGFloat(j) * 14, a = 6 + r(10)
+                var p = Path()
+                p.move(to: CGPoint(x: -4, y: y0))
+                p.addCurve(to: CGPoint(x: 120, y: y0), control1: CGPoint(x: 40, y: y0 - a), control2: CGPoint(x: 80, y: y0 + a))
+                p.addCurve(to: CGPoint(x: 180, y: y0), control1: CGPoint(x: 160, y: y0 - a), control2: CGPoint(x: 170, y: y0 - a))
+                out.append(j == 3 ? ArtShape(path: p, tone: -1, alpha: 0.8, stroke: 2.2) : ArtShape(path: p, tone: 2, stroke: 2))
+            }
+        }
+        return out
+    }
+}
+
+/// The running mark on a cover: an 8 pt white dot whose ring pulses out every 1.6 s.
+struct LiveDot: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var out = false
+
+    var body: some View {
+        Circle().fill(Theme.text).frame(width: 8, height: 8)
+            .background {
+                Circle().stroke(Theme.text, lineWidth: 1.5)
+                    .frame(width: 8, height: 8)
+                    .scaleEffect(out ? 2.6 : 1)
+                    .opacity(out ? 0 : 0.7)
+            }
+            .onAppear {
+                guard !still else { return }
+                withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { out = true }
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -104,6 +233,8 @@ struct ProjectStatus {
     var line: String
     var lead: ThreadVm?
     var asks: [ApprovalVm] = []
+    /// How many things wait on you.
+    var count = 0
 
     @MainActor
     static func of(_ p: Project, threads: [ThreadVm], asks: [ApprovalVm], next: Int64?) -> ProjectStatus {
@@ -113,7 +244,7 @@ struct ProjectStatus {
         if !asks.isEmpty || !needs.isEmpty {
             let lead = needs.first { t in asks.contains { $0.thread == t.id } } ?? needs.first ?? running.first ?? recent
             let n = max(asks.count, needs.count)
-            return ProjectStatus(kind: .needsYou, line: n == 1 ? "Needs you" : "\(n) need you", lead: lead, asks: asks)
+            return ProjectStatus(kind: .needsYou, line: "Needs you", lead: lead, asks: asks, count: n)
         }
         if !running.isEmpty {
             let lead = running.first { $0.inTurn } ?? running.first
@@ -145,8 +276,9 @@ struct ProjectStatus {
     }
 }
 
-/// A project in the Projects grid: the 112 pt cover, then the name and the status. A project that needs you is the
-/// white block instead: the amount or meta in mono, the ask, and a count badge. Idle and scheduled covers sit at 45%.
+/// A project in the Projects grid: the 132 pt cover (its live screen, or its generated art), then the name and the
+/// status. Running adds a pulsing dot in the corner. Needs you dims the cover to 55% under a white plate with the ask
+/// and a count; idle and scheduled covers sit at 50%.
 struct ProjectCover: View {
     @Environment(Nav.self) private var nav
     let project: Project
@@ -154,23 +286,33 @@ struct ProjectCover: View {
     @Environment(\.coverZoom) private var zoom
 
     var body: some View {
+        let needs = status.kind == .needsYou
         Button {
             nav.open(.chat(project.id))
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                if status.kind == .needsYou {
-                    needsYou
-                } else {
-                    CoverImage(thread: status.lead, name: project.name)
-                        .frame(height: Theme.coverHeight)
-                        .opacity(status.kind == .idle || status.kind == .scheduled ? 0.45 : 1)
+                ZStack {
+                    CoverImage(thread: status.lead, seed: project.id)
+                        .opacity(needs ? 0.55 : status.kind == .idle || status.kind == .scheduled ? 0.5 : 1)
+                    if status.kind == .running {
+                        LiveDot()
+                            .padding(12)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .accessibilityIdentifier("cover-running")
+                    }
+                    if needs {
+                        plate
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    }
                 }
+                .frame(height: Theme.coverHeight)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous))
                 Text(project.name)
                     .font(Theme.F.name)
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
-                    .padding(.top, 9)
-                StatusWords(status.mark, status.line)
+                    .padding(.top, 10)
+                StatusWords(status.mark, needs ? needsLine : Text(status.line), strong: needs)
                     .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,39 +324,40 @@ struct ProjectCover: View {
         .accessibilityIdentifier("project-card")
     }
 
-    private var needsYou: some View {
+    /// "Needs you · 2m", the age in mono.
+    private var needsLine: Text {
+        let since = status.asks.map(\.createdMs).min() ?? status.lead?.updatedMs ?? 0
+        let age = since > 0 ? Fmt.age(since) : "now"
+        return Text("\(status.line) \u{00B7} \(Text(age).font(Theme.mono(16)))")
+    }
+
+    /// The white plate on the cover: the ask in two lines at most, then how many asks wait.
+    private var plate: some View {
         let a = status.asks.first
-        let meta = a.map { $0.amount ?? ($0.isMono ? $0.actionText : $0.threadTitle) } ?? status.lead?.title ?? ""
-        let ask = a.map { $0.amount != nil ? $0.actionText : ($0.isMono ? ($0.consequence.isEmpty ? "Approve this" : $0.consequence) : $0.actionText) }
-            ?? status.lead?.reason ?? "Needs you"
-        let n = max(status.asks.count, 1)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .top) {
-                Text(meta)
-                    .font(Theme.mono(14))
-                    .foregroundStyle(Theme.ink.opacity(0.5))
-                    .lineLimit(1)
-                Spacer(minLength: 6)
-                Text("\(n)")
-                    .font(.scaled(size: 14, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.needsYou)
-                    .padding(.horizontal, 9)
-                    .frame(minWidth: 26, minHeight: 26)
-                    .background(Capsule().fill(Theme.ink))
-            }
-            Spacer(minLength: 0)
+        let ask = a.map { $0.amount != nil || !$0.isMono ? $0.actionText : ($0.consequence.isEmpty ? "Approve this" : $0.consequence) }
+            ?? status.lead.map { $0.reason.isEmpty ? "Needs you" : $0.reason } ?? "Needs you"
+        let n = max(status.count, 1)
+        return HStack(alignment: .center, spacing: 8) {
             Text(ask)
-                .font(Theme.F.ask)
+                .font(.scaled(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("\(n)")
+                .font(.scaled(size: 13, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(Theme.needsYou)
+                .frame(width: CGFloat(24).grown, height: CGFloat(24).grown)
+                .background(Circle().fill(Theme.ink))
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: Theme.coverHeight)
-        .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
+        .padding(.vertical, 8)
+        .frame(minHeight: 48)
+        .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.needsYou))
+        .shadow(color: .black.opacity(0.35), radius: 9, y: 6)
+        .padding([.horizontal, .bottom], 8)
         .accessibilityIdentifier("needs-you-cover")
     }
 }

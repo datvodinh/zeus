@@ -62,7 +62,6 @@ struct CredentialsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    var embedded = false
     @State private var creds: [Credential] = []
     @State private var loaded = false
     @State private var failed: String?
@@ -92,7 +91,7 @@ struct CredentialsScreen: View {
             CellsSkeleton(groups: [3, 2])
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(embedded ? "Machines" : "Credentials")
+        .navigationTitle("Credentials")
         .inlineTitle()
         .connectionUnderBar()
         .searchable(wide, text: $query)

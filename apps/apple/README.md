@@ -25,8 +25,9 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
     are not approvals (`.pillPrimary`: Run Now, Create, New Project, Resume, Undo, Open), white `.approve` on dark and
     black `.approveInk` inside a white block; `Large` versions are 50 pt, small ones 40 pt, `fill: true` shares a row
   - `ClearGlass` only over a live screen (Pause, Take Over); `GlassEffectContainer` around neighbouring glass
-  - small parts: `Chip`, `Badge` (white with black digits, Inbox only), `Segments` (the one segmented control),
-    `ScreenTag`
+  - small parts: `Chip`, `Badge` (white with black digits, Inbox only), `ScreenTag`
+  - no tabs inside screens: page sections are grouped rows that push their pages; the system
+    `Picker(.segmented)` appears only as a form field (Agent or Script, the OS when pairing)
   - pages and sheets: `Page`, `.screen()`, `.sheetStyle()`; sheets use radius 48 and a grabber
 - **White is needs you.** Where it sits among other things (a project cover, the agenda's pinned group, a chat card,
   the panel's threads) it is a white block in ink. In the Inbox and the approval sheet, where everything needs you,
@@ -52,16 +53,20 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
 
 - iPhone (`Shell/Root.swift`, `Shell/Nav.swift`): four tabs in the floating glass tab bar, one stack each.
   - **Projects**: the avatar (one initial) opens the Account sheet, + makes a project (both in every state), the one
-    search (projects, threads, messages), then the projects as 112 pt covers in two columns (one column 160 tall from `.xxxLarge` text), sorted needs you,
-    running, scheduled, done, idle. A cover with no picture yet, like a machine tile or a thread thumbnail, shows the
-    name's initial (`MonoMark`), never a symbol. A project opens with a zoom from its cover.
+    search (projects, threads, messages), then the projects as 132 pt covers in two columns (one column 180 tall from
+    `.xxxLarge` text), sorted needs you, running, scheduled, done, idle. A cover is the latest thread's live screen,
+    a terminal thread's last lines (three or more), or otherwise the project's generated art (`CoverArt`: six
+    monochrome compositions picked by FNV-1a of the project id, the same every time); never a letter or a symbol.
+    Running adds a pulsing dot in the corner. Needs you dims the cover to 55% under a white plate with the ask and a
+    count. A project opens with a zoom from its cover.
   - **Inbox**: Production, Staging, Sign-ins, Messages and Dev (Approve All), each row with Deny and Approve in
     place. Production Approve carries the Face ID glyph and asks for Face ID unless Account turns it off
     (`approveProdWith`). A tap elsewhere on a row opens the approval sheet.
-  - **Schedules**: Agenda (failed runs and schedules waiting for approval pinned white, then Now, Later today,
-    Tomorrow, with today's successes folded into one line) and All (by project). New Schedule is a sheet with one big
-    field, repeat chips, Time, Project, Notify and Advanced.
-  - **Machines**: Machines, Agents and Credentials under one segmented control. Agents opens on the subscription
+  - **Schedules**: the Agenda (failed runs and schedules waiting for approval pinned white, then Now, Later today,
+    Tomorrow, with today's successes folded into one line); the list button on the left pushes All Schedules (by
+    project). New Schedule is a sheet with one big field, repeat chips, Time, Project, Notify and Advanced.
+  - **Machines**: one list. Agents (its harnesses) and Credentials (keys, and how many ask every use) push their
+    pages, then the machine tiles; an idle tile shows the machine's generated art. Agents opens on the subscription
     meters, then each agent with the machines it runs on, then one Coordinator row (its order and when it switches)
     that opens the hosts and the switch toggles.
   - Schedule times are 24-hour and set in Geist Mono (`Theme.timed`): "Every day 08:00", "Next run Tomorrow 08:00",
@@ -69,8 +74,8 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
 - A project is chat first: back, the project's name in a capsule, and the panel button (a white dot when something
   needs you). A thread that waits on you shows in the chat as one white block (`NeedsYouCard`: "Needs you · now",
   the action, the command in mono) that opens the approval sheet, and turns back into the dark thread card once
-  answered. The panel is a sheet with Threads (Needs you, Working, Scheduled, Done), Files and Settings
-  (`project.update`). The composer's + offers New Schedule for the project; its mic dictates.
+  answered. The panel is a sheet with one list: Files and Settings (`project.update`), pushed inside the
+  sheet, then the threads (Needs you, Working, Scheduled, Done). The composer's + offers New Schedule for the project; its mic dictates.
 - A thread has the chat's nav (back, its name in a glass capsule, one more circle with Details) and pins its status
   line ("Working · mac-studio · Claude Sonnet 5", tap for details) and the full-width, true-aspect live screen
   (radius 22, Pause and Take Over in clear glass at the bottom right, the caption stopping short of them) above the
@@ -136,7 +141,7 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
   retry", long press to delete). Approvals never queue: their buttons dim to 30% offline. A refused approve or deny
   brings the row back and shows the failure HUD with Retry for 4 s.
 - **Polish.** Pull to refresh on Projects, Inbox, Schedules, Files, Machines, Agents, Credentials and Threads reloads
-  (streams resubscribe with cursors). Cards press to 0.97 (`.card`). Badges count with `numericText`. Segment changes
+  (streams resubscribe with cursors). Cards press to 0.97 (`.card`). Badges count with `numericText`. Picker changes
   tick (`.selection`), Approve plays success, Deny a rigid impact, a failed run a warning. "Copy Command" turns into "Copied" for 1.5 s. Haptics (iPhone only) follow the spec's table: send,
   approve, deny, stop, needs you in an open thread, failure, turn done, copy, machine paired.
 - **Review states.** Debug builds read `-state` at launch: `cold` (skeletons stay), `slow` (each first load takes

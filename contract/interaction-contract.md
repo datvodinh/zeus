@@ -129,7 +129,7 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - Naming: "Scheduler" = timed runs. Picking a machine is "placement" (was called scheduler before).
 - Schedule = trigger (cron + time zone, every N, or once at a time) + action (agent: goal, optional harness; or script: file in repo/project files, sandbox or host runtime, timeout) + where (needs or a pinned machine) + grant (secrets, egress, commands) + policy (overlap, catch-up, retries, notify).
 - Created by you (in the app or by asking in chat) or by the coordinator. A coordinator-created schedule, any prod schedule, and any widened grant are Inbox items showing the exact trigger, action and grant; inactive until approved. Only you can delete.
-- Navigation: iPhone project view has a Threads | Schedules segment; Mac toolbar tabs per project: Chat, Threads, Schedules, Library.
+- Navigation: iPhone has no tabs inside screens: the Schedules tab is the Agenda, with All Schedules pushed from it; Mac toolbar tabs per project: Chat, Threads, Schedules, Library.
 - Screens: Schedules per project (list: name, next run in your time zone, last result, on/off). Schedule detail: trigger in words ("Every day at 2:00 AM"), action, where, grant, policy, run history. Run detail: log (terminal) or link to its thread. Run now, pause.
 - Results: agent runs open a thread with a "Scheduled · daily 8 AM" label. Script runs live in the schedule's history. Notify: on failure (default), always, never, or digest (in the daily brief). Failures: one coordinator line with the log.
 - Unattended runs never auto-approve: anything outside the grant becomes an Inbox item; the run waits until its timeout, then fails.

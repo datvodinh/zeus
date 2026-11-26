@@ -19,6 +19,9 @@ enum Theme {
     static let fill4 = Tokens.nativeColorFill4
     static let danger = Tokens.nativeColorDanger
     static let code = Tokens.nativeColorCode
+    /// The cover terminal's ground, and the four tones of the generated cover art.
+    static let terminal = Tokens.nativeColorTerminal
+    static let art = [Tokens.nativeColorArt1, Tokens.nativeColorArt2, Tokens.nativeColorArt3, Tokens.nativeColorArt4]
     static let macInspector = Tokens.nativeColorMacInspector
     static let macGroup = Tokens.nativeColorMacGroup
     static let macRowOn = Tokens.nativeColorMacRowOn
@@ -27,7 +30,7 @@ enum Theme {
     /// The only white surface: what needs you. Ink is the text on it.
     static let needsYou = Tokens.nativeColorNeedsYou
     static let ink = Tokens.nativeColorInk
-    /// Search fields, segmented tracks and chips.
+    /// Search fields and chips.
     static let field = Tokens.nativeColorFill3
     static let onTrack = Tokens.nativeColorSwitchOn
     static let offTrack = Tokens.nativeColorSwitchOff
@@ -81,8 +84,8 @@ enum Theme {
     }
 
     /// The type ramp: iOS sizes from the boards, Mac sizes from the Mac boards.
-    /// Projects covers: two columns 112 tall, or one column 160 tall from `.xxxLarge` text up.
-    static var coverHeight: CGFloat { TextScale.shared.roomy ? 160 : CGFloat(112).grown }
+    /// Projects covers: two columns 132 tall, or one column 180 tall from `.xxxLarge` text up.
+    static var coverHeight: CGFloat { TextScale.shared.roomy ? 180 : CGFloat(132).grown }
     static var coverColumns: [GridItem] {
         TextScale.shared.roomy ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 12), GridItem(.flexible())]
     }
@@ -787,67 +790,6 @@ struct ScreenTag: View {
         .frame(height: dot ? 22 : 26)
         .background(Capsule().fill(Color(red: 30 / 255, green: 30 / 255, blue: 32 / 255).opacity(0.6)))
         .background(.ultraThinMaterial, in: Capsule())
-    }
-}
-
-/// The one segmented control (Schedules, Machines, the project panel, filters): a 40 pt capsule track, the chosen
-/// segment a white 18% fill (never white), a selection tick on change. Glass on a screen, the field fill in a sheet.
-struct Segments<T: Hashable & CustomStringConvertible>: View {
-    let options: [T]
-    @Binding var value: T
-    var id = "filter"
-    @Environment(\.inSheet) private var inSheet
-    @Namespace private var knob
-
-    var body: some View {
-        let row = HStack(spacing: 0) {
-            ForEach(options, id: \.self) { o in
-                Button {
-                    withAnimation(.snappy(duration: 0.25)) { value = o }
-                } label: {
-                    Text(o.description)
-                        .font(.scaled(size: 14, weight: .semibold))
-                        .foregroundStyle(value == o ? Theme.text : Theme.text2)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background {
-                            if value == o {
-                                Capsule().fill(Color.white.opacity(0.18))
-                                    .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.18), .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
-                                    .matchedGeometryEffect(id: "knob", in: knob)
-                            }
-                        }
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(value == o ? .isSelected : [])
-                .accessibilityIdentifier("\(id)-\(o.description.lowercased())")
-            }
-        }
-        .padding(3)
-        .frame(height: CGFloat(40).grown)
-        #if os(iOS)
-        .sensoryFeedback(.selection, trigger: value)
-        #endif
-        if inSheet || Theme.mac {
-            row.background(Capsule().fill(Theme.field))
-        } else {
-            row.glassEffect(.regular, in: .capsule)
-        }
-    }
-}
-
-extension View {
-    /// The board's segmented filters (All / Working / Done) under the title.
-    func filterBar<T: Hashable & CustomStringConvertible>(_ options: [T], _ value: Binding<T>, shown: Bool = true) -> some View {
-        safeAreaInset(edge: .top, spacing: 0) {
-            if shown {
-                Segments(options: options, value: value)
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: Theme.mac ? 420 : .infinity)
-            }
-        }
     }
 }
 

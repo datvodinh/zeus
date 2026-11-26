@@ -145,7 +145,7 @@ struct PhoneRoot: View {
             }
             Tab("Machines", systemImage: "desktopcomputer", value: PhoneTab.machines) {
                 NavigationStack(path: $nav.machinesPath) {
-                    MachinesHome()
+                    MachinesScreen()
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
