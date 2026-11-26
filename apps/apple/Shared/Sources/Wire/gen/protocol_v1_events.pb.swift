@@ -920,6 +920,9 @@ public nonisolated struct Protocol_V1_LoginRequired: Sendable {
 
   public var expiresMs: Int64 = 0
 
+  /// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+  public var paste: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2728,7 +2731,7 @@ nonisolated extension Protocol_V1_UsageUpdated: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_LoginRequired: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".LoginRequired"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}machine\0\u{3}machine_name\0\u{1}code\0\u{1}url\0\u{3}expires_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}machine\0\u{3}machine_name\0\u{1}code\0\u{1}url\0\u{3}expires_ms\0\u{1}paste\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2742,6 +2745,7 @@ nonisolated extension Protocol_V1_LoginRequired: SwiftProtobuf.Message, SwiftPro
       case 4: try { try decoder.decodeSingularStringField(value: &self.code) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.url) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.paste) }()
       default: break
       }
     }
@@ -2766,6 +2770,9 @@ nonisolated extension Protocol_V1_LoginRequired: SwiftProtobuf.Message, SwiftPro
     if self.expiresMs != 0 {
       try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 6)
     }
+    if self.paste != false {
+      try visitor.visitSingularBoolField(value: self.paste, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2776,6 +2783,7 @@ nonisolated extension Protocol_V1_LoginRequired: SwiftProtobuf.Message, SwiftPro
     if lhs.code != rhs.code {return false}
     if lhs.url != rhs.url {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
+    if lhs.paste != rhs.paste {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

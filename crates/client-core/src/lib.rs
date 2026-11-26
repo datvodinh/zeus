@@ -318,7 +318,7 @@ impl Core {
                         out.decided.push(vm);
                     }
                 }
-                Some(Body::LoginRequired(l)) if l.expires_ms == 0 || !l.code.is_empty() => {
+                Some(Body::LoginRequired(l)) if l.expires_ms == 0 || !l.code.is_empty() || l.paste => {
                     out.logins.push(LoginVm {
                         id: ev.id.clone(),
                         harness: l.harness.clone(),
@@ -327,6 +327,7 @@ impl Core {
                         code: l.code.clone(),
                         url: l.url.clone(),
                         expires_ms: l.expires_ms,
+                        paste: l.paste,
                     })
                 }
                 _ => {}

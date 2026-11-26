@@ -56,6 +56,8 @@ type Daemon struct {
 	// loginMu guards logins, the device-code sign-ins in flight per harness.
 	loginMu sync.Mutex
 	logins  map[string]*signIn
+	// setup is the one-time Claude token setup running here, if any (guarded by loginMu).
+	setup *claudeSetup
 	// life ends when Run returns; sign-ins run under it.
 	life context.Context
 	// updMu guards updating; updates carries a checked release binary to Run.
@@ -272,6 +274,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.onUpdate(d.lifeCtx(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
+	case *pb.Event_ClaudeSetup:
+		d.onClaudeSetup(k.ClaudeSetup)
 	case *pb.Event_ScreenInput:
 		if r := d.run(k.ScreenInput.Run); r != nil {
 			go r.screenInput(k.ScreenInput)

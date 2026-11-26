@@ -68,6 +68,7 @@ message Request {
     DeviceRegister device_register = 48;
     DeviceUnregister device_unregister = 49;
     ProjectUpdate project_update = 84;
+    LoginCode login_code = 89;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;
@@ -147,6 +148,7 @@ message Event {
     CapabilityRun capability_run = 17;
     DaemonUpdate daemon_update = 18;
     Wake wake = 20;
+    ClaudeSetup claude_setup = 25;
   }
 }
 

@@ -318,3 +318,64 @@ func TestMachineClaudeSignIn(t *testing.T) {
 		t.Fatalf("texts %q", txt)
 	}
 }
+
+// With no Claude token stored, the first machine runs the setup once: its sign-in page waits in the Inbox, a wrong
+// code brings a fresh page in the same item, the right one stores the token, and a machine paired later signs in
+// with it without any sign-in of its own.
+func TestClaudeTokenOnce(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Token once")
+	b.StartCoordinator(coordStart)
+	first := b.Pair(app, stack.MachineOpts{Name: "first", Role: "code", Scenario: workerChat, ExtraEnv: []string{"FAKE_SETUP_TOKEN=1"}})
+	page := func(state string) *pb.LoginRequired {
+		var got *pb.LoginRequired
+		app.Wait("inbox", 30*time.Second, "the sign-in page "+state, func(ev *pb.StreamEvent) bool {
+			l := ev.GetLoginRequired()
+			if l != nil && l.Harness == "claude-code" && l.Paste && l.MachineName == "first" && strings.HasSuffix(l.Url, "state="+state) {
+				got = l
+				return true
+			}
+			return false
+		})
+		return got
+	}
+	l := page("s1")
+	if l.Code != "" || !strings.HasPrefix(l.Url, "https://claude.com/cai/oauth/authorize?") || l.ExpiresMs <= time.Now().UnixMilli() {
+		t.Fatalf("item %v", l)
+	}
+	id := "login:claude-code:" + l.Machine
+	app.Do(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "WRONG"}})
+	page("s2")
+	app.Do(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "GOOD-CODE"}})
+	stack.Eventually(t, 30*time.Second, "the token is stored", func() bool {
+		for _, c := range app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials().GetCredentials() {
+			if c.Kind == "claude_token" {
+				return true
+			}
+		}
+		return false
+	})
+	app.Wait("inbox", 10*time.Second, "the item clears", func(ev *pb.StreamEvent) bool {
+		l := ev.GetLoginRequired()
+		return l != nil && ev.Id == id && !l.Paste && l.ExpiresMs == 1
+	})
+	if _, err := app.Try(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "GOOD-CODE"}}); err == nil {
+		t.Fatal("a code for an ended sign-in was accepted")
+	}
+
+	later := b.Pair(app, stack.MachineOpts{Name: "later", Role: "code", Scenario: workerChat, ExtraEnv: []string{"FAKE_SETUP_TOKEN=1", "FAKE_REQUIRE_TOKEN=1"}})
+	first.Proc.Kill()
+	th := startThread(t, app, pr.Id, "start: chat")
+	waitFinished(t, app, th.Id, 1)
+	st := calls(later.Calls(), "start")
+	sum := sha256.Sum256([]byte("sk-ant-oat01-fake-setup-token-0123456789abcdefghij"))
+	if len(st) != 1 || st[0]["has_oauth"] != true || st[0]["oauth_hash"] != hex.EncodeToString(sum[:4]) {
+		t.Fatalf("later machine %v", st)
+	}
+	for _, ev := range app.Events("inbox") {
+		if l := ev.GetLoginRequired(); l != nil && l.MachineName == "later" {
+			t.Fatalf("the later machine asked to sign in: %v", l)
+		}
+	}
+}

@@ -83,7 +83,45 @@ type fake struct {
 	stateDir  string
 }
 
+// setupToken acts like `claude setup-token` in a terminal when FAKE_SETUP_TOKEN is set: a sign-in link, then the
+// pasted code; GOOD-CODE prints a long-lived token, anything else fails. Each start gets a fresh link.
+func setupToken() {
+	if os.Getenv("FAKE_SETUP_TOKEN") == "" {
+		fmt.Println("setup-token is not available here")
+		os.Exit(1)
+	}
+	state := os.Getenv("FAKE_STATE")
+	n := 1
+	if b, err := os.ReadFile(filepath.Join(state, "setup-starts")); err == nil {
+		_, _ = fmt.Sscan(string(b), &n)
+		n++
+	}
+	_ = os.WriteFile(filepath.Join(state, "setup-starts"), []byte(fmt.Sprint(n)), 0o600)
+	url := fmt.Sprintf("https://claude.com/cai/oauth/authorize?code=true&client_id=fake&state=s%d", n)
+	fmt.Print("Welcome to Claude Code\r\n\x1b[2mOpening browser to sign in\x1b[0m\r\n")
+	fmt.Printf("Browser didn't open? Use the URL below to sign in\r\n\x1b]8;id=1;%s\x07%s\x1b]8;;\x07\r\nPaste code here if prompted > ", url, url[:60])
+	var line []byte
+	in := bufio.NewReader(os.Stdin)
+	for {
+		c, err := in.ReadByte()
+		if err != nil || c == '\r' || c == '\n' {
+			break
+		}
+		line = append(line, c)
+	}
+	code := strings.TrimSpace(string(line))
+	if code != "GOOD-CODE" {
+		fmt.Print("\r\nOAuth error: Invalid code\r\n")
+		os.Exit(1)
+	}
+	fmt.Print("\r\n\x1b[32m✓ Long-lived authentication token created successfully!\x1b[0m\r\n\r\nYour OAuth token (valid for 1 year):\r\n\r\n\x1b[1msk-ant-oat01-fake-setup-token-0123456789abcdefghij\x1b[0m\r\n\r\nStore this token securely.\r\n")
+}
+
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "setup-token" {
+		setupToken()
+		return
+	}
 	fs := flag.NewFlagSet("claude", flag.ContinueOnError)
 	var mcpConfig, settings, resume, model, appendSys, tools, allowed, inFmt, outFmt, perm, sources string
 	var verbose, partial, strict, print bool
