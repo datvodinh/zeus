@@ -190,7 +190,7 @@ struct FileRow: View {
                     }
                 }
                 Spacer(minLength: 6)
-                if let count { Text("\(count)").font(Theme.mono(15)).foregroundStyle(Theme.text2) }
+                if let count { Text("\(count)").font(Theme.F.body).monospacedDigit().foregroundStyle(Theme.text2) }
                 Image(systemName: dim ? "icloud" : "chevron.right")
                     .font(.scaled(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.text3)

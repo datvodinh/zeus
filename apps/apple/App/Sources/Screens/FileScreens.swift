@@ -18,7 +18,6 @@ struct FilesScreen: View {
 
     @State private var entries: [Protocol_V1_FileEntry] = []
     @State private var recent: [Protocol_V1_FileEntry] = []
-    @State private var memory: [String: Int] = [:]
     @State private var loaded = false
     @State private var failed: String?
     @State private var asOf: Int64 = 0
@@ -134,7 +133,7 @@ struct FilesScreen: View {
     private var memoryGroups: some View {
         HStack(spacing: 5) {
             Image(systemName: "lock").font(.scaled(size: 11, weight: .semibold))
-            Text("Read only \u{00B7} kept by the coordinator")
+            Text("Read only")
         }
         .font(Theme.F.status)
         .foregroundStyle(Theme.text2)
@@ -146,7 +145,7 @@ struct FilesScreen: View {
         Group2 {
             ForEach(Array(known.enumerated()), id: \.element.path) { i, e in
                 if i > 0 { Sep() }
-                FileRow(project: project, entry: e, title: named[e.path], count: memory[e.path], symbol: "folder") { open(e) }
+                FileRow(project: project, entry: e, title: named[e.path], sub: fileSub(e)) { open(e) }
             }
         }
         if !other.isEmpty {
@@ -303,7 +302,6 @@ struct FilesScreen: View {
                     $0.limit = 4
                 }
             }
-            if isMemory { await countMemory(got) }
             if let cache = model.broker.map({ DiskCache(broker: $0) }) {
                 cache.writeMessage(cacheName, Protocol_V1_Files.with { $0.files = got })
                 if root { cache.writeMessage("files-\(project)-recent.pb", Protocol_V1_Files.with { $0.files = rec }) }
@@ -335,15 +333,6 @@ struct FilesScreen: View {
         Task {
             try? await Task.sleep(for: .seconds(2))
             fresh.subtract(new)
-        }
-    }
-
-    /// How many entries each memory file holds.
-    private func countMemory(_ files: [Protocol_V1_FileEntry]) async {
-        for f in files where !f.isDir {
-            guard let u = FileLink.raw(client.base, project, f.path),
-                  let (d, _) = try? await URLSession.shared.data(from: u), let s = String(data: d, encoding: .utf8) else { continue }
-            memory[f.path] = s.split(separator: "\n").filter { $0.hasPrefix("- [") }.count
         }
     }
 }

@@ -148,7 +148,8 @@ final class FilesShotsTests: ShotCase {
         let memory = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "Memory")).firstMatch
         see(memory)
         memory.tap()
-        see(text("kept by the coordinator"))
+        see(el("files-folder"))
+        see(text("Rules"))
         shot("FilesMemory")
         backFrom("Memory")
         tap("files-deleted")
