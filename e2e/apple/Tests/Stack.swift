@@ -255,7 +255,20 @@ class AppCase: XCTestCase {
         if setup { a.launchEnvironment["E2E_SETUP"] = broker.setupToken }
         a.launch()
         app = a
+        if state == nil { try await settle() }
         return a
+    }
+
+    /// The first launch on a fresh simulator can reach the broker before the simulator's network is up and land on
+    /// "Can't reach server"; Try Again until it gets through.
+    private func settle() async throws {
+        let cold = el("cold-offline")
+        for _ in 0..<6 {
+            guard cold.waitForExistence(timeout: 2) else { return }
+            let retry = el("try-again")
+            if retry.exists { retry.tap() }
+            try await Task.sleep(for: .seconds(2))
+        }
     }
 
     func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
