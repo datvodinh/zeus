@@ -2,8 +2,8 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
-/// iPhone: a project's panel, a sheet from the chat's top-right button. Threads (grouped Needs you, Working,
-/// Scheduled, Done), Files (the project's library) and Settings, under one segmented control.
+/// iPhone: a project's panel, a sheet from the chat's top-right button. One list: Files and Settings, pushed inside
+/// the sheet, then the threads grouped Needs you, Working, Scheduled and Done.
 struct ProjectPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -12,23 +12,26 @@ struct ProjectPanel: View {
 
     var body: some View {
         @Bindable var nav = nav
-        NavigationStack {
-            Group {
-                switch nav.panelPage {
-                case .threads: PanelThreads(project: project)
-                case .files: LibraryScreen(project: project, embedded: true)
-                case .settings: ProjectSettings(project: project)
+        NavigationStack(path: $nav.panelPath) {
+            PanelThreads(project: project)
+                .navigationTitle(model.project(project)?.name ?? "")
+                .inlineTitle()
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button { dismiss() } label: { Image(systemName: "xmark") }
+                            .accessibilityLabel("Close")
+                            .accessibilityIdentifier("panel-done")
+                    }
                 }
-            }
-            .filterBar(PanelPage.allCases, $nav.panelPage)
-            .navigationTitle(model.project(project)?.name ?? "")
-            .inlineTitle()
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("panel-done")
+                .navigationDestination(for: PanelPage.self) { page in
+                    switch page {
+                    case .files:
+                        LibraryScreen(project: project, embedded: true).navigationTitle("Files").inlineTitle()
+                    case .settings:
+                        ProjectSettings(project: project).navigationTitle("Settings").inlineTitle()
+                    }
                 }
-            }
-            .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
         .environment(\.inSheet, true)
         .environment(\.groupFill, Theme.bg3)
@@ -39,8 +42,8 @@ struct ProjectPanel: View {
     }
 }
 
-/// The panel's threads: what needs you as one white block, then Working, Scheduled and Done as grouped rows, each
-/// with its live thumbnail.
+/// The panel's list: Files and Settings rows, then what needs you as one white block, then Working, Scheduled and
+/// Done as grouped rows, each with its live thumbnail.
 struct PanelThreads: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -55,10 +58,17 @@ struct PanelThreads: View {
         let scheduled = ts.filter { !$0.scheduleLabel.isEmpty && ($0.state == "done" || $0.state == "review_ready") }
         let done = ts.filter { $0.scheduleLabel.isEmpty && ($0.state == "done" || $0.state == "review_ready") }
         Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
-            if ts.isEmpty {
-                StateView(scene: .threads, title: "No threads")
-            } else {
-                Page(spacing: 22) {
+            Page(spacing: 22) {
+                Group2 {
+                    Cell("Files", action: { nav.panelPath.append(.files) })
+                        .accessibilityIdentifier("panel-files")
+                    Sep()
+                    Cell("Settings", sub: settingsLine, action: { nav.panelPath.append(.settings) })
+                        .accessibilityIdentifier("panel-settings")
+                }
+                if ts.isEmpty {
+                    StateView(scene: .threads, title: "No threads yet").frame(height: 380)
+                } else {
                     if !needs.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {
                             Header(text: "Needs you")
@@ -75,13 +85,19 @@ struct PanelThreads: View {
                     group("Scheduled", scheduled)
                     group("Done", done)
                 }
-                .region("threads-grid")
-                .refreshable { await client.refresh([Streams.chat(project)]) }
             }
+            .region("threads-grid")
+            .refreshable { await client.refresh([Streams.chat(project)]) }
         } skeleton: {
             CellsSkeleton(groups: [2, 3])
         }
         .task(id: project) { await client.watching([Streams.chat(project)]) }
+    }
+
+    private var settingsLine: String {
+        guard let p = model.project(project) else { return "" }
+        let env = Fmt.env(p.env.isEmpty ? "dev" : p.env)
+        return p.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? env : "\(env) \u{00B7} Instructions set"
     }
 
     @ViewBuilder
@@ -109,7 +125,7 @@ struct ThreadRow: View {
             if ink, let a = needsApproval { nav.open(.approval(a)) } else { nav.open(.thread(thread.id)) }
         } label: {
             HStack(spacing: 12) {
-                CoverImage(thread: thread, name: thread.title, radius: 10)
+                CoverImage(thread: thread, seed: thread.id, radius: 10)
                     .frame(width: 64, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(thread.title).font(Theme.F.name).foregroundStyle(ink ? Theme.ink : Theme.text).lineLimit(1)

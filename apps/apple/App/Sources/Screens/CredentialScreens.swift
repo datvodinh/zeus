@@ -62,7 +62,6 @@ struct CredentialsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    var embedded = false
     @State private var creds: [Credential] = []
     @State private var loaded = false
     @State private var failed: String?
@@ -84,7 +83,7 @@ struct CredentialsScreen: View {
         }
         Loading(ready: loaded, failed: loaded ? nil : failure) {
             if creds.isEmpty {
-                StateView(scene: .credentials, title: "No credentials", button: "Add Credential", buttonID: "add-credential") { add = true }
+                StateView(scene: .credentials, title: "No credentials yet", button: "Add Credential", buttonID: "add-credential") { add = true }
             } else {
                 content(groups: groups, list: list, wide: wide)
             }
@@ -92,7 +91,7 @@ struct CredentialsScreen: View {
             CellsSkeleton(groups: [3, 2])
         }
         .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(embedded ? "Machines" : "Credentials")
+        .navigationTitle("Credentials")
         .inlineTitle()
         .connectionUnderBar()
         .searchable(wide, text: $query)

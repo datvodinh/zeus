@@ -29,33 +29,17 @@ func workByMachine(_ model: AppModel, _ client: Client) -> [String: [ThreadVm]] 
     return out
 }
 
-/// iPhone: the Machines tab, one segmented control over Machines, Agents and Credentials.
-struct MachinesHome: View {
-    @Environment(Nav.self) private var nav
-
-    var body: some View {
-        @Bindable var nav = nav
-        Group {
-            switch nav.machinesView {
-            case .machines: MachinesScreen(embedded: true)
-            case .agents: AgentsScreen(embedded: true)
-            case .credentials: CredentialsScreen(embedded: true)
-            }
-        }
-        .filterBar(MachinesView.allCases, $nav.machinesView)
-        .navigationTitle("Machines")
-        .inlineTitle()
-    }
-}
-
+/// The Machines tab and screen. iPhone: one grouped list, Agents and Credentials as pushed pages, then the machine
+/// tiles. Wide: the tiles, or a list beside the selected machine.
 struct MachinesScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    var embedded = false
     @State private var query = ""
     @State private var add = false
     @State private var selected: String?
+    @State private var agents: [Agent] = []
+    @State private var creds: [Credential] = []
 
     var body: some View {
         let fleet = client.fleet()
@@ -79,8 +63,10 @@ struct MachinesScreen: View {
                 .background(Theme.bg.ignoresSafeArea())
             } else {
                 Loading(ready: fleet.loaded, failed: client.loadFailure("Machines", loaded: fleet.loaded, model: model)) {
-                    if all.isEmpty {
-                        StateView(scene: .machines, title: "No machines", button: "Add Machine", buttonID: "add-machine") { add = true }
+                    if nav.compact {
+                        phone(list, work: work)
+                    } else if all.isEmpty {
+                        StateView(scene: .machines, title: "Pair your first machine", button: "Add Machine", buttonID: "add-machine") { add = true }
                     } else if list.isEmpty {
                         StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
                     } else {
@@ -106,23 +92,69 @@ struct MachinesScreen: View {
         }
         .sheet(isPresented: $add) { AddMachineSheet() }
         .task(id: "fleet") { await client.watching([Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
+        .task(id: nav.compact) { if nav.compact { await loadPages() } }
+    }
+
+    private func loadPages() async {
+        if model.debugState == "cold" || model.debugState == "error" { return }
+        agents = await loadAgents(client)
+        creds = await loadCredentials(client)
+    }
+
+    /// iPhone: Agents and Credentials as rows that push their pages, then a Machines label over the tiles.
+    private func phone(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
+        let harnesses = agents.map { Fmt.harness($0.harness) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let asks = creds.filter { $0.env == "prod" }.count
+        let keys = creds.isEmpty ? "" : "\(creds.count) \(creds.count == 1 ? "key" : "keys")" + (asks > 0 ? " \u{00B7} \(asks) ask every use" : "")
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Group2 {
+                    Cell("Agents", sub: harnesses.joined(separator: " \u{00B7} "), action: { nav.open(.agents) })
+                        .accessibilityIdentifier("open-agents")
+                    Sep()
+                    Cell("Credentials", sub: keys, action: { nav.open(.credentials) })
+                        .accessibilityIdentifier("open-credentials")
+                }
+                .padding(.top, 4)
+                if list.isEmpty {
+                    StateView(scene: query.isEmpty ? .machines : .search,
+                              title: query.isEmpty ? "Pair your first machine" : "No results for \u{201C}\(query)\u{201D}",
+                              button: query.isEmpty ? "Add Machine" : nil, buttonID: "add-machine") { add = true }
+                        .frame(height: 420)
+                } else {
+                    Header(text: "Machines")
+                        .padding(.top, Theme.S.section)
+                    tiles(list, work: work)
+                }
+            }
+            .padding(.horizontal, Theme.S.edge)
+            .padding(.bottom, 120)
+        }
+        .refreshable {
+            await client.refresh([Streams.fleet])
+            await loadPages()
+        }
+    }
+
+    private func tiles(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
+                  alignment: .leading, spacing: Theme.mac ? 18 : 20) {
+            ForEach(list) { m in
+                Button {
+                    if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
+                } label: { MachineCard(machine: m, working: work[m.id] ?? []) }
+                    .buttonStyle(.card)
+                    .accessibilityIdentifier("machine-card")
+            }
+        }
+        .region("machines-grid")
     }
 
     private func grid(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
-                      alignment: .leading, spacing: Theme.mac ? 18 : 20) {
-                ForEach(list) { m in
-                    Button {
-                        if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
-                    } label: { MachineCard(machine: m, working: work[m.id] ?? []) }
-                        .buttonStyle(.card)
-                        .accessibilityIdentifier("machine-card")
-                }
-            }
-            .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
-            .padding(.vertical, 8)
-            .region("machines-grid")
+            tiles(list, work: work)
+                .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
+                .padding(.vertical, 8)
         }
         .refreshable { await client.refresh([Streams.fleet]) }
     }
@@ -171,7 +203,7 @@ struct MachineCard: View {
                     ThreadFace(thread: t, radius: Theme.R.inner)
                         .padding(6)
                 } else {
-                    MonoMark(name: machine.name)
+                    CoverArt(seed: machine.id)
                 }
             }
             .aspectRatio(16 / 10, contentMode: .fit)
@@ -476,7 +508,12 @@ struct PairCommand: View {
     var body: some View {
         let cmd = code.map { os == 2 ? $0.windowsCommand : $0.command } ?? ""
         VStack(alignment: .leading, spacing: Theme.S.section) {
-            Segments(options: PairOS.allCases, value: Binding(get: { PairOS.allCases[os] }, set: { os = PairOS.allCases.firstIndex(of: $0) ?? 0 }))
+            Picker("System", selection: $os) {
+                ForEach(Array(PairOS.allCases.enumerated()), id: \.offset) { i, o in Text(o.rawValue).tag(i) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityIdentifier("pair-os")
             VStack(alignment: .leading, spacing: 14) {
                 Text(highlighted(cmd, code: code?.code ?? ""))
                     .font(Theme.F.code)
@@ -524,9 +561,8 @@ struct PairCommand: View {
     }
 }
 
-enum PairOS: String, CaseIterable, CustomStringConvertible {
+enum PairOS: String, CaseIterable {
     case mac = "Mac", linux = "Linux", windows = "Windows"
-    var description: String { rawValue }
 }
 
 /// Add a Machine: the command, then approve the computer that shows up.

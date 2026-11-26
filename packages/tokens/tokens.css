@@ -39,6 +39,13 @@
   --native-color-ink: #0a0a0b;
   --native-color-switch-on: #e4e4e7;
   --native-color-switch-off: rgba(120, 120, 128, 0.32);
+  --native-color-art-1: #2b2b2f;
+  --native-color-art-2: #333338;
+  --native-color-art-3: #3d3d43;
+  --native-color-art-4: #4a4a51;
+  --native-color-terminal: #0c0c0d;
+  --native-color-art-5: #5a5a62;
+  --native-color-art-plate-line: #c7c7cc;
   --native-radius-group: 22px;
   --native-radius-card: 22px;
   --native-radius-thread-card: 22px;

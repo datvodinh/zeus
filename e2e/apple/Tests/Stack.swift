@@ -352,17 +352,17 @@ class AppCase: XCTestCase {
         seg.tap()
     }
 
-    /// iPhone: the Machines tab on one of its views (Machines, Agents or Credentials).
-    func openMachines(_ view: String = "machines") {
+    /// iPhone: the Machines tab, or the Agents or Credentials page pushed from its list.
+    func openMachines(_ page: String = "machines") {
         tab("Machines")
-        tap("filter-\(view)")
+        if page != "machines" { tap("open-\(page)") }
     }
 
-    /// iPhone: a project's panel (Threads, Files or Settings) from the chat's top-right button.
+    /// iPhone: a project's panel from the chat's top-right button, on its threads or with Files or Settings pushed.
     func openPanel(_ page: String = "threads") {
         tap("open-threads")
         see(el("project-panel"))
-        tap("filter-\(page)")
+        if page != "threads" { tap("panel-\(page)") }
     }
 
     /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the Account sheet from the Projects

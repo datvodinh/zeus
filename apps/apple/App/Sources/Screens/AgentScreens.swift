@@ -29,7 +29,6 @@ struct AgentsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    var embedded = false
     @State private var agents: [Agent] = []
     @State private var loaded = false
     @State private var add = false
@@ -123,7 +122,8 @@ struct AgentsScreen: View {
         } skeleton: {
             CellsSkeleton(groups: [2, 3])
         }
-        .navigationTitle(embedded ? "Machines" : "Agents")
+        .navigationTitle("Agents")
+        .inlineTitle()
         .connectionUnderBar()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

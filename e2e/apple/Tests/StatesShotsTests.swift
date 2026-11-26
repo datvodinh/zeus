@@ -49,8 +49,6 @@ final class StatesShotsTests: ShotCase {
         shot("SchedulesLoading")
         openMachines()
         shot("MachinesLoading")
-        tap("filter-credentials")
-        shot("CredentialsLoading")
 
         try await relaunch(state: "slow", slow: 6)
         openChat("Billing web")
@@ -75,7 +73,7 @@ final class StatesShotsTests: ShotCase {
         openMachines()
         see(el("add-machine"))
         shot("MachinesEmpty")
-        tap("filter-credentials")
+        tap("open-credentials")
         see(el("add-credential"))
         shot("CredentialsEmpty")
 
@@ -86,6 +84,10 @@ final class StatesShotsTests: ShotCase {
         openPanel()
         see(el("empty"))
         shot("ThreadsEmpty")
+        tap("panel-files")
+        see(el("scene-files"))
+        shot("FilesEmpty")
+        back()
         tap("panel-done")
 
         tab("Projects")

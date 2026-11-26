@@ -12,11 +12,6 @@ private struct LibraryItem: Identifiable {
     var isImage: Bool { o.name.range(of: #"\.(png|jpe?g|webp|gif)$"#, options: [.regularExpression, .caseInsensitive]) != nil }
 }
 
-private enum LibraryFilter: String, CaseIterable, CustomStringConvertible {
-    case all = "All", files = "Files", prs = "PRs"
-    var description: String { rawValue }
-}
-
 /// Every output threads made (PRs, files, screenshots), for one project or all of them.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var model
@@ -28,14 +23,12 @@ struct LibraryScreen: View {
     @State private var items: [LibraryItem] = []
     @State private var loaded = false
     @State private var failed: String?
-    @State private var filter = LibraryFilter.all
     @State private var query = ""
     @State private var preview: URL?
 
     var body: some View {
         let ids = project.map { [$0] } ?? model.projects.map(\.id)
         let list = items
-            .filter { filter == .all || (filter == .prs ? $0.o.kind == "pr" : $0.o.kind != "pr") }
             .filter { query.isEmpty || $0.o.name.localizedCaseInsensitiveContains(query) }
             .sorted { $0.item.createdMs > $1.item.createdMs }
         let failure = failed.map { cause in
@@ -45,9 +38,9 @@ struct LibraryScreen: View {
         }
         Loading(ready: loaded, failed: loaded ? nil : failure) {
             if items.isEmpty {
-                StateView(scene: .library, title: "No files")
+                StateView(scene: .files, title: "No files yet")
             } else if list.isEmpty {
-                StateView(scene: query.isEmpty ? .library : .search, title: query.isEmpty ? "No files" : "No results for \u{201C}\(query)\u{201D}")
+                StateView(scene: query.isEmpty ? .files : .search, title: query.isEmpty ? "No files yet" : "No results for \u{201C}\(query)\u{201D}")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
@@ -70,7 +63,6 @@ struct LibraryScreen: View {
         .screen()
         .libraryChrome(embedded ? nil : (project, model.project(project ?? "")?.name))
         .searchable(!embedded, text: $query)
-        .filterBar(LibraryFilter.allCases, $filter, shown: !embedded && !items.isEmpty && !(list.isEmpty && !query.isEmpty))
         .sheet(item: $preview) { FilePreview(url: $0) }
         .task(id: ids.joined(separator: ",")) {
             restore(ids)

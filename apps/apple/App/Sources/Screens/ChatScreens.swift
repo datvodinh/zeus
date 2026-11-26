@@ -100,12 +100,12 @@ struct ProjectsScreen: View {
     }
 }
 
-/// First run: the floating windows, one line, one tinted button.
+/// First run: the Projects scene, one line, one tinted button.
 struct FirstRun: View {
     let action: () -> Void
 
     var body: some View {
-        StateView(scene: .projects, title: "Start a project and send the first task", button: "New Project",
+        StateView(scene: .projects, title: "Start your first project", button: "New Project",
                   buttonID: "new-project-zero") { action() }
             .region("first-run")
     }
@@ -257,7 +257,7 @@ struct ChatScreen: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     let dot = !needs.filter({ $0.state == "needs_you" }).isEmpty || client.inbox().pending.contains { $0.project == project }
-                    Button { nav.openPanel(project, .threads) } label: {
+                    Button { nav.openPanel(project, nil) } label: {
                         Image(systemName: "sidebar.right")
                             .overlay(alignment: .topTrailing) {
                                 if dot {
@@ -306,25 +306,18 @@ struct ChatScreen: View {
     }
 }
 
-enum ThreadFilter: String, CaseIterable, CustomStringConvertible {
-    case all = "All", working = "Working", done = "Done"
-    var description: String { rawValue }
-}
-
-/// A project's threads as cards, filtered All / Working / Done.
+/// A project's threads as cards (Mac and iPad), what needs you first.
 struct ThreadsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let project: String
-    @State private var filter = ThreadFilter.all
     @State private var query = ""
 
     private static let order = ["needs_you": 0, "working": 1, "paused": 2, "review_ready": 3, "failed": 4, "done": 5]
 
     var body: some View {
         let list = client.threads(project)
-            .filter { filter == .all ? true : filter == .working ? $0.state != "done" : $0.state == "done" }
             .filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
             .sorted {
                 let a = Self.order[$0.state] ?? 9
@@ -335,9 +328,9 @@ struct ThreadsScreen: View {
         let any = !client.threads(project).isEmpty
         Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
             if !any {
-                StateView(scene: .threads, title: "No threads")
+                StateView(scene: .threads, title: "No threads yet")
             } else if list.isEmpty {
-                StateView(scene: .search, title: query.isEmpty ? (filter == .working ? "Nothing working" : "Nothing done yet") : "No results for \u{201C}\(query)\u{201D}")
+                StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 220 : 150), spacing: Theme.mac ? 18 : 12)],
@@ -357,7 +350,6 @@ struct ThreadsScreen: View {
         .projectTabs(project, .threads, title: "Threads")
         .connectionUnderBar()
         .searchable(text: $query)
-        .filterBar(ThreadFilter.allCases, $filter, shown: any)
         .toolbar {
             if nav.compact {
                 ToolbarItem(placement: .primaryAction) {

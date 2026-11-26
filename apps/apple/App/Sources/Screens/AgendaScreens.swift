@@ -1,38 +1,30 @@
 import ClientKit
 import SwiftUI
 
-enum ScheduleTab: String, CaseIterable, CustomStringConvertible {
-    case agenda = "Agenda", all = "All"
-    var description: String { rawValue }
-}
-
-/// iPhone: the Schedules tab, every project's schedules. Agenda puts what needs you first (failed runs and schedules
-/// waiting for approval, as one white block), then what runs now, later today and tomorrow, with today's successes
-/// folded into one line. All lists every schedule by project.
+/// iPhone: the Schedules tab is the Agenda over every project's schedules: what needs you first (failed runs and
+/// schedules waiting for approval, as one white block), then what runs now, later today and tomorrow, with today's
+/// successes folded into one line. The list button on the left pushes All Schedules.
 struct SchedulesHome: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @State private var list: [Schedule] = []
     @State private var loaded = false
-    @State private var tab = ScheduleTab.agenda
     @State private var showDone = false
 
     var body: some View {
         let revs = model.projects.map { client.rev(Streams.schedules($0.id)) }
         Loading(ready: loaded) {
             if list.isEmpty {
-                StateView(scene: .threads, title: "No schedules", button: "New Schedule", buttonID: "new-schedule-zero") {
+                StateView(scene: .schedules, title: "No schedules yet", button: "New Schedule", buttonID: "new-schedule-zero") {
                     newSchedule()
                 }
             } else {
                 ScrollView {
-                    Group {
-                        if tab == .agenda { agenda } else { all }
-                    }
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.top, 4)
-                    .padding(.bottom, 120)
+                    agenda
+                        .padding(.horizontal, Theme.S.edge)
+                        .padding(.top, 4)
+                        .padding(.bottom, 120)
                 }
                 .refreshable { await reload() }
             }
@@ -40,12 +32,16 @@ struct SchedulesHome: View {
             CellsSkeleton(groups: [2, 3])
         }
         .screen()
-        .filterBar(ScheduleTab.allCases, $tab, shown: !list.isEmpty)
         .navigationTitle("Schedules")
         .inlineTitle()
         .connectionUnderBar()
         .toolbar {
             if !list.isEmpty {
+                ToolbarItem(placement: .navigation) {
+                    Button { nav.open(.allSchedules) } label: { Image(systemName: "list.bullet") }
+                        .accessibilityLabel("All Schedules")
+                        .accessibilityIdentifier("all-schedules")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button { newSchedule() } label: { Image(systemName: "plus") }
                         .accessibilityLabel("New Schedule")
@@ -271,23 +267,68 @@ struct SchedulesHome: View {
             await reload()
         }
     }
+}
 
-    // MARK: all
+/// Every schedule, grouped by project, pushed from the Agenda's list button.
+struct AllSchedulesScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    @State private var list: [Schedule] = []
+    @State private var loaded = false
 
-    private var all: some View {
+    var body: some View {
+        let revs = model.projects.map { client.rev(Streams.schedules($0.id)) }
         let byProject = Dictionary(grouping: list, by: \.project)
         let order = model.projects.map(\.id).filter { byProject[$0] != nil } + byProject.keys.filter { k in !model.projects.contains { $0.id == k } }.sorted()
-        return VStack(alignment: .leading, spacing: 22) {
-            ForEach(order, id: \.self) { p in
-                Group2(head: model.project(p)?.name ?? "Project") {
-                    ForEach(Array((byProject[p] ?? []).enumerated()), id: \.element.id) { i, s in
-                        if i > 0 { Sep() }
-                        ScheduleRow(schedule: s)
+        Loading(ready: loaded) {
+            if list.isEmpty {
+                StateView(scene: .schedules, title: "No schedules yet")
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        ForEach(order, id: \.self) { p in
+                            Group2(head: model.project(p)?.name ?? "Project") {
+                                ForEach(Array((byProject[p] ?? []).enumerated()), id: \.element.id) { i, s in
+                                    if i > 0 { Sep() }
+                                    ScheduleRow(schedule: s)
+                                }
+                            }
+                        }
                     }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.top, 4)
+                    .padding(.bottom, 120)
+                    .region("schedules-all")
                 }
+                .refreshable { await reload() }
+            }
+        } skeleton: {
+            CellsSkeleton(groups: [2, 3])
+        }
+        .screen()
+        .navigationTitle("All Schedules")
+        .inlineTitle()
+        .connectionUnderBar()
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    nav.newScheduleProject = ""
+                    nav.newSchedule = true
+                } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("New Schedule")
+                    .accessibilityIdentifier("new-schedule")
             }
         }
-        .region("schedules-all")
+        .task(id: revs) { await reload() }
+    }
+
+    private func reload() async {
+        if model.debugState == "cold" { return }
+        if let l = await loadSchedules(client, "") {
+            list = l
+            loaded = true
+        }
     }
 }
 

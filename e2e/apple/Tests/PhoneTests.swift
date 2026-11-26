@@ -224,11 +224,13 @@ final class SettingsTests: AppCase {
         openMachines()
         see(el("machine-card"))
         see(text("linux-02"))
-        tap("filter-agents")
+        tap("open-agents")
         tap("coordinator-row")
         see(el("hosts"))
         app.navigationBars.buttons.firstMatch.tap()
-        tap("filter-credentials")
+        see(el("coordinator-row"))
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("open-credentials")
         see(el("add-credential"))
     }
 }
@@ -290,7 +292,8 @@ final class SchedulesTests: AppCase {
             try await Task.sleep(for: .milliseconds(800))
         }
         see(el("agenda"))
-        tap("filter-all")
+        tap("all-schedules")
+        see(el("schedules-all"))
         see(el("schedule-row"))
     }
 }
@@ -357,6 +360,7 @@ final class SearchAndLibraryTests: AppCase {
         openPanel("files")
         see(el("library-tile"), 30)
         see(text("PR #486"))
+        app.navigationBars.buttons.firstMatch.tap()
         tap("panel-done")
         gone(el("project-panel"))
 
