@@ -204,9 +204,18 @@ func config(s harness.Spec) map[string]any {
 	servers := map[string]any{}
 	switch {
 	case s.MCP != nil && s.MCP.URL != "":
-		servers[s.MCP.Name] = map[string]any{"url": s.MCP.URL, "http_headers": s.MCP.Headers}
+		srv := map[string]any{"url": s.MCP.URL}
+		if len(s.MCP.Headers) > 0 {
+			srv["http_headers"] = s.MCP.Headers
+		}
+		servers[s.MCP.Name] = srv
 	case s.MCP != nil:
-		servers[s.MCP.Name] = map[string]any{"command": s.MCP.Command, "args": s.MCP.Args, "env": s.MCP.Env}
+		// Config overrides become TOML, which has no null: empty fields are left out.
+		srv := map[string]any{"command": s.MCP.Command, "args": append([]string{}, s.MCP.Args...)}
+		if len(s.MCP.Env) > 0 {
+			srv["env"] = s.MCP.Env
+		}
+		servers[s.MCP.Name] = srv
 	}
 	cfg := map[string]any{"mcp_servers": servers}
 	if s.AllowedTools != nil && !hasBuiltin(s.AllowedTools) {

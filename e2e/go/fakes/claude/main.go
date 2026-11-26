@@ -280,6 +280,19 @@ func (f *fake) connectMCP(path string) {
 	if err != nil || json.Unmarshal(b, &cfg) != nil {
 		return
 	}
+	// Like Claude Code: a server whose config has a null field is dropped without a word.
+	var raw struct {
+		Servers map[string]map[string]json.RawMessage `json:"mcpServers"`
+	}
+	_ = json.Unmarshal(b, &raw)
+	for name, fields := range raw.Servers {
+		for _, v := range fields {
+			if string(v) == "null" {
+				delete(cfg.Servers, name)
+				f.record("mcp_dropped", map[string]any{"name": name})
+			}
+		}
+	}
 	for name, s := range cfg.Servers {
 		c := mcp.NewClient(&mcp.Implementation{Name: "fake-claude", Version: "0"}, nil)
 		var tr mcp.Transport
