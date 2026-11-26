@@ -88,9 +88,10 @@ func main() {
 	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
 	releaseKey := fs.String("release-key", common.ReleaseKey, "the release public key to pin at install (base64 ed25519)")
 	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
+	setupPage := fs.Duration("setup-page", 30*time.Minute, "how long a Claude sign-in page waits for its code before a fresh one replaces it")
 	cfg := func() daemon.Config {
 		c := daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), IdleAfter: *idle,
-			HealthAfter: *health}
+			HealthAfter: *health, SetupPage: *setupPage}
 		if *commands != "" {
 			cmds, err := daemon.LoadCommands(*commands)
 			check(err)

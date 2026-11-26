@@ -17,12 +17,10 @@ import (
 
 // The one-time Claude token setup: `claude setup-token` runs here in a terminal, its sign-in page goes to the Inbox,
 // the code you paste there comes back to its prompt, and the long-lived token it prints goes to the broker, which
-// gives it to every machine. A wrong or expired code starts a fresh page in the same item, a few times.
+// gives it to every machine. A wrong code starts a fresh page in the same item, a few times; a page nobody used is
+// replaced by a fresh one when it gets old, so the item waits in the Inbox until you come to it.
 
-const (
-	setupLife  = 30 * time.Minute
-	setupTries = 3
-)
+const setupTries = 3
 
 var (
 	setupLink  = regexp.MustCompile(`\x1b\]8;[^;\x07\x1b]*;(https://[^\x07\x1b]*oauth/authorize[^\x07\x1b]*)`)
@@ -85,22 +83,24 @@ func (d *Daemon) onClaudeSetup(m *pb.ClaudeSetup) {
 
 // runClaudeSetup returns the token, or "" when the setup could not finish here.
 func (d *Daemon) runClaudeSetup(bin string, c *claudeSetup) string {
-	life, cancel := context.WithTimeout(d.lifeCtx(), setupLife)
-	defer cancel()
+	life := d.lifeCtx()
 	home, err := os.MkdirTemp("", "claude-setup-")
 	if err != nil {
 		return ""
 	}
 	defer func() { _ = os.RemoveAll(home) }()
-	for try := 0; try < setupTries && life.Err() == nil; try++ {
+	for tries := 0; tries < setupTries && life.Err() == nil; {
 		token, asked, err := d.claudeSetupOnce(life, bin, home, c)
 		if token != "" {
 			return token
 		}
-		if err != nil {
+		if err != nil && !errors.Is(err, context.DeadlineExceeded) {
 			d.log.Warn("claude setup", "err", err)
 		}
-		if !asked {
+		switch {
+		case asked:
+			tries++
+		case !errors.Is(err, context.DeadlineExceeded):
 			return ""
 		}
 	}
@@ -109,7 +109,7 @@ func (d *Daemon) runClaudeSetup(bin string, c *claudeSetup) string {
 
 // claudeSetupOnce runs `claude setup-token` once: asked says a code was pasted into it, so a fresh page can follow.
 func (d *Daemon) claudeSetupOnce(life context.Context, bin, home string, c *claudeSetup) (token string, asked bool, err error) {
-	ctx, cancel := context.WithCancel(life)
+	ctx, cancel := context.WithTimeout(life, d.cfg.SetupPage)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "setup-token")
 	cmd.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+home, "BROWSER=true", "TERM=xterm-256color")
@@ -151,7 +151,7 @@ func (d *Daemon) claudeSetupOnce(life context.Context, bin, home string, c *clau
 			if !shown {
 				if u := pageURL(seen.String(), plain); u != "" {
 					shown = true
-					d.report(ctx, &pb.LoginReport{Harness: "claude-code", Paste: true, Url: u, ExpiresMs: time.Now().Add(setupLife).UnixMilli()})
+					d.report(ctx, &pb.LoginReport{Harness: "claude-code", Paste: true, Url: u, ExpiresMs: time.Now().Add(d.cfg.SetupPage).UnixMilli()})
 				}
 			}
 		case code := <-c.codes:
