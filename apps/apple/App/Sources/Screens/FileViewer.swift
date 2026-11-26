@@ -687,7 +687,7 @@ struct FileMoveSheet: View {
         .sheetStyle()
         .presentationDetents([.medium, .large])
         .task {
-            let all = (try? await client.call(.filesList(.with {
+            let all: [Protocol_V1_FileEntry] = (try? await client.call(.filesList(.with {
                 $0.project = project
                 $0.recursive = true
             }), { if case .files(let x) = $0 { x.files } else { nil } })) ?? []
