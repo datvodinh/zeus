@@ -148,12 +148,14 @@ struct Loading<Content: View, Skeleton: View>: View {
             case .skeleton:
                 if let failed {
                     StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
+                        .preference(key: LoadFailedShown.self, value: true)
                 } else {
                     skeleton.transition(.opacity)
                 }
             case .nothing:
                 if let failed {
                     StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
+                        .preference(key: LoadFailedShown.self, value: true)
                 } else {
                     Color.clear
                 }
@@ -274,11 +276,23 @@ struct ConnectionCapsule: View {
     }
 }
 
+/// True while a cold load shows its error scene, which then stands in for the capsule.
+struct LoadFailedShown: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
 extension View {
-    /// The capsule hangs 8 pt under the nav bar. A sheet shows it in its own content instead.
+    /// The capsule hangs 8 pt under the nav bar, except over a load error scene. A sheet shows it in its own content instead.
     @ViewBuilder
     func connectionUnderBar(_ on: Bool = true) -> some View {
-        if on { overlay(alignment: .top) { ConnectionCapsule().padding(.top, 8) } } else { self }
+        if on {
+            overlayPreferenceValue(LoadFailedShown.self, alignment: .top) { failed in
+                if !failed { ConnectionCapsule().padding(.top, 8) }
+            }
+        } else {
+            self
+        }
     }
 }
 

@@ -148,7 +148,7 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
   `No results for "…"`.
 - **Offline.** A glass capsule (Offline, Reconnecting, then Can't reach server after 30 s; tap retries) hangs 8 pt
   under the title or the bar. Cached content
-  stays readable. A cold start with no network and nothing cached shows Mochi asleep and retries when the path
+  stays readable. A load error scene replaces the capsule: the two never show together. A cold start with no network and nothing cached shows Mochi asleep and retries when the path
   changes.
 - **Sends.** Chat messages go through `ClientKit/Outbox.swift`: while offline the bubble waits at 50% ("Sends when
   online") and goes out in order on reconnect; after three refused tries it stays with a red ! ("Not sent · Tap to
