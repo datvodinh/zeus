@@ -684,9 +684,21 @@ public nonisolated struct Protocol_V1_Output: Sendable {
 
   public var blob: String = String()
 
+  /// A file in the project's files (url project:<path>).
+  public var file: Protocol_V1_FileRef {
+    get {_file ?? Protocol_V1_FileRef()}
+    set {_file = newValue}
+  }
+  /// Returns true if `file` has been explicitly set.
+  public var hasFile: Bool {self._file != nil}
+  /// Clears the value of `file`. Subsequent reads from it will return its default value.
+  public mutating func clearFile() {self._file = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _file: Protocol_V1_FileRef? = nil
 }
 
 /// ChecklistStep is one line of a thread plan.
@@ -1007,6 +1019,93 @@ public nonisolated struct Protocol_V1_ScheduleRun: Sendable {
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+/// FileRef points at a file in a project's files, for file cards.
+public nonisolated struct Protocol_V1_FileRef: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var path: String = String()
+
+  public var size: Int64 = 0
+
+  public var mime: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// FileBy says who wrote a file's version.
+public nonisolated struct Protocol_V1_FileBy: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// human | coordinator | thread
+  public var kind: String = String()
+
+  public var threadID: String = String()
+
+  public var threadTitle: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// FileEntry is one row of a project's Files: a folder or a file.
+public nonisolated struct Protocol_V1_FileEntry: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var path: String = String()
+
+  public var name: String = String()
+
+  /// dir | file
+  public var kind: String = String()
+
+  public var size: Int64 = 0
+
+  public var version: Int32 = 0
+
+  public var mime: String = String()
+
+  public var by: Protocol_V1_FileBy {
+    get {_by ?? Protocol_V1_FileBy()}
+    set {_by = newValue}
+  }
+  /// Returns true if `by` has been explicitly set.
+  public var hasBy: Bool {self._by != nil}
+  /// Clears the value of `by`. Subsequent reads from it will return its default value.
+  public mutating func clearBy() {self._by = nil}
+
+  public var modifiedMs: Int64 = 0
+
+  /// Folders: files under it (recursive).
+  public var childCount: Int32 = 0
+
+  /// memory/ and README.md are rendered by the broker.
+  public var readOnly: Bool = false
+
+  /// A conflict copy: the original's path.
+  public var conflictOf: String = String()
+
+  /// In .trash/: when it was deleted; it is removed for good 30 days later.
+  public var deletedMs: Int64 = 0
+
+  /// Set in results that span projects (search without a project).
+  public var project: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _by: Protocol_V1_FileBy? = nil
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -2203,7 +2302,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Output: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Output"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}kind\0\u{1}name\0\u{1}url\0\u{1}blob\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}kind\0\u{1}name\0\u{1}url\0\u{1}blob\0\u{1}file\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2216,12 +2315,17 @@ nonisolated extension Protocol_V1_Output: SwiftProtobuf.Message, SwiftProtobuf._
       case 3: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.url) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.blob) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._file) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.id.isEmpty {
       try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
     }
@@ -2237,6 +2341,9 @@ nonisolated extension Protocol_V1_Output: SwiftProtobuf.Message, SwiftProtobuf._
     if !self.blob.isEmpty {
       try visitor.visitSingularStringField(value: self.blob, fieldNumber: 5)
     }
+    try { if let v = self._file {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2246,6 +2353,7 @@ nonisolated extension Protocol_V1_Output: SwiftProtobuf.Message, SwiftProtobuf._
     if lhs.name != rhs.name {return false}
     if lhs.url != rhs.url {return false}
     if lhs.blob != rhs.blob {return false}
+    if lhs._file != rhs._file {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2837,6 +2945,180 @@ nonisolated extension Protocol_V1_ScheduleRun: SwiftProtobuf.Message, SwiftProto
     if lhs.log != rhs.log {return false}
     if lhs.attempt != rhs.attempt {return false}
     if lhs.thread != rhs.thread {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_FileRef: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".FileRef"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}path\0\u{1}size\0\u{1}mime\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.path) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.size) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.mime) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.path.isEmpty {
+      try visitor.visitSingularStringField(value: self.path, fieldNumber: 1)
+    }
+    if self.size != 0 {
+      try visitor.visitSingularInt64Field(value: self.size, fieldNumber: 2)
+    }
+    if !self.mime.isEmpty {
+      try visitor.visitSingularStringField(value: self.mime, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_FileRef, rhs: Protocol_V1_FileRef) -> Bool {
+    if lhs.path != rhs.path {return false}
+    if lhs.size != rhs.size {return false}
+    if lhs.mime != rhs.mime {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_FileBy: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".FileBy"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}thread_id\0\u{3}thread_title\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.threadID) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.threadTitle) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.threadID.isEmpty {
+      try visitor.visitSingularStringField(value: self.threadID, fieldNumber: 2)
+    }
+    if !self.threadTitle.isEmpty {
+      try visitor.visitSingularStringField(value: self.threadTitle, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_FileBy, rhs: Protocol_V1_FileBy) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.threadID != rhs.threadID {return false}
+    if lhs.threadTitle != rhs.threadTitle {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_FileEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".FileEntry"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}path\0\u{1}name\0\u{1}kind\0\u{1}size\0\u{1}version\0\u{1}mime\0\u{1}by\0\u{3}modified_ms\0\u{3}child_count\0\u{3}read_only\0\u{3}conflict_of\0\u{3}deleted_ms\0\u{1}project\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.path) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.size) }()
+      case 5: try { try decoder.decodeSingularInt32Field(value: &self.version) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.mime) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._by) }()
+      case 8: try { try decoder.decodeSingularInt64Field(value: &self.modifiedMs) }()
+      case 9: try { try decoder.decodeSingularInt32Field(value: &self.childCount) }()
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.readOnly) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.conflictOf) }()
+      case 12: try { try decoder.decodeSingularInt64Field(value: &self.deletedMs) }()
+      case 13: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.path.isEmpty {
+      try visitor.visitSingularStringField(value: self.path, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 3)
+    }
+    if self.size != 0 {
+      try visitor.visitSingularInt64Field(value: self.size, fieldNumber: 4)
+    }
+    if self.version != 0 {
+      try visitor.visitSingularInt32Field(value: self.version, fieldNumber: 5)
+    }
+    if !self.mime.isEmpty {
+      try visitor.visitSingularStringField(value: self.mime, fieldNumber: 6)
+    }
+    try { if let v = self._by {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
+    if self.modifiedMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.modifiedMs, fieldNumber: 8)
+    }
+    if self.childCount != 0 {
+      try visitor.visitSingularInt32Field(value: self.childCount, fieldNumber: 9)
+    }
+    if self.readOnly != false {
+      try visitor.visitSingularBoolField(value: self.readOnly, fieldNumber: 10)
+    }
+    if !self.conflictOf.isEmpty {
+      try visitor.visitSingularStringField(value: self.conflictOf, fieldNumber: 11)
+    }
+    if self.deletedMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.deletedMs, fieldNumber: 12)
+    }
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 13)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_FileEntry, rhs: Protocol_V1_FileEntry) -> Bool {
+    if lhs.path != rhs.path {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.size != rhs.size {return false}
+    if lhs.version != rhs.version {return false}
+    if lhs.mime != rhs.mime {return false}
+    if lhs._by != rhs._by {return false}
+    if lhs.modifiedMs != rhs.modifiedMs {return false}
+    if lhs.childCount != rhs.childCount {return false}
+    if lhs.readOnly != rhs.readOnly {return false}
+    if lhs.conflictOf != rhs.conflictOf {return false}
+    if lhs.deletedMs != rhs.deletedMs {return false}
+    if lhs.project != rhs.project {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

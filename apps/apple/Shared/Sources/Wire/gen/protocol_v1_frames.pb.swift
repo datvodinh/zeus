@@ -423,6 +423,62 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .projectUpdate(newValue)}
   }
 
+  public var filesList: Protocol_V1_FilesList {
+    get {
+      if case .filesList(let v)? = _storage._params {return v}
+      return Protocol_V1_FilesList()
+    }
+    set {_uniqueStorage()._params = .filesList(newValue)}
+  }
+
+  public var filesSearch: Protocol_V1_FilesSearch {
+    get {
+      if case .filesSearch(let v)? = _storage._params {return v}
+      return Protocol_V1_FilesSearch()
+    }
+    set {_uniqueStorage()._params = .filesSearch(newValue)}
+  }
+
+  public var fileVersions: Protocol_V1_FileVersions {
+    get {
+      if case .fileVersions(let v)? = _storage._params {return v}
+      return Protocol_V1_FileVersions()
+    }
+    set {_uniqueStorage()._params = .fileVersions(newValue)}
+  }
+
+  public var fileMove: Protocol_V1_FileMove {
+    get {
+      if case .fileMove(let v)? = _storage._params {return v}
+      return Protocol_V1_FileMove()
+    }
+    set {_uniqueStorage()._params = .fileMove(newValue)}
+  }
+
+  public var fileDelete: Protocol_V1_FileDelete {
+    get {
+      if case .fileDelete(let v)? = _storage._params {return v}
+      return Protocol_V1_FileDelete()
+    }
+    set {_uniqueStorage()._params = .fileDelete(newValue)}
+  }
+
+  public var fileRestore: Protocol_V1_FileRestore {
+    get {
+      if case .fileRestore(let v)? = _storage._params {return v}
+      return Protocol_V1_FileRestore()
+    }
+    set {_uniqueStorage()._params = .fileRestore(newValue)}
+  }
+
+  public var conflictResolve: Protocol_V1_ConflictResolve {
+    get {
+      if case .conflictResolve(let v)? = _storage._params {return v}
+      return Protocol_V1_ConflictResolve()
+    }
+    set {_uniqueStorage()._params = .conflictResolve(newValue)}
+  }
+
   public var loginCode: Protocol_V1_LoginCode {
     get {
       if case .loginCode(let v)? = _storage._params {return v}
@@ -630,6 +686,13 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case deviceRegister(Protocol_V1_DeviceRegister)
     case deviceUnregister(Protocol_V1_DeviceUnregister)
     case projectUpdate(Protocol_V1_ProjectUpdate)
+    case filesList(Protocol_V1_FilesList)
+    case filesSearch(Protocol_V1_FilesSearch)
+    case fileVersions(Protocol_V1_FileVersions)
+    case fileMove(Protocol_V1_FileMove)
+    case fileDelete(Protocol_V1_FileDelete)
+    case fileRestore(Protocol_V1_FileRestore)
+    case conflictResolve(Protocol_V1_ConflictResolve)
     case loginCode(Protocol_V1_LoginCode)
     /// daemon
     case pairJoin(Protocol_V1_PairJoin)
@@ -922,6 +985,38 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .nodeCalls(newValue)}
   }
 
+  public var files: Protocol_V1_Files {
+    get {
+      if case .files(let v)? = _storage._result {return v}
+      return Protocol_V1_Files()
+    }
+    set {_uniqueStorage()._result = .files(newValue)}
+  }
+
+  public var fileSearch: Protocol_V1_FileSearchResult {
+    get {
+      if case .fileSearch(let v)? = _storage._result {return v}
+      return Protocol_V1_FileSearchResult()
+    }
+    set {_uniqueStorage()._result = .fileSearch(newValue)}
+  }
+
+  public var fileVersions: Protocol_V1_FileVersionList {
+    get {
+      if case .fileVersions(let v)? = _storage._result {return v}
+      return Protocol_V1_FileVersionList()
+    }
+    set {_uniqueStorage()._result = .fileVersions(newValue)}
+  }
+
+  public var file: Protocol_V1_FileEntry {
+    get {
+      if case .file(let v)? = _storage._result {return v}
+      return Protocol_V1_FileEntry()
+    }
+    set {_uniqueStorage()._result = .file(newValue)}
+  }
+
   public var coordToolResult: Protocol_V1_CoordToolResult {
     get {
       if case .coordToolResult(let v)? = _storage._result {return v}
@@ -962,6 +1057,10 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case gitCredential(Protocol_V1_GitCredential)
     case screenLive(Protocol_V1_ScreenLive)
     case nodeCalls(Protocol_V1_NodeCallList)
+    case files(Protocol_V1_Files)
+    case fileSearch(Protocol_V1_FileSearchResult)
+    case fileVersions(Protocol_V1_FileVersionList)
+    case file(Protocol_V1_FileEntry)
     case coordToolResult(Protocol_V1_CoordToolResult)
 
   }
@@ -1220,7 +1319,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{4}\u{10}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{4}\u{10}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2055,6 +2154,97 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .loginCode(v)
           }
         }()
+        case 100: try {
+          var v: Protocol_V1_FilesList?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .filesList(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .filesList(v)
+          }
+        }()
+        case 101: try {
+          var v: Protocol_V1_FilesSearch?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .filesSearch(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .filesSearch(v)
+          }
+        }()
+        case 102: try {
+          var v: Protocol_V1_FileVersions?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .fileVersions(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .fileVersions(v)
+          }
+        }()
+        case 103: try {
+          var v: Protocol_V1_FileMove?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .fileMove(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .fileMove(v)
+          }
+        }()
+        case 104: try {
+          var v: Protocol_V1_FileDelete?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .fileDelete(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .fileDelete(v)
+          }
+        }()
+        case 105: try {
+          var v: Protocol_V1_FileRestore?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .fileRestore(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .fileRestore(v)
+          }
+        }()
+        case 106: try {
+          var v: Protocol_V1_ConflictResolve?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .conflictResolve(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .conflictResolve(v)
+          }
+        }()
         default: break
         }
       }
@@ -2321,6 +2511,34 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .loginCode(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 89)
       }()
+      case .filesList?: try {
+        guard case .filesList(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 100)
+      }()
+      case .filesSearch?: try {
+        guard case .filesSearch(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 101)
+      }()
+      case .fileVersions?: try {
+        guard case .fileVersions(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 102)
+      }()
+      case .fileMove?: try {
+        guard case .fileMove(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 103)
+      }()
+      case .fileDelete?: try {
+        guard case .fileDelete(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 104)
+      }()
+      case .fileRestore?: try {
+        guard case .fileRestore(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 105)
+      }()
+      case .conflictResolve?: try {
+        guard case .conflictResolve(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 106)
+      }()
       case nil: break
       }
     }
@@ -2347,7 +2565,7 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{4}\u{c}coord_tool_result\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{4}\u{8}coord_tool_result\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2766,6 +2984,58 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
             _storage._result = .nodeCalls(v)
           }
         }()
+        case 39: try {
+          var v: Protocol_V1_Files?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .files(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .files(v)
+          }
+        }()
+        case 40: try {
+          var v: Protocol_V1_FileSearchResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .fileSearch(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .fileSearch(v)
+          }
+        }()
+        case 41: try {
+          var v: Protocol_V1_FileVersionList?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .fileVersions(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .fileVersions(v)
+          }
+        }()
+        case 42: try {
+          var v: Protocol_V1_FileEntry?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .file(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .file(v)
+          }
+        }()
         case 50: try {
           var v: Protocol_V1_CoordToolResult?
           var hadOneofValue = false
@@ -2916,6 +3186,22 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
       case .nodeCalls?: try {
         guard case .nodeCalls(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
+      }()
+      case .files?: try {
+        guard case .files(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
+      }()
+      case .fileSearch?: try {
+        guard case .fileSearch(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
+      }()
+      case .fileVersions?: try {
+        guard case .fileVersions(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+      }()
+      case .file?: try {
+        guard case .file(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       }()
       case .coordToolResult?: try {
         guard case .coordToolResult(let v)? = _storage._result else { preconditionFailure() }
