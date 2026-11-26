@@ -113,8 +113,8 @@ type Server struct {
 	// claudeSetup is the machine running the one-time Claude token setup, and claudeShown whether its Inbox item is up.
 	claudeSetup string
 	claudeShown bool
-	approvals    map[string]chan *pb.ApprovalDecision
-	covers       coverStore
+	approvals   map[string]chan *pb.ApprovalDecision
+	covers      coverStore
 	// releaseAt is when the signed release in the downloads folder last changed.
 	releaseAt time.Time
 	// capCalls are capability calls waiting on their node's answer.
