@@ -128,6 +128,7 @@ let project = Project(
                 "NSExtension": ["NSExtensionPointIdentifier": "com.apple.widgetkit-extension"],
             ]),
             sources: ["Widgets/Sources/**"],
+            resources: ["Widgets/Resources/**"],
             entitlements: .dictionary([
                 "com.apple.security.application-groups": [.string(appGroup)],
             ]),

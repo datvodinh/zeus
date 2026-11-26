@@ -10,7 +10,7 @@ struct Root: View {
             Group {
                 switch model.phase {
                 case .loading:
-                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ConnectingView()
                 case .needBroker:
                     BrokerScreen()
                 case .unreachable(_, let offline):
@@ -372,3 +372,19 @@ struct AccountFooter: View {
     }
 }
 
+/// Cold start with nothing cached: Mochi at work while the app reaches the broker.
+private struct ConnectingView: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            Mochi(state: .working, size: 200.grown)
+            Text("Connecting to your machines")
+                .font(.scaled(size: 24, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .padding(.top, 18)
+        }
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .region("connecting")
+    }
+}
