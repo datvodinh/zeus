@@ -7,7 +7,59 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const addUpload = `-- name: AddUpload :exec
+INSERT INTO file_uploads (id, project_id, path) VALUES ($1, $2, $3)
+`
+
+type AddUploadParams struct {
+	ID        string
+	ProjectID string
+	Path      string
+}
+
+func (q *Queries) AddUpload(ctx context.Context, arg AddUploadParams) error {
+	_, err := q.db.Exec(ctx, addUpload, arg.ID, arg.ProjectID, arg.Path)
+	return err
+}
+
+const allFiles = `-- name: AllFiles :many
+SELECT project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of FROM project_files ORDER BY project_id, path
+`
+
+func (q *Queries) AllFiles(ctx context.Context) ([]ProjectFile, error) {
+	rows, err := q.db.Query(ctx, allFiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProjectFile
+	for rows.Next() {
+		var i ProjectFile
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Path,
+			&i.Blob,
+			&i.Sha256,
+			&i.Size,
+			&i.Version,
+			&i.Actor,
+			&i.ThreadID,
+			&i.UpdatedAt,
+			&i.ConflictOf,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const deleteFileRow = `-- name: DeleteFileRow :exec
 DELETE FROM project_files WHERE project_id = $1 AND path = $2
@@ -23,8 +75,62 @@ func (q *Queries) DeleteFileRow(ctx context.Context, arg DeleteFileRowParams) er
 	return err
 }
 
+const dropFileVersion = `-- name: DropFileVersion :exec
+DELETE FROM project_file_versions WHERE project_id = $1 AND path = $2 AND version = $3
+`
+
+type DropFileVersionParams struct {
+	ProjectID string
+	Path      string
+	Version   int32
+}
+
+func (q *Queries) DropFileVersion(ctx context.Context, arg DropFileVersionParams) error {
+	_, err := q.db.Exec(ctx, dropFileVersion, arg.ProjectID, arg.Path, arg.Version)
+	return err
+}
+
+const fileVersionsOf = `-- name: FileVersionsOf :many
+SELECT project_id, path, version, blob, sha256, size, actor, thread_id, updated_at FROM project_file_versions WHERE project_id = $1 AND path = $2 ORDER BY version DESC
+`
+
+type FileVersionsOfParams struct {
+	ProjectID string
+	Path      string
+}
+
+func (q *Queries) FileVersionsOf(ctx context.Context, arg FileVersionsOfParams) ([]ProjectFileVersion, error) {
+	rows, err := q.db.Query(ctx, fileVersionsOf, arg.ProjectID, arg.Path)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProjectFileVersion
+	for rows.Next() {
+		var i ProjectFileVersion
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Path,
+			&i.Version,
+			&i.Blob,
+			&i.Sha256,
+			&i.Size,
+			&i.Actor,
+			&i.ThreadID,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getFile = `-- name: GetFile :one
-SELECT project_id, path, blob, sha256, size, version, actor, thread_id, updated_at FROM project_files WHERE project_id = $1 AND path = $2
+SELECT project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of FROM project_files WHERE project_id = $1 AND path = $2
 `
 
 type GetFileParams struct {
@@ -45,13 +151,57 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (ProjectFile, 
 		&i.Actor,
 		&i.ThreadID,
 		&i.UpdatedAt,
+		&i.ConflictOf,
+	)
+	return i, err
+}
+
+const getFileVersion = `-- name: GetFileVersion :one
+SELECT project_id, path, version, blob, sha256, size, actor, thread_id, updated_at FROM project_file_versions WHERE project_id = $1 AND path = $2 AND version = $3
+`
+
+type GetFileVersionParams struct {
+	ProjectID string
+	Path      string
+	Version   int32
+}
+
+func (q *Queries) GetFileVersion(ctx context.Context, arg GetFileVersionParams) (ProjectFileVersion, error) {
+	row := q.db.QueryRow(ctx, getFileVersion, arg.ProjectID, arg.Path, arg.Version)
+	var i ProjectFileVersion
+	err := row.Scan(
+		&i.ProjectID,
+		&i.Path,
+		&i.Version,
+		&i.Blob,
+		&i.Sha256,
+		&i.Size,
+		&i.Actor,
+		&i.ThreadID,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getUpload = `-- name: GetUpload :one
+SELECT id, project_id, path, created_at FROM file_uploads WHERE id = $1
+`
+
+func (q *Queries) GetUpload(ctx context.Context, id string) (FileUpload, error) {
+	row := q.db.QueryRow(ctx, getUpload, id)
+	var i FileUpload
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Path,
+		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const insertFile = `-- name: InsertFile :one
 INSERT INTO project_files (project_id, path, blob, sha256, size, actor, thread_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING RETURNING project_id, path, blob, sha256, size, version, actor, thread_id, updated_at
+VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING RETURNING project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of
 `
 
 type InsertFileParams struct {
@@ -85,12 +235,45 @@ func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) (Project
 		&i.Actor,
 		&i.ThreadID,
 		&i.UpdatedAt,
+		&i.ConflictOf,
 	)
 	return i, err
 }
 
+const keepFileVersion = `-- name: KeepFileVersion :exec
+INSERT INTO project_file_versions (project_id, path, version, blob, sha256, size, actor, thread_id, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT DO NOTHING
+`
+
+type KeepFileVersionParams struct {
+	ProjectID string
+	Path      string
+	Version   int32
+	Blob      string
+	Sha256    string
+	Size      int64
+	Actor     string
+	ThreadID  string
+	UpdatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) KeepFileVersion(ctx context.Context, arg KeepFileVersionParams) error {
+	_, err := q.db.Exec(ctx, keepFileVersion,
+		arg.ProjectID,
+		arg.Path,
+		arg.Version,
+		arg.Blob,
+		arg.Sha256,
+		arg.Size,
+		arg.Actor,
+		arg.ThreadID,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
 const listFiles = `-- name: ListFiles :many
-SELECT project_id, path, blob, sha256, size, version, actor, thread_id, updated_at FROM project_files WHERE project_id = $1 ORDER BY path
+SELECT project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of FROM project_files WHERE project_id = $1 ORDER BY path
 `
 
 func (q *Queries) ListFiles(ctx context.Context, projectID string) ([]ProjectFile, error) {
@@ -112,6 +295,109 @@ func (q *Queries) ListFiles(ctx context.Context, projectID string) ([]ProjectFil
 			&i.Actor,
 			&i.ThreadID,
 			&i.UpdatedAt,
+			&i.ConflictOf,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveFileVersions = `-- name: MoveFileVersions :exec
+UPDATE project_file_versions SET path = $1 WHERE project_id = $2 AND path = $3
+`
+
+type MoveFileVersionsParams struct {
+	ToPath    string
+	ProjectID string
+	Path      string
+}
+
+func (q *Queries) MoveFileVersions(ctx context.Context, arg MoveFileVersionsParams) error {
+	_, err := q.db.Exec(ctx, moveFileVersions, arg.ToPath, arg.ProjectID, arg.Path)
+	return err
+}
+
+const oldFileVersions = `-- name: OldFileVersions :many
+SELECT project_id, path, version, blob, sha256, size, actor, thread_id, updated_at, n FROM (
+  SELECT v.project_id, v.path, v.version, v.blob, v.sha256, v.size, v.actor, v.thread_id, v.updated_at, row_number() OVER (PARTITION BY project_id, path ORDER BY version DESC) AS n FROM project_file_versions v
+) x WHERE x.n > 10 OR x.updated_at < now() - interval '30 days'
+`
+
+type OldFileVersionsRow struct {
+	ProjectID string
+	Path      string
+	Version   int32
+	Blob      string
+	Sha256    string
+	Size      int64
+	Actor     string
+	ThreadID  string
+	UpdatedAt pgtype.Timestamptz
+	N         int64
+}
+
+// Versions past the 10 newest of their file, or older than 30 days.
+func (q *Queries) OldFileVersions(ctx context.Context) ([]OldFileVersionsRow, error) {
+	rows, err := q.db.Query(ctx, oldFileVersions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OldFileVersionsRow
+	for rows.Next() {
+		var i OldFileVersionsRow
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Path,
+			&i.Version,
+			&i.Blob,
+			&i.Sha256,
+			&i.Size,
+			&i.Actor,
+			&i.ThreadID,
+			&i.UpdatedAt,
+			&i.N,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const oldTrash = `-- name: OldTrash :many
+SELECT project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of FROM project_files WHERE path LIKE '.trash/%' AND updated_at < now() - interval '30 days'
+`
+
+// Deleted more than 30 days ago.
+func (q *Queries) OldTrash(ctx context.Context) ([]ProjectFile, error) {
+	rows, err := q.db.Query(ctx, oldTrash)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProjectFile
+	for rows.Next() {
+		var i ProjectFile
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.Path,
+			&i.Blob,
+			&i.Sha256,
+			&i.Size,
+			&i.Version,
+			&i.Actor,
+			&i.ThreadID,
+			&i.UpdatedAt,
+			&i.ConflictOf,
 		); err != nil {
 			return nil, err
 		}
@@ -136,7 +422,7 @@ func (q *Queries) ProjectFilesSize(ctx context.Context, projectID string) (int64
 
 const renameFile = `-- name: RenameFile :one
 UPDATE project_files SET path = $1, version = version + 1, updated_at = now()
-WHERE project_id = $2 AND path = $3 RETURNING project_id, path, blob, sha256, size, version, actor, thread_id, updated_at
+WHERE project_id = $2 AND path = $3 RETURNING project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of
 `
 
 type RenameFileParams struct {
@@ -158,13 +444,29 @@ func (q *Queries) RenameFile(ctx context.Context, arg RenameFileParams) (Project
 		&i.Actor,
 		&i.ThreadID,
 		&i.UpdatedAt,
+		&i.ConflictOf,
 	)
 	return i, err
 }
 
+const setConflictOf = `-- name: SetConflictOf :exec
+UPDATE project_files SET conflict_of = $3 WHERE project_id = $1 AND path = $2
+`
+
+type SetConflictOfParams struct {
+	ProjectID  string
+	Path       string
+	ConflictOf string
+}
+
+func (q *Queries) SetConflictOf(ctx context.Context, arg SetConflictOfParams) error {
+	_, err := q.db.Exec(ctx, setConflictOf, arg.ProjectID, arg.Path, arg.ConflictOf)
+	return err
+}
+
 const updateFile = `-- name: UpdateFile :one
 UPDATE project_files SET blob = $4, sha256 = $5, size = $6, actor = $7, thread_id = $8, version = version + 1, updated_at = now()
-WHERE project_id = $1 AND path = $2 AND version = $3 RETURNING project_id, path, blob, sha256, size, version, actor, thread_id, updated_at
+WHERE project_id = $1 AND path = $2 AND version = $3 RETURNING project_id, path, blob, sha256, size, version, actor, thread_id, updated_at, conflict_of
 `
 
 type UpdateFileParams struct {
@@ -201,6 +503,7 @@ func (q *Queries) UpdateFile(ctx context.Context, arg UpdateFileParams) (Project
 		&i.Actor,
 		&i.ThreadID,
 		&i.UpdatedAt,
+		&i.ConflictOf,
 	)
 	return i, err
 }

@@ -249,6 +249,8 @@ message Output {
   string name = 3;
   string url = 4;
   string blob = 5;
+  // A file in the project's files (url project:<path>).
+  FileRef file = 6;
 }
 
 // ChecklistStep is one line of a thread plan.
@@ -363,4 +365,42 @@ message ScheduleRun {
   string log = 9;
   int32 attempt = 10;
   string thread = 11;
+}
+
+// FileRef points at a file in a project's files, for file cards.
+message FileRef {
+  string path = 1;
+  int64 size = 2;
+  string mime = 3;
+}
+
+// FileBy says who wrote a file's version.
+message FileBy {
+  // human | coordinator | thread
+  string kind = 1;
+  string thread_id = 2;
+  string thread_title = 3;
+}
+
+// FileEntry is one row of a project's Files: a folder or a file.
+message FileEntry {
+  string path = 1;
+  string name = 2;
+  // dir | file
+  string kind = 3;
+  int64 size = 4;
+  int32 version = 5;
+  string mime = 6;
+  FileBy by = 7;
+  int64 modified_ms = 8;
+  // Folders: files under it (recursive).
+  int32 child_count = 9;
+  // memory/ and README.md are rendered by the broker.
+  bool read_only = 10;
+  // A conflict copy: the original's path.
+  string conflict_of = 11;
+  // In .trash/: when it was deleted; it is removed for good 30 days later.
+  int64 deleted_ms = 12;
+  // Set in results that span projects (search without a project).
+  string project = 13;
 }

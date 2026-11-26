@@ -36,8 +36,8 @@ in the pull request that closes it.
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Project files in the apps | The Files panel lists the folder; `file.changed` events on `files:<project>` | The folder, sync and coordinator tools are built; apps still list only `output.added` events, and no `file.changed` event exists yet |
-| Uploads | Files you send in the chat reach agents | `ChatSend` carries text only |
+| Files panel in the apps | The iPhone's Files panel (approved design, with the mascot for empty and error states) and the web app's Library list the folder | The broker side is built (`files.*` requests, `file.changed` on `files:<project>`, uploads, downloads, thumbnails, versions, trash); the screens and the Swift wire types (`Shared/Sources/Wire/gen`, generated on a Mac) are not |
+| Thumbnails for documents | PDFs and videos get a first-page or first-frame thumbnail | Images only (PNG, GIF, JPEG) |
 
 ## Protocol and clients
 

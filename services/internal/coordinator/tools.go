@@ -39,7 +39,8 @@ func Tools() []m.Tool {
 	}
 	return []m.Tool{
 		{Name: "post_message", Description: "Post a message in the project chat that points at threads (thread_refs). Your plain text is already your reply.",
-			Schema: m.Obj(map[string]any{"text": m.Str("markdown"), "thread_refs": m.Arr(m.Str("thread id"), "threads this message is about")}, "text")},
+			Schema: m.Obj(map[string]any{"text": m.Str("markdown"), "thread_refs": m.Arr(m.Str("thread id"), "threads this message is about"),
+				"files": m.Arr(m.Str("path in the project's files"), "files to show as cards under the message")}, "text")},
 		{Name: "start_thread", Description: "Start a thread for a piece of work. The broker picks the computer from needs; you never pick one.",
 			Schema: m.Obj(map[string]any{"title": m.Str("3-6 words, verb first"), "goal": m.Str("the full brief for the worker"), "needs": needs,
 				"harness": m.Str("optional harness, e.g. claude-code"), "model": m.Str("optional model"), "parent": m.Str("parent thread id for a sub-thread")}, "title", "goal")},

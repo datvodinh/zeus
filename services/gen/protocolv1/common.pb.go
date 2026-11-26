@@ -1584,10 +1584,12 @@ type Output struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// file | pr | screenshot | link
-	Kind          string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	Name          string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	Url           string `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
-	Blob          string `protobuf:"bytes,5,opt,name=blob,proto3" json:"blob,omitempty"`
+	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Url  string `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
+	Blob string `protobuf:"bytes,5,opt,name=blob,proto3" json:"blob,omitempty"`
+	// A file in the project's files (url project:<path>).
+	File          *FileRef `protobuf:"bytes,6,opt,name=file,proto3" json:"file,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1655,6 +1657,13 @@ func (x *Output) GetBlob() string {
 		return x.Blob
 	}
 	return ""
+}
+
+func (x *Output) GetFile() *FileRef {
+	if x != nil {
+		return x.File
+	}
+	return nil
 }
 
 // ChecklistStep is one line of a thread plan.
@@ -2452,6 +2461,276 @@ func (x *ScheduleRun) GetThread() string {
 	return ""
 }
 
+// FileRef points at a file in a project's files, for file cards.
+type FileRef struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Size          int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
+	Mime          string                 `protobuf:"bytes,3,opt,name=mime,proto3" json:"mime,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileRef) Reset() {
+	*x = FileRef{}
+	mi := &file_protocol_v1_common_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileRef) ProtoMessage() {}
+
+func (x *FileRef) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileRef.ProtoReflect.Descriptor instead.
+func (*FileRef) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *FileRef) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *FileRef) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *FileRef) GetMime() string {
+	if x != nil {
+		return x.Mime
+	}
+	return ""
+}
+
+// FileBy says who wrote a file's version.
+type FileBy struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// human | coordinator | thread
+	Kind          string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	ThreadId      string `protobuf:"bytes,2,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	ThreadTitle   string `protobuf:"bytes,3,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileBy) Reset() {
+	*x = FileBy{}
+	mi := &file_protocol_v1_common_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileBy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileBy) ProtoMessage() {}
+
+func (x *FileBy) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileBy.ProtoReflect.Descriptor instead.
+func (*FileBy) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *FileBy) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *FileBy) GetThreadId() string {
+	if x != nil {
+		return x.ThreadId
+	}
+	return ""
+}
+
+func (x *FileBy) GetThreadTitle() string {
+	if x != nil {
+		return x.ThreadTitle
+	}
+	return ""
+}
+
+// FileEntry is one row of a project's Files: a folder or a file.
+type FileEntry struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Path  string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// dir | file
+	Kind       string  `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	Size       int64   `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
+	Version    int32   `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	Mime       string  `protobuf:"bytes,6,opt,name=mime,proto3" json:"mime,omitempty"`
+	By         *FileBy `protobuf:"bytes,7,opt,name=by,proto3" json:"by,omitempty"`
+	ModifiedMs int64   `protobuf:"varint,8,opt,name=modified_ms,json=modifiedMs,proto3" json:"modified_ms,omitempty"`
+	// Folders: files under it (recursive).
+	ChildCount int32 `protobuf:"varint,9,opt,name=child_count,json=childCount,proto3" json:"child_count,omitempty"`
+	// memory/ and README.md are rendered by the broker.
+	ReadOnly bool `protobuf:"varint,10,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
+	// A conflict copy: the original's path.
+	ConflictOf string `protobuf:"bytes,11,opt,name=conflict_of,json=conflictOf,proto3" json:"conflict_of,omitempty"`
+	// In .trash/: when it was deleted; it is removed for good 30 days later.
+	DeletedMs int64 `protobuf:"varint,12,opt,name=deleted_ms,json=deletedMs,proto3" json:"deleted_ms,omitempty"`
+	// Set in results that span projects (search without a project).
+	Project       string `protobuf:"bytes,13,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileEntry) Reset() {
+	*x = FileEntry{}
+	mi := &file_protocol_v1_common_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileEntry) ProtoMessage() {}
+
+func (x *FileEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileEntry.ProtoReflect.Descriptor instead.
+func (*FileEntry) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *FileEntry) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *FileEntry) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FileEntry) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *FileEntry) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *FileEntry) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *FileEntry) GetMime() string {
+	if x != nil {
+		return x.Mime
+	}
+	return ""
+}
+
+func (x *FileEntry) GetBy() *FileBy {
+	if x != nil {
+		return x.By
+	}
+	return nil
+}
+
+func (x *FileEntry) GetModifiedMs() int64 {
+	if x != nil {
+		return x.ModifiedMs
+	}
+	return 0
+}
+
+func (x *FileEntry) GetChildCount() int32 {
+	if x != nil {
+		return x.ChildCount
+	}
+	return 0
+}
+
+func (x *FileEntry) GetReadOnly() bool {
+	if x != nil {
+		return x.ReadOnly
+	}
+	return false
+}
+
+func (x *FileEntry) GetConflictOf() string {
+	if x != nil {
+		return x.ConflictOf
+	}
+	return ""
+}
+
+func (x *FileEntry) GetDeletedMs() int64 {
+	if x != nil {
+		return x.DeletedMs
+	}
+	return 0
+}
+
+func (x *FileEntry) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
 var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
@@ -2616,13 +2895,14 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"from_title\x18\x15 \x01(\tR\tfromTitle\x12\x1b\n" +
 	"\tnode_name\x18\x16 \x01(\tR\bnodeName\x12\x14\n" +
-	"\x05write\x18\x17 \x01(\bR\x05write\"f\n" +
+	"\x05write\x18\x17 \x01(\bR\x05write\"\x90\x01\n" +
 	"\x06Output\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x10\n" +
 	"\x03url\x18\x04 \x01(\tR\x03url\x12\x12\n" +
-	"\x04blob\x18\x05 \x01(\tR\x04blob\"9\n" +
+	"\x04blob\x18\x05 \x01(\tR\x04blob\x12(\n" +
+	"\x04file\x18\x06 \x01(\v2\x14.protocol.v1.FileRefR\x04file\"9\n" +
 	"\rChecklistStep\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\"\x9c\x02\n" +
@@ -2711,7 +2991,34 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x03log\x18\t \x01(\tR\x03log\x12\x18\n" +
 	"\aattempt\x18\n" +
 	" \x01(\x05R\aattempt\x12\x16\n" +
-	"\x06thread\x18\v \x01(\tR\x06threadB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\x06thread\x18\v \x01(\tR\x06thread\"E\n" +
+	"\aFileRef\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x12\n" +
+	"\x04mime\x18\x03 \x01(\tR\x04mime\"\\\n" +
+	"\x06FileBy\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x1b\n" +
+	"\tthread_id\x18\x02 \x01(\tR\bthreadId\x12!\n" +
+	"\fthread_title\x18\x03 \x01(\tR\vthreadTitle\"\xe7\x02\n" +
+	"\tFileEntry\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x12\n" +
+	"\x04size\x18\x04 \x01(\x03R\x04size\x12\x18\n" +
+	"\aversion\x18\x05 \x01(\x05R\aversion\x12\x12\n" +
+	"\x04mime\x18\x06 \x01(\tR\x04mime\x12#\n" +
+	"\x02by\x18\a \x01(\v2\x13.protocol.v1.FileByR\x02by\x12\x1f\n" +
+	"\vmodified_ms\x18\b \x01(\x03R\n" +
+	"modifiedMs\x12\x1f\n" +
+	"\vchild_count\x18\t \x01(\x05R\n" +
+	"childCount\x12\x1b\n" +
+	"\tread_only\x18\n" +
+	" \x01(\bR\breadOnly\x12\x1f\n" +
+	"\vconflict_of\x18\v \x01(\tR\n" +
+	"conflictOf\x12\x1d\n" +
+	"\n" +
+	"deleted_ms\x18\f \x01(\x03R\tdeletedMs\x12\x18\n" +
+	"\aproject\x18\r \x01(\tR\aprojectB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_common_proto_rawDescOnce sync.Once
@@ -2725,7 +3032,7 @@ func file_protocol_v1_common_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_common_proto_rawDescData
 }
 
-var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_protocol_v1_common_proto_goTypes = []any{
 	(*Needs)(nil),              // 0: protocol.v1.Needs
 	(*Project)(nil),            // 1: protocol.v1.Project
@@ -2746,17 +3053,22 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*LeaseInfo)(nil),          // 16: protocol.v1.LeaseInfo
 	(*Schedule)(nil),           // 17: protocol.v1.Schedule
 	(*ScheduleRun)(nil),        // 18: protocol.v1.ScheduleRun
+	(*FileRef)(nil),            // 19: protocol.v1.FileRef
+	(*FileBy)(nil),             // 20: protocol.v1.FileBy
+	(*FileEntry)(nil),          // 21: protocol.v1.FileEntry
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	0,  // 0: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
 	5,  // 1: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
 	6,  // 2: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
-	18, // 3: protocol.v1.Schedule.recent:type_name -> protocol.v1.ScheduleRun
-	4,  // [4:4] is the sub-list for method output_type
-	4,  // [4:4] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	19, // 3: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
+	18, // 4: protocol.v1.Schedule.recent:type_name -> protocol.v1.ScheduleRun
+	20, // 5: protocol.v1.FileEntry.by:type_name -> protocol.v1.FileBy
+	6,  // [6:6] is the sub-list for method output_type
+	6,  // [6:6] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_common_proto_init() }
@@ -2770,7 +3082,7 @@ func file_protocol_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_common_proto_rawDesc), len(file_protocol_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

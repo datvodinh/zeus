@@ -103,8 +103,46 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
+	case *pb.Request_FilesList:
+		fs, err := s.appFilesList(ctx, p.FilesList)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Files{Files: fs}}, nil
+	case *pb.Request_FilesSearch:
+		r, err := s.filesSearch(ctx, p.FilesSearch)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_FileSearch{FileSearch: r}}, nil
+	case *pb.Request_FileVersions:
+		r, err := s.fileVersions(ctx, p.FileVersions)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_FileVersions{FileVersions: r}}, nil
+	case *pb.Request_FileMove:
+		e, err := s.fileMove(ctx, p.FileMove)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
+	case *pb.Request_FileDelete:
+		return nil, s.fileDelete(ctx, p.FileDelete)
+	case *pb.Request_FileRestore:
+		e, err := s.fileRestore(ctx, p.FileRestore)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
+	case *pb.Request_ConflictResolve:
+		e, err := s.conflictResolve(ctx, p.ConflictResolve)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
 	case *pb.Request_ChatSend:
-		id, err := s.userChat(ctx, a.who, p.ChatSend.Project, p.ChatSend.Text)
+		id, err := s.userChat(ctx, a.who, p.ChatSend.Project, p.ChatSend.Text, p.ChatSend.Attachments...)
 		if err != nil {
 			return nil, err
 		}
@@ -281,7 +319,7 @@ func (a *appSess) subscribe(ctx context.Context, sub *pb.Subscribe) error {
 }
 
 func validStream(st string) bool {
-	return st == eventlog.InboxStream || st == eventlog.FleetStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:")
+	return st == eventlog.InboxStream || st == eventlog.FleetStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:") || strings.HasPrefix(st, "files:")
 }
 
 func (a *appSess) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent, ready chan struct{}) {
@@ -347,19 +385,28 @@ func (a *appSess) unsubscribe(streams []string) {
 }
 
 // userChat posts your message in project chat and wakes the coordinator.
-func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text string) (string, error) {
+func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text string, atts ...*pb.ChatAttachment) (string, error) {
 	text = strings.TrimSpace(text)
-	if text == "" {
+	if text == "" && len(atts) == 0 {
 		return "", bad("empty message")
 	}
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
 		return "", wire.Errf("not_found", "no such project")
 	}
+	files, err := s.fileRefs(ctx, pr.ID, atts)
+	if err != nil {
+		return "", err
+	}
 	ev := s.emit(ctx, eventlog.ChatStream(pr.ID), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
-		Author: "human", AuthorName: who.Name, Text: text,
+		Author: "human", AuthorName: who.Name, Text: text, Files: files,
 	}}})
-	s.wake(ctx, pr.ID, "chat.message", envelope("chat.message", ev.Id, "human", "principal", who.Name, text))
+	wakeText := text
+	if len(files) > 0 {
+		// Agents read them in the project's files ($PROJECT_FILES) from their next turn.
+		wakeText = strings.TrimSpace(text + "\n\nAttached, in the project's files: " + refPaths(files))
+	}
+	s.wake(ctx, pr.ID, "chat.message", envelope("chat.message", ev.Id, "human", "principal", who.Name, wakeText))
 	return ev.Id, nil
 }
 

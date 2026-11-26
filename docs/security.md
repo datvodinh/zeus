@@ -277,6 +277,12 @@ Project files (`broker/files.go`, `daemon/files.go`) use the same checks and the
 go up at turn end only if they pass the secret checks above, are regular files (no links) and are at most 25 MB;
 `.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a token.
 Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB.
+The apps reach them through the same session as the socket: `upload`, `raw` and `thumb` under `/v1/files/{project}`
+need the `app_session` cookie (one owner per broker). Downloads send the type from the extension with
+`X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`, so a page or SVG a thread wrote opens with no
+origin and no scripts, never as the app with your session. Uploads are yours, so they are not scanned, but they reach runs like any
+file: send a credential through the Credentials screen instead. Generated files (`memory/`, `README.md`) cannot be
+moved, deleted or written over.
 
 ## Daemon updates
 

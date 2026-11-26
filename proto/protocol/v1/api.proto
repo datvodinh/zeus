@@ -71,6 +71,16 @@ message ProjectList {}
 message ChatSend {
   string project = 1;
   string text = 2;
+  // Files sent with the message: an upload (POST /v1/files/{project}/upload) or a file already in the project.
+  repeated ChatAttachment attachments = 3;
+}
+
+// ChatAttachment is one file on a message.
+message ChatAttachment {
+  oneof ref {
+    string upload_id = 1;
+    string path = 2;
+  }
 }
 
 // ThreadSend talks to a thread directly.
@@ -748,4 +758,93 @@ message NodeCallList {
 message DaemonUpdate {
   bytes manifest = 1;
   bytes signature = 2;
+}
+
+// FilesList lists a project's files under prefix: one level, or every file with recursive. order: name (default,
+// folders first) | modified_desc. .trash/ is listed only when prefix is under it.
+message FilesList {
+  string project = 1;
+  string prefix = 2;
+  bool recursive = 3;
+  string order = 4;
+  int32 limit = 5;
+}
+
+// Files answers FilesList.
+message Files {
+  repeated FileEntry files = 1;
+}
+
+// FilesSearch matches file names and text lines holding every word. No project searches every project.
+message FilesSearch {
+  string project = 1;
+  string query = 2;
+  int32 limit = 3;
+}
+
+// FileRange is a match inside a snippet, in characters.
+message FileRange {
+  int32 start = 1;
+  int32 end = 2;
+}
+
+// FileLine is one matching line, at most 3 per file.
+message FileLine {
+  string project = 1;
+  string path = 2;
+  int32 line = 3;
+  string snippet = 4;
+  repeated FileRange ranges = 5;
+}
+
+// FileSearchResult answers FilesSearch.
+message FileSearchResult {
+  repeated FileEntry names = 1;
+  repeated FileLine lines = 2;
+}
+
+// FileVersions lists a file's earlier versions (the last 10, for 30 days); downloads take ?v=.
+message FileVersions {
+  string project = 1;
+  string path = 2;
+}
+
+// FileVersion is one version of a file.
+message FileVersion {
+  int32 version = 1;
+  FileBy by = 2;
+  int64 at_ms = 3;
+  int64 size = 4;
+}
+
+// FileVersionList answers FileVersions, newest first.
+message FileVersionList {
+  repeated FileVersion versions = 1;
+}
+
+// FileMove renames or moves a file or a folder.
+message FileMove {
+  string project = 1;
+  string from = 2;
+  string to = 3;
+}
+
+// FileDelete moves a file or folder to .trash/.
+message FileDelete {
+  string project = 1;
+  string path = 2;
+}
+
+// FileRestore brings a file back from .trash/ (path is its .trash/ path); a taken name gets " 2".
+message FileRestore {
+  string project = 1;
+  string path = 2;
+}
+
+// ConflictResolve settles a conflict copy: keep copy makes it the original's next version; keep original deletes it.
+message ConflictResolve {
+  string project = 1;
+  string copy_path = 2;
+  // copy | original
+  string keep = 3;
 }

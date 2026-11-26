@@ -69,6 +69,7 @@ type StreamEvent struct {
 	//	*StreamEvent_Decision
 	//	*StreamEvent_UserMessage
 	//	*StreamEvent_ScheduleEvent
+	//	*StreamEvent_FileChanged
 	//	*StreamEvent_Other
 	Body          isStreamEvent_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
@@ -431,6 +432,15 @@ func (x *StreamEvent) GetScheduleEvent() *ScheduleEvent {
 	return nil
 }
 
+func (x *StreamEvent) GetFileChanged() *FileChanged {
+	if x != nil {
+		if x, ok := x.Body.(*StreamEvent_FileChanged); ok {
+			return x.FileChanged
+		}
+	}
+	return nil
+}
+
 func (x *StreamEvent) GetOther() *Other {
 	if x != nil {
 		if x, ok := x.Body.(*StreamEvent_Other); ok {
@@ -564,6 +574,10 @@ type StreamEvent_ScheduleEvent struct {
 	ScheduleEvent *ScheduleEvent `protobuf:"bytes,39,opt,name=schedule_event,json=scheduleEvent,proto3,oneof"`
 }
 
+type StreamEvent_FileChanged struct {
+	FileChanged *FileChanged `protobuf:"bytes,40,opt,name=file_changed,json=fileChanged,proto3,oneof"`
+}
+
 type StreamEvent_Other struct {
 	Other *Other `protobuf:"bytes,99,opt,name=other,proto3,oneof"`
 }
@@ -628,6 +642,8 @@ func (*StreamEvent_UserMessage) isStreamEvent_Body() {}
 
 func (*StreamEvent_ScheduleEvent) isStreamEvent_Body() {}
 
+func (*StreamEvent_FileChanged) isStreamEvent_Body() {}
+
 func (*StreamEvent_Other) isStreamEvent_Body() {}
 
 // ChatMessage is a message in a project chat or a thread, from you or the coordinator.
@@ -642,7 +658,9 @@ type ChatMessage struct {
 	ApprovalRefs []string  `protobuf:"bytes,5,rep,name=approval_refs,json=approvalRefs,proto3" json:"approval_refs,omitempty"`
 	Outputs      []*Output `protobuf:"bytes,6,rep,name=outputs,proto3" json:"outputs,omitempty"`
 	// Streaming: append text to the message with the same id.
-	Append        bool `protobuf:"varint,7,opt,name=append,proto3" json:"append,omitempty"`
+	Append bool `protobuf:"varint,7,opt,name=append,proto3" json:"append,omitempty"`
+	// File cards: attachments you sent, files the coordinator points at.
+	Files         []*FileRef `protobuf:"bytes,8,rep,name=files,proto3" json:"files,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -724,6 +742,13 @@ func (x *ChatMessage) GetAppend() bool {
 		return x.Append
 	}
 	return false
+}
+
+func (x *ChatMessage) GetFiles() []*FileRef {
+	if x != nil {
+		return x.Files
+	}
+	return nil
 }
 
 // UserMessage is your message inside a thread.
@@ -2479,11 +2504,74 @@ func (x *ScheduleEvent) GetRun() *ScheduleRun {
 	return nil
 }
 
+// FileChanged: a file in a project's files was created, updated, deleted (moved to .trash/) or moved. Stream
+// "files:<project>", id file:<path>.
+type FileChanged struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	File  *FileEntry             `protobuf:"bytes,1,opt,name=file,proto3" json:"file,omitempty"`
+	// created | updated | deleted | moved | restored
+	Change        string `protobuf:"bytes,2,opt,name=change,proto3" json:"change,omitempty"`
+	OldPath       string `protobuf:"bytes,3,opt,name=old_path,json=oldPath,proto3" json:"old_path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileChanged) Reset() {
+	*x = FileChanged{}
+	mi := &file_protocol_v1_events_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileChanged) ProtoMessage() {}
+
+func (x *FileChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_events_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileChanged.ProtoReflect.Descriptor instead.
+func (*FileChanged) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *FileChanged) GetFile() *FileEntry {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
+func (x *FileChanged) GetChange() string {
+	if x != nil {
+		return x.Change
+	}
+	return ""
+}
+
+func (x *FileChanged) GetOldPath() string {
+	if x != nil {
+		return x.OldPath
+	}
+	return ""
+}
+
 var File_protocol_v1_events_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\x89\x10\n" +
+	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xc8\x10\n" +
 	"\vStreamEvent\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x0e\n" +
@@ -2526,9 +2614,10 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"quiet_line\x18$ \x01(\v2\x16.protocol.v1.QuietLineH\x00R\tquietLine\x123\n" +
 	"\bdecision\x18% \x01(\v2\x15.protocol.v1.DecisionH\x00R\bdecision\x12=\n" +
 	"\fuser_message\x18& \x01(\v2\x18.protocol.v1.UserMessageH\x00R\vuserMessage\x12C\n" +
-	"\x0eschedule_event\x18' \x01(\v2\x1a.protocol.v1.ScheduleEventH\x00R\rscheduleEvent\x12*\n" +
+	"\x0eschedule_event\x18' \x01(\v2\x1a.protocol.v1.ScheduleEventH\x00R\rscheduleEvent\x12=\n" +
+	"\ffile_changed\x18( \x01(\v2\x18.protocol.v1.FileChangedH\x00R\vfileChanged\x12*\n" +
 	"\x05other\x18c \x01(\v2\x12.protocol.v1.OtherH\x00R\x05otherB\x06\n" +
-	"\x04body\"\xe7\x01\n" +
+	"\x04body\"\x93\x02\n" +
 	"\vChatMessage\x12\x16\n" +
 	"\x06author\x18\x01 \x01(\tR\x06author\x12\x1f\n" +
 	"\vauthor_name\x18\x02 \x01(\tR\n" +
@@ -2538,7 +2627,8 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"threadRefs\x12#\n" +
 	"\rapproval_refs\x18\x05 \x03(\tR\fapprovalRefs\x12-\n" +
 	"\aoutputs\x18\x06 \x03(\v2\x13.protocol.v1.OutputR\aoutputs\x12\x16\n" +
-	"\x06append\x18\a \x01(\bR\x06append\"B\n" +
+	"\x06append\x18\a \x01(\bR\x06append\x12*\n" +
+	"\x05files\x18\b \x03(\v2\x14.protocol.v1.FileRefR\x05files\"B\n" +
 	"\vUserMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x1f\n" +
 	"\vauthor_name\x18\x02 \x01(\tR\n" +
@@ -2654,7 +2744,11 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\braw_json\x18\x02 \x01(\tR\arawJson\"n\n" +
 	"\rScheduleEvent\x121\n" +
 	"\bschedule\x18\x01 \x01(\v2\x15.protocol.v1.ScheduleR\bschedule\x12*\n" +
-	"\x03run\x18\x02 \x01(\v2\x18.protocol.v1.ScheduleRunR\x03runB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\x03run\x18\x02 \x01(\v2\x18.protocol.v1.ScheduleRunR\x03run\"l\n" +
+	"\vFileChanged\x12*\n" +
+	"\x04file\x18\x01 \x01(\v2\x16.protocol.v1.FileEntryR\x04file\x12\x16\n" +
+	"\x06change\x18\x02 \x01(\tR\x06change\x12\x19\n" +
+	"\bold_path\x18\x03 \x01(\tR\aoldPathB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_events_proto_rawDescOnce sync.Once
@@ -2668,7 +2762,7 @@ func file_protocol_v1_events_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_events_proto_rawDescData
 }
 
-var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
+var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_protocol_v1_events_proto_goTypes = []any{
 	(*StreamEvent)(nil),       // 0: protocol.v1.StreamEvent
 	(*ChatMessage)(nil),       // 1: protocol.v1.ChatMessage
@@ -2702,17 +2796,20 @@ var file_protocol_v1_events_proto_goTypes = []any{
 	(*QuietLine)(nil),         // 29: protocol.v1.QuietLine
 	(*Other)(nil),             // 30: protocol.v1.Other
 	(*ScheduleEvent)(nil),     // 31: protocol.v1.ScheduleEvent
-	(*Output)(nil),            // 32: protocol.v1.Output
-	(*Thread)(nil),            // 33: protocol.v1.Thread
-	(*Run)(nil),               // 34: protocol.v1.Run
-	(*ChecklistStep)(nil),     // 35: protocol.v1.ChecklistStep
-	(*ToolInfo)(nil),          // 36: protocol.v1.ToolInfo
-	(*Content)(nil),           // 37: protocol.v1.Content
-	(*Approval)(nil),          // 38: protocol.v1.Approval
-	(*Machine)(nil),           // 39: protocol.v1.Machine
-	(*Usage)(nil),             // 40: protocol.v1.Usage
-	(*Schedule)(nil),          // 41: protocol.v1.Schedule
-	(*ScheduleRun)(nil),       // 42: protocol.v1.ScheduleRun
+	(*FileChanged)(nil),       // 32: protocol.v1.FileChanged
+	(*Output)(nil),            // 33: protocol.v1.Output
+	(*FileRef)(nil),           // 34: protocol.v1.FileRef
+	(*Thread)(nil),            // 35: protocol.v1.Thread
+	(*Run)(nil),               // 36: protocol.v1.Run
+	(*ChecklistStep)(nil),     // 37: protocol.v1.ChecklistStep
+	(*ToolInfo)(nil),          // 38: protocol.v1.ToolInfo
+	(*Content)(nil),           // 39: protocol.v1.Content
+	(*Approval)(nil),          // 40: protocol.v1.Approval
+	(*Machine)(nil),           // 41: protocol.v1.Machine
+	(*Usage)(nil),             // 42: protocol.v1.Usage
+	(*Schedule)(nil),          // 43: protocol.v1.Schedule
+	(*ScheduleRun)(nil),       // 44: protocol.v1.ScheduleRun
+	(*FileEntry)(nil),         // 45: protocol.v1.FileEntry
 }
 var file_protocol_v1_events_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.StreamEvent.chat_message:type_name -> protocol.v1.ChatMessage
@@ -2745,32 +2842,35 @@ var file_protocol_v1_events_proto_depIdxs = []int32{
 	18, // 27: protocol.v1.StreamEvent.decision:type_name -> protocol.v1.Decision
 	2,  // 28: protocol.v1.StreamEvent.user_message:type_name -> protocol.v1.UserMessage
 	31, // 29: protocol.v1.StreamEvent.schedule_event:type_name -> protocol.v1.ScheduleEvent
-	30, // 30: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
-	32, // 31: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
-	33, // 32: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
-	33, // 33: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
-	34, // 34: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
-	34, // 35: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
-	34, // 36: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
-	35, // 37: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
-	36, // 38: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
-	37, // 39: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
-	38, // 40: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
-	38, // 41: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
-	33, // 42: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
-	32, // 43: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
-	32, // 44: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
-	33, // 45: protocol.v1.SubthreadStarted.thread:type_name -> protocol.v1.Thread
-	35, // 46: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
-	39, // 47: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
-	40, // 48: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
-	41, // 49: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
-	42, // 50: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
-	51, // [51:51] is the sub-list for method output_type
-	51, // [51:51] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	32, // 30: protocol.v1.StreamEvent.file_changed:type_name -> protocol.v1.FileChanged
+	30, // 31: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
+	33, // 32: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
+	34, // 33: protocol.v1.ChatMessage.files:type_name -> protocol.v1.FileRef
+	35, // 34: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
+	35, // 35: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
+	36, // 36: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
+	36, // 37: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
+	36, // 38: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
+	37, // 39: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
+	38, // 40: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
+	39, // 41: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
+	40, // 42: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
+	40, // 43: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
+	35, // 44: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
+	33, // 45: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
+	33, // 46: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
+	35, // 47: protocol.v1.SubthreadStarted.thread:type_name -> protocol.v1.Thread
+	37, // 48: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
+	41, // 49: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
+	42, // 50: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
+	43, // 51: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
+	44, // 52: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
+	45, // 53: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
+	54, // [54:54] is the sub-list for method output_type
+	54, // [54:54] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_events_proto_init() }
@@ -2810,6 +2910,7 @@ func file_protocol_v1_events_proto_init() {
 		(*StreamEvent_Decision)(nil),
 		(*StreamEvent_UserMessage)(nil),
 		(*StreamEvent_ScheduleEvent)(nil),
+		(*StreamEvent_FileChanged)(nil),
 		(*StreamEvent_Other)(nil),
 	}
 	type x struct{}
@@ -2818,7 +2919,7 @@ func file_protocol_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_events_proto_rawDesc), len(file_protocol_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   32,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -46,6 +46,10 @@ func (s *Server) memoryTick(ctx context.Context) {
 	s.lastMemoryTick = time.Now()
 	s.commitmentsDue(ctx)
 	s.memoryUpkeep(ctx)
+	if time.Since(s.lastFilesUpkeep) > time.Hour {
+		s.lastFilesUpkeep = time.Now()
+		s.filesUpkeep(ctx)
+	}
 }
 
 // commitmentsDue wakes the coordinator once for each commitment whose time has come.

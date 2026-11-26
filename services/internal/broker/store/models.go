@@ -109,6 +109,13 @@ type Event struct {
 	Body   []byte
 }
 
+type FileUpload struct {
+	ID        string
+	ProjectID string
+	Path      string
+	CreatedAt pgtype.Timestamptz
+}
+
 type Lease struct {
 	ID        string
 	Kind      string
@@ -206,12 +213,25 @@ type Project struct {
 }
 
 type ProjectFile struct {
+	ProjectID  string
+	Path       string
+	Blob       string
+	Sha256     string
+	Size       int64
+	Version    int32
+	Actor      string
+	ThreadID   string
+	UpdatedAt  pgtype.Timestamptz
+	ConflictOf string
+}
+
+type ProjectFileVersion struct {
 	ProjectID string
 	Path      string
+	Version   int32
 	Blob      string
 	Sha256    string
 	Size      int64
-	Version   int32
 	Actor     string
 	ThreadID  string
 	UpdatedAt pgtype.Timestamptz

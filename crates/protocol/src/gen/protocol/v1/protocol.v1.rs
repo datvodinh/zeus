@@ -381,6 +381,9 @@ pub struct Output {
     pub url: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub blob: ::prost::alloc::string::String,
+    /// A file in the project's files (url project:<path>).
+    #[prost(message, optional, tag="6")]
+    pub file: ::core::option::Option<FileRef>,
 }
 /// ChecklistStep is one line of a thread plan.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -565,6 +568,63 @@ pub struct ScheduleRun {
     #[prost(string, tag="11")]
     pub thread: ::prost::alloc::string::String,
 }
+/// FileRef points at a file in a project's files, for file cards.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileRef {
+    #[prost(string, tag="1")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(int64, tag="2")]
+    pub size: i64,
+    #[prost(string, tag="3")]
+    pub mime: ::prost::alloc::string::String,
+}
+/// FileBy says who wrote a file's version.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileBy {
+    /// human | coordinator | thread
+    #[prost(string, tag="1")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub thread_id: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub thread_title: ::prost::alloc::string::String,
+}
+/// FileEntry is one row of a project's Files: a folder or a file.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileEntry {
+    #[prost(string, tag="1")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    /// dir | file
+    #[prost(string, tag="3")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(int64, tag="4")]
+    pub size: i64,
+    #[prost(int32, tag="5")]
+    pub version: i32,
+    #[prost(string, tag="6")]
+    pub mime: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="7")]
+    pub by: ::core::option::Option<FileBy>,
+    #[prost(int64, tag="8")]
+    pub modified_ms: i64,
+    /// Folders: files under it (recursive).
+    #[prost(int32, tag="9")]
+    pub child_count: i32,
+    /// memory/ and README.md are rendered by the broker.
+    #[prost(bool, tag="10")]
+    pub read_only: bool,
+    /// A conflict copy: the original's path.
+    #[prost(string, tag="11")]
+    pub conflict_of: ::prost::alloc::string::String,
+    /// In .trash/: when it was deleted; it is removed for good 30 days later.
+    #[prost(int64, tag="12")]
+    pub deleted_ms: i64,
+    /// Set in results that span projects (search without a project).
+    #[prost(string, tag="13")]
+    pub project: ::prost::alloc::string::String,
+}
 /// StreamEvent is stored once in the event log and fanned out to subscribers.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct StreamEvent {
@@ -585,7 +645,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -652,6 +712,8 @@ pub mod stream_event {
         UserMessage(super::UserMessage),
         #[prost(message, tag="39")]
         ScheduleEvent(super::ScheduleEvent),
+        #[prost(message, tag="40")]
+        FileChanged(super::FileChanged),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -676,6 +738,9 @@ pub struct ChatMessage {
     /// Streaming: append text to the message with the same id.
     #[prost(bool, tag="7")]
     pub append: bool,
+    /// File cards: attachments you sent, files the coordinator points at.
+    #[prost(message, repeated, tag="8")]
+    pub files: ::prost::alloc::vec::Vec<FileRef>,
 }
 /// UserMessage is your message inside a thread.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -966,6 +1031,18 @@ pub struct ScheduleEvent {
     #[prost(message, optional, tag="2")]
     pub run: ::core::option::Option<ScheduleRun>,
 }
+/// FileChanged: a file in a project's files was created, updated, deleted (moved to .trash/) or moved. Stream
+/// "files:<project>", id file:<path>.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileChanged {
+    #[prost(message, optional, tag="1")]
+    pub file: ::core::option::Option<FileEntry>,
+    /// created | updated | deleted | moved | restored
+    #[prost(string, tag="2")]
+    pub change: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub old_path: ::prost::alloc::string::String,
+}
 // ---------- app ----------
 
 /// StreamCursor resumes one stream after since_seq (0 = from the start or the last snapshot).
@@ -1051,12 +1128,31 @@ pub struct Repos {
 pub struct ProjectList {
 }
 /// ChatSend posts your message in a project chat. The coordinator wakes on it.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ChatSend {
     #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
+    /// Files sent with the message: an upload (POST /v1/files/{project}/upload) or a file already in the project.
+    #[prost(message, repeated, tag="3")]
+    pub attachments: ::prost::alloc::vec::Vec<ChatAttachment>,
+}
+/// ChatAttachment is one file on a message.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChatAttachment {
+    #[prost(oneof="chat_attachment::Ref", tags="1, 2")]
+    pub r#ref: ::core::option::Option<chat_attachment::Ref>,
+}
+/// Nested message and enum types in `ChatAttachment`.
+pub mod chat_attachment {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Ref {
+        #[prost(string, tag="1")]
+        UploadId(::prost::alloc::string::String),
+        #[prost(string, tag="2")]
+        Path(::prost::alloc::string::String),
+    }
 }
 /// ThreadSend talks to a thread directly.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1992,6 +2088,130 @@ pub struct DaemonUpdate {
     #[prost(bytes="vec", tag="2")]
     pub signature: ::prost::alloc::vec::Vec<u8>,
 }
+/// FilesList lists a project's files under prefix: one level, or every file with recursive. order: name (default,
+/// folders first) | modified_desc. .trash/ is listed only when prefix is under it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FilesList {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub prefix: ::prost::alloc::string::String,
+    #[prost(bool, tag="3")]
+    pub recursive: bool,
+    #[prost(string, tag="4")]
+    pub order: ::prost::alloc::string::String,
+    #[prost(int32, tag="5")]
+    pub limit: i32,
+}
+/// Files answers FilesList.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Files {
+    #[prost(message, repeated, tag="1")]
+    pub files: ::prost::alloc::vec::Vec<FileEntry>,
+}
+/// FilesSearch matches file names and text lines holding every word. No project searches every project.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FilesSearch {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub query: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub limit: i32,
+}
+/// FileRange is a match inside a snippet, in characters.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileRange {
+    #[prost(int32, tag="1")]
+    pub start: i32,
+    #[prost(int32, tag="2")]
+    pub end: i32,
+}
+/// FileLine is one matching line, at most 3 per file.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FileLine {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub line: i32,
+    #[prost(string, tag="4")]
+    pub snippet: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="5")]
+    pub ranges: ::prost::alloc::vec::Vec<FileRange>,
+}
+/// FileSearchResult answers FilesSearch.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FileSearchResult {
+    #[prost(message, repeated, tag="1")]
+    pub names: ::prost::alloc::vec::Vec<FileEntry>,
+    #[prost(message, repeated, tag="2")]
+    pub lines: ::prost::alloc::vec::Vec<FileLine>,
+}
+/// FileVersions lists a file's earlier versions (the last 10, for 30 days); downloads take ?v=.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileVersions {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub path: ::prost::alloc::string::String,
+}
+/// FileVersion is one version of a file.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileVersion {
+    #[prost(int32, tag="1")]
+    pub version: i32,
+    #[prost(message, optional, tag="2")]
+    pub by: ::core::option::Option<FileBy>,
+    #[prost(int64, tag="3")]
+    pub at_ms: i64,
+    #[prost(int64, tag="4")]
+    pub size: i64,
+}
+/// FileVersionList answers FileVersions, newest first.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FileVersionList {
+    #[prost(message, repeated, tag="1")]
+    pub versions: ::prost::alloc::vec::Vec<FileVersion>,
+}
+/// FileMove renames or moves a file or a folder.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileMove {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub from: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub to: ::prost::alloc::string::String,
+}
+/// FileDelete moves a file or folder to .trash/.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileDelete {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub path: ::prost::alloc::string::String,
+}
+/// FileRestore brings a file back from .trash/ (path is its .trash/ path); a taken name gets " 2".
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FileRestore {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub path: ::prost::alloc::string::String,
+}
+/// ConflictResolve settles a conflict copy: keep copy makes it the original's next version; keep original deletes it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConflictResolve {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub copy_path: ::prost::alloc::string::String,
+    /// copy | original
+    #[prost(string, tag="3")]
+    pub keep: ::prost::alloc::string::String,
+}
 /// Frame is the only top-level message on the socket.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Frame {
@@ -2020,7 +2240,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 85, 86, 87, 88, 89, 90, 91, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2110,6 +2330,20 @@ pub mod request {
         DeviceUnregister(super::DeviceUnregister),
         #[prost(message, tag="84")]
         ProjectUpdate(super::ProjectUpdate),
+        #[prost(message, tag="85")]
+        FilesList(super::FilesList),
+        #[prost(message, tag="86")]
+        FilesSearch(super::FilesSearch),
+        #[prost(message, tag="87")]
+        FileVersions(super::FileVersions),
+        #[prost(message, tag="88")]
+        FileMove(super::FileMove),
+        #[prost(message, tag="89")]
+        FileDelete(super::FileDelete),
+        #[prost(message, tag="90")]
+        FileRestore(super::FileRestore),
+        #[prost(message, tag="91")]
+        ConflictResolve(super::ConflictResolve),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),
@@ -2161,7 +2395,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -2226,6 +2460,14 @@ pub mod response {
         ScreenLive(super::ScreenLive),
         #[prost(message, tag="38")]
         NodeCalls(super::NodeCallList),
+        #[prost(message, tag="39")]
+        Files(super::Files),
+        #[prost(message, tag="40")]
+        FileSearch(super::FileSearchResult),
+        #[prost(message, tag="41")]
+        FileVersions(super::FileVersionList),
+        #[prost(message, tag="42")]
+        File(super::FileEntry),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }

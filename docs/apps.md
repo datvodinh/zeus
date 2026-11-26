@@ -74,6 +74,29 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **Live screens:** LiveKit Swift SDK, with the same JPEG fallback as the web; stopped in the background.
 - Targets need iOS 26 / macOS 26. Bundle ids come from `product.json` (`bundleIdPrefix`), the widgets add `.widgets`.
 
+## Project files
+
+Each project's files (the folder every run gets, [agents.md](agents.md#worker-sessions)) are open to the apps too.
+Code: `services/internal/broker/files_app.go`.
+
+| Request or route | What it does |
+| --- | --- |
+| `files.list` | One folder (`prefix`), or everything under it (`recursive`); folders come with `child_count`, `.trash` shows at the root. `order: "modified_desc"` with a `limit` is the Recent list. `memory/` and `README.md` are read-only |
+| `files.search` | Names (every word) and lines (every word, at most 3 per file, with rune ranges to highlight). No `project` searches every project |
+| `file.versions` | The current version and the kept ones (10 per file, for 30 days), each with who wrote it |
+| `file.move`, `file.delete`, `file.restore` | Rename or move a file or folder (versions move with it); delete moves to `.trash/` (kept 30 days); restore puts it back, as `name 2.ext` when the path is taken |
+| `conflict.resolve` | For a conflict copy (`conflict_of` names the original): `keep: "copy"` makes it the file, `"original"` drops it; either way the copy goes to `.trash/` |
+| `POST /v1/files/{project}/upload?name=` | Puts the body at `uploads/<date>/<name>` (your time zone; `name 2` when taken), returns `upload_id`, `path`, `size`, `mime` |
+| `GET /v1/files/{project}/raw?path=[&v=]` | The bytes, with `Range` and `nosniff`; `v` reads a kept version |
+| `GET /v1/files/{project}/thumb?path=` | A 132 px JPEG for PNG, GIF and JPEG images, cached as immutable per version |
+
+Every change is a `file.changed` event on `files:<project>` (`created`, `updated`, `deleted`, `moved`, `restored`,
+with `old_path`), id `file:<path>`, so the list folds like any stream. `chat.send` takes `attachments` (an
+`upload_id` or a path already in the folder) and may then have no text: the message shows them as `files`, and the
+coordinator's wake lists their paths. The coordinator attaches files to a message with `post_message` `files`, and a
+`report_output` with a `project:` url carries the file (`Output.file`). The iPhone's Files panel (the project's
+top-right panel) follows the approved design (`zeus/ux/files/` in the project files).
+
 ## Live screens
 
 1. The app sends `ScreenWatch { run, on: true }`.

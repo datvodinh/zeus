@@ -68,6 +68,13 @@ message Request {
     DeviceRegister device_register = 48;
     DeviceUnregister device_unregister = 49;
     ProjectUpdate project_update = 84;
+    FilesList files_list = 85;
+    FilesSearch files_search = 86;
+    FileVersions file_versions = 87;
+    FileMove file_move = 88;
+    FileDelete file_delete = 89;
+    FileRestore file_restore = 90;
+    ConflictResolve conflict_resolve = 91;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;
@@ -127,6 +134,10 @@ message Response {
     GitCredential git_credential = 36;
     ScreenLive screen_live = 37;
     NodeCallList node_calls = 38;
+    Files files = 39;
+    FileSearchResult file_search = 40;
+    FileVersionList file_versions = 41;
+    FileEntry file = 42;
     CoordToolResult coord_tool_result = 50;
   }
 }

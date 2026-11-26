@@ -86,19 +86,19 @@ type Config struct {
 // Server is the broker.
 type Server struct {
 	cfg Config
-	// lastMemoryTick throttles memoryTick (housekeeping goroutine only).
-	lastMemoryTick time.Time
-	pool           *pgxpool.Pool
-	q              *store.Queries
-	log            *eventlog.Log
-	ca             *pairing.CA
-	auth           *auth.Auth
-	lease          *lease.Leaser
-	logger         *slog.Logger
-	gh             *github.App
-	sw             sessionWaits
-	blobs          *blob.Store
-	apns           *push.APNs
+	// lastMemoryTick throttles memoryTick, lastFilesUpkeep the hourly files pass (housekeeping goroutine only).
+	lastMemoryTick, lastFilesUpkeep time.Time
+	pool                            *pgxpool.Pool
+	q                               *store.Queries
+	log                             *eventlog.Log
+	ca                              *pairing.CA
+	auth                            *auth.Auth
+	lease                           *lease.Leaser
+	logger                          *slog.Logger
+	gh                              *github.App
+	sw                              sessionWaits
+	blobs                           *blob.Store
+	apns                            *push.APNs
 
 	coordToken string
 
@@ -307,6 +307,9 @@ func (s *Server) appMux() http.Handler {
 	s.auth.Routes(mux)
 	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.serveApp)))
 	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.threadCover)))
+	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.fileUpload)))
+	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.fileDownload)))
+	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.fileThumb)))
 	mux.HandleFunc("GET /v1/coordinator", s.serveCoordinator)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installScript))

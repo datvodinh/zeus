@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.24
+# Zeus interaction contract v1.25
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -163,7 +163,8 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - Who writes: threads propose (at most 3 per turn, never commitments); the coordinator curates (accept, merge, reject, supersede) on the `thread.idle` wake, which lists the turn's proposals. Rules and workspace entries come only from your words: the coordinator records them with the id of your chat message as the cite, and they show as yours.
 - Every run starts with the same brief within a fixed budget: Now (derived from threads, Inbox and schedules, never written), your rules, open commitments, knowledge (pinned first, then newest). Workers search for the rest (`memory_search`, `memory_get`, `state_get`). Harnesses' own memories are off.
 - Search is plain text and grep over files, no embeddings.
-- Planned: one project folder (`README.md` map, read-only `memory/` render, `uploads/`, artifacts, topic folders) synced into every run and shown in the project's Files panel (iPhone: the project's top-right panel; no new tab). Chat uploads land in it. Event `file.changed` on `files:<project>`. The Files screens go through the UI design thread first.
+- One project folder (`README.md` map, read-only `memory/` render, `uploads/`, `outputs/`, topic folders, `.trash/`) synced into every run (built) and shown in the project's Files panel (iPhone: the project's top-right panel; no new tab). A file changed in two places keeps both: the later one is a conflict copy you resolve (keep the copy or the original).
+- Files in the apps (Dat, 2026-11-26; broker built, screens next): list a folder or the Recent list, search names and lines, versions (10 per file, 30 days), move, delete to Trash (30 days) and restore, image thumbnails. Every change is `file.changed` on `files:<project>`. Chat uploads land in `uploads/<date>/`; a chat message carries `files`, from you or the coordinator, and an output can be a project file. The Files screens follow the approved design, with the mascot for empty and error states (static now, animated later).
 
 ## 7. Resolved questions
 
@@ -199,3 +200,4 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.22: Project icon and color; Mac project sections move to toolbar tabs.
 - v1.23: Coordinator thinking, tool calls and streamed replies in the project chat (`CoordEvents`); its text is the reply, post_message only for thread pointers.
 - v1.24: Project memory: entries with kinds, versions and supersede; threads propose, the coordinator curates, rules only with your cite; one budgeted brief for every harness; project files folder planned.
+- v1.25: Files in the apps: `files.*` requests, `file.changed` on `files:<project>`, uploads and chat attachments, versions, Trash, conflict copies you resolve.

@@ -51,6 +51,7 @@ message StreamEvent {
     Decision decision = 37;
     UserMessage user_message = 38;
     ScheduleEvent schedule_event = 39;
+    FileChanged file_changed = 40;
     Other other = 99;
   }
 }
@@ -67,6 +68,8 @@ message ChatMessage {
   repeated Output outputs = 6;
   // Streaming: append text to the message with the same id.
   bool append = 7;
+  // File cards: attachments you sent, files the coordinator points at.
+  repeated FileRef files = 8;
 }
 
 // UserMessage is your message inside a thread.
@@ -277,4 +280,13 @@ message Other {
 message ScheduleEvent {
   Schedule schedule = 1;
   ScheduleRun run = 2;
+}
+
+// FileChanged: a file in a project's files was created, updated, deleted (moved to .trash/) or moved. Stream
+// "files:<project>", id file:<path>.
+message FileChanged {
+  FileEntry file = 1;
+  // created | updated | deleted | moved | restored
+  string change = 2;
+  string old_path = 3;
 }

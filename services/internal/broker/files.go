@@ -223,7 +223,10 @@ func (s *Server) putFile(ctx context.Context, project, p string, base int32, bod
 	case err == nil && (base < 0 || base == cur.Version):
 		f, err := s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
-			_ = s.blobs.Delete(cur.Blob)
+			// The version it replaces stays (FileVersions), until upkeep drops it.
+			_ = s.q.KeepFileVersion(ctx, store.KeepFileVersionParams{ProjectID: project, Path: p, Version: cur.Version, Blob: cur.Blob, Sha256: cur.Sha256,
+				Size: cur.Size, Actor: cur.Actor, ThreadID: cur.ThreadID, UpdatedAt: cur.UpdatedAt})
+			s.fileChanged(ctx, f, "updated", "")
 			return f, false, nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -234,6 +237,7 @@ func (s *Server) putFile(ctx context.Context, project, p string, base int32, bod
 	case errors.Is(err, pgx.ErrNoRows):
 		f, err := s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
+			s.fileChanged(ctx, f, "created", "")
 			return f, false, nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -254,6 +258,9 @@ func (s *Server) putFile(ctx context.Context, project, p string, base int32, bod
 		}
 		f, err := s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: alt, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
+			_ = s.q.SetConflictOf(ctx, store.SetConflictOfParams{ProjectID: project, Path: alt, ConflictOf: p})
+			f.ConflictOf = p
+			s.fileChanged(ctx, f, "created", "")
 			return f, true, nil
 		}
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -278,16 +285,32 @@ func (s *Server) trashFile(ctx context.Context, project, p string, base int32) e
 		return errFileConflict
 	}
 	if strings.HasPrefix(p, trashDir) {
-		_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: p})
-		return s.blobs.Delete(cur.Blob)
+		s.dropFile(ctx, cur)
+		return nil
 	}
 	to := trashDir + p
 	if old, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: to}); err == nil {
-		_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: to})
-		_ = s.blobs.Delete(old.Blob)
+		s.dropFile(ctx, old)
 	}
-	_, err = s.q.RenameFile(ctx, store.RenameFileParams{ProjectID: project, Path: p, ToPath: to})
-	return err
+	f, err := s.q.RenameFile(ctx, store.RenameFileParams{ProjectID: project, Path: p, ToPath: to})
+	if err != nil {
+		return err
+	}
+	_ = s.q.MoveFileVersions(ctx, store.MoveFileVersionsParams{ProjectID: project, Path: p, ToPath: to})
+	s.fileChanged(ctx, f, "deleted", p)
+	return nil
+}
+
+// dropFile removes a file for good, with its earlier versions.
+func (s *Server) dropFile(ctx context.Context, f store.ProjectFile) {
+	if vs, err := s.q.FileVersionsOf(ctx, store.FileVersionsOfParams{ProjectID: f.ProjectID, Path: f.Path}); err == nil {
+		for _, v := range vs {
+			_ = s.blobs.Delete(v.Blob)
+			_ = s.q.DropFileVersion(ctx, store.DropFileVersionParams{ProjectID: f.ProjectID, Path: f.Path, Version: v.Version})
+		}
+	}
+	_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: f.ProjectID, Path: f.Path})
+	_ = s.blobs.Delete(f.Blob)
 }
 
 // --- the daemon's side: a run syncs its copy over its machine's certificate.
@@ -316,6 +339,8 @@ func httpErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errFileConflict):
 		http.Error(w, err.Error(), http.StatusConflict)
+	case errors.As(err, &we) && we.Code == "conflict":
+		http.Error(w, we.Message, http.StatusConflict)
 	case errors.As(err, &we) && we.Code == "not_found":
 		http.Error(w, we.Message, http.StatusNotFound)
 	case errors.As(err, &we) && we.Code == "too_big":
