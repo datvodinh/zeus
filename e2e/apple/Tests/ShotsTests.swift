@@ -79,6 +79,7 @@ final class ShotsTests: ShotCase {
         tap("panel-settings")
         see(el("project-settings"))
         shot("PanelSettings")
+        back()
         tap("panel-done")
         let chip = el("thread-chip")
         see(chip)

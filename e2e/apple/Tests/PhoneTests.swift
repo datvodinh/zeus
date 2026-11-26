@@ -360,6 +360,7 @@ final class SearchAndLibraryTests: AppCase {
         openPanel("files")
         see(el("library-tile"), 30)
         see(text("PR #486"))
+        app.navigationBars.buttons.firstMatch.tap()
         tap("panel-done")
         gone(el("project-panel"))
 
