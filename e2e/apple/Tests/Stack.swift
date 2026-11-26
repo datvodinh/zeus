@@ -55,6 +55,11 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/owner")["cookie"] as? String ?? ""
     }
 
+    /// Signs in as the owner the app claimed the workspace as, so the broker calls below work.
+    func signIn(_ email: String) async throws {
+        _ = try await Stack.call("/broker/\(id)/signin", ["email": email])
+    }
+
     /// The owner's recovery codes (the owner is made on first use).
     func recoveryCodes() async throws -> [String] {
         try await Stack.call("/broker/\(id)/owner")["recoveryCodes"] as? [String] ?? []
@@ -260,8 +265,10 @@ class AppCase: XCTestCase {
     }
 
     /// The first launch on a fresh simulator can reach the broker before the simulator's network is up and land on
-    /// "Can't reach server"; Try Again until it gets through.
+    /// "Can't reach server"; Try Again until it gets through. "Connecting to your machines" shows until it knows.
     private func settle() async throws {
+        let connecting = el("connecting")
+        for _ in 0..<30 where connecting.exists { try await Task.sleep(for: .seconds(1)) }
         let cold = el("cold-offline")
         for _ in 0..<6 {
             guard cold.waitForExistence(timeout: 2) else { return }

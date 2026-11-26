@@ -32,6 +32,8 @@ test("dev approval: row, detail, Approve with Undo, and the thread goes on", asy
   await app.getByTestId("inbox-row").first().click();
   await app.getByTestId("approve").click();
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
+  await expect(app.getByTestId("inbox-clear")).toContainText("Nothing needs you");
+  await expect(app.getByTestId("inbox-clear").getByTestId("mochi")).toBeVisible();
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("thread-chip").first().click();
   await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.");

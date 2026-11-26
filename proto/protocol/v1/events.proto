@@ -245,6 +245,8 @@ message LoginRequired {
   string code = 4;
   string url = 5;
   int64 expires_ms = 6;
+  // paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+  bool paste = 7;
 }
 
 // HostChanged is coordinator.host_changed.

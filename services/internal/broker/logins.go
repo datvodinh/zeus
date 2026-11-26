@@ -20,6 +20,9 @@ func (s *Server) loginReport(ctx context.Context, d *daemonSess, l *pb.LoginRepo
 	if what == "" {
 		what = l.Harness
 	}
+	if l.Paste {
+		return s.claudeSetupReport(ctx, d, name, id, l)
+	}
 	if l.Done {
 		s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: id, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
 			Harness: l.Harness, Machine: d.id, MachineName: name, ExpiresMs: 1}}})

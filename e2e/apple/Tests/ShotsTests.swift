@@ -207,6 +207,9 @@ final class OnboardingShotsTests: ShotCase {
         try XCTSkipUnless(shots)
         landscape()
         try await launch(signedIn: false, setup: true)
+        see(el("welcome-continue"))
+        print("RECORD:Welcome")
+        try await Task.sleep(for: .seconds(4))
         shot("Welcome")
         tap("welcome-continue")
         if el("email-option").exists { shot("SignIn"); tap("email-option") }

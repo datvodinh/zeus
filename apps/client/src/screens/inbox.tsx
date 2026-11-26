@@ -4,7 +4,7 @@ import type { ApprovalVm, LoginVm } from "@app/client";
 import { stepUp } from "@app/client";
 import { ActionHero, HoldButton, InboxGroup, InboxRow, Sheet } from "@app/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Back, Grp, MCell, Popup, SearchField, SheetFoot, Tbar } from "../kit.tsx";
+import { Back, Grp, MCell, Mochi, Popup, SearchField, SheetFoot, Tbar } from "../kit.tsx";
 import {
   age,
   envLong,
@@ -170,16 +170,18 @@ export function InboxScreen({ id: target }: { id?: string }) {
     />
   );
   const loginRow = (l: LoginVm) => (
-    <InboxRow
-      key={l.id}
-      project={l.machineName}
-      thread=""
-      action={`Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for the coordinator" : ""}`}
-      consequence={l.code}
-      age=""
-      selected={l.id === signIn}
-      open={{ label: "Open", onClick: () => window.open(l.url, "_blank", "noopener") }}
-    />
+    <div key={l.id}>
+      <InboxRow
+        project={l.machineName}
+        thread=""
+        action={`Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for the coordinator" : l.paste ? " for every machine" : ""}`}
+        consequence={l.paste ? "Then paste the code the page shows" : l.code}
+        age=""
+        selected={l.id === signIn}
+        open={{ label: "Open", onClick: () => window.open(l.url, "_blank", "noopener") }}
+      />
+      {l.paste && <PasteCode id={l.id} />}
+    </div>
   );
   const showDetail = !!sel && (wide || !!id);
   return (
@@ -196,6 +198,16 @@ export function InboxScreen({ id: target }: { id?: string }) {
           style={{ width: 340 }}
           data-testid="inbox-list"
         >
+          {inbox.loaded && pending.length === 0 && inbox.logins.length === 0 && !q && (
+            <div
+              className="col"
+              style={{ alignItems: "center", padding: "64px 0", gap: 12 }}
+              data-testid="inbox-clear"
+            >
+              <Mochi state="idle" size={200} />
+              <span className="t-t3">Nothing needs you</span>
+            </div>
+          )}
           {prod.length > 0 && <InboxGroup title="Production">{prod.map(row)}</InboxGroup>}
           {staging.length > 0 && <InboxGroup title="Staging">{staging.map(row)}</InboxGroup>}
           {inbox.logins.length > 0 && <InboxGroup title="Sign In">{inbox.logins.map(loginRow)}</InboxGroup>}
@@ -226,6 +238,50 @@ export function InboxScreen({ id: target }: { id?: string }) {
         )}
       </div>
     </>
+  );
+}
+
+/** The code a sign-in page showed, pasted back into that sign-in. */
+function PasteCode({ id }: { id: string }) {
+  const c = useClient();
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    setErr("");
+    try {
+      await c.request("loginCode", { id, code: code.trim() });
+      setCode("");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form
+      style={{ display: "flex", gap: 8, padding: "0 16px 12px" }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <input
+        className="field-in mono"
+        aria-label="Code"
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder="Paste the code"
+        autoComplete="off"
+        data-testid="login-code"
+        style={{ flex: 1 }}
+      />
+      <button type="submit" className="mbtn pri" disabled={busy || !code.trim()} data-testid="login-connect">
+        Connect
+      </button>
+      {err && <p className="err">{err}</p>}
+    </form>
   );
 }
 

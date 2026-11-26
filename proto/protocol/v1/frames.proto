@@ -75,6 +75,7 @@ message Request {
     FileDelete file_delete = 104;
     FileRestore file_restore = 105;
     ConflictResolve conflict_resolve = 106;
+    LoginCode login_code = 89;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;
@@ -158,6 +159,7 @@ message Event {
     CapabilityRun capability_run = 17;
     DaemonUpdate daemon_update = 18;
     Wake wake = 20;
+    ClaudeSetup claude_setup = 25;
   }
 }
 

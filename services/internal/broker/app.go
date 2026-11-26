@@ -208,6 +208,8 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return nil, s.resolveApproval(ctx, a.who, p.ApprovalResolve)
 	case *pb.Request_CredentialSet:
 		return nil, s.setCredential(ctx, a.who, p.CredentialSet)
+	case *pb.Request_LoginCode:
+		return nil, s.loginCode(ctx, a.who, p.LoginCode)
 	case *pb.Request_CredentialList:
 		out, err := s.credentialList(ctx)
 		if err != nil {

@@ -61,7 +61,13 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
 Subscriptions are the default and API keys the fallback (contract section 9). What each harness gets is in the table
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
-- **Claude Code**: store the long-lived token from `claude setup-token` as credential kind `claude_token`; each run
+- **Claude Code**: while no `claude_token` is stored, the first machine with Claude Code that connects runs
+  `claude setup-token` in a terminal (`daemon/claudesetup.go`, broker `claudesetup.go`). Its sign-in page waits in
+  the Inbox as "Sign in to Claude for every machine" with Open and a field for the code that page shows (`LoginCode`);
+  a wrong code brings a fresh page in the same item (3 tries), and a page unused for 30 minutes (`-setup-page`) is
+  replaced by a fresh one, so the item waits until you come to it. The token it prints is stored
+  as `claude_token`, so every machine paired later signs in with it; pasting a token in Credentials ends the setup.
+  The long-lived token from `claude setup-token` is stored as credential kind `claude_token`; each run
   gets it as `CLAUDE_CODE_OAUTH_TOKEN`, in its own config folder. Without one, the run uses the machine's own Claude
   sign-in: no `CLAUDE_CONFIG_DIR`, so Claude Code reads the default config folder (or the daemon's own
   `CLAUDE_CONFIG_DIR`). A thread that resumes under the other login, or in a new work folder, has its session copied

@@ -541,6 +541,24 @@ message LoginReport {
   bool ok = 6;
   // run is the run waiting on it, if any.
   string run = 7;
+  // paste: the sign-in page shows a code you paste back (LoginCode), as Claude's setup-token does.
+  bool paste = 8;
+  // token: the long-lived Claude token the setup produced, with done and ok. The broker stores it as claude_token.
+  string token = 9;
+}
+
+// LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
+message LoginCode {
+  // The Inbox item id, login:<harness>:<machine>.
+  string id = 1;
+  string code = 2;
+}
+
+// ClaudeSetup, broker to daemon: start `claude setup-token` here (no code), or pass it the pasted code.
+message ClaudeSetup {
+  string code = 1;
+  // stop ends the setup: a token was stored another way.
+  bool stop = 2;
 }
 
 message UsageReport {

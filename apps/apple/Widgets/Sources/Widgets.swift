@@ -142,17 +142,20 @@ struct ThreadLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ThreadActivity.self) { ctx in
             let needs = ctx.state.state == "needs_you"
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(ctx.attributes.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                    Spacer()
-                    if !needs { Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Tokens.nativeColorText2) }
+            HStack(spacing: 12) {
+                if needs { Image("mochi-ask").resizable().scaledToFit().frame(width: 44, height: 44) }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(ctx.attributes.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                        Spacer()
+                        if !needs { Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Tokens.nativeColorText2) }
+                    }
+                    Text(needs ? "\(ctx.state.line.isEmpty ? ctx.state.step : ctx.state.line) needs you" : ctx.state.step)
+                        .font(.system(size: 13))
+                        .foregroundStyle(needs ? Color.black.opacity(0.6) : Tokens.nativeColorText2)
+                        .lineLimit(1)
+                    if !needs, ctx.state.total > 0 { Segments(state: ctx.state).padding(.top, 4) }
                 }
-                Text(needs ? "\(ctx.state.line.isEmpty ? ctx.state.step : ctx.state.line) needs you" : ctx.state.step)
-                    .font(.system(size: 13))
-                    .foregroundStyle(needs ? Color.black.opacity(0.6) : Tokens.nativeColorText2)
-                    .lineLimit(1)
-                if !needs, ctx.state.total > 0 { Segments(state: ctx.state).padding(.top, 4) }
             }
             .padding(16)
             .foregroundStyle(needs ? Color.black : Tokens.nativeColorText)
@@ -162,7 +165,11 @@ struct ThreadLiveActivity: Widget {
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Arc(needs: ctx.state.state == "needs_you").frame(width: 22, height: 22).padding(.leading, 4)
+                    if ctx.state.state == "needs_you" {
+                        Image("mochi-ask").resizable().scaledToFit().frame(width: 44, height: 44)
+                    } else {
+                        Arc(needs: false).frame(width: 22, height: 22).padding(.leading, 4)
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Tokens.nativeColorText2)
@@ -175,11 +182,19 @@ struct ThreadLiveActivity: Widget {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } compactLeading: {
-                Arc(needs: ctx.state.state == "needs_you").frame(width: 14, height: 14)
+                if ctx.state.state == "needs_you" {
+                    Image("mochi-head").resizable().scaledToFit().frame(width: 24, height: 24)
+                } else {
+                    Arc(needs: false).frame(width: 14, height: 14)
+                }
             } compactTrailing: {
                 Text(count(ctx.state)).font(.system(size: 13).monospacedDigit())
             } minimal: {
-                Arc(needs: ctx.state.state == "needs_you").frame(width: 14, height: 14)
+                if ctx.state.state == "needs_you" {
+                    Image("mochi-head").resizable().scaledToFit().frame(width: 24, height: 24)
+                } else {
+                    Arc(needs: false).frame(width: 14, height: 14)
+                }
             }
             .widgetURL(GlanceLink.thread(ctx.attributes.thread))
         }

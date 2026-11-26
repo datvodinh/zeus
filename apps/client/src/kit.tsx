@@ -3,6 +3,10 @@ import type { ThreadView, ThreadVm } from "@app/client";
 import { Icon, type IconName, LiveScreen } from "@app/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { navigate, useScreen, useView, useWide } from "./lib.tsx";
+import helloPoster from "./mochi/mochi-hello.png";
+import helloLoop from "./mochi/mochi-hello.webm";
+import idlePoster from "./mochi/mochi-idle.png";
+import idleLoop from "./mochi/mochi-idle.webm";
 
 export function lastTerminal(tv: ThreadView): { caption: string; lines: string[] } {
   for (let i = tv.items.length - 1; i >= 0; i--) {
@@ -522,6 +526,35 @@ export function stateLine(t: ThreadVm): string {
     t.latest ||
     { working: "Working", review_ready: "Review ready", done: "Done", paused: "Paused" }[t.state as string] ||
     ""
+  );
+}
+
+const mochiLoops = { hello: [helloLoop, helloPoster], idle: [idleLoop, idlePoster] } as const;
+
+// WebKit has no VP9 alpha, so Safari and the Linux desktop shell show the poster.
+const loopsPlay =
+  typeof navigator !== "undefined" &&
+  !(/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent)) &&
+  !(typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+/** Mochi, the mascot: a muted seamless loop, or its poster where motion is off or the loop can't play. */
+export function Mochi({ state, size }: { state: keyof typeof mochiLoops; size: number }) {
+  const [loop, poster] = mochiLoops[state];
+  const box = { width: size, height: size, display: "block" } as const;
+  return loopsPlay ? (
+    <video
+      src={loop}
+      poster={poster}
+      autoPlay
+      loop
+      muted
+      playsInline
+      aria-hidden
+      style={box}
+      data-testid="mochi"
+    />
+  ) : (
+    <img src={poster} alt="" style={box} data-testid="mochi" />
   );
 }
 

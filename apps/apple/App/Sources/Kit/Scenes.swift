@@ -5,6 +5,17 @@ import SwiftUI
 /// Reduce Motion, or off screen, it holds still.
 enum SceneKind: String {
     case projects, inbox, schedules, machines, credentials, threads, files, search, offline, error
+
+    /// The moments with feeling show Mochi instead of an object scene.
+    var mochi: MochiState? {
+        switch self {
+        case .projects: .hello
+        case .inbox: .idle
+        case .offline: .offline
+        case .error: .error
+        default: nil
+        }
+    }
 }
 
 struct StateScene: View {
@@ -94,68 +105,14 @@ private struct SceneArt {
 
     func draw(_ kind: SceneKind, in ctx: inout GraphicsContext) {
         switch kind {
-        case .projects: projects(&ctx)
-        case .inbox: inbox(&ctx)
         case .schedules: schedules(&ctx)
         case .machines: machines(&ctx)
         case .credentials: credentials(&ctx)
         case .threads: threads(&ctx)
         case .files: files(&ctx)
         case .search: search(&ctx)
-        case .offline: offline(&ctx)
-        case .error: error(&ctx)
+        case .projects, .inbox, .offline, .error: break
         }
-    }
-
-    /// Three covers with generated art, and the empty front one tilted with a white plus; it floats 4 pt over 5 s.
-    private func projects(_ ctx: inout GraphicsContext) {
-        var back = ctx
-        back.opacity = 0.9
-        back.drawLayer { l in
-            l.fill(rr(26, 18, 88, 62, 14), with: .color(t0))
-            l.fill(dot(80, 52, 24), with: .color(t1))
-            l.fill(dot(80, 52, 13), with: .color(t2))
-            l.fill(dot(44, 32, 3.5), with: .color(t4))
-            l.fill(rr(126, 18, 88, 62, 14), with: .color(t0))
-            for (i, h) in [CGFloat(18), 30, 22, 40, 26, 34].enumerated() {
-                l.fill(rr(138 + CGFloat(i) * 12, 70 - h, 6, h, 3), with: .color(i == 3 ? t4 : t2))
-            }
-            l.fill(rr(26, 90, 88, 62, 14), with: .color(t0))
-            for i in 0..<4 {
-                let o = CGFloat(i) * 11
-                var p = Path()
-                p.move(to: CGPoint(x: 30, y: 106 + o))
-                p.addCurve(to: CGPoint(x: 110, y: 104 + o), control1: CGPoint(x: 52, y: 100 + o), control2: CGPoint(x: 74, y: 112 + o))
-                stroke(&l, p, t2, 2)
-            }
-        }
-        var front = ctx
-        front.translateBy(x: 0, y: -4 * wave(5))
-        front = turned(front, -5, 170, 119)
-        front.fill(rr(122, 84, 96, 70, 16), with: .color(t3))
-        front.fill(rr(166, 105, 8, 28, 4), with: .color(w))
-        front.fill(rr(156, 115, 28, 8, 4), with: .color(w))
-    }
-
-    /// Calm rings behind three plates; the top plate is white with a check that draws once, and the rings breathe 5%
-    /// over 4 s.
-    private func inbox(_ ctx: inout GraphicsContext) {
-        var rings = ctx
-        let s = 1 + 0.05 * wave(4)
-        rings.translateBy(x: 120, y: 80)
-        rings.scaleBy(x: s, y: s)
-        rings.translateBy(x: -120, y: -80)
-        rings.fill(dot(120, 80, 76), with: .color(t0.opacity(0.5)))
-        rings.fill(dot(120, 80, 56), with: .color(t0))
-        ctx.fill(rr(74, 96, 92, 24, 12), with: .color(t1))
-        ctx.fill(rr(64, 76, 112, 26, 13), with: .color(t2))
-        ctx.fill(rr(52, 42, 136, 40, 20), with: .color(w))
-        ctx.fill(dot(74, 62, 12), with: .color(bg))
-        let drawn = still ? 1 : min(1, max(0, (t - 0.3) / 0.9))
-        let eased = 1 - pow(1 - drawn, 3)
-        let check = poly([(68.5, 62.5), (72.5, 66.5), (80, 58)]).trimmedPath(from: 0, to: CGFloat(eased))
-        stroke(&ctx, check, w, 3)
-        lines(&ctx, 94, 55, [72, 48], Theme.artPlateLine)
     }
 
     /// A clock face with twelve tick dots, a gray hour hand and a white hand that turns once per 12 s; a week of run
@@ -317,54 +274,6 @@ private struct SceneArt {
         turned(lens, 45, 140, 100).fill(rr(134, 94, 40, 12, 6), with: .color(w))
         stroke(&lens, poly([(100, 70), (124, 70)]), t3, 4)
     }
-
-    /// A phone and a server whose dotted link is broken by a white slash that blinks over 2 s.
-    private func offline(_ ctx: inout GraphicsContext) {
-        ctx.fill(rr(26, 40, 44, 80, 11), with: .color(t2))
-        ctx.fill(rr(32, 48, 32, 62, 6), with: .color(t0))
-        lines(&ctx, 38, 58, [20, 14, 18], t3)
-        ctx.fill(rr(170, 38, 50, 22, 6), with: .color(t2))
-        ctx.fill(rr(170, 64, 50, 22, 6), with: .color(t2))
-        ctx.fill(rr(170, 90, 50, 22, 6), with: .color(t1))
-        stroke(&ctx, poly([(76, 80), (106, 80)]), t4, 4, dash: [1, 9])
-        stroke(&ctx, poly([(134, 80), (164, 80)]), t4, 4, dash: [1, 9])
-        ctx.fill(dot(108, 80, 5), with: .color(w))
-        ctx.fill(dot(132, 80, 5), with: .color(t4))
-        var slash = turned(ctx, 28, 120, 80)
-        slash.opacity = 1 - 0.75 * wave(2)
-        slash.fill(rr(118, 62, 4, 36, 2), with: .color(w))
-    }
-
-    /// A card torn in two along a white zigzag, a second card behind; the right half drifts 3 pt over 5 s.
-    private func error(_ ctx: inout GraphicsContext) {
-        turned(ctx, 6, 130, 82).fill(rr(60, 34, 140, 96, 16), with: .color(t0))
-        let tear: [(CGFloat, CGFloat)] = [(116, 26), (104, 52), (118, 70), (108, 92), (120, 110), (112, 132)]
-        var left = Path()
-        left.move(to: CGPoint(x: 44, y: 40))
-        left.addArc(tangent1End: CGPoint(x: 44, y: 26), tangent2End: CGPoint(x: 58, y: 26), radius: 14)
-        left.addLines(tear.map { CGPoint(x: $0.0, y: $0.1) })
-        left.addLine(to: CGPoint(x: 58, y: 132))
-        left.addArc(tangent1End: CGPoint(x: 44, y: 132), tangent2End: CGPoint(x: 44, y: 118), radius: 14)
-        left.closeSubpath()
-        ctx.fill(left, with: .color(t2))
-        let e = wave(5)
-        var right = ctx
-        right.translateBy(x: 3 * e, y: -2 * e)
-        right.rotate(by: .degrees(Double(e)))
-        var half = Path()
-        half.move(to: CGPoint(x: 128, y: 26))
-        half.addLine(to: CGPoint(x: 176, y: 26))
-        half.addArc(tangent1End: CGPoint(x: 190, y: 26), tangent2End: CGPoint(x: 190, y: 40), radius: 14)
-        half.addLine(to: CGPoint(x: 190, y: 124))
-        half.addArc(tangent1End: CGPoint(x: 190, y: 138), tangent2End: CGPoint(x: 176, y: 138), radius: 14)
-        half.addLines([CGPoint(x: 130, y: 138), CGPoint(x: 138, y: 116), CGPoint(x: 126, y: 98), CGPoint(x: 136, y: 76), CGPoint(x: 122, y: 58)])
-        half.closeSubpath()
-        right.fill(half, with: .color(t3))
-        lines(&ctx, 56, 40, [40, 30, 46], t4)
-        var zig = ctx
-        zig.opacity = 0.9
-        stroke(&zig, poly(tear), w, 2.4)
-    }
 }
 
 /// An empty or error state: the page's scene, the line (24 pt semibold) 18 pt below, and at most one button 20 pt
@@ -383,7 +292,11 @@ struct StateView: View {
     var body: some View {
         GeometryReader { g in
             VStack(spacing: 0) {
-                StateScene(kind: scene)
+                if let mood = scene.mochi {
+                    Mochi(state: mood, size: CGFloat(200).grown)
+                } else {
+                    StateScene(kind: scene)
+                }
                 Text(title)
                     .font(.scaled(size: 24, weight: .semibold))
                     .foregroundStyle(Theme.text)

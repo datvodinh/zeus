@@ -7,6 +7,7 @@ test("first run: claim with the setup link, email code, connect Claude, pair a c
 
   // Welcome, then Sign In with an email code.
   await expect(page.getByTestId("welcome")).toBeVisible();
+  await expect(page.getByTestId("welcome").getByTestId("mochi")).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByTestId("signin")).toBeVisible();
   await expect(page.getByTestId("github")).toHaveCount(0);

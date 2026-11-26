@@ -983,6 +983,9 @@ pub struct LoginRequired {
     pub url: ::prost::alloc::string::String,
     #[prost(int64, tag="6")]
     pub expires_ms: i64,
+    /// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+    #[prost(bool, tag="7")]
+    pub paste: bool,
 }
 /// HostChanged is coordinator.host_changed.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1791,6 +1794,30 @@ pub struct LoginReport {
     /// run is the run waiting on it, if any.
     #[prost(string, tag="7")]
     pub run: ::prost::alloc::string::String,
+    /// paste: the sign-in page shows a code you paste back (LoginCode), as Claude's setup-token does.
+    #[prost(bool, tag="8")]
+    pub paste: bool,
+    /// token: the long-lived Claude token the setup produced, with done and ok. The broker stores it as claude_token.
+    #[prost(string, tag="9")]
+    pub token: ::prost::alloc::string::String,
+}
+/// LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginCode {
+    /// The Inbox item id, login:<harness>:<machine>.
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub code: ::prost::alloc::string::String,
+}
+/// ClaudeSetup, broker to daemon: start `claude setup-token` here (no code), or pass it the pasted code.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClaudeSetup {
+    #[prost(string, tag="1")]
+    pub code: ::prost::alloc::string::String,
+    /// stop ends the setup: a token was stored another way.
+    #[prost(bool, tag="2")]
+    pub stop: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UsageReport {
@@ -2240,7 +2267,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2344,6 +2371,8 @@ pub mod request {
         FileRestore(super::FileRestore),
         #[prost(message, tag="106")]
         ConflictResolve(super::ConflictResolve),
+        #[prost(message, tag="89")]
+        LoginCode(super::LoginCode),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),
@@ -2475,7 +2504,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 25")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -2508,6 +2537,8 @@ pub mod event {
         DaemonUpdate(super::DaemonUpdate),
         #[prost(message, tag="20")]
         Wake(super::Wake),
+        #[prost(message, tag="25")]
+        ClaudeSetup(super::ClaudeSetup),
     }
 }
 /// ErrorInfo describes a failed request.

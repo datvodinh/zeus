@@ -189,14 +189,30 @@ struct WelcomeScreen: View {
     let next: () -> Void
 
     var body: some View {
-        OnboardingPage(id: "welcome") {
-            Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "")
-                .font(.scaled(size: 44, weight: .heavy))
-                .frame(maxWidth: .infinity)
-                .padding(.top, Theme.mac ? 120 : 300)
-        } foot: {
-            Button("Continue", action: next).buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("welcome-continue")
+        VStack(spacing: 0) {
+            Spacer()
+            Mochi(state: .hello, size: CGFloat(280).grown, entrance: true)
+            Text("Welcome to \(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "")")
+                .font(.scaled(size: 30, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .padding(.top, 18)
+            Button(action: next) {
+                Text("Get Started")
+                    .font(.scaled(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .padding(.horizontal, 24)
+                    .frame(height: 50)
+                    .glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 24)
+            .accessibilityIdentifier("welcome-continue")
+            Spacer()
         }
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .region("welcome")
     }
 }
 

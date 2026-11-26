@@ -67,6 +67,8 @@ final class StatesShotsTests: ShotCase {
         tab("Inbox")
         see(el("empty"))
         shot("InboxEmpty")
+        print("RECORD:InboxEmpty")
+        try await Task.sleep(for: .seconds(4))
         tab("Schedules")
         see(el("new-schedule-zero"))
         shot("SchedulesEmpty")
@@ -138,6 +140,7 @@ final class StatesShotsTests: ShotCase {
         try await launch(state: "error")
         tab("Inbox")
         see(el("try-again"), 30)
+        XCTAssertFalse(el("offline").exists, "the error scene stands in for the Reconnecting capsule")
         shot("InboxError")
 
         try await relaunch(state: "failing")

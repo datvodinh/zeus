@@ -423,6 +423,14 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .projectUpdate(newValue)}
   }
 
+  public var loginCode: Protocol_V1_LoginCode {
+    get {
+      if case .loginCode(let v)? = _storage._params {return v}
+      return Protocol_V1_LoginCode()
+    }
+    set {_uniqueStorage()._params = .loginCode(newValue)}
+  }
+
   /// daemon
   public var pairJoin: Protocol_V1_PairJoin {
     get {
@@ -622,6 +630,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case deviceRegister(Protocol_V1_DeviceRegister)
     case deviceUnregister(Protocol_V1_DeviceUnregister)
     case projectUpdate(Protocol_V1_ProjectUpdate)
+    case loginCode(Protocol_V1_LoginCode)
     /// daemon
     case pairJoin(Protocol_V1_PairJoin)
     case pairProve(Protocol_V1_PairProve)
@@ -1074,6 +1083,14 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     set {kind = .wake(newValue)}
   }
 
+  public var claudeSetup: Protocol_V1_ClaudeSetup {
+    get {
+      if case .claudeSetup(let v)? = kind {return v}
+      return Protocol_V1_ClaudeSetup()
+    }
+    set {kind = .claudeSetup(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -1090,6 +1107,7 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     case capabilityRun(Protocol_V1_CapabilityRun)
     case daemonUpdate(Protocol_V1_DaemonUpdate)
     case wake(Protocol_V1_Wake)
+    case claudeSetup(Protocol_V1_ClaudeSetup)
 
   }
 
@@ -1202,7 +1220,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{4}\u{10}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{4}\u{10}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2024,6 +2042,19 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .projectUpdate(v)
           }
         }()
+        case 89: try {
+          var v: Protocol_V1_LoginCode?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .loginCode(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .loginCode(v)
+          }
+        }()
         default: break
         }
       }
@@ -2285,6 +2316,10 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
       case .projectUpdate?: try {
         guard case .projectUpdate(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 84)
+      }()
+      case .loginCode?: try {
+        guard case .loginCode(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 89)
       }()
       case nil: break
       }
@@ -2912,7 +2947,7 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{2}\u{2}wake\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{2}\u{2}wake\0\u{4}\u{5}claude_setup\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3089,6 +3124,19 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
           self.kind = .wake(v)
         }
       }()
+      case 25: try {
+        var v: Protocol_V1_ClaudeSetup?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .claudeSetup(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .claudeSetup(v)
+        }
+      }()
       default: break
       }
     }
@@ -3151,6 +3199,10 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
     case .wake?: try {
       guard case .wake(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .claudeSetup?: try {
+      guard case .claudeSetup(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
     }()
     case nil: break
     }

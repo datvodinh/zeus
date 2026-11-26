@@ -117,6 +117,7 @@ item moves, new items append at the bottom without shifting anything, and red ma
 - Spinner and shimmer are drawn by hand (`Spinner`, `.shimmer()`), not `ProgressView`, and hold still under Reduce
   Motion. Lists and cards show a `MarkGlyph` and words per thread state.
 - The Live Activity shows the title, the step and up to eight progress bars; the Dynamic Island shows the step count.
+  When the thread needs you, Mochi asking takes the leading spot (its head in the compact and minimal island).
 
 ## Screen states
 
@@ -128,18 +129,26 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
 - **Loading.** `Loading(ready:failed:)` shows nothing for 300 ms, then a skeleton for at least 400 ms, then
   cross-fades (200 ms) to the content. Skeletons are bars and blocks with one shared sweep (`SkeletonScreen`), and
   thumbnails show ghost window chrome (`GhostWindow`). Chat and thread skeletons sit at the bottom like the feed.
-- **Empty.** Every page has its own scene (`StateScene`, 240 x 160 pt, one `Canvas` drawn 1:1 from the design's
-  `empty.js`): Projects, Inbox, Schedules, Machines, Credentials, the panel's threads and files, Search, Offline and
-  Load error. Each is the cover art's monochrome tones with one white accent and one slow motion (the front cover
-  floats, the check draws once, the clock hand turns, dots flow to the node, the key sways, a dot travels the thread
-  line, the image rises, the lens drifts, the broken link blinks, the torn half drifts), still under Reduce Motion and
-  off screen. Then the line (24 pt semibold) 18 pt below and at most one tinted-glass button (New Project, New
+- **Mochi.** The cat mascot appears only at moments with feeling (`Kit/Mochi.swift`, design v1.4): Welcome (hello,
+  280 pt, "Welcome to <name>", Get Started), Projects first run (hello), Inbox all clear (idle), a cold start with
+  nothing cached (working, "Connecting to your machines"), Offline (offline) and Load error (error), all 200 pt, and
+  the needs-you Live Activity (ask, 44 pt; Mochi's head at 24 pt in the compact and minimal Dynamic Island). The app
+  icon is Mochi's head over flat #232326. Each state is a seamless 3 s loop `Resources/Mochi/mochi-<state>.mov` (HEVC
+  with alpha, 720 px, made from the design kit's PNG frames with its `make-hevc.swift` on a Mac) with its first frame
+  as the poster `mochi-<state>.png`. The loop plays muted (`AVPlayerLooper`) once its first frame is ready, paused off
+  screen and in the background; Reduce Motion or Low Power Mode shows the poster. Welcome plays the 1 s entrance
+  `mochi-hello-in.mov` once, then the loop. States cross-fade in 0.25 s; the contact shadow is in the art.
+- **Empty.** Every other page has its own scene (`StateScene`, 240 x 160 pt, one `Canvas` drawn 1:1 from the
+  design's `empty.js`): Schedules, Machines, Credentials, the panel's threads and files, and Search. Each is the cover
+  art's monochrome tones with one white accent and one slow motion (the clock hand turns, dots flow to the node, the
+  key sways, a dot travels the thread line, the image rises, the lens drifts), still under Reduce Motion and off
+  screen. Then the line (24 pt semibold) 18 pt below and at most one tinted-glass button (New Project, New
   Schedule, Add Machine, Add Credential); the nav buttons stay as they are with content. A failure shows only its
   line ("Couldn't load Inbox") and glass Try Again. Inbox, threads and files show the line only; search shows
   `No results for "…"`.
 - **Offline.** A glass capsule (Offline, Reconnecting, then Can't reach server after 30 s; tap retries) hangs 8 pt
   under the title or the bar. Cached content
-  stays readable. A cold start with no network and nothing cached shows the offline scene and retries when the path
+  stays readable. A load error scene replaces the capsule: the two never show together. A cold start with no network and nothing cached shows Mochi asleep and retries when the path
   changes.
 - **Sends.** Chat messages go through `ClientKit/Outbox.swift`: while offline the bubble waits at 50% ("Sends when
   online") and goes out in order on reconnect; after three refused tries it stays with a red ! ("Not sent · Tap to
