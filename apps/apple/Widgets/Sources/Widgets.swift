@@ -183,14 +183,18 @@ struct ThreadLiveActivity: Widget {
                 }
             } compactLeading: {
                 if ctx.state.state == "needs_you" {
-                    Image("mochi-ask").resizable().scaledToFit().frame(width: 24, height: 24)
+                    Image("mochi-head").resizable().scaledToFit().frame(width: 24, height: 24)
                 } else {
                     Arc(needs: false).frame(width: 14, height: 14)
                 }
             } compactTrailing: {
                 Text(count(ctx.state)).font(.system(size: 13).monospacedDigit())
             } minimal: {
-                Arc(needs: ctx.state.state == "needs_you").frame(width: 14, height: 14)
+                if ctx.state.state == "needs_you" {
+                    Image("mochi-head").resizable().scaledToFit().frame(width: 24, height: 24)
+                } else {
+                    Arc(needs: false).frame(width: 14, height: 14)
+                }
             }
             .widgetURL(GlanceLink.thread(ctx.attributes.thread))
         }

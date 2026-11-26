@@ -4,7 +4,7 @@ import type { ApprovalVm, LoginVm } from "@app/client";
 import { stepUp } from "@app/client";
 import { ActionHero, HoldButton, InboxGroup, InboxRow, Sheet } from "@app/ui";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Back, Grp, MCell, Popup, SearchField, SheetFoot, Tbar } from "../kit.tsx";
+import { Back, Grp, MCell, Mochi, Popup, SearchField, SheetFoot, Tbar } from "../kit.tsx";
 import {
   age,
   envLong,
@@ -198,6 +198,16 @@ export function InboxScreen({ id: target }: { id?: string }) {
           style={{ width: 340 }}
           data-testid="inbox-list"
         >
+          {inbox.loaded && pending.length === 0 && inbox.logins.length === 0 && !q && (
+            <div
+              className="col"
+              style={{ alignItems: "center", padding: "64px 0", gap: 12 }}
+              data-testid="inbox-clear"
+            >
+              <Mochi state="idle" size={200} />
+              <span className="t-t3">Nothing needs you</span>
+            </div>
+          )}
           {prod.length > 0 && <InboxGroup title="Production">{prod.map(row)}</InboxGroup>}
           {staging.length > 0 && <InboxGroup title="Staging">{staging.map(row)}</InboxGroup>}
           {inbox.logins.length > 0 && <InboxGroup title="Sign In">{inbox.logins.map(loginRow)}</InboxGroup>}

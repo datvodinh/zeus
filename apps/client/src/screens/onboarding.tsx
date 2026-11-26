@@ -9,7 +9,7 @@ import {
 } from "@app/client";
 import { Icon, Sheet, Toggle } from "@app/ui";
 import { useEffect, useState } from "react";
-import { Check, Grp, MCell, PickCell, Popup, SheetFoot } from "../kit.tsx";
+import { Check, Grp, MCell, Mochi, PickCell, Popup, SheetFoot } from "../kit.tsx";
 import { harnessName, toast, useClient, useLoad, useView } from "../lib.tsx";
 import { AddCredentialSheet } from "./credentials.tsx";
 import { PairCommand } from "./machines.tsx";
@@ -51,8 +51,9 @@ export function WelcomeScreen({ onContinue }: { onContinue: () => void }) {
         </>
       }
     >
-      <div className="col" style={{ alignItems: "center", marginTop: 110 }}>
-        <span style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1.2 }}>{__PRODUCT__}</span>
+      <div className="col" style={{ alignItems: "center", marginTop: 48, gap: 16 }}>
+        <Mochi state="hello" size={280} />
+        <span style={{ fontSize: 30, fontWeight: 600 }}>Welcome to {__PRODUCT__}</span>
       </div>
     </Onb>
   );

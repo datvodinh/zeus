@@ -191,7 +191,7 @@ struct WelcomeScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer()
-            Mochi(state: .hello, size: CGFloat(280).grown)
+            Mochi(state: .hello, size: CGFloat(280).grown, entrance: true)
             Text("Welcome to \(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "")")
                 .font(.scaled(size: 30, weight: .semibold))
                 .foregroundStyle(Theme.text)
