@@ -172,14 +172,7 @@ func (s *Server) contextPack(ctx context.Context, project string) (string, error
 	if pr.Instructions != "" {
 		fmt.Fprintf(&sb, "Instructions:\n%s\n", pr.Instructions)
 	}
-	var mem map[string]string
-	_ = json.Unmarshal(pr.Memory, &mem)
-	if len(mem) > 0 {
-		sb.WriteString("Memory files:\n")
-		for k, v := range mem {
-			fmt.Fprintf(&sb, "--- %s\n%s\n", k, v)
-		}
-	}
+	sb.WriteString(s.memoryBrief(ctx, project, nil, false))
 	ts, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})
 	if len(ts) > 0 {
 		sb.WriteString("Threads:\n")
@@ -464,23 +457,17 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		s.place(ctx, t, nil, "")
 		return out(map[string]bool{"ok": true})
 	case "memory_read":
-		mem := s.memory(ctx, project)
-		if p := str("path"); p != "" {
-			return out(map[string]string{"path": p, "text": mem[p]})
-		}
-		var names []string
-		for k := range mem {
-			names = append(names, k)
-		}
-		return out(map[string]any{"files": names})
+		return outErr(s.memoryRead(ctx, project, str("path")))
 	case "memory_write":
-		mem := s.memory(ctx, project)
-		mem[str("path")] = str("text")
-		b, _ := json.Marshal(mem)
-		if err := s.q.SetProjectMemory(ctx, store.SetProjectMemoryParams{ID: project, Memory: b}); err != nil {
-			return "", err
-		}
-		return out(map[string]bool{"ok": true})
+		return outErr(s.memoryWrite(ctx, project, args))
+	case "memory_search":
+		return outErr(s.memorySearch(ctx, project, nil, args))
+	case "memory_get":
+		return outErr(s.memoryGet(ctx, project, nil, args))
+	case "memory_review":
+		return outErr(s.memoryReview(ctx, project, args))
+	case "memory_supersede":
+		return outErr(s.memorySupersede(ctx, project, args))
 	case "usage":
 		us, err := s.usages(ctx)
 		if err != nil {
@@ -542,14 +529,6 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		return out(map[string]string{"ok": act})
 	}
 	return "", wire.Errf("not_found", "unknown tool %s", call.Tool)
-}
-
-func (s *Server) memory(ctx context.Context, project string) map[string]string {
-	mem := map[string]string{}
-	if b, err := s.q.GetProjectMemory(ctx, project); err == nil {
-		_ = json.Unmarshal(b, &mem)
-	}
-	return mem
 }
 
 // readThread summarizes a thread's events for the coordinator (summary detail: messages, plan, tool titles, state).
@@ -625,6 +604,16 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 		}
 		s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, msg))
 		return `{"ok":true}`, nil
+	case "memory_brief":
+		return s.memoryBrief(ctx, t.ProjectID, &t, true), nil
+	case "memory_search":
+		return outErr(s.memorySearch(ctx, t.ProjectID, &t, args))
+	case "memory_get":
+		return outErr(s.memoryGet(ctx, t.ProjectID, &t, args))
+	case "memory_propose":
+		return outErr(s.memoryPropose(ctx, r, t, args))
+	case "state_get":
+		return s.stateBoard(ctx, t.ProjectID, &t), nil
 	case "post_progress":
 		var steps []*pb.ChecklistStep
 		if raw, ok := args["checklist"].([]any); ok {
@@ -665,4 +654,13 @@ func anyStrings(v any) []string {
 func num(v any) float64 {
 	f, _ := v.(float64)
 	return f
+}
+
+// outErr turns a tool's result into its JSON text.
+func outErr(v map[string]any, err error) (string, error) {
+	if err != nil {
+		return "", err
+	}
+	b, err := json.Marshal(v)
+	return string(b), err
 }

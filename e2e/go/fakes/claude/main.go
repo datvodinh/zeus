@@ -159,7 +159,7 @@ func main() {
 	f.record("start", map[string]any{"args": os.Args[1:], "resume": resume, "system": appendSys, "tools": tools, "allowed": allowed, "model": model,
 		"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "has_api_key": os.Getenv("ANTHROPIC_API_KEY") != "", "isolated": os.Getenv("CLAUDE_CONFIG_DIR") != "",
 		"oauth_hash": hashOf(os.Getenv("CLAUDE_CODE_OAUTH_TOKEN")), "api_key_hash": hashOf(os.Getenv("ANTHROPIC_API_KEY")),
-		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey)})
+		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey), "auto_memory_off": os.Getenv("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1"})
 	in := bufio.NewScanner(os.Stdin)
 	in.Buffer(make([]byte, 1<<20), 16<<20)
 	// stdin is read alongside the turn, so an interrupt lands while a step is still sleeping.

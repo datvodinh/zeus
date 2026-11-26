@@ -155,6 +155,14 @@ func (r *run) start(ctx context.Context) error {
 	if r.a.ProjectInstructions != "" {
 		sys += "\n\nProject instructions:\n" + r.a.ProjectInstructions
 	}
+	if r.a.Run.Harness != "script" {
+		// The project's shared memory and what is happening now, the same text on every harness.
+		if res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: r.id, Tool: "memory_brief"}}}); err == nil {
+			if b := res.GetAgentToolResult().GetResultJson(); b != "" {
+				sys += "\n\n" + b
+			}
+		}
+	}
 	if r.computer {
 		sys += "\n\nYou drive a computer through the computer_* tools. Take a screenshot first, then act. The person may take over the screen; wait when told so."
 		go r.startSidecar(context.WithoutCancel(ctx))
@@ -195,6 +203,11 @@ func (r *run) start(ctx context.Context) error {
 	if len(env) > 0 {
 		spec.HomeDir = filepath.Join(r.d.st.Dir, "homes", r.a.Run.Harness)
 		_ = os.MkdirAll(spec.HomeDir, 0o700)
+	}
+	// Set after the home choice above: it is not a login, so it must not move the run into an isolated home.
+	if r.a.Run.Harness == "claude-code" {
+		// One memory for the project, in the broker: Claude Code's own per-machine memory stays off.
+		env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
 	}
 	switch r.a.Run.Harness {
 	case "codex":

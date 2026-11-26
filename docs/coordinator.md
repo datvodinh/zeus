@@ -65,12 +65,13 @@ sequenceDiagram
 ```
 
 - The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
-  instructions, memory files, every thread with its state and latest line, items waiting in the Inbox, and the last
+  instructions, the memory brief ([Project memory](#project-memory)), every thread with its state and latest line, items waiting in the Inbox, and the last
   50 chat messages (streamed replies folded into one message each).
 - The host gets a fixed system brief (`brief` in `service.go`): its plain text is its reply and streams to you as it
   writes, `post_message` is only for pointing at threads, an event that needs nothing from you ends without text;
   open with the outcome or the ask, start threads with needs and never pick a computer, never approve, report idle threads and resolve them
-  once their goal is met, save lasting facts with `memory_write`.
+  once their goal is met, curate project memory: review what threads propose, supersede what is no longer true, save
+  your decisions and preferences, and record rules only with a cite of your own chat message.
 - The host's own tools are off (`AllowedTools` is only the coordinator tools). Codex as a host has commands declined
   and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
@@ -126,9 +127,39 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `request_decision` | A decision card with 2 to 4 options and a recommendation; your answer comes back as `decision.answered` |
 | `set_thread_model` | Change a thread's model within its provider, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
-| `memory_read`, `memory_write` | Project memory files, shown in every context pack |
+| `memory_search`, `memory_get` | Find entries (every word must match; `kind`, `include_history`); one entry with its earlier versions, or a subject's entries |
+| `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `scope` (`project` or `workspace`), `expires`; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). Rules and workspace entries need `cite`, the id of your chat message that says it |
+| `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you |
+| `memory_supersede` | Replace an entry with a newer one; the old one stays as history |
+| `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); creating or widening needs your approval |
+
+## Project memory
+
+Memory is entries, not files (`memory_entries`, `services/internal/broker/memory.go`). Each has a kind (`fact`,
+`decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who
+wrote it (you, the coordinator or a thread), a version, and a status: `proposed`, `active`, `rejected` or `superseded`.
+Every edit keeps the earlier text in `memory_versions`, and nothing is overwritten: a newer fact supersedes the old one.
+An entry is the project's, or the workspace's (every project sees it). Up to 40 entries are pinned per project and 20
+in the workspace. Text that looks like a credential is refused (`internal/common/secrets`, the same check checkpoints use).
+
+Who writes what:
+
+| Who | Can |
+| --- | --- |
+| You | Say it in the chat; the coordinator records rules and workspace entries with your message as the cite |
+| Coordinator | Write and edit entries, review proposals, supersede. A rule or a workspace entry needs a cite of your message, so it is stored as yours |
+| Thread | `memory_propose` up to 3 entries per turn (never commitments). Its own thread sees them at once; others only once accepted |
+
+When a turn ends, the `thread.idle` wake lists the turn's proposals (`"proposals": "mem_… mem_…"`), so the
+coordinator reviews them in the wake it already gets, with no extra model call.
+
+**The brief** is the same text for the coordinator and every worker, within 6,000 characters: `# Project memory (as
+of …)`, then for workers **Now** (the state board: other visible threads with state and latest line, the Inbox count,
+the next schedules, within 2,000 characters; derived, never written), **Rules** (your own words), **Open
+commitments**, **Knowledge** (pinned first, then newest) and proposals waiting for review. What does not fit is a
+`memory_search` away. Workers see the project's and the workspace's entries for their environment.
 
 ## The daily brief
 
