@@ -19,9 +19,11 @@ enum Theme {
     static let fill4 = Tokens.nativeColorFill4
     static let danger = Tokens.nativeColorDanger
     static let code = Tokens.nativeColorCode
-    /// The cover terminal's ground, and the four tones of the generated cover art.
+    /// The cover terminal's ground, and the five tones of the generated art (covers use the first four).
     static let terminal = Tokens.nativeColorTerminal
-    static let art = [Tokens.nativeColorArt1, Tokens.nativeColorArt2, Tokens.nativeColorArt3, Tokens.nativeColorArt4]
+    static let art = [Tokens.nativeColorArt1, Tokens.nativeColorArt2, Tokens.nativeColorArt3, Tokens.nativeColorArt4, Tokens.nativeColorArt5]
+    /// Text bars on the white plate in the Inbox's empty scene.
+    static let artPlateLine = Tokens.nativeColorArtPlateLine
     static let macInspector = Tokens.nativeColorMacInspector
     static let macGroup = Tokens.nativeColorMacGroup
     static let macRowOn = Tokens.nativeColorMacRowOn

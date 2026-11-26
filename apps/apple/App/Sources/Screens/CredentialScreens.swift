@@ -83,7 +83,7 @@ struct CredentialsScreen: View {
         }
         Loading(ready: loaded, failed: loaded ? nil : failure) {
             if creds.isEmpty {
-                StateView(scene: .credentials, title: "No credentials", button: "Add Credential", buttonID: "add-credential") { add = true }
+                StateView(scene: .credentials, title: "No credentials yet", button: "Add Credential", buttonID: "add-credential") { add = true }
             } else {
                 content(groups: groups, list: list, wide: wide)
             }

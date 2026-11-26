@@ -67,7 +67,7 @@ struct PanelThreads: View {
                         .accessibilityIdentifier("panel-settings")
                 }
                 if ts.isEmpty {
-                    StateView(scene: .threads, title: "No threads").frame(height: 380)
+                    StateView(scene: .threads, title: "No threads yet").frame(height: 380)
                 } else {
                     if !needs.isEmpty {
                         VStack(alignment: .leading, spacing: 0) {

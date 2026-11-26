@@ -14,7 +14,7 @@ struct Root: View {
                 case .needBroker:
                     BrokerScreen()
                 case .unreachable(let cause, let offline):
-                    StateView(scene: offline ? .offline : .server,
+                    StateView(scene: offline ? .offline : .error,
                               title: offline ? "You\u{2019}re offline" : "Can\u{2019}t reach server",
                               cause: offline ? nil : cause, button: "Try Again", buttonID: "try-again", glass: true) {
                         await model.refresh()

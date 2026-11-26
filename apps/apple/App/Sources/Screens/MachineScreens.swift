@@ -66,7 +66,7 @@ struct MachinesScreen: View {
                     if nav.compact {
                         phone(list, work: work)
                     } else if all.isEmpty {
-                        StateView(scene: .machines, title: "No machines", button: "Add Machine", buttonID: "add-machine") { add = true }
+                        StateView(scene: .machines, title: "Pair your first machine", button: "Add Machine", buttonID: "add-machine") { add = true }
                     } else if list.isEmpty {
                         StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
                     } else {
@@ -118,7 +118,7 @@ struct MachinesScreen: View {
                 .padding(.top, 4)
                 if list.isEmpty {
                     StateView(scene: query.isEmpty ? .machines : .search,
-                              title: query.isEmpty ? "No machines" : "No results for \u{201C}\(query)\u{201D}",
+                              title: query.isEmpty ? "Pair your first machine" : "No results for \u{201C}\(query)\u{201D}",
                               button: query.isEmpty ? "Add Machine" : nil, buttonID: "add-machine") { add = true }
                         .frame(height: 420)
                 } else {

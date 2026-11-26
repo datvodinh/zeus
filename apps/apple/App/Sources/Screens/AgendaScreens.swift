@@ -16,7 +16,7 @@ struct SchedulesHome: View {
         let revs = model.projects.map { client.rev(Streams.schedules($0.id)) }
         Loading(ready: loaded) {
             if list.isEmpty {
-                StateView(scene: .threads, title: "No schedules", button: "New Schedule", buttonID: "new-schedule-zero") {
+                StateView(scene: .schedules, title: "No schedules yet", button: "New Schedule", buttonID: "new-schedule-zero") {
                     newSchedule()
                 }
             } else {
@@ -283,7 +283,7 @@ struct AllSchedulesScreen: View {
         let order = model.projects.map(\.id).filter { byProject[$0] != nil } + byProject.keys.filter { k in !model.projects.contains { $0.id == k } }.sorted()
         Loading(ready: loaded) {
             if list.isEmpty {
-                StateView(scene: .threads, title: "No schedules")
+                StateView(scene: .schedules, title: "No schedules yet")
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {

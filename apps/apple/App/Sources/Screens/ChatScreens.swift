@@ -100,12 +100,12 @@ struct ProjectsScreen: View {
     }
 }
 
-/// First run: the floating windows, one line, one tinted button.
+/// First run: the Projects scene, one line, one tinted button.
 struct FirstRun: View {
     let action: () -> Void
 
     var body: some View {
-        StateView(scene: .projects, title: "Start a project and send the first task", button: "New Project",
+        StateView(scene: .projects, title: "Start your first project", button: "New Project",
                   buttonID: "new-project-zero") { action() }
             .region("first-run")
     }
@@ -328,7 +328,7 @@ struct ThreadsScreen: View {
         let any = !client.threads(project).isEmpty
         Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
             if !any {
-                StateView(scene: .threads, title: "No threads")
+                StateView(scene: .threads, title: "No threads yet")
             } else if list.isEmpty {
                 StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
             } else {

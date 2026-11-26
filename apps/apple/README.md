@@ -127,11 +127,14 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
 - **Loading.** `Loading(ready:failed:)` shows nothing for 300 ms, then a skeleton for at least 400 ms, then
   cross-fades (200 ms) to the content. Skeletons are bars and blocks with one shared sweep (`SkeletonScreen`), and
   thumbnails show ghost window chrome (`GhostWindow`). Chat and thread skeletons sit at the bottom like the feed.
-- **Empty.** `StateView` is one scene for every screen (240 x 176 pt, paused under Reduce Motion): three floating
-  windows at radius 14, only the front one's content changing with the screen. Then a 24 pt title and at most one
-  tinted-glass button (New Schedule, Add Machine, Add Credential, with the toolbar + hidden), glass Try Again for a
-  failure. First run on Projects (`FirstRun`) is the same scene, one line and New Project. Cleared lists (Inbox, Threads, Library) show the line only; search and filters show
-  `No results for "…"`.
+- **Empty.** Every page has its own scene (`StateScene`, 240 x 160 pt, one `Canvas` drawn 1:1 from the design's
+  `empty.js`): Projects, Inbox, Schedules, Machines, Credentials, the panel's threads and files, Search, Offline and
+  Load error. Each is the cover art's monochrome tones with one white accent and one slow motion (the front cover
+  floats, the check draws once, the clock hand turns, dots flow to the node, the key sways, a dot travels the thread
+  line, the image rises, the lens drifts, the broken link blinks, the torn half drifts), still under Reduce Motion and
+  off screen. Then the line (24 pt semibold) 18 pt below and at most one tinted-glass button (New Project, New
+  Schedule, Add Machine, Add Credential, with the toolbar + hidden), glass Try Again for a failure. Inbox, threads and
+  files show the line only; search shows `No results for "…"`.
 - **Offline.** A glass capsule (Offline, Reconnecting, then Can't reach server after 30 s; tap retries) hangs 8 pt
   under the title or the bar. Cached content
   stays readable. A cold start with no network and nothing cached shows the offline scene and retries when the path

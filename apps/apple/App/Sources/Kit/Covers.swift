@@ -111,7 +111,7 @@ struct CoverArt: View {
 }
 
 /// One shape of the art. Tone 0–3 picks a gray; -1 is the accent.
-struct ArtShape: Sendable {
+struct ArtShape {
     var path: Path
     var tone: Int
     var alpha: Double = 1

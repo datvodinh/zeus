@@ -21,6 +21,8 @@ public enum Tokens {
     public static let nativeColorArt2 = Color(red: 0.200, green: 0.200, blue: 0.220, opacity: 1)
     public static let nativeColorArt3 = Color(red: 0.239, green: 0.239, blue: 0.263, opacity: 1)
     public static let nativeColorArt4 = Color(red: 0.290, green: 0.290, blue: 0.318, opacity: 1)
+    public static let nativeColorArt5 = Color(red: 0.353, green: 0.353, blue: 0.384, opacity: 1)
+    public static let nativeColorArtPlateLine = Color(red: 0.780, green: 0.780, blue: 0.800, opacity: 1)
     public static let nativeColorBg = Color(red: 0.086, green: 0.086, blue: 0.094, opacity: 1)
     public static let nativeColorBg2 = Color(red: 0.137, green: 0.137, blue: 0.149, opacity: 1)
     public static let nativeColorBg3 = Color(red: 0.184, green: 0.184, blue: 0.200, opacity: 1)

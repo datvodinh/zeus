@@ -38,9 +38,9 @@ struct LibraryScreen: View {
         }
         Loading(ready: loaded, failed: loaded ? nil : failure) {
             if items.isEmpty {
-                StateView(scene: .library, title: "No files")
+                StateView(scene: .files, title: "No files yet")
             } else if list.isEmpty {
-                StateView(scene: query.isEmpty ? .library : .search, title: query.isEmpty ? "No files" : "No results for \u{201C}\(query)\u{201D}")
+                StateView(scene: query.isEmpty ? .files : .search, title: query.isEmpty ? "No files yet" : "No results for \u{201C}\(query)\u{201D}")
             } else {
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
