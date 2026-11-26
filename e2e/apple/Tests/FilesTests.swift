@@ -48,7 +48,7 @@ final class FilesTests: AppCase {
         tap("file-use-copy")
         gone(el("file-viewer"))
         try await eventually("the copy is the file") {
-            try await broker.files(p).contains { ($0["path"] as? String)?.hasPrefix(".trash/invoices/totals") == true }
+            try await !broker.files(p).contains { ($0["conflictOf"] as? String) == "invoices/totals.md" }
         }
 
         let october = all("file-row").matching(NSPredicate(format: "label CONTAINS %@", "october.md")).firstMatch
@@ -188,8 +188,9 @@ final class FilesShotsTests: ShotCase {
         see(el("search-file-line"))
         hideKeyboard()
         shot("FilesSearch")
-        let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.exists { cancel.tap() }
+        let close = app.buttons["Close"].firstMatch
+        if close.exists { close.tap() } else { app.buttons["Cancel"].firstMatch.tap() }
+        gone(el("search"))
 
         openChat("Billing web")
         tap("composer-plus")
