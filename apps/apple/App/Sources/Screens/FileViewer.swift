@@ -13,7 +13,7 @@ struct FileViewer: View {
     let target: FileOpen
 
     @State private var entry: Protocol_V1_FileEntry?
-    @State private var version: Int64 = 0
+    @State private var version: Int32 = 0
     @State private var file: URL?
     @State private var data: Data?
     @State private var err = ""
@@ -214,7 +214,7 @@ struct FileViewer: View {
         entry = list.first { $0.path == target.path }
     }
 
-    private func show(_ v: Int64) async {
+    private func show(_ v: Int32) async {
         version = v == entry?.version ? 0 : v
         data = nil
         await download()
@@ -484,7 +484,8 @@ private struct PDFKitView: UIViewRepresentable {
         v.backgroundColor = .clear
         v.document = PDFDocument(data: data)
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.changed(_:)), name: .PDFViewPageChanged, object: v)
-        DispatchQueue.main.async { pages = v.document?.pageCount ?? 1 }
+        let n = v.document?.pageCount ?? 1
+        Task { @MainActor in pages = n }
         return v
     }
 
@@ -492,6 +493,7 @@ private struct PDFKitView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+    @MainActor
     final class Coordinator: NSObject {
         let parent: PDFKitView
         init(_ p: PDFKitView) { parent = p }
@@ -512,7 +514,8 @@ private struct PDFKitView: NSViewRepresentable {
         v.displayMode = .singlePageContinuous
         v.autoScales = true
         v.document = PDFDocument(data: data)
-        DispatchQueue.main.async { pages = v.document?.pageCount ?? 1 }
+        let n = v.document?.pageCount ?? 1
+        Task { @MainActor in pages = n }
         return v
     }
 
@@ -581,8 +584,8 @@ struct FileVersionsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let project: String
     let path: String
-    let current: Int64
-    let open: (Int64) -> Void
+    let current: Int32
+    let open: (Int32) -> Void
     @State private var list: [Protocol_V1_FileVersion] = []
     @State private var loaded = false
 

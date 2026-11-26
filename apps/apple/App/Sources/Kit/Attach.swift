@@ -335,16 +335,22 @@ struct AttachSheet: View {
 
     private func addPicked() {
         let chosen = picked.compactMap { id in recent.first { $0.localIdentifier == id } }
+        let names = chosen.map { PHAssetResource.assetResources(for: $0).first?.originalFilename ?? "Photo \(stamp()).jpg" }
         dismiss()
-        for a in chosen {
-            let name = PHAssetResource.assetResources(for: a).first?.originalFilename ?? "Photo \(stamp()).jpg"
-            let opts = PHImageRequestOptions()
-            opts.isNetworkAccessAllowed = true
-            opts.deliveryMode = .highQualityFormat
-            PHImageManager.default().requestImageDataAndOrientation(for: a, options: opts) { data, _, _, _ in
-                guard let data, let img = UIImage(data: data) else { return }
-                Task { @MainActor in add(name: name, image: img) }
+        Task {
+            for (a, name) in zip(chosen, names) {
+                guard let d = await Self.imageData(a), let img = UIImage(data: d) else { continue }
+                add(name: name, image: img)
             }
+        }
+    }
+
+    private static func imageData(_ a: PHAsset) async -> Data? {
+        let opts = PHImageRequestOptions()
+        opts.isNetworkAccessAllowed = true
+        opts.deliveryMode = .highQualityFormat
+        return await withCheckedContinuation { c in
+            PHImageManager.default().requestImageDataAndOrientation(for: a, options: opts) { data, _, _, _ in c.resume(returning: data) }
         }
     }
 
@@ -407,11 +413,11 @@ private struct AssetThumb: View {
         }
         .task(id: asset.localIdentifier) {
             let opts = PHImageRequestOptions()
-            opts.deliveryMode = .opportunistic
+            opts.deliveryMode = .highQualityFormat
             opts.isNetworkAccessAllowed = true
-            PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 200, height: 200), contentMode: .aspectFill,
-                                                  options: opts) { img, _ in
-                if let img { Task { @MainActor in image = img } }
+            image = await withCheckedContinuation { c in
+                PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 200, height: 200), contentMode: .aspectFill,
+                                                      options: opts) { img, _ in c.resume(returning: img) }
             }
         }
     }
@@ -432,6 +438,7 @@ private struct CameraPicker: UIViewControllerRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(done) }
 
+    @MainActor
     final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
         let done: (UIImage?) -> Void
         init(_ done: @escaping (UIImage?) -> Void) { self.done = done }

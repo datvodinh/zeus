@@ -6,7 +6,7 @@ import SwiftUI
 struct FileOpen: Identifiable, Hashable {
     var project: String
     var path: String
-    var version: Int64 = 0
+    var version: Int32 = 0
     var line = 0
     var entry: Protocol_V1_FileEntry?
     var id: String { "\(project):\(path):\(version):\(line)" }
@@ -103,22 +103,22 @@ enum FileWords {
 }
 
 enum FileLink {
-    static func raw(_ base: URL, _ project: String, _ path: String, version: Int64 = 0) -> URL? {
+    static func raw(_ base: URL, _ project: String, _ path: String, version: Int32 = 0) -> URL? {
         link(base, project, "raw", path, version)
     }
 
-    static func thumb(_ base: URL, _ project: String, _ path: String, version: Int64 = 0) -> URL? {
+    static func thumb(_ base: URL, _ project: String, _ path: String, version: Int32 = 0) -> URL? {
         link(base, project, "thumb", path, version)
     }
 
-    private static func link(_ base: URL, _ project: String, _ what: String, _ path: String, _ version: Int64) -> URL? {
+    private static func link(_ base: URL, _ project: String, _ what: String, _ path: String, _ version: Int32) -> URL? {
         var c = URLComponents(url: base.appending(path: "v1/files/\(project)/\(what)"), resolvingAgainstBaseURL: false)
         c?.queryItems = [URLQueryItem(name: "path", value: path)] + (version > 0 ? [URLQueryItem(name: "v", value: "\(version)")] : [])
         return c?.url
     }
 
     /// Where a downloaded file is kept, so it opens offline.
-    static func local(_ project: String, _ path: String, version: Int64) -> URL {
+    static func local(_ project: String, _ path: String, version: Int32) -> URL {
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("files/\(project)/v\(version)", isDirectory: true)
         return dir.appendingPathComponent(path)
@@ -214,16 +214,9 @@ func fileSub(_ e: Protocol_V1_FileEntry, size: Bool = true) -> Text {
     return FileWords.line([e.who, FileWords.when(e.modifiedMs), size ? FileWords.size(e.size) : ""])
 }
 
-private struct OpenFileKey: EnvironmentKey {
-    static let defaultValue: (@MainActor (FileOpen) -> Void)? = nil
-}
-
 extension EnvironmentValues {
     /// Opens a file full screen, from the nearest screen that hosts the viewer.
-    var openFile: (@MainActor (FileOpen) -> Void)? {
-        get { self[OpenFileKey.self] }
-        set { self[OpenFileKey.self] = newValue }
-    }
+    @Entry var openFile: (@MainActor @Sendable (FileOpen) -> Void)? = nil
 }
 
 private struct FileHost: ViewModifier {
@@ -231,7 +224,7 @@ private struct FileHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.openFile) { open = $0 }
+            .environment(\.openFile, { open = $0 })
             #if os(iOS)
             .fullScreenCover(item: $open) { FileViewer(target: $0) }
             #else
