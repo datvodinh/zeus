@@ -147,6 +147,16 @@ final class Broker: @unchecked Sendable {
         ((try await self.do(["credentialList": [:]])["credentials"] as? JSON)?["credentials"] as? [JSON]) ?? []
     }
 
+    /// Stores a test credential (a made-up value).
+    func credential(_ name: String, kind: String = "env_var", env: String = "dev", ask: Bool = false) async throws {
+        try await self.do(["credentialSet": ["kind": kind, "name": name, "env": env, "value": "e2e-not-a-secret-0001", "askEachTime": ask]])
+    }
+
+    /// Adds an agent for a harness on the named machines.
+    func agent(_ harness: String, machines: [String] = []) async throws {
+        try await self.do(["agentSet": ["agent": ["harness": harness, "machines": machines]]])
+    }
+
     /// Sends a chat message as the owner (the coordinator answers and may start a thread).
     func chat(_ project: String, _ text: String) async throws {
         try await self.do(["chatSend": ["project": project, "text": text]])
@@ -245,7 +255,20 @@ class AppCase: XCTestCase {
         if setup { a.launchEnvironment["E2E_SETUP"] = broker.setupToken }
         a.launch()
         app = a
+        if state == nil { try await settle() }
         return a
+    }
+
+    /// The first launch on a fresh simulator can reach the broker before the simulator's network is up and land on
+    /// "Can't reach server"; Try Again until it gets through.
+    private func settle() async throws {
+        let cold = el("cold-offline")
+        for _ in 0..<6 {
+            guard cold.waitForExistence(timeout: 2) else { return }
+            let retry = el("try-again")
+            if retry.exists { retry.tap() }
+            try await Task.sleep(for: .seconds(2))
+        }
     }
 
     func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }

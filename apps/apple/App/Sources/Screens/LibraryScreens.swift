@@ -12,6 +12,10 @@ private struct LibraryItem: Identifiable {
     var isImage: Bool { o.name.range(of: #"\.(png|jpe?g|webp|gif)$"#, options: [.regularExpression, .caseInsensitive]) != nil }
 }
 
+private enum LibraryFilter: String, CaseIterable {
+    case all = "All", files = "Files", prs = "PRs"
+}
+
 /// Every output threads made (PRs, files, screenshots), for one project or all of them.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var model
@@ -24,11 +28,13 @@ struct LibraryScreen: View {
     @State private var loaded = false
     @State private var failed: String?
     @State private var query = ""
+    @State private var filter = LibraryFilter.all
     @State private var preview: URL?
 
     var body: some View {
         let ids = project.map { [$0] } ?? model.projects.map(\.id)
         let list = items
+            .filter { filter == .all || (filter == .prs ? $0.o.kind == "pr" : $0.o.kind != "pr") }
             .filter { query.isEmpty || $0.o.name.localizedCaseInsensitiveContains(query) }
             .sorted { $0.item.createdMs > $1.item.createdMs }
         let failure = failed.map { cause in
@@ -63,6 +69,11 @@ struct LibraryScreen: View {
         .screen()
         .libraryChrome(embedded ? nil : (project, model.project(project ?? "")?.name))
         .searchable(!embedded, text: $query)
+        .toolbar {
+            if !embedded, !items.isEmpty {
+                ToolbarItem(placement: .primaryAction) { FilterMenu(value: $filter, all: .all) }
+            }
+        }
         .sheet(item: $preview) { FilePreview(url: $0) }
         .task(id: ids.joined(separator: ",")) {
             restore(ids)

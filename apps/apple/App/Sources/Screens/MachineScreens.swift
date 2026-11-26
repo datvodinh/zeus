@@ -83,11 +83,9 @@ struct MachinesScreen: View {
         .connectionUnderBar()
         .searchable(!nav.compact, text: $query)
         .toolbar {
-            if !all.isEmpty {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { add = true } label: { Label("Add Machine", systemImage: "plus") }
-                        .accessibilityIdentifier("add-machine")
-                }
+            ToolbarItem(placement: .primaryAction) {
+                Button { add = true } label: { Label("Add Machine", systemImage: "plus") }
+                    .accessibilityIdentifier("add-machine")
             }
         }
         .sheet(isPresented: $add) { AddMachineSheet() }
@@ -104,7 +102,7 @@ struct MachinesScreen: View {
     /// iPhone: Agents and Credentials as rows that push their pages, then a Machines label over the tiles.
     private func phone(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         let harnesses = agents.map { Fmt.harness($0.harness) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        let asks = creds.filter { $0.env == "prod" }.count
+        let asks = creds.filter { $0.askEachTime || $0.env == "prod" }.count
         let keys = creds.isEmpty ? "" : "\(creds.count) \(creds.count == 1 ? "key" : "keys")" + (asks > 0 ? " \u{00B7} \(asks) ask every use" : "")
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
