@@ -138,6 +138,7 @@ final class StatesShotsTests: ShotCase {
         try await launch(state: "error")
         tab("Inbox")
         see(el("try-again"), 30)
+        XCTAssertFalse(el("offline").exists, "the error scene stands in for the Reconnecting capsule")
         shot("InboxError")
 
         try await relaunch(state: "failing")
