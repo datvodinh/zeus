@@ -152,12 +152,29 @@ func main() {
 			}
 		}
 	}
+	// FAKE_OWN_SIGN_IN names the folder holding the machine's own sign-in. Like the real one, any other config folder
+	// with no token, key or helper is not logged in, and sessions live in the config folder: a resume finds only the
+	// sessions there.
+	if own := os.Getenv("FAKE_OWN_SIGN_IN"); own != "" {
+		dir := os.Getenv("CLAUDE_CONFIG_DIR")
+		if dir != own && os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") == "" && os.Getenv("ANTHROPIC_API_KEY") == "" && helperKey == "" {
+			fmt.Println(`{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login"}`)
+			os.Exit(1)
+		}
+		file := filepath.Join(dir, "projects", regexp.MustCompile(`[^a-zA-Z0-9]`).ReplaceAllString(f.cwd, "-"), f.session+".jsonl")
+		if _, err := os.Stat(file); resume != "" && err != nil {
+			fmt.Fprintln(os.Stderr, "No conversation found with session ID: "+resume)
+			os.Exit(1)
+		}
+		_ = os.MkdirAll(filepath.Dir(file), 0o700)
+		_ = os.WriteFile(file, []byte("{}\n"), 0o600)
+	}
 	if mcpConfig != "" {
 		f.connectMCP(mcpConfig)
 	}
 	// Which logins reached the process (never their values).
 	f.record("start", map[string]any{"args": os.Args[1:], "resume": resume, "system": appendSys, "tools": tools, "allowed": allowed, "model": model,
-		"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "has_api_key": os.Getenv("ANTHROPIC_API_KEY") != "", "isolated": os.Getenv("CLAUDE_CONFIG_DIR") != "",
+		"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "has_api_key": os.Getenv("ANTHROPIC_API_KEY") != "", "isolated": os.Getenv("CLAUDE_CONFIG_DIR") != "", "config_dir": os.Getenv("CLAUDE_CONFIG_DIR"),
 		"oauth_hash": hashOf(os.Getenv("CLAUDE_CODE_OAUTH_TOKEN")), "api_key_hash": hashOf(os.Getenv("ANTHROPIC_API_KEY")),
 		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey), "auto_memory_off": os.Getenv("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1"})
 	in := bufio.NewScanner(os.Stdin)
@@ -477,7 +494,7 @@ func (f *fake) stream(kind string, text string, chunkMs int) {
 	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "message_stop"}})
 }
 
-func (f *fake) text(t string)  { f.stream("text", t, 0) }
+func (f *fake) text(t string) { f.stream("text", t, 0) }
 
 func (f *fake) toolUse(name string, input map[string]any) string {
 	f.toolN++

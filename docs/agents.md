@@ -40,8 +40,8 @@ script runner always, and the computer-use agent only when a sandbox sidecar is 
 
 | Harness | Command | Stream | Approvals | Home it is kept in |
 | --- | --- | --- | --- | --- |
-| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1800 s) runs `daemon hook` | `CLAUDE_CONFIG_DIR=<state>/homes/claude-code` when a login is leased |
-| Codex (`codex`) | `codex app-server` | JSON-RPC over stdio: `thread/start`, `turn/start`, `turn/steer`, `turn/interrupt` | Server requests `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (policy `untrusted`) | `CODEX_HOME=<state>/homes/codex` (or `codex-key` on an API key) |
+| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1800 s) runs `daemon hook` | `CLAUDE_CONFIG_DIR=<state>/homes/claude-code` when a token or key is leased; none on the machine's own sign-in |
+| Codex (`codex`) | `codex app-server` | JSON-RPC over stdio: `thread/start`, `turn/start`, `turn/steer`, `turn/interrupt` | Server requests `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (policy `untrusted`) | `CODEX_HOME=<state>/homes/codex`, or the machine's own Codex home when it is signed in (`codex-key` on an API key) |
 | OpenCode (`opencode`) | `opencode acp` | ACP | `session/request_permission` (bash, edit, webfetch set to `ask`) | XDG dirs under `<state>/homes/opencode`; config inline via `OPENCODE_CONFIG_CONTENT` |
 | Gemini CLI (`gemini-cli`) | `gemini --acp` | ACP | `session/request_permission` | `GEMINI_CLI_HOME=<state>/homes/gemini-cli`; telemetry and auto-update off |
 | Grok Build (`grok-build`) | `grok agent --no-leader stdio` | ACP | `session/request_permission` | `GROK_HOME=<state>/homes/grok-build` |
@@ -51,7 +51,8 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
 
 - starts only the `agent` MCP server Zeus gives it (Claude Code `--strict-mcp-config`, so the account's own
   connectors never load);
-- keeps the harness's state in its own home under the daemon's state folder, apart from the person's config;
+- keeps the harness's state in its own home under the daemon's state folder, apart from the person's config, except
+  where it runs on the machine's own sign-in (below);
 - strips every provider key variable from the inherited environment, so only the leased one reaches it;
 - runs the process in its own process group (`harness/procgroup`) so a stop kills its children.
 
@@ -61,9 +62,13 @@ Subscriptions are the default and API keys the fallback (contract section 9). Wh
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
 - **Claude Code**: store the long-lived token from `claude setup-token` as credential kind `claude_token`; each run
-  gets it as `CLAUDE_CODE_OAUTH_TOKEN`. Without one, the machine's own Claude sign-in is used. On a key, the daemon's
+  gets it as `CLAUDE_CODE_OAUTH_TOKEN`, in its own config folder. Without one, the run uses the machine's own Claude
+  sign-in: no `CLAUDE_CONFIG_DIR`, so Claude Code reads the default config folder (or the daemon's own
+  `CLAUDE_CONFIG_DIR`). A thread that resumes under the other login, or in a new work folder, has its session copied
+  to where the new run looks for it. On a key, the daemon's
   `api-key` helper serves the key to Claude Code's `apiKeyHelper` (TTL 5 minutes), so it is never in the environment.
-- **Codex**: no long-lived token. The first time a machine with Codex connects, the daemon starts a ChatGPT
+- **Codex**: no long-lived token. A machine whose Codex is already signed in (`auth.json` in `$CODEX_HOME` or
+  `~/.codex`) runs Codex there and is never asked. Otherwise, the first time a machine with Codex connects, the daemon starts a ChatGPT
   device-code sign-in and the Inbox shows "Sign in to ChatGPT on <machine>: code ABCD-EFGH". A Codex thread on a
   machine that is not signed in goes `needs_you` and continues by itself once you finish; an expired code is replaced
   in the same Inbox row. On an API key, Codex is signed in over the protocol in a separate home and the sign-in file

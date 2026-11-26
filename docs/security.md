@@ -167,8 +167,9 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   one-hour installation token with `contents` and `pull_requests` write, for the run's task repositories only. Pull
   requests are opened by the broker (`open_pull_request` agent tool), so agents never get a `GH_TOKEN`.
 - **Daemon-side.** Leased values are kept in memory for the run only, used to redact checkpoints, and never logged.
-  Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so their logins and settings
-  do not leak in or out.
+  Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so leased logins and settings
+  do not leak in or out. With no leased login, Claude Code and Codex run on the machine's own sign-in instead, so a
+  machine that is already signed in is never asked again.
 
 ## Approvals and policy
 

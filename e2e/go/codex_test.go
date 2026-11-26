@@ -271,3 +271,50 @@ func TestCodexLimitThenAPIKey(t *testing.T) {
 		t.Fatal("key leaked into a log")
 	}
 }
+
+// A computer whose Codex is already signed in joins without a Sign In item, and its Codex threads run on that
+// sign-in.
+func TestCodexMachineSignIn(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Codex own")
+	b.StartCoordinator(coordStart)
+	own := t.TempDir()
+	if err := os.WriteFile(filepath.Join(own, "auth.json"), []byte(`{"mode":"chatgpt"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := b.Pair(app, stack.MachineOpts{Name: "cx", Role: "code", Idle: 3 * time.Second,
+		Scenario: `{"rules":[{"match":["start: openai hello"],"steps":[{"text":"Hello from Codex."}]}]}`,
+		ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1", "CODEX_HOME=" + own}})
+	th := startThread(t, app, pr.Id, "start: openai hello")
+	waitIdle(t, app, pr.Id, th.Id)
+	if txt := app.Text("thread:" + th.Id); len(txt) == 0 || txt[len(txt)-1] != "Hello from Codex." {
+		t.Fatalf("texts %q", txt)
+	}
+	if l := loginItem(app); l != nil {
+		t.Fatalf("Sign In item %v", l)
+	}
+	if n := len(calls(m.Calls(), "cx_device_login")); n != 0 {
+		t.Fatalf("device sign-ins %d", n)
+	}
+	if st := calls(m.Calls(), "cx_start"); len(st) != 1 || st[0]["home"] != own {
+		t.Fatalf("thread start %v", st)
+	}
+
+	// A machine that was asked before Codex here was signed in: the Sign In item clears when it next connects.
+	late := t.TempDir()
+	m2 := b.Pair(app, stack.MachineOpts{Name: "cx2", Role: "code", ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1", "CODEX_HOME=" + late}})
+	app.Wait("inbox", 30*time.Second, "sign-in offered", func(ev *pb.StreamEvent) bool {
+		l := ev.GetLoginRequired()
+		return l != nil && l.MachineName == "cx2" && l.Code != ""
+	})
+	if err := os.WriteFile(filepath.Join(late, "auth.json"), []byte(`{"mode":"chatgpt"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m2.Proc.Kill()
+	m2.Run()
+	app.Wait("inbox", 30*time.Second, "the Sign In item clears", func(ev *pb.StreamEvent) bool {
+		l := ev.GetLoginRequired()
+		return l != nil && l.MachineName == "cx2" && l.Code == "" && l.ExpiresMs == 1
+	})
+}

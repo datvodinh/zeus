@@ -209,9 +209,16 @@ func (r *run) start(ctx context.Context) error {
 		spec.APIKeyHelper = []string{r.d.cfg.Self, "api-key", "--sock", sock}
 		env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"] = "300000"
 	}
-	if len(env) > 0 {
-		spec.HomeDir = filepath.Join(r.d.st.Dir, "homes", r.a.Run.Harness)
+	if env["CLAUDE_CODE_OAUTH_TOKEN"] != "" || r.keyHelper {
+		spec.HomeDir = r.d.home(r.a.Run.Harness)
 		_ = os.MkdirAll(spec.HomeDir, 0o700)
+	}
+	if r.a.Run.Harness == "claude-code" && spec.Resume != "" {
+		to := spec.HomeDir
+		if to == "" {
+			to = machineClaudeDir()
+		}
+		carryClaudeSession(to, []string{r.d.home("claude-code"), machineClaudeDir()}, cwd, spec.Resume)
 	}
 	// Set after the home choice above: it is not a login, so it must not move the run into an isolated home.
 	if r.a.Run.Harness == "claude-code" {
@@ -223,7 +230,7 @@ func (r *run) start(ctx context.Context) error {
 	}
 	switch r.a.Run.Harness {
 	case "codex":
-		spec.HomeDir = r.d.home("codex")
+		spec.HomeDir = r.d.codexHome()
 		if env[codex.KeyEnv] != "" {
 			spec.HomeDir = r.d.home("codex-key")
 		} else if err := r.ensureLogin(ctx, r.d.codexSigner()); err != nil {

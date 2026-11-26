@@ -283,3 +283,38 @@ func TestCoordinatorFailsOverToCodex(t *testing.T) {
 		t.Fatalf("the host ran a command: %v", ap)
 	}
 }
+
+// With no stored token, workers use the machine's own Claude sign-in in its own config folder. Once a token is
+// stored, the next run gets it in an isolated folder, and a thread started before resumes its session there.
+func TestMachineClaudeSignIn(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Own sign-in")
+	b.StartCoordinator(coordStart)
+	own := t.TempDir()
+	m := b.Pair(app, stack.MachineOpts{Name: "own", Role: "code", Scenario: workerChat, Idle: 2 * time.Second,
+		ExtraEnv: []string{"CLAUDE_CONFIG_DIR=" + own, "FAKE_OWN_SIGN_IN=" + own}})
+	th := startThread(t, app, pr.Id, "start: chat")
+	waitFinished(t, app, th.Id, 1)
+	first := calls(m.Calls(), "start")[0]
+	if first["has_oauth"] != false || first["has_api_key"] != false || first["config_dir"] != own {
+		t.Fatalf("own sign-in %v", first)
+	}
+	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "First turn done." {
+		t.Fatalf("texts %q", txt)
+	}
+	stack.Eventually(t, 20*time.Second, "first run ended", func() bool {
+		rs := runsOf(t, app, th.Id)
+		return len(rs) == 1 && rs[0].State == "finished"
+	})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "claude_token", Value: "sk-ant-oat01-e2e"}})
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "one more thing"}})
+	waitFinished(t, app, th.Id, 2)
+	starts := calls(m.Calls(), "start")
+	if st := starts[len(starts)-1]; st["has_oauth"] != true || st["config_dir"] == own || st["config_dir"] == "" || st["resume"] == "" {
+		t.Fatalf("token lease %v", st)
+	}
+	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Resumed and did one more thing." {
+		t.Fatalf("texts %q", txt)
+	}
+}
