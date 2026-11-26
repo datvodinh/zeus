@@ -203,6 +203,35 @@ func (ws *webStack) routes() http.Handler {
 		}
 		reply(w, map[string]any{"cookie": wb.br.Cookie(), "recoveryCodes": wb.codes}, nil)
 	})
+	// Sign in as the owner the app claimed the workspace as, by email code, for /do.
+	mux.HandleFunc("POST /broker/{id}/signin", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		var in struct {
+			Email string `json:"email"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		br := wb.b.NewBrowser()
+		if st, body := br.Post("/v1/auth/email/start", map[string]string{"email": in.Email}); st != 200 {
+			reply(w, nil, fmt.Errorf("email start: %d %s", st, body))
+			return
+		}
+		code := wb.b.MailCode(in.Email)
+		if st, body := br.Post("/v1/auth/email/finish", map[string]string{"email": in.Email, "code": code}); st != 200 {
+			reply(w, nil, fmt.Errorf("email finish: %d %s", st, body))
+			return
+		}
+		app, err := br.TryOpen()
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		wb.br, wb.app = br, app
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
 	// Use the session a real browser signed in with (GitHub, Apple, email) for /do.
 	mux.HandleFunc("POST /broker/{id}/adopt", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))

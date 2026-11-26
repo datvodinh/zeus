@@ -2112,13 +2112,15 @@ func (x *UsageUpdated) GetUsage() *Usage {
 
 // LoginRequired is an Inbox item for a device-code login, or login.expiring.
 type LoginRequired struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Harness       string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
-	Machine       string                 `protobuf:"bytes,2,opt,name=machine,proto3" json:"machine,omitempty"`
-	MachineName   string                 `protobuf:"bytes,3,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
-	Code          string                 `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
-	Url           string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
-	ExpiresMs     int64                  `protobuf:"varint,6,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Harness     string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
+	Machine     string                 `protobuf:"bytes,2,opt,name=machine,proto3" json:"machine,omitempty"`
+	MachineName string                 `protobuf:"bytes,3,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	Code        string                 `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
+	Url         string                 `protobuf:"bytes,5,opt,name=url,proto3" json:"url,omitempty"`
+	ExpiresMs   int64                  `protobuf:"varint,6,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+	Paste         bool `protobuf:"varint,7,opt,name=paste,proto3" json:"paste,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2193,6 +2195,13 @@ func (x *LoginRequired) GetExpiresMs() int64 {
 		return x.ExpiresMs
 	}
 	return 0
+}
+
+func (x *LoginRequired) GetPaste() bool {
+	if x != nil {
+		return x.Paste
+	}
+	return false
 }
 
 // HostChanged is coordinator.host_changed.
@@ -2629,7 +2638,7 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x0fComputerChanged\x12.\n" +
 	"\amachine\x18\x01 \x01(\v2\x14.protocol.v1.MachineR\amachine\"8\n" +
 	"\fUsageUpdated\x12(\n" +
-	"\x05usage\x18\x01 \x01(\v2\x12.protocol.v1.UsageR\x05usage\"\xab\x01\n" +
+	"\x05usage\x18\x01 \x01(\v2\x12.protocol.v1.UsageR\x05usage\"\xc1\x01\n" +
 	"\rLoginRequired\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x18\n" +
 	"\amachine\x18\x02 \x01(\tR\amachine\x12!\n" +
@@ -2637,7 +2646,8 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x04code\x18\x04 \x01(\tR\x04code\x12\x10\n" +
 	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1d\n" +
 	"\n" +
-	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\"\x95\x01\n" +
+	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\x12\x14\n" +
+	"\x05paste\x18\a \x01(\bR\x05paste\"\x95\x01\n" +
 	"\vHostChanged\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x19\n" +

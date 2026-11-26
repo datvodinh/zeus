@@ -243,6 +243,7 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	go func() {
 		bg := context.WithoutCancel(ctx)
 		s.offerUpdate(bg, d, h.Version)
+		s.offerClaudeSetup(bg, d, f.Harnesses)
 		s.resumeRunsOn(bg, d)
 		s.replacePaused(bg)
 	}()
@@ -262,6 +263,7 @@ func (s *Server) daemonGone(ctx context.Context, d *daemonSess) {
 		s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.id, Kind: "computer.offline", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
 	}
 	s.logger.Info("machine offline", "machine", d.id)
+	s.endClaudeSetup(ctx, d.id)
 	// Runs on it move after MoveAfter unless it comes back.
 	go func() {
 		time.Sleep(s.cfg.MoveAfter)

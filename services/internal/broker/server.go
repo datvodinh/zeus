@@ -110,8 +110,11 @@ type Server struct {
 	screens      map[string]bool              // run -> live screen announced
 	lastActivity map[string]string            // machine -> activity last sent to the fleet
 	release      map[string]bool              // run -> place the thread again when it stops (its credential was revoked)
-	approvals    map[string]chan *pb.ApprovalDecision
-	covers       coverStore
+	// claudeSetup is the machine running the one-time Claude token setup, and claudeShown whether its Inbox item is up.
+	claudeSetup string
+	claudeShown bool
+	approvals   map[string]chan *pb.ApprovalDecision
+	covers      coverStore
 	// releaseAt is when the signed release in the downloads folder last changed.
 	releaseAt time.Time
 	// capCalls are capability calls waiting on their node's answer.
