@@ -162,7 +162,7 @@ struct FilesScreen: View {
     }
 
     private func row(_ e: Protocol_V1_FileEntry) -> some View {
-        return FileRow(project: project, entry: e, sub: sub(e), lock: e.path == "memory", copy: !e.conflictOf.isEmpty,
+        return FileRow(project: project, entry: e, title: e.isDir ? FileWords.folder(e.path) : nil, sub: sub(e), lock: e.path == "memory", copy: !e.conflictOf.isEmpty,
                        count: e.isDir ? Int(e.childCount) : nil, dim: offline && !e.isDir && !FileLink.saved(e, project: project),
                        highlight: fresh.contains(e.path)) { open(e) }
     }
