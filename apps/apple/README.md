@@ -117,7 +117,7 @@ item moves, new items append at the bottom without shifting anything, and red ma
 - Spinner and shimmer are drawn by hand (`Spinner`, `.shimmer()`), not `ProgressView`, and hold still under Reduce
   Motion. Lists and cards show a `MarkGlyph` and words per thread state.
 - The Live Activity shows the title, the step and up to eight progress bars; the Dynamic Island shows the step count.
-  When the thread needs you, Mochi asking takes the leading spot.
+  When the thread needs you, Mochi asking takes the leading spot (its head in the compact and minimal island).
 
 ## Screen states
 
@@ -132,10 +132,12 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
 - **Mochi.** The cat mascot appears only at moments with feeling (`Kit/Mochi.swift`, design v1.4): Welcome (hello,
   280 pt, "Welcome to <name>", Get Started), Projects first run (hello), Inbox all clear (idle), a cold start with
   nothing cached (working, "Connecting to your machines"), Offline (offline) and Load error (error), all 200 pt, and
-  the needs-you Live Activity (ask, 44 pt; 24 pt in the compact Dynamic Island). The app icon is Mochi's head. Each
-  state is a poster `Resources/Mochi/mochi-<state>.png`; a `mochi-<state>.mov` (HEVC with alpha) dropped beside it
-  plays as a muted loop (`AVPlayerLooper`) once its first frame is ready, paused off screen and in the background,
-  and never under Reduce Motion or Low Power Mode. States cross-fade in 0.25 s over a soft contact shadow.
+  the needs-you Live Activity (ask, 44 pt; Mochi's head at 24 pt in the compact and minimal Dynamic Island). The app
+  icon is Mochi's head over flat #232326. Each state is a seamless 3 s loop `Resources/Mochi/mochi-<state>.mov` (HEVC
+  with alpha, 720 px, made from the design kit's PNG frames with its `make-hevc.swift` on a Mac) with its first frame
+  as the poster `mochi-<state>.png`. The loop plays muted (`AVPlayerLooper`) once its first frame is ready, paused off
+  screen and in the background; Reduce Motion or Low Power Mode shows the poster. Welcome plays the 1 s entrance
+  `mochi-hello-in.mov` once, then the loop. States cross-fade in 0.25 s; the contact shadow is in the art.
 - **Empty.** Every other page has its own scene (`StateScene`, 240 x 160 pt, one `Canvas` drawn 1:1 from the
   design's `empty.js`): Schedules, Machines, Credentials, the panel's threads and files, and Search. Each is the cover
   art's monochrome tones with one white accent and one slow motion (the clock hand turns, dots flow to the node, the

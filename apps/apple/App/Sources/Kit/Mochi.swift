@@ -6,51 +6,47 @@ import UIKit
 import AppKit
 #endif
 
-/// Mochi's moods, one per moment with feeling. Each has a poster `mochi-<state>.png` and, once the animated assets
-/// land, a looping `mochi-<state>.mov` (HEVC with alpha) beside it in the bundle.
+/// Mochi's moods, one per moment with feeling. Each has a poster `mochi-<state>.png` (the loop's first frame) and a
+/// seamless 3 s loop `mochi-<state>.mov` (HEVC with alpha) in the bundle; hello also has its 1 s entrance `mochi-hello-in.mov`.
 enum MochiState: String {
     case hello, idle, working, offline, error, ask
 }
 
-/// Mochi at one size: the loop when its movie is bundled and motion is allowed, otherwise the poster. A soft contact
-/// shadow sits under the feet, and a change of state cross-fades.
+/// Mochi at one size: the loop when motion is allowed, otherwise the poster. The contact shadow is in the art. A change
+/// of state cross-fades; `entrance` plays hello's pop-in once before its loop.
 struct Mochi: View {
     let state: MochiState
     var size: CGFloat = 200
+    var entrance = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            Ellipse()
-                .fill(Color.black.opacity(0.45))
-                .frame(width: size * 0.56, height: size * 0.07)
-                .blur(radius: 8)
-                .offset(y: size * 0.375)
-            MochiFace(state: state, motion: !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled)
-                .id(state)
-                .transition(.opacity)
-        }
-        .frame(width: size, height: size)
-        .animation(.easeInOut(duration: 0.25), value: state)
-        .accessibilityHidden(true)
+        MochiFace(state: state, entrance: entrance, motion: !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled)
+            .id(state)
+            .transition(.opacity)
+            .frame(width: size, height: size)
+            .animation(.easeInOut(duration: 0.25), value: state)
+            .accessibilityHidden(true)
     }
 }
 
 private struct MochiFace: View {
     let state: MochiState
+    let entrance: Bool
     let motion: Bool
     @State private var ready = false
 
     var body: some View {
         let movie = motion ? Bundle.main.url(forResource: "mochi-\(state.rawValue)", withExtension: "mov") : nil
+        let intro = movie != nil && entrance && state == .hello ? Bundle.main.url(forResource: "mochi-hello-in", withExtension: "mov") : nil
         ZStack {
             if let poster = MochiPoster.image(state) {
                 poster.resizable().interpolation(.high).scaledToFit()
-                    .opacity(movie == nil || !ready ? 1 : 0)
+                    .opacity(movie == nil || (!ready && intro == nil) ? 1 : 0)
             }
             #if os(iOS)
             if let movie {
-                MochiLoop(url: movie, ready: $ready)
+                MochiLoop(url: movie, intro: intro, ready: $ready)
             }
             #endif
         }
@@ -77,14 +73,16 @@ private enum MochiPoster {
 }
 
 #if os(iOS)
-/// One muted looping player on a clear layer; it plays while on screen and the app is active.
+/// One muted looping player on a clear layer; it plays while on screen and the app is active. An intro plays once
+/// first and ends on the loop's first frame.
 private struct MochiLoop: UIViewRepresentable {
     let url: URL
+    var intro: URL?
     @Binding var ready: Bool
     @Environment(\.scenePhase) private var phase
 
     func makeUIView(context: Context) -> LoopView {
-        let v = LoopView(url: url)
+        let v = LoopView(url: url, intro: intro)
         v.onReady = { ready = true }
         return v
     }
@@ -104,13 +102,15 @@ private struct MochiLoop: UIViewRepresentable {
         private var looper: AVPlayerLooper?
         private var watch: NSKeyValueObservation?
 
-        init(url: URL) {
+        init(url: URL, intro: URL?) {
             super.init(frame: .zero)
             backgroundColor = .clear
             isOpaque = false
             player.isMuted = true
             player.preventsDisplaySleepDuringVideoPlayback = false
-            looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url))
+            if let intro { player.insert(AVPlayerItem(url: intro), after: nil) }
+            looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url), timeRange: .invalid,
+                                    existingItemsOrdering: .loopingItemsFollowExistingItems)
             let layer = self.layer as! AVPlayerLayer
             layer.player = player
             layer.videoGravity = .resizeAspect
