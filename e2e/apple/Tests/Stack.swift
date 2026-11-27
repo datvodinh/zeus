@@ -387,13 +387,14 @@ class AppCase: XCTestCase {
     }
 
     /// Waits until a condition on the broker holds.
-    func eventually(_ what: String, _ timeout: TimeInterval = 30, _ f: () async throws -> Bool) async throws {
+    /// Waits for a condition; the failure names what it waited for, read when it gives up (so it can say what it saw).
+    func eventually(_ what: @autoclosure () -> String, _ timeout: TimeInterval = 30, _ f: () async throws -> Bool) async throws {
         let end = Date().addingTimeInterval(timeout)
         while Date() < end {
             if try await f() { return }
             try await Task.sleep(for: .milliseconds(300))
         }
-        XCTFail("timed out: \(what)")
+        XCTFail("timed out: \(what())")
     }
 
     /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere.
