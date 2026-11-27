@@ -59,6 +59,25 @@ in the pull request that closes it.
 | Questions | `ask_user` for every harness (1 to 4 questions, options, recommended, own words), native ask tools mapped or turned off; one `Question` item on chat, thread and Inbox; `question.answer` from any of them; waits 2 minutes, then the agent goes on | `message_coordinator {question: true}` sends free text that the coordinator relays; `request_decision` is a chat-only card; Claude Code's AskUserQuestion reaches the hook as an unknown tool and becomes an approval card | `daemon/mcp/tools.go`, `daemon/hook`, `broker/coord.go`, adapters |
 | Threads tagged inline | `[title](thread:<id>)` links in the coordinator's text, drawn as live tags; `ChatMessage.thread` and `thread_title` on posts from a thread | `thread_refs` only puts cards under a message | `broker/coord.go`, `coordinator/service.go`, apps |
 
+## One sign-in for every computer, real model lists (contract 17, designed 2026-11-27)
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Sign in from the app | Settings > Agents > a harness > Sign In runs that CLI's own sign-in on one computer and shows its page and code; every method the CLI has | Claude's `setup-token` starts by itself on the first machine with Claude Code; Codex, OpenCode and Grok Build start a device sign-in on each machine when a run needs it | `daemon/login.go`, `daemon/claudesetup.go`, `broker/logins.go` |
+| The broker holds the sign-in | The daemon sends what the CLI produced to the broker, which seals it as one `Login` per harness and account; computers paired later need nothing | Only Claude's token is stored. The other sign-ins stay in `<state>/homes/<harness>` on each machine | `broker/lease`, `broker/vault` |
+| One refresher | Only the broker's copy renews, on one keeper computer at a time with the CLI's own code | Each machine's CLI renews its own copy | new |
+| Short-lived token to runs | Codex by `chatgptAuthTokens` over its app-server, Grok Build by the auth provider command, OpenCode without the refresh part or in file mode | Each run uses the machine's own login file | `adapters/codex`, `adapters/acp`, `daemon/run.go` |
+| One item per harness | `login.required` with id `login:<harness>`, on the Inbox, the chat and waiting threads | One Inbox row per harness and machine | `broker/logins.go` |
+| Real model lists | A catalog per harness and sign-in, read from the CLI itself by a probe (`models.list`, `models.updated`), fetched again daily and on change | Lists are typed into the apps (`modelsByProvider` in `apps/client/src/lib.tsx`, `modelsFor` in `AgentScreens.swift`), the broker defaults to `opus` and `sonnet`, and `sameProvider` matches names | apps, `broker/app.go`, `broker/convert.go` |
+| Harness defaults and retired models | An empty model means the CLI's default; a saved model that left the catalog falls back with a quiet line | A retired model fails the run | `broker/threads.go` |
+
+## Projects as a chat list (contract 18, designed 2026-11-27)
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Chat rows | `Project` carries `avatar`, `last_message`, `unread`, `open_questions`, `pinned`, `muted`, `archived`; `project.read` and `project.flags` | `Project` has `icon`, `color`, `needs_you`, `open_threads` and `active_threads` only | `proto/`, `broker/app.go` |
+| Live list | `project.changed` and `project.removed` on a `projects` stream | The list is fetched; nothing pushes a row | `broker/eventlog` |
+
 ## Memory and project files
 
 | Gap | Design | Built |

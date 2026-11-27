@@ -133,6 +133,11 @@ Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with 
 
 ## Secrets: the vault and leases
 
+Changing (contract 17, 2026-11-27, not built): the sign-ins of Codex, OpenCode and Grok Build will be sealed in
+the vault like Claude's token, as one `Login` per harness for every computer. Their refresh tokens will leave the
+broker only for the keeper computer that renews them; runs will get the access token. What follows describes what
+runs today. See [gaps.md](gaps.md).
+
 Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/screens.go`
 (`leaseSecrets`), `services/internal/broker/threads.go` (`runLease`).
 

@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.31
+# Zeus interaction contract v1.33
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -18,14 +18,14 @@ The coordinator-led model is the core, but Zeus takes the best of several produc
 | Object | Scope | What it is | Where the user sees it |
 |---|---|---|---|
 | Workspace | top | Your account: projects, pools, one Inbox | App shell |
-| Project | workspace | Goal, instructions, memory, files, repos, allowed environments and computers | Sidebar (Mac), Projects tab (iPhone) |
+| Project | workspace | Goal, instructions, memory, files, repos, allowed environments and computers. In the Projects list it is a chat row with its own Mochi avatar, last message and counts (v1.33, section 18) | Sidebar (Mac), Projects tab (iPhone) |
 | Coordinator chat | one per project | You and the coordinator. Where work starts; a thread, or you from a thread, can also start another thread (v1.28) | Project's main view |
 | Thread | project | One unit of work: title, state, checklist, messages, outputs. Started by the coordinator, by another thread, or by you from a thread. All threads are equal: there are no sub-threads and no links between threads in the apps (Dat, 2026-11-27). A thread an agent started reports its result back to that agent once | Thread cards in chat, Threads list, thread view |
 | Run | thread | One agent execution on one computer. A thread has one active run at a time | Thread Details only ("Running on mac-mini") |
 | Computer | workspace pool | A paired machine (computer worker or code worker) | Settings > Machines (with add/pair flow), thread Details |
 | Capability node | workspace pool | A machine that only answers typed commands (e.g. prod DB) | Settings > Machines, with a "node" badge |
 | Agent | workspace pool | A harness + model config: Claude Code, Codex, OpenCode, computer-use. Config only | Settings > Agents. Harness names never appear in chat or threads (Details only) |
-| Credentials | workspace pool, scoped per environment | Secrets and logins per env (names only shown) | Settings > Credentials (environments) |
+| Credentials | workspace pool, scoped per environment | Secrets and logins per env (names only shown). A harness sign-in is one login held by the broker for every computer (v1.32, section 17) | Settings > Credentials (environments); harness sign-ins in Settings > Agents |
 | Output | thread | File, artifact, PR, screenshot, link | Output chips on messages, thread header |
 | Question | workspace Inbox | Something an agent or the coordinator needs you to answer: one to four questions, each with 2 to 4 options, a recommended one and room for your own words. The few confirmations policy still requires arrive in the same shape (v1.31) | The Inbox (one across all projects, labeled with its project), and a card in the project chat and in its thread; answer on any of them |
 | Live screen | run | Video of a computer run, with Take over | Thread card, thread view, full screen |
@@ -103,6 +103,7 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 "Connect AI" is subscription first (section 9); adding an API key is an optional "fallback" step that can be skipped.
 
 ## 9. Model logins (Dat, 2026-11-23: subscription default, API key fallback)
+- Changing (v1.32, section 17, designed, not built): every harness is signed in once from the app, the way its CLI signs in, and the broker holds that sign-in for every computer; nothing below stays per machine. Model lists come from the harness, not from the code. Until that is built, this section describes what runs.
 - Claude: onboarding runs `claude setup-token` once (on the first paired machine, or the user pastes the token). Shown in Settings > Agents as "Claude subscription · expires <date>". Reminder 14 days before expiry.
 - Computer workers run Claude Code driving the sandbox, so they use the Claude subscription too.
 - Codex: no long-lived token. When a machine joins, the daemon starts a device login; the Inbox shows "Sign in to ChatGPT on <machine>: code ABCD-EFGH" with an Open button. One per machine, done once.
@@ -194,7 +195,7 @@ Dat: "all the decision that need me should both go in inbox and go inside the co
   - Questions and their answers: section 16 (replaces `Approval.resolved_from` and the `Decision` changes of v1.30).
   - `Step {index, at_ms, kind: computer | tool, label, why, detail, x, y, screenshot_blob, status}` as `step` events in the thread stream, id `step:<index>`; `thread.steps {thread, after, limit}` pages them. The daemon makes one for every `cu_step` and `tool_call` (label from the tool title or the action and its target; `why` from the computer tools' `why` argument, which is recorded nowhere today). Every computer step stores its screenshot as a blob (today `CuStep.screenshot_blob` is never set). Blobs follow event retention.
   - `ScreenInfo.step_label`, `ScreenInfo.step_index`, updated with each step.
-- **UX choices waiting for Dat's approval of the boards:** a thread opens as a sheet over the project chat; thread Details drops the State row.
+- **Approved by Dat with the hub boards (2026-11-27, v1.33):** a thread opens as a sheet over the project chat; thread Details is Model, Runs on, Messages, then Runs, with no State row.
 
 ## 16. Agents work on their own; the Inbox is for questions (Dat, 2026-11-27; designed, not built)
 Dat: "the goal is for the agent to work autonomously, not to stop and ask meaningless questions. I don't want it to show every time how datadog ask to connect. So the inbox is meant like when the Claude Code use the clarify tool ... not to approve every command". And: "More elegant for me, like how claude project, it can also tag inline".
@@ -217,6 +218,71 @@ Dat: "the goal is for the agent to work autonomously, not to stop and ask meanin
   - Policy: default allow; modes per environment `auto` (default everywhere) | `ask_installs` | `ask_every`; ask rules reduced to the short list; `network` allow all but the block list, `Settings.network {blocked[], listed_only{env}}`.
   - `ChatMessage.thread`, `ChatMessage.thread_title`; `thread:` links in `text`; `thread_refs` filled by the broker.
   - Retired once the apps move over: `approval.requested`, `approval.resolved`, `approval.resolve`, `Decision`, `DecisionAnswer`, the standalone `Question {text, thread}` event, saved "always allow" rules.
+
+## 17. One sign-in per harness for every computer; real model lists (Dat, 2026-11-27; designed, not built)
+Dat: "I want the credential and model flow login to be like exactly like how I will log in CLI for each agent harness. So when create or log in a new flow, the secret will be saved in the brokers, and also and to distribute it to other machine, and also the list model of each harness should be real and fetch from the list model official, not a mock like current, because all the current model mock are all outdated."
+- Until this is built, section 9 describes what runs: Codex, OpenCode and Grok Build sign in on each machine, and the model lists are typed into the apps.
+- **Sign in the way the CLI does, once, from the app.** Settings > Agents > a harness > Sign In offers the methods that CLI offers and runs the CLI's own sign-in on one connected computer (the coordinator host first, else the most recently connected computer that has the CLI). The app shows what the terminal would show: a page to open and a code to confirm there, or a code to paste back. No computer is chosen by you.
+
+  | Harness | Subscription sign-in (the CLI's own) | Other |
+  |---|---|---|
+  | Claude Code | `claude setup-token`: open the page, paste the code back; a one-year token | Paste a token; Anthropic API key |
+  | Codex | `codex login --device-auth`: a ChatGPT page and a code | OpenAI API key |
+  | OpenCode | `opencode auth login` with the provider's own method: ChatGPT (headless), and SuperGrok where the installed OpenCode offers a headless method | Each provider's API key |
+  | Grok Build | `grok login --device-auth`: a page and a code | xAI API key |
+  | Gemini CLI | None. Google took personal plans out of Gemini CLI in June 2026, so there is no subscription to sign in to | Google API key |
+  | Computer use | None (it never uses a subscription) | Anthropic API key |
+
+- **The sign-in lives in the broker.** When the CLI finishes, the daemon reads what the CLI produced (the token it printed, or its login file), sends it to the broker over the machine's mutual-TLS socket and deletes its local copy. The broker seals it in the vault like every credential, as one `Login` per harness and account. Nothing is per machine, and a computer paired later needs nothing.
+- **One refresher.** The sign-ins of Codex, Grok Build and OpenCode renew themselves, and each renewal replaces the refresh token: the old one stops working. Two copies that renew separately sign each other out (OpenAI's guidance for Codex is one copy per machine or serialized job stream for this reason). So only the broker's copy renews. The broker has one computer at a time do it with the CLI's own code (the keeper: the coordinator host first), in a private folder that is wiped afterwards: it sends the login file, the CLI renews, the new file comes back and replaces the stored one. It renews when less than half the access token's life is left, and at least daily. The broker never speaks a vendor's sign-in protocol itself.
+- **Computers get only the short-lived part**, at run start, in memory where the CLI has a way in:
+
+  | Harness | How a run gets the sign-in |
+  |---|---|
+  | Claude Code | `CLAUDE_CODE_OAUTH_TOKEN` in its own config folder, as today |
+  | Codex | Over its app-server: `account/login/start {type: "chatgptAuthTokens", accessToken, chatgptAccountId, chatgptPlanType}`. Nothing is written to disk. When Codex sends `account/chatgptAuthTokens/refresh`, the daemon answers with the broker's current token |
+  | Grok Build | `GROK_AUTH_PROVIDER_COMMAND` names the daemon's helper, which prints the current access token and its remaining life; Grok runs it again near expiry |
+  | OpenCode | No token-only way in is documented. The daemon writes the sign-in into the run's own OpenCode data folder without the refresh part where the installed OpenCode accepts that, else the whole file (file mode, next line) |
+  | Gemini CLI, computer use, any fallback | The API key, as today (key helper or a private file, never another provider's process) |
+
+- **File mode**, for a CLI with no token-only way in: the whole login file goes into the run's private home, which is wiped at run end. The broker renews early enough that the CLI never needs to. If the CLI renews anyway, the daemon sends the changed file back at once; the broker takes it as the stored copy (it is now the only valid one) and pushes it to the other live runs.
+- **If a vendor refuses a shared sign-in on a computer** (a token tied to one device), that computer falls back to signing in by itself, as section 9 does today, and the harness row says "Signed in on <computer> only". This is the fallback, not the plan.
+- **A sign-in you made by hand in a terminal** on a computer is used on that computer only, and only while no shared sign-in exists. It is never copied: the copy and the original would sign each other out.
+- **One item when it needs you.** A sign-in that expired, was revoked or failed to renew is one `login.required` item for the harness, not one per computer: a row under Sign In in the Inbox, and a card in the project chat and in each thread waiting on it (section 15). Those threads wait in `needs_you` and continue by themselves. A sign-in with a fixed end (Claude's token) reminds you 14 days before.
+- **Sign out** removes the broker's copy, runs the CLI's own logout at the keeper where it has one, and ends every lease of it; runs using it pause.
+- **Coordinator hosts** use the same sign-ins, so the coordinator needs no sign-in of its own. "At most 3 runs per subscription" now counts across every computer, because there is one sign-in.
+- **Model lists come from the harness, never from the code.** The broker keeps a catalog per harness and sign-in, filled by a probe: a daemon starts the harness with no task in an empty folder, reads the list the CLI itself reports, and exits. No turn runs and no usage is spent.
+
+  | Harness | Where the list comes from |
+  |---|---|
+  | Claude Code | The CLI's `initialize` control response: `models[] {value, resolvedModel, displayName, description, supportedEffortLevels}` |
+  | Codex | App-server `model/list`: `id, displayName, description, hidden, supportedReasoningEfforts, defaultReasoningEffort, isDefault`, signed in with the shared sign-in so the list is the account's |
+  | OpenCode | The models its ACP session reports, per signed-in provider (`provider/model` ids) |
+  | Grok Build | The models its ACP session reports (the same list as `grok models`) |
+  | Gemini CLI | The models its ACP session reports |
+  | Computer use | Anthropic's models API (`GET /v1/models`) with the stored key, since there is no CLI to ask |
+
+  A provider's models API (`GET /v1/models` at Anthropic, OpenAI, Google or xAI) is used with a stored API key only where the harness cannot list, and to add names it leaves out.
+- **Kept fresh.** A catalog is fetched again after a sign-in or key changes, when a computer reports a newer version of the CLI, once a day, when a model picker opens on a list older than an hour, and when a run fails because its model is unknown. The picker shows the list it has at once and updates in place.
+- **Pickers show what the catalog holds**: the name and one-line description the CLI gives, a Default tag, the effort levels where the model has them, grouped by provider for OpenCode. No name or id is typed into the apps or the broker.
+- **Defaults are the harness's own.** A new agent's model is empty, shown as "Default" with the catalog's default model named beside it; the CLI picks. `Settings.default_worker_model` and a coordinator host's model start empty the same way.
+- **A model that went away.** When a saved model is no longer in the catalog, the agent runs on the harness default and says so in one quiet line in Settings > Agents and the thread's Details ("gpt-5.5 was retired. Using GPT-6.2 Sol."). No card. Switching model inside a thread checks the catalog of the thread's harness and sign-in instead of matching names.
+- **Wire (planned):**
+  - `Login {id, harness, kind: subscription | api_key, account, plan, state: ok | signing_in | expired | refused, delivery: token | file | per_machine, expires_ms, renewed_ms, hint}`; `login.list`; `login.start {harness, method}`; `login.answer {id, code, choice}`; `login.cancel {id}`; `login.end {id}` (sign out). Events `login.step {id, harness, kind: open_url | confirm_code | paste_code | pick, url, code, options[], expires_ms}` and `login.changed {login}`; `login.required` keeps its name with id `login:<harness>` (no machine).
+  - Daemon: broker to daemon `LoginRun {id, harness, method}` and `LoginRenew {id, file}`; `LoginReport` gains `file`, `account`, `plan`, `expires_ms`; `LeaseGet` answers a model sign-in as `token {access_token, account_id, plan, expires_ms}` or `file`; daemon to broker `LoginFileChanged {id, file}` in file mode; broker to daemon `LoginUpdated {id}` so live runs fetch the new one.
+  - `models.list {harness, refresh}` returns `Models {harness, login, models[{id, name, description, provider, is_default, hidden, efforts[], default_effort}], fetched_ms, cli_version, refreshing}`; event `models.updated {harness}`; broker to daemon `ModelsProbe {harness, login}` answered with the list.
+  - Retired once built: Inbox ids `login:<harness>:<machine>`, the `claude_token` credential kind (it becomes a `Login`), the first-machine `ClaudeSetup` trigger (the app starts it), and every typed model list (`modelsByProvider`, `modelsFor`, `modelName`, the broker's `opus` and `sonnet` defaults).
+- **Checked on real CLIs before building on it** (from the vendors' documents, not yet run here): that Codex accepts the access token of a device sign-in through `chatgptAuthTokens`; that Grok Build accepts its own plan token from the auth provider command; where the installed OpenCode keeps its sign-in (`auth.json` or its database) and whether it runs without the refresh part; which call makes each CLI renew at the keeper. A harness that fails its check starts in file mode.
+
+## 18. Projects as a chat list (Dat, 2026-11-27; designed, not built)
+Dat: "you should redesign the project page to look more like a chat app like Messenger or Telegram. You can use the mascot for each project." The Projects page is a list of chats, one row per project. The row's fields are on `Project`, and they change live.
+- **Avatar.** `Project.avatar` is `<look>-<tone>`: one of the 12 Mochi looks (`classic`, `headphones`, `glasses`, `shades`, `beanie`, `hard-hat`, `party-hat`, `chef`, `cap`, `flower`, `goggles`, `scarf`) and a tone 1 to 3 for the circle behind it. The broker assigns it when the project is created: FNV-1a of the project id gives the starting index into the 36 looks, and the first one no other project uses is taken (when all are taken, the hashed one). You can change it; `project.update` refuses an unknown key. It never changes with state. On the iPhone it replaces `icon` and `color`, which stay for the web and Mac apps until they move over.
+- **Last message.** `Project.last_message {text, from: coordinator | thread | user, thread, thread_title, at_ms}` is the latest post shown in the project chat. `text` is plain and at most 140 characters: Markdown is removed, a thread link becomes its title, and a post with only files says what they are ("2 files"). The apps write the prefix ("You: ", "Fix currency: ").
+- **Counts.** `unread` counts the chat's posts that are not yours and came after you last read it. `open_questions` counts the project's open questions (section 16; until that is built, its open approvals and decisions). `active_threads` (already there) is the number of threads working now, for the dot on the avatar. The row shows `open_questions` when it is above 0, else `unread`.
+- **Read state** is yours, not the device's: `project.read {project, seq}` moves it forward (never back) and every device follows. An app sends it when the chat is open and scrolled to the newest post.
+- **Pinned, muted, archived.** Three booleans on `Project`, set with `project.flags {id, pinned, muted, archived}` (each optional), apart from `project.update`, which rewrites settings. Pinned rows come first; inside each group the order is `last_message.at_ms`, newest first, and `project.list` answers in that order. Muted stops the project's notifications except a question. Archived takes the row out of the list and stops its notifications except a question; `project.list {archived: true}` lists them, and nothing else about the project stops.
+- **Live.** A new stream `projects` carries `project.changed {project}` with the whole row whenever any field above changes, at most once a second per project (the latest wins), and `project.removed {id}`. An app subscribes once and replaces the row; it does not fetch the list again.
+- **Wire (planned):** `Project` gains `avatar`, `last_message`, `unread`, `open_questions`, `pinned`, `muted`, `archived`; `ProjectCreate` and `ProjectUpdate` gain `avatar`; `ProjectList` gains `archived`; requests `project.read` and `project.flags`; events `project.changed` and `project.removed` on `projects`. The avatar keys live in `design/` beside `icons.json`, with the art from the mascot thread.
 
 ## 7. Resolved questions
 
@@ -259,3 +325,5 @@ Dat: "the goal is for the agent to work autonomously, not to stop and ask meanin
 - v1.29: Desktops as built: `sandbox:<machine>` and `run:<run>` ids, `desktop.changed` reasons including `booting`, drag with `to_x`/`to_y`, broker hand-back timer.
 - v1.30: Approvals and decisions are answered in chat, the thread or the Inbox (Dat, replaces Inbox only); thread cards are live from the moment a thread starts; the live screen is watch-only with a steps list beside it (section 15). Section 14 updated to what is built.
 - v1.31: Agents work on their own (Dat): policy allows by default, network is open, no approval cards for commands or connections; the Inbox and chat cards are questions (`ask_user`, one `Question` item on chat, thread and Inbox); a short settable list still confirms; threads are tagged inline in chat text.
+- v1.32: One sign-in per harness, made from the app the way the CLI signs in, held by the broker and used on every computer (Dat): one refresher, computers get the short-lived token, per-machine sign-in only as a fallback; model lists come from each harness and are kept fresh (section 17).
+- v1.33: Projects are a chat list (Dat): a Mochi avatar per project, last message, unread and open-question counts, pinned, muted and archived, live on a `projects` stream (section 18). Approved with the hub boards: a thread opens as a sheet; Details has no State row.
