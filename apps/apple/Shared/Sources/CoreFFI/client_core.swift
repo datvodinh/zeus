@@ -1113,7 +1113,8 @@ public func FfiConverterTypeFileRefVm_lower(_ value: FileRefVm) -> RustBuffer {
 public struct FleetView: Equatable, Hashable {
     public var machines: [MachineVm]
     /**
-     * Every computer's desktops: its standing sandbox (off until you open it) and agents' open ones.
+     * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
+     * it, and agents' open ones.
      */
     public var desktops: [DesktopVm]
     public var usage: [UsageVm]
@@ -1123,7 +1124,8 @@ public struct FleetView: Equatable, Hashable {
     // declare one manually.
     public init(machines: [MachineVm], 
         /**
-         * Every computer's desktops: its standing sandbox (off until you open it) and agents' open ones.
+         * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
+         * it, and agents' open ones.
          */desktops: [DesktopVm], usage: [UsageVm], loaded: Bool) {
         self.machines = machines
         self.desktops = desktops
@@ -1368,6 +1370,13 @@ public struct MachineVm: Equatable, Hashable {
      * It runs sandbox desktops: a standing one you can open, and one per agent.
      */
     public var desktops: Bool
+    /**
+     * It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+     * let computer threads drive it.
+     */
+    public var host: Bool
+    public var hostOn: Bool
+    public var agentsOnHost: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1377,7 +1386,11 @@ public struct MachineVm: Equatable, Hashable {
          */lastActiveMs: Int64, repos: [String], version: String, sandbox: Bool, hostScripts: Bool, commands: [CommandVm], 
         /**
          * It runs sandbox desktops: a standing one you can open, and one per agent.
-         */desktops: Bool) {
+         */desktops: Bool, 
+        /**
+         * It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+         * let computer threads drive it.
+         */host: Bool, hostOn: Bool, agentsOnHost: Bool) {
         self.id = id
         self.name = name
         self.role = role
@@ -1397,6 +1410,9 @@ public struct MachineVm: Equatable, Hashable {
         self.hostScripts = hostScripts
         self.commands = commands
         self.desktops = desktops
+        self.host = host
+        self.hostOn = hostOn
+        self.agentsOnHost = agentsOnHost
     }
 
     
@@ -1433,7 +1449,10 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
                 sandbox: FfiConverterBool.read(from: &buf), 
                 hostScripts: FfiConverterBool.read(from: &buf), 
                 commands: FfiConverterSequenceTypeCommandVm.read(from: &buf), 
-                desktops: FfiConverterBool.read(from: &buf)
+                desktops: FfiConverterBool.read(from: &buf), 
+                host: FfiConverterBool.read(from: &buf), 
+                hostOn: FfiConverterBool.read(from: &buf), 
+                agentsOnHost: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -1457,6 +1476,9 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
         FfiConverterBool.write(value.hostScripts, into: &buf)
         FfiConverterSequenceTypeCommandVm.write(value.commands, into: &buf)
         FfiConverterBool.write(value.desktops, into: &buf)
+        FfiConverterBool.write(value.host, into: &buf)
+        FfiConverterBool.write(value.hostOn, into: &buf)
+        FfiConverterBool.write(value.agentsOnHost, into: &buf)
     }
 }
 

@@ -80,7 +80,7 @@ func (s *Server) servePair(w http.ResponseWriter, r *http.Request) {
 			if name == "" {
 				name = f.Name
 			}
-			facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), Commands: checkedCommands(sc.Role, f.Commands)})
+			facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScreen: f.GetScreen().GetHost(), Commands: checkedCommands(sc.Role, f.Commands)})
 			m, err := s.q.CreateMachine(ctx, store.CreateMachineParams{
 				ID: ids.New("m"), Name: name, Role: sc.Role, Env: sc.Env, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
 			})
@@ -224,7 +224,8 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	}
 	old := factsOf(m)
 	facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
-		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, Commands: checkedCommands(m.Role, f.Commands)})
+		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
+		AgentsOnHost: old.AgentsOnHost, Commands: checkedCommands(m.Role, f.Commands)})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.id, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	s.mu.Lock()
 	if prev := s.daemons[d.id]; prev != nil && prev != d {

@@ -187,6 +187,11 @@ pub struct MachineVm {
     pub commands: Vec<CommandVm>,
     /// It runs sandbox desktops: a standing one you can open, and one per agent.
     pub desktops: bool,
+    /// It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+    /// let computer threads drive it.
+    pub host: bool,
+    pub host_on: bool,
+    pub agents_on_host: bool,
 }
 
 /// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
@@ -275,6 +280,9 @@ impl From<&pb::Machine> for MachineVm {
             host_scripts: m.host_scripts,
             commands: m.commands.iter().map(CommandVm::from).collect(),
             desktops: m.screen.as_ref().is_some_and(|s| s.sandbox),
+            host: m.screen.as_ref().is_some_and(|s| s.host),
+            host_on: m.screen.as_ref().is_some_and(|s| s.host_on),
+            agents_on_host: m.screen.as_ref().is_some_and(|s| s.agents_on_host),
         }
     }
 }
@@ -543,7 +551,8 @@ pub struct InboxView {
 #[serde(rename_all = "camelCase")]
 pub struct FleetView {
     pub machines: Vec<MachineVm>,
-    /// Every computer's desktops: its standing sandbox (off until you open it) and agents' open ones.
+    /// Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
+    /// it, and agents' open ones.
     pub desktops: Vec<DesktopVm>,
     pub usage: Vec<UsageVm>,
     pub loaded: bool,

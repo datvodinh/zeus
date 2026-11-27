@@ -325,7 +325,7 @@ struct MachineDetailScreen: View {
                 .accessibilityIdentifier("machine-live")
             }
             Group2 {
-                if m.desktops {
+                if m.desktops || m.host {
                     let driving = desktops.filter { $0.state == "ready" && $0.driver == "agent" }
                     Cell("Screen", sub: screenLine(desktops.count, driving), action: { nav.open(.desktops(m.id)) })
                         .accessibilityIdentifier("machine-screen")

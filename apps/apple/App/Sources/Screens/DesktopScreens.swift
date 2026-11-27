@@ -22,6 +22,16 @@ enum DesktopWords {
         d.state == "ready" && d.driver != "none" ? .running : .offline
     }
 
+    /// The desktop an id names; a run's key also finds the real screen lent to that run.
+    static func find(_ ds: [DesktopVm], _ id: String) -> DesktopVm? {
+        ds.first { $0.id == id } ?? ds.first { !$0.run.isEmpty && Client.runKey($0.run) == id }
+    }
+
+    /// The real screen is locked until you turn it on for its computer.
+    static func locked(_ d: DesktopVm, _ ms: [MachineVm]) -> Bool {
+        d.kind == "host" && !(ms.first { $0.id == d.machine }?.hostOn ?? false)
+    }
+
     /// Agents driving first, then yours, then the standing sandbox.
     static func sorted(_ ds: [DesktopVm]) -> [DesktopVm] {
         let rank = ["agent": 0, "you": 1]
@@ -41,6 +51,7 @@ struct DesktopPicture: View {
     @Environment(Client.self) private var client
     let desktop: DesktopVm
     var thumb = false
+    var locked = false
     var radius: CGFloat = Theme.R.screen
     var onInput: ((ScreenInputEvent) -> Void)?
     @State private var image: PlatformImage?
@@ -67,7 +78,7 @@ struct DesktopPicture: View {
                 } else if desktop.state == "booting" || live {
                     ProgressView().controlSize(.small)
                 } else {
-                    Image(systemName: "power")
+                    Image(systemName: locked ? "lock.fill" : "power")
                         .font(.scaled(size: 22, weight: .medium))
                         .foregroundStyle(Theme.text3)
                 }
@@ -94,10 +105,11 @@ struct DesktopPicture: View {
 /// One desktop in the Screen grid: its thumbnail, title and who drives it.
 struct DesktopTile: View {
     let desktop: DesktopVm
+    var locked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DesktopPicture(desktop: desktop, thumb: true, radius: 17)
+            DesktopPicture(desktop: desktop, thumb: true, locked: locked, radius: 17)
                 .frame(maxWidth: .infinity)
                 .aspectRatio(16 / 10, contentMode: .fit)
                 .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.bg3))
@@ -114,25 +126,31 @@ struct DesktopTile: View {
     }
 }
 
-/// Machines > computer > Screen: every desktop on the computer with a live thumbnail and who drives it.
+/// Machines > computer > Screen: every desktop on the computer with a live thumbnail and who drives it, then the
+/// Real screen switches where the computer can show its own screen.
 struct DesktopsScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let machine: String
 
     var body: some View {
-        let desks = DesktopWords.sorted(client.fleet().desktops.filter { $0.machine == machine })
+        let fleet = client.fleet()
+        let desks = DesktopWords.sorted(fleet.desktops.filter { $0.machine == machine })
+        let m = fleet.machines.first { $0.id == machine }
         ScrollView {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], alignment: .leading, spacing: 20) {
-                ForEach(desks, id: \.id) { d in
-                    Button { nav.open(.desktop(d.id)) } label: { DesktopTile(desktop: d) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier(d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
+            VStack(alignment: .leading, spacing: Theme.S.section) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                    ForEach(desks, id: \.id) { d in
+                        Button { nav.open(.desktop(d.id)) } label: { DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines)) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
+                    }
                 }
+                .region("desktops")
+                if let m, m.host { RealScreenGroup(machine: m) }
             }
             .padding(.horizontal, Theme.S.edge)
             .padding(.vertical, 8)
-            .region("desktops")
         }
         .screen()
         .navigationTitle("Screen")
@@ -148,19 +166,21 @@ struct DesktopScreen: View {
     @Environment(Nav.self) private var nav
     let id: String
     @State private var confirm = false
+    @State private var turnOn: RealScreenGroup.Ask?
     @State private var zoom: CGFloat = 1
     @State private var pinch: CGFloat = 1
 
     var body: some View {
         let fleet = client.fleet()
         Group {
-            if let d = fleet.desktops.first(where: { $0.id == id }) {
+            if let d = DesktopWords.find(fleet.desktops, id) {
+                let locked = DesktopWords.locked(d, fleet.machines)
                 let computer = fleet.machines.first { $0.id == d.machine }?.name ?? ""
                 ScrollView {
                     VStack(spacing: 16) {
                         StatusWords(DesktopWords.mark(d), [DesktopWords.driver(d), computer].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                             .accessibilityIdentifier("desktop-driver")
-                        DesktopPicture(desktop: d, radius: Theme.R.card)
+                        DesktopPicture(desktop: d, locked: locked, radius: Theme.R.card)
                             .scaleEffect(zoom * pinch)
                             .frame(maxWidth: .infinity)
                             .clipShape(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous))
@@ -180,7 +200,11 @@ struct DesktopScreen: View {
                                     .buttonStyle(.pillLarge)
                                     .accessibilityIdentifier("open-thread")
                             }
-                            if d.state == "off" {
+                            if locked {
+                                Button { turnOn = .screen } label: { Text("Turn On").frame(maxWidth: .infinity) }
+                                    .buttonStyle(.pillPrimaryLarge)
+                                    .accessibilityIdentifier("desktop-turn-on")
+                            } else if d.state == "off" {
                                 Button { Task { await open(d) } } label: { Text("Open").frame(maxWidth: .infinity) }
                                     .buttonStyle(.pillPrimaryLarge)
                                     .accessibilityIdentifier("desktop-open")
@@ -205,6 +229,9 @@ struct DesktopScreen: View {
                     Button("Cancel", role: .cancel) {}
                 } message: {
                     Text("\(d.threadTitle.isEmpty ? "The thread" : d.threadTitle) waits until you hand back")
+                }
+                .sheet(item: $turnOn) { ask in
+                    if let m = fleet.machines.first(where: { $0.id == d.machine }) { RealScreenSheet(machine: m, ask: ask) }
                 }
             } else {
                 EmptyState(title: "")
@@ -271,7 +298,7 @@ struct ControlScreen: View {
 
     var body: some View {
         let fleet = client.fleet()
-        let d = fleet.desktops.first { $0.id == desktop }
+        let d = DesktopWords.find(fleet.desktops, desktop)
         let m = fleet.machines.first { $0.id == d?.machine }
         let computer = m?.name ?? ""
         Group {
@@ -409,18 +436,25 @@ struct ControlScreen: View {
         if !mods.isEmpty {
             return "You\u{2019}re in control \u{00B7} \(KeyBar.order.filter { mods.contains($0) }.map(KeyBar.glyph).joined()) held"
         }
-        return d.thread.isEmpty || d.standing ? "You\u{2019}re in control" : "You\u{2019}re in control \u{00B7} \(DesktopWords.agent(d)) waits"
+        return d.thread.isEmpty ? "You\u{2019}re in control" : "You\u{2019}re in control \u{00B7} \(DesktopWords.agent(d)) waits"
     }
 
     private func setMode(_ on: Bool) {
         trackpad = on
-        if let m = client.fleet().desktops.first(where: { $0.id == desktop })?.machine {
+        if let m = DesktopWords.find(client.fleet().desktops, desktop)?.machine {
             UserDefaults.standard.set(on ? "trackpad" : "touch", forKey: "control-mode-\(m)")
         }
     }
 
+    /// Takes control; the real screen asks for your passkey once per control session.
     private func take() async {
-        took = await model.run(.screenControl(.with { $0.desktop = desktop; $0.takeOver = true })) != nil || took
+        let r = await RealScreen.stepped(.screenControl(.with { $0.desktop = desktop; $0.takeOver = true }), model: model)
+        if r == nil, !took, !leaving, DesktopWords.find(client.fleet().desktops, desktop)?.kind == "host" {
+            leaving = true
+            nav.back()
+            return
+        }
+        took = r != nil || took
     }
 
     private func handBack() async {
@@ -839,5 +873,118 @@ struct NewThreadSheet: View {
         model.haptic(.send)
         dismiss()
         nav.open(.thread(d.thread.id))
+    }
+}
+
+/// The computer's real screen: off until you turn it on with your passkey; computer threads use it only once you
+/// also let agents use it.
+struct RealScreenGroup: View {
+    enum Ask: Identifiable {
+        case screen, agents
+        var id: Self { self }
+    }
+
+    @Environment(AppModel.self) private var model
+    let machine: MachineVm
+    @State private var asking: Ask?
+
+    var body: some View {
+        Group2(head: "Real screen") {
+            ToggleCell(label: "Show Real Screen", isOn: Binding(get: { machine.hostOn }, set: { on in
+                if on { asking = .screen } else { Task { await RealScreen.set(machine, screen: false, model: model) } }
+            }), id: "host-screen")
+            Sep()
+            ToggleCell(label: "Let Agents Use It", isOn: Binding(get: { machine.agentsOnHost }, set: { on in
+                if on { asking = .agents } else { Task { await RealScreen.set(machine, agents: false, model: model) } }
+            }), id: "agents-on-host")
+                .disabled(!machine.hostOn)
+                .opacity(machine.hostOn ? 1 : 0.4)
+        }
+        .region("real-screen")
+        .sheet(item: $asking) { ask in RealScreenSheet(machine: machine, ask: ask) }
+    }
+}
+
+/// Turning on the real screen, or agents on it, confirms with your passkey.
+struct RealScreenSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let machine: MachineVm
+    let ask: RealScreenGroup.Ask
+    @State private var busy = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Image(systemName: ask == .screen ? "display" : "cursorarrow.motionlines")
+                .font(.scaled(size: 40, weight: .regular))
+                .foregroundStyle(Theme.text2)
+                .padding(.top, 28)
+            Text(ask == .screen ? "Turn on the real screen of \(machine.name)?" : "Let agents use the real screen of \(machine.name)?")
+                .font(Theme.F.title3)
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("host-sheet-title")
+            Spacer(minLength: 0)
+            VStack(spacing: 10) {
+                Button { Task { await go() } } label: {
+                    Label("Continue with Face ID", systemImage: "faceid").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.pillPrimaryLarge)
+                .disabled(busy)
+                .accessibilityIdentifier("host-continue")
+                Button { dismiss() } label: { Text("Cancel").frame(maxWidth: .infinity) }
+                    .buttonStyle(.pillLarge)
+                    .accessibilityIdentifier("host-cancel")
+            }
+        }
+        .padding(.horizontal, Theme.S.edge)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background(Theme.bg2.ignoresSafeArea())
+        .presentationDetents([.medium])
+        .sheetStyle()
+    }
+
+    private func go() async {
+        busy = true
+        defer { busy = false }
+        let ok = await RealScreen.set(machine, screen: ask == .screen ? true : nil, agents: ask == .agents ? true : nil, model: model)
+        if ok {
+            model.haptic(.success)
+            dismiss()
+        }
+    }
+}
+
+@MainActor
+enum RealScreen {
+    /// Flips a computer's real-screen switches.
+    @discardableResult
+    static func set(_ m: MachineVm, screen: Bool? = nil, agents: Bool? = nil, model: AppModel) async -> Bool {
+        await stepped(.machineDecide(.with {
+            $0.machine = m.id
+            $0.decision = "update"
+            if let screen { $0.hostScreen = screen }
+            if let agents { $0.agentsOnHost = agents }
+        }), model: model) != nil
+    }
+
+    /// Sends a request; when the broker wants your passkey first, confirms with it and sends again.
+    static func stepped(_ req: Params, model: AppModel) async -> Response? {
+        guard let client = model.client else { return nil }
+        do {
+            return try await client.send(req)
+        } catch let error where BrokerError.needsPasskey(error) {
+            do {
+                try await Passkeys.stepUp(model: model)
+                return try await client.send(req)
+            } catch {
+                model.show(error.localizedDescription)
+                return nil
+            }
+        } catch {
+            model.show(error.localizedDescription)
+            return nil
+        }
     }
 }

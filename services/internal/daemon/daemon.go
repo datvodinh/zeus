@@ -35,6 +35,8 @@ type Config struct {
 	HarnessBins map[string]string
 	// SidecarCmd starts the sandbox sidecar for computer-use runs.
 	SidecarCmd []string
+	// HostScreenCmd starts the sidecar on this computer's real screen; empty keeps the real screen out of reach.
+	HostScreenCmd []string
 	// Self is this executable, used for the hook and MCP helper subcommands.
 	Self string
 	// IdleAfter closes a session's process after its last turn (a later message resumes it).
@@ -102,7 +104,7 @@ func (d *Daemon) Facts() *pb.Machine { return Facts(d.cfg) }
 func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
 	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: sandboxBin() != "",
-		Screen: &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0}}
+		Screen: &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0}}
 	for _, n := range harness.Names() {
 		a, _ := harness.Get(n)
 		if bin := cfg.HarnessBins[n]; bin != "" {
@@ -277,7 +279,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 			k2.setWatch(k.ScreenWatch)
 		}
 	case *pb.Event_DesktopOpen:
-		if strings.HasPrefix(k.DesktopOpen.Desktop, "sandbox:") {
+		if strings.HasPrefix(k.DesktopOpen.Desktop, "sandbox:") || strings.HasPrefix(k.DesktopOpen.Desktop, "host:") {
 			d.desktop(k.DesktopOpen.Desktop, "").boot()
 		}
 	case *pb.Event_DesktopClose:

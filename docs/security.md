@@ -70,8 +70,9 @@ Code: `services/internal/broker/auth`.
   as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
 - **Step-up:** approving a production item needs a passkey assertion with user verification in the last 2 minutes
   ("Hold to Approve, then Face ID"), unless Settings sets `approve_prod_with = hold`. A production *write* capability
-  command always needs the passkey. Until the owner registers a passkey, step-up is treated as satisfied: register
-  one early.
+  command always needs the passkey. So do turning on a computer's real screen or letting agents use it, and taking
+  control of a real screen (see [agents.md](agents.md#the-real-screen-linux)); turning them off never does. Until the
+  owner registers a passkey, step-up is treated as satisfied: register one early.
 - **Native apps:** the same endpoints. Provider sign-in runs in a browser sheet whose callback hands the app a
   one-time redeem code on its URL scheme; where the app cannot use passkeys for the host, a one-time ticket carries
   the session into a broker passkey page. Passkeys and links rely on `/.well-known/apple-app-site-association`, served

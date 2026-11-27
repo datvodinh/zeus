@@ -35,7 +35,9 @@ type MachineOpts struct {
 	Scenario string // fake harness scenario JSON
 	ExtraEnv []string
 	Sidecar  string // sidecar command; default the drawn test screen
-	Idle     time.Duration
+	// HostScreen is the sidecar command for the computer's real screen; empty leaves it out.
+	HostScreen string
+	Idle       time.Duration
 	// Bins override harness executables (harness=path), e.g. a broken script runner.
 	Bins map[string]string
 	// HostScripts allows scheduled scripts to run on the host when the computer has no sandbox.
@@ -45,6 +47,11 @@ type MachineOpts struct {
 	// Daemon runs this daemon binary instead of the built one; Args go to both pair and run.
 	Daemon string
 	Args   []string
+}
+
+// FakeSidecar is the sidecar command for the drawn test screen.
+func FakeSidecar() string {
+	return "uv run --quiet --project " + filepath.Join(Root, "sidecars", "sandbox") + " python -m sandbox fake"
 }
 
 // Pair pairs a new machine through the Inbox and starts its daemon.
@@ -96,13 +103,16 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	}
 	sidecar := o.Sidecar
 	if sidecar == "" {
-		sidecar = "uv run --quiet --project " + filepath.Join(Root, "sidecars", "sandbox") + " python -m sandbox fake"
+		sidecar = FakeSidecar()
 	}
 	idle := o.Idle
 	if idle == 0 {
 		idle = time.Minute
 	}
 	m.args = []string{"-state", m.State, "-harness-bin", "claude-code=" + Bin(b.t, "claude"), "-harness-bin", "codex=" + Bin(b.t, "codex"), "-harness-bin", "opencode=" + Bin(b.t, "opencode"), "-harness-bin", "gemini-cli=" + Bin(b.t, "gemini"), "-harness-bin", "grok-build=" + Bin(b.t, "grok"), "-sidecar", sidecar, "-idle", idle.String()}
+	if o.HostScreen != "" {
+		m.args = append(m.args, "-host-screen", o.HostScreen)
+	}
 	for k, v := range o.Bins {
 		m.args = append(m.args, "-harness-bin", k+"="+v)
 	}

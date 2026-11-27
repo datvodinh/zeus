@@ -259,6 +259,32 @@ func (ws *webStack) routes() http.Handler {
 		wb.app = app
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
+	// Confirm with the owner's passkey on the session the app uses (good for two minutes), as Face ID would.
+	mux.HandleFunc("POST /broker/{id}/stepup", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil && (wb.br == nil || wb.br.Passkey == nil) {
+			err = fmt.Errorf("make the owner first")
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		st, body := wb.br.Post("/v1/auth/stepup/begin", nil)
+		if st != 200 {
+			reply(w, nil, fmt.Errorf("step-up begin %d %s", st, body))
+			return
+		}
+		cred, err := wb.br.Passkey.Get(body)
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		if st, body := wb.br.Post("/v1/auth/stepup/finish", json.RawMessage(cred)); st != 200 {
+			reply(w, nil, fmt.Errorf("step-up finish %d %s", st, body))
+			return
+		}
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
 	// One app request as the owner, in protojson.
 	mux.HandleFunc("POST /broker/{id}/do", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
@@ -347,6 +373,8 @@ func (ws *webStack) routes() http.Handler {
 			Env      []string `json:"env"`
 			Commands string   `json:"commands"`
 			Repos    []string `json:"repos"`
+			// HostScreen stands the drawn test screen in for the computer's real screen.
+			HostScreen bool `json:"hostScreen"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		repos := map[string]string{}
@@ -362,7 +390,11 @@ func (ws *webStack) routes() http.Handler {
 		if i := strings.LastIndex(code, " "); i >= 0 {
 			code = code[i+1:]
 		}
-		m := wb.b.PairPending(stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env, Commands: in.Commands, Repos: repos}, code)
+		o := stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env, Commands: in.Commands, Repos: repos}
+		if in.HostScreen {
+			o.HostScreen = stack.FakeSidecar()
+		}
+		m := wb.b.PairPending(o, code)
 		ws.mu.Lock()
 		wb.machines[in.Name] = m
 		ws.mu.Unlock()

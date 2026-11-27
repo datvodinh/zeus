@@ -1213,7 +1213,12 @@ type MachineDecide struct {
 	// Agents to install and allow on it (harness names); empty keeps what it has.
 	Harnesses []string `protobuf:"bytes,4,rep,name=harnesses,proto3" json:"harnesses,omitempty"`
 	// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
-	HostScripts   *bool `protobuf:"varint,5,opt,name=host_scripts,json=hostScripts,proto3,oneof" json:"host_scripts,omitempty"`
+	HostScripts *bool `protobuf:"varint,5,opt,name=host_scripts,json=hostScripts,proto3,oneof" json:"host_scripts,omitempty"`
+	// update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
+	// off and hands its screen back. Unset keeps it.
+	HostScreen *bool `protobuf:"varint,6,opt,name=host_screen,json=hostScreen,proto3,oneof" json:"host_screen,omitempty"`
+	// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
+	AgentsOnHost  *bool `protobuf:"varint,7,opt,name=agents_on_host,json=agentsOnHost,proto3,oneof" json:"agents_on_host,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1279,6 +1284,20 @@ func (x *MachineDecide) GetHarnesses() []string {
 func (x *MachineDecide) GetHostScripts() bool {
 	if x != nil && x.HostScripts != nil {
 		return *x.HostScripts
+	}
+	return false
+}
+
+func (x *MachineDecide) GetHostScreen() bool {
+	if x != nil && x.HostScreen != nil {
+		return *x.HostScreen
+	}
+	return false
+}
+
+func (x *MachineDecide) GetAgentsOnHost() bool {
+	if x != nil && x.AgentsOnHost != nil {
+		return *x.AgentsOnHost
 	}
 	return false
 }
@@ -3667,7 +3686,10 @@ type RunAssigned struct {
 	// Script runs: run inside the sandbox (no network but the egress proxy); false runs it on the host.
 	Sandbox bool `protobuf:"varint,8,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
 	// The thread's work from another computer, to restore before starting (GET /v1/checkpoints/{run}).
-	Checkpoint    *Checkpoint `protobuf:"bytes,9,opt,name=checkpoint,proto3" json:"checkpoint,omitempty"`
+	Checkpoint *Checkpoint `protobuf:"bytes,9,opt,name=checkpoint,proto3" json:"checkpoint,omitempty"`
+	// The desktop its computer tools drive: host:<machine> when you let agents use this computer's real screen and it is
+	// free; empty gives the run a sandbox desktop of its own.
+	Desktop       string `protobuf:"bytes,10,opt,name=desktop,proto3" json:"desktop,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3763,6 +3785,13 @@ func (x *RunAssigned) GetCheckpoint() *Checkpoint {
 		return x.Checkpoint
 	}
 	return nil
+}
+
+func (x *RunAssigned) GetDesktop() string {
+	if x != nil {
+		return x.Desktop
+	}
+	return ""
 }
 
 // Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
@@ -7522,14 +7551,19 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x10\n" +
 	"\x03env\x18\x03 \x01(\tR\x03env\"\r\n" +
-	"\vMachineList\"\xae\x01\n" +
+	"\vMachineList\"\xa2\x02\n" +
 	"\rMachineDecide\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x1a\n" +
 	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x10\n" +
 	"\x03env\x18\x03 \x01(\tR\x03env\x12\x1c\n" +
 	"\tharnesses\x18\x04 \x03(\tR\tharnesses\x12&\n" +
-	"\fhost_scripts\x18\x05 \x01(\bH\x00R\vhostScripts\x88\x01\x01B\x0f\n" +
-	"\r_host_scripts\"\x0e\n" +
+	"\fhost_scripts\x18\x05 \x01(\bH\x00R\vhostScripts\x88\x01\x01\x12$\n" +
+	"\vhost_screen\x18\x06 \x01(\bH\x01R\n" +
+	"hostScreen\x88\x01\x01\x12)\n" +
+	"\x0eagents_on_host\x18\a \x01(\bH\x02R\fagentsOnHost\x88\x01\x01B\x0f\n" +
+	"\r_host_scriptsB\x0e\n" +
+	"\f_host_screenB\x11\n" +
+	"\x0f_agents_on_host\"\x0e\n" +
 	"\fApprovalList\"~\n" +
 	"\x0fApprovalResolve\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
@@ -7700,7 +7734,7 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\vheartbeat_s\x18\x03 \x01(\x05R\n" +
 	"heartbeatS\"\x1f\n" +
 	"\tHeartbeat\x12\x12\n" +
-	"\x04runs\x18\x01 \x03(\tR\x04runs\"\xdf\x02\n" +
+	"\x04runs\x18\x01 \x03(\tR\x04runs\"\xf9\x02\n" +
 	"\vRunAssigned\x12\"\n" +
 	"\x03run\x18\x01 \x01(\v2\x10.protocol.v1.RunR\x03run\x12+\n" +
 	"\x06thread\x18\x02 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12\x16\n" +
@@ -7713,7 +7747,9 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\asandbox\x18\b \x01(\bR\asandbox\x127\n" +
 	"\n" +
 	"checkpoint\x18\t \x01(\v2\x17.protocol.v1.CheckpointR\n" +
-	"checkpoint\"p\n" +
+	"checkpoint\x12\x18\n" +
+	"\adesktop\x18\n" +
+	" \x01(\tR\adesktop\"p\n" +
 	"\n" +
 	"Checkpoint\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +

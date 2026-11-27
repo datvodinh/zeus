@@ -167,6 +167,9 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 		Run: runPB(run, d.name), Thread: threadPB(t), Prompt: prompt, ResumeSession: resume,
 		ProjectInstructions: pr.Instructions, Checkpoint: s.checkpointFor(ctx, t, run),
 	}
+	if run.Harness != "script" && needsFromJSON(t.Needs).GetKind() == "computer" {
+		ra.Desktop = s.lendHost(ctx, text(run.MachineID), run.ID)
+	}
 	if run.Harness == "script" {
 		sc := s.scheduleOfThread(ctx, t.ID)
 		ra.Prompt, ra.ResumeSession, ra.TimeoutS = t.Goal, "", sc.TimeoutS
