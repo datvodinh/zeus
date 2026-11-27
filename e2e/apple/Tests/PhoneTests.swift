@@ -257,6 +257,8 @@ final class MachinesTests: AppCase {
         tap("machine-details")
         see(el("machine-env"))
         see(text("Staging"))
+        tap("details-screen")
+        see(el("desktop-sandbox"), 30)
     }
 }
 
