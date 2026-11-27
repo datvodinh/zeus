@@ -221,7 +221,7 @@ final class QuestionTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("start: tagged fix")
-        let tag = app.links.matching(NSPredicate(format: "label CONTAINS %@", "start: tagged fix")).firstMatch
+        let tag = app.links.matching(NSPredicate(format: "identifier BEGINSWITH %@", "thread:")).firstMatch
         see(tag, 60)
         gone(el("thread-chip"), 5)
         tag.tap()
