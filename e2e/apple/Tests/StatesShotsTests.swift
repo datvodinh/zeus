@@ -53,7 +53,7 @@ final class StatesShotsTests: ShotCase {
         try await relaunch(state: "slow", slow: 6)
         openChat("Billing web")
         shot("ChatLoading")
-        let chip = el("thread-chip")
+        let chip = threadLink()
         see(chip, 30)
         chip.tap()
         shot("ThreadLoading")
@@ -106,7 +106,7 @@ final class StatesShotsTests: ShotCase {
         see(el("inbox-question"))
         tab("Projects")
         openChat("Billing web")
-        see(el("thread-chip"), 30)
+        see(threadLink(), 30)
         try await Task.sleep(for: .seconds(3))
 
         try await relaunch(state: "offline", keepCache: true)
