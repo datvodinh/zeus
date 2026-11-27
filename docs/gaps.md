@@ -32,6 +32,18 @@ in the pull request that closes it.
 | Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
 | Several brokers | Replicas (the scheduler claims with `SKIP LOCKED`) | Socket routing and approval waiters are in memory: one broker per database |
 
+## Sub-threads, desktops and delegation (contract 14, designed 2026-11-27)
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Coordinator delegates | Short answers only; 5 read calls and 3 minutes per wake from your message, 5 minutes for others; `files_write` up to 4 KB | The brief asks for threads "for real work"; no read budget, one 20-minute timeout for every wake, `files_write` takes any text file | `coordinator/service.go` (brief, `WakeTimeout`), `broker/coord.go` |
+| Sub-threads from the apps | `thread.spawn` from a thread; `start_thread` takes `parent`; at most 8 open per parent and 24 per tree; stopping a parent asks about its children | Only agents spawn (`sessions_spawn`, depth 3); no app request, no coordinator `parent`, no per-parent limit, children keep running when the parent stops | `broker/sessions.go`, `coordinator/tools.go` |
+| Thread tree in the apps | Sub-threads section in the parent, "Part of" link in the child, children nested in Threads, `Thread.subthreads` counts | `subthread.started` is folded by client-core but no app shows it; Threads lists every thread flat | `crates/client-core/src/lib.rs`, `apps/apple`, `apps/client` |
+| Desktops belong to computers | `Desktop` objects (`desktop.list/open/close`, `desktop.changed`), a standing sandbox desktop per computer you can open from Machines, screens addressed by `desktop` | One ephemeral desktop per computer run; the live screen and take over exist only inside a running computer thread | `daemon` (sidecar per run), `broker/screens.go` |
+| Real screens (host) | Off until you turn it on (passkey); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Not built ("driving the host's own apps" in agents.md) | `daemon` |
+| Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; any agent there gets `computer_*`, booting the desktop at the first call | `-sidecar` is a flag you pass by hand; `computer_*` only for `needs.kind: computer` threads | `cmd/daemon`, install scripts, `daemon/mcp/tools.go` |
+| Touch control on iPhone | Tap, drag, two-finger scroll, trackpad mode, key bar, paste; hand back after 2 minutes in the background | Take over sends click, type, key and scroll | `ThreadScreens.swift` `TakeoverScreen` |
+
 ## Memory and project files
 
 | Gap | Design | Built |
