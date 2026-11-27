@@ -340,7 +340,7 @@ struct ThreadFrame: View {
                             nav.threadSheet = nil
                         }
                         circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
-                            .fullScreenCover(isPresented: $full) { FullScreen(run: sc.run, live: sc.live, caption: caption(term.caption)) }
+                            .coverScreen(isPresented: $full) { FullScreen(run: sc.run, live: sc.live, caption: caption(term.caption)) }
                     }
                 }
                 .padding(.horizontal, 12)
@@ -370,6 +370,18 @@ struct ThreadFrame: View {
         .glassEffect(.clear.interactive(), in: .circle)
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+    }
+}
+
+extension View {
+    /// A full-screen cover on iPhone; a sheet where there is none (Mac).
+    @ViewBuilder
+    func coverScreen(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> some View) -> some View {
+        #if os(iOS)
+        fullScreenCover(isPresented: isPresented, content: content)
+        #else
+        sheet(isPresented: isPresented, content: content)
+        #endif
     }
 }
 
