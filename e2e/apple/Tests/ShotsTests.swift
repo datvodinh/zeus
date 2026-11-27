@@ -86,6 +86,16 @@ final class ShotsTests: ShotCase {
         chip.tap()
         see(el("thread-feed"))
         shot("Thread")
+        if !wide, el("plan-bar").exists {
+            tap("plan-bar")
+            see(el("plan"))
+            shot("ThreadPlan")
+            app.navigationBars["Plan"].buttons["BackButton"].firstMatch.tap()
+        }
+        if !wide {
+            tap("thread-close")
+            gone(el("thread-sheet"))
+        }
 
         try await broker.chat(prod, "start: push the branch")
         try await eventually("two approvals wait", 60) { try await broker.approvals().count >= 2 }
@@ -340,7 +350,8 @@ final class ActivityShotsTests: ShotCase {
         if wide {
             openChat("Billing web")
         } else {
-            back()
+            tap("thread-close")
+            gone(el("thread-sheet"))
             see(el("composer"))
         }
     }

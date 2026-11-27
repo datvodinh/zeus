@@ -94,28 +94,30 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
 - **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Kit/ProjectRows.swift`):
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
-  `last_message`, the count badge (white for open questions, gray for unread) and the working dot. The app keeps the
+  `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
   the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
   sends `project.read` with the chat's cursor. Project Settings and New Project have the Mascot picker.
 - **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
-  "✓ All quiet", or "Offline · …" while the connection is down; the feed scrolls under it with the soft edge),
+  "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
+  the line's bottom edge),
   coordinator prose at 21 pt where
   `[title](thread:<id>)` links are drawn as thread tags (`Kit/Prose.swift`: a `TextRenderer` paints the capsule behind
   the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
   connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
   shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
-  chips. A message that couldn't go out reads "Not sent · Retry" under its bubble.
+  chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
   Questions are `QuestionPanel`s (`Kit/Questions.swift`): one tap answers, the footer holds "Answer in your own
   words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
   `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
-  row keeps its fill without the check and the footer reads "Couldn't answer" with Retry. A question off screen shows the white jump
+  row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
+  the red failed glyph, with Retry. A question off screen shows the white jump
   capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
   lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
   Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
-  Account has Questions (Agents Ask Before, Face ID for production) and quiet hours under Notifications.
+  Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
   its plan and use, the key in use, "Not signed in", or "Sign in again" (`Screens/SignInScreens.swift`), then the
   Coordinator; the list is fixed, so there is no Add button. Agents and a harness's page are grouped lists like
@@ -134,6 +136,15 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "<model> was retired".
+- **The thread (iPhone, design system v1.6 to v1.9):** a thread opens as a sheet over the page you were on
+  (`Nav.threadSheet`, with its own stack for the plan and Take Over), never a pushed page. The sheet has the grabber,
+  a close button, the title and a menu (Take Over and Pause, New Thread, Details and Follow, Resolve and a red Stop).
+  Under it: the status line ("■ Needs you · linux-02 · Claude Sonnet 5", the needs-you part in text color), the live
+  frame (`ThreadFrame`: the screen or the terminal's last lines at radius 14 over a 48 pt bar with what it does now,
+  picture in picture and full screen), the plan bar (design system 23: a segment per step, the current step, "2 of 5",
+  the whole plan pushed), then the feed with one step row per tool call (design system 24: time, glyph, words; tap
+  for what the call showed) and a "Message thread" composer. Picture in picture floats the screen over the app in a
+  corner you drag it to; a tap opens the thread again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group

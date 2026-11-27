@@ -91,6 +91,12 @@ func TestQuestionsInChatThreadAndInbox(t *testing.T) {
 			t.Fatalf("no copy in %s", stream)
 		}
 	}
+	// A thread that waits on you is not working: the project's row shows no working dot.
+	for _, p := range app.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects() {
+		if p.Id == pr.Id && p.ActiveThreads != 0 {
+			t.Fatalf("a thread that asks counts as working: %d", p.ActiveThreads)
+		}
+	}
 	if err := answer(app, q.Id, "chat", &pb.QuestionAnswerItem{Chosen: []int32{5}}); err == nil {
 		t.Fatal("answered with an option that does not exist")
 	}

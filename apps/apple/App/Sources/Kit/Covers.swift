@@ -394,7 +394,7 @@ struct SearchResults: View {
                     Group2(head: "Messages") {
                         ForEach(Array(ms.enumerated()), id: \.element.id) { i, m in
                             if i > 0 { Sep() }
-                            Cell(m.text, sub: "\(model.project(m.project)?.name ?? "") \u{00B7} \(Fmt.dayTime(m.ts))",
+                            Cell(m.text, sub: "\(model.project(m.project)?.name ?? "") \u{00B7} \(Fmt.day(m.ts))",
                                  action: { nav.open(.chat(m.project)) })
                                 .accessibilityIdentifier("search-message")
                         }

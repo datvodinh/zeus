@@ -340,6 +340,16 @@ struct ChatScreen: View {
             .safeAreaBar(edge: .top, spacing: 0) {
                 if nav.compact {
                     ChatStatusLine(working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count))
+                        .background {
+                            VStack(spacing: 0) {
+                                Theme.bg
+                                LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 16)
+                            }
+                            .padding(.bottom, -16)
+                            .ignoresSafeArea(edges: .top)
+                            .allowsHitTesting(false)
+                        }
                 }
             }
             .safeAreaBar(edge: .bottom) {
@@ -506,10 +516,18 @@ struct PendingBubble: View {
                     .opacity(failed ? 1 : 0.5)
             }
             if !item.text.isEmpty { YouBubble(text: item.text).opacity(waiting ? 0.5 : 1) }
-            if failed || waiting || uploading {
-                Text(failed ? "Not sent \u{00B7} Retry" : uploading ? "Sending" : "Sends when online")
+            if failed {
+                HStack(spacing: 6) {
+                    MarkGlyph(mark: .failed)
+                    Text("Not sent").foregroundStyle(Theme.danger)
+                    Text("\u{00B7}").foregroundStyle(Theme.text3)
+                    Text("Retry").fontWeight(.semibold).foregroundStyle(Theme.text)
+                }
+                .font(.scaled(size: 16))
+            } else if waiting || uploading {
+                Text(uploading ? "Sending" : "Sends when online")
                     .font(.scaled(size: 16))
-                    .foregroundStyle(failed ? Theme.danger : Theme.text3)
+                    .foregroundStyle(Theme.text3)
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -542,6 +560,7 @@ struct ChatStatusLine: View {
         let down = k == .offline || k == .unreachable
         HStack(spacing: 6) {
             if down {
+                Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text("Offline").foregroundStyle(Theme.text2)
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             } else if working == 0, needs == 0 {

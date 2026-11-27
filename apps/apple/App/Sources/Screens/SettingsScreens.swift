@@ -147,15 +147,30 @@ struct PhoneSettings: View {
                     }), id: "face-id-prod")
                 }
                 Group2(head: "Notifications") {
-                    #if os(iOS)
-                    Cell("Notifications", action: {
-                        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
-                    })
+                    NavigationLink {
+                        ScrollView {
+                            Group2 {
+                                #if os(iOS)
+                                Cell("Notification Settings", action: {
+                                    if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
+                                })
+                                Sep()
+                                #endif
+                                PickCell(label: "Quiet Hours", selection: Binding(get: { model.settings?.quietHours ?? "" }, set: { v in
+                                    if let cur = model.settings { save(model, cur) { $0.quietHours = v } }
+                                }), options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
+                            }
+                            .padding(.top, 4)
+                            .padding(.horizontal, Theme.S.edge)
+                        }
+                        .screen()
+                        .navigationTitle("Notifications")
+                        .inlineTitle()
+                    } label: {
+                        Cell("Notifications", sub: s.quietHours.isEmpty ? "" : "Quiet \(quietLabel(s.quietHours))", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("notifications")
-                    Sep()
-                    #endif
-                    PickCell(label: "Quiet Hours", selection: Binding(get: { s.quietHours }, set: { v in save(model, s) { $0.quietHours = v } }),
-                             options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
                     Sep()
                     PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
                              options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
