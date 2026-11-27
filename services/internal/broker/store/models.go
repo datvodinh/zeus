@@ -342,6 +342,7 @@ type Thread struct {
 	SignIn        string
 	PlanNow       int32
 	PlanTotal     int32
+	PlanStep      string
 }
 
 type UsageMeter struct {

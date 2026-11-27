@@ -117,6 +117,11 @@ func (s *Server) lastMessage(ctx context.Context, project string) *pb.LastMessag
 		return nil
 	}
 	sort.Slice(evs, func(i, j int) bool { return evs[i].Seq < evs[j].Seq })
+	evs = eventlog.Fold(evs)
+	evs = slices.DeleteFunc(evs, eventlog.Deleted)
+	if len(evs) == 0 {
+		return nil
+	}
 	last := evs[len(evs)-1]
 	if q := last.GetQuestion(); q != nil {
 		from := "thread"
@@ -129,24 +134,12 @@ func (s *Server) lastMessage(ctx context.Context, project string) *pb.LastMessag
 		}
 		return &pb.LastMessage{Text: preview(text, 0), From: from, Thread: q.Thread, ThreadTitle: q.ThreadTitle, AtMs: last.TsMs}
 	}
-	var text strings.Builder
-	var first *pb.ChatMessage
-	for _, ev := range evs {
-		cm := ev.GetChatMessage()
-		if ev.Id != last.Id || cm == nil {
-			continue
-		}
-		if first == nil {
-			first = cm
-		}
-		if !cm.Append {
-			text.Reset()
-		}
-		text.WriteString(cm.Text)
-	}
+	first := last.GetChatMessage()
 	if first == nil {
 		return nil
 	}
+	var text strings.Builder
+	text.WriteString(first.Text)
 	from := "coordinator"
 	switch first.Author {
 	case "human":

@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -221,4 +222,50 @@ func (l *Log) publish(ev *pb.StreamEvent) {
 			// A slow subscriber resubscribes with since_seq and loses nothing.
 		}
 	}
+}
+
+// Fold merges events that share an id the way the apps fold a stream: a streamed append adds its text, any other
+// event with the id replaces the body (a message re-sent with its reactions, edit or delete). Events keep the place
+// and time of their id's first event.
+func Fold(evs []*pb.StreamEvent) []*pb.StreamEvent {
+	var out []*pb.StreamEvent
+	at := map[string]int{}
+	for _, ev := range evs {
+		i, seen := at[ev.Id]
+		if !seen || ev.Id == "" {
+			at[ev.Id] = len(out)
+			out = append(out, proto.Clone(ev).(*pb.StreamEvent))
+			continue
+		}
+		old := out[i]
+		switch b := ev.Body.(type) {
+		case *pb.StreamEvent_ChatMessage:
+			if a := old.GetChatMessage(); a != nil && b.ChatMessage.Append {
+				a.Text += b.ChatMessage.Text
+				continue
+			}
+		case *pb.StreamEvent_AgentMessage:
+			if a := old.GetAgentMessage(); a != nil && b.AgentMessage.Append {
+				a.Text += b.AgentMessage.Text
+				continue
+			}
+		}
+		ts := old.TsMs
+		out[i] = proto.Clone(ev).(*pb.StreamEvent)
+		out[i].TsMs = ts
+	}
+	return out
+}
+
+// Deleted is a message someone deleted: agents and previews leave it out.
+func Deleted(ev *pb.StreamEvent) bool {
+	switch b := ev.Body.(type) {
+	case *pb.StreamEvent_ChatMessage:
+		return b.ChatMessage.GetMarks().GetDeleted()
+	case *pb.StreamEvent_UserMessage:
+		return b.UserMessage.GetMarks().GetDeleted()
+	case *pb.StreamEvent_AgentMessage:
+		return b.AgentMessage.GetMarks().GetDeleted()
+	}
+	return false
 }

@@ -456,8 +456,11 @@ type Thread struct {
 	SignIn string `protobuf:"bytes,20,opt,name=sign_in,json=signIn,proto3" json:"sign_in,omitempty"`
 	// The card's "2 of 5": the checklist step it is on (the one in progress, else the steps done) and how many steps the
 	// latest plan has. Both 0 before the first plan.
-	PlanNow       int32 `protobuf:"varint,21,opt,name=plan_now,json=planNow,proto3" json:"plan_now,omitempty"`
-	PlanTotal     int32 `protobuf:"varint,22,opt,name=plan_total,json=planTotal,proto3" json:"plan_total,omitempty"`
+	PlanNow   int32 `protobuf:"varint,21,opt,name=plan_now,json=planNow,proto3" json:"plan_now,omitempty"`
+	PlanTotal int32 `protobuf:"varint,22,opt,name=plan_total,json=planTotal,proto3" json:"plan_total,omitempty"`
+	// The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
+	// the first plan.
+	PlanStep      string `protobuf:"bytes,23,opt,name=plan_step,json=planStep,proto3" json:"plan_step,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -637,6 +640,13 @@ func (x *Thread) GetPlanTotal() int32 {
 		return x.PlanTotal
 	}
 	return 0
+}
+
+func (x *Thread) GetPlanStep() string {
+	if x != nil {
+		return x.PlanStep
+	}
+	return ""
 }
 
 // Run is one agent execution on one machine (Details only).
@@ -3655,7 +3665,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +
 	"\x06thread\x18\x03 \x01(\tR\x06thread\x12!\n" +
 	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x13\n" +
-	"\x05at_ms\x18\x05 \x01(\x03R\x04atMs\"\xbd\x04\n" +
+	"\x05at_ms\x18\x05 \x01(\x03R\x04atMs\"\xda\x04\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x14\n" +
@@ -3681,7 +3691,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\asign_in\x18\x14 \x01(\tR\x06signIn\x12\x19\n" +
 	"\bplan_now\x18\x15 \x01(\x05R\aplanNow\x12\x1d\n" +
 	"\n" +
-	"plan_total\x18\x16 \x01(\x05R\tplanTotalJ\x04\b\x03\x10\x04\"\xea\x01\n" +
+	"plan_total\x18\x16 \x01(\x05R\tplanTotal\x12\x1b\n" +
+	"\tplan_step\x18\x17 \x01(\tR\bplanStepJ\x04\b\x03\x10\x04\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +

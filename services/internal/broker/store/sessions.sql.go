@@ -245,7 +245,7 @@ func (q *Queries) LastPeerMessageBetween(ctx context.Context, arg LastPeerMessag
 }
 
 const listProjectThreads = `-- name: ListProjectThreads :many
-SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total FROM threads WHERE project_id = $1 ORDER BY updated_at DESC
+SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step FROM threads WHERE project_id = $1 ORDER BY updated_at DESC
 `
 
 func (q *Queries) ListProjectThreads(ctx context.Context, projectID string) ([]Thread, error) {
@@ -279,6 +279,7 @@ func (q *Queries) ListProjectThreads(ctx context.Context, projectID string) ([]T
 			&i.SignIn,
 			&i.PlanNow,
 			&i.PlanTotal,
+			&i.PlanStep,
 		); err != nil {
 			return nil, err
 		}
@@ -305,7 +306,7 @@ func (q *Queries) SetPeerMessageState(ctx context.Context, arg SetPeerMessageSta
 }
 
 const setThreadInbound = `-- name: SetThreadInbound :one
-UPDATE threads SET inbound = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total
+UPDATE threads SET inbound = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step
 `
 
 type SetThreadInboundParams struct {
@@ -338,6 +339,7 @@ func (q *Queries) SetThreadInbound(ctx context.Context, arg SetThreadInboundPara
 		&i.SignIn,
 		&i.PlanNow,
 		&i.PlanTotal,
+		&i.PlanStep,
 	)
 	return i, err
 }

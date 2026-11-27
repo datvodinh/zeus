@@ -448,32 +448,46 @@ func (s *Server) runEvents(ctx context.Context, d *daemonSess, b *pb.RunEvents) 
 	return upto, nil
 }
 
-// planCounts is the card's "2 of 5": the step in progress (else the steps done) and how many there are.
-func planCounts(steps []*pb.ChecklistStep) (now, total int32) {
+// planCounts is the card's "2 of 5": the step in progress (else the steps done) and how many there are, and the
+// current step's text (the step in progress, else the next to do, else the last done).
+func planCounts(steps []*pb.ChecklistStep) (now, total int32, step string) {
 	done := int32(0)
+	next, last := "", ""
 	for i, st := range steps {
 		switch st.State {
 		case "now":
 			if now == 0 {
 				now = int32(i + 1)
+				step = st.Text
 			}
 		case "done":
 			done++
+			last = st.Text
+		default:
+			if next == "" {
+				next = st.Text
+			}
 		}
 	}
 	if now == 0 {
 		now = done
 	}
-	return now, int32(len(steps))
+	if step == "" {
+		step = next
+	}
+	if step == "" {
+		step = last
+	}
+	return now, int32(len(steps)), step
 }
 
 // keepPlan stores the thread's plan counts and tells the chat when they change.
 func (s *Server) keepPlan(ctx context.Context, t store.Thread, steps []*pb.ChecklistStep) store.Thread {
-	now, total := planCounts(steps)
-	if now == t.PlanNow && total == t.PlanTotal {
+	now, total, step := planCounts(steps)
+	if now == t.PlanNow && total == t.PlanTotal && step == t.PlanStep {
 		return t
 	}
-	nt, err := s.q.SetThreadPlan(ctx, store.SetThreadPlanParams{ID: t.ID, PlanNow: now, PlanTotal: total})
+	nt, err := s.q.SetThreadPlan(ctx, store.SetThreadPlanParams{ID: t.ID, PlanNow: now, PlanTotal: total, PlanStep: step})
 	if err != nil {
 		return t
 	}
@@ -717,7 +731,7 @@ func (s *Server) runFinished(ctx context.Context, d *daemonSess, f *pb.RunFinish
 }
 
 // messageThread is your message (or the coordinator's) to a thread: into the running process, or a new run.
-func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name string, steer bool) (string, error) {
+func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name string, steer bool, replyTo string) (string, error) {
 	msg = strings.TrimSpace(msg)
 	if msg == "" {
 		return "", bad("empty message")
@@ -726,8 +740,22 @@ func (s *Server) messageThread(ctx context.Context, threadID, msg, trust, name s
 	if err != nil {
 		return "", wire.Errf("not_found", "no such thread")
 	}
-	ev := s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{Text: msg, AuthorName: name}}})
-	s.deliver(ctx, t.ID, msg, trust, steer)
+	stream := eventlog.ThreadStream(t.ID)
+	um := &pb.UserMessage{Text: msg, AuthorName: name}
+	if trust == "coordinator" {
+		um.Author = "coordinator"
+	}
+	agentText := msg
+	if replyTo != "" {
+		reply, _, err := s.replyRef(ctx, stream, replyTo)
+		if err != nil {
+			return "", err
+		}
+		um.Marks = &pb.MessageMarks{Reply: reply}
+		agentText = "(Replying to your message: \"" + reply.Excerpt + "\") " + msg
+	}
+	ev := s.emit(ctx, stream, &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: um}})
+	s.deliver(ctx, t.ID, agentText, trust, steer)
 	return ev.Id, nil
 }
 

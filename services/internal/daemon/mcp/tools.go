@@ -7,8 +7,10 @@ import (
 // AgentTools are the tools every worker session gets as the "agent" MCP server.
 func AgentTools(computer bool) []m.Tool {
 	ts := []m.Tool{
-		{Name: "message_coordinator", Description: "Send the project's coordinator a message: a result or a blocker. For a question to the person, use ask_user.",
+		{Name: "message_coordinator", Description: "Post a milestone in the project chat under your thread's name: started, blocked or done, in one or two sentences (at most 280 characters). Longer results go in a file (report_output) with one line saying what is in it. For a question to the person, use ask_user.",
 			Schema: m.Obj(map[string]any{"text": m.Str("the message"), "question": m.Bool("deprecated: use ask_user")}, "text")},
+		{Name: "react", Description: "React to a message instead of a reply that would only say OK: 👀 seen and starting, 👍 done with nothing to add. Never in place of an answer.",
+			Schema: m.Obj(map[string]any{"emoji": m.Str("one of 👍 ❤️ ⚠️ 🎉 👀"), "message": m.Str("message id; default the latest message sent to you")}, "emoji")},
 		{Name: "ask_user", Description: "Ask the person 1 to 4 questions, each with 2 to 4 options (a label and one line on what it leads to) and a recommended one; they can also answer in their own words. It shows in their chat and Inbox. Ask only for a choice that changes the goal, something only they know, or a step that cannot be undone (paying, messaging people as them, deleting outside your folder); never for permission to do routine work. Waits up to 2 minutes; if it returns pending, go on with what does not depend on the answer, which arrives later as their message.",
 			Schema: m.Obj(map[string]any{
 				"questions": m.Arr(m.Obj(map[string]any{

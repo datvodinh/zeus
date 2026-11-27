@@ -91,6 +91,10 @@ message Request {
     LoginCancel login_cancel = 120;
     LoginEnd login_end = 121;
     LoginCode login_code = 89;
+    MessageReact message_react = 130;
+    MessageEdit message_edit = 131;
+    MessageDelete message_delete = 132;
+    MessageForward message_forward = 133;
     // daemon
     PairJoin pair_join = 50;
     PairProve pair_prove = 51;

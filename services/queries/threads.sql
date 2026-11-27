@@ -84,7 +84,7 @@ UPDATE runs SET model = $2 WHERE id = $1;
 UPDATE threads SET in_turn = $2, updated_at = now() WHERE id = $1 RETURNING *;
 
 -- name: SetThreadPlan :one
-UPDATE threads SET plan_now = $2, plan_total = $3 WHERE id = $1 RETURNING *;
+UPDATE threads SET plan_now = $2, plan_total = $3, plan_step = $4 WHERE id = $1 RETURNING *;
 
 -- name: EndTurn :one
 -- Between turns, unless the thread was paused, resolved or failed meanwhile.

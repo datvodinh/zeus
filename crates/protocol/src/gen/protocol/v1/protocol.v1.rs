@@ -158,6 +158,10 @@ pub struct Thread {
     pub plan_now: i32,
     #[prost(int32, tag="22")]
     pub plan_total: i32,
+    /// The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
+    /// the first plan.
+    #[prost(string, tag="23")]
+    pub plan_step: ::prost::alloc::string::String,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -968,14 +972,83 @@ pub struct ChatMessage {
     pub thread: ::prost::alloc::string::String,
     #[prost(string, tag="10")]
     pub thread_title: ::prost::alloc::string::String,
+    /// Reactions, edit, delete, reply and forward marks (contract 19). A change re-sends the message with the same id.
+    #[prost(message, optional, tag="11")]
+    pub marks: ::core::option::Option<MessageMarks>,
+}
+/// MessageMarks are what happened to a message after it was posted.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MessageMarks {
+    #[prost(message, repeated, tag="1")]
+    pub reactions: ::prost::alloc::vec::Vec<Reaction>,
+    /// When you last edited it; 0 if never.
+    #[prost(int64, tag="2")]
+    pub edited_ms: i64,
+    /// Deleted: the apps show nothing, agents no longer read it.
+    #[prost(bool, tag="3")]
+    pub deleted: bool,
+    /// The message this one replies to.
+    #[prost(message, optional, tag="4")]
+    pub reply: ::core::option::Option<ReplyRef>,
+    /// Your message, passed on to a thread word for word.
+    #[prost(message, optional, tag="5")]
+    pub forwarded_to: ::core::option::Option<ForwardRef>,
+    /// A copy forwarded into this thread: the original's id, and where it came from ("project chat").
+    #[prost(string, tag="6")]
+    pub forwarded_from: ::prost::alloc::string::String,
+    #[prost(string, tag="7")]
+    pub forwarded_from_title: ::prost::alloc::string::String,
+}
+/// Reaction is one emoji on a message: 👍 ❤️ ⚠️ 🎉 👀.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Reaction {
+    #[prost(string, tag="1")]
+    pub emoji: ::prost::alloc::string::String,
+    /// human | coordinator | thread
+    #[prost(string, tag="2")]
+    pub by: ::prost::alloc::string::String,
+    /// by thread: which one.
+    #[prost(string, tag="3")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub thread_title: ::prost::alloc::string::String,
+}
+/// ReplyRef quotes the message replied to: its author and first line.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReplyRef {
+    #[prost(string, tag="1")]
+    pub message: ::prost::alloc::string::String,
+    /// human | coordinator | thread | agent
+    #[prost(string, tag="2")]
+    pub author: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub author_name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub excerpt: ::prost::alloc::string::String,
+}
+/// ForwardRef names the thread a message went to.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ForwardRef {
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub thread_title: ::prost::alloc::string::String,
+    /// The copy's id in the thread's stream.
+    #[prost(string, tag="3")]
+    pub message: ::prost::alloc::string::String,
 }
 /// UserMessage is your message inside a thread.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UserMessage {
     #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub author_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub marks: ::core::option::Option<MessageMarks>,
+    /// human | coordinator; empty is human.
+    #[prost(string, tag="4")]
+    pub author: ::prost::alloc::string::String,
 }
 /// ThreadStarted posts a card in chat and Threads.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1014,12 +1087,14 @@ pub struct PlanUpdate {
     pub steps: ::prost::alloc::vec::Vec<ChecklistStep>,
 }
 /// AgentMessage streams a markdown bubble.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AgentMessage {
     #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
     #[prost(bool, tag="2")]
     pub append: bool,
+    #[prost(message, optional, tag="3")]
+    pub marks: ::core::option::Option<MessageMarks>,
 }
 /// Thought is a collapsed "Thinking" row.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1565,6 +1640,9 @@ pub struct ChatSend {
     /// Files sent with the message: an upload (POST /v1/files/{project}/upload) or a file already in the project.
     #[prost(message, repeated, tag="3")]
     pub attachments: ::prost::alloc::vec::Vec<ChatAttachment>,
+    /// The message this one replies to (an event id in this chat). A reply to a thread's post also goes to that thread.
+    #[prost(string, tag="4")]
+    pub reply_to: ::prost::alloc::string::String,
 }
 /// ChatAttachment is one file on a message.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1592,6 +1670,54 @@ pub struct ThreadSend {
     /// Into the running turn now instead of after it (Claude Code is interrupted first).
     #[prost(bool, tag="3")]
     pub steer: bool,
+    /// The message this one replies to (an event id in this thread).
+    #[prost(string, tag="4")]
+    pub reply_to: ::prost::alloc::string::String,
+}
+/// MessageReact adds or takes back your reaction on a message in a chat or thread stream (contract 19).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MessageReact {
+    /// chat:<project> or thread:<id>
+    #[prost(string, tag="1")]
+    pub stream: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub message: ::prost::alloc::string::String,
+    /// One of 👍 ❤️ ⚠️ 🎉 👀.
+    #[prost(string, tag="3")]
+    pub emoji: ::prost::alloc::string::String,
+    #[prost(bool, tag="4")]
+    pub on: bool,
+}
+/// MessageEdit replaces the text of your own message; every agent that got it gets the new text as a correction.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MessageEdit {
+    #[prost(string, tag="1")]
+    pub stream: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub message: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub text: ::prost::alloc::string::String,
+}
+/// MessageDelete hides a message: agents no longer read it, and those that had it are told to disregard it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MessageDelete {
+    #[prost(string, tag="1")]
+    pub stream: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub message: ::prost::alloc::string::String,
+}
+/// MessageForward passes a message on to a thread word for word (an agent's post arrives as a quote), or starts a
+/// thread with it (new). Answers Accepted with the thread's id.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MessageForward {
+    #[prost(string, tag="1")]
+    pub stream: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub message: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(bool, tag="4")]
+    pub new: bool,
 }
 /// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2966,7 +3092,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3102,6 +3228,14 @@ pub mod request {
         LoginEnd(super::LoginEnd),
         #[prost(message, tag="89")]
         LoginCode(super::LoginCode),
+        #[prost(message, tag="130")]
+        MessageReact(super::MessageReact),
+        #[prost(message, tag="131")]
+        MessageEdit(super::MessageEdit),
+        #[prost(message, tag="132")]
+        MessageDelete(super::MessageDelete),
+        #[prost(message, tag="133")]
+        MessageForward(super::MessageForward),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),

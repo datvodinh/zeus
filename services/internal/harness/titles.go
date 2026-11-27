@@ -20,6 +20,8 @@ func AgentToolTitle(t string, in map[string]any) string {
 	switch t {
 	case "message_coordinator":
 		return "Message the coordinator"
+	case "react":
+		return "React " + str(in, "emoji")
 	case "post_progress":
 		return "Update the checklist"
 	case "report_output":
@@ -65,6 +67,10 @@ func CoordToolTitle(t string, in map[string]any) string {
 		return "Start a thread"
 	case "message_thread":
 		return "Message a thread"
+	case "forward_message":
+		return "Forward your message to a thread"
+	case "react":
+		return "React " + str("emoji")
 	case "list_threads":
 		return "Look at the threads"
 	case "read_thread":
