@@ -72,6 +72,14 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   `group.<bundle prefix>.shared` (`Support/GlanceWriter.swift`, `Shared/Sources/Glance`). The Live Activity shows a
   thread's title, current step and progress.
 - **Live screens:** LiveKit Swift SDK, with the same JPEG fallback as the web; stopped in the background.
+- **Desktops (iPhone):** the core folds `desktop.changed` on `fleet` into `FleetView.desktops` (each computer that runs
+  desktops also lists its standing sandbox, off until opened; agents' desktops show while their run has one). A
+  computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (environment,
+  leases, scripts, Remove). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
+  drives each. Opening one watches it at its own shape (pinch to zoom) with Open Thread and Control (Open boots the
+  sandbox); taking it from an agent asks first. See [Live screens](#live-screens) for the Control view.
+- **New Thread:** a thread's menu opens a sheet (goal, a title filled from the goal's first sentence, "Runs on" with
+  Coordinator picks or a computer as `needs.prefer`); Start sends `thread.spawn` and opens the new thread.
 - Targets need iOS 26 / macOS 26. Bundle ids come from `product.json` (`bundleIdPrefix`), the widgets add `.widgets`.
 
 ## Project files
@@ -115,7 +123,20 @@ coordinator's as file cards.
    and gets JPEG `ScreenFrame`s over the socket (about 3 per second). The daemon also falls back to frames when it
    cannot reach LiveKit. Frames are never stored in the event log.
 4. **Take over:** `ScreenControl { take_over }` makes you the driver; the agent's computer actions wait until you hand
-   back. Your input is `ScreenInput { click | type | key | scroll }` over the broker socket, never over LiveKit.
+   back. Your input is `ScreenInput { click | double | move | drag | type | key | paste | scroll }` over the broker
+   socket, never over LiveKit. A desktop is named by `desktop` (`run:<run>` for an agent's, `sandbox:<machine>` for
+   the standing one); `run` alone still works.
+5. **Control view (iPhone, `Screens/DesktopScreens.swift`):** a glass bar with Hand Back, the input mode (Touch or
+   Trackpad, remembered per computer), the keyboard and More (Paste from iPhone, Right Click). Touch: tap clicks, double
+   tap double-clicks, a long press right-clicks, one finger drags, two fingers scroll. Trackpad: one finger moves a
+   cursor, tap clicks there. The key bar has esc, tab, ctrl, option, cmd (Super on Linux), arrows and Paste; a
+   modifier tapped once holds for the next key, tapped twice stays on (a dot) until tapped again. Going to the
+   background sends `ScreenControl { background: true }`: the broker hands back after 2 minutes unless the app takes
+   it again, and the app then says "Handed back after 2 min away". A lost computer shows "Lost <computer>" with Try
+   Again. While you drive an agent's desktop its thread reads "Waiting for you to hand back". In landscape the
+   picture fills the screen with Hand Back top left and the bar on the right.
+6. The app keeps one watch per desktop on the broker: full frames when any view wants them (thumbnail tiles are fed
+   from those too), otherwise thumbnails (`Client.desktopFrames`, `Client.screenFrames`).
 
 ## Covers
 

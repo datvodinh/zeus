@@ -17,6 +17,11 @@ enum Route: Hashable, Codable {
     case approval(String)
     case machines
     case machine(String)
+    case machineDetails(String)
+    case machineThreads(String)
+    case desktops(String)
+    case desktop(String)
+    case control(String)
     case agents
     case agent(String)
     case credentials
@@ -162,7 +167,7 @@ struct RouteView: View {
     /// Chat, thread and take-over screens own the whole iPhone screen, as on the boards.
     private var fullScreen: Bool {
         switch route {
-        case .chat, .thread, .takeover, .approval: true
+        case .chat, .thread, .takeover, .control, .approval: true
         default: false
         }
     }
@@ -182,6 +187,11 @@ struct RouteView: View {
         case .approval(let id): ApprovalScreen(id: id)
         case .machines: MachinesScreen()
         case .machine(let id): MachineDetailScreen(id: id)
+        case .machineDetails(let id): MachineDetailScreen(id: id, details: true)
+        case .machineThreads(let id): MachineThreadsScreen(machine: id)
+        case .desktops(let id): DesktopsScreen(machine: id)
+        case .desktop(let id): DesktopScreen(id: id)
+        case .control(let id): ControlScreen(desktop: id)
         case .agents: AgentsScreen()
         case .agent(let id): AgentDetailScreen(id: id)
         case .credentials: CredentialsScreen()

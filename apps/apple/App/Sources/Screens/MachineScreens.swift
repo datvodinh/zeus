@@ -235,6 +235,7 @@ struct MachineDetailScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let id: String
+    var details = false
     @State private var leases: [(String, Protocol_V1_LeaseInfo)] = []
     @State private var calls: [Protocol_V1_CapabilityCallInfo] = []
     @State private var confirm = false
@@ -249,8 +250,10 @@ struct MachineDetailScreen: View {
                             ApproveMachine(machine: m)
                         } else if m.role == "capability" {
                             node(m)
-                        } else {
+                        } else if details || !nav.compact {
                             computer(m, working: workByMachine(model, client)[m.id] ?? [])
+                        } else {
+                            overview(m, working: workByMachine(model, client)[m.id] ?? [], desktops: DesktopWords.sorted(fleet.desktops.filter { $0.machine == m.id }))
                         }
                     }
                     .padding(.horizontal, Theme.S.edge)
@@ -259,7 +262,7 @@ struct MachineDetailScreen: View {
                     .frame(maxWidth: .infinity)
                 }
                 .screen()
-                .navigationTitle(Theme.mac ? m.name : "")
+                .navigationTitle(Theme.mac ? m.name : details ? "Details" : m.name)
                 .inlineTitle()
                 .navigationSubtitle(Theme.mac ? (m.role == "capability" ? "Node · \(Fmt.env(m.env))" : "\(Fmt.env(m.env)) · \(m.stateWord.lowercased())") : "")
             } else {
@@ -300,6 +303,57 @@ struct MachineDetailScreen: View {
     private func envPicker(_ m: MachineVm) -> some View {
         PickCell(label: "Environment", selection: Binding(get: { m.env }, set: { decide(m, env: $0, harnesses: m.harnesses) }),
                  options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")], id: "machine-env")
+    }
+
+    /// iPhone: the busiest desktop live on top, then Screen, Threads here, Agents and Details.
+    @ViewBuilder
+    private func overview(_ m: MachineVm, working: [ThreadVm], desktops: [DesktopVm]) -> some View {
+        let top = desktops.first { $0.state == "ready" && $0.driver != "none" }
+        let agents = m.harnesses.filter { $0 != "script" }.map(Fmt.harness)
+        VStack(alignment: .leading, spacing: Theme.S.section) {
+            StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", osName(m.os), Fmt.env(m.env)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+                .frame(maxWidth: .infinity)
+            if let top {
+                Button { nav.open(.desktop(top.id)) } label: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        DesktopPicture(desktop: top, radius: Theme.R.card)
+                        StatusWords(.running, "\(top.title) \u{00B7} \(DesktopWords.driver(top))")
+                            .padding(.horizontal, 4)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("machine-live")
+            }
+            Group2 {
+                if m.desktops {
+                    let driving = desktops.filter { $0.state == "ready" && $0.driver == "agent" }
+                    Cell("Screen", sub: screenLine(desktops.count, driving), action: { nav.open(.desktops(m.id)) })
+                        .accessibilityIdentifier("machine-screen")
+                    Sep()
+                }
+                Cell("Threads here", sub: working.isEmpty ? "None now" : working.map(\.title).joined(separator: " \u{00B7} "),
+                     action: { nav.open(.machineThreads(m.id)) })
+                    .accessibilityIdentifier("machine-threads")
+                Sep()
+                Cell("Agents", sub: agents.isEmpty ? "None" : agents.joined(separator: " \u{00B7} "), action: { nav.open(.agents) })
+            }
+            Group2 {
+                Cell("Details", sub: [osName(m.os), m.arch, m.version].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+                     action: { nav.open(.machineDetails(m.id)) })
+                    .accessibilityIdentifier("machine-details")
+            }
+        }
+        .region("machine-detail")
+    }
+
+    private func osName(_ os: String) -> String {
+        ["darwin": "macOS", "macos": "macOS", "linux": "Linux", "windows": "Windows"][os] ?? os
+    }
+
+    private func screenLine(_ n: Int, _ driving: [DesktopVm]) -> String {
+        let count = n == 1 ? "1 desktop" : "\(n) desktops"
+        guard let d = driving.first else { return count }
+        return "\(count) \u{00B7} \(DesktopWords.agent(d)) driving \(driving.count == 1 ? "one" : "\(driving.count)")"
     }
 
     @ViewBuilder

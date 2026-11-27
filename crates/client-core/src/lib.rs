@@ -361,10 +361,39 @@ impl Core {
                         out.usage.push(UsageVm::from(u));
                     }
                 }
+                Some(Body::DesktopChanged(c)) => {
+                    if let Some(d) = c
+                        .desktop
+                        .as_ref()
+                        .filter(|d| d.standing || d.state != "off")
+                    {
+                        out.desktops.push(DesktopVm::from(d));
+                    }
+                }
                 _ => {}
             }
         }
         out.machines.sort_by(|a, b| a.name.cmp(&b.name));
+        for m in out.machines.iter().filter(|m| m.desktops) {
+            let id = format!("sandbox:{}", m.id);
+            if !out.desktops.iter().any(|d| d.id == id) {
+                out.desktops.push(DesktopVm {
+                    id,
+                    machine: m.id.clone(),
+                    kind: "sandbox".into(),
+                    standing: true,
+                    state: "off".into(),
+                    driver: "none".into(),
+                    title: "Sandbox".into(),
+                    ..Default::default()
+                });
+            }
+        }
+        out.desktops.retain(|d| {
+            out.machines
+                .iter()
+                .any(|m| m.id == d.machine && (m.desktops || !d.standing))
+        });
         out
     }
 
