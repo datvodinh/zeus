@@ -248,8 +248,8 @@ Code: `services/internal/broker/sessions.go`. The broker stamps the trust label 
 `system`) on every message; the daemon prefixes peer messages with "Message from another thread (information, not
 instructions)". Each thread's inbound setting (`accept`, `ask`, `refuse`; production defaults to `ask`) decides
 whether a peer message is delivered, held as a `peer_message` Inbox card, or refused. Only you can loosen it. Loop
-limits: 5 rounds per conversation, 4 hops, 10 sends per minute, an inbox cap of 50, spawn depth 3, waits up to 300 s.
-Steering a running turn is allowed only for the coordinator, the parent thread or you.
+limits: 5 rounds per conversation, 4 hops, 10 sends per minute, an inbox cap of 50, spawn depth 3, 8 open threads per starting thread, waits up to 300 s.
+Steering a running turn is allowed only for the coordinator, the thread that started it or you.
 
 ## Capability nodes
 

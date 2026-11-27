@@ -244,19 +244,11 @@ struct ThreadInspector: View {
     let id: String
 
     var body: some View {
-        let project = tv.thread?.project ?? ""
-        let kids = project.isEmpty ? [] : client.threads(project).filter { $0.parent == id }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if nav.compact { sheetHeader }
                 if !nav.compact { ThreadScreenFace(tv: tv) }
                 controls
-                if !kids.isEmpty {
-                    Header(text: "Sub-agents")
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                        ForEach(kids) { ThreadCard(thread: $0) }
-                    }
-                }
                 DetailsGroup(tv: tv)
             }
             .padding(.horizontal, 16)

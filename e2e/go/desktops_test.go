@@ -86,7 +86,9 @@ func TestStandingDesktop(t *testing.T) {
 		t.Fatalf("input before Control: %v", err)
 	}
 	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: id, TakeOver: true}})
-	desktopEvent(app, "you drive", func(c *pb.DesktopChanged) bool { return c.Desktop.Id == id && c.Desktop.Driver == "you" && c.Reason == "driver" })
+	desktopEvent(app, "you drive", func(c *pb.DesktopChanged) bool {
+		return c.Desktop.Id == id && c.Desktop.Driver == "you" && c.Reason == "driver"
+	})
 	app.Do(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: id, Action: "type", Text: "signed in"}})
 	app.Do(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: id, Action: "key", Text: "esc", Mods: []string{"ctrl"}}})
 	app.Do(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: id, Action: "drag", X: 100, Y: 100, ToX: 400, ToY: 300}})
@@ -94,13 +96,17 @@ func TestStandingDesktop(t *testing.T) {
 
 	// The app goes to the background: the broker hands back after the grace time.
 	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: id, Background: true}})
-	desktopEvent(app, "handed back", func(c *pb.DesktopChanged) bool { return c.Desktop.Id == id && c.Desktop.Driver == "none" && c.Reason == "timeout" })
+	desktopEvent(app, "handed back", func(c *pb.DesktopChanged) bool {
+		return c.Desktop.Id == id && c.Desktop.Driver == "none" && c.Reason == "timeout"
+	})
 	if _, err := app.Try(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: id, Action: "type", Text: "x"}}); err == nil {
 		t.Fatal("input accepted after the hand-back")
 	}
 
 	app.Do(&pb.Request_DesktopClose{DesktopClose: &pb.DesktopClose{Desktop: id}})
-	desktopEvent(app, "desktop closed", func(c *pb.DesktopChanged) bool { return c.Desktop.Id == id && c.Desktop.State == "off" && c.Reason == "closed" })
+	desktopEvent(app, "desktop closed", func(c *pb.DesktopChanged) bool {
+		return c.Desktop.Id == id && c.Desktop.State == "off" && c.Reason == "closed"
+	})
 	list = app.Do(&pb.Request_DesktopList{DesktopList: &pb.DesktopList{Machine: machine}}).GetDesktops().Desktops
 	if len(list) != 1 || list[0].State != "off" {
 		t.Fatalf("after close %+v", list)

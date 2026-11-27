@@ -104,6 +104,16 @@ message ThreadAct {
   string action = 2; // pause | resume | retry | stop | resolve | reopen
 }
 
+// ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
+// thread's brief as context, and nothing else links the two. Title defaults to the goal's first sentence, needs to the
+// project's. Answered with ThreadDetail.
+message ThreadSpawn {
+  string from_thread = 1;
+  string goal = 2;
+  string title = 3;
+  Needs needs = 4;
+}
+
 // ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
 message ThreadSetInbound {
   string thread = 1;

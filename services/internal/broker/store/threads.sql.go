@@ -116,6 +116,18 @@ func (q *Queries) CountBusyRunsOnMachine(ctx context.Context, machineID pgtype.T
 	return count, err
 }
 
+const countOpenStarted = `-- name: CountOpenStarted :one
+SELECT count(*)::int FROM threads WHERE parent_id = $1 AND state NOT IN ('done', 'failed')
+`
+
+// Threads a thread started that are still open (not done or failed).
+func (q *Queries) CountOpenStarted(ctx context.Context, parentID pgtype.Text) (int32, error) {
+	row := q.db.QueryRow(ctx, countOpenStarted, parentID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createRun = `-- name: CreateRun :one
 INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at
 `

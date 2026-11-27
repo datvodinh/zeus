@@ -72,8 +72,6 @@ pub struct Thread {
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub parent: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub title: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
@@ -701,7 +699,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -744,8 +742,6 @@ pub mod stream_event {
         ThreadFinished(super::ThreadFinished),
         #[prost(message, tag="27")]
         OutputAdded(super::OutputAdded),
-        #[prost(message, tag="28")]
-        SubthreadStarted(super::SubthreadStarted),
         #[prost(message, tag="29")]
         PeerMessage(super::PeerMessage),
         #[prost(message, tag="30")]
@@ -987,12 +983,6 @@ pub struct ThreadFinished {
 pub struct OutputAdded {
     #[prost(message, optional, tag="1")]
     pub output: ::core::option::Option<Output>,
-}
-/// SubthreadStarted is a child card inside the parent thread.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SubthreadStarted {
-    #[prost(message, optional, tag="1")]
-    pub thread: ::core::option::Option<Thread>,
 }
 /// PeerMessage is labeled "from <thread> (peer)".
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1255,6 +1245,20 @@ pub struct ThreadAct {
     /// pause | resume | retry | stop | resolve | reopen
     #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
+}
+/// ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
+/// thread's brief as context, and nothing else links the two. Title defaults to the goal's first sentence, needs to the
+/// project's. Answered with ThreadDetail.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ThreadSpawn {
+    #[prost(string, tag="1")]
+    pub from_thread: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub goal: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="4")]
+    pub needs: ::core::option::Option<Needs>,
 }
 /// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2405,7 +2409,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 108, 109, 110, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2509,6 +2513,8 @@ pub mod request {
         FileRestore(super::FileRestore),
         #[prost(message, tag="106")]
         ConflictResolve(super::ConflictResolve),
+        #[prost(message, tag="107")]
+        ThreadSpawn(super::ThreadSpawn),
         #[prost(message, tag="108")]
         DesktopList(super::DesktopList),
         #[prost(message, tag="109")]
@@ -2696,13 +2702,19 @@ pub mod event {
     }
 }
 /// ErrorInfo describes a failed request.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ErrorInfo {
     /// bad_request | unauthorized | forbidden | not_found | conflict | unavailable | internal
     #[prost(string, tag="1")]
     pub code: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub message: ::prost::alloc::string::String,
+    /// Why exactly, for refusals the apps word themselves (e.g. depth or per_thread when a thread can't start another).
+    #[prost(string, tag="3")]
+    pub reason: ::prost::alloc::string::String,
+    /// The numbers behind the refusal, e.g. {open: 8, limit: 8}.
+    #[prost(map="string, int32", tag="4")]
+    pub counts: ::std::collections::HashMap<::prost::alloc::string::String, i32>,
 }
 include!("protocol.v1.serde.rs");
 // @@protoc_insertion_point(module)
