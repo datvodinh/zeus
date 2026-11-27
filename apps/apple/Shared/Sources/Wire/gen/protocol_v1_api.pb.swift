@@ -1586,6 +1586,9 @@ public nonisolated struct Protocol_V1_Wake: Sendable {
   /// Clears the value of `host`. Subsequent reads from it will return its default value.
   public mutating func clearHost() {self._host = nil}
 
+  /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
+  public var timeoutMs: Int64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1603,7 +1606,7 @@ public nonisolated struct Protocol_V1_WakeDone: Sendable {
 
   public var hostSession: String = String()
 
-  /// ok | limit | error
+  /// ok | limit | error | no_login | timed_out
   public var outcome: String = String()
 
   public var error: String = String()
@@ -5391,7 +5394,7 @@ nonisolated extension Protocol_V1_CoordHello: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Wake"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}kind\0\u{1}envelope\0\u{3}context_pack\0\u{3}resume_session\0\u{1}host\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}kind\0\u{1}envelope\0\u{3}context_pack\0\u{3}resume_session\0\u{1}host\0\u{3}timeout_ms\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5406,6 +5409,7 @@ nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._Me
       case 5: try { try decoder.decodeSingularStringField(value: &self.contextPack) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.resumeSession) }()
       case 7: try { try decoder.decodeSingularMessageField(value: &self._host) }()
+      case 8: try { try decoder.decodeSingularInt64Field(value: &self.timeoutMs) }()
       default: break
       }
     }
@@ -5437,6 +5441,9 @@ nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._Me
     try { if let v = self._host {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
     } }()
+    if self.timeoutMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.timeoutMs, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -5448,6 +5455,7 @@ nonisolated extension Protocol_V1_Wake: SwiftProtobuf.Message, SwiftProtobuf._Me
     if lhs.contextPack != rhs.contextPack {return false}
     if lhs.resumeSession != rhs.resumeSession {return false}
     if lhs._host != rhs._host {return false}
+    if lhs.timeoutMs != rhs.timeoutMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

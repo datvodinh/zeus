@@ -612,6 +612,9 @@ public nonisolated struct Protocol_V1_TurnEnd: Sendable {
   /// completed | error | interrupted | limited
   public var reason: String = String()
 
+  /// Coordinator turns: the read calls the turn used.
+  public var reads: Int32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2186,7 +2189,7 @@ nonisolated extension Protocol_V1_ToolCall: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_TurnEnd: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TurnEnd"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}input_tokens\0\u{3}output_tokens\0\u{3}cost_usd\0\u{3}duration_ms\0\u{1}reason\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}input_tokens\0\u{3}output_tokens\0\u{3}cost_usd\0\u{3}duration_ms\0\u{1}reason\0\u{1}reads\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2199,6 +2202,7 @@ nonisolated extension Protocol_V1_TurnEnd: SwiftProtobuf.Message, SwiftProtobuf.
       case 3: try { try decoder.decodeSingularDoubleField(value: &self.costUsd) }()
       case 4: try { try decoder.decodeSingularInt64Field(value: &self.durationMs) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.reason) }()
+      case 6: try { try decoder.decodeSingularInt32Field(value: &self.reads) }()
       default: break
       }
     }
@@ -2220,6 +2224,9 @@ nonisolated extension Protocol_V1_TurnEnd: SwiftProtobuf.Message, SwiftProtobuf.
     if !self.reason.isEmpty {
       try visitor.visitSingularStringField(value: self.reason, fieldNumber: 5)
     }
+    if self.reads != 0 {
+      try visitor.visitSingularInt32Field(value: self.reads, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2229,6 +2236,7 @@ nonisolated extension Protocol_V1_TurnEnd: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.costUsd != rhs.costUsd {return false}
     if lhs.durationMs != rhs.durationMs {return false}
     if lhs.reason != rhs.reason {return false}
+    if lhs.reads != rhs.reads {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
