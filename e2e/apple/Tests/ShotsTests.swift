@@ -81,7 +81,7 @@ final class ShotsTests: ShotCase {
         shot("PanelSettings")
         back()
         tap("panel-done")
-        let chip = el("thread-chip")
+        let chip = threadLink()
         see(chip)
         chip.tap()
         see(el("thread-feed"))

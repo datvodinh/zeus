@@ -324,6 +324,12 @@ class AppCase: XCTestCase {
 
     func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
+    /// A chat's thread: its chip, or the connector above the question it asks (which stands in for the chip).
+    func threadLink() -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'thread-chip' OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")).firstMatch
+    }
+
     /// A chat's waiting thread: its connector line, which says it needs you.
     func needsYou() -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(
