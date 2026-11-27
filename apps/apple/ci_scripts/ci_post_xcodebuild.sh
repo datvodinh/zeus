@@ -19,7 +19,7 @@ if [ "${CI_XCODEBUILD_ACTION:-}" = "build-for-testing" ]; then
   mkdir -p "$out/bin" "$out/web" "$out/sidecars"
   export MISE_YES=1 MISE_TRUSTED_CONFIG_PATHS="$repo" PATH="$HOME/.local/bin:$PATH"
   cd "$repo"
-  mise install go
+  for i in 1 2 3; do MISE_HTTP_TIMEOUT=300 mise install go && break; [ $i = 3 ] && exit 1; sleep 20; done
   go() { mise exec go -- go "$@"; }
   (cd services && for c in broker daemon coordinator release; do go build -o "$out/bin/$c" "./cmd/$c"; done)
   (cd e2e/go &&

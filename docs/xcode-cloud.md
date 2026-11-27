@@ -51,6 +51,7 @@ Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_
   still there (the broker, daemon, coordinator and release binaries, the fake harnesses, the sandbox sidecar and the
   `e2e/go` test binary `e2e.test`) and puts it, with the commit's trailers in `run.env`, into the test products under
   `e2e-stack/`. The test step gets only the test products and `ci_scripts`, not the repo, so the stack travels this way.
+  Go comes through mise, tried three times with a 5-minute download timeout, since dl.google.com sometimes stalls there.
 - `ci_pre_xcodebuild.sh`, before the test step: installs Postgres 17, LiveKit and uv through Homebrew, syncs the
   sandbox sidecar's Python environment (its first `uv run` would otherwise download it inside a test), starts Postgres
   on 54329 and runs `e2e.test -test.run TestWebStack` from `e2e-stack/` on `127.0.0.1:47800` with the trailers.
