@@ -41,7 +41,7 @@ struct ConnectScreen: View {
     @State private var creds: [Credential] = []
 
     var body: some View {
-        OnboardingPage(title: "Connect AI", id: "connect", skip: "Skip", onSkip: next) {
+        OnboardingPage(title: "Connect AI", id: "connect", skip: "Skip", onSkip: next, plainSkip: true) {
             ConnectGroups(creds: creds) { creds = await loadCredentials(client) }
         } foot: {
             Button("Continue", action: next)
@@ -72,10 +72,7 @@ struct ConnectGroups: View {
                     let l = client.logins[r.0]
                     Cell(Fmt.harness(r.0), sub: l.map { SignIn.signedIn($0) ? SignIn.summary($0) : r.1 } ?? r.1) {
                         if SignIn.signedIn(l) {
-                            Label("Signed in", systemImage: "checkmark")
-                                .font(.scaled(size: 16))
-                                .foregroundStyle(Theme.text2)
-                                .accessibilityIdentifier("connected")
+                            SignedInMark().accessibilityIdentifier("connected")
                         } else {
                             Button(r.0 == "gemini-cli" ? "Add Key" : "Sign In") { signIn = r.0 }
                                 .buttonStyle(.pillPrimary)
@@ -90,15 +87,18 @@ struct ConnectGroups: View {
                 SignInSheet(harness: s.id)
             }
             Group2 {
-                if has("github_token") {
-                    Cell("GitHub") { connected }
-                } else if model.authState?.providers.github == true {
-                    Cell("GitHub", action: { Task { await connectGitHub() } }) { EmptyView() }
+                Cell("GitHub", sub: "Repositories and pull requests") {
+                    if has("github_token") {
+                        SignedInMark().accessibilityIdentifier("connected")
+                    } else {
+                        Button("Connect") {
+                            if model.authState?.providers.github == true { Task { await connectGitHub() } } else { sheet = "github" }
+                        }
+                        .buttonStyle(.pillPrimary)
                         .accessibilityIdentifier("connect-github")
-                } else {
-                    Cell("GitHub", action: { sheet = "github" }) { EmptyView() }
-                        .accessibilityIdentifier("connect-github")
+                    }
                 }
+                .frame(minHeight: 66)
             }
             .region("github-row")
         }
@@ -113,15 +113,6 @@ struct ConnectGroups: View {
     }
 
     private func has(_ kind: String) -> Bool { creds.contains { $0.kind == kind } }
-
-    private var connected: some View {
-        HStack(spacing: 5) {
-            Text("Connected").font(Theme.F.sub)
-            if Theme.mac { Image(systemName: "checkmark").font(.scaled(size: 11, weight: .semibold)) }
-        }
-        .foregroundStyle(Theme.text2)
-        .accessibilityIdentifier("connected")
-    }
 
     private func connectGitHub() async {
         do {

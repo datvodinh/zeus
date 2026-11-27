@@ -5,6 +5,22 @@ import XCTest
 final class AgentSignInTests: ShotCase {
     override var brokerArgs: [String] { ["-login-renew", "3s"] }
 
+    /// The coordinator starts "start: openai …" threads on Codex.
+    private static let coordinator = #"""
+    {"rules":[
+     {"match":["chat.message","start: openai"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"codex"}}]},
+     {"match":["New event"],"steps":[{"sleep_ms":1}]}
+    ]}
+    """#
+
+    /// A Codex run that reports how much of the ChatGPT plan is used.
+    private static let worker = #"""
+    {"rules":[
+     {"match":["start: openai busy"],"steps":[{"usage":0.42},{"text":"Done."}]},
+     {"match":["start: openai"],"steps":[{"text":"Done."}]}
+    ]}
+    """#
+
     private func harnessRow(_ h: String) -> XCUIElement { el("harness-row-\(h)") }
 
     private func method(_ label: String) -> XCUIElement {
@@ -19,9 +35,12 @@ final class AgentSignInTests: ShotCase {
     func testCodexSignsInOnceFromAgentsAndPicksAModelFromTheCLIsList() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
+        let project = try await broker.project("Payments")
+        try await broker.coordinator(Self.coordinator)
         try await launch()
         openMachines("agents")
         see(el("harness-list"))
+        XCTAssertFalse(el("add-agent").exists)
         for h in ["claude-code", "codex", "opencode", "grok-build", "gemini-cli", "computer-use"] { see(harnessRow(h)) }
         XCTAssertTrue(harnessRow("codex").label.contains("Not signed in"), harnessRow("codex").label)
         shot("Agents")
@@ -32,14 +51,14 @@ final class AgentSignInTests: ShotCase {
         shot("HarnessNotSignedIn")
         tap("sign-in")
         see(method("ChatGPT"))
-        XCTAssertTrue(el("sign-in-command").exists)
+        XCTAssertEqual(el("sign-in-command").label, "codex login")
         shot("SignInPick")
         method("ChatGPT").tap()
         see(el("sign-in-offline"), 30)
         shot("SignInNoComputer")
 
         // A computer with Codex, signed out on its own: Try Again runs Codex's device sign-in there.
-        try await broker.machine("linux-02", harnesses: ["claude-code", "codex", "opencode", "computer-use"],
+        try await broker.machine("linux-02", scenario: Self.worker, harnesses: ["claude-code", "codex", "opencode", "computer-use"],
                                  extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
         tap("sign-in-retry")
         method("ChatGPT").tap()
@@ -49,12 +68,22 @@ final class AgentSignInTests: ShotCase {
         XCTAssertTrue(el("sign-in-command").label.contains("codex login --device-auth"), el("sign-in-command").label)
         see(el("copy-and-open"))
         shot("SignInCode")
+        tap("copy-and-open")
+        app.activate()
+        see(el("sign-in-waiting"), 30)
+        XCTAssertTrue(button("Open Again").exists)
+        shot("SignInWaiting")
         try await broker.touch("linux-02", "codex-device-ok")
         see(el("signed-in-title"), 60)
         XCTAssertTrue(el("signed-in-title").label.contains("ChatGPT"), el("signed-in-title").label)
         shot("SignInDone")
         tap("sign-in-done")
         see(el("signed-in"), 30)
+
+        // A run reports the plan's usage: the page shows it with the reset time.
+        try await broker.chat(project, "start: openai busy")
+        see(el("meter"), 90)
+        XCTAssertTrue(el("meter").label.contains("42%"), el("meter").label)
         shot("HarnessSignedIn")
 
         // The model list is what Codex's model/list says, Default first.
@@ -73,11 +102,15 @@ final class AgentSignInTests: ShotCase {
         // ChatGPT refuses the next renewal: the harness asks to sign in again, as one Inbox item.
         try await broker.touch("linux-02", "codex-renew-refused")
         see(el("signed-out"), 60)
+        for n in ["one", "two", "three"] { try await broker.chat(project, "start: openai waits \(n)") }
+        let three = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'signed-out' AND label CONTAINS '3 threads are waiting'")).firstMatch
+        see(three, 90)
         shot("HarnessSignedOut")
         tab("Inbox")
         let panel = el("inbox-sign-in")
         see(panel, 30)
         XCTAssertEqual(all("inbox-sign-in").count, 1)
+        XCTAssertTrue(app.staticTexts["Codex \u{00B7} 3 threads"].exists)
         shot("InboxSignIn")
         tap("sign-in-panel-action")
         see(el("sign-in-sheet"))
@@ -87,17 +120,40 @@ final class AgentSignInTests: ShotCase {
     func testAKeyAndTheOpenCodeProviders() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
-        try await broker.machine("linux-02", harnesses: ["claude-code", "opencode", "gemini-cli", "computer-use"])
+        try await broker.machine("linux-02", harnesses: ["claude-code", "opencode", "gemini-cli", "computer-use"], extraEnv: ["FAKE_SETUP_TOKEN=1"])
         try await launch()
         openMachines("agents")
 
-        // OpenCode: one row per provider.
+        // Claude Code: its setup-token page, then the code it shows pasted back here.
+        harnessRow("claude-code").tap()
+        tap("sign-in")
+        method("Claude subscription").tap()
+        see(el("open-sign-in-page"), 60)
+        XCTAssertEqual(el("sign-in-command").label, "claude setup-token")
+        XCTAssertFalse(el("sign-in-continue").isEnabled)
+        shot("SignInPasteBack")
+        closeSheet()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+
+        // OpenCode: one row per provider; OpenAI asks how, ChatGPT first.
         harnessRow("opencode").tap()
         tap("sign-in")
         see(method("OpenRouter"))
-        XCTAssertGreaterThanOrEqual(all("sign-in-method").count, 5)
+        XCTAssertEqual(all("sign-in-method").count, 5)
+        XCTAssertEqual(el("sign-in-command").label, "opencode auth login")
         shot("SignInProviders")
+        method("OpenAI").tap()
+        see(method("API key"))
+        XCTAssertEqual(all("sign-in-method").count, 2)
+        shot("SignInOpenAIWays")
         closeSheet()
+
+        // Its models, by provider.
+        tap("harness-model")
+        let free = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'model-row' AND label CONTAINS 'Fake Free'")).firstMatch
+        see(free, 60)
+        shot("ModelPickerProviders")
+        tap("models-close")
         app.navigationBars.buttons["BackButton"].firstMatch.tap()
 
         // Gemini CLI takes only a key: the sheet opens on it.
@@ -106,6 +162,7 @@ final class AgentSignInTests: ShotCase {
         see(el("key-field"))
         XCTAssertTrue(el("sign-in-command").label.contains("GEMINI_API_KEY"), el("sign-in-command").label)
         XCTAssertFalse(el("sign-in-save").isEnabled)
+        shot("SignInKeyEmpty")
         type("key-input", "AIzaTestKey00001234")
         tap("sign-in-save")
         see(el("signed-in-title"), 30)

@@ -199,7 +199,7 @@ struct InboxScreen: View {
         .navigationTitle("Inbox")
         .inlineTitle()
         .connectionCapsule()
-        .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
+        .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
         .onChange(of: nav.path) { _, p in
             if case .approval(let id)? = p.last, !nav.compact {
                 selected = id
@@ -237,11 +237,15 @@ struct InboxScreen: View {
                         ForEach(signIns, id: \.id) { l in
                             let n = SignIn.waiting(l.harness, model, client)
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(n > 0 ? "\(Fmt.harness(l.harness)) \u{00B7} \(n == 1 ? "1 thread" : "\(n) threads")" : Fmt.harness(l.harness))
-                                    .font(.scaled(size: 16))
-                                    .foregroundStyle(Theme.text2)
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 6)
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(n > 0 ? "\(Fmt.harness(l.harness)) \u{00B7} \(n == 1 ? "1 thread" : "\(n) threads")" : Fmt.harness(l.harness))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 8)
+                                    if l.createdMs > 0 { Text(Fmt.age(l.createdMs)).font(Theme.mono(15)) }
+                                }
+                                .font(.scaled(size: 16))
+                                .foregroundStyle(Theme.text2)
+                                .padding(.horizontal, 6)
                                 SignInPanel(harness: l.harness, waiting: n)
                             }
                             .accessibilityElement(children: .contain)

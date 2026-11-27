@@ -394,30 +394,6 @@ final class CredentialsTests: AppCase {
     }
 }
 
-final class AgentsTests: AppCase {
-    func testAddAnAgentWithAKey() async throws {
-        try XCTSkipIf(wide)
-        try await broker.onboarded()
-        try await broker.machine("linux-02")
-        try await broker.do(["credentialSet": ["kind": "api_key", "name": "openrouter/api-key", "env": "dev", "value": "sk-or-test-1234"]])
-        try await launch()
-        openMachines("agents")
-        tap("add-agent")
-        tap("harness-opencode")
-        tap("sheet-primary")
-        let key = button("openrouter/api-key")
-        see(key)
-        key.tap()
-        tap("sheet-primary")
-        tap("sheet-primary")
-        see(el("agent-detail"), 30)
-        try await eventually("the agent is saved") {
-            let a = ((try await broker.do(["agentList": [:]])["agents"] as? JSON)?["agents"] as? [JSON]) ?? []
-            return a.contains { $0["harness"] as? String == "opencode" }
-        }
-    }
-}
-
 final class SearchAndLibraryTests: AppCase {
     func testSearchFindsTheThread() async throws {
         try XCTSkipIf(wide)

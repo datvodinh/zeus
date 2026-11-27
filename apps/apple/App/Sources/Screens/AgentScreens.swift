@@ -32,34 +32,39 @@ struct AgentsScreen: View {
     var body: some View {
         Loading(ready: loaded, failed: client.loadFailure("agents", loaded: loaded, model: model)) {
             if nav.compact {
-                Form {
-                    HarnessRows()
-                    if let hosts = model.settings?.coordinatorHosts, !hosts.isEmpty {
-                        Sec("Coordinator") {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.S.section) {
+                        HarnessRows()
+                        Group2(head: "Coordinator") {
+                            let hosts = model.settings?.coordinatorHosts ?? []
                             Button { nav.open(.agent("coordinator")) } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
+                                HStack(spacing: 14) {
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(hosts.isEmpty ? "Not set up" : hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
                                             .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
-                                        if let s = model.settings, s.switchOnLimit || s.switchBackAfterReset {
+                                        if let s = model.settings, !hosts.isEmpty, s.switchOnLimit || s.switchBackAfterReset {
                                             Text([s.switchOnLimit ? "Switches on limit" : "", s.switchBackAfterReset ? "back after reset" : ""]
                                                 .filter { !$0.isEmpty }.joined(separator: ", "))
                                                 .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
                                         }
                                     }
-                                    Spacer()
+                                    .padding(.vertical, 10)
+                                    Spacer(minLength: 8)
                                     Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                                 }
+                                .padding(.horizontal, Theme.S.cell)
+                                .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("coordinator-row")
                         }
-                    } else {
-                        CoordinatorSections(agents: agents)
                     }
+                    .padding(.top, 4)
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.bottom, 120)
                 }
-                .boardForm()
+                .screen()
                 .refreshable { agents = await loadAgents(client) }
             } else {
                 HStack(spacing: 0) {
@@ -103,9 +108,11 @@ struct AgentsScreen: View {
         .inlineTitle()
         .connectionCapsule()
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { add = true } label: { Label("Add Agent", systemImage: "plus") }
-                    .accessibilityIdentifier("add-agent")
+            if !nav.compact {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { add = true } label: { Label("Add Agent", systemImage: "plus") }
+                        .accessibilityIdentifier("add-agent")
+                }
             }
         }
         .sheet(isPresented: $add) {

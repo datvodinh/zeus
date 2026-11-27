@@ -10,6 +10,8 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     var back: (() -> Void)?
     var skip: String = ""
     var onSkip: (() -> Void)?
+    /// Skip as plain words in the nav row's right slot, with no glass (Connect AI).
+    var plainSkip = false
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
     #if os(iOS)
@@ -35,7 +37,13 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                         .accessibilityIdentifier("back")
                     }
                     Spacer()
-                    if let onSkip {
+                    if let onSkip, plainSkip {
+                        Button(action: onSkip) {
+                            Text(skip).font(.scaled(size: 17)).foregroundStyle(Theme.text2).padding(.horizontal, 4).frame(height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("skip")
+                    } else if let onSkip {
                         Button(action: onSkip) {
                             Text(skip).font(.scaled(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
                         }

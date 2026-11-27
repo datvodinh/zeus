@@ -62,21 +62,24 @@ struct HarnessRows: View {
 
     var body: some View {
         let usage = client.fleet().usage
-        Sec {
-            ForEach(harnessOrder, id: \.self) { h in
+        Group2 {
+            ForEach(Array(harnessOrder.enumerated()), id: \.element) { i, h in
+                if i > 0 { Sep() }
                 let l = client.logins[h]
                 Button { nav.open(.harness(h)) } label: {
                     HStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 1) {
                             Text(Fmt.harness(h)).font(Theme.F.body).foregroundStyle(Theme.text)
                             subtitle(h, l, usage)
                                 .font(Theme.F.sub)
                                 .lineLimit(1)
                         }
+                        .padding(.vertical, 10)
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.S.cell)
+                    .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -110,7 +113,21 @@ struct HarnessRows: View {
     }
 }
 
-/// One harness: its sign-in, the model its threads start on, its API key, Sign Out (design system 36).
+/// "✓ Signed in": the small check, then the words.
+struct SignedInMark: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "checkmark").font(.scaled(size: 13, weight: .semibold))
+            Text("Signed in")
+        }
+        .font(.scaled(size: 16))
+        .foregroundStyle(Theme.text2)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One harness: its sign-in, the model its threads start on, its API key, Sign Out (design system 36), in the grouped
+/// list of Agents and Machines (component 13).
 struct HarnessScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -124,70 +141,65 @@ struct HarnessScreen: View {
     var body: some View {
         let l = client.logins[harness]
         let agent = agents.first { $0.harness == harness }
-        Form {
-            if SignIn.signedIn(l), let l {
-                Sec {
-                    Cell(SignIn.summary(l), sub: l.account) {
-                        Label("Signed in", systemImage: "checkmark").labelStyle(.titleAndIcon).font(.scaled(size: 16))
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.S.section) {
+                if SignIn.signedIn(l), let l {
+                    Group2 {
+                        Cell(SignIn.summary(l), sub: l.account) { SignedInMark() }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("signed-in")
+                        if let u = SignIn.usage(harness, client.fleet().usage) {
+                            Sep()
+                            usageRow(u)
+                        }
+                        Sep()
+                        Cell("Works on", value: "Every computer")
+                        if harness == "claude-code", l.expiresMs > 0 {
+                            Sep()
+                            Cell("Ends", value: Fmt.date(l.expiresMs).formatted(date: .abbreviated, time: .omitted))
+                        }
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("signed-in")
-                    if let u = SignIn.usage(harness, client.fleet().usage) {
-                        Meter(label: "Used", value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " \u{00B7} resets \(Fmt.clock(u.resetsMs))" : ""),
-                              pct: u.utilization * 100)
-                    }
-                    Cell("Works on", value: "Every computer")
-                    if harness == "claude-code", l.expiresMs > 0 {
-                        Cell("Ends", value: Fmt.date(l.expiresMs).formatted(date: .abbreviated, time: .omitted))
-                    }
-                }
-            } else {
-                Sec {
-                    if SignIn.expired(l) {
-                        let waiting = SignIn.waiting(harness, model, client)
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "square.fill").font(.scaled(size: 9))
-                                Text("\(SignIn.vendor(harness)) signed you out").font(Theme.F.headline)
-                            }
-                            .foregroundStyle(Theme.text)
-                            if waiting > 0 {
-                                Text(waiting == 1 ? "1 thread is waiting" : "\(waiting) threads are waiting")
-                                    .font(Theme.F.sub).foregroundStyle(Theme.text2)
+                } else {
+                    VStack(spacing: 16) {
+                        Group2 {
+                            if SignIn.expired(l) {
+                                signedOut
+                            } else {
+                                Cell(l?.state == "signing_in" ? "Signing in" : "Not signed in")
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityIdentifier("not-signed-in")
                             }
                         }
-                        .padding(.vertical, 10)
-                        .accessibilityIdentifier("signed-out")
-                    } else {
-                        Text(l?.state == "signing_in" ? "Signing in" : "Not signed in").font(Theme.F.body).foregroundStyle(Theme.text)
-                            .accessibilityIdentifier("not-signed-in")
+                        Button(SignIn.expired(l) ? "Sign In Again" : "Sign In") { signingIn = true }
+                            .buttonStyle(.pillPrimaryLarge)
+                            .accessibilityIdentifier("sign-in")
                     }
                 }
-                Section {
-                    Button(SignIn.expired(l) ? "Sign In Again" : "Sign In") { signingIn = true }
-                        .buttonStyle(.pillPrimaryLarge)
-                        .accessibilityIdentifier("sign-in")
+                if harness != "computer-use" {
+                    Group2 {
+                        Cell("Model", value: Fmt.model(agent?.model ?? ""), action: { picking = true })
+                            .accessibilityIdentifier("harness-model")
+                        Sep()
+                        Cell("API key", value: hasKey(l) ? "Set" : "Off", action: { nav.open(.credentials) })
+                    }
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            }
-            if harness != "computer-use" {
-                Sec {
-                    Cell("Model", value: Fmt.model(agent?.model ?? ""), action: { picking = true })
-                        .accessibilityIdentifier("harness-model")
-                    Cell("API key", value: hasKey(l) ? "Set" : "Off", action: { nav.open(.credentials) })
-                }
-            }
-            if SignIn.signedIn(l), l?.kind == "subscription" {
-                Sec {
-                    Button("Sign Out", role: .destructive) { confirmOut = true }
-                        .frame(maxWidth: .infinity)
-                        .foregroundStyle(Theme.danger)
+                if SignIn.signedIn(l), l?.kind == "subscription" {
+                    Group2 {
+                        Button { confirmOut = true } label: {
+                            Text("Sign Out").font(Theme.F.body).foregroundStyle(Theme.danger)
+                                .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         .accessibilityIdentifier("sign-out-harness")
+                    }
                 }
             }
+            .padding(.top, 4)
+            .padding(.horizontal, Theme.S.edge)
+            .padding(.bottom, 120)
         }
-        .boardForm()
+        .screen()
         .navigationTitle(Fmt.harness(harness))
         .inlineTitle()
         .region("harness")
@@ -195,7 +207,7 @@ struct HarnessScreen: View {
             _ = try? await client.loadLogins()
             agents = await loadAgents(client)
         }
-        .task(id: "fleet") { await client.watching([Streams.fleet]) }
+        .task(id: "fleet") { await client.watching([Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
         .sheet(isPresented: $signingIn) {
             SignInSheet(harness: harness)
         }
@@ -216,6 +228,57 @@ struct HarnessScreen: View {
         } message: {
             Text("Threads running on it pause until you sign in again.")
         }
+    }
+
+    /// "Used" with the percent and the reset time in mono, over the bar.
+    private func usageRow(_ u: UsageVm) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Used").font(Theme.F.body).foregroundStyle(Theme.text)
+                Spacer()
+                let pct = Text(verbatim: "\(Int((u.utilization * 100).rounded()))%").font(Theme.mono(16))
+                Group {
+                    if u.resetsMs > 0 {
+                        Text("\(pct) \u{00B7} resets \(Text(verbatim: Fmt.clock(u.resetsMs)).font(Theme.mono(16)))")
+                    } else {
+                        pct
+                    }
+                }
+                .font(Theme.F.sub).foregroundStyle(Theme.text2)
+            }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.fill)
+                    Capsule().fill(Theme.text).frame(width: g.size.width * min(1, max(0, u.utilization)))
+                }
+            }
+            .frame(height: 4)
+        }
+        .padding(.horizontal, Theme.S.cell)
+        .padding(.vertical, 12)
+        .frame(minHeight: Theme.S.cellHeight)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("meter")
+    }
+
+    private var signedOut: some View {
+        let waiting = SignIn.waiting(harness, model, client)
+        return VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 6) {
+                Image(systemName: "square.fill").font(.scaled(size: 9))
+                Text("\(SignIn.vendor(harness)) signed you out").font(Theme.F.headline)
+            }
+            .foregroundStyle(Theme.text)
+            if waiting > 0 {
+                Text(waiting == 1 ? "1 thread is waiting" : "\(waiting) threads are waiting")
+                    .font(Theme.F.sub).foregroundStyle(Theme.text2)
+            }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, Theme.S.cell)
+        .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("signed-out")
     }
 
     private func hasKey(_ l: Login?) -> Bool { l?.kind == "api_key" && l?.state == "ok" }
@@ -292,7 +355,7 @@ struct SignInSheet: View {
     let harness: String
     var method: String?
 
-    enum Step: Equatable { case loading, pick, running, key, done, offline, failed(String) }
+    enum Step: Equatable { case loading, pick, provider(String), running, key, done, offline, failed(String) }
 
     @State private var step = Step.loading
     @State private var chosen: LoginMethod?
@@ -309,7 +372,7 @@ struct SignInSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Text(chosen?.command.isEmpty == false ? chosen!.command : chosen?.kind == "api_key" ? keyEnv : "")
+            Text(command)
                 .font(Theme.mono(15))
                 .foregroundStyle(Theme.text3)
                 .lineLimit(1)
@@ -327,7 +390,8 @@ struct SignInSheet: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
-        .padding(.bottom, 26)
+        .padding(.bottom, 30)
+        .ignoresSafeArea(.container, edges: .bottom)
         .presentationDetents([.height(548)])
         .presentationDragIndicator(.visible)
         .presentationBackground(.regularMaterial)
@@ -344,6 +408,15 @@ struct SignInSheet: View {
         .onDisappear {
             if step == .running { Task { await client.cancelLogin(id) } }
         }
+    }
+
+    /// What the CLI runs at this step: the chosen way's command, the key's variable, or the CLI's sign-in command
+    /// while you pick ("codex login", "opencode auth login").
+    private var command: String {
+        if let c = chosen, !c.command.isEmpty { return c.command }
+        if chosen?.kind == "api_key" { return keyEnv }
+        let base = login?.methods.first { !$0.command.isEmpty }?.command ?? ""
+        return base.components(separatedBy: " --").first ?? base
     }
 
     private var keyEnv: String {
@@ -377,6 +450,15 @@ struct SignInSheet: View {
             ProgressView().tint(Theme.text2)
         case .pick:
             picker
+        case .provider(let p):
+            Well(padding: EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) {
+                VStack(spacing: 0) {
+                    ForEach(providers(login?.methods ?? []).first { $0.id == p }?.methods ?? [], id: \.id) { m in
+                        OptionRow(title: m.kind == "api_key" ? "API key" : m.label, detail: detail(m), recommended: m.kind == "subscription") { choose(m) }
+                            .accessibilityIdentifier("sign-in-method")
+                    }
+                }
+            }
         case .running:
             running
         case .key:
@@ -453,11 +535,17 @@ struct SignInSheet: View {
         let methods = login?.methods ?? []
         if harness == "opencode" {
             Group2 {
-                ForEach(Array(methods.enumerated()), id: \.element.id) { i, m in
+                ForEach(Array(providers(methods).enumerated()), id: \.element.id) { i, p in
                     if i > 0 { Sep() }
-                    Cell(SignIn.providerName(m.provider.isEmpty ? "openai" : m.provider),
-                         sub: m.kind == "subscription" ? "\(m.label) subscription" : "API key", action: { choose(m) })
-                        .accessibilityIdentifier("sign-in-method")
+                    let sub = p.methods.first { $0.kind == "subscription" }
+                    let using = sub != nil && SignIn.signedIn(login) && login?.kind == "subscription"
+                    Cell(SignIn.providerName(p.id),
+                         sub: using ? SignIn.plan(login!) : sub.map { "\($0.label) or API key" } ?? "API key",
+                         action: { if p.methods.count > 1 { step = .provider(p.id) } else if let m = p.methods.first { choose(m) } }) {
+                        if using { SignedInMark() }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("sign-in-method")
                 }
             }
             .environment(\.groupFill, Color.white.opacity(0.07))
@@ -471,6 +559,23 @@ struct SignInSheet: View {
                 }
             }
         }
+    }
+
+    private struct Provider {
+        let id: String
+        let methods: [LoginMethod]
+    }
+
+    /// OpenCode's ways in, one row per provider: OpenAI's ChatGPT sign-in and its key share a row.
+    private func providers(_ ms: [LoginMethod]) -> [Provider] {
+        var order: [String] = []
+        var by: [String: [LoginMethod]] = [:]
+        for m in ms {
+            let p = m.provider.isEmpty ? "openai" : m.provider
+            if by[p] == nil { order.append(p) }
+            by[p, default: []].append(m)
+        }
+        return order.map { Provider(id: $0, methods: by[$0] ?? []) }
     }
 
     private func detail(_ m: LoginMethod) -> String {
@@ -544,14 +649,6 @@ struct SignInSheet: View {
             }
             .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
             .accessibilityIdentifier("sign-in-waiting")
-        } else if step == .running, live == nil {
-            HStack(spacing: 8) {
-                PulseDot()
-                Text("Starting on a computer")
-            }
-            .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
-        } else if step == .running, let m = live?.machineName, !m.isEmpty {
-            Text("On \(m)").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
         } else {
             Color.clear
         }
@@ -716,6 +813,7 @@ struct ModelPicker: View {
         VStack(spacing: 0) {
             HStack {
                 RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
+                    .accessibilityIdentifier("models-close")
                 Spacer()
                 Text("Model").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
                 Spacer()

@@ -330,6 +330,7 @@ impl Core {
                         url: l.url.clone(),
                         expires_ms: l.expires_ms,
                         paste: l.paste,
+                        created_ms: ev.ts_ms,
                     })
                 }
                 Some(Body::Question(q)) if q.state.is_empty() || q.state == "open" => {

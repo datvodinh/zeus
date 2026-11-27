@@ -272,6 +272,8 @@ export interface LoginVm {
   expiresMs: number;
   /** The page shows a code to paste back here (loginCode) instead of one to type there. */
   paste: boolean;
+  /** When the sign-in started waiting on you. */
+  createdMs: number;
 }
 
 export interface InboxView {
