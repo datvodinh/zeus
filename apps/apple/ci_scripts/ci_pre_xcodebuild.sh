@@ -14,6 +14,12 @@ echo "Xcode Cloud: workflow '${CI_WORKFLOW:-}', action '${CI_XCODEBUILD_ACTION:-
 [ "${CI_WORKFLOW:-}" = "UI tests" ] || exit 0
 [ "${CI_XCODEBUILD_ACTION:-}" = "test-without-building" ] || exit 0
 
+env | grep '^CI_' | sort
+here="$(cd "$(dirname "$0")" && pwd)"
+echo "script dir $here"
+ls -la "$here/.." | head -40
+ls -la /Volumes/workspace 2>/dev/null | head -20
+ls "${CI_TEST_PRODUCTS_PATH:-/nonexistent}" 2>/dev/null | head -20
 repo="${CI_PRIMARY_REPOSITORY_PATH:?run by Xcode Cloud}"
 work="${TMPDIR:-/tmp}/e2e"
 mkdir -p "$work/web"
