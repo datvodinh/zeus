@@ -326,8 +326,8 @@ class AppCase: XCTestCase {
 
     /// A chat's waiting thread: its connector line, which says it needs you.
     func needsYou() -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "thread-chip")
-            .matching(NSPredicate(format: "label CONTAINS[c] %@", "needs you")).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "(identifier == 'thread-chip' AND label CONTAINS[c] 'needs you') OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")).firstMatch
     }
 
     func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }

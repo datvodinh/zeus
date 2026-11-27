@@ -26,8 +26,14 @@ struct FeedView: View {
         let rows = Feed.rows(items)
         let marks = Marks(items: items, thread: live?.thread, working: working)
         let tagged = Set(items.flatMap { it -> [String] in
-            guard case .message(_, _, _, _, let text, _, _, _, _, _, _) = it else { return [] }
-            return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
+            switch it {
+            case .message(_, _, _, _, let text, _, _, _, _, _, _):
+                return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
+            case .question(_, _, let q) where q.state == "open" && !q.thread.isEmpty:
+                return [q.thread]
+            default:
+                return []
+            }
         })
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
@@ -125,7 +131,8 @@ struct FeedRowView: View {
     let inThread: Bool
     var marks = Marks(items: [], thread: nil)
     var live: ThreadLive?
-    /// Threads the coordinator named in its words: their tag stands for them, so no connector line.
+    /// Threads the coordinator named in its words (their tag stands for them) or whose open question has its own
+    /// connector: no second connector line.
     var tagged: Set<String> = []
 
     var body: some View {
