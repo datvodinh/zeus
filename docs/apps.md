@@ -98,16 +98,24 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
   the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
   sends `project.read` with the chat's cursor. Project Settings and New Project have the Mascot picker.
-- **The chat (design system v1.8):** a status line under the avatar title capsule, coordinator prose at 21 pt where
+- **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
+  "✓ All quiet", or "Offline · …" while the connection is down; the feed scrolls under it with the soft edge),
+  coordinator prose at 21 pt where
   `[title](thread:<id>)` links are drawn as thread tags (`Kit/Prose.swift`: a `TextRenderer` paints the capsule behind
   the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
-  connector, and a thread the coordinator started without naming it shows as a connector line. Files are chips.
+  connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
+  shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
+  chips. A message that couldn't go out reads "Not sent · Retry" under its bubble.
   Questions are `QuestionPanel`s (`Kit/Questions.swift`): one tap answers, the footer holds "Answer in your own
   words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
-  `question.answer` is sent; a production Allow asks for Face ID first. A question off screen shows the white jump
+  `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
+  row keeps its fill without the check and the footer reads "Couldn't answer" with Retry. A question off screen shows the white jump
   capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
-  Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval).
+  Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
+  lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
+  Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
+  Account has Questions (Agents Ask Before, Face ID for production) and quiet hours under Notifications.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group

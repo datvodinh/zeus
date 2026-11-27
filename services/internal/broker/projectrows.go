@@ -2,6 +2,7 @@ package broker
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"slices"
 	"sort"
@@ -22,22 +23,43 @@ import (
 
 const projectsStream = "projects"
 
-// pickAvatar gives a new project the first look from its id's hash that no other project uses (or the hashed one when
-// all 36 are taken).
+// pickAvatar gives a new project the first look from its id's hash that no other project wears, on a fill from the
+// same hash; once all twelve looks are taken, the first look and fill no project has, else the hashed one.
 func (s *Server) pickAvatar(ctx context.Context, id string) string {
-	used := map[string]bool{}
+	used, usedLook := map[string]bool{}, map[string]bool{}
 	if rows, err := s.q.ProjectAvatars(ctx); err == nil {
 		for _, r := range rows {
 			used[r.Avatar] = true
+			usedLook[avatarLook(r.Avatar)] = true
 		}
 	}
-	start := int(fnv32(id) % uint32(len(projectAvatars)))
+	var looks []string
+	for _, a := range projectAvatars {
+		if !slices.Contains(looks, avatarLook(a)) {
+			looks = append(looks, avatarLook(a))
+		}
+	}
+	h := fnv32(id)
+	start, fill := int(h%uint32(len(looks))), int(h/uint32(len(looks))%uint32(len(projectAvatars)/len(looks)))+1
+	for i := range looks {
+		if l := looks[(start+i)%len(looks)]; !usedLook[l] {
+			return fmt.Sprintf("%s-%d", l, fill)
+		}
+	}
 	for i := range projectAvatars {
 		if k := projectAvatars[(start+i)%len(projectAvatars)]; !used[k] {
 			return k
 		}
 	}
 	return projectAvatars[start]
+}
+
+// avatarLook is the mascot's look without its fill: "glasses-2" is "glasses".
+func avatarLook(a string) string {
+	if i := strings.LastIndex(a, "-"); i > 0 {
+		return a[:i]
+	}
+	return a
 }
 
 func fnv32(s string) uint32 {

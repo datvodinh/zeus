@@ -196,7 +196,7 @@ struct InboxScreen: View {
         .searchable(!nav.compact, text: $query)
         .navigationTitle("Inbox")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
         .onChange(of: nav.path) { _, p in
             if case .approval(let id)? = p.last, !nav.compact {
@@ -534,7 +534,7 @@ struct ApprovalScreen: View {
         }
         .background((inSheet ? Color.clear : Theme.bg).ignoresSafeArea())
         .inlineTitle()
-        .connectionUnderBar(!inSheet)
+        .connectionCapsule(!inSheet && !nav.compact)
         .region("approval-detail")
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
     }
@@ -821,36 +821,43 @@ struct LoginDetail: View {
     }
 }
 
-/// Inbox while it loads cold: section label bars, then grouped rows in their final shape (meta, action, consequence,
-/// then the two buttons).
+/// Inbox while it loads cold: the "Needs you" label, then question panels in their final shape (meta line, the
+/// question, two option rows, the footer row).
 struct InboxSkeleton: View {
     var body: some View {
         SkeletonScreen {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<2, id: \.self) { g in
-                    SkeletonBar(size: .small, width: g == 0 ? 84 : 40)
-                        .padding(.leading, 4)
-                        .padding(.top, g == 0 ? 6 : 22)
-                        .padding(.bottom, 10)
-                    VStack(spacing: 0) {
-                        ForEach(0..<(g == 0 ? 2 : 1), id: \.self) { r in
-                            VStack(alignment: .leading, spacing: 9) {
-                                SkeletonBar(size: .small, width: [170, 140][r])
-                                SkeletonBar(size: .custom(16), width: [150, 190][r])
-                                SkeletonBar(size: .small, width: [120, 96][r])
-                                HStack(spacing: 10) {
-                                    SkeletonBlock(radius: 18).frame(height: 36)
-                                    SkeletonBlock(radius: 18).frame(height: 36)
+                SkeletonBar(size: .small, width: 84)
+                    .padding(.leading, 6)
+                    .padding(.top, 6)
+                    .padding(.bottom, 12)
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(0..<2, id: \.self) { r in
+                        VStack(alignment: .leading, spacing: 8) {
+                            SkeletonBar(size: .small, width: [170, 140][r]).padding(.horizontal, 6)
+                            VStack(alignment: .leading, spacing: 0) {
+                                SkeletonBar(size: .custom(16), width: [230, 200][r])
+                                    .padding(.horizontal, 16)
+                                    .padding(.top, 10)
+                                    .padding(.bottom, 14)
+                                ForEach(0..<2, id: \.self) { k in
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        SkeletonBar(size: .custom(16), width: [70, 96][k])
+                                        SkeletonBar(size: .small, width: [120, 180][k])
+                                    }
+                                    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 12)
+                                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(k == 0 ? Theme.bg3 : .clear))
                                 }
-                                .padding(.top, 6)
+                                SkeletonBar(size: .custom(14), width: 190)
+                                    .padding(.horizontal, 16)
+                                    .frame(height: 52)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 14)
-                            if r < (g == 0 ? 1 : 0) { Rectangle().fill(Theme.sep).frame(height: 0.5).padding(.leading, 16) }
+                            .padding(8)
+                            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.bg2))
                         }
                     }
-                    .background(RoundedRectangle(cornerRadius: Theme.R.group, style: .continuous).fill(Theme.bg2))
                 }
                 Spacer(minLength: 0)
             }

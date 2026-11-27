@@ -34,7 +34,7 @@ struct SchedulesHome: View {
         .screen()
         .navigationTitle("Schedules")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button { nav.open(.allSchedules) } label: { Image(systemName: "list.bullet") }
@@ -301,7 +301,7 @@ struct AllSchedulesScreen: View {
         .screen()
         .navigationTitle("All Schedules")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {

@@ -138,7 +138,7 @@ struct FeedRowView: View {
     var body: some View {
         switch row {
         case .tools(_, let tools):
-            ToolGroup(tools: tools)
+            if inThread { ToolGroup(tools: tools) }
         case .item(let it):
             item(it)
         }
