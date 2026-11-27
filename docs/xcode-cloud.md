@@ -60,7 +60,9 @@ Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_
 - `ci_post_xcodebuild.sh`, after the test step: stops the stack and Postgres and prints the end of the stack's log into
   the build log.
 
-The suite runs on one simulator in order, each test with its own broker. Recordings: Xcode Cloud has no simulator
+The suite runs on one simulator in order, each test with its own broker. Xcode Cloud turns on the test time
+allowance (10 minutes by default), and the long sign-in and screenshot tests take longer, so each test allows itself
+30 minutes. Recordings: Xcode Cloud has no simulator
 recorder, so a test that prints `RECORD:<board>` gets no 4 s clip; its still screenshots are kept.
 
 ## TestFlight

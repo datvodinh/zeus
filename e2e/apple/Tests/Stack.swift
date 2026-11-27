@@ -308,6 +308,7 @@ class AppCase: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        executionTimeAllowance = 30 * 60
         let cls = String(describing: Swift.type(of: self))
         let test = String(name.split(separator: " ").last?.dropLast() ?? "")
         try XCTSkipUnless(Stack.selected(cls, test), "not in this run")
