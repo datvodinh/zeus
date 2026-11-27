@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.25
+# Zeus interaction contract v1.26
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -19,9 +19,9 @@ The coordinator-led model is the core, but Zeus takes the best of several produc
 |---|---|---|---|
 | Workspace | top | Your account: projects, pools, one Inbox | App shell |
 | Project | workspace | Goal, instructions, memory, files, repos, allowed environments and computers | Sidebar (Mac), Projects tab (iPhone) |
-| Coordinator chat | one per project | You and the coordinator. The only place work starts | Project's main view |
+| Coordinator chat | one per project | You and the coordinator. Where work starts; a thread can split off sub-threads (v1.26) | Project's main view |
 | Thread | project | One unit of work: title, state, checklist, messages, outputs. Started by the coordinator | Thread cards in chat, Threads list, thread view |
-| Sub-thread | thread | Helper work a thread or the coordinator fans out, often on another computer. Reports back to its parent | Inside the parent thread, and as a child card |
+| Sub-thread | thread | Helper work you, the thread or the coordinator split off, often on another computer. Reports back to its parent once | The parent's Sub-threads section; nested under the parent in Threads; "Part of" link at the top of the child |
 | Run | thread | One agent execution on one computer. A thread has one active run at a time | Thread Details only ("Running on mac-mini") |
 | Computer | workspace pool | A paired machine (computer worker or code worker) | Settings > Machines (with add/pair flow), thread Details |
 | Capability node | workspace pool | A machine that only answers typed commands (e.g. prod DB) | Settings > Machines, with a "node" badge |
@@ -31,6 +31,7 @@ The coordinator-led model is the core, but Zeus takes the best of several produc
 | Approval | workspace Inbox | A permission request from any run | Approved only in the Inbox (one across all projects, each item labeled with its project). Chat and thread show a read-only card linking to it |
 | Question / decision | thread | Something a thread needs you to answer or choose | Relayed as a coordinator chat message; also visible in the thread |
 | Live screen | run | Video of a computer run, with Take over | Thread card, thread view, full screen |
+| Desktop | computer | A screen on a computer: a sandbox desktop (per run, or the computer's own standing one) or the computer's real screen (host, off until you turn it on). One driver at a time: an agent or you (v1.26) | Machines > computer > Screen, live thumbnails in Machines, the thread's live screen |
 
 Hidden from users unless they open Details: session ids, seq, sandbox ids, tokens, raw events.
 
@@ -41,14 +42,14 @@ Run (Details only): `queued` · `starting` · `running` · `handing_off` · `fin
 
 ## 3. Coordinator behaviors
 
-1. Acknowledges every message right away. Answers small questions itself.
+1. Acknowledges every message right away. Answers short questions itself, in a few sentences, from what it already knows; everything else it delegates (v1.26, section 14).
 2. For real work: plans, starts one or more threads, picks computer and agent, posts a thread card per thread.
 3. Fans out sub-threads across computers when the work needs it (e.g. code on Linux, Safari test on a Mac, prod query via a node).
 4. Relays questions as chat messages; your answer in chat goes to the thread. You may also answer in the thread directly.
 5. Approvals: posts only a one-line pointer in chat ("Reconcile invoices needs approval: run a prod query"). Approving happens only in the Approvals inbox.
 6. On finish/failure: one short summary with output chips and a link to the thread.
 7. On computer offline or move: one note in plain words ("moved to another computer"); the computer name is in thread Details.
-8. Never approves anything, holds no secrets, runs no long work itself.
+8. Never approves anything, holds no secrets, does no task work itself: research, files, code, documents and anything past a few lookups go to a thread.
 9. Proactive: the broker posts a daily brief (event `brief.posted`); the coordinator and otherwise messages you only when something needs you. Frequency and topics are set in project settings.
 10. Approval items show the exact action (command, recipient, amount). Policy can mark actions as always blocked, even when approved.
 
@@ -85,7 +86,8 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `thread.idle` | Turn ended: card stops its spinner (`Thread.active` false), state stays working or review_ready; coordinator reports it and resolves once the goal is met |
 | `thread.failed` | Coordinator summary with output chips (`thread.done` is for script runs only) |
 | `output.added` | Chips on the message and thread header |
-| `subthread.started` | Child card inside the parent thread |
+| `subthread.started` | Child row in the parent's Sub-threads section; the child nests under its parent in Threads |
+| `desktop.changed` | Machines > computer > Screen and the live thumbnails: a desktop booted, closed, or changed driver (v1.26) |
 | `peer_message` | Thread view, labeled "from <thread> (peer)" |
 | `brief.posted` | Chat message from the broker plus push; summary of threads, needs-you items, outputs |
 | `computer.joined` / `computer.offline` | Settings > Machines; coordinator can use a new computer right away |
@@ -166,6 +168,17 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - One project folder (`README.md` map, read-only `memory/` render, `uploads/`, `outputs/`, topic folders, `.trash/`) synced into every run (built) and shown in the project's Files panel (iPhone: the project's top-right panel; no new tab). A file changed in two places keeps both: the later one is a conflict copy you resolve (keep the copy or the original).
 - Files in the apps (Dat, 2026-11-26; broker built, screens next): list a folder or the Recent list, search names and lines, versions (10 per file, 30 days), move, delete to Trash (30 days) and restore, image thumbnails. Every change is `file.changed` on `files:<project>`. Chat uploads land in `uploads/<date>/`; a chat message carries `files`, from you or the coordinator, and an output can be a project file. The Files screens follow the approved design, with the mascot for empty and error states (static now, animated later).
 
+## 14. Sub-threads, desktops and a delegating coordinator (Dat, 2026-11-27; designed, not built)
+- **The coordinator answers or delegates.** It answers a short question in a few sentences from the brief, memory, thread states, the fleet and usage. Anything that needs files, code, the web, a document, research or more than a few lookups becomes a thread (or a message to the thread that owns it), with a one-line reply that links it. Enforced by the broker for every host: a wake from your message gets 5 read calls (the 6th answers "reply with what you have, or start a thread"), and 3 minutes; other wakes get 5 minutes. `files_write` is for short notes only (4 KB); documents are thread work.
+- **Sub-threads you can see and start.** You can split off a sub-thread from any thread (its menu, or the composer): a goal and, optionally, a title. Placement picks its computer like any thread. The parent's agent is told at its next turn and gets the result once when the child finishes (as built for `sessions_spawn`); the coordinator gets `thread.spawned` with who started it. The coordinator's `start_thread` takes `parent`.
+- **The tree in the apps.** A parent shows a Sub-threads section under its checklist: each child's title, state, latest line and live thumbnail when it is on a screen. A child opens with a "Part of <parent>" link. Threads lists top-level threads with their children nested and collapsed (a count, and the parent shows needs-you when any child does). Project chat posts cards for top-level threads only; a child that needs you still reaches the Inbox and chat, labeled "in <parent>".
+- **Limits and lifecycle.** Depth up to 3 (built); at most 8 open sub-threads per parent and 24 open threads per tree, refused with a reason past that. Stopping, pausing or resolving a parent with open children asks once whether to stop them too (default yes).
+- **Desktops belong to computers.** A computer that can run desktops has one standing sandbox desktop (a Cua Linux container whose home survives restarts, so sign-ins stay) that you can open any time, plus the per-run desktops agents get (as built). Optionally its real screen (host): off until you turn it on in Machines with your passkey, never on prod without it; a second switch lets agents use it (off by default). Headless servers offer sandbox desktops only.
+- **You control a computer.** Machines > computer > Screen lists its desktops with live thumbnails and who drives each (you, an agent and its thread, or nobody). Opening one watches it; Control makes you the driver: an agent's actions wait until you hand back (as built for take over), and a desktop nobody else uses is simply yours. iPhone input: tap to click, drag, two-finger scroll, a trackpad mode, and a key bar (esc, tab, ctrl, option, cmd, arrows, paste). Leaving the screen hands back after 2 minutes in the background. Host control needs your passkey once per control session.
+- **Watching agents is the default.** Every computer with Docker or Podman gets the sandbox sidecar at install (no flag); Finish setup says what is missing otherwise. Any agent on such a computer gets the `computer_*` tools; its desktop boots at the first call, so code threads can open a browser too. The thread card, the thread and Machines show the live screen while an agent drives.
+- **Wire (planned):** `Desktop {id, machine, kind: sandbox | host, standing, state: off | booting | ready, driver: none | agent | you, thread, run, width, height}`; `desktop.list`, `desktop.open {machine, kind}`, `desktop.close`; `desktop.changed` on `fleet`. `ScreenWatch`, `ScreenControl` and `ScreenInput` take `desktop` beside `run`; `ScreenInput` adds `move`, `drag`, `double`, `button` and `paste`. `ThreadSpawn {parent, goal, title, needs}`; `Thread.subthreads {open, working, needs_you, done}`. `Machine.screen {sandbox, host, host_on, agents_on_host}`.
+- The UX and UI design threads design the Sub-threads section, the Screen list and the control view before the apps build them.
+
 ## 7. Resolved questions
 
 1. Thread hopping: a thread moves between runs at a checkpoint; parallel work on other computers is a sub-thread.
@@ -201,3 +214,4 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.23: Coordinator thinking, tool calls and streamed replies in the project chat (`CoordEvents`); its text is the reply, post_message only for thread pointers.
 - v1.24: Project memory: entries with kinds, versions and supersede; threads propose, the coordinator curates, rules only with your cite; one budgeted brief for every harness; project files folder planned.
 - v1.25: Files in the apps: `files.*` requests, `file.changed` on `files:<project>`, uploads and chat attachments, versions, Trash, conflict copies you resolve.
+- v1.26: Sub-threads you start and see as a tree; desktops belong to computers (standing sandbox, optional real screen) and you can control them from Machines; the coordinator answers short questions and delegates the rest.
