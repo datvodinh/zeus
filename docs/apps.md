@@ -115,7 +115,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
   lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
   Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
-  Account has Questions (Agents Ask Before, Face ID for production) and quiet hours under Notifications.
+  Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
