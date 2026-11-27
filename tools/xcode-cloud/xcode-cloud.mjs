@@ -101,7 +101,7 @@ async function setup() {
   const xcode = await api(`/v1/ciXcodeVersions/${xcodeId}`);
   const dest = (xcode.data.attributes.testDestinations || []).find((d) => PHONE.test(d.deviceTypeName));
   if (!dest) throw new Error(`Xcode ${xcode.data.attributes.version} lists no ${PHONE}`);
-  const runtime = dest.availableRuntimes.at(-1);
+  const runtime = dest.availableRuntimes.find((r) => /SimRuntime\.iOS-\d+-\d+$/.test(r.runtimeIdentifier)) || dest.availableRuntimes[0];
   const attributes = {
     name: WORKFLOW,
     description: "End-to-end UI tests and design-review screenshots on one iPhone simulator. Started by apple.yml only.",
