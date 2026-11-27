@@ -59,11 +59,13 @@ jobs:
         if: always()
         run: |
           mkdir -p "$OUT/shots"
+          echo "SHOTS_DIR=$(realpath "$OUT/shots")" >> "$GITHUB_ENV"
           for z in "$OUT"/*.zip; do
             [ -f "$z" ] || continue
             d="$OUT/unzip/$(basename "$z" .zip)"; mkdir -p "$d"; unzip -q -o "$z" -d "$d"
           done
           find "$OUT/unzip" -maxdepth 4 -name '*.xcresult' -type d 2>/dev/null | while read -r b; do
+            [ -d "$b/Data" ] || continue
             node tools/xcode-cloud/attachments.mjs "$b" "$OUT/shots"
           done
           echo "Saved on the server in $(cd "$OUT" && pwd)"
@@ -72,7 +74,7 @@ jobs:
         continue-on-error: true
         with:
           name: shots
-          path: ${{ env.OUT }}/shots
+          path: ${{ env.SHOTS_DIR }}
           retention-days: 5
       - name: Remove the xc branch
         if: always() && env.BRANCH != ''
