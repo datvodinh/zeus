@@ -267,6 +267,7 @@ struct ControlScreen: View {
     @State private var locked: Set<String> = []
     @State private var away = false
     @State private var took = false
+    @State private var leaving = false
 
     var body: some View {
         let fleet = client.fleet()
@@ -311,14 +312,18 @@ struct ControlScreen: View {
                 away = false
                 if d?.driver == "you" {
                     Task { await take() }
-                } else {
+                } else if !leaving {
+                    leaving = true
                     model.show("Handed back after 2 min away")
                     nav.back()
                 }
             }
         }
         .onChange(of: d?.driver) { was, now in
-            if was == "you", now != "you", phase == .active, !away { nav.back() }
+            if was == "you", now != "you", phase == .active, !away, !leaving {
+                leaving = true
+                nav.back()
+            }
         }
     }
 
@@ -419,6 +424,8 @@ struct ControlScreen: View {
     }
 
     private func handBack() async {
+        guard !leaving else { return }
+        leaving = true
         _ = await model.run(.screenControl(.with { $0.desktop = desktop; $0.takeOver = false }))
         nav.back()
     }
