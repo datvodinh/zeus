@@ -58,6 +58,11 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
 
 ## Logins, limits and fallback
 
+Changing (contract 17, 2026-11-27, not built): each harness will be signed in once from the app, the way its CLI
+signs in, and the broker will hold that sign-in for every computer. Only the broker's copy renews, and runs get the
+short-lived token. Model lists will come from each CLI (a catalog the broker keeps fresh), not from lists typed into
+the apps. What follows describes what runs today. See [gaps.md](gaps.md).
+
 Subscriptions are the default and API keys the fallback (contract section 9). What each harness gets is in the table
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
