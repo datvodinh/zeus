@@ -9,19 +9,31 @@ struct ThreadSheet: View {
 
     var body: some View {
         @Bindable var nav = nav
+        let over = nav.approval.map(Over.approval) ?? nav.newThreadFrom.map(Over.newThread)
         NavigationStack(path: $nav.threadPath) {
             ThreadScreen(id: id)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { k in
-            NewThreadSheet(from: k.id)
-        }
-        .sheet(item: Binding(get: { nav.approval.map(SheetKey.init) }, set: { nav.approval = $0?.id })) { k in
-            ApprovalSheet(id: k.id)
+        .sheet(item: Binding(get: { over }, set: { if $0 == nil { nav.approval = nil; nav.newThreadFrom = nil } })) { o in
+            switch o {
+            case .approval(let a): ApprovalSheet(id: a)
+            case .newThread(let from): NewThreadSheet(from: from)
+            }
         }
         .region("thread-sheet")
+    }
+
+    /// One sheet over the thread at a time: an approval, or New Thread from its ··· menu.
+    private enum Over: Identifiable {
+        case approval(String), newThread(String)
+        var id: String {
+            switch self {
+            case .approval(let a): "approval-\(a)"
+            case .newThread(let t): "new-\(t)"
+            }
+        }
     }
 }
 
