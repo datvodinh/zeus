@@ -10,6 +10,10 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     var back: (() -> Void)?
     var skip: String = ""
     var onSkip: (() -> Void)?
+    /// Skip as plain words in the nav row's right slot, with no glass (Connect AI).
+    var plainSkip = false
+    /// The title as a 17 pt semibold line centred in the nav row, with the list just under it (as on Agents).
+    var inline = false
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
     #if os(iOS)
@@ -23,25 +27,38 @@ struct OnboardingPage<Content: View, Foot: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !Theme.mac, back != nil || onSkip != nil {
-                HStack {
-                    if let back {
-                        Button(action: back) {
-                            Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .medium)).frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                        .accessibilityLabel("Back")
-                        .accessibilityIdentifier("back")
+            if !Theme.mac, inline || back != nil || onSkip != nil {
+                ZStack {
+                    if inline {
+                        Text(title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                            .padding(.horizontal, 64)
+                            .accessibilityAddTraits(.isHeader)
                     }
-                    Spacer()
-                    if let onSkip {
-                        Button(action: onSkip) {
-                            Text(skip).font(.scaled(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
+                    HStack {
+                        if let back {
+                            Button(action: back) {
+                                Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .medium)).frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .accessibilityLabel("Back")
+                            .accessibilityIdentifier("back")
                         }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .capsule)
-                        .accessibilityIdentifier("skip")
+                        Spacer()
+                        if let onSkip, plainSkip {
+                            Button(action: onSkip) {
+                                Text(skip).font(.scaled(size: 17)).foregroundStyle(Theme.text2).padding(.horizontal, 4).frame(height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("skip")
+                        } else if let onSkip {
+                            Button(action: onSkip) {
+                                Text(skip).font(.scaled(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .accessibilityIdentifier("skip")
+                        }
                     }
                 }
                 .padding(.horizontal, Theme.S.edge)
@@ -50,7 +67,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.S.section) {
-                    if !title.isEmpty {
+                    if !title.isEmpty, !inline || Theme.mac {
                         Text(title)
                             .font(Theme.mac ? .scaled(size: 26, weight: .bold) : Theme.F.largeTitle)
                             .tracking(Theme.mac ? 0 : 0.37)
@@ -60,6 +77,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                     }
                     content
                 }
+                .padding(.top, inline && !Theme.mac ? 4 : 0)
                 .padding(.horizontal, Theme.S.edge)
                 .frame(maxWidth: column, alignment: .leading)
                 .frame(maxWidth: .infinity)
@@ -252,7 +270,7 @@ struct SignInScreen: View {
     }
 
     private var form: some View {
-        OnboardingPage(title: "Sign In", id: "signin", back: backAction) {
+        OnboardingPage(title: "Sign In", id: "signin", back: backAction, inline: true) {
             if current == 1 {
                 Group2 {
                     FieldCell(placeholder: "Email address", text: $email)

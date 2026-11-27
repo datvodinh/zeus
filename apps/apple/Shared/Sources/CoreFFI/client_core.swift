@@ -1346,13 +1346,20 @@ public struct LoginVm: Equatable, Hashable {
      * The page shows a code to paste back here (`LoginCode`) instead of one to type there.
      */
     public var paste: Bool
+    /**
+     * When the sign-in started waiting on you.
+     */
+    public var createdMs: Int64
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: String, harness: String, machine: String, machineName: String, code: String, url: String, expiresMs: Int64, 
         /**
          * The page shows a code to paste back here (`LoginCode`) instead of one to type there.
-         */paste: Bool) {
+         */paste: Bool, 
+        /**
+         * When the sign-in started waiting on you.
+         */createdMs: Int64) {
         self.id = id
         self.harness = harness
         self.machine = machine
@@ -1361,6 +1368,7 @@ public struct LoginVm: Equatable, Hashable {
         self.url = url
         self.expiresMs = expiresMs
         self.paste = paste
+        self.createdMs = createdMs
     }
 
     
@@ -1386,7 +1394,8 @@ public struct FfiConverterTypeLoginVm: FfiConverterRustBuffer {
                 code: FfiConverterString.read(from: &buf), 
                 url: FfiConverterString.read(from: &buf), 
                 expiresMs: FfiConverterInt64.read(from: &buf), 
-                paste: FfiConverterBool.read(from: &buf)
+                paste: FfiConverterBool.read(from: &buf), 
+                createdMs: FfiConverterInt64.read(from: &buf)
         )
     }
 
@@ -1399,6 +1408,7 @@ public struct FfiConverterTypeLoginVm: FfiConverterRustBuffer {
         FfiConverterString.write(value.url, into: &buf)
         FfiConverterInt64.write(value.expiresMs, into: &buf)
         FfiConverterBool.write(value.paste, into: &buf)
+        FfiConverterInt64.write(value.createdMs, into: &buf)
     }
 }
 

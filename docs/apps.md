@@ -116,6 +116,25 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
   Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
+- **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
+  its plan and use, the key in use, "Not signed in", or "Sign in again" (`Screens/SignInScreens.swift`), then the
+  Coordinator; the list is fixed, so there is no Add button. Agents and a harness's page are grouped lists like
+  Machines (component 13). A harness's page has the sign-in ("✓ Signed in", the plan's Used meter with its reset
+  time, or "<vendor> signed you out" with the threads waiting on it), Model and API key, and Sign Out. Sign In opens
+  one 548 pt sheet driven by `login.step` (`Client.loginSteps`): how to sign in (the methods from `login.list`;
+  OpenCode as one row per provider, OpenAI's ChatGPT sign-in and key behind one row that asks which), then the code
+  to confirm or the page to open and the code to paste, or a key field; Signed in, or No computer is online with Try
+  Again. The CLI's command sits under the title at every step ("codex login" while you pick), the status line stays
+  empty until "Waiting for <vendor>", and closing the sheet mid-sign-in sends `login.cancel`. Connect AI in
+  onboarding uses the same sheet, with Skip as plain words, GitHub in its own group with Connect, and Continue at 40%
+  until one sign-in works. Sign In, Pair a Computer and Connect AI carry their title inline (17 semibold, centred
+  between back and Skip), with the list starting just under it as on Agents. A shared sign-in that ended is one
+  Inbox panel under "Needs you" (its meta line names the harness, the threads waiting and the age) and a panel above a waiting thread's composer; a computer's own sign-in
+  stays a Setup row. Every
+  model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the
+  model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
+  grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
+  failed probe. A thread whose model left the list shows the fallback with "<model> was retired".
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group

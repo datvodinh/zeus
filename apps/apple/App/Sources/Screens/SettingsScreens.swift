@@ -272,14 +272,9 @@ struct GeneralSettings: View {
             Picker("Time Zone", selection: Binding(get: { s.timeZone }, set: { v in save(model, s) { $0.timeZone = v } })) {
                 ForEach(Array(Set([s.timeZone] + TimeZone.knownTimeZoneIdentifiers)).sorted(), id: \.self) { Text($0).tag($0) }
             }
-            Picker("Model for New Threads", selection: Binding(get: { s.defaultWorkerModel }, set: { v in
+            ModelCell(label: "Model for New Threads", harness: "claude-code", selected: s.defaultWorkerModel, id: "default-model") { v in
                 save(model, s) { $0.defaultWorkerModel = v }
-            })) {
-                ForEach(Array(Set([s.defaultWorkerModel, "opus", "sonnet", "haiku"])).filter { !$0.isEmpty }.sorted(), id: \.self) {
-                    Text(Fmt.model($0)).tag($0)
-                }
             }
-            .accessibilityIdentifier("default-model")
         }
     }
 }

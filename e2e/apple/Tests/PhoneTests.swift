@@ -15,11 +15,17 @@ final class OnboardingTests: AppCase {
         type("code", code)
         tap("email-finish")
 
-        // Connect: the Claude subscription token.
+        // Connect AI: Claude Code with a pasted setup token, in the same sheet as Agents.
         see(el("connect"))
-        tap("add-claude")
-        type("token", "sk-ant-oat01-test-token-0000")
-        tap("sheet-primary")
+        XCTAssertFalse(el("continue").isEnabled)
+        tap("connect-claude-code")
+        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'sign-in-method' AND label CONTAINS 'Paste a token'")).firstMatch
+        see(paste)
+        paste.tap()
+        type("key-input", "sk-ant-oat01-test-token-0000")
+        tap("sign-in-save")
+        see(el("signed-in-title"), 30)
+        tap("sign-in-done")
         see(el("connected"))
         try await broker.signIn("dana@example.com")
         try await eventually("the Claude token is stored") { try await broker.credentials().contains { $0["kind"] as? String == "claude_token" } }
@@ -384,30 +390,6 @@ final class CredentialsTests: AppCase {
         see(el("credential-row"))
         try await eventually("the key is stored") {
             try await broker.credentials().contains { $0["name"] as? String == "openrouter/api-key" && $0["env"] as? String == "dev" }
-        }
-    }
-}
-
-final class AgentsTests: AppCase {
-    func testAddAnAgentWithAKey() async throws {
-        try XCTSkipIf(wide)
-        try await broker.onboarded()
-        try await broker.machine("linux-02")
-        try await broker.do(["credentialSet": ["kind": "api_key", "name": "openrouter/api-key", "env": "dev", "value": "sk-or-test-1234"]])
-        try await launch()
-        openMachines("agents")
-        tap("add-agent")
-        tap("harness-opencode")
-        tap("sheet-primary")
-        let key = button("openrouter/api-key")
-        see(key)
-        key.tap()
-        tap("sheet-primary")
-        tap("sheet-primary")
-        see(el("agent-detail"), 30)
-        try await eventually("the agent is saved") {
-            let a = ((try await broker.do(["agentList": [:]])["agents"] as? JSON)?["agents"] as? [JSON]) ?? []
-            return a.contains { $0["harness"] as? String == "opencode" }
         }
     }
 }

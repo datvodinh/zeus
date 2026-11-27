@@ -576,6 +576,7 @@ func (s *Server) waitOnShared(ctx context.Context, d *daemonSess, h, run string)
 		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: loginID(h)}); err == nil {
 			s.emitThreadState(ctx, nt)
 		}
+		go s.replacePaused(context.WithoutCancel(ctx))
 	}
 	return nil
 }

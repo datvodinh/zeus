@@ -598,7 +598,7 @@ struct PillButtonStyle: ButtonStyle {
                 }
             }
         }
-        .opacity(configuration.isPressed ? 0.8 : enabled ? 1 : 0.3)
+        .opacity(configuration.isPressed ? 0.8 : enabled ? 1 : 0.4)
         .scaleEffect(configuration.isPressed ? 0.97 : 1)
         .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
