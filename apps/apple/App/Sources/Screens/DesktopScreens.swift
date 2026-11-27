@@ -24,7 +24,7 @@ enum DesktopWords {
 
     /// The desktop an id names; a run's key also finds the real screen lent to that run.
     static func find(_ ds: [DesktopVm], _ id: String) -> DesktopVm? {
-        ds.first { $0.id == id } ?? ds.first { !$0.run.isEmpty && Client.runKey($0.run) == id }
+        ds.first { $0.id == id } ?? ds.first { !$0.run.isEmpty && "run:\($0.run)" == id }
     }
 
     /// The real screen is locked until you turn it on for its computer.
