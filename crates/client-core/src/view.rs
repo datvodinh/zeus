@@ -185,6 +185,51 @@ pub struct MachineVm {
     pub sandbox: bool,
     pub host_scripts: bool,
     pub commands: Vec<CommandVm>,
+    /// It runs sandbox desktops: a standing one you can open, and one per agent.
+    pub desktops: bool,
+}
+
+/// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopVm {
+    pub id: String,
+    pub machine: String,
+    /// sandbox | host
+    pub kind: String,
+    pub standing: bool,
+    /// off | booting | ready
+    pub state: String,
+    /// none | agent | you
+    pub driver: String,
+    pub thread: String,
+    pub thread_title: String,
+    pub title: String,
+    pub driver_harness: String,
+    pub run: String,
+    pub width: i32,
+    pub height: i32,
+}
+
+impl From<&pb::Desktop> for DesktopVm {
+    fn from(d: &pb::Desktop) -> Self {
+        DesktopVm {
+            id: d.id.clone(),
+            machine: d.machine.clone(),
+            kind: d.kind.clone(),
+            standing: d.standing,
+            state: d.state.clone(),
+            driver: d.driver.clone(),
+            thread: d.thread.clone(),
+            thread_title: d.thread_title.clone(),
+            title: d.title.clone(),
+            driver_harness: d.driver_harness.clone(),
+            run: d.run.clone(),
+            width: d.width,
+            height: d.height,
+        }
+    }
 }
 
 /// One command a capability node answers, as its detail lists it.
@@ -229,6 +274,7 @@ impl From<&pb::Machine> for MachineVm {
             sandbox: m.sandbox,
             host_scripts: m.host_scripts,
             commands: m.commands.iter().map(CommandVm::from).collect(),
+            desktops: m.screen.as_ref().is_some_and(|s| s.sandbox),
         }
     }
 }
@@ -497,6 +543,8 @@ pub struct InboxView {
 #[serde(rename_all = "camelCase")]
 pub struct FleetView {
     pub machines: Vec<MachineVm>,
+    /// Every computer's desktops: its standing sandbox (off until you open it) and agents' open ones.
+    pub desktops: Vec<DesktopVm>,
     pub usage: Vec<UsageVm>,
     pub loaded: bool,
 }

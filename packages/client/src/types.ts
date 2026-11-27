@@ -85,6 +85,23 @@ export interface MachineVm {
   sandbox: boolean;
   hostScripts: boolean;
   commands: CommandVm[];
+  desktops: boolean;
+}
+
+export interface DesktopVm {
+  id: string;
+  machine: string;
+  kind: "sandbox" | "host";
+  standing: boolean;
+  state: "off" | "booting" | "ready";
+  driver: "none" | "agent" | "you";
+  thread: string;
+  threadTitle: string;
+  title: string;
+  driverHarness: string;
+  run: string;
+  width: number;
+  height: number;
 }
 
 export interface CommandVm {
@@ -220,6 +237,7 @@ export interface InboxView {
 
 export interface FleetView {
   machines: MachineVm[];
+  desktops: DesktopVm[];
   usage: UsageVm[];
   loaded: boolean;
 }
