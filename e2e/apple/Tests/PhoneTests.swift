@@ -184,7 +184,8 @@ final class InboxTests: AppCase {
         see(el("question-undo"))
         try await eventually("not allowed", 20) { try await broker.approvals().isEmpty }
         see(el("question-answered"))
-        openInbox()
+        tab("Inbox")
+        see(el("empty"))
         gone(el("inbox-question"))
     }
 }
@@ -220,7 +221,7 @@ final class QuestionTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("start: tagged fix")
-        let tag = app.links["start: tagged fix"].firstMatch
+        let tag = app.links.matching(NSPredicate(format: "label CONTAINS %@", "start: tagged fix")).firstMatch
         see(tag, 60)
         gone(el("thread-chip"), 5)
         tag.tap()
