@@ -40,7 +40,11 @@ func TestWebStack(t *testing.T) {
 	}
 	stack.Bin(t, "broker")
 	ws := &webStack{t: t, web: web, brokers: map[string]*webBroker{}, done: make(chan struct{})}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	addr := os.Getenv("E2E_WEB_STACK_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:0"
+	}
+	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +55,7 @@ func TestWebStack(t *testing.T) {
 	}
 	select {
 	case <-ws.done:
-	case <-time.After(55 * time.Minute):
+	case <-time.After(165 * time.Minute):
 		ws.once.Do(func() { close(ws.done) })
 	}
 	_ = srv.Close()
@@ -104,6 +108,10 @@ func (ws *webStack) get(id string) (*webBroker, error) {
 
 func (ws *webStack) routes() http.Handler {
 	mux := http.NewServeMux()
+	// What the UI tests on Xcode Cloud run, from the tested commit's trailers (apps/apple/ci_scripts).
+	mux.HandleFunc("GET /config", func(w http.ResponseWriter, _ *http.Request) {
+		reply(w, map[string]any{"only": strings.Fields(os.Getenv("E2E_APPLE_ONLY")), "shots": os.Getenv("E2E_APPLE_SHOTS")}, nil)
+	})
 	mux.HandleFunc("POST /stop", func(w http.ResponseWriter, _ *http.Request) {
 		ws.once.Do(func() { close(ws.done) })
 		reply(w, map[string]bool{"ok": true}, nil)

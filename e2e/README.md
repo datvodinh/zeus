@@ -13,7 +13,7 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
 - `web/`: Playwright against the built web app on real brokers (started by `go/` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
-- `apple/`: XCUITest flows, run on the self-hosted Mac by dispatching `apple.yml`.
+- `apple/`: XCUITest flows, run on Xcode Cloud by dispatching `apple.yml` ([docs/xcode-cloud.md](../docs/xcode-cloud.md)).
 
 CI never runs these. Run only the tests a change touches before pushing (`docs/ci.md`).
 

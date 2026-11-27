@@ -19,8 +19,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Root is the repository root.
+// Root is the repository root, or E2E_ROOT where the tests run without the source (Xcode Cloud's test step, which
+// gets the built stack only: docs/xcode-cloud.md).
 var Root = func() string {
+	if r := os.Getenv("E2E_ROOT"); r != "" {
+		return r
+	}
 	_, f, _, _ := runtime.Caller(0)
 	return filepath.Clean(filepath.Join(filepath.Dir(f), "..", "..", ".."))
 }()
@@ -51,6 +55,12 @@ func Bin(t testing.TB, name string) string {
 }
 
 func build() {
+	// Binaries built ahead of time (BuildAll), for a machine with no Go toolchain or source.
+	if d := os.Getenv("E2E_BIN_DIR"); d != "" {
+		binDir = d
+		buildErr = ensurePostgres()
+		return
+	}
 	binDir, buildErr = os.MkdirTemp("", "e2e-bin-")
 	if buildErr != nil {
 		return

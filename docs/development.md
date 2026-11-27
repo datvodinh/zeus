@@ -49,7 +49,7 @@ do, against fake harnesses that speak the recorded protocols. A change ships wit
 | --- | --- | --- |
 | `e2e/go` | Broker, coordinator and daemons on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap, LiveKit | `mise run e2e:go` |
 | `e2e/web` | Playwright against the built web app on real brokers, at Mac and iPhone widths | `mise run e2e:web` |
-| `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On the self-hosted Mac ([apple-runner.md](apple-runner.md)) |
+| `e2e/apple` | XCUITest on one iPhone simulator, on real brokers started next to it | On Xcode Cloud ([xcode-cloud.md](xcode-cloud.md)) |
 
 Run **only what your change affects**, not the whole suite:
 
@@ -66,19 +66,18 @@ Decide from the change whether e2e is needed at all: docs, styling and non-funct
 
 ## CI
 
-The owner's GitHub Actions minutes and the Mac are limited, so only release and deploy run on their own. Checks and
-end-to-end tests run on the agent's own machine (the Linux server or the self-hosted Mac) before it pushes, and only
+The owner's GitHub Actions minutes and Xcode Cloud hours are limited, so only release and deploy run on their own. Checks
+and end-to-end tests run on the agent's own machine (the Linux server) or, for the iPhone, on Xcode Cloud before it pushes, and only
 the ones the change touches. [ci.md](ci.md) has the full rules and the "what to run before you push" table.
 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
 | `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component (image, installer and Apple release steps are TODOs) |
-| `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on the self-hosted Mac; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
 | `ci.yml` | Manual only | Lint, type-check, build and the generated-code check for the affected lanes; never e2e |
-| `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `mac` |
+| `apple.yml` | Manual only | Starts the Xcode Cloud "UI tests" workflow from the server's runner and saves the screenshots; inputs `only`, `shots` |
 | `desktop.yml` | Manual only | Tauri builds for Windows and Linux |
 
-- Never GitHub-hosted macOS runners: Apple jobs run only on `[self-hosted, macOS, ARM64]`.
+- Never GitHub-hosted macOS runners and no Mac runner: Apple builds, tests and TestFlight run on Xcode Cloud.
 - Docs are updated in every change.
 
 Affected lanes (`tools/affected/affected.sh`):
