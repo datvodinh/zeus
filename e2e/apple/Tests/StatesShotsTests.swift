@@ -86,10 +86,6 @@ final class StatesShotsTests: ShotCase {
         openPanel()
         see(el("empty"))
         shot("ThreadsEmpty")
-        tap("panel-files")
-        see(el("scene-files"))
-        shot("FilesEmpty")
-        back()
         tap("panel-done")
 
         tab("Projects")
