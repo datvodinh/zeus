@@ -366,7 +366,13 @@ class AppCase: XCTestCase {
     func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let e = el(id)
         see(e, file: file, line: line)
-        e.tap()
+        press(e)
+    }
+
+    /// Taps an element; one XCTest reports as not hittable (a glass control at the top of a sheet) gets the touch at its
+    /// centre instead, which is where a finger lands.
+    func press(_ e: XCUIElement) {
+        if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
 
     func type(_ id: String, _ s: String, file: StaticString = #filePath, line: UInt = #line) {

@@ -72,8 +72,8 @@ final class MessagesTests: ShotCase {
     }
 
     private func message(_ words: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(
-            format: "(identifier == 'you-message' OR identifier == 'coordinator-message') AND label CONTAINS %@", words)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'you-message' OR identifier == 'coordinator-message'"))
+            .containing(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
     }
 
     private func hold(_ e: XCUIElement) {
