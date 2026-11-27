@@ -85,6 +85,13 @@ func (a *appSess) closeAll() {
 	}
 }
 
+func loginRes(l *pb.Login, err error) (*pb.Response, error) {
+	if err != nil {
+		return nil, err
+	}
+	return &pb.Response{Result: &pb.Response_Login{Login: l}}, nil
+}
+
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
 
 func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {
@@ -199,6 +206,20 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return nil, s.answerDecision(ctx, a.who, p.DecisionAnswer)
 	case *pb.Request_QuestionAnswer:
 		return nil, s.answerQuestion(ctx, a.who, p.QuestionAnswer)
+	case *pb.Request_LoginList:
+		return &pb.Response{Result: &pb.Response_Logins{Logins: s.loginList(ctx)}}, nil
+	case *pb.Request_LoginStart:
+		l, err := s.loginStart(ctx, a.who, p.LoginStart)
+		return loginRes(l, err)
+	case *pb.Request_LoginAnswer:
+		l, err := s.loginAnswer(ctx, a.who, p.LoginAnswer)
+		return loginRes(l, err)
+	case *pb.Request_LoginCancel:
+		l, err := s.loginCancel(ctx, p.LoginCancel)
+		return loginRes(l, err)
+	case *pb.Request_LoginEnd:
+		l, err := s.loginEnd(ctx, a.who, p.LoginEnd)
+		return loginRes(l, err)
 	case *pb.Request_ModelsList:
 		m, err := s.modelsList(ctx, p.ModelsList.Harness, p.ModelsList.Refresh)
 		if err != nil {

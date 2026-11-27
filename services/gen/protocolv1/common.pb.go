@@ -3191,6 +3191,288 @@ func (x *Models) GetMachineName() string {
 	return ""
 }
 
+// Login is one harness's sign-in, kept in the broker and shared by every computer (contract section 17).
+type Login struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// login:<harness>
+	Id      string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Harness string `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
+	// subscription | api_key; empty when signed out.
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// Who is signed in (the account's email or name) and on which plan, as the sign-in says.
+	Account string `protobuf:"bytes,4,opt,name=account,proto3" json:"account,omitempty"`
+	Plan    string `protobuf:"bytes,5,opt,name=plan,proto3" json:"plan,omitempty"`
+	// ok | signing_in | expired | refused; empty when signed out.
+	State string `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	// How runs get it: token (only the short-lived part, in memory) | file (the login file in the run's home) |
+	// per_machine (each computer's own sign-in, the fallback).
+	Delivery  string `protobuf:"bytes,7,opt,name=delivery,proto3" json:"delivery,omitempty"`
+	ExpiresMs int64  `protobuf:"varint,8,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	RenewedMs int64  `protobuf:"varint,9,opt,name=renewed_ms,json=renewedMs,proto3" json:"renewed_ms,omitempty"`
+	// One line for the harness row (why it is refused, which computer holds a per_machine sign-in).
+	Hint string `protobuf:"bytes,10,opt,name=hint,proto3" json:"hint,omitempty"`
+	// What Sign In offers for this harness, in order.
+	Methods       []*LoginMethod `protobuf:"bytes,11,rep,name=methods,proto3" json:"methods,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Login) Reset() {
+	*x = Login{}
+	mi := &file_protocol_v1_common_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Login) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Login) ProtoMessage() {}
+
+func (x *Login) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Login.ProtoReflect.Descriptor instead.
+func (*Login) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *Login) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Login) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *Login) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *Login) GetAccount() string {
+	if x != nil {
+		return x.Account
+	}
+	return ""
+}
+
+func (x *Login) GetPlan() string {
+	if x != nil {
+		return x.Plan
+	}
+	return ""
+}
+
+func (x *Login) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Login) GetDelivery() string {
+	if x != nil {
+		return x.Delivery
+	}
+	return ""
+}
+
+func (x *Login) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
+func (x *Login) GetRenewedMs() int64 {
+	if x != nil {
+		return x.RenewedMs
+	}
+	return 0
+}
+
+func (x *Login) GetHint() string {
+	if x != nil {
+		return x.Hint
+	}
+	return ""
+}
+
+func (x *Login) GetMethods() []*LoginMethod {
+	if x != nil {
+		return x.Methods
+	}
+	return nil
+}
+
+// LoginMethod is one way to sign in to a harness, the way its CLI offers it.
+type LoginMethod struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Label string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// subscription (the CLI's own sign-in on a computer) | token (paste a token) | api_key (paste a key)
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// The terminal command the sign-in is, shown under the sheet's title.
+	Command string `protobuf:"bytes,4,opt,name=command,proto3" json:"command,omitempty"`
+	// For api_key: the provider the key is for.
+	Provider      string `protobuf:"bytes,5,opt,name=provider,proto3" json:"provider,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginMethod) Reset() {
+	*x = LoginMethod{}
+	mi := &file_protocol_v1_common_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginMethod) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginMethod) ProtoMessage() {}
+
+func (x *LoginMethod) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginMethod.ProtoReflect.Descriptor instead.
+func (*LoginMethod) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *LoginMethod) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LoginMethod) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *LoginMethod) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *LoginMethod) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *LoginMethod) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+// LoginToken is the short-lived part of a shared sign-in, for a run whose CLI takes a token in memory.
+type LoginToken struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Plan          string                 `protobuf:"bytes,3,opt,name=plan,proto3" json:"plan,omitempty"`
+	ExpiresMs     int64                  `protobuf:"varint,4,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginToken) Reset() {
+	*x = LoginToken{}
+	mi := &file_protocol_v1_common_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginToken) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginToken) ProtoMessage() {}
+
+func (x *LoginToken) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginToken.ProtoReflect.Descriptor instead.
+func (*LoginToken) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *LoginToken) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+func (x *LoginToken) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *LoginToken) GetPlan() string {
+	if x != nil {
+		return x.Plan
+	}
+	return ""
+}
+
+func (x *LoginToken) GetExpiresMs() int64 {
+	if x != nil {
+		return x.ExpiresMs
+	}
+	return 0
+}
+
 var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
@@ -3525,7 +3807,36 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"refreshing\x18\x06 \x01(\bR\n" +
 	"refreshing\x12\x14\n" +
 	"\x05error\x18\a \x01(\tR\x05error\x12!\n" +
-	"\fmachine_name\x18\b \x01(\tR\vmachineNameB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\fmachine_name\x18\b \x01(\tR\vmachineName\"\xab\x02\n" +
+	"\x05Login\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aharness\x18\x02 \x01(\tR\aharness\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x18\n" +
+	"\aaccount\x18\x04 \x01(\tR\aaccount\x12\x12\n" +
+	"\x04plan\x18\x05 \x01(\tR\x04plan\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\x12\x1a\n" +
+	"\bdelivery\x18\a \x01(\tR\bdelivery\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\b \x01(\x03R\texpiresMs\x12\x1d\n" +
+	"\n" +
+	"renewed_ms\x18\t \x01(\x03R\trenewedMs\x12\x12\n" +
+	"\x04hint\x18\n" +
+	" \x01(\tR\x04hint\x122\n" +
+	"\amethods\x18\v \x03(\v2\x18.protocol.v1.LoginMethodR\amethods\"}\n" +
+	"\vLoginMethod\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x12\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x18\n" +
+	"\acommand\x18\x04 \x01(\tR\acommand\x12\x1a\n" +
+	"\bprovider\x18\x05 \x01(\tR\bprovider\"\x81\x01\n" +
+	"\n" +
+	"LoginToken\x12!\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\x12\x12\n" +
+	"\x04plan\x18\x03 \x01(\tR\x04plan\x12\x1d\n" +
+	"\n" +
+	"expires_ms\x18\x04 \x01(\x03R\texpiresMsB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_common_proto_rawDescOnce sync.Once
@@ -3539,7 +3850,7 @@ func file_protocol_v1_common_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_common_proto_rawDescData
 }
 
-var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_protocol_v1_common_proto_goTypes = []any{
 	(*Needs)(nil),              // 0: protocol.v1.Needs
 	(*Project)(nil),            // 1: protocol.v1.Project
@@ -3567,6 +3878,9 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*FileEntry)(nil),          // 23: protocol.v1.FileEntry
 	(*ModelInfo)(nil),          // 24: protocol.v1.ModelInfo
 	(*Models)(nil),             // 25: protocol.v1.Models
+	(*Login)(nil),              // 26: protocol.v1.Login
+	(*LoginMethod)(nil),        // 27: protocol.v1.LoginMethod
+	(*LoginToken)(nil),         // 28: protocol.v1.LoginToken
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	0,  // 0: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
@@ -3577,11 +3891,12 @@ var file_protocol_v1_common_proto_depIdxs = []int32{
 	20, // 5: protocol.v1.Schedule.recent:type_name -> protocol.v1.ScheduleRun
 	22, // 6: protocol.v1.FileEntry.by:type_name -> protocol.v1.FileBy
 	24, // 7: protocol.v1.Models.models:type_name -> protocol.v1.ModelInfo
-	8,  // [8:8] is the sub-list for method output_type
-	8,  // [8:8] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	27, // 8: protocol.v1.Login.methods:type_name -> protocol.v1.LoginMethod
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_common_proto_init() }
@@ -3595,7 +3910,7 @@ func file_protocol_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_common_proto_rawDesc), len(file_protocol_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   26,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

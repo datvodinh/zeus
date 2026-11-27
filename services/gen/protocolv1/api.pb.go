@@ -4997,7 +4997,11 @@ type Lease struct {
 	Login string `protobuf:"bytes,3,opt,name=login,proto3" json:"login,omitempty"`
 	// The API key is not in env: the harness reads it through the daemon's key helper (Claude Code apiKeyHelper),
 	// which asks the broker each time, so the key stays out of the process environment and stops with the run.
-	KeyHelper     bool `protobuf:"varint,4,opt,name=key_helper,json=keyHelper,proto3" json:"key_helper,omitempty"`
+	KeyHelper bool `protobuf:"varint,4,opt,name=key_helper,json=keyHelper,proto3" json:"key_helper,omitempty"`
+	// A shared sign-in (contract section 17): the short-lived token, or the login file for the run's home.
+	Token         *LoginToken `protobuf:"bytes,5,opt,name=token,proto3" json:"token,omitempty"`
+	File          string      `protobuf:"bytes,6,opt,name=file,proto3" json:"file,omitempty"`
+	LoginId       string      `protobuf:"bytes,7,opt,name=login_id,json=loginId,proto3" json:"login_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5058,6 +5062,27 @@ func (x *Lease) GetKeyHelper() bool {
 		return x.KeyHelper
 	}
 	return false
+}
+
+func (x *Lease) GetToken() *LoginToken {
+	if x != nil {
+		return x.Token
+	}
+	return nil
+}
+
+func (x *Lease) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+func (x *Lease) GetLoginId() string {
+	if x != nil {
+		return x.LoginId
+	}
+	return ""
 }
 
 // ApprovalAsk blocks until the policy or you decide.
@@ -5183,7 +5208,15 @@ type LoginReport struct {
 	// paste: the sign-in page shows a code you paste back (LoginCode), as Claude's setup-token does.
 	Paste bool `protobuf:"varint,8,opt,name=paste,proto3" json:"paste,omitempty"`
 	// token: the long-lived Claude token the setup produced, with done and ok. The broker stores it as claude_token.
-	Token         string `protobuf:"bytes,9,opt,name=token,proto3" json:"token,omitempty"`
+	Token string `protobuf:"bytes,9,opt,name=token,proto3" json:"token,omitempty"`
+	// login_id: this report belongs to a sign-in the app started (LoginRun) or a renewal (LoginRenew).
+	LoginId string `protobuf:"bytes,10,opt,name=login_id,json=loginId,proto3" json:"login_id,omitempty"`
+	// file: the login file the CLI wrote, with done and ok; it is not kept on the computer.
+	File string `protobuf:"bytes,11,opt,name=file,proto3" json:"file,omitempty"`
+	// Why it failed, in the CLI's words.
+	Error string `protobuf:"bytes,12,opt,name=error,proto3" json:"error,omitempty"`
+	// renewed: the report answers LoginRenew.
+	Renewed       bool `protobuf:"varint,13,opt,name=renewed,proto3" json:"renewed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5281,6 +5314,591 @@ func (x *LoginReport) GetToken() string {
 	return ""
 }
 
+func (x *LoginReport) GetLoginId() string {
+	if x != nil {
+		return x.LoginId
+	}
+	return ""
+}
+
+func (x *LoginReport) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+func (x *LoginReport) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *LoginReport) GetRenewed() bool {
+	if x != nil {
+		return x.Renewed
+	}
+	return false
+}
+
+// LoginList lists every harness's sign-in and what Sign In offers for it.
+type LoginList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginList) Reset() {
+	*x = LoginList{}
+	mi := &file_protocol_v1_api_proto_msgTypes[87]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginList) ProtoMessage() {}
+
+func (x *LoginList) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[87]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginList.ProtoReflect.Descriptor instead.
+func (*LoginList) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{87}
+}
+
+type Logins struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Logins        []*Login               `protobuf:"bytes,1,rep,name=logins,proto3" json:"logins,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Logins) Reset() {
+	*x = Logins{}
+	mi := &file_protocol_v1_api_proto_msgTypes[88]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Logins) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Logins) ProtoMessage() {}
+
+func (x *Logins) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[88]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Logins.ProtoReflect.Descriptor instead.
+func (*Logins) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{88}
+}
+
+func (x *Logins) GetLogins() []*Login {
+	if x != nil {
+		return x.Logins
+	}
+	return nil
+}
+
+// LoginStart signs a harness in with one of its methods. A subscription method runs the CLI's own sign-in on one
+// connected computer; its steps come as login.step on the fleet stream.
+type LoginStart struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Harness       string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
+	Method        string                 `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginStart) Reset() {
+	*x = LoginStart{}
+	mi := &file_protocol_v1_api_proto_msgTypes[89]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginStart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginStart) ProtoMessage() {}
+
+func (x *LoginStart) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[89]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginStart.ProtoReflect.Descriptor instead.
+func (*LoginStart) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{89}
+}
+
+func (x *LoginStart) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LoginStart) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+// LoginAnswer answers the step shown: the code the page showed, a pasted token or key, or a picked option.
+type LoginAnswer struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code          string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Choice        string                 `protobuf:"bytes,3,opt,name=choice,proto3" json:"choice,omitempty"`
+	Method        string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginAnswer) Reset() {
+	*x = LoginAnswer{}
+	mi := &file_protocol_v1_api_proto_msgTypes[90]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginAnswer) ProtoMessage() {}
+
+func (x *LoginAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[90]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginAnswer.ProtoReflect.Descriptor instead.
+func (*LoginAnswer) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{90}
+}
+
+func (x *LoginAnswer) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LoginAnswer) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *LoginAnswer) GetChoice() string {
+	if x != nil {
+		return x.Choice
+	}
+	return ""
+}
+
+func (x *LoginAnswer) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+// LoginCancel stops a sign-in in progress (closing the sheet).
+type LoginCancel struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginCancel) Reset() {
+	*x = LoginCancel{}
+	mi := &file_protocol_v1_api_proto_msgTypes[91]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginCancel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginCancel) ProtoMessage() {}
+
+func (x *LoginCancel) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[91]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginCancel.ProtoReflect.Descriptor instead.
+func (*LoginCancel) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{91}
+}
+
+func (x *LoginCancel) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// LoginEnd signs out: the broker's copy is deleted and runs on it pause.
+type LoginEnd struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginEnd) Reset() {
+	*x = LoginEnd{}
+	mi := &file_protocol_v1_api_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginEnd) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginEnd) ProtoMessage() {}
+
+func (x *LoginEnd) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginEnd.ProtoReflect.Descriptor instead.
+func (*LoginEnd) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *LoginEnd) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// LoginRun, broker to daemon: run the harness's own sign-in in a private folder and report its steps and the result
+// with LoginReport (login_id). code passes a pasted code on; stop ends it.
+type LoginRun struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Harness       string                 `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
+	Method        string                 `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
+	Code          string                 `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
+	Stop          bool                   `protobuf:"varint,5,opt,name=stop,proto3" json:"stop,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginRun) Reset() {
+	*x = LoginRun{}
+	mi := &file_protocol_v1_api_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginRun) ProtoMessage() {}
+
+func (x *LoginRun) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginRun.ProtoReflect.Descriptor instead.
+func (*LoginRun) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *LoginRun) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LoginRun) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LoginRun) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *LoginRun) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *LoginRun) GetStop() bool {
+	if x != nil {
+		return x.Stop
+	}
+	return false
+}
+
+// LoginRenew, broker to daemon (the keeper): make the CLI renew this login file in a private folder and send the
+// new file back with LoginReport (login_id, renewed).
+type LoginRenew struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Harness       string                 `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
+	File          string                 `protobuf:"bytes,3,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginRenew) Reset() {
+	*x = LoginRenew{}
+	mi := &file_protocol_v1_api_proto_msgTypes[94]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginRenew) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginRenew) ProtoMessage() {}
+
+func (x *LoginRenew) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[94]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginRenew.ProtoReflect.Descriptor instead.
+func (*LoginRenew) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{94}
+}
+
+func (x *LoginRenew) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LoginRenew) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LoginRenew) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+// LoginFileChanged, daemon to broker: in file mode the CLI renewed the login file itself; this is now the only valid
+// copy.
+type LoginFileChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Harness       string                 `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
+	File          string                 `protobuf:"bytes,3,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginFileChanged) Reset() {
+	*x = LoginFileChanged{}
+	mi := &file_protocol_v1_api_proto_msgTypes[95]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginFileChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginFileChanged) ProtoMessage() {}
+
+func (x *LoginFileChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[95]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginFileChanged.ProtoReflect.Descriptor instead.
+func (*LoginFileChanged) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{95}
+}
+
+func (x *LoginFileChanged) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LoginFileChanged) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LoginFileChanged) GetFile() string {
+	if x != nil {
+		return x.File
+	}
+	return ""
+}
+
+// LoginUpdated, broker to daemon: the shared sign-in changed or ended; drop what was written from it.
+type LoginUpdated struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Harness       string                 `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
+	Ended         bool                   `protobuf:"varint,3,opt,name=ended,proto3" json:"ended,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginUpdated) Reset() {
+	*x = LoginUpdated{}
+	mi := &file_protocol_v1_api_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginUpdated) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginUpdated) ProtoMessage() {}
+
+func (x *LoginUpdated) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_api_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginUpdated.ProtoReflect.Descriptor instead.
+func (*LoginUpdated) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *LoginUpdated) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *LoginUpdated) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *LoginUpdated) GetEnded() bool {
+	if x != nil {
+		return x.Ended
+	}
+	return false
+}
+
 // LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
 type LoginCode struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -5293,7 +5911,7 @@ type LoginCode struct {
 
 func (x *LoginCode) Reset() {
 	*x = LoginCode{}
-	mi := &file_protocol_v1_api_proto_msgTypes[87]
+	mi := &file_protocol_v1_api_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5305,7 +5923,7 @@ func (x *LoginCode) String() string {
 func (*LoginCode) ProtoMessage() {}
 
 func (x *LoginCode) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[87]
+	mi := &file_protocol_v1_api_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5318,7 +5936,7 @@ func (x *LoginCode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginCode.ProtoReflect.Descriptor instead.
 func (*LoginCode) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{87}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *LoginCode) GetId() string {
@@ -5347,7 +5965,7 @@ type ClaudeSetup struct {
 
 func (x *ClaudeSetup) Reset() {
 	*x = ClaudeSetup{}
-	mi := &file_protocol_v1_api_proto_msgTypes[88]
+	mi := &file_protocol_v1_api_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5359,7 +5977,7 @@ func (x *ClaudeSetup) String() string {
 func (*ClaudeSetup) ProtoMessage() {}
 
 func (x *ClaudeSetup) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[88]
+	mi := &file_protocol_v1_api_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5372,7 +5990,7 @@ func (x *ClaudeSetup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClaudeSetup.ProtoReflect.Descriptor instead.
 func (*ClaudeSetup) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{88}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *ClaudeSetup) GetCode() string {
@@ -5399,7 +6017,7 @@ type UsageReport struct {
 
 func (x *UsageReport) Reset() {
 	*x = UsageReport{}
-	mi := &file_protocol_v1_api_proto_msgTypes[89]
+	mi := &file_protocol_v1_api_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5411,7 +6029,7 @@ func (x *UsageReport) String() string {
 func (*UsageReport) ProtoMessage() {}
 
 func (x *UsageReport) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[89]
+	mi := &file_protocol_v1_api_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5424,7 +6042,7 @@ func (x *UsageReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageReport.ProtoReflect.Descriptor instead.
 func (*UsageReport) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{89}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *UsageReport) GetRun() string {
@@ -5457,7 +6075,7 @@ type GitCredentialGet struct {
 
 func (x *GitCredentialGet) Reset() {
 	*x = GitCredentialGet{}
-	mi := &file_protocol_v1_api_proto_msgTypes[90]
+	mi := &file_protocol_v1_api_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5469,7 +6087,7 @@ func (x *GitCredentialGet) String() string {
 func (*GitCredentialGet) ProtoMessage() {}
 
 func (x *GitCredentialGet) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[90]
+	mi := &file_protocol_v1_api_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5482,7 +6100,7 @@ func (x *GitCredentialGet) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitCredentialGet.ProtoReflect.Descriptor instead.
 func (*GitCredentialGet) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{90}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *GitCredentialGet) GetRun() string {
@@ -5525,7 +6143,7 @@ type GitCredential struct {
 
 func (x *GitCredential) Reset() {
 	*x = GitCredential{}
-	mi := &file_protocol_v1_api_proto_msgTypes[91]
+	mi := &file_protocol_v1_api_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5537,7 +6155,7 @@ func (x *GitCredential) String() string {
 func (*GitCredential) ProtoMessage() {}
 
 func (x *GitCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[91]
+	mi := &file_protocol_v1_api_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5550,7 +6168,7 @@ func (x *GitCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitCredential.ProtoReflect.Descriptor instead.
 func (*GitCredential) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{91}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *GitCredential) GetUsername() string {
@@ -5586,7 +6204,7 @@ type AgentToolCall struct {
 
 func (x *AgentToolCall) Reset() {
 	*x = AgentToolCall{}
-	mi := &file_protocol_v1_api_proto_msgTypes[92]
+	mi := &file_protocol_v1_api_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5598,7 +6216,7 @@ func (x *AgentToolCall) String() string {
 func (*AgentToolCall) ProtoMessage() {}
 
 func (x *AgentToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[92]
+	mi := &file_protocol_v1_api_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5611,7 +6229,7 @@ func (x *AgentToolCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentToolCall.ProtoReflect.Descriptor instead.
 func (*AgentToolCall) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{92}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *AgentToolCall) GetRun() string {
@@ -5645,7 +6263,7 @@ type AgentToolResult struct {
 
 func (x *AgentToolResult) Reset() {
 	*x = AgentToolResult{}
-	mi := &file_protocol_v1_api_proto_msgTypes[93]
+	mi := &file_protocol_v1_api_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5657,7 +6275,7 @@ func (x *AgentToolResult) String() string {
 func (*AgentToolResult) ProtoMessage() {}
 
 func (x *AgentToolResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[93]
+	mi := &file_protocol_v1_api_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5670,7 +6288,7 @@ func (x *AgentToolResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentToolResult.ProtoReflect.Descriptor instead.
 func (*AgentToolResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{93}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *AgentToolResult) GetResultJson() string {
@@ -5691,7 +6309,7 @@ type CoordHello struct {
 
 func (x *CoordHello) Reset() {
 	*x = CoordHello{}
-	mi := &file_protocol_v1_api_proto_msgTypes[94]
+	mi := &file_protocol_v1_api_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5703,7 +6321,7 @@ func (x *CoordHello) String() string {
 func (*CoordHello) ProtoMessage() {}
 
 func (x *CoordHello) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[94]
+	mi := &file_protocol_v1_api_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5716,7 +6334,7 @@ func (x *CoordHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordHello.ProtoReflect.Descriptor instead.
 func (*CoordHello) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{94}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *CoordHello) GetToken() string {
@@ -5755,7 +6373,7 @@ type Wake struct {
 
 func (x *Wake) Reset() {
 	*x = Wake{}
-	mi := &file_protocol_v1_api_proto_msgTypes[95]
+	mi := &file_protocol_v1_api_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5767,7 +6385,7 @@ func (x *Wake) String() string {
 func (*Wake) ProtoMessage() {}
 
 func (x *Wake) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[95]
+	mi := &file_protocol_v1_api_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5780,7 +6398,7 @@ func (x *Wake) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Wake.ProtoReflect.Descriptor instead.
 func (*Wake) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{95}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *Wake) GetId() string {
@@ -5854,7 +6472,7 @@ type WakeDone struct {
 
 func (x *WakeDone) Reset() {
 	*x = WakeDone{}
-	mi := &file_protocol_v1_api_proto_msgTypes[96]
+	mi := &file_protocol_v1_api_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5866,7 +6484,7 @@ func (x *WakeDone) String() string {
 func (*WakeDone) ProtoMessage() {}
 
 func (x *WakeDone) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[96]
+	mi := &file_protocol_v1_api_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5879,7 +6497,7 @@ func (x *WakeDone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WakeDone.ProtoReflect.Descriptor instead.
 func (*WakeDone) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{96}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *WakeDone) GetWake() string {
@@ -5930,7 +6548,7 @@ type CoordToolCall struct {
 
 func (x *CoordToolCall) Reset() {
 	*x = CoordToolCall{}
-	mi := &file_protocol_v1_api_proto_msgTypes[97]
+	mi := &file_protocol_v1_api_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5942,7 +6560,7 @@ func (x *CoordToolCall) String() string {
 func (*CoordToolCall) ProtoMessage() {}
 
 func (x *CoordToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[97]
+	mi := &file_protocol_v1_api_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5955,7 +6573,7 @@ func (x *CoordToolCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordToolCall.ProtoReflect.Descriptor instead.
 func (*CoordToolCall) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{97}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *CoordToolCall) GetWake() string {
@@ -5997,7 +6615,7 @@ type CoordEvents struct {
 
 func (x *CoordEvents) Reset() {
 	*x = CoordEvents{}
-	mi := &file_protocol_v1_api_proto_msgTypes[98]
+	mi := &file_protocol_v1_api_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6009,7 +6627,7 @@ func (x *CoordEvents) String() string {
 func (*CoordEvents) ProtoMessage() {}
 
 func (x *CoordEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[98]
+	mi := &file_protocol_v1_api_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6022,7 +6640,7 @@ func (x *CoordEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordEvents.ProtoReflect.Descriptor instead.
 func (*CoordEvents) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{98}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *CoordEvents) GetWake() string {
@@ -6049,7 +6667,7 @@ type CoordToolResult struct {
 
 func (x *CoordToolResult) Reset() {
 	*x = CoordToolResult{}
-	mi := &file_protocol_v1_api_proto_msgTypes[99]
+	mi := &file_protocol_v1_api_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6061,7 +6679,7 @@ func (x *CoordToolResult) String() string {
 func (*CoordToolResult) ProtoMessage() {}
 
 func (x *CoordToolResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[99]
+	mi := &file_protocol_v1_api_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6074,7 +6692,7 @@ func (x *CoordToolResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordToolResult.ProtoReflect.Descriptor instead.
 func (*CoordToolResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{99}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *CoordToolResult) GetResultJson() string {
@@ -6093,7 +6711,7 @@ type Ok struct {
 
 func (x *Ok) Reset() {
 	*x = Ok{}
-	mi := &file_protocol_v1_api_proto_msgTypes[100]
+	mi := &file_protocol_v1_api_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6105,7 +6723,7 @@ func (x *Ok) String() string {
 func (*Ok) ProtoMessage() {}
 
 func (x *Ok) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[100]
+	mi := &file_protocol_v1_api_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6118,7 +6736,7 @@ func (x *Ok) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ok.ProtoReflect.Descriptor instead.
 func (*Ok) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{100}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{110}
 }
 
 // ProjectResult returns one project.
@@ -6131,7 +6749,7 @@ type ProjectResult struct {
 
 func (x *ProjectResult) Reset() {
 	*x = ProjectResult{}
-	mi := &file_protocol_v1_api_proto_msgTypes[101]
+	mi := &file_protocol_v1_api_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6143,7 +6761,7 @@ func (x *ProjectResult) String() string {
 func (*ProjectResult) ProtoMessage() {}
 
 func (x *ProjectResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[101]
+	mi := &file_protocol_v1_api_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6156,7 +6774,7 @@ func (x *ProjectResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectResult.ProtoReflect.Descriptor instead.
 func (*ProjectResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{101}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *ProjectResult) GetProject() *Project {
@@ -6176,7 +6794,7 @@ type Projects struct {
 
 func (x *Projects) Reset() {
 	*x = Projects{}
-	mi := &file_protocol_v1_api_proto_msgTypes[102]
+	mi := &file_protocol_v1_api_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6188,7 +6806,7 @@ func (x *Projects) String() string {
 func (*Projects) ProtoMessage() {}
 
 func (x *Projects) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[102]
+	mi := &file_protocol_v1_api_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6201,7 +6819,7 @@ func (x *Projects) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Projects.ProtoReflect.Descriptor instead.
 func (*Projects) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{102}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *Projects) GetProjects() []*Project {
@@ -6221,7 +6839,7 @@ type Threads struct {
 
 func (x *Threads) Reset() {
 	*x = Threads{}
-	mi := &file_protocol_v1_api_proto_msgTypes[103]
+	mi := &file_protocol_v1_api_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6233,7 +6851,7 @@ func (x *Threads) String() string {
 func (*Threads) ProtoMessage() {}
 
 func (x *Threads) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[103]
+	mi := &file_protocol_v1_api_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6246,7 +6864,7 @@ func (x *Threads) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Threads.ProtoReflect.Descriptor instead.
 func (*Threads) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{103}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *Threads) GetThreads() []*Thread {
@@ -6267,7 +6885,7 @@ type ThreadDetail struct {
 
 func (x *ThreadDetail) Reset() {
 	*x = ThreadDetail{}
-	mi := &file_protocol_v1_api_proto_msgTypes[104]
+	mi := &file_protocol_v1_api_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6279,7 +6897,7 @@ func (x *ThreadDetail) String() string {
 func (*ThreadDetail) ProtoMessage() {}
 
 func (x *ThreadDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[104]
+	mi := &file_protocol_v1_api_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6292,7 +6910,7 @@ func (x *ThreadDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ThreadDetail.ProtoReflect.Descriptor instead.
 func (*ThreadDetail) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{104}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *ThreadDetail) GetThread() *Thread {
@@ -6323,7 +6941,7 @@ type SetupCode struct {
 
 func (x *SetupCode) Reset() {
 	*x = SetupCode{}
-	mi := &file_protocol_v1_api_proto_msgTypes[105]
+	mi := &file_protocol_v1_api_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6335,7 +6953,7 @@ func (x *SetupCode) String() string {
 func (*SetupCode) ProtoMessage() {}
 
 func (x *SetupCode) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[105]
+	mi := &file_protocol_v1_api_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6348,7 +6966,7 @@ func (x *SetupCode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetupCode.ProtoReflect.Descriptor instead.
 func (*SetupCode) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{105}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *SetupCode) GetCode() string {
@@ -6389,7 +7007,7 @@ type Machines struct {
 
 func (x *Machines) Reset() {
 	*x = Machines{}
-	mi := &file_protocol_v1_api_proto_msgTypes[106]
+	mi := &file_protocol_v1_api_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6401,7 +7019,7 @@ func (x *Machines) String() string {
 func (*Machines) ProtoMessage() {}
 
 func (x *Machines) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[106]
+	mi := &file_protocol_v1_api_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6414,7 +7032,7 @@ func (x *Machines) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Machines.ProtoReflect.Descriptor instead.
 func (*Machines) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{106}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *Machines) GetMachines() []*Machine {
@@ -6434,7 +7052,7 @@ type Approvals struct {
 
 func (x *Approvals) Reset() {
 	*x = Approvals{}
-	mi := &file_protocol_v1_api_proto_msgTypes[107]
+	mi := &file_protocol_v1_api_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6446,7 +7064,7 @@ func (x *Approvals) String() string {
 func (*Approvals) ProtoMessage() {}
 
 func (x *Approvals) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[107]
+	mi := &file_protocol_v1_api_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6459,7 +7077,7 @@ func (x *Approvals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Approvals.ProtoReflect.Descriptor instead.
 func (*Approvals) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{107}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *Approvals) GetApprovals() []*Approval {
@@ -6491,7 +7109,7 @@ type CredentialInfo struct {
 
 func (x *CredentialInfo) Reset() {
 	*x = CredentialInfo{}
-	mi := &file_protocol_v1_api_proto_msgTypes[108]
+	mi := &file_protocol_v1_api_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6503,7 +7121,7 @@ func (x *CredentialInfo) String() string {
 func (*CredentialInfo) ProtoMessage() {}
 
 func (x *CredentialInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[108]
+	mi := &file_protocol_v1_api_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6516,7 +7134,7 @@ func (x *CredentialInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CredentialInfo.ProtoReflect.Descriptor instead.
 func (*CredentialInfo) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{108}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *CredentialInfo) GetKind() string {
@@ -6613,7 +7231,7 @@ type Credentials struct {
 
 func (x *Credentials) Reset() {
 	*x = Credentials{}
-	mi := &file_protocol_v1_api_proto_msgTypes[109]
+	mi := &file_protocol_v1_api_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6625,7 +7243,7 @@ func (x *Credentials) String() string {
 func (*Credentials) ProtoMessage() {}
 
 func (x *Credentials) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[109]
+	mi := &file_protocol_v1_api_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6638,7 +7256,7 @@ func (x *Credentials) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Credentials.ProtoReflect.Descriptor instead.
 func (*Credentials) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{109}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *Credentials) GetCredentials() []*CredentialInfo {
@@ -6658,7 +7276,7 @@ type Usages struct {
 
 func (x *Usages) Reset() {
 	*x = Usages{}
-	mi := &file_protocol_v1_api_proto_msgTypes[110]
+	mi := &file_protocol_v1_api_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6670,7 +7288,7 @@ func (x *Usages) String() string {
 func (*Usages) ProtoMessage() {}
 
 func (x *Usages) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[110]
+	mi := &file_protocol_v1_api_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6683,7 +7301,7 @@ func (x *Usages) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Usages.ProtoReflect.Descriptor instead.
 func (*Usages) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{110}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *Usages) GetUsages() []*Usage {
@@ -6703,7 +7321,7 @@ type Accepted struct {
 
 func (x *Accepted) Reset() {
 	*x = Accepted{}
-	mi := &file_protocol_v1_api_proto_msgTypes[111]
+	mi := &file_protocol_v1_api_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6715,7 +7333,7 @@ func (x *Accepted) String() string {
 func (*Accepted) ProtoMessage() {}
 
 func (x *Accepted) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[111]
+	mi := &file_protocol_v1_api_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6728,7 +7346,7 @@ func (x *Accepted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Accepted.ProtoReflect.Descriptor instead.
 func (*Accepted) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{111}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *Accepted) GetId() string {
@@ -6748,7 +7366,7 @@ type StreamEvents struct {
 
 func (x *StreamEvents) Reset() {
 	*x = StreamEvents{}
-	mi := &file_protocol_v1_api_proto_msgTypes[112]
+	mi := &file_protocol_v1_api_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6760,7 +7378,7 @@ func (x *StreamEvents) String() string {
 func (*StreamEvents) ProtoMessage() {}
 
 func (x *StreamEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[112]
+	mi := &file_protocol_v1_api_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6773,7 +7391,7 @@ func (x *StreamEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamEvents.ProtoReflect.Descriptor instead.
 func (*StreamEvents) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{112}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *StreamEvents) GetEvents() []*StreamEvent {
@@ -6795,7 +7413,7 @@ type CapabilityRun struct {
 
 func (x *CapabilityRun) Reset() {
 	*x = CapabilityRun{}
-	mi := &file_protocol_v1_api_proto_msgTypes[113]
+	mi := &file_protocol_v1_api_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6807,7 +7425,7 @@ func (x *CapabilityRun) String() string {
 func (*CapabilityRun) ProtoMessage() {}
 
 func (x *CapabilityRun) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[113]
+	mi := &file_protocol_v1_api_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6820,7 +7438,7 @@ func (x *CapabilityRun) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityRun.ProtoReflect.Descriptor instead.
 func (*CapabilityRun) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{113}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *CapabilityRun) GetCall() string {
@@ -6858,7 +7476,7 @@ type CapabilityResult struct {
 
 func (x *CapabilityResult) Reset() {
 	*x = CapabilityResult{}
-	mi := &file_protocol_v1_api_proto_msgTypes[114]
+	mi := &file_protocol_v1_api_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6870,7 +7488,7 @@ func (x *CapabilityResult) String() string {
 func (*CapabilityResult) ProtoMessage() {}
 
 func (x *CapabilityResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[114]
+	mi := &file_protocol_v1_api_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6883,7 +7501,7 @@ func (x *CapabilityResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityResult.ProtoReflect.Descriptor instead.
 func (*CapabilityResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{114}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *CapabilityResult) GetCall() string {
@@ -6931,7 +7549,7 @@ type NodeCalls struct {
 
 func (x *NodeCalls) Reset() {
 	*x = NodeCalls{}
-	mi := &file_protocol_v1_api_proto_msgTypes[115]
+	mi := &file_protocol_v1_api_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6943,7 +7561,7 @@ func (x *NodeCalls) String() string {
 func (*NodeCalls) ProtoMessage() {}
 
 func (x *NodeCalls) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[115]
+	mi := &file_protocol_v1_api_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6956,7 +7574,7 @@ func (x *NodeCalls) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeCalls.ProtoReflect.Descriptor instead.
 func (*NodeCalls) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{115}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *NodeCalls) GetMachine() string {
@@ -6982,7 +7600,7 @@ type DeviceRegister struct {
 
 func (x *DeviceRegister) Reset() {
 	*x = DeviceRegister{}
-	mi := &file_protocol_v1_api_proto_msgTypes[116]
+	mi := &file_protocol_v1_api_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6994,7 +7612,7 @@ func (x *DeviceRegister) String() string {
 func (*DeviceRegister) ProtoMessage() {}
 
 func (x *DeviceRegister) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[116]
+	mi := &file_protocol_v1_api_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7007,7 +7625,7 @@ func (x *DeviceRegister) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceRegister.ProtoReflect.Descriptor instead.
 func (*DeviceRegister) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{116}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *DeviceRegister) GetToken() string {
@@ -7047,7 +7665,7 @@ type DeviceUnregister struct {
 
 func (x *DeviceUnregister) Reset() {
 	*x = DeviceUnregister{}
-	mi := &file_protocol_v1_api_proto_msgTypes[117]
+	mi := &file_protocol_v1_api_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7059,7 +7677,7 @@ func (x *DeviceUnregister) String() string {
 func (*DeviceUnregister) ProtoMessage() {}
 
 func (x *DeviceUnregister) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[117]
+	mi := &file_protocol_v1_api_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7072,7 +7690,7 @@ func (x *DeviceUnregister) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeviceUnregister.ProtoReflect.Descriptor instead.
 func (*DeviceUnregister) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{117}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *DeviceUnregister) GetToken() string {
@@ -7092,7 +7710,7 @@ type NodeCallList struct {
 
 func (x *NodeCallList) Reset() {
 	*x = NodeCallList{}
-	mi := &file_protocol_v1_api_proto_msgTypes[118]
+	mi := &file_protocol_v1_api_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7104,7 +7722,7 @@ func (x *NodeCallList) String() string {
 func (*NodeCallList) ProtoMessage() {}
 
 func (x *NodeCallList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[118]
+	mi := &file_protocol_v1_api_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7117,7 +7735,7 @@ func (x *NodeCallList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeCallList.ProtoReflect.Descriptor instead.
 func (*NodeCallList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{118}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *NodeCallList) GetCalls() []*CapabilityCallInfo {
@@ -7139,7 +7757,7 @@ type DaemonUpdate struct {
 
 func (x *DaemonUpdate) Reset() {
 	*x = DaemonUpdate{}
-	mi := &file_protocol_v1_api_proto_msgTypes[119]
+	mi := &file_protocol_v1_api_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7151,7 +7769,7 @@ func (x *DaemonUpdate) String() string {
 func (*DaemonUpdate) ProtoMessage() {}
 
 func (x *DaemonUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[119]
+	mi := &file_protocol_v1_api_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7164,7 +7782,7 @@ func (x *DaemonUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DaemonUpdate.ProtoReflect.Descriptor instead.
 func (*DaemonUpdate) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{119}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *DaemonUpdate) GetManifest() []byte {
@@ -7196,7 +7814,7 @@ type FilesList struct {
 
 func (x *FilesList) Reset() {
 	*x = FilesList{}
-	mi := &file_protocol_v1_api_proto_msgTypes[120]
+	mi := &file_protocol_v1_api_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7208,7 +7826,7 @@ func (x *FilesList) String() string {
 func (*FilesList) ProtoMessage() {}
 
 func (x *FilesList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[120]
+	mi := &file_protocol_v1_api_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7221,7 +7839,7 @@ func (x *FilesList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilesList.ProtoReflect.Descriptor instead.
 func (*FilesList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{120}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *FilesList) GetProject() string {
@@ -7269,7 +7887,7 @@ type Files struct {
 
 func (x *Files) Reset() {
 	*x = Files{}
-	mi := &file_protocol_v1_api_proto_msgTypes[121]
+	mi := &file_protocol_v1_api_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7281,7 +7899,7 @@ func (x *Files) String() string {
 func (*Files) ProtoMessage() {}
 
 func (x *Files) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[121]
+	mi := &file_protocol_v1_api_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7294,7 +7912,7 @@ func (x *Files) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Files.ProtoReflect.Descriptor instead.
 func (*Files) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{121}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *Files) GetFiles() []*FileEntry {
@@ -7316,7 +7934,7 @@ type FilesSearch struct {
 
 func (x *FilesSearch) Reset() {
 	*x = FilesSearch{}
-	mi := &file_protocol_v1_api_proto_msgTypes[122]
+	mi := &file_protocol_v1_api_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7328,7 +7946,7 @@ func (x *FilesSearch) String() string {
 func (*FilesSearch) ProtoMessage() {}
 
 func (x *FilesSearch) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[122]
+	mi := &file_protocol_v1_api_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7341,7 +7959,7 @@ func (x *FilesSearch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilesSearch.ProtoReflect.Descriptor instead.
 func (*FilesSearch) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{122}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *FilesSearch) GetProject() string {
@@ -7376,7 +7994,7 @@ type FileRange struct {
 
 func (x *FileRange) Reset() {
 	*x = FileRange{}
-	mi := &file_protocol_v1_api_proto_msgTypes[123]
+	mi := &file_protocol_v1_api_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7388,7 +8006,7 @@ func (x *FileRange) String() string {
 func (*FileRange) ProtoMessage() {}
 
 func (x *FileRange) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[123]
+	mi := &file_protocol_v1_api_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7401,7 +8019,7 @@ func (x *FileRange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileRange.ProtoReflect.Descriptor instead.
 func (*FileRange) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{123}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *FileRange) GetStart() int32 {
@@ -7432,7 +8050,7 @@ type FileLine struct {
 
 func (x *FileLine) Reset() {
 	*x = FileLine{}
-	mi := &file_protocol_v1_api_proto_msgTypes[124]
+	mi := &file_protocol_v1_api_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7444,7 +8062,7 @@ func (x *FileLine) String() string {
 func (*FileLine) ProtoMessage() {}
 
 func (x *FileLine) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[124]
+	mi := &file_protocol_v1_api_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7457,7 +8075,7 @@ func (x *FileLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileLine.ProtoReflect.Descriptor instead.
 func (*FileLine) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{124}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *FileLine) GetProject() string {
@@ -7506,7 +8124,7 @@ type FileSearchResult struct {
 
 func (x *FileSearchResult) Reset() {
 	*x = FileSearchResult{}
-	mi := &file_protocol_v1_api_proto_msgTypes[125]
+	mi := &file_protocol_v1_api_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7518,7 +8136,7 @@ func (x *FileSearchResult) String() string {
 func (*FileSearchResult) ProtoMessage() {}
 
 func (x *FileSearchResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[125]
+	mi := &file_protocol_v1_api_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7531,7 +8149,7 @@ func (x *FileSearchResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileSearchResult.ProtoReflect.Descriptor instead.
 func (*FileSearchResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{125}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *FileSearchResult) GetNames() []*FileEntry {
@@ -7559,7 +8177,7 @@ type FileVersions struct {
 
 func (x *FileVersions) Reset() {
 	*x = FileVersions{}
-	mi := &file_protocol_v1_api_proto_msgTypes[126]
+	mi := &file_protocol_v1_api_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7571,7 +8189,7 @@ func (x *FileVersions) String() string {
 func (*FileVersions) ProtoMessage() {}
 
 func (x *FileVersions) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[126]
+	mi := &file_protocol_v1_api_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7584,7 +8202,7 @@ func (x *FileVersions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileVersions.ProtoReflect.Descriptor instead.
 func (*FileVersions) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{126}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *FileVersions) GetProject() string {
@@ -7614,7 +8232,7 @@ type FileVersion struct {
 
 func (x *FileVersion) Reset() {
 	*x = FileVersion{}
-	mi := &file_protocol_v1_api_proto_msgTypes[127]
+	mi := &file_protocol_v1_api_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7626,7 +8244,7 @@ func (x *FileVersion) String() string {
 func (*FileVersion) ProtoMessage() {}
 
 func (x *FileVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[127]
+	mi := &file_protocol_v1_api_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7639,7 +8257,7 @@ func (x *FileVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileVersion.ProtoReflect.Descriptor instead.
 func (*FileVersion) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{127}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *FileVersion) GetVersion() int32 {
@@ -7680,7 +8298,7 @@ type FileVersionList struct {
 
 func (x *FileVersionList) Reset() {
 	*x = FileVersionList{}
-	mi := &file_protocol_v1_api_proto_msgTypes[128]
+	mi := &file_protocol_v1_api_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7692,7 +8310,7 @@ func (x *FileVersionList) String() string {
 func (*FileVersionList) ProtoMessage() {}
 
 func (x *FileVersionList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[128]
+	mi := &file_protocol_v1_api_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7705,7 +8323,7 @@ func (x *FileVersionList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileVersionList.ProtoReflect.Descriptor instead.
 func (*FileVersionList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{128}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *FileVersionList) GetVersions() []*FileVersion {
@@ -7727,7 +8345,7 @@ type FileMove struct {
 
 func (x *FileMove) Reset() {
 	*x = FileMove{}
-	mi := &file_protocol_v1_api_proto_msgTypes[129]
+	mi := &file_protocol_v1_api_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7739,7 +8357,7 @@ func (x *FileMove) String() string {
 func (*FileMove) ProtoMessage() {}
 
 func (x *FileMove) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[129]
+	mi := &file_protocol_v1_api_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7752,7 +8370,7 @@ func (x *FileMove) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileMove.ProtoReflect.Descriptor instead.
 func (*FileMove) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{129}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *FileMove) GetProject() string {
@@ -7787,7 +8405,7 @@ type FileDelete struct {
 
 func (x *FileDelete) Reset() {
 	*x = FileDelete{}
-	mi := &file_protocol_v1_api_proto_msgTypes[130]
+	mi := &file_protocol_v1_api_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7799,7 +8417,7 @@ func (x *FileDelete) String() string {
 func (*FileDelete) ProtoMessage() {}
 
 func (x *FileDelete) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[130]
+	mi := &file_protocol_v1_api_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7812,7 +8430,7 @@ func (x *FileDelete) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileDelete.ProtoReflect.Descriptor instead.
 func (*FileDelete) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{130}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *FileDelete) GetProject() string {
@@ -7840,7 +8458,7 @@ type FileRestore struct {
 
 func (x *FileRestore) Reset() {
 	*x = FileRestore{}
-	mi := &file_protocol_v1_api_proto_msgTypes[131]
+	mi := &file_protocol_v1_api_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7852,7 +8470,7 @@ func (x *FileRestore) String() string {
 func (*FileRestore) ProtoMessage() {}
 
 func (x *FileRestore) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[131]
+	mi := &file_protocol_v1_api_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7865,7 +8483,7 @@ func (x *FileRestore) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileRestore.ProtoReflect.Descriptor instead.
 func (*FileRestore) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{131}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *FileRestore) GetProject() string {
@@ -7895,7 +8513,7 @@ type ConflictResolve struct {
 
 func (x *ConflictResolve) Reset() {
 	*x = ConflictResolve{}
-	mi := &file_protocol_v1_api_proto_msgTypes[132]
+	mi := &file_protocol_v1_api_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7907,7 +8525,7 @@ func (x *ConflictResolve) String() string {
 func (*ConflictResolve) ProtoMessage() {}
 
 func (x *ConflictResolve) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_api_proto_msgTypes[132]
+	mi := &file_protocol_v1_api_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7920,7 +8538,7 @@ func (x *ConflictResolve) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConflictResolve.ProtoReflect.Descriptor instead.
 func (*ConflictResolve) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_api_proto_rawDescGZIP(), []int{132}
+	return file_protocol_v1_api_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *ConflictResolve) GetProject() string {
@@ -8306,14 +8924,17 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\bLeaseGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x14\n" +
 	"\x05kinds\x18\x02 \x03(\tR\x05kinds\x12\x14\n" +
-	"\x05model\x18\x03 \x01(\tR\x05model\"\xc2\x01\n" +
+	"\x05model\x18\x03 \x01(\tR\x05model\"\xa0\x02\n" +
 	"\x05Lease\x12-\n" +
 	"\x03env\x18\x01 \x03(\v2\x1b.protocol.v1.Lease.EnvEntryR\x03env\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x02 \x01(\x03R\texpiresMs\x12\x14\n" +
 	"\x05login\x18\x03 \x01(\tR\x05login\x12\x1d\n" +
 	"\n" +
-	"key_helper\x18\x04 \x01(\bR\tkeyHelper\x1a6\n" +
+	"key_helper\x18\x04 \x01(\bR\tkeyHelper\x12-\n" +
+	"\x05token\x18\x05 \x01(\v2\x17.protocol.v1.LoginTokenR\x05token\x12\x12\n" +
+	"\x04file\x18\x06 \x01(\tR\x04file\x12\x19\n" +
+	"\blogin_id\x18\a \x01(\tR\aloginId\x1a6\n" +
 	"\bEnvEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"R\n" +
@@ -8322,7 +8943,7 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\bapproval\x18\x02 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"F\n" +
 	"\x10ApprovalDecision\x12\x1a\n" +
 	"\bdecision\x18\x01 \x01(\tR\bdecision\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xce\x01\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xad\x02\n" +
 	"\vLoginReport\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\x12\x10\n" +
@@ -8333,7 +8954,47 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x02ok\x18\x06 \x01(\bR\x02ok\x12\x10\n" +
 	"\x03run\x18\a \x01(\tR\x03run\x12\x14\n" +
 	"\x05paste\x18\b \x01(\bR\x05paste\x12\x14\n" +
-	"\x05token\x18\t \x01(\tR\x05token\"/\n" +
+	"\x05token\x18\t \x01(\tR\x05token\x12\x19\n" +
+	"\blogin_id\x18\n" +
+	" \x01(\tR\aloginId\x12\x12\n" +
+	"\x04file\x18\v \x01(\tR\x04file\x12\x14\n" +
+	"\x05error\x18\f \x01(\tR\x05error\x12\x18\n" +
+	"\arenewed\x18\r \x01(\bR\arenewed\"\v\n" +
+	"\tLoginList\"4\n" +
+	"\x06Logins\x12*\n" +
+	"\x06logins\x18\x01 \x03(\v2\x12.protocol.v1.LoginR\x06logins\">\n" +
+	"\n" +
+	"LoginStart\x12\x18\n" +
+	"\aharness\x18\x01 \x01(\tR\aharness\x12\x16\n" +
+	"\x06method\x18\x02 \x01(\tR\x06method\"a\n" +
+	"\vLoginAnswer\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x16\n" +
+	"\x06choice\x18\x03 \x01(\tR\x06choice\x12\x16\n" +
+	"\x06method\x18\x04 \x01(\tR\x06method\"\x1d\n" +
+	"\vLoginCancel\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x1a\n" +
+	"\bLoginEnd\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"t\n" +
+	"\bLoginRun\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aharness\x18\x02 \x01(\tR\aharness\x12\x16\n" +
+	"\x06method\x18\x03 \x01(\tR\x06method\x12\x12\n" +
+	"\x04code\x18\x04 \x01(\tR\x04code\x12\x12\n" +
+	"\x04stop\x18\x05 \x01(\bR\x04stop\"J\n" +
+	"\n" +
+	"LoginRenew\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aharness\x18\x02 \x01(\tR\aharness\x12\x12\n" +
+	"\x04file\x18\x03 \x01(\tR\x04file\"P\n" +
+	"\x10LoginFileChanged\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aharness\x18\x02 \x01(\tR\aharness\x12\x12\n" +
+	"\x04file\x18\x03 \x01(\tR\x04file\"N\n" +
+	"\fLoginUpdated\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aharness\x18\x02 \x01(\tR\aharness\x12\x14\n" +
+	"\x05ended\x18\x03 \x01(\bR\x05ended\"/\n" +
 	"\tLoginCode\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"5\n" +
@@ -8524,7 +9185,7 @@ func file_protocol_v1_api_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_api_proto_rawDescData
 }
 
-var file_protocol_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 139)
+var file_protocol_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 149)
 var file_protocol_v1_api_proto_goTypes = []any{
 	(*StreamCursor)(nil),       // 0: protocol.v1.StreamCursor
 	(*Subscribe)(nil),          // 1: protocol.v1.Subscribe
@@ -8613,144 +9274,158 @@ var file_protocol_v1_api_proto_goTypes = []any{
 	(*ApprovalAsk)(nil),        // 84: protocol.v1.ApprovalAsk
 	(*ApprovalDecision)(nil),   // 85: protocol.v1.ApprovalDecision
 	(*LoginReport)(nil),        // 86: protocol.v1.LoginReport
-	(*LoginCode)(nil),          // 87: protocol.v1.LoginCode
-	(*ClaudeSetup)(nil),        // 88: protocol.v1.ClaudeSetup
-	(*UsageReport)(nil),        // 89: protocol.v1.UsageReport
-	(*GitCredentialGet)(nil),   // 90: protocol.v1.GitCredentialGet
-	(*GitCredential)(nil),      // 91: protocol.v1.GitCredential
-	(*AgentToolCall)(nil),      // 92: protocol.v1.AgentToolCall
-	(*AgentToolResult)(nil),    // 93: protocol.v1.AgentToolResult
-	(*CoordHello)(nil),         // 94: protocol.v1.CoordHello
-	(*Wake)(nil),               // 95: protocol.v1.Wake
-	(*WakeDone)(nil),           // 96: protocol.v1.WakeDone
-	(*CoordToolCall)(nil),      // 97: protocol.v1.CoordToolCall
-	(*CoordEvents)(nil),        // 98: protocol.v1.CoordEvents
-	(*CoordToolResult)(nil),    // 99: protocol.v1.CoordToolResult
-	(*Ok)(nil),                 // 100: protocol.v1.Ok
-	(*ProjectResult)(nil),      // 101: protocol.v1.ProjectResult
-	(*Projects)(nil),           // 102: protocol.v1.Projects
-	(*Threads)(nil),            // 103: protocol.v1.Threads
-	(*ThreadDetail)(nil),       // 104: protocol.v1.ThreadDetail
-	(*SetupCode)(nil),          // 105: protocol.v1.SetupCode
-	(*Machines)(nil),           // 106: protocol.v1.Machines
-	(*Approvals)(nil),          // 107: protocol.v1.Approvals
-	(*CredentialInfo)(nil),     // 108: protocol.v1.CredentialInfo
-	(*Credentials)(nil),        // 109: protocol.v1.Credentials
-	(*Usages)(nil),             // 110: protocol.v1.Usages
-	(*Accepted)(nil),           // 111: protocol.v1.Accepted
-	(*StreamEvents)(nil),       // 112: protocol.v1.StreamEvents
-	(*CapabilityRun)(nil),      // 113: protocol.v1.CapabilityRun
-	(*CapabilityResult)(nil),   // 114: protocol.v1.CapabilityResult
-	(*NodeCalls)(nil),          // 115: protocol.v1.NodeCalls
-	(*DeviceRegister)(nil),     // 116: protocol.v1.DeviceRegister
-	(*DeviceUnregister)(nil),   // 117: protocol.v1.DeviceUnregister
-	(*NodeCallList)(nil),       // 118: protocol.v1.NodeCallList
-	(*DaemonUpdate)(nil),       // 119: protocol.v1.DaemonUpdate
-	(*FilesList)(nil),          // 120: protocol.v1.FilesList
-	(*Files)(nil),              // 121: protocol.v1.Files
-	(*FilesSearch)(nil),        // 122: protocol.v1.FilesSearch
-	(*FileRange)(nil),          // 123: protocol.v1.FileRange
-	(*FileLine)(nil),           // 124: protocol.v1.FileLine
-	(*FileSearchResult)(nil),   // 125: protocol.v1.FileSearchResult
-	(*FileVersions)(nil),       // 126: protocol.v1.FileVersions
-	(*FileVersion)(nil),        // 127: protocol.v1.FileVersion
-	(*FileVersionList)(nil),    // 128: protocol.v1.FileVersionList
-	(*FileMove)(nil),           // 129: protocol.v1.FileMove
-	(*FileDelete)(nil),         // 130: protocol.v1.FileDelete
-	(*FileRestore)(nil),        // 131: protocol.v1.FileRestore
-	(*ConflictResolve)(nil),    // 132: protocol.v1.ConflictResolve
-	nil,                        // 133: protocol.v1.ModelsProbe.EnvEntry
-	nil,                        // 134: protocol.v1.Settings.EnvDefaultsEntry
-	nil,                        // 135: protocol.v1.Settings.EnvInboundEntry
-	nil,                        // 136: protocol.v1.NetworkSettings.ListedOnlyEntry
-	nil,                        // 137: protocol.v1.Lease.EnvEntry
-	nil,                        // 138: protocol.v1.CapabilityRun.ArgsEntry
-	(*Needs)(nil),              // 139: protocol.v1.Needs
-	(*Step)(nil),               // 140: protocol.v1.Step
-	(*QuestionAnswerItem)(nil), // 141: protocol.v1.QuestionAnswerItem
-	(*Models)(nil),             // 142: protocol.v1.Models
-	(*Question)(nil),           // 143: protocol.v1.Question
-	(*RuleInfo)(nil),           // 144: protocol.v1.RuleInfo
-	(*Desktop)(nil),            // 145: protocol.v1.Desktop
-	(*Agent)(nil),              // 146: protocol.v1.Agent
-	(*Output)(nil),             // 147: protocol.v1.Output
-	(*Schedule)(nil),           // 148: protocol.v1.Schedule
-	(*ScheduleRun)(nil),        // 149: protocol.v1.ScheduleRun
-	(*Machine)(nil),            // 150: protocol.v1.Machine
-	(*Run)(nil),                // 151: protocol.v1.Run
-	(*Thread)(nil),             // 152: protocol.v1.Thread
-	(*StreamEvent)(nil),        // 153: protocol.v1.StreamEvent
-	(*Approval)(nil),           // 154: protocol.v1.Approval
-	(*Usage)(nil),              // 155: protocol.v1.Usage
-	(*Project)(nil),            // 156: protocol.v1.Project
-	(*LeaseInfo)(nil),          // 157: protocol.v1.LeaseInfo
-	(*CapabilityCallInfo)(nil), // 158: protocol.v1.CapabilityCallInfo
-	(*FileEntry)(nil),          // 159: protocol.v1.FileEntry
-	(*FileBy)(nil),             // 160: protocol.v1.FileBy
+	(*LoginList)(nil),          // 87: protocol.v1.LoginList
+	(*Logins)(nil),             // 88: protocol.v1.Logins
+	(*LoginStart)(nil),         // 89: protocol.v1.LoginStart
+	(*LoginAnswer)(nil),        // 90: protocol.v1.LoginAnswer
+	(*LoginCancel)(nil),        // 91: protocol.v1.LoginCancel
+	(*LoginEnd)(nil),           // 92: protocol.v1.LoginEnd
+	(*LoginRun)(nil),           // 93: protocol.v1.LoginRun
+	(*LoginRenew)(nil),         // 94: protocol.v1.LoginRenew
+	(*LoginFileChanged)(nil),   // 95: protocol.v1.LoginFileChanged
+	(*LoginUpdated)(nil),       // 96: protocol.v1.LoginUpdated
+	(*LoginCode)(nil),          // 97: protocol.v1.LoginCode
+	(*ClaudeSetup)(nil),        // 98: protocol.v1.ClaudeSetup
+	(*UsageReport)(nil),        // 99: protocol.v1.UsageReport
+	(*GitCredentialGet)(nil),   // 100: protocol.v1.GitCredentialGet
+	(*GitCredential)(nil),      // 101: protocol.v1.GitCredential
+	(*AgentToolCall)(nil),      // 102: protocol.v1.AgentToolCall
+	(*AgentToolResult)(nil),    // 103: protocol.v1.AgentToolResult
+	(*CoordHello)(nil),         // 104: protocol.v1.CoordHello
+	(*Wake)(nil),               // 105: protocol.v1.Wake
+	(*WakeDone)(nil),           // 106: protocol.v1.WakeDone
+	(*CoordToolCall)(nil),      // 107: protocol.v1.CoordToolCall
+	(*CoordEvents)(nil),        // 108: protocol.v1.CoordEvents
+	(*CoordToolResult)(nil),    // 109: protocol.v1.CoordToolResult
+	(*Ok)(nil),                 // 110: protocol.v1.Ok
+	(*ProjectResult)(nil),      // 111: protocol.v1.ProjectResult
+	(*Projects)(nil),           // 112: protocol.v1.Projects
+	(*Threads)(nil),            // 113: protocol.v1.Threads
+	(*ThreadDetail)(nil),       // 114: protocol.v1.ThreadDetail
+	(*SetupCode)(nil),          // 115: protocol.v1.SetupCode
+	(*Machines)(nil),           // 116: protocol.v1.Machines
+	(*Approvals)(nil),          // 117: protocol.v1.Approvals
+	(*CredentialInfo)(nil),     // 118: protocol.v1.CredentialInfo
+	(*Credentials)(nil),        // 119: protocol.v1.Credentials
+	(*Usages)(nil),             // 120: protocol.v1.Usages
+	(*Accepted)(nil),           // 121: protocol.v1.Accepted
+	(*StreamEvents)(nil),       // 122: protocol.v1.StreamEvents
+	(*CapabilityRun)(nil),      // 123: protocol.v1.CapabilityRun
+	(*CapabilityResult)(nil),   // 124: protocol.v1.CapabilityResult
+	(*NodeCalls)(nil),          // 125: protocol.v1.NodeCalls
+	(*DeviceRegister)(nil),     // 126: protocol.v1.DeviceRegister
+	(*DeviceUnregister)(nil),   // 127: protocol.v1.DeviceUnregister
+	(*NodeCallList)(nil),       // 128: protocol.v1.NodeCallList
+	(*DaemonUpdate)(nil),       // 129: protocol.v1.DaemonUpdate
+	(*FilesList)(nil),          // 130: protocol.v1.FilesList
+	(*Files)(nil),              // 131: protocol.v1.Files
+	(*FilesSearch)(nil),        // 132: protocol.v1.FilesSearch
+	(*FileRange)(nil),          // 133: protocol.v1.FileRange
+	(*FileLine)(nil),           // 134: protocol.v1.FileLine
+	(*FileSearchResult)(nil),   // 135: protocol.v1.FileSearchResult
+	(*FileVersions)(nil),       // 136: protocol.v1.FileVersions
+	(*FileVersion)(nil),        // 137: protocol.v1.FileVersion
+	(*FileVersionList)(nil),    // 138: protocol.v1.FileVersionList
+	(*FileMove)(nil),           // 139: protocol.v1.FileMove
+	(*FileDelete)(nil),         // 140: protocol.v1.FileDelete
+	(*FileRestore)(nil),        // 141: protocol.v1.FileRestore
+	(*ConflictResolve)(nil),    // 142: protocol.v1.ConflictResolve
+	nil,                        // 143: protocol.v1.ModelsProbe.EnvEntry
+	nil,                        // 144: protocol.v1.Settings.EnvDefaultsEntry
+	nil,                        // 145: protocol.v1.Settings.EnvInboundEntry
+	nil,                        // 146: protocol.v1.NetworkSettings.ListedOnlyEntry
+	nil,                        // 147: protocol.v1.Lease.EnvEntry
+	nil,                        // 148: protocol.v1.CapabilityRun.ArgsEntry
+	(*Needs)(nil),              // 149: protocol.v1.Needs
+	(*Step)(nil),               // 150: protocol.v1.Step
+	(*QuestionAnswerItem)(nil), // 151: protocol.v1.QuestionAnswerItem
+	(*Models)(nil),             // 152: protocol.v1.Models
+	(*Question)(nil),           // 153: protocol.v1.Question
+	(*RuleInfo)(nil),           // 154: protocol.v1.RuleInfo
+	(*Desktop)(nil),            // 155: protocol.v1.Desktop
+	(*Agent)(nil),              // 156: protocol.v1.Agent
+	(*Output)(nil),             // 157: protocol.v1.Output
+	(*Schedule)(nil),           // 158: protocol.v1.Schedule
+	(*ScheduleRun)(nil),        // 159: protocol.v1.ScheduleRun
+	(*Machine)(nil),            // 160: protocol.v1.Machine
+	(*Run)(nil),                // 161: protocol.v1.Run
+	(*Thread)(nil),             // 162: protocol.v1.Thread
+	(*StreamEvent)(nil),        // 163: protocol.v1.StreamEvent
+	(*LoginToken)(nil),         // 164: protocol.v1.LoginToken
+	(*Approval)(nil),           // 165: protocol.v1.Approval
+	(*Login)(nil),              // 166: protocol.v1.Login
+	(*Usage)(nil),              // 167: protocol.v1.Usage
+	(*Project)(nil),            // 168: protocol.v1.Project
+	(*LeaseInfo)(nil),          // 169: protocol.v1.LeaseInfo
+	(*CapabilityCallInfo)(nil), // 170: protocol.v1.CapabilityCallInfo
+	(*FileEntry)(nil),          // 171: protocol.v1.FileEntry
+	(*FileBy)(nil),             // 172: protocol.v1.FileBy
 }
 var file_protocol_v1_api_proto_depIdxs = []int32{
 	0,   // 0: protocol.v1.Subscribe.streams:type_name -> protocol.v1.StreamCursor
 	9,   // 1: protocol.v1.ChatSend.attachments:type_name -> protocol.v1.ChatAttachment
-	139, // 2: protocol.v1.ThreadSpawn.needs:type_name -> protocol.v1.Needs
-	140, // 3: protocol.v1.Steps.steps:type_name -> protocol.v1.Step
-	141, // 4: protocol.v1.QuestionAnswer.answers:type_name -> protocol.v1.QuestionAnswerItem
-	133, // 5: protocol.v1.ModelsProbe.env:type_name -> protocol.v1.ModelsProbe.EnvEntry
-	142, // 6: protocol.v1.ModelsReport.models:type_name -> protocol.v1.Models
-	143, // 7: protocol.v1.Questions.questions:type_name -> protocol.v1.Question
-	144, // 8: protocol.v1.ApprovalResolve.rule:type_name -> protocol.v1.RuleInfo
-	144, // 9: protocol.v1.Rules.rules:type_name -> protocol.v1.RuleInfo
-	145, // 10: protocol.v1.Desktops.desktops:type_name -> protocol.v1.Desktop
-	145, // 11: protocol.v1.DesktopReport.desktop:type_name -> protocol.v1.Desktop
-	146, // 12: protocol.v1.AgentSet.agent:type_name -> protocol.v1.Agent
-	146, // 13: protocol.v1.Agents.agents:type_name -> protocol.v1.Agent
-	147, // 14: protocol.v1.OutputItem.output:type_name -> protocol.v1.Output
+	149, // 2: protocol.v1.ThreadSpawn.needs:type_name -> protocol.v1.Needs
+	150, // 3: protocol.v1.Steps.steps:type_name -> protocol.v1.Step
+	151, // 4: protocol.v1.QuestionAnswer.answers:type_name -> protocol.v1.QuestionAnswerItem
+	143, // 5: protocol.v1.ModelsProbe.env:type_name -> protocol.v1.ModelsProbe.EnvEntry
+	152, // 6: protocol.v1.ModelsReport.models:type_name -> protocol.v1.Models
+	153, // 7: protocol.v1.Questions.questions:type_name -> protocol.v1.Question
+	154, // 8: protocol.v1.ApprovalResolve.rule:type_name -> protocol.v1.RuleInfo
+	154, // 9: protocol.v1.Rules.rules:type_name -> protocol.v1.RuleInfo
+	155, // 10: protocol.v1.Desktops.desktops:type_name -> protocol.v1.Desktop
+	155, // 11: protocol.v1.DesktopReport.desktop:type_name -> protocol.v1.Desktop
+	156, // 12: protocol.v1.AgentSet.agent:type_name -> protocol.v1.Agent
+	156, // 13: protocol.v1.Agents.agents:type_name -> protocol.v1.Agent
+	157, // 14: protocol.v1.OutputItem.output:type_name -> protocol.v1.Output
 	52,  // 15: protocol.v1.Outputs.outputs:type_name -> protocol.v1.OutputItem
-	148, // 16: protocol.v1.ScheduleSet.schedule:type_name -> protocol.v1.Schedule
-	148, // 17: protocol.v1.Schedules.schedules:type_name -> protocol.v1.Schedule
-	149, // 18: protocol.v1.ScheduleHistory.runs:type_name -> protocol.v1.ScheduleRun
+	158, // 16: protocol.v1.ScheduleSet.schedule:type_name -> protocol.v1.Schedule
+	158, // 17: protocol.v1.Schedules.schedules:type_name -> protocol.v1.Schedule
+	159, // 18: protocol.v1.ScheduleHistory.runs:type_name -> protocol.v1.ScheduleRun
 	63,  // 19: protocol.v1.Settings.coordinator_hosts:type_name -> protocol.v1.CoordinatorHost
-	134, // 20: protocol.v1.Settings.env_defaults:type_name -> protocol.v1.Settings.EnvDefaultsEntry
-	135, // 21: protocol.v1.Settings.env_inbound:type_name -> protocol.v1.Settings.EnvInboundEntry
+	144, // 20: protocol.v1.Settings.env_defaults:type_name -> protocol.v1.Settings.EnvDefaultsEntry
+	145, // 21: protocol.v1.Settings.env_inbound:type_name -> protocol.v1.Settings.EnvInboundEntry
 	62,  // 22: protocol.v1.Settings.network:type_name -> protocol.v1.NetworkSettings
-	136, // 23: protocol.v1.NetworkSettings.listed_only:type_name -> protocol.v1.NetworkSettings.ListedOnlyEntry
-	150, // 24: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
-	150, // 25: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
-	150, // 26: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
-	151, // 27: protocol.v1.RunAssigned.run:type_name -> protocol.v1.Run
-	152, // 28: protocol.v1.RunAssigned.thread:type_name -> protocol.v1.Thread
+	146, // 23: protocol.v1.NetworkSettings.listed_only:type_name -> protocol.v1.NetworkSettings.ListedOnlyEntry
+	160, // 24: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
+	160, // 25: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
+	160, // 26: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
+	161, // 27: protocol.v1.RunAssigned.run:type_name -> protocol.v1.Run
+	162, // 28: protocol.v1.RunAssigned.thread:type_name -> protocol.v1.Thread
 	72,  // 29: protocol.v1.RunAssigned.checkpoint:type_name -> protocol.v1.Checkpoint
-	153, // 30: protocol.v1.RunEvents.events:type_name -> protocol.v1.StreamEvent
-	147, // 31: protocol.v1.RunFinish.outputs:type_name -> protocol.v1.Output
-	137, // 32: protocol.v1.Lease.env:type_name -> protocol.v1.Lease.EnvEntry
-	154, // 33: protocol.v1.ApprovalAsk.approval:type_name -> protocol.v1.Approval
-	155, // 34: protocol.v1.UsageReport.usage:type_name -> protocol.v1.Usage
-	63,  // 35: protocol.v1.Wake.host:type_name -> protocol.v1.CoordinatorHost
-	155, // 36: protocol.v1.WakeDone.usage:type_name -> protocol.v1.Usage
-	153, // 37: protocol.v1.CoordEvents.events:type_name -> protocol.v1.StreamEvent
-	156, // 38: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
-	156, // 39: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
-	152, // 40: protocol.v1.Threads.threads:type_name -> protocol.v1.Thread
-	152, // 41: protocol.v1.ThreadDetail.thread:type_name -> protocol.v1.Thread
-	151, // 42: protocol.v1.ThreadDetail.runs:type_name -> protocol.v1.Run
-	150, // 43: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
-	154, // 44: protocol.v1.Approvals.approvals:type_name -> protocol.v1.Approval
-	157, // 45: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
-	108, // 46: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
-	155, // 47: protocol.v1.Usages.usages:type_name -> protocol.v1.Usage
-	153, // 48: protocol.v1.StreamEvents.events:type_name -> protocol.v1.StreamEvent
-	138, // 49: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
-	158, // 50: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
-	159, // 51: protocol.v1.Files.files:type_name -> protocol.v1.FileEntry
-	123, // 52: protocol.v1.FileLine.ranges:type_name -> protocol.v1.FileRange
-	159, // 53: protocol.v1.FileSearchResult.names:type_name -> protocol.v1.FileEntry
-	124, // 54: protocol.v1.FileSearchResult.lines:type_name -> protocol.v1.FileLine
-	160, // 55: protocol.v1.FileVersion.by:type_name -> protocol.v1.FileBy
-	127, // 56: protocol.v1.FileVersionList.versions:type_name -> protocol.v1.FileVersion
-	57,  // [57:57] is the sub-list for method output_type
-	57,  // [57:57] is the sub-list for method input_type
-	57,  // [57:57] is the sub-list for extension type_name
-	57,  // [57:57] is the sub-list for extension extendee
-	0,   // [0:57] is the sub-list for field type_name
+	163, // 30: protocol.v1.RunEvents.events:type_name -> protocol.v1.StreamEvent
+	157, // 31: protocol.v1.RunFinish.outputs:type_name -> protocol.v1.Output
+	147, // 32: protocol.v1.Lease.env:type_name -> protocol.v1.Lease.EnvEntry
+	164, // 33: protocol.v1.Lease.token:type_name -> protocol.v1.LoginToken
+	165, // 34: protocol.v1.ApprovalAsk.approval:type_name -> protocol.v1.Approval
+	166, // 35: protocol.v1.Logins.logins:type_name -> protocol.v1.Login
+	167, // 36: protocol.v1.UsageReport.usage:type_name -> protocol.v1.Usage
+	63,  // 37: protocol.v1.Wake.host:type_name -> protocol.v1.CoordinatorHost
+	167, // 38: protocol.v1.WakeDone.usage:type_name -> protocol.v1.Usage
+	163, // 39: protocol.v1.CoordEvents.events:type_name -> protocol.v1.StreamEvent
+	168, // 40: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
+	168, // 41: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
+	162, // 42: protocol.v1.Threads.threads:type_name -> protocol.v1.Thread
+	162, // 43: protocol.v1.ThreadDetail.thread:type_name -> protocol.v1.Thread
+	161, // 44: protocol.v1.ThreadDetail.runs:type_name -> protocol.v1.Run
+	160, // 45: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
+	165, // 46: protocol.v1.Approvals.approvals:type_name -> protocol.v1.Approval
+	169, // 47: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
+	118, // 48: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
+	167, // 49: protocol.v1.Usages.usages:type_name -> protocol.v1.Usage
+	163, // 50: protocol.v1.StreamEvents.events:type_name -> protocol.v1.StreamEvent
+	148, // 51: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
+	170, // 52: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
+	171, // 53: protocol.v1.Files.files:type_name -> protocol.v1.FileEntry
+	133, // 54: protocol.v1.FileLine.ranges:type_name -> protocol.v1.FileRange
+	171, // 55: protocol.v1.FileSearchResult.names:type_name -> protocol.v1.FileEntry
+	134, // 56: protocol.v1.FileSearchResult.lines:type_name -> protocol.v1.FileLine
+	172, // 57: protocol.v1.FileVersion.by:type_name -> protocol.v1.FileBy
+	137, // 58: protocol.v1.FileVersionList.versions:type_name -> protocol.v1.FileVersion
+	59,  // [59:59] is the sub-list for method output_type
+	59,  // [59:59] is the sub-list for method input_type
+	59,  // [59:59] is the sub-list for extension type_name
+	59,  // [59:59] is the sub-list for extension extendee
+	0,   // [0:59] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_api_proto_init() }
@@ -8771,7 +9446,7 @@ func file_protocol_v1_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_api_proto_rawDesc), len(file_protocol_v1_api_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   139,
+			NumMessages:   149,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

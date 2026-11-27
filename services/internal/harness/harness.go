@@ -44,9 +44,18 @@ type Spec struct {
 	// actions included ("computer_<action>").
 	Tools []ToolDef
 	Call  func(ctx context.Context, name string, input json.RawMessage) (ToolResult, error)
+	// ChatGPT signs the harness in with the short-lived part of a shared sign-in, kept in memory (Codex
+	// chatgptAuthTokens); RefreshChatGPT gets the current one when the harness says it was refused.
+	ChatGPT        *ChatGPTTokens
+	RefreshChatGPT func(ctx context.Context) (*ChatGPTTokens, error)
 	// Sandbox is the command prefix the harness process runs under: bubblewrap whose only network is the egress
 	// bridge (for scripts also a read-only file system with the home folder hidden). Empty runs it directly.
 	Sandbox []string
+}
+
+// ChatGPTTokens is a ChatGPT access token with the account it belongs to.
+type ChatGPTTokens struct {
+	Access, Account, Plan string
 }
 
 // ToolDef is one tool an in-process harness offers its model.

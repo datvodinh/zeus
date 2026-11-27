@@ -50,6 +50,13 @@ type server struct {
 // launch starts the app-server with CODEX_HOME at home and finishes the initialize handshake.
 func launch(ctx context.Context, bin, home string, sandbox []string, env map[string]string, onNote func(string, json.RawMessage),
 	onReq func(json.RawMessage, string, json.RawMessage)) (*server, error) {
+	return launchWith(ctx, bin, home, sandbox, env, onNote, onReq, false)
+}
+
+// launchWith starts the app-server; tokens turns on the experimental API that chatgptAuthTokens needs and keeps the
+// sign-in in memory (cli_auth_credentials_store = "ephemeral" in the home's config).
+func launchWith(ctx context.Context, bin, home string, sandbox []string, env map[string]string, onNote func(string, json.RawMessage),
+	onReq func(json.RawMessage, string, json.RawMessage), tokens bool) (*server, error) {
 	if bin == "" {
 		bin = "codex"
 	}
@@ -59,6 +66,11 @@ func launch(ctx context.Context, bin, home string, sandbox []string, env map[str
 	if home != "" {
 		if err := os.MkdirAll(home, 0o700); err != nil {
 			return nil, err
+		}
+		if tokens {
+			if err := os.WriteFile(filepath.Join(home, "config.toml"), []byte("cli_auth_credentials_store = \"ephemeral\"\n"), 0o600); err != nil {
+				return nil, err
+			}
 		}
 		cmd.Env = append(cmd.Env, "CODEX_HOME="+home)
 	}
@@ -98,6 +110,9 @@ func launch(ctx context.Context, bin, home string, sandbox []string, env map[str
 	ictx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	init := map[string]any{"clientInfo": map[string]any{"name": "daemon", "version": "1"}, "capabilities": nil}
+	if tokens {
+		init["capabilities"] = map[string]any{"experimentalApi": true}
+	}
 	var res struct {
 		UserAgent string `json:"userAgent"`
 	}
@@ -140,14 +155,20 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	p := &proc{items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask, model: s.Model,
 		noTools: s.AllowedTools != nil && !hasBuiltin(s.AllowedTools)}
 	p.m = newMapper(p.emit)
-	srv, err := launch(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, p.note, p.request)
+	p.refresh = s.RefreshChatGPT
+	srv, err := launchWith(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, p.note, p.request, s.ChatGPT != nil)
 	if err != nil {
 		return nil, err
 	}
 	p.srv = srv
 	sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	if key := s.Env[KeyEnv]; key != "" {
+	if t := s.ChatGPT; t != nil {
+		if err := srv.c.Call(sctx, "account/login/start", tokensLogin(t), nil); err != nil {
+			srv.kill()
+			return nil, srv.why(err)
+		}
+	} else if key := s.Env[KeyEnv]; key != "" {
 		if err := srv.c.Call(sctx, "account/login/start", map[string]any{"type": "apiKey", "apiKey": key}, nil); err != nil {
 			srv.kill()
 			return nil, srv.why(err)
@@ -240,6 +261,7 @@ type proc struct {
 	noTools bool
 	keyAuth string
 	thread  string
+	refresh func(ctx context.Context) (*harness.ChatGPTTokens, error)
 
 	mu     sync.Mutex
 	model  string
@@ -366,6 +388,32 @@ func (p *proc) note(method string, params json.RawMessage) {
 }
 
 // request answers the server's approval requests through the Inbox's rules; anything else is refused.
+func tokensLogin(t *harness.ChatGPTTokens) map[string]any {
+	plan := t.Plan
+	if plan == "" {
+		plan = "plus"
+	}
+	return map[string]any{"type": "chatgptAuthTokens", "accessToken": t.Access, "chatgptAccountId": t.Account, "chatgptPlanType": plan}
+}
+
+// refreshTokens answers Codex's account/chatgptAuthTokens/refresh with the shared sign-in's current token.
+func (p *proc) refreshTokens(id json.RawMessage) {
+	if p.refresh == nil {
+		p.srv.c.Refuse(id, "this run has no shared sign-in")
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	t, err := p.refresh(ctx)
+	if err != nil || t == nil {
+		p.srv.c.Refuse(id, "no current sign-in")
+		return
+	}
+	r := tokensLogin(t)
+	delete(r, "type")
+	p.srv.c.Respond(id, r)
+}
+
 func (p *proc) request(id json.RawMessage, method string, params json.RawMessage) {
 	var r struct {
 		ItemID  string `json:"itemId"`
@@ -374,6 +422,10 @@ func (p *proc) request(id json.RawMessage, method string, params json.RawMessage
 		Reason  string `json:"reason"`
 	}
 	_ = json.Unmarshal(params, &r)
+	if method == "account/chatgptAuthTokens/refresh" {
+		p.refreshTokens(id)
+		return
+	}
 	var ap *pb.Approval
 	switch method {
 	case "item/commandExecution/requestApproval":

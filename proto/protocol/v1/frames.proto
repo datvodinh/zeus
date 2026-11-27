@@ -83,6 +83,11 @@ message Request {
     QuestionAnswer question_answer = 112;
     QuestionList question_list = 113;
     ModelsList models_list = 116;
+    LoginList login_list = 117;
+    LoginStart login_start = 118;
+    LoginAnswer login_answer = 119;
+    LoginCancel login_cancel = 120;
+    LoginEnd login_end = 121;
     LoginCode login_code = 89;
     // daemon
     PairJoin pair_join = 50;
@@ -102,6 +107,7 @@ message Request {
     CapabilityResult capability_result = 64;
     DesktopReport desktop_report = 65;
     ModelsReport models_report = 66;
+    LoginFileChanged login_file_changed = 67;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
@@ -154,6 +160,8 @@ message Response {
     Steps steps = 45;
     Questions questions = 46;
     Models models = 47;
+    Logins logins = 48;
+    Login login = 49;
     CoordToolResult coord_tool_result = 50;
   }
 }
@@ -178,6 +186,9 @@ message Event {
     Wake wake = 20;
     ClaudeSetup claude_setup = 25;
     ModelsProbe models_probe = 26;
+    LoginRun login_run = 27;
+    LoginRenew login_renew = 28;
+    LoginUpdated login_updated = 29;
   }
 }
 

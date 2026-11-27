@@ -61,10 +61,52 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
 
 ## Logins, limits and fallback
 
-Changing (contract 17, 2026-11-27, not built): each harness will be signed in once from the app, the way its CLI
-signs in, and the broker will hold that sign-in for every computer. Only the broker's copy renews, and runs get the
-short-lived token. Model lists will come from each CLI (a catalog the broker keeps fresh), not from lists typed into
-the apps. What follows describes what runs today. See [gaps.md](gaps.md).
+Each harness is signed in once, the way its own CLI signs in, and the broker holds that sign-in for every computer
+(contract 17, see Shared sign-ins below). A computer's own sign-in, the per-computer device sign-in and the API key
+are the fallbacks, in that order. The apps' Sign In screens are not built yet ([gaps.md](gaps.md)).
+
+### Shared sign-ins
+
+`login.list` returns one `Login` per harness (`login:<harness>`) with the methods its CLI has (`methods[].command` is
+the command you would type). `login.start {harness, method}` picks the computer that connected most recently with
+that CLI (`unavailable`, reason `offline`, when none) and pushes `LoginRun` to it. The daemon runs the CLI's own
+sign-in in an empty scratch home (`<state>/scratch/<random>`): `codex login --device-auth` through the app-server,
+OpenCode's and Grok Build's device sign-in over ACP, `claude setup-token` for Claude. Each step comes back as a
+`LoginReport` with the login id and reaches the apps as `login.step` on the fleet stream (`confirm_code`,
+`open_url`, `paste_code`, then `done` or `failed`); `login.answer` carries a pasted code or a key, `login.cancel`
+stops it. When the CLI is done the daemon sends the file it wrote (Claude: the token) and wipes the scratch home. The
+broker seals it as credential kind `agent_login` (Claude's stays `claude_token`), reads the account, plan and expiry
+from it, says `login.changed`, clears the harness's sign-in items (and the per-computer ones), reads the model list
+again and places threads that were waiting.
+
+Runs get it through their lease (`LeaseGet`):
+
+- **Codex** gets only the access token (`Lease.token`), never the file. The daemon starts Codex in
+  `<state>/homes/codex-shared` with `cli_auth_credentials_store = "ephemeral"` and signs it in over the app-server
+  with `account/login/start` `chatgptAuthTokens`; nothing is written to disk. When Codex asks for a new token
+  (`account/chatgptAuthTokens/refresh`), the daemon leases again and answers with the broker's current one.
+- **Grok Build** and **OpenCode** (OpenAI models) get the file (`Lease.file`), written 0600 into
+  `<state>/homes/<harness>-shared`, so the computer's own sign-in is never overwritten. If the CLI renewed the file
+  during the run, the daemon sends it back (`LoginFileChanged`) and it replaces the broker's copy. Signing out
+  removes these files on every computer.
+
+**The keeper.** Only the broker's copy renews. Codex renews when less than half of the access token's life is left
+and at least every `-login-renew` (default 24h): the broker pushes `LoginRenew` with the file to one computer with
+the CLI, which renews it in a scratch home with the CLI's own call (`account/read` with `refreshToken`) and sends the
+new file back. Running threads keep going and take the new token at their next refresh. A renewal the vendor refuses
+(`refresh_token_reused`, `invalid_grant`, ...) marks the sign-in `expired` with a hint and raises the one item
+`login.required` `login:codex`; a network failure is tried again at the next check. Grok Build and OpenCode renew in
+file mode only.
+
+**Waiting.** While the shared sign-in is expired, a run on a computer with a sign-in of its own runs on that. On one
+without, the run waits: its thread goes `needs_you` with `sign_in = login:<harness>` (the same item, no per-computer
+one) and starts by itself when you sign in again. A computer that joins while a shared sign-in exists is not asked
+for one of its own.
+
+**Sign out.** `login.end` deletes the stored sign-in. Runs holding it stop and their threads pause ("Signed out",
+fix "Sign in again in Agents"); they go on when you sign in again or send them a message.
+
+What follows is how each harness signs in without a shared sign-in.
 
 Subscriptions are the default and API keys the fallback (contract section 9). What each harness gets is in the table
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
