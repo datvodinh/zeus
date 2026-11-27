@@ -41,7 +41,8 @@ func (q *Queries) CountActiveThreads(ctx context.Context) ([]CountActiveThreadsR
 }
 
 const countActiveThreadsIn = `-- name: CountActiveThreadsIn :one
-SELECT count(*)::int FROM threads WHERE in_turn AND project_id = $1
+SELECT count(*)::int FROM threads t WHERE t.in_turn AND t.state = 'working' AND t.project_id = $1
+  AND NOT EXISTS (SELECT 1 FROM questions q WHERE q.thread_id = t.id AND q.state = 'open')
 `
 
 func (q *Queries) CountActiveThreadsIn(ctx context.Context, projectID string) (int32, error) {

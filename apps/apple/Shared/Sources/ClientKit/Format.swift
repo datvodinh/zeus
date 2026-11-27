@@ -38,6 +38,18 @@ public enum Fmt {
         return "\(f.string(from: d)), \(t)"
     }
 
+    /// A past day in a word: "Today", "Yesterday", or "Nov 20".
+    public static func day(_ ms: Int64, now: Int64 = nowMs()) -> String {
+        guard ms > 0 else { return "" }
+        let cal = Calendar.current
+        let d = date(ms)
+        if cal.isDate(d, inSameDayAs: date(now)) { return "Today" }
+        if let y = cal.date(byAdding: .day, value: -1, to: date(now)), cal.isDate(d, inSameDayAs: y) { return "Yesterday" }
+        let f = DateFormatter()
+        f.setLocalizedDateFormatFromTemplate("MMM d")
+        return f.string(from: d)
+    }
+
     /// A past moment as a short point in time: "14:02" today, "Nov 20" before.
     public static func since(_ ms: Int64, now: Int64 = nowMs()) -> String {
         guard ms > 0 else { return "" }

@@ -94,22 +94,24 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
 - **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Kit/ProjectRows.swift`):
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
-  `last_message`, the count badge (white for open questions, gray for unread) and the working dot. The app keeps the
+  `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
   the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
   sends `project.read` with the chat's cursor. Project Settings and New Project have the Mascot picker.
 - **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
-  "✓ All quiet", or "Offline · …" while the connection is down; the feed scrolls under it with the soft edge),
+  "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
+  the line's bottom edge),
   coordinator prose at 21 pt where
   `[title](thread:<id>)` links are drawn as thread tags (`Kit/Prose.swift`: a `TextRenderer` paints the capsule behind
   the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
   connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
   shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
-  chips. A message that couldn't go out reads "Not sent · Retry" under its bubble.
+  chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
   Questions are `QuestionPanel`s (`Kit/Questions.swift`): one tap answers, the footer holds "Answer in your own
   words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
   `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
-  row keeps its fill without the check and the footer reads "Couldn't answer" with Retry. A question off screen shows the white jump
+  row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
+  the red failed glyph, with Retry. A question off screen shows the white jump
   capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel

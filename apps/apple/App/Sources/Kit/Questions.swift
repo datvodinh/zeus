@@ -164,7 +164,7 @@ struct QuestionPanel: View {
 
     private func option(_ o: QuestionOptionVm, _ k: Int, item: QuestionItemVm, index i: Int) -> some View {
         let on = shown.indices.contains(i) && shown[i].chosen.contains(Int32(k))
-        let dim = settled && !on
+        let dim = settled && !on && failedAnswers == nil
         let rec = item.recommended == Int32(k) && !settled && !confirm
         return Button { choose(k, item: item, index: i) } label: {
             HStack(alignment: .top, spacing: 10) {
@@ -236,8 +236,12 @@ struct QuestionPanel: View {
         Group {
             if failedAnswers != nil {
                 HStack(spacing: 10) {
-                    Text("Couldn\u{2019}t answer").font(.scaled(size: 17)).foregroundStyle(Theme.text2)
-                        .accessibilityIdentifier("question-failed")
+                    HStack(spacing: 8) {
+                        MarkGlyph(mark: .failed)
+                        Text("Couldn\u{2019}t answer").font(.scaled(size: 17)).foregroundStyle(Theme.text)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("question-failed")
                     Spacer(minLength: 8)
                     Button("Retry") { HeldAnswers.shared.retry(q, from: from, model: model) }
                         .buttonStyle(.pillPrimary)
