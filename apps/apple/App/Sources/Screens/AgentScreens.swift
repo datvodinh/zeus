@@ -101,7 +101,7 @@ struct AgentsScreen: View {
         }
         .navigationTitle("Agents")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { add = true } label: { Label("Add Agent", systemImage: "plus") }

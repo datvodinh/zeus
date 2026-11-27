@@ -209,7 +209,7 @@ struct MascotPicker: View {
             HStack(spacing: 18) {
                 ForEach(["1", "2", "3"], id: \.self) { t in
                     Button { tone = t } label: {
-                        Circle().fill(MochiBust.fill(t)).frame(width: 36, height: 36)
+                        MochiBust(look: look, tone: t, size: 44)
                             .overlay(Circle().stroke(Theme.text, lineWidth: tone == t ? 2.5 : 0).padding(-4))
                     }
                     .buttonStyle(.plain)

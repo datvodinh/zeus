@@ -8,6 +8,8 @@ import SwiftUI
 final class HeldAnswers {
     static let shared = HeldAnswers()
     private(set) var held: [String: [AnswerVm]] = [:]
+    /// Answers the broker didn't take: the panel says so in its footer, with Retry.
+    private(set) var failed: [String: [AnswerVm]] = [:]
     @ObservationIgnored private var tasks: [String: Task<Void, Never>] = [:]
 
     func hold(_ q: QuestionVm, _ answers: [AnswerVm], from: String, model: AppModel) {
@@ -22,6 +24,13 @@ final class HeldAnswers {
         }
     }
 
+    func retry(_ q: QuestionVm, from: String, model: AppModel) {
+        guard let answers = failed[q.id] else { return }
+        failed[q.id] = nil
+        held[q.id] = answers
+        Task { await HeldAnswers.send(q, answers, from: from, model: model) }
+    }
+
     func undo(_ id: String) {
         tasks[id]?.cancel()
         tasks[id] = nil
@@ -29,6 +38,7 @@ final class HeldAnswers {
     }
 
     func clear(_ id: String) {
+        failed[id] = nil
         guard tasks[id] == nil else { return }
         held[id] = nil
     }
@@ -48,7 +58,7 @@ final class HeldAnswers {
             }))
         } catch {
             shared.held[q.id] = nil
-            model.failed("Couldn\u{2019}t answer") { Task { await send(q, answers, from: from, model: model) } }
+            shared.failed[q.id] = answers
         }
     }
 }
@@ -74,10 +84,11 @@ struct QuestionPanel: View {
     @FocusState private var focused: Bool
 
     private var held: [AnswerVm]? { HeldAnswers.shared.held[q.id] }
+    private var failedAnswers: [AnswerVm]? { answered ? nil : HeldAnswers.shared.failed[q.id] }
     private var answered: Bool { q.state == "answered" }
     private var closed: Bool { q.state == "closed" }
-    private var shown: [AnswerVm] { answered ? q.answers : (held ?? picked) }
-    private var settled: Bool { answered || held != nil }
+    private var shown: [AnswerVm] { answered ? q.answers : (held ?? failedAnswers ?? picked) }
+    private var settled: Bool { answered || held != nil || failedAnswers != nil }
     private var confirm: Bool { q.from == "policy" }
 
     var body: some View {
@@ -109,7 +120,7 @@ struct QuestionPanel: View {
         .onScrollVisibilityChange(threshold: 0.3) { on in seen?(q.id, on) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("question")
-        .accessibilityValue(answered ? "answered" : held != nil ? "held" : closed ? "closed" : "open")
+        .accessibilityValue(answered ? "answered" : held != nil ? "held" : failedAnswers != nil ? "failed" : closed ? "closed" : "open")
     }
 
     private var current: Int { min(step, max(q.items.count - 1, 0)) }
@@ -170,7 +181,7 @@ struct QuestionPanel: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if on {
+                if on, failedAnswers == nil {
                     Image(systemName: "checkmark")
                         .font(.scaled(size: 18, weight: .semibold))
                         .foregroundStyle(Theme.text)
@@ -223,7 +234,18 @@ struct QuestionPanel: View {
     @ViewBuilder
     private var footer: some View {
         Group {
-            if settled {
+            if failedAnswers != nil {
+                HStack(spacing: 10) {
+                    Text("Couldn\u{2019}t answer").font(.scaled(size: 17)).foregroundStyle(Theme.text2)
+                        .accessibilityIdentifier("question-failed")
+                    Spacer(minLength: 8)
+                    Button("Retry") { HeldAnswers.shared.retry(q, from: from, model: model) }
+                        .buttonStyle(.pillPrimary)
+                        .accessibilityIdentifier("question-retry")
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 6)
+            } else if settled {
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark").font(.scaled(size: 16, weight: .semibold))
                     Text(answered && !q.answeredFrom.isEmpty && q.answeredFrom != from ? "Answered in the \(Self.place(q.answeredFrom))" : "Answered")
@@ -395,7 +417,7 @@ struct Connector: View {
                     .stroke(Theme.bg4, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .frame(width: 22, height: 14)
                     .padding(.leading, 4)
-                    .offset(y: 4)
+                    .offset(y: 1)
                 if asking {
                     RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.needsYou).frame(width: 9, height: 9)
                 }
@@ -433,14 +455,14 @@ struct ThreadLine: View {
     }
 }
 
-/// Up from the left, then right, with a 10 radius.
+/// The connector's curve (22 × 14): up from the post's edge, then right into the title, as `M1 13 V11 a10 10 0 0 1 10 -10 h10`.
 struct ConnectorCurve: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
-        p.move(to: CGPoint(x: r.minX + 1, y: r.minY))
-        p.addLine(to: CGPoint(x: r.minX + 1, y: r.maxY - 10))
-        p.addQuadCurve(to: CGPoint(x: r.minX + 11, y: r.maxY - 1), control: CGPoint(x: r.minX + 1, y: r.maxY - 1))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - 1))
+        p.move(to: CGPoint(x: r.minX + 1, y: r.minY + 13))
+        p.addLine(to: CGPoint(x: r.minX + 1, y: r.minY + 11))
+        p.addArc(center: CGPoint(x: r.minX + 11, y: r.minY + 11), radius: 10, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        p.addLine(to: CGPoint(x: r.minX + 21, y: r.minY + 1))
         return p
     }
 }

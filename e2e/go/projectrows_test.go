@@ -54,9 +54,10 @@ func TestProjectsAreAChatList(t *testing.T) {
 	docs := newProject(t, app, "Docs")
 	b.StartCoordinator(coordRows)
 
-	// Each project gets its own avatar, <look>-<tone>; an unknown key is refused, a known one is kept.
-	if billing.Avatar == "" || billing.Avatar == docs.Avatar || !strings.Contains(billing.Avatar, "-") {
-		t.Fatalf("avatars %q %q", billing.Avatar, docs.Avatar)
+	// Each project gets its own look, <look>-<tone>; an unknown key is refused, a known one is kept.
+	look := func(a string) string { return a[:strings.LastIndex(a, "-")] }
+	if billing.Avatar == "" || !strings.Contains(billing.Avatar, "-") || !strings.Contains(docs.Avatar, "-") || look(billing.Avatar) == look(docs.Avatar) {
+		t.Fatalf("each project wears its own look: %q %q", billing.Avatar, docs.Avatar)
 	}
 	if _, err := app.Try(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: docs.Id, Name: "Docs", Avatar: "dragon-9"}}); err == nil {
 		t.Fatal("an unknown avatar was accepted")

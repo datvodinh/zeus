@@ -119,7 +119,7 @@ final class StatesShotsTests: ShotCase {
         send("Ship it tonight")
         see(el("queued-message"))
         dropKeyboard()
-        see(el("offline"))
+        see(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'chat-status' AND label BEGINSWITH 'Offline'")).firstMatch)
         shot("ChatOffline")
 
         try await relaunch(state: "offline")
@@ -143,7 +143,8 @@ final class StatesShotsTests: ShotCase {
         tab("Inbox")
         see(el("inbox-question"))
         option("Allow").tap()
-        see(el("action-failed"), 30)
+        see(el("question-retry"), 30)
+        XCTAssertFalse(el("action-failed").exists, "the panel's footer says it, no toast")
         try await Task.sleep(for: .milliseconds(300))
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "PAnswerFailed"

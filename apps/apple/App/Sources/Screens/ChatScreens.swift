@@ -60,7 +60,7 @@ struct ProjectsScreen: View {
         .screen()
         .navigationTitle("Projects")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .searchable(text: $nav.query, tokens: Binding(get: { nav.searchProject.map { [SearchToken(id: $0)] } ?? [] },
                                                       set: { nav.searchProject = $0.first?.id }),
                     isPresented: $nav.searching, placement: Self.searchPlacement, prompt: "Search") { t in
@@ -320,9 +320,6 @@ struct ChatScreen: View {
         let jump = open.first { !seen.contains($0.id) }
         let outbox = client.outbox.pending(project)
         VStack(spacing: 0) {
-            if nav.compact {
-                ChatStatusLine(working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count))
-            }
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 if chat.items.isEmpty, outbox.isEmpty {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -340,6 +337,11 @@ struct ChatScreen: View {
             } skeleton: {
                 ChatSkeleton()
             }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                if nav.compact {
+                    ChatStatusLine(working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count))
+                }
+            }
             .safeAreaBar(edge: .bottom) {
                 Composer(project: nav.compact ? project : nil) { text in
                     client.outbox.send(project: project, text: text)
@@ -348,7 +350,7 @@ struct ChatScreen: View {
                 }
             }
         }
-        .connectionUnderBar()
+        .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
         .onChange(of: chat.items.count) { _, _ in model.markRead(project) }
@@ -471,7 +473,7 @@ struct ThreadsScreen: View {
         }
         .screen()
         .projectTabs(project, .threads, title: "Threads")
-        .connectionUnderBar()
+        .connectionCapsule()
         .searchable(text: $query)
         .toolbar {
             if nav.compact {
@@ -487,7 +489,7 @@ struct ThreadsScreen: View {
 }
 
 /// A message still on its way out: 50% while it waits for the connection ("Sends when online"); after three failed
-/// tries it stays at full strength with a red "!" ("Not sent · Tap to retry", long press to delete).
+/// tries it stays at full strength with "Not sent · Retry" under it (tap to retry, long press to delete).
 struct PendingBubble: View {
     @Environment(Client.self) private var client
     let item: Outbox.Item
@@ -503,19 +505,10 @@ struct PendingBubble: View {
                 SentFiles(project: item.project, files: files.map { FileRefVm(path: $0.path.isEmpty ? $0.name : $0.path, size: $0.size, mime: $0.mime) })
                     .opacity(failed ? 1 : 0.5)
             }
-            HStack(alignment: .center, spacing: 8) {
-                if !item.text.isEmpty { YouBubble(text: item.text) }
-                if failed {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .font(.scaled(size: 16))
-                        .foregroundStyle(Theme.danger)
-                        .accessibilityHidden(true)
-                }
-            }
-            .opacity(waiting ? 0.5 : 1)
+            if !item.text.isEmpty { YouBubble(text: item.text).opacity(waiting ? 0.5 : 1) }
             if failed || waiting || uploading {
-                Text(failed ? "Not sent \u{00B7} Tap to retry" : uploading ? "Sending" : "Sends when online")
-                    .font(.scaled(size: 13))
+                Text(failed ? "Not sent \u{00B7} Retry" : uploading ? "Sending" : "Sends when online")
+                    .font(.scaled(size: 16))
                     .foregroundStyle(failed ? Theme.danger : Theme.text3)
             }
         }
@@ -534,19 +527,32 @@ struct PendingBubble: View {
     }
 }
 
-/// Under the chat title (design system 22): "● 1 working · ■ 1 needs you". The row is always kept, so the chat
-/// never moves when the first thread starts.
+/// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you" while the
+/// connection is down (component 39), or "✓ All quiet". The row is always kept, so the chat never moves when the first
+/// thread starts. The content scrolls under it with the soft edge.
 struct ChatStatusLine: View {
+    @Environment(Client.self) private var client
+    @Environment(AppModel.self) private var model
     let working: Int
     let needs: Int
+    @State private var now = Date()
 
     var body: some View {
+        let k = ConnectionCapsule.kind(client: client, model: model, now: now)
+        let down = k == .offline || k == .unreachable
         HStack(spacing: 6) {
-            if working > 0 {
+            if down {
+                Text("Offline").foregroundStyle(Theme.text2)
+                if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if working == 0, needs == 0 {
+                Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
+                Text("All quiet").foregroundStyle(Theme.text2)
+            }
+            if working > 0, !down {
                 Circle().fill(Theme.text).frame(width: 7, height: 7)
                 Text("\(working) working").contentTransition(.numericText()).foregroundStyle(Theme.text2)
             }
-            if working > 0, needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            if working > 0, needs > 0, !down { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             if needs > 0 {
                 RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.needsYou).frame(width: 9, height: 9)
                 Text("\(needs) needs you").contentTransition(.numericText()).foregroundStyle(Theme.text)
@@ -560,6 +566,12 @@ struct ChatStatusLine: View {
         .animation(.snappy(duration: 0.2), value: needs)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chat-status")
+        .task(id: client.downSince) {
+            while !Task.isCancelled, client.downSince != nil {
+                now = Date()
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
     }
 }
 
