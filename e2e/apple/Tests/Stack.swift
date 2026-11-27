@@ -1,8 +1,9 @@
 import Foundation
 import XCTest
 
-/// The e2e/go web stack's control API (TEST_RUNNER_E2E_WEB_STACK): fresh brokers with real daemons, the coordinator and
-/// fake harnesses, the owner's session cookie, and app requests as the owner.
+/// The e2e/go web stack's control API (TEST_RUNNER_E2E_WEB_STACK, else 127.0.0.1:47800 where Xcode Cloud starts it):
+/// fresh brokers with real daemons, the coordinator and fake harnesses, the owner's session cookie, and app requests as
+/// the owner.
 struct StackError: Error, CustomStringConvertible {
     let description: String
 }
@@ -11,10 +12,43 @@ typealias JSON = [String: Any]
 
 enum Stack {
     static var control: String {
-        guard let s = ProcessInfo.processInfo.environment["E2E_WEB_STACK"], !s.isEmpty else {
-            fatalError("E2E_WEB_STACK is not set: start the web stack (see .github/workflows/apple.yml)")
-        }
-        return s
+        let s = ProcessInfo.processInfo.environment["E2E_WEB_STACK"] ?? ""
+        return s.isEmpty ? "http://127.0.0.1:47800" : s
+    }
+
+    /// Which tests this run is for and whether it captures the screenshots, from the stack's /config (Xcode Cloud takes
+    /// them from the tested commit, docs/xcode-cloud.md). Read once.
+    final class Config: @unchecked Sendable {
+        var only: [String] = []
+        var shots = false
+    }
+
+    nonisolated(unsafe) private static var cached: Config?
+
+    static var config: Config {
+        if let cached { return cached }
+        let c = Config()
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: URL(string: control + "/config")!) { data, _, _ in
+            if let data, let o = (try? JSONSerialization.jsonObject(with: data)) as? JSON {
+                c.only = (o["only"] as? [String] ?? []).map { $0.hasPrefix("AppUITests/") ? String($0.dropFirst(11)) : $0 }
+                c.shots = ["1", "yes", "true"].contains((o["shots"] as? String ?? "").lowercased())
+            }
+            done.signal()
+        }.resume()
+        _ = done.wait(timeout: .now() + 30)
+        cached = c
+        return c
+    }
+
+    /// Classes captured when a shots run names none.
+    static let shotClasses = ["ShotsTests", "OnboardingShotsTests", "ActivityShotsTests", "StatesShotsTests", "FilesShotsTests"]
+
+    /// Whether a test is in this run: every test unless the run names classes or Class/test.
+    static func selected(_ cls: String, _ test: String) -> Bool {
+        var only = config.only.filter { $0 != "all" }
+        if only.isEmpty, config.shots { only = shotClasses }
+        return only.isEmpty || only.contains(cls) || only.contains("\(cls)/\(test)")
     }
 
     static func call(_ path: String, _ body: Any? = nil, method: String = "POST") async throws -> JSON {
@@ -283,6 +317,10 @@ class AppCase: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        executionTimeAllowance = 6 * 60
+        let cls = String(describing: Swift.type(of: self))
+        let test = String(name.split(separator: " ").last?.dropLast() ?? "")
+        try XCTSkipUnless(Stack.selected(cls, test), "not in this run")
         broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }

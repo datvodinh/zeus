@@ -1,0 +1,4 @@
+self-hosted-runner:
+  # The server runner (docs/xcode-cloud.md).
+  labels:
+    - zeus

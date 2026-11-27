@@ -167,46 +167,36 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
 ## Build and test
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
-- Tests are the end-to-end UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
-  self-hosted Mac runner (see `docs/apple-runner.md`). The iPhone suite is the default and runs on one simulator (the
-  runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), and `-f mac=true`
-  the Mac.
+- Tests are the end-to-end UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack on
+  Xcode Cloud, on one iPhone simulator (see `docs/xcode-cloud.md`). `WideTests` and the Mac target stay in the repo
+  but no run picks them (iPhone only).
 - Accessibility identifiers go on the control itself. An identifier on a container renames every control inside it,
   so screens mark themselves with `.region(id)`.
 
 ## Screenshots for design review
 
-`gh workflow run apple.yml --ref <branch> -f shots=true` builds the apps and runs `ShotsTests`,
-`OnboardingShotsTests`, `ActivityShotsTests` and `StatesShotsTests` on the iPhone simulator (add `-f pad=true` for
-the iPad, in landscape; `-f only=AppUITests/StatesShotsTests` picks one suite). A test that prints `RECORD:<board>`
-gets a 4 s recording of the iPhone simulator (`PThreadLive.mov`, `PProjectsLoading.mov`). Each picture is named after its board
-(`P…` for iPhone, `D…` for iPad) and the `shots` artifact holds them, exported from the result bundles. Nothing in
-this run touches the Mac's own screen. The seed matches the boards: two projects, one machine that reports two
-repositories, and Claude and GitHub connected during onboarding. `ShotsTests` captures the design system's boards by
-name (Projects, Search, ProjectChat, PanelThreads, Thread, Inbox, ProductionApproval, DevApproval, Approved, Agenda,
-SchedulesAll, Schedule, SchedulePaused, NewSchedule, Machines, Agents, Credentials, Account); `StatesShotsTests` the
-loading, empty, offline and failure states.
+`gh workflow run apple.yml --ref <branch> -f shots=true` runs `ShotsTests`, `OnboardingShotsTests`,
+`ActivityShotsTests`, `StatesShotsTests` and `FilesShotsTests` on the iPhone simulator on Xcode Cloud (`-f
+only=StatesShotsTests` picks one suite; see `docs/xcode-cloud.md`). Each picture is named after its board (`P…`) and
+is taken out of the result bundle on the server, into the `shots` folder of that run. Xcode Cloud records no video,
+so the tests that print `RECORD:<board>` keep only their stills. The seed matches the boards: two projects, one
+machine that reports two repositories, and Claude and GitHub connected during onboarding. `ShotsTests` captures the
+design system's boards by name; `StatesShotsTests` the loading, empty, offline and failure states.
 
 ## Signing and TestFlight
 
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
   Certificates and keys stay outside the repo; CI writes them from repository secrets into the job's temp folder.
 - Xcode Cloud (below) uploads every merge to `main` to TestFlight. Don't dispatch anything after a merge to ship it.
-  `testflight.yml` is the fallback for when Xcode Cloud is down: it builds the signed iPhone app on the self-hosted
-  runner and uploads it when dispatched. It first waits up to two minutes for Xcode Cloud's commit status
-  (`App | TestFlight`) and stops with an error when Xcode Cloud is building or has uploaded that commit; the `force`
-  input skips the check. Nothing runs on pull requests.
-- Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build it starts takes one, failed or not.
-  `testflight.yml` takes the latest uploaded number plus a minor step (124, then 124.1, 124.2), so a runner build
-  never takes the number Xcode Cloud uses next. App Store Connect rejects a build whose number is not higher than the
-  last upload ("The bundle version must be higher than the previously uploaded version"), which is what failed half
-  of Xcode Cloud's builds while both paths uploaded every merge with whole numbers.
+  There is no other upload path. Build numbers count up in whole numbers from 100, and every build it starts takes
+  one, failed or not.
 
 ## Xcode Cloud
 
 Xcode Cloud (App Store Connect app "Zeus Agents") builds from this repo through the Xcode Cloud GitHub app, on
-Apple's machines and the team's free compute hours. Its workflow lives in App Store Connect, not in the repo: on every
-push to `main` it archives the iPhone app and hands the build to the internal TestFlight group.
+Apple's machines and the team's free compute hours. Its workflows live in App Store Connect, not in the repo: on every
+push to `main` "TestFlight" archives the iPhone app and hands the build to the internal TestFlight group, and "UI
+tests" runs the e2e UI tests when `apple.yml` starts it (`docs/xcode-cloud.md`).
 
 Neither the Xcode project nor `Shared/CoreFFI.xcframework` is committed, so `ci_scripts/ci_post_clone.sh` makes both
 after the clone: it installs only Rust and Tuist through mise, runs `cargo xtask apple`, then `tuist install` and

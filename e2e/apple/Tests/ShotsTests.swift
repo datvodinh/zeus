@@ -3,7 +3,7 @@ import XCTest
 /// Screens captured for design review against the boards. Runs only with E2E_SHOTS=1; each picture is a
 /// kept attachment named after its board (P for iPhone, D for iPad).
 class ShotCase: AppCase {
-    var shots: Bool { ProcessInfo.processInfo.environment["E2E_SHOTS"] == "1" }
+    var shots: Bool { ProcessInfo.processInfo.environment["E2E_SHOTS"] == "1" || Stack.config.shots }
 
     func shot(_ board: String) {
         Thread.sleep(forTimeInterval: 1.2)

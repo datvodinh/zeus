@@ -8,7 +8,7 @@ component contracts in `design/components.json`.
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
-| Mac | `apps/apple`, the same `App` sources for macOS 26 | Builds on the self-hosted runner; its UI tests run only when asked (`-f mac=true`) because they take over the Mac's mouse and keyboard |
+| Mac | `apps/apple`, the same `App` sources for macOS 26 | Builds with the same sources; no UI tests run for it (iPhone only) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
 
