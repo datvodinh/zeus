@@ -735,12 +735,17 @@ struct ModelPicker: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     if list == nil || (models.isEmpty && list?.refreshing == true) {
-                        Group2 { ForEach(0..<5, id: \.self) { i in if i > 0 { Sep() }; skeletonRow } }
+                        Group2 {
+                            ForEach(0..<5, id: \.self) { i in
+                                if i > 0 { Sep() }
+                                skeletonRow
+                            }
+                        }
                     } else {
                         Group2 { row(id: "", name: "Default", desc: defaultWords(models), isDefault: false) }
-                        ForEach(groups(models), id: \.0) { g in
-                            Group2(head: harness == "opencode" ? g.0 : nil) {
-                                ForEach(Array(g.1.enumerated()), id: \.element.id) { i, m in
+                        ForEach(groups(models), id: \.provider) { g in
+                            Group2(head: harness == "opencode" ? SignIn.providerName(g.provider) : nil) {
+                                ForEach(Array(g.models.enumerated()), id: \.element.id) { i, m in
                                     if i > 0 { Sep() }
                                     row(id: m.id, name: m.name.isEmpty ? m.id : m.name, desc: m.description_p, isDefault: m.isDefault)
                                 }
@@ -839,15 +844,20 @@ struct ModelPicker: View {
         return "\(d.name.isEmpty ? d.id : d.name). \(Fmt.harness(harness)) chooses."
     }
 
-    private func groups(_ ms: [ModelInfo]) -> [(String, [ModelInfo])] {
-        guard harness == "opencode" else { return [("", ms)] }
+    private struct ProviderGroup {
+        let provider: String
+        let models: [ModelInfo]
+    }
+
+    private func groups(_ ms: [ModelInfo]) -> [ProviderGroup] {
+        guard harness == "opencode" else { return [ProviderGroup(provider: "", models: ms)] }
         var order: [String] = []
         var by: [String: [ModelInfo]] = [:]
         for m in ms {
             if by[m.provider] == nil { order.append(m.provider) }
             by[m.provider, default: []].append(m)
         }
-        return order.map { ($0, by[$0] ?? []) }
+        return order.map { ProviderGroup(provider: $0, models: by[$0] ?? []) }
     }
 
     private func load(refresh: Bool) async {
