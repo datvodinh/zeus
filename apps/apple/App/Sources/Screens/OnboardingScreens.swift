@@ -34,17 +34,20 @@ struct OnboardingFlow: View {
     }
 }
 
-/// Connect: subscriptions first (Claude token; ChatGPT signs in per machine), an API key as the fallback, then GitHub.
+/// Connect AI: a row per harness, each signing in the way its CLI does (design system 35); Continue once one works.
 struct ConnectScreen: View {
     @Environment(Client.self) private var client
     let next: () -> Void
     @State private var creds: [Credential] = []
 
     var body: some View {
-        OnboardingPage(title: "Connect", id: "connect", skip: "Skip", onSkip: next) {
+        OnboardingPage(title: "Connect AI", id: "connect", skip: "Skip", onSkip: next) {
             ConnectGroups(creds: creds) { creds = await loadCredentials(client) }
         } foot: {
-            Button("Continue", action: next).buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("continue")
+            Button("Continue", action: next)
+                .buttonStyle(.pillPrimaryLarge)
+                .disabled(!client.logins.values.contains { $0.state == "ok" })
+                .accessibilityIdentifier("continue")
         }
         .task { creds = await loadCredentials(client) }
     }
@@ -52,30 +55,39 @@ struct ConnectScreen: View {
 
 struct ConnectGroups: View {
     @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
     let creds: [Credential]
     let changed: () async -> Void
     @State private var sheet: String?
+    @State private var signIn: String?
+
+    private static let rows = [("claude-code", "Claude subscription or API key"), ("codex", "ChatGPT or API key"),
+                               ("opencode", "Any provider"), ("grok-build", "Grok or API key"), ("gemini-cli", "Google API key")]
 
     var body: some View {
-        let has = { (k: String) in creds.contains { $0.kind == k } }
         VStack(alignment: .leading, spacing: Theme.S.section) {
-            Group2(head: "Subscriptions") {
-                if has("claude_token") {
-                    Cell("Claude") { connected }
-                } else {
-                    Cell("Claude", action: { sheet = "claude" }) { EmptyView() }
-                        .accessibilityIdentifier("add-claude")
+            Group2 {
+                ForEach(Array(Self.rows.enumerated()), id: \.offset) { i, r in
+                    if i > 0 { Sep() }
+                    let l = client.logins[r.0]
+                    Cell(Fmt.harness(r.0), sub: l.map { SignIn.signedIn($0) ? SignIn.summary($0) : r.1 } ?? r.1) {
+                        if SignIn.signedIn(l) {
+                            Label("Signed in", systemImage: "checkmark")
+                                .font(.scaled(size: 16))
+                                .foregroundStyle(Theme.text2)
+                                .accessibilityIdentifier("connected")
+                        } else {
+                            Button(r.0 == "gemini-cli" ? "Add Key" : "Sign In") { signIn = r.0 }
+                                .buttonStyle(.pillPrimary)
+                                .accessibilityIdentifier("connect-\(r.0)")
+                        }
+                    }
+                    .frame(minHeight: 66)
                 }
-                Sep()
-                Cell("ChatGPT") { Text("Per Machine").font(Theme.F.sub) }
             }
-            Group2(head: "Fallback") {
-                if has("api_key") {
-                    Cell("API Key") { connected }
-                } else {
-                    Cell("Add API Key", action: { sheet = "key" }) { EmptyView() }
-                        .accessibilityIdentifier("add-key")
-                }
+            .region("connect-ai")
+            .sheet(item: Binding(get: { signIn.map(SheetID.init) }, set: { signIn = $0?.id })) { s in
+                SignInSheet(harness: s.id)
             }
             Group2 {
                 if has("github_token") {
@@ -90,21 +102,17 @@ struct ConnectGroups: View {
             }
             .region("github-row")
         }
-        .sheet(item: Binding(get: { sheet.map(SheetID.init) }, set: { sheet = $0?.id })) { s in
-            switch s.id {
-            case "key":
-                AddCredentialSheet(initialKind: "api_key") { _ in
-                    sheet = nil
-                    Task { await changed() }
-                }
-            default:
-                TokenSheet(title: s.id == "claude" ? "Claude" : "GitHub", kind: s.id == "claude" ? "claude_token" : "github_token") {
-                    sheet = nil
-                    Task { await changed() }
-                }
+        .task { _ = try? await client.loadLogins() }
+        .task(id: "fleet") { await client.watching([Streams.fleet]) }
+        .sheet(item: Binding(get: { sheet.map(SheetID.init) }, set: { sheet = $0?.id })) { _ in
+            TokenSheet(title: "GitHub", kind: "github_token") {
+                sheet = nil
+                Task { await changed() }
             }
         }
     }
+
+    private func has(_ kind: String) -> Bool { creds.contains { $0.kind == kind } }
 
     private var connected: some View {
         HStack(spacing: 5) {
@@ -129,7 +137,7 @@ private struct SheetID: Identifiable {
     let id: String
 }
 
-/// Paste a token: `claude setup-token`, or a GitHub token when the broker has no GitHub app.
+/// Paste a GitHub token when the broker has no GitHub app.
 struct TokenSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

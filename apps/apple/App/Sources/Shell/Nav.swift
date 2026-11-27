@@ -25,6 +25,7 @@ enum Route: Hashable, Codable {
     case control(String)
     case agents
     case agent(String)
+    case harness(String)
     case credentials
     case credential(String)
     case settings
@@ -93,7 +94,7 @@ final class Nav {
             case .search: tab = .projects; projectsPath = []; searching = true
             case .settings: account = true
             case .machines: tab = .machines; machinesPath = []
-            case .agents, .credentials, .machine, .agent, .credential: tab = .machines; machinesPath = [r]
+            case .agents, .credentials, .machine, .agent, .harness, .credential: tab = .machines; machinesPath = [r]
             case .schedules: tab = .schedules; schedulesPath = []
             case .allSchedules, .schedule, .scheduleRun: tab = .schedules; schedulesPath = [r]
             default: tab = .projects; projectsPath = [r]
@@ -205,6 +206,7 @@ struct RouteView: View {
         case .control(let id): ControlScreen(desktop: id)
         case .agents: AgentsScreen()
         case .agent(let id): AgentDetailScreen(id: id)
+        case .harness(let h): HarnessScreen(harness: h)
         case .credentials: CredentialsScreen()
         case .credential(let key): CredentialDetailScreen(key: key)
         case .settings: SettingsScreen()

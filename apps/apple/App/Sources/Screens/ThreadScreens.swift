@@ -62,7 +62,9 @@ struct ThreadScreen: View {
             }
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 0) {
-                    if let t, t.state == "needs_you", !t.signIn.isEmpty {
+                    if let t, t.state == "needs_you", let h = SignIn.shared(t.signIn) {
+                        SignInPanel(harness: h).padding(.horizontal, Theme.S.edge).padding(.bottom, 8)
+                    } else if let t, t.state == "needs_you", !t.signIn.isEmpty {
                         OpenSignIn(thread: t).padding(.top, 6)
                     }
                     Composer(project: nav.compact && !project.isEmpty ? project : nil, active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text in
@@ -330,7 +332,6 @@ struct DetailsGroup: View {
             let env = t.needsEnv.isEmpty ? "dev" : t.needsEnv
             let inherited = model.settings?.envInbound[env].flatMap { $0.isEmpty ? nil : $0 } ?? (env == "prod" ? "ask" : "accept")
             let last = tv.runs.last
-            let models = Fmt.modelsByProvider[t.provider] ?? []
             let current = t.model.isEmpty ? (last?.model ?? "") : t.model
             Group2(head: nav.compact ? nil : "Details") {
                 Cell("Running on", value: last?.machineName ?? "—")
@@ -341,22 +342,8 @@ struct DetailsGroup: View {
                 Sep()
                 Cell("Agent", value: Fmt.harness(t.harness))
                 Sep()
-                Cell(label: "Model") {
-                    if models.isEmpty {
-                        Text(Fmt.model(current))
-                    } else {
-                        Picker("Model", selection: Binding(get: { current }, set: { m in
-                            Task { await model.run(.threadSetModel(.with { $0.thread = t.id; $0.model = m })) }
-                        })) {
-                            ForEach(Array(Set([current] + models)).filter { !$0.isEmpty }.sorted(), id: \.self) {
-                                Text(Fmt.model($0)).tag($0)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .fixedSize()
-                        .accessibilityIdentifier("model")
-                    }
+                ModelCell(harness: t.harness, selected: current, retired: true) { m in
+                    Task { await model.run(.threadSetModel(.with { $0.thread = t.id; $0.model = m })) }
                 }
                 Sep()
                 Cell("State", value: stateWord(t))

@@ -43,8 +43,8 @@ final class Broker: @unchecked Sendable {
         self.setupToken = setupToken
     }
 
-    static func start(github: Bool = false, livekit: Bool = false, livekitDown: Bool = false) async throws -> Broker {
-        let r = try await Stack.call("/broker", ["github": github, "livekit": livekit, "livekitDown": livekitDown])
+    static func start(github: Bool = false, livekit: Bool = false, livekitDown: Bool = false, args: [String] = []) async throws -> Broker {
+        let r = try await Stack.call("/broker", ["github": github, "livekit": livekit, "livekitDown": livekitDown, "args": args])
         return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
     }
 
@@ -96,9 +96,15 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/coordinator", ["scenario": scenario])
     }
 
-    func pair(_ code: String, name: String, scenario: String = #"{"rules":[]}"#, repos: [String] = [], hostScreen: Bool = false) async throws {
-        try await Stack.call("/broker/\(id)/pair", ["code": code, "name": name, "scenario": scenario, "apps": [], "env": [], "commands": "", "repos": repos,
-                                                     "hostScreen": hostScreen])
+    func pair(_ code: String, name: String, scenario: String = #"{"rules":[]}"#, repos: [String] = [], hostScreen: Bool = false,
+              extraEnv: [String] = []) async throws {
+        try await Stack.call("/broker/\(id)/pair", ["code": code, "name": name, "scenario": scenario, "apps": [], "env": extraEnv, "commands": "",
+                                                     "repos": repos, "hostScreen": hostScreen])
+    }
+
+    /// Writes an empty file in a machine's fake-harness folder: how a test approves a fake CLI's sign-in.
+    func touch(_ machine: String, _ file: String) async throws {
+        try await Stack.call("/broker/\(id)/machine/\(machine)/touch", ["file": file])
     }
 
     /// Confirms with the owner's passkey on the app's session, as Face ID would (good for two minutes).
@@ -113,16 +119,17 @@ final class Broker: @unchecked Sendable {
     /// Pairs a machine with the fake harness and approves it in an environment; returns its id.
     @discardableResult
     func machine(_ name: String, scenario: String = Scenarios.worker, env: String = "dev", hostScripts: Bool = false,
-                 repos: [String] = [], hostScreen: Bool = false) async throws -> String {
+                 repos: [String] = [], hostScreen: Bool = false, harnesses: [String] = ["claude-code", "computer-use"],
+                 extraEnv: [String] = []) async throws -> String {
         let sc = try await self.do(["setupCodeCreate": ["name": name, "role": "computer", "env": env]])
         let code = (sc["setupCode"] as? JSON)?["code"] as? String ?? ""
-        try await pair(code, name: name, scenario: scenario, repos: repos, hostScreen: hostScreen)
+        try await pair(code, name: name, scenario: scenario, repos: repos, hostScreen: hostScreen, extraEnv: extraEnv)
         var id = ""
         for _ in 0..<200 where id.isEmpty {
             id = try await machines().first { $0["name"] as? String == name }?["id"] as? String ?? ""
             if id.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
         }
-        try await self.do(["machineDecide": ["machine": id, "decision": "approve", "env": env, "harnesses": ["claude-code", "computer-use"]]])
+        try await self.do(["machineDecide": ["machine": id, "decision": "approve", "env": env, "harnesses": harnesses]])
         for _ in 0..<200 {
             if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {
                 if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "env": env, "hostScripts": true]]) }
@@ -271,10 +278,12 @@ class AppCase: XCTestCase {
     /// Onboarding cases claim the workspace through the app; every other case starts with the owner made.
     var claims: Bool { false }
     var cookie = ""
+    /// Flags for this case's broker.
+    var brokerArgs: [String] { [] }
 
     override func setUp() async throws {
         continueAfterFailure = false
-        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down)
+        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }
 

@@ -13,11 +13,6 @@ func providerOf(_ h: String, _ model: String = "") -> String {
 private let harnessList = ["claude-code", "codex", "opencode", "computer-use", "gemini-cli", "grok-build"]
 let subscriptionName = ["anthropic": "Claude subscription", "openai": "ChatGPT"]
 
-func modelsFor(_ harness: String) -> [String] {
-    if harness == "opencode" { return ["qwen/qwen3-coder", "anthropic/claude-opus-5", "openai/gpt-5"] }
-    return Fmt.modelsByProvider[providerOf(harness)] ?? []
-}
-
 private func hostWords(_ h: CoordinatorHost) -> String {
     if h.noLogin { return "No login for \(Fmt.model(h.model))" }
     let p = providerOf(h.harness, h.model)
@@ -38,25 +33,7 @@ struct AgentsScreen: View {
         Loading(ready: loaded, failed: client.loadFailure("agents", loaded: loaded, model: model)) {
             if nav.compact {
                 Form {
-                    SubscriptionMeters()
-                    if !agents.isEmpty {
-                        Sec("Agents") {
-                            ForEach(agents, id: \.id) { a in
-                                Button { nav.open(.agent(a.id)) } label: {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(Fmt.harness(a.harness)).font(Theme.F.body).foregroundStyle(Theme.text)
-                                        Text(a.machines.isEmpty ? "Any machine with it" : a.machines.joined(separator: ", "))
-                                            .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("agent-row")
-                            }
-                        }
-                        .region("agent-list")
-                    }
+                    HarnessRows()
                     if let hosts = model.settings?.coordinatorHosts, !hosts.isEmpty {
                         Sec("Coordinator") {
                             Button { nav.open(.agent("coordinator")) } label: {
@@ -277,8 +254,7 @@ struct HostSheet: View {
 
     var body: some View {
         let h = harness.isEmpty ? host?.harness ?? "claude-code" : harness
-        let models = modelsFor(h)
-        let m = model.isEmpty ? (host?.harness == h ? host?.model : nil) ?? models.first ?? "" : model
+        let m = model.isEmpty ? (host?.harness == h ? host?.model : nil) ?? "" : model == "-" ? "" : model
         let prov = providerOf(h, m)
         let logins = (h != "opencode" || prov == "openai" ? [("subscription", subscriptionName[prov] ?? "Subscription")] : [])
             + [("api_key", "API key")]
@@ -286,12 +262,10 @@ struct HostSheet: View {
         let l = logins.contains { $0.0 == l0 } ? l0 : "api_key"
         NavigationStack {
             Form {
-                Picker("Agent", selection: Binding(get: { h }, set: { harness = $0; model = modelsFor($0).first ?? "" })) {
+                Picker("Agent", selection: Binding(get: { h }, set: { harness = $0; model = "-" })) {
                     ForEach(["claude-code", "codex", "opencode"], id: \.self) { Text(Fmt.harness($0)).tag($0) }
                 }
-                Picker("Model", selection: Binding(get: { m }, set: { model = $0 })) {
-                    ForEach(Array(Set(models + [m])).filter { !$0.isEmpty }.sorted(), id: \.self) { Text(Fmt.model($0)).tag($0) }
-                }
+                ModelCell(harness: h, selected: m) { model = $0.isEmpty ? "-" : $0 }
                 Picker("Login", selection: Binding(get: { l }, set: { login = $0 })) {
                     ForEach(logins, id: \.0) { Text($0.1).tag($0.0) }
                 }
@@ -333,12 +307,7 @@ struct AgentDetail: View {
         let machines = fleet.machines.filter { $0.status == "approved" && (a.machines.isEmpty || a.machines.contains($0.name)) }
         Form {
             Sec("Setup") {
-                Picker("Model", selection: Binding(get: { a.model }, set: { v in save { $0.model = v } })) {
-                    ForEach(Array(Set([a.model] + modelsFor(a.harness))).filter { !$0.isEmpty }.sorted(), id: \.self) {
-                        Text(Fmt.model($0)).tag($0)
-                    }
-                }
-                .accessibilityIdentifier("agent-model")
+                ModelCell(harness: a.harness, selected: a.model, id: "agent-model") { v in save { $0.model = v } }
                 LabeledContent("Login", value: loginWords(prov: prov, sub: sub, key: key))
                 if a.login != "api_key", let key {
                     LabeledContent("Fallback", value: "\(key.name) · $\(Int(model.settings?.dailySpendCapUsd ?? 20)) a day")
@@ -398,7 +367,7 @@ struct AddAgentSheet: View {
     let saved: (Agent) -> Void
     @State private var step = 0
     @State private var harness = "opencode"
-    @State private var agentModel = modelsFor("opencode").first ?? ""
+    @State private var agentModel = ""
     @State private var login = "api_key"
     @State private var loginEnv = ""
     @State private var machines: [String] = []
@@ -423,15 +392,15 @@ struct AddAgentSheet: View {
                         ForEach(harnessList, id: \.self) { h in
                             pick(Fmt.harness(h), harness == h) {
                                 harness = h
-                                agentModel = modelsFor(h).first ?? ""
+                                agentModel = ""
                                 login = ["claude-code", "codex", "computer-use"].contains(h) ? "subscription" : "api_key"
                             }
                             .accessibilityIdentifier("harness-\(h)")
                         }
                     }
                 case 1:
-                    Sec("Model") {
-                        ForEach(modelsFor(harness), id: \.self) { m in pick(Fmt.model(m), agentModel == m) { agentModel = m } }
+                    Sec {
+                        ModelCell(harness: harness, selected: agentModel) { agentModel = $0 }
                     }
                     Sec("Key") {
                         if hasSub {

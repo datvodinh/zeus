@@ -209,9 +209,15 @@ final class OnboardingShotsTests: ShotCase {
         if !el("connect").waitForExistence(timeout: 5), el("email-finish").exists { el("email-finish").tap() }
         see(el("connect"))
         allowNotifications()
-        tap("add-claude")
-        type("token", "sk-ant-oat01-test-token-0000")
-        tap("sheet-primary")
+        shot("ConnectAI")
+        tap("connect-claude-code")
+        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'sign-in-method' AND label CONTAINS 'Paste a token'")).firstMatch
+        see(paste)
+        paste.tap()
+        type("key-input", "sk-ant-oat01-test-token-0000")
+        tap("sign-in-save")
+        see(el("signed-in-title"), 30)
+        tap("sign-in-done")
         see(el("connected"))
         tap("connect-github")
         type("github-token", "ghp_test0000000000000000000000000000")

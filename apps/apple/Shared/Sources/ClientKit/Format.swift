@@ -69,20 +69,11 @@ public enum Fmt {
 
     public static func harness(_ h: String) -> String { harnessNames[h] ?? h }
 
-    public static func model(_ m: String) -> String {
-        let map = [
-            "opus": "Claude Opus 5", "sonnet": "Claude Sonnet 5", "haiku": "Claude Haiku 5",
-            "claude-opus-5": "Claude Opus 5", "claude-sonnet-5": "Claude Sonnet 5",
-        ]
-        return map[m] ?? m
-    }
+    /// Model names as the harnesses' CLIs list them (filled by `Client.models`); an id not listed yet shows as is.
+    @MainActor public static var modelNames: [String: String] = [:]
 
-    public static let modelsByProvider = [
-        "anthropic": ["opus", "sonnet", "haiku"],
-        "openai": ["gpt-5", "gpt-5-mini", "gpt-5-codex"],
-        "google": ["gemini-3.1-pro-preview", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
-        "xai": ["grok-4.6", "grok-4.5"],
-    ]
+    /// A model's name; empty is the harness's own default.
+    @MainActor public static func model(_ m: String) -> String { m.isEmpty ? "Default" : modelNames[m] ?? m }
 
     public static func initials(_ name: String) -> String {
         let p = name.split(whereSeparator: \.isWhitespace).map(String.init)

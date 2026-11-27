@@ -1,0 +1,119 @@
+import XCTest
+
+/// Machines › Agents on iPhone: a harness signs in once the way its CLI does, from one sheet, and its model comes from
+/// the list its CLI gives.
+final class AgentSignInTests: ShotCase {
+    override var brokerArgs: [String] { ["-login-renew", "3s"] }
+
+    private func harnessRow(_ h: String) -> XCUIElement { el("harness-row-\(h)") }
+
+    private func method(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'sign-in-method' AND label CONTAINS %@", label)).firstMatch
+    }
+
+    private func closeSheet() {
+        tap("sign-in-close")
+        gone(el("sign-in-sheet"))
+    }
+
+    func testCodexSignsInOnceFromAgentsAndPicksAModelFromTheCLIsList() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        try await launch()
+        openMachines("agents")
+        see(el("harness-list"))
+        for h in ["claude-code", "codex", "opencode", "grok-build", "gemini-cli", "computer-use"] { see(harnessRow(h)) }
+        XCTAssertTrue(harnessRow("codex").label.contains("Not signed in"), harnessRow("codex").label)
+        shot("Agents")
+
+        // No computer yet: the sheet says so instead of starting anything.
+        harnessRow("codex").tap()
+        see(el("not-signed-in"))
+        shot("HarnessNotSignedIn")
+        tap("sign-in")
+        see(method("ChatGPT"))
+        XCTAssertTrue(el("sign-in-command").exists)
+        shot("SignInPick")
+        method("ChatGPT").tap()
+        see(el("sign-in-offline"), 30)
+        shot("SignInNoComputer")
+
+        // A computer with Codex, signed out on its own: Try Again runs Codex's device sign-in there.
+        try await broker.machine("linux-02", harnesses: ["claude-code", "codex", "opencode", "computer-use"],
+                                 extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
+        tap("sign-in-retry")
+        method("ChatGPT").tap()
+        let code = el("sign-in-code")
+        see(code, 60)
+        XCTAssertTrue(code.label.hasPrefix("FAKE-"), code.label)
+        XCTAssertTrue(el("sign-in-command").label.contains("codex login --device-auth"), el("sign-in-command").label)
+        see(el("copy-and-open"))
+        shot("SignInCode")
+        try await broker.touch("linux-02", "codex-device-ok")
+        see(el("signed-in-title"), 60)
+        XCTAssertTrue(el("signed-in-title").label.contains("ChatGPT"), el("signed-in-title").label)
+        shot("SignInDone")
+        tap("sign-in-done")
+        see(el("signed-in"), 30)
+        shot("HarnessSignedIn")
+
+        // The model list is what Codex's model/list says, Default first.
+        tap("harness-model")
+        let small = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'model-row' AND label CONTAINS 'Fake Small'")).firstMatch
+        see(small, 60)
+        see(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'model-row' AND label BEGINSWITH 'Default'")).firstMatch)
+        shot("ModelPicker")
+        small.tap()
+        try await eventually("Codex starts on the picked model") {
+            let a = ((try await broker.do(["agentList": [:]])["agents"] as? JSON)?["agents"] as? [JSON]) ?? []
+            return a.contains { $0["harness"] as? String == "codex" && $0["model"] as? String == "fake-codex-small" }
+        }
+        see(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'harness-model' AND label CONTAINS 'Fake Small'")).firstMatch)
+
+        // ChatGPT refuses the next renewal: the harness asks to sign in again, as one Inbox item.
+        try await broker.touch("linux-02", "codex-renew-refused")
+        see(el("signed-out"), 60)
+        shot("HarnessSignedOut")
+        tab("Inbox")
+        let panel = el("inbox-sign-in")
+        see(panel, 30)
+        XCTAssertEqual(all("inbox-sign-in").count, 1)
+        shot("InboxSignIn")
+        tap("sign-in-panel-action")
+        see(el("sign-in-sheet"))
+        closeSheet()
+    }
+
+    func testAKeyAndTheOpenCodeProviders() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        try await broker.machine("linux-02", harnesses: ["claude-code", "opencode", "gemini-cli", "computer-use"])
+        try await launch()
+        openMachines("agents")
+
+        // OpenCode: one row per provider.
+        harnessRow("opencode").tap()
+        tap("sign-in")
+        see(method("OpenRouter"))
+        XCTAssertGreaterThanOrEqual(all("sign-in-method").count, 5)
+        shot("SignInProviders")
+        closeSheet()
+        app.navigationBars.buttons["BackButton"].firstMatch.tap()
+
+        // Gemini CLI takes only a key: the sheet opens on it.
+        harnessRow("gemini-cli").tap()
+        tap("sign-in")
+        see(el("key-field"))
+        XCTAssertTrue(el("sign-in-command").label.contains("GEMINI_API_KEY"), el("sign-in-command").label)
+        XCTAssertFalse(el("sign-in-save").isEnabled)
+        type("key-input", "AIzaTestKey00001234")
+        tap("sign-in-save")
+        see(el("signed-in-title"), 30)
+        shot("SignInKey")
+        tap("sign-in-done")
+        see(el("signed-in"), 30)
+        try await eventually("the key is stored") {
+            try await broker.credentials().contains { $0["kind"] as? String == "api_key" && $0["provider"] as? String == "google" }
+        }
+    }
+}

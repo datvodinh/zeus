@@ -108,6 +108,18 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval).
+- **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
+  its plan and use, the key in use, "Not signed in", or "Sign in again" (`Screens/SignInScreens.swift`). A harness's
+  page has the sign-in, Model and API key, and Sign Out. Sign In opens one 548 pt sheet driven by `login.step`
+  (`Client.loginSteps`): how to sign in (the methods from `login.list`, OpenCode as a provider list), then the code
+  to confirm or the page to open and the code to paste, or a key field; Signed in, or No computer is online with Try
+  Again. The CLI's own command sits under the title, and closing the sheet mid-sign-in sends `login.cancel`. Connect AI
+  in onboarding uses the same sheet (Continue once one sign-in works). A shared sign-in that ended is one Inbox panel
+  under "Needs you" and a panel above a waiting thread's composer; a computer's own sign-in stays a Setup row. Every
+  model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the
+  model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
+  grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
+  failed probe. A thread whose model left the list shows the fallback with "<model> was retired".
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
