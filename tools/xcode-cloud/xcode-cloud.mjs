@@ -63,14 +63,17 @@ async function all(path) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function product() {
-  const ps = await all("/v1/ciProducts?include=primaryRepositories&limit=50");
+  const ps = await all("/v1/ciProducts?limit=50");
   if (ps.length !== 1) throw new Error(`expected one Xcode Cloud product, found ${ps.map((p) => p.attributes.name).join(", ") || "none"}`);
   const p = ps[0];
-  return { id: p.id, name: p.attributes.name, repo: p.relationships?.primaryRepositories?.data?.[0]?.id };
+  const repos = await all(`/v1/ciProducts/${p.id}/primaryRepositories?limit=10`).catch(() => []);
+  return { id: p.id, name: p.attributes.name, repo: repos[0]?.id };
 }
 
 async function workflows(p) {
-  return all(`/v1/ciProducts/${p.id}/workflows?limit=50&include=xcodeVersion,macOsVersion,repository`);
+  return all(`/v1/ciProducts/${p.id}/workflows?limit=50&include=xcodeVersion,macOsVersion,repository`).catch(() =>
+    all(`/v1/ciProducts/${p.id}/workflows?limit=50`),
+  );
 }
 
 async function list() {
@@ -82,7 +85,7 @@ async function list() {
     console.log(`  xcode ${w.relationships.xcodeVersion?.data?.id} macos ${w.relationships.macOsVersion?.data?.id}`);
     console.log(`  actions ${JSON.stringify(a.actions)}`);
   }
-  for (const x of await all("/v1/ciXcodeVersions?limit=50&include=macOsVersions")) {
+  for (const x of await all("/v1/ciXcodeVersions?limit=50&include=macOsVersions").catch(() => all("/v1/ciXcodeVersions?limit=50"))) {
     const phones = (x.attributes.testDestinations || []).filter((d) => PHONE.test(d.deviceTypeName));
     console.log(`xcode ${x.attributes.version} ${x.id} macos ${(x.relationships.macOsVersions?.data || []).map((m) => m.id).join(",")}`);
     for (const d of phones) console.log(`  ${d.deviceTypeName} ${d.deviceTypeIdentifier} ${(d.availableRuntimes || []).map((r) => r.runtimeName + "=" + r.runtimeIdentifier).join(" ")}`);
