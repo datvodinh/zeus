@@ -161,6 +161,9 @@ final class AgentSignInTests: ShotCase {
         tap("harness-model")
         let free = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'model-row' AND label CONTAINS 'Fake Free'")).firstMatch
         see(free, 60)
+        XCTAssertTrue(app.staticTexts["OpenCode"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'OpenAI'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["Openai"].exists)
         shot("ModelPickerProviders")
         tap("models-close")
         app.navigationBars.buttons["BackButton"].firstMatch.tap()

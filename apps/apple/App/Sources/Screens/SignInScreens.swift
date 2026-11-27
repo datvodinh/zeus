@@ -38,7 +38,8 @@ enum SignIn {
     }
 
     static func providerName(_ p: String) -> String {
-        ["anthropic": "Anthropic", "openai": "OpenAI", "google": "Google", "xai": "xAI", "openrouter": "OpenRouter"][p] ?? p.capitalized
+        ["anthropic": "Anthropic", "openai": "OpenAI", "opencode": "OpenCode", "google": "Google", "xai": "xAI",
+         "openrouter": "OpenRouter"][p.lowercased()] ?? p
     }
 
     static func signedIn(_ l: Login?) -> Bool { l?.state == "ok" }
@@ -361,6 +362,11 @@ struct SignInSheet: View {
     @State private var chosen: LoginMethod?
     @State private var opened = false
     @State private var pasted = ""
+    #if os(iOS)
+    @State private var clipboard = false
+    #else
+    @State private var clipboard = true
+    #endif
     @State private var busy = false
     @State private var now = Date()
     @FocusState private var typing: Bool
@@ -519,15 +525,34 @@ struct SignInSheet: View {
         return ["anthropic": "sk-ant-\u{2026}", "openai": "sk-\u{2026}", "google": "AIza\u{2026}", "xai": "xai-\u{2026}"][chosen?.provider ?? ""] ?? "Paste the key"
     }
 
-    /// The system paste control, so reading the clipboard asks nothing.
+    /// The system paste control, so reading the clipboard asks nothing. The system greys it out while the clipboard
+    /// holds no text; Paste stays at full strength then, and on the key step it opens the field for typing.
+    @ViewBuilder
     private var pasteButton: some View {
-        PasteButton(payloadType: String.self) { got in
-            if let s = got.first { Task { @MainActor in pasted = s.trimmingCharacters(in: .whitespacesAndNewlines); typing = false } }
+        Group {
+            if clipboard {
+                PasteButton(payloadType: String.self) { got in
+                    if let s = got.first { Task { @MainActor in pasted = s.trimmingCharacters(in: .whitespacesAndNewlines); typing = false } }
+                }
+                .labelStyle(.titleOnly)
+            } else {
+                Button("Paste") { if step == .key { typing = true } }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Theme.text)
+            }
         }
-        .labelStyle(.titleOnly)
         .buttonBorderShape(.capsule)
         .tint(Theme.fill)
         .accessibilityIdentifier("paste")
+        #if os(iOS)
+        .onAppear { clipboard = UIPasteboard.general.hasStrings }
+        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
+            clipboard = UIPasteboard.general.hasStrings
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            clipboard = UIPasteboard.general.hasStrings
+        }
+        #endif
     }
 
     @ViewBuilder
@@ -633,6 +658,7 @@ struct SignInSheet: View {
                     .background(Circle().fill(Color.white.opacity(0.12)))
                 Text(label).font(.scaled(size: 19)).foregroundStyle(later ? Theme.text2 : Theme.text)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 right()
             }
@@ -687,8 +713,7 @@ struct SignInSheet: View {
     }
 
     private func host(_ url: String) -> String {
-        guard let u = URL(string: url), let h = u.host() else { return url }
-        return h + (u.path().count > 1 ? u.path() : "")
+        URL(string: url)?.host() ?? url
     }
 
     private func left(_ ms: Int64) -> String {
@@ -808,6 +833,15 @@ struct ModelPicker: View {
     @State private var list: Protocol_V1_Models?
     @State private var failed = false
 
+    /// A provider group's label: its display name, with the plan when OpenAI runs on the ChatGPT sign-in.
+    private func head(_ provider: String) -> String {
+        let name = SignIn.providerName(provider)
+        if provider.lowercased() == "openai", let l = client.logins[harness], SignIn.signedIn(l), l.kind == "subscription" {
+            return "\(name) \u{00B7} \(SignIn.plan(l))"
+        }
+        return name
+    }
+
     var body: some View {
         let models = (list?.models ?? []).filter { !$0.hidden }
         VStack(spacing: 0) {
@@ -842,7 +876,7 @@ struct ModelPicker: View {
                     } else {
                         Group2 { row(id: "", name: "Default", desc: defaultWords(models), isDefault: false) }
                         ForEach(groups(models), id: \.provider) { g in
-                            Group2(head: harness == "opencode" ? SignIn.providerName(g.provider) : nil) {
+                            Group2(head: harness == "opencode" ? head(g.provider) : nil) {
                                 ForEach(Array(g.models.enumerated()), id: \.element.id) { i, m in
                                     if i > 0 { Sep() }
                                     row(id: m.id, name: m.name.isEmpty ? m.id : m.name, desc: m.description_p, isDefault: m.isDefault)

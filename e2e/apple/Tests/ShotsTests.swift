@@ -227,6 +227,7 @@ final class OnboardingShotsTests: ShotCase {
         shot("Connect")
         tap("continue")
         see(el("command"))
+        XCTAssertTrue(el("pair-waiting").label.contains("Waiting for your computer"), el("pair-waiting").label)
         shot("Pair")
     }
 }
