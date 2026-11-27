@@ -48,6 +48,29 @@ message Project {
   string color = 12;
   // Threads with a turn running now, for the sidebar spinner.
   int32 active_threads = 13;
+  // The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+  string avatar = 14;
+  // The latest post in the project chat, as plain text (at most 140 characters).
+  LastMessage last_message = 15;
+  // The chat's posts that are not yours since you last read it.
+  int32 unread = 16;
+  // Open questions in the project (contract 16).
+  int32 open_questions = 17;
+  bool pinned = 18;
+  // No notifications except questions.
+  bool muted = 19;
+  // Out of the list (project.list {archived: true} lists them); no notifications except questions.
+  bool archived = 20;
+}
+
+// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
+message LastMessage {
+  string text = 1;
+  // coordinator | thread | user
+  string from = 2;
+  string thread = 3;
+  string thread_title = 4;
+  int64 at_ms = 5;
 }
 
 // Thread is one unit of work started by the coordinator.

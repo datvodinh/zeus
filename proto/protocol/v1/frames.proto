@@ -82,6 +82,8 @@ message Request {
     ThreadSteps thread_steps = 111;
     QuestionAnswer question_answer = 112;
     QuestionList question_list = 113;
+    ProjectRead project_read = 114;
+    ProjectFlags project_flags = 115;
     ModelsList models_list = 116;
     LoginCode login_code = 89;
     // daemon

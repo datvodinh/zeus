@@ -71,6 +71,8 @@ type StreamEvent struct {
 	//	*StreamEvent_FileChanged
 	//	*StreamEvent_DesktopChanged
 	//	*StreamEvent_Step
+	//	*StreamEvent_ProjectChanged
+	//	*StreamEvent_ProjectRemoved
 	//	*StreamEvent_ModelsUpdated
 	//	*StreamEvent_Other
 	Body          isStreamEvent_Body `protobuf_oneof:"body"`
@@ -452,6 +454,24 @@ func (x *StreamEvent) GetStep() *Step {
 	return nil
 }
 
+func (x *StreamEvent) GetProjectChanged() *ProjectChanged {
+	if x != nil {
+		if x, ok := x.Body.(*StreamEvent_ProjectChanged); ok {
+			return x.ProjectChanged
+		}
+	}
+	return nil
+}
+
+func (x *StreamEvent) GetProjectRemoved() *ProjectRemoved {
+	if x != nil {
+		if x, ok := x.Body.(*StreamEvent_ProjectRemoved); ok {
+			return x.ProjectRemoved
+		}
+	}
+	return nil
+}
+
 func (x *StreamEvent) GetModelsUpdated() *ModelsUpdated {
 	if x != nil {
 		if x, ok := x.Body.(*StreamEvent_ModelsUpdated); ok {
@@ -602,6 +622,14 @@ type StreamEvent_Step struct {
 	Step *Step `protobuf:"bytes,42,opt,name=step,proto3,oneof"`
 }
 
+type StreamEvent_ProjectChanged struct {
+	ProjectChanged *ProjectChanged `protobuf:"bytes,43,opt,name=project_changed,json=projectChanged,proto3,oneof"`
+}
+
+type StreamEvent_ProjectRemoved struct {
+	ProjectRemoved *ProjectRemoved `protobuf:"bytes,44,opt,name=project_removed,json=projectRemoved,proto3,oneof"`
+}
+
 type StreamEvent_ModelsUpdated struct {
 	ModelsUpdated *ModelsUpdated `protobuf:"bytes,45,opt,name=models_updated,json=modelsUpdated,proto3,oneof"`
 }
@@ -673,6 +701,10 @@ func (*StreamEvent_FileChanged) isStreamEvent_Body() {}
 func (*StreamEvent_DesktopChanged) isStreamEvent_Body() {}
 
 func (*StreamEvent_Step) isStreamEvent_Body() {}
+
+func (*StreamEvent_ProjectChanged) isStreamEvent_Body() {}
+
+func (*StreamEvent_ProjectRemoved) isStreamEvent_Body() {}
 
 func (*StreamEvent_ModelsUpdated) isStreamEvent_Body() {}
 
@@ -3153,11 +3185,101 @@ func (x *FileChanged) GetOldPath() string {
 	return ""
 }
 
+// ProjectChanged (stream `projects`, id `p:<id>`): the whole row, at most once a second per project.
+type ProjectChanged struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       *Project               `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectChanged) Reset() {
+	*x = ProjectChanged{}
+	mi := &file_protocol_v1_events_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectChanged) ProtoMessage() {}
+
+func (x *ProjectChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_events_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectChanged.ProtoReflect.Descriptor instead.
+func (*ProjectChanged) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ProjectChanged) GetProject() *Project {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+// ProjectRemoved (stream `projects`): the project was deleted.
+type ProjectRemoved struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectRemoved) Reset() {
+	*x = ProjectRemoved{}
+	mi := &file_protocol_v1_events_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectRemoved) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectRemoved) ProtoMessage() {}
+
+func (x *ProjectRemoved) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_events_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectRemoved.ProtoReflect.Descriptor instead.
+func (*ProjectRemoved) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *ProjectRemoved) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 var File_protocol_v1_events_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xb6\x11\n" +
+	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xc6\x12\n" +
 	"\vStreamEvent\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x0e\n" +
@@ -3202,7 +3324,9 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x0eschedule_event\x18' \x01(\v2\x1a.protocol.v1.ScheduleEventH\x00R\rscheduleEvent\x12=\n" +
 	"\ffile_changed\x18( \x01(\v2\x18.protocol.v1.FileChangedH\x00R\vfileChanged\x12F\n" +
 	"\x0fdesktop_changed\x18) \x01(\v2\x1b.protocol.v1.DesktopChangedH\x00R\x0edesktopChanged\x12'\n" +
-	"\x04step\x18* \x01(\v2\x11.protocol.v1.StepH\x00R\x04step\x12C\n" +
+	"\x04step\x18* \x01(\v2\x11.protocol.v1.StepH\x00R\x04step\x12F\n" +
+	"\x0fproject_changed\x18+ \x01(\v2\x1b.protocol.v1.ProjectChangedH\x00R\x0eprojectChanged\x12F\n" +
+	"\x0fproject_removed\x18, \x01(\v2\x1b.protocol.v1.ProjectRemovedH\x00R\x0eprojectRemoved\x12C\n" +
 	"\x0emodels_updated\x18- \x01(\v2\x1a.protocol.v1.ModelsUpdatedH\x00R\rmodelsUpdated\x12*\n" +
 	"\x05other\x18c \x01(\v2\x12.protocol.v1.OtherH\x00R\x05otherB\x06\n" +
 	"\x04bodyJ\x04\b\x1c\x10\x1d\"\xce\x02\n" +
@@ -3394,7 +3518,11 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\vFileChanged\x12*\n" +
 	"\x04file\x18\x01 \x01(\v2\x16.protocol.v1.FileEntryR\x04file\x12\x16\n" +
 	"\x06change\x18\x02 \x01(\tR\x06change\x12\x19\n" +
-	"\bold_path\x18\x03 \x01(\tR\aoldPathB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\bold_path\x18\x03 \x01(\tR\aoldPath\"@\n" +
+	"\x0eProjectChanged\x12.\n" +
+	"\aproject\x18\x01 \x01(\v2\x14.protocol.v1.ProjectR\aproject\" \n" +
+	"\x0eProjectRemoved\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02idB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_events_proto_rawDescOnce sync.Once
@@ -3408,7 +3536,7 @@ func file_protocol_v1_events_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_events_proto_rawDescData
 }
 
-var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
+var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_protocol_v1_events_proto_goTypes = []any{
 	(*StreamEvent)(nil),        // 0: protocol.v1.StreamEvent
 	(*ChatMessage)(nil),        // 1: protocol.v1.ChatMessage
@@ -3448,20 +3576,23 @@ var file_protocol_v1_events_proto_goTypes = []any{
 	(*Other)(nil),              // 35: protocol.v1.Other
 	(*ScheduleEvent)(nil),      // 36: protocol.v1.ScheduleEvent
 	(*FileChanged)(nil),        // 37: protocol.v1.FileChanged
-	(*Output)(nil),             // 38: protocol.v1.Output
-	(*FileRef)(nil),            // 39: protocol.v1.FileRef
-	(*Thread)(nil),             // 40: protocol.v1.Thread
-	(*Run)(nil),                // 41: protocol.v1.Run
-	(*ChecklistStep)(nil),      // 42: protocol.v1.ChecklistStep
-	(*ToolInfo)(nil),           // 43: protocol.v1.ToolInfo
-	(*Content)(nil),            // 44: protocol.v1.Content
-	(*Desktop)(nil),            // 45: protocol.v1.Desktop
-	(*Approval)(nil),           // 46: protocol.v1.Approval
-	(*Machine)(nil),            // 47: protocol.v1.Machine
-	(*Usage)(nil),              // 48: protocol.v1.Usage
-	(*Schedule)(nil),           // 49: protocol.v1.Schedule
-	(*ScheduleRun)(nil),        // 50: protocol.v1.ScheduleRun
-	(*FileEntry)(nil),          // 51: protocol.v1.FileEntry
+	(*ProjectChanged)(nil),     // 38: protocol.v1.ProjectChanged
+	(*ProjectRemoved)(nil),     // 39: protocol.v1.ProjectRemoved
+	(*Output)(nil),             // 40: protocol.v1.Output
+	(*FileRef)(nil),            // 41: protocol.v1.FileRef
+	(*Thread)(nil),             // 42: protocol.v1.Thread
+	(*Run)(nil),                // 43: protocol.v1.Run
+	(*ChecklistStep)(nil),      // 44: protocol.v1.ChecklistStep
+	(*ToolInfo)(nil),           // 45: protocol.v1.ToolInfo
+	(*Content)(nil),            // 46: protocol.v1.Content
+	(*Desktop)(nil),            // 47: protocol.v1.Desktop
+	(*Approval)(nil),           // 48: protocol.v1.Approval
+	(*Machine)(nil),            // 49: protocol.v1.Machine
+	(*Usage)(nil),              // 50: protocol.v1.Usage
+	(*Schedule)(nil),           // 51: protocol.v1.Schedule
+	(*ScheduleRun)(nil),        // 52: protocol.v1.ScheduleRun
+	(*FileEntry)(nil),          // 53: protocol.v1.FileEntry
+	(*Project)(nil),            // 54: protocol.v1.Project
 }
 var file_protocol_v1_events_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.StreamEvent.chat_message:type_name -> protocol.v1.ChatMessage
@@ -3496,38 +3627,41 @@ var file_protocol_v1_events_proto_depIdxs = []int32{
 	37, // 29: protocol.v1.StreamEvent.file_changed:type_name -> protocol.v1.FileChanged
 	14, // 30: protocol.v1.StreamEvent.desktop_changed:type_name -> protocol.v1.DesktopChanged
 	16, // 31: protocol.v1.StreamEvent.step:type_name -> protocol.v1.Step
-	31, // 32: protocol.v1.StreamEvent.models_updated:type_name -> protocol.v1.ModelsUpdated
-	35, // 33: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
-	38, // 34: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
-	39, // 35: protocol.v1.ChatMessage.files:type_name -> protocol.v1.FileRef
-	40, // 36: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
-	40, // 37: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
-	41, // 38: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
-	41, // 39: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
-	41, // 40: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
-	42, // 41: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
-	43, // 42: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
-	44, // 43: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
-	45, // 44: protocol.v1.DesktopChanged.desktop:type_name -> protocol.v1.Desktop
-	46, // 45: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
-	46, // 46: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
-	20, // 47: protocol.v1.Question.items:type_name -> protocol.v1.QuestionItem
-	22, // 48: protocol.v1.Question.answers:type_name -> protocol.v1.QuestionAnswerItem
-	21, // 49: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
-	40, // 50: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
-	38, // 51: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
-	38, // 52: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
-	42, // 53: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
-	47, // 54: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
-	48, // 55: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
-	49, // 56: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
-	50, // 57: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
-	51, // 58: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
-	59, // [59:59] is the sub-list for method output_type
-	59, // [59:59] is the sub-list for method input_type
-	59, // [59:59] is the sub-list for extension type_name
-	59, // [59:59] is the sub-list for extension extendee
-	0,  // [0:59] is the sub-list for field type_name
+	38, // 32: protocol.v1.StreamEvent.project_changed:type_name -> protocol.v1.ProjectChanged
+	39, // 33: protocol.v1.StreamEvent.project_removed:type_name -> protocol.v1.ProjectRemoved
+	31, // 34: protocol.v1.StreamEvent.models_updated:type_name -> protocol.v1.ModelsUpdated
+	35, // 35: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
+	40, // 36: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
+	41, // 37: protocol.v1.ChatMessage.files:type_name -> protocol.v1.FileRef
+	42, // 38: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
+	42, // 39: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
+	43, // 40: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
+	43, // 41: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
+	43, // 42: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
+	44, // 43: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
+	45, // 44: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
+	46, // 45: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
+	47, // 46: protocol.v1.DesktopChanged.desktop:type_name -> protocol.v1.Desktop
+	48, // 47: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
+	48, // 48: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
+	20, // 49: protocol.v1.Question.items:type_name -> protocol.v1.QuestionItem
+	22, // 50: protocol.v1.Question.answers:type_name -> protocol.v1.QuestionAnswerItem
+	21, // 51: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
+	42, // 52: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
+	40, // 53: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
+	40, // 54: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
+	44, // 55: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
+	49, // 56: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
+	50, // 57: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
+	51, // 58: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
+	52, // 59: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
+	53, // 60: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
+	54, // 61: protocol.v1.ProjectChanged.project:type_name -> protocol.v1.Project
+	62, // [62:62] is the sub-list for method output_type
+	62, // [62:62] is the sub-list for method input_type
+	62, // [62:62] is the sub-list for extension type_name
+	62, // [62:62] is the sub-list for extension extendee
+	0,  // [0:62] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_events_proto_init() }
@@ -3569,6 +3703,8 @@ func file_protocol_v1_events_proto_init() {
 		(*StreamEvent_FileChanged)(nil),
 		(*StreamEvent_DesktopChanged)(nil),
 		(*StreamEvent_Step)(nil),
+		(*StreamEvent_ProjectChanged)(nil),
+		(*StreamEvent_ProjectRemoved)(nil),
 		(*StreamEvent_ModelsUpdated)(nil),
 		(*StreamEvent_Other)(nil),
 	}
@@ -3578,7 +3714,7 @@ func file_protocol_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_events_proto_rawDesc), len(file_protocol_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   38,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

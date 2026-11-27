@@ -210,6 +210,11 @@ type Project struct {
 	SessionVisibility string
 	Icon              string
 	Color             string
+	Avatar            string
+	Pinned            bool
+	Muted             bool
+	Archived          bool
+	ReadSeq           int64
 }
 
 type ProjectFile struct {

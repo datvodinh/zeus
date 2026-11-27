@@ -54,6 +54,8 @@ message StreamEvent {
     FileChanged file_changed = 40;
     DesktopChanged desktop_changed = 41;
     Step step = 42;
+    ProjectChanged project_changed = 43;
+    ProjectRemoved project_removed = 44;
     ModelsUpdated models_updated = 45;
     Other other = 99;
   }
@@ -380,4 +382,14 @@ message FileChanged {
   // created | updated | deleted | moved | restored
   string change = 2;
   string old_path = 3;
+}
+
+// ProjectChanged (stream `projects`, id `p:<id>`): the whole row, at most once a second per project.
+message ProjectChanged {
+  Project project = 1;
+}
+
+// ProjectRemoved (stream `projects`): the project was deleted.
+message ProjectRemoved {
+  string id = 1;
 }

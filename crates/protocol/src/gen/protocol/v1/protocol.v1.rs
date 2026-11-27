@@ -64,6 +64,41 @@ pub struct Project {
     /// Threads with a turn running now, for the sidebar spinner.
     #[prost(int32, tag="13")]
     pub active_threads: i32,
+    /// The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+    #[prost(string, tag="14")]
+    pub avatar: ::prost::alloc::string::String,
+    /// The latest post in the project chat, as plain text (at most 140 characters).
+    #[prost(message, optional, tag="15")]
+    pub last_message: ::core::option::Option<LastMessage>,
+    /// The chat's posts that are not yours since you last read it.
+    #[prost(int32, tag="16")]
+    pub unread: i32,
+    /// Open questions in the project (contract 16).
+    #[prost(int32, tag="17")]
+    pub open_questions: i32,
+    #[prost(bool, tag="18")]
+    pub pinned: bool,
+    /// No notifications except questions.
+    #[prost(bool, tag="19")]
+    pub muted: bool,
+    /// Out of the list (project.list {archived: true} lists them); no notifications except questions.
+    #[prost(bool, tag="20")]
+    pub archived: bool,
+}
+/// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LastMessage {
+    #[prost(string, tag="1")]
+    pub text: ::prost::alloc::string::String,
+    /// coordinator | thread | user
+    #[prost(string, tag="2")]
+    pub from: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub thread_title: ::prost::alloc::string::String,
+    #[prost(int64, tag="5")]
+    pub at_ms: i64,
 }
 /// Thread is one unit of work started by the coordinator.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -757,7 +792,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -828,6 +863,10 @@ pub mod stream_event {
         DesktopChanged(super::DesktopChanged),
         #[prost(message, tag="42")]
         Step(super::Step),
+        #[prost(message, tag="43")]
+        ProjectChanged(super::ProjectChanged),
+        #[prost(message, tag="44")]
+        ProjectRemoved(super::ProjectRemoved),
         #[prost(message, tag="45")]
         ModelsUpdated(super::ModelsUpdated),
         #[prost(message, tag="99")]
@@ -1290,6 +1329,18 @@ pub struct FileChanged {
     #[prost(string, tag="3")]
     pub old_path: ::prost::alloc::string::String,
 }
+/// ProjectChanged (stream `projects`, id `p:<id>`): the whole row, at most once a second per project.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectChanged {
+    #[prost(message, optional, tag="1")]
+    pub project: ::core::option::Option<Project>,
+}
+/// ProjectRemoved (stream `projects`): the project was deleted.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectRemoved {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+}
 // ---------- app ----------
 
 /// StreamCursor resumes one stream after since_seq (0 = from the start or the last snapshot).
@@ -1336,6 +1387,9 @@ pub struct ProjectCreate {
     pub icon: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
     pub color: ::prost::alloc::string::String,
+    /// A key from design/avatars.json; empty: the broker picks one (contract 18).
+    #[prost(string, tag="9")]
+    pub avatar: ::prost::alloc::string::String,
 }
 /// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
 /// ProjectCreate; answers ProjectResult.
@@ -1359,6 +1413,9 @@ pub struct ProjectUpdate {
     pub icon: ::prost::alloc::string::String,
     #[prost(string, tag="9")]
     pub color: ::prost::alloc::string::String,
+    /// Empty keeps the current avatar.
+    #[prost(string, tag="10")]
+    pub avatar: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for New Project.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1370,9 +1427,31 @@ pub struct Repos {
     #[prost(string, repeated, tag="1")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
-/// ProjectList lists projects.
+/// ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectList {
+    #[prost(bool, tag="1")]
+    pub archived: bool,
+}
+/// ProjectRead moves your read mark in a project's chat forward (never back) to seq; every device follows.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectRead {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(uint64, tag="2")]
+    pub seq: u64,
+}
+/// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectFlags {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(bool, optional, tag="2")]
+    pub pinned: ::core::option::Option<bool>,
+    #[prost(bool, optional, tag="3")]
+    pub muted: ::core::option::Option<bool>,
+    #[prost(bool, optional, tag="4")]
+    pub archived: ::core::option::Option<bool>,
 }
 /// ChatSend posts your message in a project chat. The coordinator wakes on it.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -2677,7 +2756,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 116, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2795,6 +2874,10 @@ pub mod request {
         QuestionAnswer(super::QuestionAnswer),
         #[prost(message, tag="113")]
         QuestionList(super::QuestionList),
+        #[prost(message, tag="114")]
+        ProjectRead(super::ProjectRead),
+        #[prost(message, tag="115")]
+        ProjectFlags(super::ProjectFlags),
         #[prost(message, tag="116")]
         ModelsList(super::ModelsList),
         #[prost(message, tag="89")]

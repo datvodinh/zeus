@@ -197,15 +197,24 @@ func (s *Server) createProject(ctx context.Context, who auth.Identity, p *pb.Pro
 	if err != nil {
 		return nil, err
 	}
+	if err := checkAvatar(p.Avatar); err != nil {
+		return nil, err
+	}
+	id := ids.New("p")
+	avatar := p.Avatar
+	if avatar == "" {
+		avatar = s.pickAvatar(ctx, id)
+	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
-		ID: ids.New("p"), Name: f.name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: f.env,
-		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
+		ID: id, Name: f.name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: f.env,
+		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar,
 	})
 	if err != nil {
 		return nil, err
 	}
 	s.audit(ctx, who.UserID, "project.create", map[string]string{"id": pr.ID, "name": pr.Name})
-	return projectPB(pr, 0), nil
+	s.projectChanged(ctx, pr.ID, true)
+	return s.projectRow(ctx, pr), nil
 }
 
 // updateProject writes a project's settings from the project panel, with the same rules as a new project.
@@ -217,6 +226,14 @@ func (s *Server) updateProject(ctx context.Context, who auth.Identity, p *pb.Pro
 	if err != nil {
 		return nil, err
 	}
+	if err := checkAvatar(p.Avatar); err != nil {
+		return nil, err
+	}
+	if p.Avatar != "" {
+		if err := s.q.SetProjectAvatar(ctx, store.SetProjectAvatarParams{ID: p.Id, Avatar: p.Avatar}); err != nil {
+			return nil, err
+		}
+	}
 	pr, err := s.q.UpdateProject(ctx, store.UpdateProjectParams{
 		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: f.env,
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
@@ -225,7 +242,8 @@ func (s *Server) updateProject(ctx context.Context, who auth.Identity, p *pb.Pro
 		return nil, err
 	}
 	s.audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name, "env": pr.Env})
-	return projectPB(pr, 0), nil
+	s.projectChanged(ctx, pr.ID, true)
+	return s.projectRow(ctx, pr), nil
 }
 
 type projectSettings struct{ name, env, vis string }
@@ -255,34 +273,6 @@ func projectFields(name, env, vis, icon, color string) (projectSettings, error) 
 		return f, bad("unknown project color %s", color)
 	}
 	return f, nil
-}
-
-func (s *Server) projectList(ctx context.Context) (*pb.Projects, error) {
-	rows, err := s.q.ListProjects(ctx)
-	if err != nil {
-		return nil, err
-	}
-	open := map[string]int32{}
-	if cs, err := s.q.CountOpenThreads(ctx); err == nil {
-		for _, c := range cs {
-			open[c.ProjectID] = c.Open
-		}
-	}
-	active := map[string]int32{}
-	if cs, err := s.q.CountActiveThreads(ctx); err == nil {
-		for _, c := range cs {
-			active[c.ProjectID] = c.Active
-		}
-	}
-	out := &pb.Projects{}
-	for _, r := range rows {
-		p := projectPB(store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions, CreatedAt: r.CreatedAt, Repos: r.Repos,
-			Machines: r.Machines, Env: r.Env, SessionVisibility: r.SessionVisibility, Icon: r.Icon, Color: r.Color}, r.NeedsYou)
-		p.OpenThreads = open[r.ID]
-		p.ActiveThreads = active[r.ID]
-		out.Projects = append(out.Projects, p)
-	}
-	return out, nil
 }
 
 func nonNil(v []string) []string {

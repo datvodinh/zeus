@@ -81,19 +81,16 @@ final class ShotsTests: ShotCase {
         shot("PanelSettings")
         back()
         tap("panel-done")
-        let chip = el("thread-chip")
+        let chip = threadLink()
         see(chip)
         chip.tap()
-        see(el("approval-detail"))
-        shot("ChatApproval")
-        tap("approval-thread")
         see(el("thread-feed"))
         shot("Thread")
 
         try await broker.chat(prod, "start: push the branch")
         try await eventually("two approvals wait", 60) { try await broker.approvals().count >= 2 }
         tab("Projects")
-        see(el("needs-you-cover"), 30)
+        see(el("question-count"), 30)
         shot("Projects")
         let field = app.searchFields.firstMatch
         if !field.exists { app.swipeDown() }
@@ -106,21 +103,14 @@ final class ShotsTests: ShotCase {
         if cancel.exists { cancel.tap() }
 
         openInbox()
-        see(el("inbox-row"))
+        see(el("inbox-question"))
         shot("Inbox")
-        all("inbox-row").element(boundBy: 0).tap()
-        see(el("approval-detail"))
-        shot("ProductionApproval")
-        dismissSheet()
-        all("inbox-row").element(boundBy: 1).tap()
-        see(el("approval-detail"))
-        shot("DevApproval")
-        tap("approve")
-        see(el("toast"))
-        shot("Approved")
+        option("Allow").tap()
+        see(el("question-undo"))
+        shot("Answered")
     }
 
-    /// The fourth Text size step (`.xxxLarge`): one column of covers, stacked Deny and Approve.
+    /// The fourth Text size step (`.xxxLarge`): taller project rows and question panels.
     func testLargeText() async throws {
         try XCTSkipUnless(shots)
         try XCTSkipIf(wide)
@@ -130,15 +120,11 @@ final class ShotsTests: ShotCase {
         try await launch(textSize: 3)
         try await broker.chat(prod, "start: push the branch")
         try await eventually("an approval waits", 60) { try await broker.approvals().count >= 1 }
-        see(el("needs-you-cover"), 30)
+        see(el("question-count"), 30)
         shot("ProjectsLargeText")
         openInbox()
-        see(el("inbox-row"))
+        see(el("inbox-question"))
         shot("InboxLargeText")
-        all("inbox-row").element(boundBy: 0).tap()
-        see(el("approval-detail"))
-        shot("ProductionApprovalLargeText")
-        dismissSheet()
         openSettings()
         see(el("text-size"))
         XCTAssertEqual(el("text-size").value as? String, "4 of 5")
@@ -293,7 +279,6 @@ final class ActivityShotsTests: ShotCase {
         let chip = all("thread-chip").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         see(chip, 60)
         chip.tap()
-        if el("approval-detail").waitForExistence(timeout: 2) { tap("approval-thread") }
         see(el("thread-feed"))
     }
 
@@ -329,7 +314,7 @@ final class ActivityShotsTests: ShotCase {
         backToChat()
 
         openThread("Merge the fix")
-        see(el("approval-pointer"), 60)
+        see(el("question"), 60)
         send("Also check Firefox on Windows.")
         hideKeyboard()
         shot("ThreadWaiting")

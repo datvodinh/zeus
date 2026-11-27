@@ -1,0 +1,22 @@
+{
+  "$comment": "Project avatars (contract v1.33 section 18, design system v1.8 component 31): twelve Mochi busts on three circle tones. The wire carries <look>-<tone>; the broker assigns one at creation (FNV-1a of the project id gives the starting index into the 36 looks, then the first unused). Art: apps/apple/App/Resources/Assets.xcassets/Avatars/mochi-<look>.imageset, from the mascot thread's 512 px busts.",
+  "looks": [
+    { "key": "classic", "name": "Classic" },
+    { "key": "headphones", "name": "Headphones" },
+    { "key": "glasses", "name": "Glasses" },
+    { "key": "shades", "name": "Shades" },
+    { "key": "beanie", "name": "Beanie" },
+    { "key": "hard-hat", "name": "Hard hat" },
+    { "key": "party-hat", "name": "Party hat" },
+    { "key": "chef", "name": "Chef" },
+    { "key": "cap", "name": "Cap" },
+    { "key": "flower", "name": "Flower" },
+    { "key": "goggles", "name": "Goggles" },
+    { "key": "scarf", "name": "Scarf" }
+  ],
+  "tones": [
+    { "key": "1", "hex": "#232326" },
+    { "key": "2", "hex": "#2f2f33" },
+    { "key": "3", "hex": "#3a3a40" }
+  ]
+}

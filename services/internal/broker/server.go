@@ -127,7 +127,9 @@ type Server struct {
 	questionWaits map[string]chan *pb.Question
 	// Threads whose work branch was pushed because the work outgrew a checkpoint.
 	workBranches map[string]bool
-	covers       coverStore
+	// rows paces project.changed on the projects stream.
+	rows   rowPacer
+	covers coverStore
 	// steps numbers each thread's steps (thread -> the last index given).
 	steps   map[string]int32
 	stepsMu sync.Mutex
@@ -259,6 +261,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		watchers: map[string]map[*appSess]watchMode{}, driving: map[string]*appSess{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
+	s.assignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
 		logger.Info("no owner yet: open the setup link to claim this workspace", "url", strings.TrimRight(cfg.PublicURL, "/")+"/#setup="+setupToken)
@@ -471,6 +474,9 @@ func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *p
 	if err != nil {
 		s.logger.Error("append event", "stream", stream, "err", err)
 		return ev
+	}
+	if project, ok := strings.CutPrefix(stream, "chat:"); ok {
+		s.projectChanged(ctx, project, false)
 	}
 	return out
 }
