@@ -42,6 +42,15 @@ in the pull request that closes it.
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/install.go`), Finish setup |
 | Touch control on iPhone | Tap, drag, two-finger scroll, trackpad mode, key bar, paste; hand back after 2 minutes in the background | Take over sends click, type, key and scroll | `ThreadScreens.swift` `TakeoverScreen` |
 
+## Decisions in chat, live thread cards, steps (contract 15, designed 2026-11-27)
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Approve in chat and in the thread | The approval card in chat and in the thread has Approve / Deny; `Approval.resolved_from` says where you answered | The broker already sends `approval.requested` and `approval.resolved` to the chat, the thread and the Inbox under one id, and `approval.resolve` works from any screen; the apps draw a read-only pointer outside the Inbox, and there is no `resolved_from` | `apps/apple`, `apps/client`, `broker/approvals.go` |
+| Decisions in the Inbox | `request_decision` items are also Inbox rows; answering there answers the chat card | Decisions are emitted on the chat stream only | `broker/coord.go`, `broker/app.go` |
+| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | `thread.started` and `thread.state` carry state, latest line and `active`; no plan counts on `Thread` | `broker/threads.go`, apps |
+| Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | `cu_step` has action, position and text only: no screenshot is stored (`screenshot_blob` is never set) and the computer tools' `why` is dropped | `daemon/run.go`, `broker`, apps |
+
 ## Memory and project files
 
 | Gap | Design | Built |

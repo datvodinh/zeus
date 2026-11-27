@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.28
+# Zeus interaction contract v1.30
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -27,7 +27,7 @@ The coordinator-led model is the core, but Zeus takes the best of several produc
 | Agent | workspace pool | A harness + model config: Claude Code, Codex, OpenCode, computer-use. Config only | Settings > Agents. Harness names never appear in chat or threads (Details only) |
 | Credentials | workspace pool, scoped per environment | Secrets and logins per env (names only shown) | Settings > Credentials (environments) |
 | Output | thread | File, artifact, PR, screenshot, link | Output chips on messages, thread header |
-| Approval | workspace Inbox | A permission request from any run | Approved only in the Inbox (one across all projects, each item labeled with its project). Chat and thread show a read-only card linking to it |
+| Approval | workspace Inbox | A permission request from any run | Shown in the Inbox (one across all projects, each item labeled with its project) and as a card in the project chat and the thread; you approve or deny on any of them (v1.30). Prod needs the passkey wherever you tap |
 | Question / decision | thread | Something a thread needs you to answer or choose | Relayed as a coordinator chat message; also visible in the thread |
 | Live screen | run | Video of a computer run, with Take over | Thread card, thread view, full screen |
 | Desktop | computer | A screen on a computer: a sandbox desktop (per run, or the computer's own standing one) or the computer's real screen (host, off until you turn it on). One driver at a time: an agent or you (v1.26) | Machines > computer > Screen, live thumbnails in Machines, the thread's live screen |
@@ -45,7 +45,7 @@ Run (Details only): `queued` · `starting` · `running` · `handing_off` · `fin
 2. For real work: plans, starts one or more threads, picks computer and agent, posts a thread card per thread.
 3. Splits work into several threads across computers when it needs it (e.g. code on Linux, Safari test on a Mac, prod query via a node).
 4. Relays questions as chat messages; your answer in chat goes to the thread. You may also answer in the thread directly.
-5. Approvals: posts only a one-line pointer in chat ("Reconcile invoices needs approval: run a prod query"). Approving happens only in the Approvals inbox.
+5. Approvals: the broker puts the approval card itself in the chat (exact action, Approve / Deny), and the same item in the Inbox; the coordinator adds at most one line of context. It still cannot approve anything itself.
 6. On finish/failure: one short summary with output chips and a link to the thread.
 7. On computer offline or move: one note in plain words ("moved to another computer"); the computer name is in thread Details.
 8. Never approves anything, holds no secrets, does no task work itself: research, files, code, documents and anything past a few lookups go to a thread.
@@ -79,8 +79,8 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `agent_message`, `thought`, `tool_call` | Thread view (tool calls collapsed, expand for diff/terminal) |
 | Coordinator live output | Project chat while a wake runs: `session_state` id `coordinator:<wake>` (running, idle) drives Thinking; `thought` and `tool_call` (ids `co:<wake>:…`, post_message calls left out); the host's text is the coordinator's `chat.message`, streamed by `append` |
 | `screen.*`, `cu_step` | Live thumbnail on card, live screen in thread, full screen with Take over |
-| `approval.requested` | Inbox badge and row (with project label); read-only card linking to the Inbox in chat and in the thread |
-| `approval.resolved` | Inbox row clears; thread continues |
+| `approval.requested` | Inbox badge and row (with project label); an approval card with Approve / Deny in chat and in the thread |
+| `approval.resolved` | Inbox row clears and every card folds to its outcome, with where you answered ("Approved in chat"); thread continues |
 | `question` | Coordinator chat message (and in the thread) |
 | `thread.idle` | Turn ended: card stops its spinner (`Thread.active` false), state stays working or review_ready; coordinator reports it and resolves once the goal is met |
 | `thread.failed` | Coordinator summary with output chips (`thread.done` is for script runs only) |
@@ -167,14 +167,15 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - One project folder (`README.md` map, read-only `memory/` render, `uploads/`, `outputs/`, topic folders, `.trash/`) synced into every run (built) and shown in the project's Files panel (iPhone: the project's top-right panel; no new tab). A file changed in two places keeps both: the later one is a conflict copy you resolve (keep the copy or the original).
 - Files in the apps (Dat, 2026-11-26; broker built, screens next): list a folder or the Recent list, search names and lines, versions (10 per file, 30 days), move, delete to Trash (30 days) and restore, image thumbnails. Every change is `file.changed` on `files:<project>`. Chat uploads land in `uploads/<date>/`; a chat message carries `files`, from you or the coordinator, and an output can be a project file. The Files screens follow the approved design, with the mascot for empty and error states (static now, animated later).
 
-## 14. Threads that start threads, desktops and a delegating coordinator (Dat, 2026-11-27; designed, not built)
+## 14. Threads that start threads, desktops and a delegating coordinator (Dat, 2026-11-27; built on the broker, daemon and iPhone; see docs/gaps.md for what is left)
 - **The coordinator answers or delegates.** It answers a short question in a few sentences from the brief, memory, thread states, the fleet and usage. Anything that needs files, code, the web, a document, research or more than a few lookups becomes a thread (or a message to the thread that owns it), with a one-line reply that links it. Enforced by the broker for every host: a wake from your message gets 5 read calls (the 6th answers "reply with what you have, or start a thread"), and 3 minutes; other wakes get 5 minutes. `files_write` is for short notes only (4 KB); documents are thread work.
 - **Just threads (Dat: "Just thread, no sub-thread").** A thread can start another thread (`sessions_spawn`, as built), the coordinator can start one, and you can start one from a thread (its menu or the composer: a goal, optionally a title). Every thread is an ordinary, top-level thread: its own card in chat, its own row in Threads, no tree, no nesting, no link to the thread it came from. "New Thread" in a thread's menu starts one with that thread as context for its goal. When an agent started it, that agent gets the result once when it finishes (as built); this stays internal. The coordinator gets `thread.spawned` with who started it.
 - **Limits.** A chain of threads starting threads is at most 3 long (built), and one thread may have at most 8 open threads it started; past that the start is refused with a reason. Threads are independent: stopping, pausing or resolving one never stops the threads it started.
 - **Desktops belong to computers.** A computer that can run desktops has one standing sandbox desktop (a Cua Linux container whose home survives restarts, so sign-ins stay) that you can open any time, plus the per-run desktops agents get (as built). Optionally its real screen (host): off until you turn it on in Machines with your passkey, never on prod without it; a second switch lets agents use it (off by default, and turning it on also asks for the passkey). Headless servers offer sandbox desktops only.
 - **You control a computer.** Machines > computer > Screen lists its desktops with live thumbnails and who drives each (you, an agent and its thread, or nobody). Opening one watches it; Control makes you the driver: an agent's actions wait until you hand back (as built for take over), and a desktop nobody else uses is simply yours. iPhone input: tap to click, drag, two-finger scroll, a trackpad mode, and a key bar (esc, tab, ctrl, option, cmd, arrows, paste). The broker hands back 120 s after the controlling app reports going to the background or goes quiet, with `desktop.changed` reason `timeout`. Host control needs your passkey once per control session.
 - **Watching agents is the default.** Every computer with Docker or Podman gets the sandbox sidecar at install (no flag); Finish setup says what is missing otherwise. Any agent on such a computer gets the `computer_*` tools; its desktop boots at the first call, so code threads can open a browser too. The thread card, the thread and Machines show the live screen while an agent drives.
-- **Wire (planned, v1.27 with the UX draft):**
+- **Desktops as built (PR 48, 2026-11-27):** ids are `sandbox:<machine>` for the standing desktop and `run:<run>` for a run's desktop. App requests `desktop.list`, `desktop.open`, `desktop.close`; `desktop.changed` on `fleet` with reason `opened | booting | closed | driver | timeout`. `ScreenInput` drags with `to_x`/`to_y` and takes `button` and `mods`. `ScreenControl {background}` starts the broker's hand-back timer (`-hand-back`, default 2 minutes). The daemon reports its desktops (`desktop.report`) and is told to open or close them. Real screens are built for Linux X11 (`host:<machine>`, the two switches and control behind the passkey); macOS, Windows and Wayland are not.
+- **Wire (v1.27 with the UX draft; the desktop part is built as above):**
   - `Desktop {id, machine, kind: sandbox | host, standing, state: off | booting | ready, driver: none | agent | you, thread, thread_title, title, driver_harness, run, width, height}`. `title` is the thread's title, "Sandbox" or "Real screen". `driver_harness` shows only in Machines, never in chat or threads (section 1). `desktop.list`, `desktop.open {machine, kind}`, `desktop.close`; `desktop.changed {desktop, reason}` on `fleet` (reason `opened`, `closed`, `driver`, `timeout`).
   - `ScreenWatch`, `ScreenControl` and `ScreenInput` take `desktop` beside `run`. `ScreenWatch {thumb: true}` sends JPEG `ScreenFrame`s at 1 per second, 320 px wide, for lists and grids; LiveKit only for the open desktop. `ScreenControl {background: true}` starts the 120 s hand-back.
   - `ScreenInput` adds `move`, `drag`, `double`, `paste`, `button` (left | right), `mods` (held modifiers: ctrl, option, cmd, shift) and key names (esc, tab, enter, backspace, up, down, left, right, home, end, pageup, pagedown).
@@ -182,12 +183,27 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
   - `Machine.screen {sandbox, host, host_on, agents_on_host}`.
 - The UX and UI design threads design "New Thread" in a thread's menu, the Screen list and the control view before the apps build them.
 
+## 15. Decisions where you are, threads you can see start, watching an agent work (Dat, 2026-11-27; designed, not built)
+Dat: "all the decision that need me should both go in inbox and go inside the coordinator message", "I don't see anything that indicates that the coordinator has spawned a sub-agent", and for computer use "I can see the screen doing work in real time without interfere the agent work, and still see its progress". Boards: the UX thread's audit page (the screens wait for Dat's approval; the rules below are his words).
+- **One item, every surface.** An approval or a decision is one item with one id. It shows in the Inbox, in the project chat and in its thread, and answering it on one resolves it on all (`ap:<id>` and the decision's id are the merge keys, as built for approvals). `approval.resolve` and `decision.answer` work from any of them. Prod approvals need the passkey step-up on every surface. The coordinator still cannot approve: only your tap does.
+- **Decisions reach the Inbox too.** `request_decision` cards (today chat only) are also Inbox items, with the project label; `decision.answer` from the Inbox answers the chat card.
+- **A thread starting is visible.** When the coordinator (or an agent) starts a thread, the chat gets its card at once, and the card is live: state, the current checklist step ("2 of 5"), the latest line, a live dot while a turn runs, a live thumbnail while it is on a screen. The coordinator's turn shows "Started <title>" as its tool line (built), and its reply links the thread.
+- **Watching never interferes.** The live screen is watch-only: it sends no input, and the agent keeps working. Take over is a separate, explicit action (the thread's menu), as before.
+- **Steps beside the screen.** A thread has one ordered list of steps, merged from computer actions and tool calls: a short label ("Click Refunds", "Edit revenue.sql"), the agent's reason, and for computer steps the screenshot after the action, so tapping a step shows the screen as it was. The current step's label rides with the live screen (caption, picture-in-picture).
+- **Wire (planned):**
+  - `Thread.plan_now`, `Thread.plan_total` (from the latest `plan`), sent with `thread.state` on the chat stream. `Thread.desktop` is already there.
+  - `Approval.resolved_from`: chat | inbox | thread, set from `ApprovalResolve.from`.
+  - `Decision` gains `project`, `thread`; the broker also emits it on `inbox` with the same id; `DecisionAnswer.from`.
+  - `Step {index, at_ms, kind: computer | tool, label, why, detail, x, y, screenshot_blob, status}` as `step` events in the thread stream, id `step:<index>`; `thread.steps {thread, after, limit}` pages them. The daemon makes one for every `cu_step` and `tool_call` (label from the tool title or the action and its target; `why` from the computer tools' `why` argument, which is recorded nowhere today). Every computer step stores its screenshot as a blob (today `CuStep.screenshot_blob` is never set). Blobs follow event retention.
+  - `ScreenInfo.step_label`, `ScreenInfo.step_index`, updated with each step.
+- **UX choices waiting for Dat's approval of the boards:** a thread opens as a sheet over the project chat; thread Details drops the State row.
+
 ## 7. Resolved questions
 
 1. Thread hopping: a thread moves between runs at a checkpoint; parallel work on other computers is another thread.
 2. Coordinator scope: one per project.
 3. Talking to a thread directly: allowed, optional. Work still only starts in project chat.
-4. Approvals: Inbox only (workspace-wide, project label per item), never approved in chat or thread. Decisions and questions can be answered inline in chat or thread.
+4. Approvals (changed by Dat, 2026-11-27, v1.30): every approval and decision that needs you is in the Inbox and in the project chat (and its thread), and you answer on whichever you are looking at. Before v1.30: Inbox only.
 5. Machine and harness names: never on cards, chat or thread body; only in thread Details and Settings.
 
 ## 8. Change log
@@ -220,3 +236,5 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - v1.26: Sub-threads you start and see as a tree; desktops belong to computers (standing sandbox, optional real screen) and you can control them from Machines; the coordinator answers short questions and delegates the rest.
 - v1.27: Wire details from the UX draft: thread rows via `thread.list {parent}`, `parent_title`, desktop thumbnails at 1 fps, desktop titles and driver, broker hand-back after 120 s, held modifiers and key names, spawn refusal reasons.
 - v1.28: No sub-threads (Dat): every thread is top-level with no links between threads in the apps; "New Thread" from a thread passes it as context only; an agent-started thread still reports back to that agent; no tree, counts or cascading stop.
+- v1.29: Desktops as built: `sandbox:<machine>` and `run:<run>` ids, `desktop.changed` reasons including `booting`, drag with `to_x`/`to_y`, broker hand-back timer.
+- v1.30: Approvals and decisions are answered in chat, the thread or the Inbox (Dat, replaces Inbox only); thread cards are live from the moment a thread starts; the live screen is watch-only with a steps list beside it (section 15). Section 14 updated to what is built.
