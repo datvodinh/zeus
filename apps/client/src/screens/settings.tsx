@@ -4,18 +4,8 @@ import type { Settings } from "@app/protocol";
 import { Icon, type IconName, Toggle } from "@app/ui";
 import { useState } from "react";
 import { useAuth } from "../ctx.tsx";
-import { Back, Grp, MCell, Popup, Tbar } from "../kit.tsx";
-import {
-  harnessName,
-  modelName,
-  navigate,
-  toast,
-  useClient,
-  useLoad,
-  useNow,
-  useView,
-  useWide,
-} from "../lib.tsx";
+import { Back, Grp, MCell, ModelPopup, Popup, Tbar } from "../kit.tsx";
+import { harnessName, navigate, toast, useClient, useLoad, useNow, useView, useWide } from "../lib.tsx";
 
 const tabs: { id: string; label: string; icon: IconName }[] = [
   { id: "general", label: "General", icon: "gear" },
@@ -168,11 +158,11 @@ function General({ s, save }: { s: Settings; save: Save }) {
       <MCell
         label="Model for new threads"
         right={
-          <Popup
+          <ModelPopup
+            harness="claude-code"
             label="Model for new threads"
             value={s.defaultWorkerModel}
             onChange={(v) => void save({ defaultWorkerModel: v })}
-            options={["opus", "sonnet", "haiku"].map((m) => ({ value: m, label: modelName(m) }))}
           />
         }
       />

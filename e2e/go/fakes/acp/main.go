@@ -300,6 +300,28 @@ func (f *fake) remember(role, text string) {
 	_, _ = fh.Write(append(b, '\n'))
 }
 
+// models is the session's model state: $FAKE_STATE/models-<flavor>.json when a test wrote one, else a small list
+// of its own (OpenCode's with effort variants, as it lists them).
+func (f *fake) models() any {
+	if b, err := os.ReadFile(filepath.Join(f.stateDir, "models-"+f.flavor+".json")); err == nil {
+		var v any
+		if json.Unmarshal(b, &v) == nil {
+			return v
+		}
+	}
+	if f.flavor == "opencode" {
+		return map[string]any{"currentModelId": "opencode/fake-free", "availableModels": []map[string]any{
+			{"modelId": "opencode/fake-free", "name": "OpenCode/Fake Free"},
+			{"modelId": "openai/fake-gpt", "name": "OpenAI/Fake GPT"},
+			{"modelId": "openai/fake-gpt/low", "name": "OpenAI/Fake GPT (low)"},
+			{"modelId": "openai/fake-gpt/high", "name": "OpenAI/Fake GPT (high)"},
+			{"modelId": "anthropic/fake-claude", "name": "Anthropic/Fake Claude"},
+		}}
+	}
+	return map[string]any{"currentModelId": f.flavor + "-fake-pro", "availableModels": []map[string]any{
+		{"modelId": f.flavor + "-fake-pro", "name": "Fake Pro"}, {"modelId": f.flavor + "-fake-flash", "name": "Fake Flash"}}}
+}
+
 func (f *fake) handle(m msg) {
 	var p map[string]any
 	_ = json.Unmarshal(m.Params, &p)
@@ -340,7 +362,7 @@ func (f *fake) handle(m msg) {
 		_ = os.WriteFile(f.sessionFile(f.session), nil, 0o600)
 		f.connectMCP(p["mcpServers"])
 		f.record("acp_session", map[string]any{"method": "new", "cwd": f.cwd, "mcp": p["mcpServers"]})
-		f.reply(m.ID, map[string]any{"sessionId": f.session})
+		f.reply(m.ID, map[string]any{"sessionId": f.session, "models": f.models()})
 	case "session/load":
 		id := s("sessionId")
 		b, err := os.ReadFile(f.sessionFile(id))

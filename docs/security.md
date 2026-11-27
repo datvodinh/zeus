@@ -133,10 +133,11 @@ Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with 
 
 ## Secrets: the vault and leases
 
-Changing (contract 17, 2026-11-27, not built): the sign-ins of Codex, OpenCode and Grok Build will be sealed in
-the vault like Claude's token, as one `Login` per harness for every computer. Their refresh tokens will leave the
-broker only for the keeper computer that renews them; runs will get the access token. What follows describes what
-runs today. See [gaps.md](gaps.md).
+The sign-ins of Codex, OpenCode and Grok Build made from the app are sealed like Claude's token, as kind
+`agent_login`, one per harness for every computer (contract 17, [agents.md](agents.md#shared-sign-ins)). Codex's
+refresh token leaves the broker only in `LoginRenew`, to the one computer renewing it, which works in a scratch home
+it wipes after; Codex runs get the access token alone, held in memory. Grok Build and OpenCode runs get the whole file
+(refresh part included) in a separate 0600 home, removed on sign out ([gaps.md](gaps.md)).
 
 Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/screens.go`
 (`leaseSecrets`), `services/internal/broker/threads.go` (`runLease`).
@@ -146,7 +147,7 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   another row. Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names,
   scope and the last characters as a hint, never the value.
 - **Kinds:** `claude_token` (from `claude setup-token`), `api_key` (per provider), `env_var` / `secret`, `ssh_key`,
-  `login`, `github_token`. Each has an environment (`dev`, `staging`, `prod`), optional machine and agent scopes, a
+  `login`, `agent_login` (a shared harness sign-in), `github_token`. Each has an environment (`dev`, `staging`, `prod`), optional machine and agent scopes, a
   lease length and an "ask each time" flag, which no longer asks (contract 16; the apps still show it, [gaps.md](gaps.md)).
 - **Model logins** (`lease.ModelLogin`), subscription first:
 
@@ -154,10 +155,10 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   | --- | --- | --- |
   | Claude Code | `CLAUDE_CODE_OAUTH_TOKEN` from the stored token, else the machine's own sign-in | `ANTHROPIC_API_KEY`, delivered through the daemon's `apiKeyHelper`, never in the process environment |
   | Computer-use agent | Never the subscription token | Anthropic key only |
-  | Codex | The machine's ChatGPT device sign-in in its own `CODEX_HOME` | `OPENAI_API_KEY`, signed in over the protocol in a separate home |
-  | OpenCode | The machine's ChatGPT sign-in for OpenAI models; never the Claude subscription | The model's provider key, written to a 0600 file referenced as `{file:...}` in config, never env |
+  | Codex | The shared sign-in's access token over `chatgptAuthTokens`, else the machine's ChatGPT device sign-in in its own `CODEX_HOME` | `OPENAI_API_KEY`, signed in over the protocol in a separate home |
+  | OpenCode | The shared ChatGPT sign-in file, else the machine's own, for OpenAI models; never the Claude subscription | The model's provider key, written to a 0600 file referenced as `{file:...}` in config, never env |
   | Gemini CLI | None (Google AI Pro/Ultra no longer work in Gemini CLI) | `GEMINI_API_KEY` set for that process only |
-  | Grok Build | The machine's `grok login --device-auth` | `XAI_API_KEY` at a plan limit |
+  | Grok Build | The shared sign-in file, else the machine's `grok login --device-auth` | `XAI_API_KEY` at a plan limit |
 
   The Claude token goes only to Claude Code processes. Other providers' key variables are stripped from every agent's
   environment (`quirks.IsKeyVar`), so the person's own shell keys never reach an agent.

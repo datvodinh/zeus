@@ -133,7 +133,8 @@ func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resu
 		t.Harness, t.Provider = harness, provider
 		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: threadPB(t)}}})
 	}
-	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: ptext(d.Machine), State: "queued", Harness: harness, Model: t.Model})
+	model := s.runModel(ctx, t, harness)
+	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: ptext(d.Machine), State: "queued", Harness: harness, Model: model})
 	if err != nil {
 		s.logger.Error("create run", "err", err)
 		return
@@ -771,8 +772,8 @@ func (s *Server) setThreadModel(ctx context.Context, threadID, model, by string)
 	if model == "" {
 		return bad("empty model")
 	}
-	if t.Provider != "" && !sameProvider(t.Harness, t.Provider, model) {
-		return wire.Errf("forbidden", "a thread keeps its provider (%s); pick one of its models", t.Provider)
+	if t.Harness != "" && !s.modelFits(ctx, t.Harness, t.Provider, model) {
+		return wire.Errf("forbidden", "a thread keeps its agent (%s); pick one of the models it lists", t.Harness)
 	}
 	if _, err := s.q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model}); err != nil {
 		return err
@@ -900,6 +901,11 @@ func (s *Server) replacePaused(ctx context.Context) {
 		if t.Reason == pausedByYou {
 			continue
 		}
+		if t.Reason == pausedSignedOut {
+			if b, err := s.sharedLogin(ctx, t.Harness); err != nil || b.State != "ok" {
+				continue
+			}
+		}
 		if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 			continue
 		}
@@ -996,6 +1002,9 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 	}
 	s.audit(ctx, d.id, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
 	l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
+	if s.sharedLease(ctx, r.Harness, r.Model, l) {
+		s.recordLease(ctx, loginKind, r.Harness, "", r, g.Expires)
+	}
 	// Claude Code on the key reads it through apiKeyHelper, never from its environment.
 	if g.Login == "api_key" && r.Harness == "claude-code" {
 		delete(l.Env, "ANTHROPIC_API_KEY")
@@ -1128,10 +1137,14 @@ func (s *Server) machineChanged(ctx context.Context, id string) {
 	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: v}}})
 }
 
-// modelFor is the model a new thread on this harness uses: its agent's, else the default for new threads.
+// modelFor is the model a new thread on this harness uses: its agent's, else the default for new threads when this
+// harness's CLI lists it, else none (the CLI's own default).
 func (s *Server) modelFor(ctx context.Context, harness string) string {
 	if a := agentFor(s.agents(ctx), harness); a != nil && a.Model != "" {
 		return a.Model
 	}
-	return s.settings(ctx).DefaultWorkerModel
+	if m := s.settings(ctx).DefaultWorkerModel; m != "" && s.listsModel(ctx, harness, m) {
+		return m
+	}
+	return ""
 }

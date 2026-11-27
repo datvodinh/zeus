@@ -33,6 +33,13 @@ type run struct {
 	spool     *spool.Spool
 	cwd       string
 	keyHelper bool
+	// shared is the shared sign-in the lease carried (a Codex token or a login file), if any; sharedFile is where
+	// that file was written and what it held, to send it back if the CLI renewed it.
+	shared     *pb.Lease
+	sharedPath string
+	// waitLogin is the shared sign-in this run waits for when the broker's copy has ended and this computer has no
+	// sign-in of its own.
+	waitLogin string
 	// halt closes when the run is told to stop.
 	halt chan struct{}
 
@@ -107,6 +114,12 @@ func (r *run) start(ctx context.Context) error {
 		}
 		r.login = l.Login
 		r.keyHelper = l.KeyHelper
+		if l.Token.GetAccessToken() != "" || l.File != "" {
+			r.shared = l
+			r.known = append(r.known, []byte(l.Token.GetAccessToken()))
+		} else if l.LoginId != "" {
+			r.waitLogin = l.LoginId
+		}
 	}
 	if r.login != "api_key" {
 		r.login = "subscription"
@@ -244,10 +257,21 @@ func (r *run) start(ctx context.Context) error {
 	if r.files != nil {
 		env["PROJECT_FILES"] = r.files.dir
 	}
+	if r.waitLogin != "" {
+		if err := r.awaitShared(ctx); err != nil {
+			r.sock.Close()
+			return err
+		}
+	}
 	switch r.a.Run.Harness {
 	case "codex":
 		spec.HomeDir = r.d.codexHome()
-		if env[codex.KeyEnv] != "" {
+		if t := r.shared.GetToken(); t.GetAccessToken() != "" && env[codex.KeyEnv] == "" {
+			// The shared sign-in, in memory only: this computer's own Codex sign-in is not used or touched.
+			spec.HomeDir = r.d.home(sharedHome("codex"))
+			spec.ChatGPT = &harness.ChatGPTTokens{Access: t.AccessToken, Account: t.AccountId, Plan: t.Plan}
+			spec.RefreshChatGPT = r.refreshChatGPT
+		} else if env[codex.KeyEnv] != "" {
 			spec.HomeDir = r.d.home("codex-key")
 		} else if err := r.ensureLogin(ctx, r.d.codexSigner()); err != nil {
 			r.sock.Close()
@@ -257,7 +281,13 @@ func (r *run) start(ctx context.Context) error {
 		spec.HomeDir = r.d.home("gemini-cli")
 	case "grok-build":
 		spec.HomeDir = r.d.home("grok-build")
-		if env["XAI_API_KEY"] == "" {
+		if r.shared.GetFile() != "" && env["XAI_API_KEY"] == "" {
+			spec.HomeDir = r.d.home(sharedHome("grok-build"))
+			if err := r.writeShared(sharedPath(r.d, "grok-build")); err != nil {
+				r.sock.Close()
+				return err
+			}
+		} else if env["XAI_API_KEY"] == "" {
 			if err := r.ensureLogin(ctx, r.d.grokSigner()); err != nil {
 				r.sock.Close()
 				return err
@@ -265,7 +295,13 @@ func (r *run) start(ctx context.Context) error {
 		}
 	case "opencode":
 		spec.HomeDir = r.d.home("opencode")
-		if provider, _, _ := strings.Cut(r.a.Run.Model, "/"); provider == "openai" && r.login == "subscription" {
+		if provider, _, _ := strings.Cut(r.a.Run.Model, "/"); provider == "openai" && r.login == "subscription" && r.shared.GetFile() != "" {
+			spec.HomeDir = r.d.home(sharedHome("opencode"))
+			if err := r.writeShared(sharedPath(r.d, "opencode")); err != nil {
+				r.sock.Close()
+				return err
+			}
+		} else if provider == "openai" && r.login == "subscription" {
 			if err := r.openCodeChatGPT(ctx, env); err != nil {
 				r.sock.Close()
 				return err
@@ -385,6 +421,7 @@ func (r *run) drain(ctx context.Context) {
 }
 
 func (r *run) finish(ctx context.Context, state, msg string) {
+	r.sendSharedBack(ctx)
 	select {
 	case <-r.ended:
 		return

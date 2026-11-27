@@ -33,6 +33,9 @@ code (depguard). Each maps its native stream to `protocol.v1` events: `agent_mes
 category: read, edit, execute, search, fetch, mcp, computer, other), `plan`, `turn_end` (tokens, cost, reason),
 `session_state`, and `other` for anything unmapped. Text and thinking deltas are coalesced and flushed every 100 ms.
 
+An adapter whose CLI lists its models also implements `Lister` (`Models(ctx, Spec) (models, version, error)`): it
+starts the CLI signed in as a run would be and reads the list through the CLI's own protocol (see Model lists below).
+
 A machine reports the harnesses it has at hello: a binary found on `PATH` (or set with `-harness-bin name=path`), the
 script runner always, and the computer-use agent only when a sandbox sidecar is configured.
 
@@ -58,10 +61,52 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
 
 ## Logins, limits and fallback
 
-Changing (contract 17, 2026-11-27, not built): each harness will be signed in once from the app, the way its CLI
-signs in, and the broker will hold that sign-in for every computer. Only the broker's copy renews, and runs get the
-short-lived token. Model lists will come from each CLI (a catalog the broker keeps fresh), not from lists typed into
-the apps. What follows describes what runs today. See [gaps.md](gaps.md).
+Each harness is signed in once, the way its own CLI signs in, and the broker holds that sign-in for every computer
+(contract 17, see Shared sign-ins below). A computer's own sign-in, the per-computer device sign-in and the API key
+are the fallbacks, in that order. The apps' Sign In screens are not built yet ([gaps.md](gaps.md)).
+
+### Shared sign-ins
+
+`login.list` returns one `Login` per harness (`login:<harness>`) with the methods its CLI has (`methods[].command` is
+the command you would type). `login.start {harness, method}` picks the computer that connected most recently with
+that CLI (`unavailable`, reason `offline`, when none) and pushes `LoginRun` to it. The daemon runs the CLI's own
+sign-in in an empty scratch home (`<state>/scratch/<random>`): `codex login --device-auth` through the app-server,
+OpenCode's and Grok Build's device sign-in over ACP, `claude setup-token` for Claude. Each step comes back as a
+`LoginReport` with the login id and reaches the apps as `login.step` on the fleet stream (`confirm_code`,
+`open_url`, `paste_code`, then `done` or `failed`); `login.answer` carries a pasted code or a key, `login.cancel`
+stops it. When the CLI is done the daemon sends the file it wrote (Claude: the token) and wipes the scratch home. The
+broker seals it as credential kind `agent_login` (Claude's stays `claude_token`), reads the account, plan and expiry
+from it, says `login.changed`, clears the harness's sign-in items (and the per-computer ones), reads the model list
+again and places threads that were waiting.
+
+Runs get it through their lease (`LeaseGet`):
+
+- **Codex** gets only the access token (`Lease.token`), never the file. The daemon starts Codex in
+  `<state>/homes/codex-shared` with `cli_auth_credentials_store = "ephemeral"` and signs it in over the app-server
+  with `account/login/start` `chatgptAuthTokens`; nothing is written to disk. When Codex asks for a new token
+  (`account/chatgptAuthTokens/refresh`), the daemon leases again and answers with the broker's current one.
+- **Grok Build** and **OpenCode** (OpenAI models) get the file (`Lease.file`), written 0600 into
+  `<state>/homes/<harness>-shared`, so the computer's own sign-in is never overwritten. If the CLI renewed the file
+  during the run, the daemon sends it back (`LoginFileChanged`) and it replaces the broker's copy. Signing out
+  removes these files on every computer.
+
+**The keeper.** Only the broker's copy renews. Codex renews when less than half of the access token's life is left
+and at least every `-login-renew` (default 24h): the broker pushes `LoginRenew` with the file to one computer with
+the CLI, which renews it in a scratch home with the CLI's own call (`account/read` with `refreshToken`) and sends the
+new file back. Running threads keep going and take the new token at their next refresh. A renewal the vendor refuses
+(`refresh_token_reused`, `invalid_grant`, ...) marks the sign-in `expired` with a hint and raises the one item
+`login.required` `login:codex`; a network failure is tried again at the next check. Grok Build and OpenCode renew in
+file mode only.
+
+**Waiting.** While the shared sign-in is expired, a run on a computer with a sign-in of its own runs on that. On one
+without, the run waits: its thread goes `needs_you` with `sign_in = login:<harness>` (the same item, no per-computer
+one) and starts by itself when you sign in again. A computer that joins while a shared sign-in exists is not asked
+for one of its own.
+
+**Sign out.** `login.end` deletes the stored sign-in. Runs holding it stop and their threads pause ("Signed out",
+fix "Sign in again in Agents"); they go on when you sign in again or send them a message.
+
+What follows is how each harness signs in without a shared sign-in.
 
 Subscriptions are the default and API keys the fallback (contract section 9). What each harness gets is in the table
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
@@ -103,7 +148,33 @@ Settings > Agents and the daily brief.
 spend is under the cap (`daily_spend_cap_usd`, default 20), the thread is placed again at once on the key with
 "Continue where you stopped". Otherwise it is `paused` ("Waiting for the limit reset at 16:40") and resumes after the
 reset (one hour if the harness reported none). A thread keeps its harness and provider: it only ever falls back to the
-same provider's key. Only its model can change, within the provider (`thread.set_model`, `set_thread_model`).
+same provider's key. Only its model can change, to one its CLI lists (`thread.set_model`, `set_thread_model`); on
+OpenCode also within the thread's provider.
+
+## Model lists
+
+No model is named in this repo: every picker shows what the harness's own CLI lists for the sign-in its runs use.
+
+| Harness | How the list is read | What it gives |
+| --- | --- | --- |
+| Claude Code | `control_request` `initialize` before any turn (`claude -p --input-format stream-json …`) | `models[]`: `value`, `displayName`, `description`, `supportedEffortLevels`; the first is `default` (the CLI's pick). Signed out it lists only the aliases |
+| Codex | `model/list` on `codex app-server` (paged by `nextCursor`), after the API key sign-in when the run has one | `data[]`: `id`, `displayName`, `description`, `hidden`, `isDefault`, `supportedReasoningEfforts`, `defaultReasoningEffort`. Signed out it lists what the CLI ships with, signed in the account's own list |
+| OpenCode, Gemini CLI, Grok Build | ACP `session/new` (unstable `models` in the result), after `authenticate` | `availableModels[]` (`modelId`, `name`) and `currentModelId`. OpenCode lists effort variants as `provider/model/effort`; they fold into the model's `efforts`, and its names `Provider/Model` split into `provider` and `name` |
+
+**Probe.** `models.list {harness, refresh}` answers at once with the stored `Models` (`models[]`, `fetched_ms`,
+`cli_version`, `login`, `machine_name`, `error`). When the list is missing, older than an hour, or `refresh` is set,
+the broker pushes `ModelsProbe {harness, login, env}` to one online computer with that harness (env is the login's
+lease, as `LeaseGet` gives a run; OpenCode gets every stored provider key) and answers with `refreshing: true`. The
+daemon runs the adapter's `Lister` in the run's home (`daemon/models.go`) and sends `ModelsReport`. A changed list is
+stored (setting `models:<harness>`) and announced on the fleet stream as `models.updated {harness}`; the apps ask
+again and update the picker in place. An unchanged list only moves `fetched_ms`. A failed probe keeps the last good
+list and records why; with no list, the picker shows the error with Retry (`refresh`). With no computer online the
+answer is `error: "offline"` and the web picker asks again when the fleet changes.
+
+**Defaults.** An empty model is the CLI's own default (no `--model`). A new thread takes its agent's model, else the
+workspace's "Model for new threads" when its harness lists it, else the CLI's default. The coordinator's first host
+has no model set. A thread whose model its CLI stopped listing keeps it, but its next run starts on the default, with
+"<model> is no longer listed; running on the default" in Details.
 
 ## Worker sessions
 

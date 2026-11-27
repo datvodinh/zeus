@@ -39,7 +39,7 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("agent-model").selectOption("opus");
-  await expect(app.getByTestId("agent-row").first()).toContainText("Claude Opus 5");
+  await expect(app.getByTestId("agent-row").first()).toContainText("Opus");
   await startThread(app, broker, p, "start: push one");
   await expect(app.getByTestId("model")).toHaveValue("opus");
   const calls = await broker.calls("linux-02");
@@ -75,35 +75,36 @@ test("coordinator hosts: add one, reorder with the keyboard, remove, and it stay
 
 test("an OpenCode host needs a login for its model, and one whose key went away says so", async ({ app, broker }) => {
   await broker.project("OpenCode web");
+  await broker.machine("linux-02", worker, "dev", [], false, [], ["claude-code", "opencode"]);
   await app.goto(`${broker.url}/agents/coordinator`);
   const hosts = app.getByTestId("host");
   await app.getByTestId("add-host").click();
   await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");
-  await app.getByRole("combobox", { name: "Model" }).selectOption("anthropic/claude-opus-5");
+  await app.getByRole("combobox", { name: "Model" }).selectOption("anthropic/fake-claude");
   await expect(app.getByRole("combobox", { name: "Login" }).locator("option")).toHaveText(["API key"]);
   await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("toast")).toContainText("No login for anthropic/claude-opus-5");
+  await expect(app.getByTestId("toast")).toContainText("No login for anthropic/fake-claude");
   await expect(hosts).toHaveCount(1);
   await app.getByTestId("add-host").click();
   await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");
-  await app.getByRole("combobox", { name: "Model" }).selectOption("openai/gpt-5");
+  await app.getByRole("combobox", { name: "Model" }).selectOption("openai/fake-gpt");
   await expect(app.getByRole("combobox", { name: "Login" })).toHaveValue("subscription");
   await app.getByTestId("sheet-primary").click();
   await expect(hosts).toHaveCount(2);
-  await expect(hosts.nth(1)).toContainText("openai/gpt-5 · ChatGPT");
+  await expect(hosts.nth(1)).toContainText("Fake GPT · ChatGPT");
 
   await broker.do({ credentialSet: { kind: "api_key", provider: "anthropic", value: "sk-ant-api03-e2eWebKey0001" } });
   await app.getByTestId("add-host").click();
   await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");
-  await app.getByRole("combobox", { name: "Model" }).selectOption("anthropic/claude-opus-5");
+  await app.getByRole("combobox", { name: "Model" }).selectOption("anthropic/fake-claude");
   await app.getByTestId("sheet-primary").click();
   await expect(hosts).toHaveCount(3);
-  await expect(hosts.nth(2)).toContainText("anthropic/claude-opus-5 · API key");
+  await expect(hosts.nth(2)).toContainText("Fake Claude · API key");
   const list = await broker.do<{ credentials: { credentials: { name: string; provider: string }[] } }>({ credentialList: {} });
   const name = list.credentials.credentials.find((c) => c.provider === "anthropic")?.name;
   await broker.do({ credentialRevoke: { kind: "api_key", name, delete: true } });
   await app.reload();
-  await expect(app.getByTestId("host").nth(2)).toContainText("No login for anthropic/claude-opus-5");
+  await expect(app.getByTestId("host").nth(2)).toContainText("No login for Fake Claude");
 });
 
 test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode", async ({ app, broker }) => {

@@ -138,9 +138,12 @@ func TestQuestionsInChatThreadAndInbox(t *testing.T) {
 	// 3. The coordinator's decision is the same panel, in the chat and the Inbox; the answer wakes it.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "pick a plan"}})
 	dq := waitQuestion(t, app, "inbox", "decision", func(q *pb.Question) bool { return q.From == "coordinator" })
-	if dq.Items[0].Prompt != "Which plan?" || dq.Items[0].Recommended != 1 || questionIn(app, chat, func(x *pb.Question) bool { return x.Id == dq.Id }) == nil {
+	if dq.Items[0].Prompt != "Which plan?" || dq.Items[0].Recommended != 1 {
 		t.Fatalf("decision %+v", dq)
 	}
+	stack.Eventually(t, 10*time.Second, "the decision in the chat too", func() bool {
+		return questionIn(app, chat, func(x *pb.Question) bool { return x.Id == dq.Id }) != nil
+	})
 	if err := answer(app, dq.Id, "inbox", &pb.QuestionAnswerItem{Chosen: []int32{1}}); err != nil {
 		t.Fatal(err)
 	}

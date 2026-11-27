@@ -92,7 +92,7 @@ message Thread {
   // Fixed at start (Details only).
   string harness = 11;
   string provider = 12;
-  // Changeable within the provider.
+  // Changeable to another model its harness's CLI lists.
   string model = 13;
   int64 created_ms = 14;
   int64 updated_ms = 15;
@@ -470,4 +470,80 @@ message FileEntry {
   int64 deleted_ms = 12;
   // Set in results that span projects (search without a project).
   string project = 13;
+}
+
+// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
+message ModelInfo {
+  // What the CLI takes as its model (--model, model/list id, ACP modelId).
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  // The model's maker, for harnesses that take any provider (OpenCode groups by it).
+  string provider = 4;
+  // The CLI's own default for this sign-in.
+  bool is_default = 5;
+  // The CLI keeps it out of its own picker.
+  bool hidden = 6;
+  // Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
+  repeated string efforts = 7;
+  string default_effort = 8;
+}
+
+// Models is a harness's model catalog as its CLI last listed it on a machine.
+message Models {
+  string harness = 1;
+  // The sign-in the list was read with: subscription | api_key.
+  string login = 2;
+  repeated ModelInfo models = 3;
+  int64 fetched_ms = 4;
+  string cli_version = 5;
+  // A new probe is running; the list is shown as it is and updated in place.
+  bool refreshing = 6;
+  // Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
+  string error = 7;
+  // The machine whose CLI answered.
+  string machine_name = 8;
+}
+
+// Login is one harness's sign-in, kept in the broker and shared by every computer (contract section 17).
+message Login {
+  // login:<harness>
+  string id = 1;
+  string harness = 2;
+  // subscription | api_key; empty when signed out.
+  string kind = 3;
+  // Who is signed in (the account's email or name) and on which plan, as the sign-in says.
+  string account = 4;
+  string plan = 5;
+  // ok | signing_in | expired | refused; empty when signed out.
+  string state = 6;
+  // How runs get it: token (only the short-lived part, in memory) | file (the login file in the run's home) |
+  // per_machine (each computer's own sign-in, the fallback).
+  string delivery = 7;
+  int64 expires_ms = 8;
+  int64 renewed_ms = 9;
+  // One line for the harness row (why it is refused, which computer holds a per_machine sign-in).
+  string hint = 10;
+  // What Sign In offers for this harness, in order.
+  repeated LoginMethod methods = 11;
+}
+
+// LoginMethod is one way to sign in to a harness, the way its CLI offers it.
+message LoginMethod {
+  string id = 1;
+  string label = 2;
+  // subscription (the CLI's own sign-in on a computer) | token (paste a token) | api_key (paste a key)
+  string kind = 3;
+  // The terminal command the sign-in is, shown under the sheet's title.
+  string command = 4;
+  // For api_key: the provider the key is for.
+  string provider = 5;
+}
+
+// LoginToken is the short-lived part of a shared sign-in, for a run whose CLI takes a token in memory.
+message LoginToken {
+  string access_token = 1;
+  string account_id = 2;
+  string plan = 3;
+  int64 expires_ms = 4;
 }

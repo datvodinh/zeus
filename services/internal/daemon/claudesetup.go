@@ -33,6 +33,8 @@ type claudeSetup struct {
 	codes chan string
 	stop  chan struct{}
 	once  sync.Once
+	// login is the app's sign-in this setup runs for (its reports carry the id), or empty for the first-machine setup.
+	login string
 }
 
 func (c *claudeSetup) end() { c.once.Do(func() { close(c.stop) }) }
@@ -151,7 +153,7 @@ func (d *Daemon) claudeSetupOnce(life context.Context, bin, home string, c *clau
 			if !shown {
 				if u := pageURL(seen.String(), plain); u != "" {
 					shown = true
-					d.report(ctx, &pb.LoginReport{Harness: "claude-code", Paste: true, Url: u, ExpiresMs: time.Now().Add(d.cfg.SetupPage).UnixMilli()})
+					d.report(ctx, &pb.LoginReport{Harness: "claude-code", Paste: true, Url: u, ExpiresMs: time.Now().Add(d.cfg.SetupPage).UnixMilli(), LoginId: c.login})
 				}
 			}
 		case code := <-c.codes:

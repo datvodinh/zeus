@@ -29,7 +29,9 @@ type daemonSess struct {
 	name     string
 	conn     *wire.Conn
 	lastSeen time.Time
-	mu       sync.Mutex
+	// connected is when this session said hello.
+	connected time.Time
+	mu        sync.Mutex
 }
 
 // certGrace lets a machine with a recently expired certificate reconnect; it still proves its key.
@@ -183,7 +185,7 @@ func (s *Server) serveDaemon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn := wire.New(ws)
-	d := &daemonSess{id: m.ID, name: m.Name, conn: conn, lastSeen: time.Now()}
+	d := &daemonSess{id: m.ID, name: m.Name, conn: conn, lastSeen: time.Now(), connected: time.Now()}
 	nonce := pairing.NewNonce()
 	helloed := make(chan struct{})
 	var once sync.Once
@@ -335,7 +337,14 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		s.usageReport(ctx, p.UsageReport)
 		return nil, nil
 	case *pb.Request_LoginReport:
+		if p.LoginReport.LoginId != "" {
+			return nil, s.signinReport(ctx, d, p.LoginReport)
+		}
 		return nil, s.loginReport(ctx, d, p.LoginReport)
+	case *pb.Request_LoginFileChanged:
+		return nil, s.loginFileChanged(ctx, d, p.LoginFileChanged)
+	case *pb.Request_ModelsReport:
+		return nil, s.modelsReport(ctx, d, p.ModelsReport)
 	case *pb.Request_CapabilityResult:
 		s.capabilityResult(d, p.CapabilityResult)
 		return nil, nil
