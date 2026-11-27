@@ -128,7 +128,10 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   empty until "Waiting for <vendor>", and closing the sheet mid-sign-in sends `login.cancel`. Connect AI in
   onboarding uses the same sheet, with Skip as plain words, GitHub in its own group with Connect, and Continue at 40%
   until one sign-in works. Sign In, Pair a Computer and Connect AI carry their title inline (17 semibold, centred
-  between back and Skip), with the list starting just under it as on Agents. A shared sign-in that ended is one
+  between back and Skip), with the list starting just under it as on Agents. Paste is always at full strength (only
+  Continue and Save wait at 40%), the paste-back's first step names the host only, OpenCode's model groups use the
+  provider's name ("OpenAI · ChatGPT Pro" on the ChatGPT sign-in), and Pair a Computer waits with the pulse dot and
+  "Waiting for your computer". A shared sign-in that ended is one
   Inbox panel under "Needs you" (its meta line names the harness, the threads waiting and the age) and a panel above a waiting thread's composer; a computer's own sign-in
   stays a Setup row. Every
   model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the

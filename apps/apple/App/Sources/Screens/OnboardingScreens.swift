@@ -87,7 +87,7 @@ struct ConnectGroups: View {
                 SignInSheet(harness: s.id)
             }
             Group2 {
-                Cell("GitHub", sub: "Repositories and pull requests") {
+                Cell("GitHub", sub: "Repos and pull requests") {
                     if has("github_token") {
                         SignedInMark().accessibilityIdentifier("connected")
                     } else {
@@ -204,10 +204,13 @@ struct PairScreen: View {
             }
         } foot: {
             if approved.isEmpty, pending == nil {
-                HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
-                    Text("Waiting…").font(Theme.F.sub).foregroundStyle(Theme.text2)
+                HStack(spacing: 8) {
+                    PulseDot()
+                    Text("Waiting for your computer")
                 }
+                .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("pair-waiting")
                 .frame(maxWidth: Theme.mac ? nil : .infinity)
                 .padding(.bottom, Theme.mac ? 0 : 8)
             }
