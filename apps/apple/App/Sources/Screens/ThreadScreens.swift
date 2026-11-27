@@ -5,33 +5,39 @@ import SwiftUI
 /// iPhone: a thread as a sheet over the page you were on, with its own stack for the plan and Take Over.
 struct ThreadSheet: View {
     @Environment(Nav.self) private var nav
+    @Environment(Client.self) private var client
     let id: String
 
     var body: some View {
         @Bindable var nav = nav
-        let over = nav.approval.map(Over.approval) ?? nav.newThreadFrom.map(Over.newThread)
+        let over = nav.approval.map(Over.approval) ?? nav.newThreadFrom.map(Over.newThread) ?? (nav.inspector ? Over.details : nil)
         NavigationStack(path: $nav.threadPath) {
             ThreadScreen(id: id)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .sheet(item: Binding(get: { over }, set: { if $0 == nil { nav.approval = nil; nav.newThreadFrom = nil } })) { o in
+        .sheet(item: Binding(get: { over }, set: { if $0 == nil { nav.approval = nil; nav.newThreadFrom = nil; nav.inspector = false } })) { o in
             switch o {
             case .approval(let a): ApprovalSheet(id: a)
             case .newThread(let from): NewThreadSheet(from: from)
+            case .details:
+                ThreadInspector(tv: client.thread(id), id: id)
+                    .navBackground(Theme.bg2)
+                    .presentationDetents([.medium, .large])
             }
         }
         .region("thread-sheet")
     }
 
-    /// One sheet over the thread at a time: an approval, or New Thread from its ··· menu.
+    /// One sheet over the thread at a time: an approval, New Thread or Details from its ··· menu.
     private enum Over: Identifiable {
-        case approval(String), newThread(String)
+        case approval(String), newThread(String), details
         var id: String {
             switch self {
             case .approval(let a): "approval-\(a)"
             case .newThread(let t): "new-\(t)"
+            case .details: "details"
             }
         }
     }
@@ -160,14 +166,12 @@ struct ThreadScreen: View {
                 }
             }
         }
-        .inspector(isPresented: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
+        .modifier(WideInspector(on: !nav.compact, shown: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
             ThreadInspector(tv: tv, id: id)
-                .navBackground(nav.compact ? Theme.bg2 : Theme.macInspector)
+                .navBackground(Theme.macInspector)
                 .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
-                .presentationDetents([.medium, .large])
-        }
+        })
         .sheet(isPresented: $newThread) { NewThreadSheet(from: id) }
-        .onAppear { if nav.compact { nav.inspector = false } }
         .onChange(of: tv.plan.isEmpty) { _, empty in if empty { planOpen = false } }
         .onChange(of: t?.state) { was, now in
             guard was != nil, tv.loaded else { return }
@@ -454,6 +458,17 @@ struct ThreadFrame: View {
         .glassEffect(.clear.interactive(), in: .circle)
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+    }
+}
+
+/// Mac and iPad: Details as the inspector column. iPhone shows them as a sheet over the thread (`ThreadSheet`).
+struct WideInspector<Inspector: View>: ViewModifier {
+    let on: Bool
+    let shown: Binding<Bool>
+    @ViewBuilder let inspector: () -> Inspector
+
+    func body(content: Content) -> some View {
+        if on { content.inspector(isPresented: shown, content: inspector) } else { content }
     }
 }
 

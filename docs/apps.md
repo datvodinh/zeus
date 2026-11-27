@@ -140,7 +140,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **The thread (iPhone, design system v1.6 to v2.0):** a thread opens as a sheet over the page you were on
   (`Nav.threadSheet`, with its own stack for Take Over), never a pushed page, and puts the chat's keyboard away. Its header row is the close circle, the
   capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ··· menu (Take Over and
-  Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). Tapping the capsule grows it into the
+  Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). An approval, New Thread and Details open
+  as the thread sheet's one sheet (`ThreadSheet`); the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
   plan panel (`PlanPanel`, one glass morph: done, now and to-do rows, closed with its X, a tap outside or a drag up);
   the thread under it does not move. Under the header: the status line, which is the current step (`plan_step`;
   "Starting" before a plan; the reason when it needs you; "Failed · machine · model"), the live frame (`ThreadFrame`:

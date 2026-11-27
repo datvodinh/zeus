@@ -161,7 +161,7 @@ final class Nav {
     /// first and the thread's opens once it is gone.
     func openThread(_ id: String) {
         threadPath = []
-        inspector = false
+        if compact { inspector = false }
         if pip == id { pip = nil }
         guard panel != nil || approval != nil || account else {
             threadSheet = id
