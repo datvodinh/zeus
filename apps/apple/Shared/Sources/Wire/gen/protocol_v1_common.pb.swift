@@ -280,7 +280,7 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
     set {_uniqueStorage()._provider = newValue}
   }
 
-  /// Changeable within the provider.
+  /// Changeable to another model its harness's CLI lists.
   public var model: String {
     get {_storage._model}
     set {_uniqueStorage()._model = newValue}
@@ -1304,6 +1304,69 @@ public nonisolated struct Protocol_V1_FileEntry: Sendable {
   public init() {}
 
   fileprivate var _by: Protocol_V1_FileBy? = nil
+}
+
+/// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
+public nonisolated struct Protocol_V1_ModelInfo: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// What the CLI takes as its model (--model, model/list id, ACP modelId).
+  public var id: String = String()
+
+  public var name: String = String()
+
+  public var description_p: String = String()
+
+  /// The model's maker, for harnesses that take any provider (OpenCode groups by it).
+  public var provider: String = String()
+
+  /// The CLI's own default for this sign-in.
+  public var isDefault: Bool = false
+
+  /// The CLI keeps it out of its own picker.
+  public var hidden: Bool = false
+
+  /// Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
+  public var efforts: [String] = []
+
+  public var defaultEffort: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Models is a harness's model catalog as its CLI last listed it on a machine.
+public nonisolated struct Protocol_V1_Models: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var harness: String = String()
+
+  /// The sign-in the list was read with: subscription | api_key.
+  public var login: String = String()
+
+  public var models: [Protocol_V1_ModelInfo] = []
+
+  public var fetchedMs: Int64 = 0
+
+  public var cliVersion: String = String()
+
+  /// A new probe is running; the list is shown as it is and updated in place.
+  public var refreshing: Bool = false
+
+  /// Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
+  public var error: String = String()
+
+  /// The machine whose CLI answered.
+  public var machineName: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -3640,6 +3703,136 @@ nonisolated extension Protocol_V1_FileEntry: SwiftProtobuf.Message, SwiftProtobu
     if lhs.conflictOf != rhs.conflictOf {return false}
     if lhs.deletedMs != rhs.deletedMs {return false}
     if lhs.project != rhs.project {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ModelInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ModelInfo"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}description\0\u{1}provider\0\u{3}is_default\0\u{1}hidden\0\u{1}efforts\0\u{3}default_effort\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.provider) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.isDefault) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.hidden) }()
+      case 7: try { try decoder.decodeRepeatedStringField(value: &self.efforts) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.defaultEffort) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.description_p.isEmpty {
+      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 3)
+    }
+    if !self.provider.isEmpty {
+      try visitor.visitSingularStringField(value: self.provider, fieldNumber: 4)
+    }
+    if self.isDefault != false {
+      try visitor.visitSingularBoolField(value: self.isDefault, fieldNumber: 5)
+    }
+    if self.hidden != false {
+      try visitor.visitSingularBoolField(value: self.hidden, fieldNumber: 6)
+    }
+    if !self.efforts.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.efforts, fieldNumber: 7)
+    }
+    if !self.defaultEffort.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultEffort, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ModelInfo, rhs: Protocol_V1_ModelInfo) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.description_p != rhs.description_p {return false}
+    if lhs.provider != rhs.provider {return false}
+    if lhs.isDefault != rhs.isDefault {return false}
+    if lhs.hidden != rhs.hidden {return false}
+    if lhs.efforts != rhs.efforts {return false}
+    if lhs.defaultEffort != rhs.defaultEffort {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_Models: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Models"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}login\0\u{1}models\0\u{3}fetched_ms\0\u{3}cli_version\0\u{1}refreshing\0\u{1}error\0\u{3}machine_name\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.harness) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.login) }()
+      case 3: try { try decoder.decodeRepeatedMessageField(value: &self.models) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.fetchedMs) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.cliVersion) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.refreshing) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.error) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.machineName) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.harness.isEmpty {
+      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 1)
+    }
+    if !self.login.isEmpty {
+      try visitor.visitSingularStringField(value: self.login, fieldNumber: 2)
+    }
+    if !self.models.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.models, fieldNumber: 3)
+    }
+    if self.fetchedMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.fetchedMs, fieldNumber: 4)
+    }
+    if !self.cliVersion.isEmpty {
+      try visitor.visitSingularStringField(value: self.cliVersion, fieldNumber: 5)
+    }
+    if self.refreshing != false {
+      try visitor.visitSingularBoolField(value: self.refreshing, fieldNumber: 6)
+    }
+    if !self.error.isEmpty {
+      try visitor.visitSingularStringField(value: self.error, fieldNumber: 7)
+    }
+    if !self.machineName.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineName, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_Models, rhs: Protocol_V1_Models) -> Bool {
+    if lhs.harness != rhs.harness {return false}
+    if lhs.login != rhs.login {return false}
+    if lhs.models != rhs.models {return false}
+    if lhs.fetchedMs != rhs.fetchedMs {return false}
+    if lhs.cliVersion != rhs.cliVersion {return false}
+    if lhs.refreshing != rhs.refreshing {return false}
+    if lhs.error != rhs.error {return false}
+    if lhs.machineName != rhs.machineName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

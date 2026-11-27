@@ -105,6 +105,12 @@ type Adapter interface {
 	Start(ctx context.Context, s Spec) (Process, error)
 }
 
+// Lister is an adapter whose CLI lists the models it takes for the sign-in in Spec (Env and HomeDir, as for a run).
+// The list is the CLI's own, read through its protocol; version is the CLI's version as it reports it.
+type Lister interface {
+	Models(ctx context.Context, s Spec) (models []*pb.ModelInfo, version string, err error)
+}
+
 var (
 	mu       sync.Mutex
 	adapters = map[string]Adapter{}

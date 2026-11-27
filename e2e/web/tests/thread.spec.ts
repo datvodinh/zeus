@@ -36,10 +36,9 @@ test("thread: checklist, collapsed tools that open to output and diff, outputs, 
   await expect(d).toContainText("Claude Code");
   await expect(app.getByTestId("thread-feed")).not.toContainText("linux-02");
 
-  // The model menu offers the same provider only; a change shows as a quiet line.
+  // The model menu offers what the thread's own CLI lists; a change shows as a quiet line.
   const model = app.getByTestId("model");
-  const options = await model.locator("option").allTextContents();
-  expect(options.every((o) => o.startsWith("Claude"))).toBe(true);
+  await expect(model.locator("option")).toHaveText(["Default (recommended)", "Opus", "Sonnet", "Haiku"]);
   await model.selectOption("haiku");
   await expect(app.getByTestId("quiet-line").filter({ hasText: "Model: haiku from now on" })).toBeVisible();
 

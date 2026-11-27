@@ -111,7 +111,7 @@ message ThreadSend {
   bool steer = 3;
 }
 
-// ThreadSetModel changes a thread's model within its provider.
+// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
 message ThreadSetModel {
   string thread = 1;
   string model = 2;
@@ -169,6 +169,25 @@ message QuestionAnswer {
   repeated QuestionAnswerItem answers = 2;
   // chat | inbox | thread
   string from = 3;
+}
+
+// ModelsList returns a harness's model catalog. refresh asks a computer's CLI again even when the list is new.
+message ModelsList {
+  string harness = 1;
+  bool refresh = 2;
+}
+
+// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as runs are, and answer with
+// ModelsReport. env is the login's lease, as LeaseGet gives a run.
+message ModelsProbe {
+  string harness = 1;
+  string login = 2;
+  map<string, string> env = 3;
+}
+
+// ModelsReport answers ModelsProbe: the CLI's list, or why it could not list.
+message ModelsReport {
+  Models models = 1;
 }
 
 // QuestionList lists open questions across projects (the Inbox).

@@ -119,6 +119,8 @@ type Server struct {
 	// claudeSetup is the machine running the one-time Claude token setup, and claudeShown whether its Inbox item is up.
 	claudeSetup string
 	claudeShown bool
+	// modelProbes are the model-list probes running, by harness, since when.
+	modelProbes map[string]time.Time
 	approvals   map[string]chan *pb.ApprovalDecision
 	hostsSeen   map[string]bool
 	// ask_user calls waiting for a quick answer, by question id.

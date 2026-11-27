@@ -210,6 +210,12 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return nil, s.answerDecision(ctx, a.who, p.DecisionAnswer)
 	case *pb.Request_QuestionAnswer:
 		return nil, s.answerQuestion(ctx, a.who, p.QuestionAnswer)
+	case *pb.Request_ModelsList:
+		m, err := s.modelsList(ctx, p.ModelsList.Harness, p.ModelsList.Refresh)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Models{Models: m}}, nil
 	case *pb.Request_QuestionList:
 		qs, err := s.openQuestions(ctx)
 		if err != nil {
@@ -554,8 +560,8 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 
 func (s *Server) settings(ctx context.Context) *pb.Settings {
 	st := &pb.Settings{
-		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus", Login: "subscription"}},
-		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC", DefaultWorkerModel: "sonnet",
+		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code", Login: "subscription"}},
+		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC",
 		SwitchOnLimit: true, SwitchBackAfterReset: true, BriefTime: "08:00", BriefTopics: []string{"threads", "approvals"},
 		ApproveProdWith: "hold_passkey", ApprovalsOnPhone: true, QuietHours: "22:00-07:00",
 		EnvDefaults: map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"},

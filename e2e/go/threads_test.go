@@ -94,7 +94,7 @@ func TestPausedUntilAComputerFits(t *testing.T) {
 	}
 }
 
-// A thread's model changes within its provider and reaches the running session; another provider is refused.
+// A thread's model changes to one its CLI lists and reaches the running session; a model it does not list is refused.
 func TestModelChangesWithinProvider(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -103,8 +103,9 @@ func TestModelChangesWithinProvider(t *testing.T) {
 	m := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerChat})
 	th := startThread(t, app, pr.Id, "start: model")
 	waitFinished(t, app, th.Id, 1)
+	waitModels(t, app, "claude-code")
 	app.Do(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Model: "opus"}})
-	if _, err := app.Try(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Model: "gpt-5.5"}}); err == nil || !strings.Contains(err.Error(), "provider") {
+	if _, err := app.Try(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Model: "gpt-5.5"}}); err == nil || !strings.Contains(err.Error(), "models it lists") {
 		t.Fatalf("cross-provider model: %v", err)
 	}
 	app.Wait("thread:"+th.Id, 10*time.Second, "model changed", func(ev *pb.StreamEvent) bool {

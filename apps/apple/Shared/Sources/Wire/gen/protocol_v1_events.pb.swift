@@ -333,20 +333,12 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     set {_uniqueStorage()._body = .step(newValue)}
   }
 
-  public var projectChanged: Protocol_V1_ProjectChanged {
+  public var modelsUpdated: Protocol_V1_ModelsUpdated {
     get {
-      if case .projectChanged(let v)? = _storage._body {return v}
-      return Protocol_V1_ProjectChanged()
+      if case .modelsUpdated(let v)? = _storage._body {return v}
+      return Protocol_V1_ModelsUpdated()
     }
-    set {_uniqueStorage()._body = .projectChanged(newValue)}
-  }
-
-  public var projectRemoved: Protocol_V1_ProjectRemoved {
-    get {
-      if case .projectRemoved(let v)? = _storage._body {return v}
-      return Protocol_V1_ProjectRemoved()
-    }
-    set {_uniqueStorage()._body = .projectRemoved(newValue)}
+    set {_uniqueStorage()._body = .modelsUpdated(newValue)}
   }
 
   public var other: Protocol_V1_Other {
@@ -392,8 +384,7 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     case fileChanged(Protocol_V1_FileChanged)
     case desktopChanged(Protocol_V1_DesktopChanged)
     case step(Protocol_V1_Step)
-    case projectChanged(Protocol_V1_ProjectChanged)
-    case projectRemoved(Protocol_V1_ProjectRemoved)
+    case modelsUpdated(Protocol_V1_ModelsUpdated)
     case other(Protocol_V1_Other)
 
   }
@@ -1175,6 +1166,19 @@ public nonisolated struct Protocol_V1_LoginRequired: Sendable {
   public init() {}
 }
 
+/// ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.
+public nonisolated struct Protocol_V1_ModelsUpdated: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var harness: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 /// HostChanged is coordinator.host_changed.
 public nonisolated struct Protocol_V1_HostChanged: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -1308,48 +1312,13 @@ public nonisolated struct Protocol_V1_FileChanged: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// ProjectChanged (stream `projects`, id `p:<id>`): the whole row, at most once a second per project.
-public nonisolated struct Protocol_V1_ProjectChanged: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var project: Protocol_V1_Project {
-    get {_project ?? Protocol_V1_Project()}
-    set {_project = newValue}
-  }
-  /// Returns true if `project` has been explicitly set.
-  public var hasProject: Bool {self._project != nil}
-  /// Clears the value of `project`. Subsequent reads from it will return its default value.
-  public mutating func clearProject() {self._project = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _project: Protocol_V1_Project? = nil
-}
-
-/// ProjectRemoved (stream `projects`): the project was deleted.
-public nonisolated struct Protocol_V1_ProjectRemoved: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{3}project_changed\0\u{3}project_removed\0\u{2}7other\0\u{c}\u{1c}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{4}\u{3}models_updated\0\u{2}6other\0\u{c}\u{1c}\u{1}")
 
   fileprivate class _StorageClass {
     var _stream: String = String()
@@ -1819,30 +1788,17 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
             _storage._body = .step(v)
           }
         }()
-        case 43: try {
-          var v: Protocol_V1_ProjectChanged?
+        case 45: try {
+          var v: Protocol_V1_ModelsUpdated?
           var hadOneofValue = false
           if let current = _storage._body {
             hadOneofValue = true
-            if case .projectChanged(let m) = current {v = m}
+            if case .modelsUpdated(let m) = current {v = m}
           }
           try decoder.decodeSingularMessageField(value: &v)
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._body = .projectChanged(v)
-          }
-        }()
-        case 44: try {
-          var v: Protocol_V1_ProjectRemoved?
-          var hadOneofValue = false
-          if let current = _storage._body {
-            hadOneofValue = true
-            if case .projectRemoved(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._body = .projectRemoved(v)
+            _storage._body = .modelsUpdated(v)
           }
         }()
         case 99: try {
@@ -2020,13 +1976,9 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
         guard case .step(let v)? = _storage._body else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       }()
-      case .projectChanged?: try {
-        guard case .projectChanged(let v)? = _storage._body else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
-      }()
-      case .projectRemoved?: try {
-        guard case .projectRemoved(let v)? = _storage._body else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
+      case .modelsUpdated?: try {
+        guard case .modelsUpdated(let v)? = _storage._body else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
       }()
       case .other?: try {
         guard case .other(let v)? = _storage._body else { preconditionFailure() }
@@ -3551,6 +3503,36 @@ nonisolated extension Protocol_V1_LoginRequired: SwiftProtobuf.Message, SwiftPro
   }
 }
 
+nonisolated extension Protocol_V1_ModelsUpdated: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ModelsUpdated"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.harness) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.harness.isEmpty {
+      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ModelsUpdated, rhs: Protocol_V1_ModelsUpdated) -> Bool {
+    if lhs.harness != rhs.harness {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 nonisolated extension Protocol_V1_HostChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostChanged"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}model\0\u{3}until_ms\0\u{1}reason\0\u{3}skipped_model\0")
@@ -3819,70 +3801,6 @@ nonisolated extension Protocol_V1_FileChanged: SwiftProtobuf.Message, SwiftProto
       }
       if !storagesAreEqual {return false}
     }
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_ProjectChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ProjectChanged"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._project) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._project {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_ProjectChanged, rhs: Protocol_V1_ProjectChanged) -> Bool {
-    if lhs._project != rhs._project {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_ProjectRemoved: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ProjectRemoved"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_ProjectRemoved, rhs: Protocol_V1_ProjectRemoved) -> Bool {
-    if lhs.id != rhs.id {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

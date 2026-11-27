@@ -9,6 +9,7 @@ import {
   lastTerminal,
   MCell,
   Mg,
+  ModelPopup,
   MoreMenu,
   OpenSignIn,
   Popup,
@@ -19,8 +20,8 @@ import {
   clock,
   envWord,
   harnessName,
+  listedHarnesses,
   modelName,
-  modelsByProvider,
   navigate,
   toast,
   useClient,
@@ -65,7 +66,6 @@ function Details({ tv }: { tv: ThreadView }) {
   const env = t.needsEnv || "dev";
   const inherited = settings.data?.envInbound?.[env] || (env === "prod" ? "ask" : "accept");
   const last = tv.runs.at(-1);
-  const models = modelsByProvider[t.provider] ?? [];
   const current = t.model || last?.model || "";
   const moved = [...tv.runs]
     .reverse()
@@ -79,18 +79,16 @@ function Details({ tv }: { tv: ThreadView }) {
       <MCell
         label="Model"
         right={
-          models.length ? (
-            <Popup
-              label="Model"
+          listedHarnesses.has(t.harness) ? (
+            <ModelPopup
+              harness={t.harness}
               value={current}
+              withDefault={false}
               onChange={(m) =>
                 void c
                   .request("threadSetModel", { thread: t.id, model: m })
                   .catch((e: Error) => toast(e.message))
               }
-              options={[...new Set([current, ...models])]
-                .filter(Boolean)
-                .map((m) => ({ value: m, label: modelName(m) }))}
               testId="model"
             />
           ) : (

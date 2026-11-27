@@ -9,7 +9,7 @@ broker, so no harness is locked in.
 ## What it does and cannot do
 
 It can: reply in chat, start threads, message or steer a thread, read threads, put a decision card
-in front of you, change a thread's model within its provider, resolve, reopen or resume threads, read and write
+in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage and the fleet, and create, update, run or pause schedules.
 
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read stored
@@ -146,7 +146,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([threads.md](threads.md#questions)); your answer comes back as `decision.answered` |
-| `set_thread_model` | Change a thread's model within its provider, from the next turn |
+| `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
 | `memory_search`, `memory_get` | Find entries (every word must match; `kind`, `include_history`); one entry with its earlier versions, or a subject's entries |
 | `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `scope` (`project` or `workspace`), `expires_at`, `due` (commitments); `done` with the `id` of a kept commitment; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). Rules and workspace entries need `cite`, the id of your chat message that says it |

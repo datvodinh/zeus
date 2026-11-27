@@ -130,7 +130,7 @@ pub struct Thread {
     pub harness: ::prost::alloc::string::String,
     #[prost(string, tag="12")]
     pub provider: ::prost::alloc::string::String,
-    /// Changeable within the provider.
+    /// Changeable to another model its harness's CLI lists.
     #[prost(string, tag="13")]
     pub model: ::prost::alloc::string::String,
     #[prost(int64, tag="14")]
@@ -723,6 +723,55 @@ pub struct FileEntry {
     #[prost(string, tag="13")]
     pub project: ::prost::alloc::string::String,
 }
+/// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelInfo {
+    /// What the CLI takes as its model (--model, model/list id, ACP modelId).
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub description: ::prost::alloc::string::String,
+    /// The model's maker, for harnesses that take any provider (OpenCode groups by it).
+    #[prost(string, tag="4")]
+    pub provider: ::prost::alloc::string::String,
+    /// The CLI's own default for this sign-in.
+    #[prost(bool, tag="5")]
+    pub is_default: bool,
+    /// The CLI keeps it out of its own picker.
+    #[prost(bool, tag="6")]
+    pub hidden: bool,
+    /// Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
+    #[prost(string, repeated, tag="7")]
+    pub efforts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="8")]
+    pub default_effort: ::prost::alloc::string::String,
+}
+/// Models is a harness's model catalog as its CLI last listed it on a machine.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Models {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    /// The sign-in the list was read with: subscription | api_key.
+    #[prost(string, tag="2")]
+    pub login: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="3")]
+    pub models: ::prost::alloc::vec::Vec<ModelInfo>,
+    #[prost(int64, tag="4")]
+    pub fetched_ms: i64,
+    #[prost(string, tag="5")]
+    pub cli_version: ::prost::alloc::string::String,
+    /// A new probe is running; the list is shown as it is and updated in place.
+    #[prost(bool, tag="6")]
+    pub refreshing: bool,
+    /// Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
+    #[prost(string, tag="7")]
+    pub error: ::prost::alloc::string::String,
+    /// The machine whose CLI answered.
+    #[prost(string, tag="8")]
+    pub machine_name: ::prost::alloc::string::String,
+}
 /// StreamEvent is stored once in the event log and fanned out to subscribers.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct StreamEvent {
@@ -743,7 +792,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -818,6 +867,8 @@ pub mod stream_event {
         ProjectChanged(super::ProjectChanged),
         #[prost(message, tag="44")]
         ProjectRemoved(super::ProjectRemoved),
+        #[prost(message, tag="45")]
+        ModelsUpdated(super::ModelsUpdated),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -1213,6 +1264,12 @@ pub struct LoginRequired {
     #[prost(bool, tag="7")]
     pub paste: bool,
 }
+/// ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelsUpdated {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+}
 /// HostChanged is coordinator.host_changed.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostChanged {
@@ -1434,7 +1491,7 @@ pub struct ThreadSend {
     #[prost(bool, tag="3")]
     pub steer: bool,
 }
-/// ThreadSetModel changes a thread's model within its provider.
+/// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSetModel {
     #[prost(string, tag="1")]
@@ -1514,6 +1571,31 @@ pub struct QuestionAnswer {
     /// chat | inbox | thread
     #[prost(string, tag="3")]
     pub from: ::prost::alloc::string::String,
+}
+/// ModelsList returns a harness's model catalog. refresh asks a computer's CLI again even when the list is new.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelsList {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(bool, tag="2")]
+    pub refresh: bool,
+}
+/// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as runs are, and answer with
+/// ModelsReport. env is the login's lease, as LeaseGet gives a run.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelsProbe {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub login: ::prost::alloc::string::String,
+    #[prost(map="string, string", tag="3")]
+    pub env: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+}
+/// ModelsReport answers ModelsProbe: the CLI's list, or why it could not list.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelsReport {
+    #[prost(message, optional, tag="1")]
+    pub models: ::core::option::Option<Models>,
 }
 /// QuestionList lists open questions across projects (the Inbox).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2674,7 +2756,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2796,6 +2878,8 @@ pub mod request {
         ProjectRead(super::ProjectRead),
         #[prost(message, tag="115")]
         ProjectFlags(super::ProjectFlags),
+        #[prost(message, tag="116")]
+        ModelsList(super::ModelsList),
         #[prost(message, tag="89")]
         LoginCode(super::LoginCode),
         /// daemon
@@ -2831,6 +2915,8 @@ pub mod request {
         CapabilityResult(super::CapabilityResult),
         #[prost(message, tag="65")]
         DesktopReport(super::DesktopReport),
+        #[prost(message, tag="66")]
+        ModelsReport(super::ModelsReport),
         /// coordinator
         #[prost(message, tag="80")]
         CoordHello(super::CoordHello),
@@ -2851,7 +2937,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -2932,6 +3018,8 @@ pub mod response {
         Steps(super::Steps),
         #[prost(message, tag="46")]
         Questions(super::Questions),
+        #[prost(message, tag="47")]
+        Models(super::Models),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }
@@ -2939,7 +3027,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -2978,6 +3066,8 @@ pub mod event {
         Wake(super::Wake),
         #[prost(message, tag="25")]
         ClaudeSetup(super::ClaudeSetup),
+        #[prost(message, tag="26")]
+        ModelsProbe(super::ModelsProbe),
     }
 }
 /// ErrorInfo describes a failed request.

@@ -206,6 +206,23 @@ func (f *fake) account() any {
 	return map[string]any{"type": "chatgpt", "email": "dev@example.com", "planType": "plus"}
 }
 
+// models is model/list: $FAKE_STATE/models-codex.json when a test wrote one, else a small list of its own.
+func (f *fake) models() any {
+	if b, err := os.ReadFile(filepath.Join(f.stateDir, "models-codex.json")); err == nil {
+		var v any
+		if json.Unmarshal(b, &v) == nil {
+			return v
+		}
+	}
+	efforts := []map[string]any{{"reasoningEffort": "low"}, {"reasoningEffort": "medium"}, {"reasoningEffort": "high"}}
+	return []map[string]any{
+		{"id": "fake-codex-large", "model": "fake-codex-large", "displayName": "Fake Large", "description": "The fake's default",
+			"hidden": false, "isDefault": true, "supportedReasoningEfforts": efforts, "defaultReasoningEffort": "medium"},
+		{"id": "fake-codex-small", "model": "fake-codex-small", "displayName": "Fake Small", "description": "Fast and small",
+			"hidden": false, "isDefault": false, "supportedReasoningEfforts": efforts, "defaultReasoningEffort": "low"},
+	}
+}
+
 func (f *fake) handle(m msg) {
 	var p map[string]any
 	_ = json.Unmarshal(m.Params, &p)
@@ -233,6 +250,9 @@ func (f *fake) handle(m msg) {
 		default:
 			f.fail(m.ID, "unsupported login type")
 		}
+	case "model/list":
+		f.record("cx_models", map[string]any{"signed_in": f.account() != nil})
+		f.reply(m.ID, map[string]any{"data": f.models(), "nextCursor": nil})
 	case "account/login/cancel":
 		f.reply(m.ID, map[string]any{"status": "canceled"})
 	case "thread/start", "thread/resume":
