@@ -190,11 +190,16 @@ loading, empty, offline and failure states.
 
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
   Certificates and keys stay outside the repo; CI writes them from repository secrets into the job's temp folder.
-- Xcode Cloud (below) uploads every merge to `main` to TestFlight. `testflight.yml` is the manual fallback: it builds
-  the signed iPhone app on the self-hosted runner and uploads it when dispatched. Nothing runs on pull requests.
-- Build numbers: Xcode Cloud counts up from 100. `testflight.yml` takes the latest TestFlight build number plus one,
-  which can collide with Xcode Cloud's next number, so after a manual run raise Xcode Cloud's next build number in App
-  Store Connect (Xcode Cloud > Settings > Build Number) above it.
+- Xcode Cloud (below) uploads every merge to `main` to TestFlight. Don't dispatch anything after a merge to ship it.
+  `testflight.yml` is the fallback for when Xcode Cloud is down: it builds the signed iPhone app on the self-hosted
+  runner and uploads it when dispatched. It first waits up to two minutes for Xcode Cloud's commit status
+  (`App | TestFlight`) and stops with an error when Xcode Cloud is building or has uploaded that commit; the `force`
+  input skips the check. Nothing runs on pull requests.
+- Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build it starts takes one, failed or not.
+  `testflight.yml` takes the latest uploaded number plus a minor step (124, then 124.1, 124.2), so a runner build
+  never takes the number Xcode Cloud uses next. App Store Connect rejects a build whose number is not higher than the
+  last upload ("The bundle version must be higher than the previously uploaded version"), which is what failed half
+  of Xcode Cloud's builds while both paths uploaded every merge with whole numbers.
 
 ## Xcode Cloud
 
