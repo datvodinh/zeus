@@ -26,8 +26,9 @@ carries the trailers instead:
 git commit --allow-empty -m "UI tests" -m "Apple-Tests: InboxTests" && git push origin HEAD:refs/heads/xc/inbox && git reset --hard HEAD~1
 ```
 
-`apple.yml` runs on the server's runner (labels `self-hosted, Linux, zeus`, the user service
-`actions-runner-zeus.service` in `~/actions-runner/zeus`). It holds no Apple tools; it only talks to the App Store
+`apple.yml` runs on the server's two runners (labels `self-hosted, Linux, zeus`: `zeus-server` in `~/actions-runner/zeus`
+and `zeus-server-2` in `~/actions-runner/zeus-2`, user services `actions-runner-zeus.service` and
+`actions-runner-zeus-2.service`), so two branches can run at once. It holds no Apple tools; it only talks to the App Store
 Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_BASE64` secrets:
 
 1. Writes an empty commit on top of the branch with the trailers `Apple-Tests: <only or all>` and, for screenshots,
@@ -38,7 +39,7 @@ Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_
 3. `xcode-cloud.mjs run` starts that workflow on the branch, waits, prints each test with its result and every issue,
    and saves the result bundle and logs.
 4. `tools/xcode-cloud/attachments.mjs` takes the screenshots out of the result bundle without Xcode. Each is named after
-   its board (`P…`). They stay on the server in `~/actions-runner/zeus/_work/zeus/apple-out/<run id>/shots` and are
+   its board (`P…`). They stay on the server in `<runner folder>/_work/zeus/apple-out/<run id>/shots` and are
    also uploaded as the `shots` artifact when GitHub accepts it.
 5. Deletes the `xc/` branch.
 
@@ -46,14 +47,18 @@ Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_
 
 - `ci_post_clone.sh` (both workflows): installs Rust and Tuist through mise, builds `Shared/CoreFFI.xcframework` and
   generates the workspace.
-- `ci_pre_xcodebuild.sh`, before the UI tests workflow's test step: installs Go through mise and Postgres 17 and
-  LiveKit through Homebrew, starts Postgres on 54329 and the `e2e/go` web stack on `127.0.0.1:47800`, and passes the
-  commit's trailers to the stack.
+- `ci_post_xcodebuild.sh`, after the UI tests workflow's build-for-testing step: builds the e2e stack while the repo is
+  still there (the broker, daemon, coordinator and release binaries, the fake harnesses, the sandbox sidecar and the
+  `e2e/go` test binary `e2e.test`) and puts it, with the commit's trailers in `run.env`, into the test products under
+  `e2e-stack/`. The test step gets only the test products and `ci_scripts`, not the repo, so the stack travels this way.
+- `ci_pre_xcodebuild.sh`, before the test step: installs Postgres 17, LiveKit and uv through Homebrew, starts Postgres
+  on 54329 and runs `e2e.test -test.run TestWebStack` from `e2e-stack/` on `127.0.0.1:47800` with the trailers.
 - The tests reach the stack on `127.0.0.1:47800` (or `E2E_WEB_STACK` when set) and read `/config`: a test whose class or
   `Class/test` is not in `Apple-Tests` skips itself before it starts a broker, and `Apple-Shots: yes` turns on the
   screenshot classes (`ShotsTests`, `OnboardingShotsTests`, `ActivityShotsTests`, `StatesShotsTests`,
   `FilesShotsTests` when no class is named).
-- `ci_post_xcodebuild.sh` stops the stack and Postgres and prints the end of the stack's log into the build log.
+- `ci_post_xcodebuild.sh`, after the test step: stops the stack and Postgres and prints the end of the stack's log into
+  the build log.
 
 The suite runs on one simulator in order, each test with its own broker. Recordings: Xcode Cloud has no simulator
 recorder, so a test that prints `RECORD:<board>` gets no 4 s clip; its still screenshots are kept.
