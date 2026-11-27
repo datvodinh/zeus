@@ -115,7 +115,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
   lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
   Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
-  Account has Questions (Agents Ask Before, Face ID for production) and quiet hours under Notifications.
+  Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
   its plan and use, the key in use, "Not signed in", or "Sign in again" (`Screens/SignInScreens.swift`), then the
   Coordinator; the list is fixed, so there is no Add button. Agents and a harness's page are grouped lists like
@@ -128,8 +128,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   empty until "Waiting for <vendor>", and closing the sheet mid-sign-in sends `login.cancel`. Connect AI in
   onboarding uses the same sheet, with Skip as plain words, GitHub in its own group with Connect, and Continue at 40%
   until one sign-in works. Sign In, Pair a Computer and Connect AI carry their title inline (17 semibold, centred
-  between back and Skip), with the list starting just under it as on Agents. A shared sign-in that ended is one Inbox panel under "Needs you" (its meta line names the
-  harness, the threads waiting and the age) and a panel above a waiting thread's composer; a computer's own sign-in
+  between back and Skip), with the list starting just under it as on Agents. A shared sign-in that ended is one
+  Inbox panel under "Needs you" (its meta line names the harness, the threads waiting and the age) and a panel above a waiting thread's composer; a computer's own sign-in
   stays a Setup row. Every
   model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
