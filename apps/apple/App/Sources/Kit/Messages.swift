@@ -28,6 +28,7 @@ final class MessageActions {
     var replying: MessageRef?
     var forwarding: MessageRef?
     private(set) var deleting: Set<String> = []
+    private(set) var deleted: Set<String> = []
     @ObservationIgnored private var timers: [String: Task<Void, Never>] = [:]
 
     func hold(_ m: MessageRef, frame: CGRect) {
@@ -64,7 +65,10 @@ final class MessageActions {
                 $0.message = m.id
             })) != nil
             self?.timers[m.id] = nil
-            if !ok { _ = withAnimation(.easeOut(duration: 0.25)) { self?.deleting.remove(m.id) } }
+            withAnimation(.easeOut(duration: 0.25)) {
+                self?.deleting.remove(m.id)
+                if ok { _ = self?.deleted.insert(m.id) }
+            }
         }
     }
 

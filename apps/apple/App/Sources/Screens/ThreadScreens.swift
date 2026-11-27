@@ -12,12 +12,12 @@ struct ThreadSheet: View {
         NavigationStack(path: $nav.threadPath) {
             ThreadScreen(id: id)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
-                .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { k in
-                    NewThreadSheet(from: k.id)
-                }
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { k in
+            NewThreadSheet(from: k.id)
+        }
         .sheet(item: Binding(get: { nav.approval.map(SheetKey.init) }, set: { nav.approval = $0?.id })) { k in
             ApprovalSheet(id: k.id)
         }

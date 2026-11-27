@@ -30,7 +30,16 @@ class ShotCase: AppCase {
         if app.keyboards.count > 0 {
             skipKeyboardIntro()
             let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
-            if hide.exists { hide.tap() } else { app.scrollViews.firstMatch.swipeDown() }
+            if hide.exists {
+                hide.tap()
+            } else {
+                let kb = app.keyboards.firstMatch.frame
+                if kb.height > 0 {
+                    let origin = app.coordinate(withNormalizedOffset: .zero)
+                    let from = origin.withOffset(CGVector(dx: kb.midX, dy: max(200, kb.minY - 160)))
+                    from.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: kb.midX, dy: kb.minY + 120)))
+                }
+            }
         }
         #endif
         Thread.sleep(forTimeInterval: 0.8)

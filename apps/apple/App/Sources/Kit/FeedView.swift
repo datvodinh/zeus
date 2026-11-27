@@ -25,7 +25,9 @@ struct FeedView: View {
 
     var body: some View {
         let deleting = MessageActions.shared.deleting
+        let deleted = MessageActions.shared.deleted
         let rows = Feed.rows(items).filter { r in
+            if deleted.contains(r.id) { return false }
             if case .item(let it) = r, it.marks?.deleted == true, !deleting.contains(r.id) { return false }
             return true
         }
