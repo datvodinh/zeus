@@ -13,6 +13,7 @@ import {
 import { Fragment, type ReactNode, useState } from "react";
 import { OpenSignIn, stateLine, ThreadFace } from "./kit.tsx";
 import { clock, navigate, toast, useClient } from "./lib.tsx";
+import { QuestionPanel } from "./question.tsx";
 
 type Tool = Extract<Item, { type: "tool" }>;
 type Row = Item | { type: "tools"; id: string; tsMs: number; tools: Tool[] };
@@ -80,11 +81,13 @@ export function Feed({
   stream,
   project,
   inThread,
+  threads = [],
 }: {
   items: Item[];
   stream: string;
   project: string;
   inThread?: boolean;
+  threads?: ThreadVm[];
 }) {
   const rows = group(items);
   let lastWho = "";
@@ -95,7 +98,9 @@ export function Feed({
         const head = r.type === "message";
         lastWho = who || (r.type === "thread" || r.type === "quiet" ? lastWho : "");
         return (
-          <Fragment key={r.id}>{renderRow(r, { stream, project, inThread: !!inThread, head })}</Fragment>
+          <Fragment key={r.id}>
+            {renderRow(r, { stream, project, inThread: !!inThread, head, threads })}
+          </Fragment>
         );
       })}
     </div>
@@ -104,16 +109,22 @@ export function Feed({
 
 function renderRow(
   r: Row,
-  ctx: { stream: string; project: string; inThread: boolean; head: boolean },
+  ctx: { stream: string; project: string; inThread: boolean; head: boolean; threads: ThreadVm[] },
 ): ReactNode {
   switch (r.type) {
     case "message":
       if (r.author === "human") return <YouMessage text={r.text} />;
       return (
         <CoordinatorMessage
-          who={r.author === "peer" ? `from ${r.authorName} (peer)` : r.authorName || "Coordinator"}
+          who={
+            r.author === "peer"
+              ? `from ${r.authorName} (peer)`
+              : r.author === "thread"
+                ? r.threadTitle || r.authorName
+                : r.authorName || "Coordinator"
+          }
           time={ctx.head ? clock(r.tsMs) : ""}
-          text={r.text}
+          text={tagged(r.text, ctx.threads)}
         >
           <OutputChips outputs={r.outputs} project={ctx.project} />
         </CoordinatorMessage>
@@ -165,18 +176,7 @@ function renderRow(
         </button>
       );
     case "question":
-      return (
-        <div className="col" style={{ gap: 8 }} data-testid="question">
-          <div className="ctext">{r.text}</div>
-          {!ctx.inThread && r.thread && (
-            <div className="chips">
-              <button type="button" className="chip" onClick={() => navigate(`/t/${r.thread}`)}>
-                Answer
-              </button>
-            </div>
-          )}
-        </div>
-      );
+      return <QuestionPanel q={r.question} from={ctx.inThread ? "thread" : "chat"} />;
     case "finished":
       return (
         <div className="col" style={{ gap: 8 }} data-testid="finished">
@@ -200,6 +200,37 @@ function renderRow(
         <QuietLine text={r.reason} />
       ) : null;
   }
+}
+
+const threadLink = /\[([^\]\n]*)\]\(thread:([A-Za-z0-9_-]+)\)/g;
+
+/** The coordinator names threads inline as [title](thread:<id>): each becomes a live tag with the thread's state. */
+export function tagged(text: string, threads: ThreadVm[]): ReactNode {
+  if (!text.includes("](thread:")) return text;
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const m of text.matchAll(threadLink)) {
+    const [whole, title, id] = m;
+    const i = m.index ?? 0;
+    if (i > at) out.push(text.slice(at, i));
+    const t = threads.find((x) => x.id === id);
+    const needs = t?.state === "needs_you";
+    out.push(
+      <button
+        type="button"
+        key={`${id}:${i}`}
+        className={`ttag${needs ? " needs" : ""}`}
+        onClick={() => navigate(`/t/${id}`)}
+        data-testid="thread-tag"
+      >
+        {t?.state === "done" ? <Icon name="check" size="xs" /> : <span className="dot" />}
+        {t?.title || title}
+      </button>,
+    );
+    at = i + whole.length;
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
 }
 
 function ThreadRow({ t }: { t: ThreadVm }) {

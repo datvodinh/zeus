@@ -54,7 +54,7 @@ in the pull request that closes it.
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
 | Network and "ask before" settings in the apps | Settings > Network keeps a block list and a per-environment "only listed hosts" switch; an "Agents ask before" list can shrink the short list | The broker reads `Settings.network` (`blocked`, `listed_only`) and allows every other host; the apps have no Network screen yet and still show the credentials' "ask each time" switch, which no longer asks; the short list is fixed (production deploys and capability writes, publishing, pushing to a default branch) | `apps/apple`, `apps/client`, `broker/policy` |
-| Question panels in the apps | Question cards in chat, thread and Inbox; live inline thread tags; the connector on thread posts | The broker sends `Question` items, inline links and thread posts ([threads.md](threads.md#questions)); the apps still draw approval cards and thread cards | `apps/apple`, `apps/client` |
+| Question panels on the iPhone | Question panels in chat, thread and Inbox; live inline thread tags; the connector on thread posts; confirmations as panels instead of approval rows | The web app draws the question panel (chat, thread, Inbox, with Undo for 5 s), inline thread tags and thread posts under the thread's name; confirmations still answer from their Inbox approval row on the web. The iPhone shows a question's first prompt as text and still answers confirmations as approvals | `apps/apple` |
 
 ## One sign-in for every computer, real model lists (contract 17, designed 2026-11-27)
 

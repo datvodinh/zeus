@@ -18,6 +18,7 @@ import {
   useView,
   useWide,
 } from "../lib.tsx";
+import { QuestionPanel } from "../question.tsx";
 
 // ---------- approve with Undo: the decision is sent after a short grace period ----------
 
@@ -144,6 +145,15 @@ export function InboxScreen({ id: target }: { id?: string }) {
   const staging = asks.filter((a) => a.env === "staging");
   const dev = asks.filter((a) => a.env !== "prod" && a.env !== "staging");
   const ordered = [...prod, ...staging, ...messages, ...dev];
+  // Questions from agents and the coordinator; a confirmation (from policy) is its approval row above.
+  const questions = inbox.questions.filter(
+    (x) =>
+      x.from !== "policy" &&
+      (!q ||
+        `${x.projectName} ${x.threadTitle} ${x.items.map((i) => i.prompt).join(" ")}`
+          .toLowerCase()
+          .includes(q.toLowerCase())),
+  );
   const sel = id
     ? (inbox.pending.find((a) => a.id === id) ?? inbox.decided.find((a) => a.id === id))
     : wide
@@ -198,14 +208,34 @@ export function InboxScreen({ id: target }: { id?: string }) {
           style={{ width: 340 }}
           data-testid="inbox-list"
         >
-          {inbox.loaded && pending.length === 0 && inbox.logins.length === 0 && !q && (
-            <div
-              className="col"
-              style={{ alignItems: "center", padding: "64px 0", gap: 12 }}
-              data-testid="inbox-clear"
-            >
-              <Mochi state="idle" size={200} />
-              <span className="t-t3">Nothing needs you</span>
+          {inbox.loaded &&
+            pending.length === 0 &&
+            inbox.logins.length === 0 &&
+            questions.length === 0 &&
+            !q && (
+              <div
+                className="col"
+                style={{ alignItems: "center", padding: "64px 0", gap: 12 }}
+                data-testid="inbox-clear"
+              >
+                <Mochi state="idle" size={200} />
+                <span className="t-t3">Nothing needs you</span>
+              </div>
+            )}
+          {questions.length > 0 && (
+            <div className="col" style={{ gap: 10, padding: "0 0 16px" }} data-testid="inbox-questions">
+              <div className="t-t3" style={{ padding: "8px 4px 0" }}>
+                Needs you
+              </div>
+              {questions.map((x) => (
+                <div key={x.id} className="col" style={{ gap: 6 }}>
+                  <div className="qwho" style={{ justifyContent: "space-between" }}>
+                    <span>{[x.projectName, x.threadTitle || "Coordinator"].filter(Boolean).join(" · ")}</span>
+                    <span>{age(x.createdMs, now)}</span>
+                  </div>
+                  <QuestionPanel q={x} from="inbox" />
+                </div>
+              ))}
             </div>
           )}
           {prod.length > 0 && <InboxGroup title="Production">{prod.map(row)}</InboxGroup>}
@@ -421,6 +451,7 @@ function Detail({
       {a.status === "pending" && !held ? (
         <div className="abtns">
           {prod ||
+          a.question ||
           a.action === "schedule" ||
           a.action === "pair" ||
           a.action === "secret" ||

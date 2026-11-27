@@ -47,34 +47,6 @@ test("add an API key, a run leases it, the detail shows the lease, Revoke All Le
     .toBe(1);
 });
 
-test("Ask each time: the run asks in the Inbox before it gets the key", async ({ app, broker }) => {
-  const p = await broker.project("Billing web");
-  await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
-  await app.goto(`${broker.url}/credentials`);
-  await addKey(app);
-  // Turn on Ask each time in the scope step, then save.
-  await app.getByRole("switch", { name: "Ask each time" }).click();
-  await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("credential-detail")).toBeVisible();
-  await expect(app.getByRole("switch", { name: "Ask each time" })).toHaveAttribute("aria-checked", "true");
-
-  await startThread(app, broker, p, "start: deploy");
-  await app.goto(`${broker.url}/inbox`);
-  const row = app.getByTestId("inbox-row").first();
-  await expect(row).toContainText("openrouter/api-key");
-  await row.click();
-  await expect(app.getByTestId("action-hero")).toContainText("Hands this credential to the agent for 1 hour");
-  await expect(app.getByTestId("always-allow")).toHaveCount(0);
-  await app.getByTestId("approve").click();
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
-  await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("thread-chip").filter({ hasText: "start: deploy" }).click();
-  await app.getByTestId("tool").first().click();
-  await expect(app.getByTestId("thread-feed")).toContainText("has-key");
-
-});
-
 test("scope: a key limited to one computer places the thread there", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);

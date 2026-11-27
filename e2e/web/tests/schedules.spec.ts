@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { coordinator, worker } from "./scenarios.ts";
-import { type Broker, expect, test, virtualPasskey } from "./stack.ts";
+import { type Broker, expect, test } from "./stack.ts";
 
 async function newSchedule(app: Page, broker: Broker, project: string, name: string, script: string, env = "dev") {
   await app.goto(`${broker.url}/p/${project}/schedules`);
@@ -62,36 +62,15 @@ test("a failing script shows its exit code and the coordinator hears about it", 
   await expect(app.getByTestId("run-log")).toContainText("broken-link");
 });
 
-test("a production schedule waits for approval in the Inbox, then runs", async ({ app, broker, page }) => {
+test("a production schedule is active at once and runs", async ({ app, broker }) => {
   const p = await broker.project("Payments", { env: "prod" });
   await broker.coordinator(coordinator);
   await broker.machine("prod-01", worker, "prod", [], true);
-  await virtualPasskey(page);
-  await app.goto(`${broker.url}/settings/accounts`);
-  await app.getByTestId("add-passkey").click();
-  await expect(app.getByTestId("settings-accounts")).toContainText("2 passkeys");
 
   await newSchedule(app, broker, p, "Rotate logs", "echo rotated", "prod");
-  await expect(app.getByTestId("toast")).toContainText("Waiting for approval in the Inbox");
-  await expect(app.getByTestId("schedule-row")).toContainText("Waiting for approval");
-  await expect(app.getByTestId("run-now")).toHaveCount(0);
-
-  await app.goto(`${broker.url}/inbox`);
-  await expect(app.getByTestId("inbox-group-production")).toBeVisible();
-  await app.getByTestId("inbox-row").first().click();
-  await expect(app.getByTestId("action-hero")).toContainText("New schedule");
-  await expect(app.getByTestId("facts")).toBeVisible();
-  const hold = app.getByTestId("hold-to-approve");
-  const box = await hold.boundingBox();
-  if (!box) throw new Error("no hold button");
-  await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await app.mouse.down();
-  await app.waitForTimeout(1100);
-  await app.mouse.up();
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
-
-  await app.goto(`${broker.url}/p/${p}/schedules`);
+  await expect(app.getByTestId("toast")).toContainText("Schedule saved");
   await expect(app.getByTestId("schedule-row")).not.toContainText("Waiting for approval");
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
   await app.getByTestId("run-now").click();
   await expect(app.getByTestId("run-row").first()).toContainText("Succeeded", { timeout: 30_000 });
 });

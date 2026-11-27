@@ -1,16 +1,17 @@
 import { coordinator, worker } from "./scenarios.ts";
 import { expect, startThread, test, virtualPasskey } from "./stack.ts";
 
-test("dev approval: row, detail, Approve with Undo, and the thread goes on", async ({ app, broker }) => {
+test("a push to main confirms: Allow and Don't allow in the thread, the Inbox row with Undo, and the thread goes on", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: push the branch");
-  // The thread points to the Inbox (read-only) and the sidebar shows the badge.
-  await expect(app.getByTestId("approval-pointer")).toContainText("Waiting for approval");
+  // The thread shows the confirmation with the exact command, and the sidebar shows the badge.
+  const panel = app.getByTestId("question");
+  await expect(panel).toContainText("git push origin main");
+  await expect(panel.getByTestId("question-option")).toHaveText([/Allow/, /Don't allow/]);
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
-  await app.getByTestId("approval-pointer").click();
-  await expect(app).toHaveURL(/\/inbox\//);
+  await app.goto(`${broker.url}/inbox`);
 
   const row = app.getByTestId("inbox-row").first();
   await expect(app.getByTestId("inbox-group-dev")).toBeVisible();
@@ -37,42 +38,26 @@ test("dev approval: row, detail, Approve with Undo, and the thread goes on", asy
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("thread-chip").first().click();
   await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.");
-  await expect(app.getByTestId("approval-pointer")).toContainText("Approved");
+  await expect(app.getByTestId("question")).toHaveAttribute("data-state", "answered");
 });
 
-test("deny, Ask Why, and Always Allow with a rule that shows in Settings", async ({ app, broker }) => {
+test("Don't allow from the thread folds the Inbox row; a push to main can't be always allowed", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: push one");
+  const panel = app.getByTestId("question");
+  await panel.getByRole("button", { name: /Don't allow/ }).click();
+  await expect(panel).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
   await app.goto(`${broker.url}/inbox`);
-  await app.getByTestId("inbox-row").first().click();
-  await app.getByTestId("deny").click();
-  await expect(app.getByTestId("toast")).toContainText("Denied");
   await expect(app.getByTestId("inbox-row")).toHaveCount(0);
 
   await startThread(app, broker, p, "start: push two");
   await app.goto(`${broker.url}/inbox`);
   await app.getByTestId("inbox-row").first().click();
-  await app.getByTestId("always-allow").click();
-  await expect(app.getByTestId("rule-pattern")).toHaveValue("git push origin*");
-  await app.getByTestId("rule-pattern").fill("git push*");
-  await app.getByTestId("rule-expires").selectOption("7");
-  await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("inbox-row")).toHaveCount(0);
-
-  // The next push runs without asking.
-  await startThread(app, broker, p, "start: push three");
-  await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.");
-  await expect(app.getByTestId("approval-pointer")).toHaveCount(0);
-
-  await app.goto(`${broker.url}/settings/approvals`);
-  const rule = app.getByTestId("rule").filter({ hasText: "git push*" });
-  await expect(rule).toContainText("Claude Code");
-  await expect(rule).toContainText("7 days left");
-  await rule.click();
-  await app.getByTestId("delete-rule").click();
-  await expect(app.getByTestId("rule")).toHaveCount(0);
+  await expect(app.getByTestId("approval-detail").getByTestId("action-hero")).toContainText("git push origin main");
+  await expect(app.getByTestId("always-allow")).toHaveCount(0);
 });
 
 test("production needs Hold to Approve and the passkey", async ({ app, broker, page }) => {
@@ -112,30 +97,6 @@ test("production needs Hold to Approve and the passkey", async ({ app, broker, p
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("thread-chip").first().click();
   await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.", { timeout: 30_000 });
-});
-
-test("Approve All approves every dev request, and identical requests share one row", async ({ app, broker }) => {
-  const p = await broker.project("Billing web");
-  await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
-  await broker.machine("linux-03", worker);
-  await broker.machine("linux-04", worker);
-  await startThread(app, broker, p, "start: push a");
-  await startThread(app, broker, p, "start: push b");
-  // The second identical push waits on the first one's row, and its thread points there too.
-  await expect(app.getByTestId("approval-pointer")).toContainText("Waiting for approval");
-  await startThread(app, broker, p, "start: tag");
-  await app.goto(`${broker.url}/inbox`);
-  await expect(app.getByTestId("inbox-row")).toHaveCount(2);
-  await app.getByTestId("inbox-group-dev").getByRole("button", { name: "Approve All" }).click();
-  await expect(app.getByTestId("toast")).toContainText("Approved 2");
-  await expect(app.getByTestId("inbox-row")).toHaveCount(0);
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
-  for (const [title, said] of [["start: push a", "Pushed."], ["start: push b", "Pushed."], ["start: tag", "Tagged."]] as const) {
-    await app.goto(`${broker.url}/p/${p}`);
-    await app.getByTestId("thread-chip").filter({ hasText: title }).first().click();
-    await expect(app.getByTestId("agent-text").last()).toHaveText(said, { timeout: 30_000 });
-  }
 });
 
 test("Sign In: a computer's ChatGPT code with Open, gone once you sign in", async ({ app, broker }) => {

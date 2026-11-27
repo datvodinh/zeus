@@ -42,11 +42,11 @@ test("a thread set to Ask holds messages from other threads in the Inbox's Messa
   await expect(app.getByTestId("feed")).toContainText("Can you re-run the export?");
 });
 
-test("Settings: messages from threads per environment, Prod asks by default", async ({ app, broker }) => {
+test("Settings: messages from threads per environment, accepted by default", async ({ app, broker }) => {
   await broker.project("Billing web");
   await app.goto(`${broker.url}/settings/approvals`);
   const g = app.getByTestId("env-inbound");
-  await expect(g.getByTestId("inbound-prod")).toHaveValue("ask");
+  await expect(g.getByTestId("inbound-prod")).toHaveValue("accept");
   await expect(g.getByTestId("inbound-dev")).toHaveValue("accept");
   await g.getByTestId("inbound-dev").selectOption("refuse");
   await app.reload();

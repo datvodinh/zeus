@@ -1,7 +1,7 @@
 import { coordinator, worker } from "./scenarios.ts";
 import { expect, startThread, test } from "./stack.ts";
 
-test("Add an Agent limited to one computer: threads run there, and its Dev toggles decide what asks", async ({ app, broker }) => {
+test("Add an Agent limited to one computer: threads run there", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
@@ -21,19 +21,11 @@ test("Add an Agent limited to one computer: threads run there, and its Dev toggl
   await expect(d).not.toContainText("linux-02");
   await expect(app.getByRole("switch", { name: "Edit files and open PRs" })).toHaveAttribute("aria-checked", "true");
 
-  // Opening PRs is allowed on Dev without asking: the push runs straight away, on linux-03.
-  await startThread(app, broker, p, "start: push one");
+  // Agents work on their own: pushing a branch runs straight away, on linux-03.
+  await startThread(app, broker, p, "start: branch one");
   await expect(app.getByTestId("details")).toContainText("linux-03");
-  await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.");
-  await expect(app.getByTestId("approval-pointer")).toHaveCount(0);
-
-  // Turn it off: the next push asks in the Inbox.
-  await app.goto(`${broker.url}/agents`);
-  await app.getByTestId("agent-row").first().click();
-  await app.getByRole("switch", { name: "Edit files and open PRs" }).click();
-  await expect(app.getByRole("switch", { name: "Edit files and open PRs" })).toHaveAttribute("aria-checked", "false");
-  await startThread(app, broker, p, "start: push two");
-  await expect(app.getByTestId("approval-pointer")).toContainText("Waiting for approval");
+  await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed the branch.");
+  await expect(app.getByTestId("question")).toHaveCount(0);
 });
 
 test("the agent's model is the model of its new threads", async ({ app, broker }) => {

@@ -10,7 +10,7 @@ test("Defaults by environment: Ask every step on Dev asks even for work inside t
   await app.reload();
   await expect(app.getByRole("combobox", { name: "dev", exact: true })).toHaveValue("ask_every");
   await startThread(app, broker, p, "start: fix the button");
-  await expect(app.getByTestId("approval-pointer")).toContainText("Waiting for approval");
+  await expect(app.getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
   await app.goto(`${broker.url}/inbox`);
   await expect(app.getByTestId("inbox-row").first()).toContainText("echo '2 failed, 38 passed'");
 });

@@ -332,9 +332,13 @@ impl Core {
                         paste: l.paste,
                     })
                 }
+                Some(Body::Question(q)) if q.state.is_empty() || q.state == "open" => {
+                    out.questions.push(QuestionVm::from(q));
+                }
                 _ => {}
             }
         }
+        out.questions.sort_by_key(|q| q.created_ms);
         out.pending.sort_by_key(|a| std::cmp::Reverse(a.created_ms));
         out.decided.reverse();
         out
@@ -421,6 +425,8 @@ impl Core {
                 approval_refs: m.approval_refs.clone(),
                 outputs: m.outputs.iter().map(OutputVm::from).collect(),
                 files: m.files.iter().map(FileRefVm::from).collect(),
+                thread: m.thread.clone(),
+                thread_title: m.thread_title.clone(),
             },
             Body::UserMessage(m) => Item::You {
                 id,
@@ -501,16 +507,21 @@ impl Core {
                 chosen: d.chosen,
             },
             Body::ApprovalRequested(pb::ApprovalRequested { approval })
-            | Body::ApprovalResolved(pb::ApprovalResolved { approval }) => Item::Approval {
-                id,
-                ts_ms,
-                approval: ApprovalVm::from(approval.as_ref()?),
-            },
+            | Body::ApprovalResolved(pb::ApprovalResolved { approval }) => {
+                let a = approval.as_ref()?;
+                if !a.question.is_empty() {
+                    return None;
+                }
+                Item::Approval {
+                    id,
+                    ts_ms,
+                    approval: ApprovalVm::from(a),
+                }
+            }
             Body::Question(q) => Item::Question {
                 id,
                 ts_ms,
-                text: q.text.clone(),
-                thread: q.thread.clone(),
+                question: QuestionVm::from(q),
             },
             Body::ThreadFinished(f) => Item::Finished {
                 id,
@@ -535,6 +546,8 @@ impl Core {
                 approval_refs: vec![],
                 outputs: vec![],
                 files: vec![],
+                thread: String::new(),
+                thread_title: String::new(),
             },
             Body::BriefPosted(b) => Item::Brief {
                 id,

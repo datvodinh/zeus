@@ -87,6 +87,8 @@ pub struct ApprovalVm {
     pub from_title: String,
     pub node_name: String,
     pub write: bool,
+    /// The question that asks you about this step; the apps show that instead of the approval.
+    pub question: String,
 }
 
 impl From<&pb::Approval> for ApprovalVm {
@@ -115,6 +117,121 @@ impl From<&pb::Approval> for ApprovalVm {
             from_title: a.from_title.clone(),
             node_name: a.node_name.clone(),
             write: a.write,
+            question: a.question.clone(),
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionOptionVm {
+    pub label: String,
+    pub detail: String,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionItemVm {
+    pub prompt: String,
+    pub header: String,
+    pub options: Vec<QuestionOptionVm>,
+    /// Index of the recommended option, -1 for none.
+    pub recommended: i32,
+    pub multi: bool,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct AnswerVm {
+    pub chosen: Vec<i32>,
+    pub text: String,
+}
+
+/// A question for you (contract 16): from an agent, the coordinator or policy (a confirmation with Allow and Don't
+/// allow). The same item shows in the chat, its thread and the Inbox.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct QuestionVm {
+    pub id: String,
+    pub project: String,
+    pub project_name: String,
+    pub thread: String,
+    pub thread_title: String,
+    /// agent, coordinator or policy.
+    pub from: String,
+    pub items: Vec<QuestionItemVm>,
+    pub allow_text: bool,
+    /// For a confirmation: what runs and the exact command or target.
+    pub action: String,
+    pub detail: String,
+    pub env: String,
+    /// open, answered or closed.
+    pub state: String,
+    pub answers: Vec<AnswerVm>,
+    pub answered_from: String,
+    pub answered_by: String,
+    pub created_ms: i64,
+}
+
+impl From<&pb::Question> for QuestionVm {
+    fn from(q: &pb::Question) -> Self {
+        let mut items: Vec<QuestionItemVm> = q
+            .items
+            .iter()
+            .map(|i| QuestionItemVm {
+                prompt: i.prompt.clone(),
+                header: i.header.clone(),
+                options: i
+                    .options
+                    .iter()
+                    .map(|o| QuestionOptionVm {
+                        label: o.label.clone(),
+                        detail: o.detail.clone(),
+                    })
+                    .collect(),
+                recommended: i.recommended,
+                multi: i.multi,
+            })
+            .collect();
+        if items.is_empty() && !q.text.is_empty() {
+            items.push(QuestionItemVm {
+                prompt: q.text.clone(),
+                recommended: -1,
+                ..Default::default()
+            });
+        }
+        QuestionVm {
+            id: q.id.clone(),
+            project: q.project.clone(),
+            project_name: q.project_name.clone(),
+            thread: q.thread.clone(),
+            thread_title: q.thread_title.clone(),
+            from: q.from.clone(),
+            allow_text: q.allow_text || q.items.is_empty(),
+            items,
+            action: q.action.clone(),
+            detail: q.detail.clone(),
+            env: q.env.clone(),
+            state: if q.state.is_empty() {
+                "open".to_owned()
+            } else {
+                q.state.clone()
+            },
+            answers: q
+                .answers
+                .iter()
+                .map(|a| AnswerVm {
+                    chosen: a.chosen.clone(),
+                    text: a.text.clone(),
+                })
+                .collect(),
+            answered_from: q.answered_from.clone(),
+            answered_by: q.answered_by.clone(),
+            created_ms: q.created_ms,
         }
     }
 }
@@ -390,6 +507,9 @@ pub enum Item {
         approval_refs: Vec<String>,
         outputs: Vec<OutputVm>,
         files: Vec<FileRefVm>,
+        /// A post from a thread: its id and title.
+        thread: String,
+        thread_title: String,
     },
     /// Your message inside a thread.
     You {
@@ -449,8 +569,7 @@ pub enum Item {
     Question {
         id: String,
         ts_ms: i64,
-        text: String,
-        thread: String,
+        question: QuestionVm,
     },
     Finished {
         id: String,
@@ -541,6 +660,8 @@ pub struct InboxView {
     pub pending: Vec<ApprovalVm>,
     /// Device-code sign-ins waiting on you.
     pub logins: Vec<LoginVm>,
+    /// Open questions, oldest first. A confirmation (`from: policy`) is also its approval in `pending`.
+    pub questions: Vec<QuestionVm>,
     /// Recently decided, newest first (for Undo and history).
     pub decided: Vec<ApprovalVm>,
     pub loaded: bool,
