@@ -52,7 +52,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "since": m.Num("only after this seq")}, "thread")},
 		{Name: "request_decision", Description: "Put a choice in front of the person: a question panel in the chat and their Inbox, answered on either. Recommend one option. Only for a choice that changes the goal or something only they know.",
 			Schema: m.Obj(map[string]any{"question": m.Str("question"), "options": m.Arr(m.Str("option"), "2-4 options"), "recommended": m.Num("index of the recommended option")}, "question", "options")},
-		{Name: "set_thread_model", Description: "Change a thread's model within its provider.",
+		{Name: "set_thread_model", Description: "Change a thread's model to one its agent's CLI lists; a model it does not list is refused.",
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "model": m.Str("model")}, "thread", "model")},
 		{Name: "resolve_thread", Description: "Mark a thread done when its goal is met and nothing is left for anyone. Its process closes.",
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id")}, "thread")},

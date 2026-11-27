@@ -101,6 +101,18 @@ func (l *Leaser) ModelLogin(ctx context.Context, harness, model string, useAPIKe
 	return Grant{Env: map[string]string{}, Login: "subscription", Expires: exp}, ErrNoLogin
 }
 
+// ProviderKeys is every stored provider key in the variable OpenCode reads it from, so its model list shows each
+// provider you can run.
+func (l *Leaser) ProviderKeys(ctx context.Context) map[string]string {
+	out := map[string]string{}
+	for provider, v := range keyEnv {
+		if _, _, key, err := l.v.FindNamed(ctx, "api_key", provider); err == nil {
+			out[v] = string(key)
+		}
+	}
+	return out
+}
+
 // HasAPIKey says whether a fallback key exists for a provider.
 func (l *Leaser) HasAPIKey(ctx context.Context, provider string) bool {
 	_, err := l.v.Find(ctx, "api_key", provider)

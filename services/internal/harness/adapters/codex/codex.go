@@ -43,6 +43,8 @@ type server struct {
 	stderr *strings.Builder
 	done   chan struct{}
 	err    error
+	// userAgent is what initialize answered; it names the CLI version.
+	userAgent string
 }
 
 // launch starts the app-server with CODEX_HOME at home and finishes the initialize handshake.
@@ -96,10 +98,14 @@ func launch(ctx context.Context, bin, home string, sandbox []string, env map[str
 	ictx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	init := map[string]any{"clientInfo": map[string]any{"name": "daemon", "version": "1"}, "capabilities": nil}
-	if err := s.c.Call(ictx, "initialize", init, nil); err != nil {
+	var res struct {
+		UserAgent string `json:"userAgent"`
+	}
+	if err := s.c.Call(ictx, "initialize", init, &res); err != nil {
 		s.kill()
 		return nil, s.why(err)
 	}
+	s.userAgent = res.UserAgent
 	_ = s.c.Notify("initialized", nil)
 	return s, nil
 }

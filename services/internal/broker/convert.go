@@ -137,20 +137,3 @@ func providerOf(harness, model string) string {
 	}
 	return harness
 }
-
-// sameProvider says whether model belongs to the thread's provider.
-func sameProvider(harness, provider, model string) bool {
-	m := strings.ToLower(model)
-	switch provider {
-	case "anthropic":
-		return strings.Contains(m, "claude") || m == "opus" || m == "sonnet" || m == "haiku" || m == "fable" ||
-			strings.HasPrefix(m, "opus") || strings.HasPrefix(m, "sonnet") || strings.HasPrefix(m, "haiku") || strings.HasPrefix(m, "fable")
-	case "openai":
-		return strings.HasPrefix(m, "gpt") || strings.HasPrefix(m, "o") || strings.HasPrefix(m, "codex")
-	case "google":
-		return strings.HasPrefix(m, "gemini")
-	case "xai":
-		return strings.HasPrefix(m, "grok")
-	}
-	return providerOf(harness, model) == provider
-}

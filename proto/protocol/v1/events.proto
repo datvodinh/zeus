@@ -54,6 +54,7 @@ message StreamEvent {
     FileChanged file_changed = 40;
     DesktopChanged desktop_changed = 41;
     Step step = 42;
+    ModelsUpdated models_updated = 45;
     Other other = 99;
   }
 }
@@ -330,6 +331,11 @@ message LoginRequired {
   int64 expires_ms = 6;
   // paste: no code to type on the page; the page shows one to paste back here (LoginCode).
   bool paste = 7;
+}
+
+// ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.
+message ModelsUpdated {
+  string harness = 1;
 }
 
 // HostChanged is coordinator.host_changed.

@@ -33,6 +33,9 @@ code (depguard). Each maps its native stream to `protocol.v1` events: `agent_mes
 category: read, edit, execute, search, fetch, mcp, computer, other), `plan`, `turn_end` (tokens, cost, reason),
 `session_state`, and `other` for anything unmapped. Text and thinking deltas are coalesced and flushed every 100 ms.
 
+An adapter whose CLI lists its models also implements `Lister` (`Models(ctx, Spec) (models, version, error)`): it
+starts the CLI signed in as a run would be and reads the list through the CLI's own protocol (see Model lists below).
+
 A machine reports the harnesses it has at hello: a binary found on `PATH` (or set with `-harness-bin name=path`), the
 script runner always, and the computer-use agent only when a sandbox sidecar is configured.
 
@@ -103,7 +106,33 @@ Settings > Agents and the daily brief.
 spend is under the cap (`daily_spend_cap_usd`, default 20), the thread is placed again at once on the key with
 "Continue where you stopped". Otherwise it is `paused` ("Waiting for the limit reset at 16:40") and resumes after the
 reset (one hour if the harness reported none). A thread keeps its harness and provider: it only ever falls back to the
-same provider's key. Only its model can change, within the provider (`thread.set_model`, `set_thread_model`).
+same provider's key. Only its model can change, to one its CLI lists (`thread.set_model`, `set_thread_model`); on
+OpenCode also within the thread's provider.
+
+## Model lists
+
+No model is named in this repo: every picker shows what the harness's own CLI lists for the sign-in its runs use.
+
+| Harness | How the list is read | What it gives |
+| --- | --- | --- |
+| Claude Code | `control_request` `initialize` before any turn (`claude -p --input-format stream-json …`) | `models[]`: `value`, `displayName`, `description`, `supportedEffortLevels`; the first is `default` (the CLI's pick). Signed out it lists only the aliases |
+| Codex | `model/list` on `codex app-server` (paged by `nextCursor`), after the API key sign-in when the run has one | `data[]`: `id`, `displayName`, `description`, `hidden`, `isDefault`, `supportedReasoningEfforts`, `defaultReasoningEffort`. Signed out it lists what the CLI ships with, signed in the account's own list |
+| OpenCode, Gemini CLI, Grok Build | ACP `session/new` (unstable `models` in the result), after `authenticate` | `availableModels[]` (`modelId`, `name`) and `currentModelId`. OpenCode lists effort variants as `provider/model/effort`; they fold into the model's `efforts`, and its names `Provider/Model` split into `provider` and `name` |
+
+**Probe.** `models.list {harness, refresh}` answers at once with the stored `Models` (`models[]`, `fetched_ms`,
+`cli_version`, `login`, `machine_name`, `error`). When the list is missing, older than an hour, or `refresh` is set,
+the broker pushes `ModelsProbe {harness, login, env}` to one online computer with that harness (env is the login's
+lease, as `LeaseGet` gives a run; OpenCode gets every stored provider key) and answers with `refreshing: true`. The
+daemon runs the adapter's `Lister` in the run's home (`daemon/models.go`) and sends `ModelsReport`. A changed list is
+stored (setting `models:<harness>`) and announced on the fleet stream as `models.updated {harness}`; the apps ask
+again and update the picker in place. An unchanged list only moves `fetched_ms`. A failed probe keeps the last good
+list and records why; with no list, the picker shows the error with Retry (`refresh`). With no computer online the
+answer is `error: "offline"` and the web picker asks again when the fleet changes.
+
+**Defaults.** An empty model is the CLI's own default (no `--model`). A new thread takes its agent's model, else the
+workspace's "Model for new threads" when its harness lists it, else the CLI's default. The coordinator's first host
+has no model set. A thread whose model its CLI stopped listing keeps it, but its next run starts on the default, with
+"<model> is no longer listed; running on the default" in Details.
 
 ## Worker sessions
 

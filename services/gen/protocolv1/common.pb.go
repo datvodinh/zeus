@@ -300,7 +300,7 @@ type Thread struct {
 	// Fixed at start (Details only).
 	Harness  string `protobuf:"bytes,11,opt,name=harness,proto3" json:"harness,omitempty"`
 	Provider string `protobuf:"bytes,12,opt,name=provider,proto3" json:"provider,omitempty"`
-	// Changeable within the provider.
+	// Changeable to another model its harness's CLI lists.
 	Model     string `protobuf:"bytes,13,opt,name=model,proto3" json:"model,omitempty"`
 	CreatedMs int64  `protobuf:"varint,14,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	UpdatedMs int64  `protobuf:"varint,15,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
@@ -2980,6 +2980,217 @@ func (x *FileEntry) GetProject() string {
 	return ""
 }
 
+// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
+type ModelInfo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What the CLI takes as its model (--model, model/list id, ACP modelId).
+	Id          string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name        string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	// The model's maker, for harnesses that take any provider (OpenCode groups by it).
+	Provider string `protobuf:"bytes,4,opt,name=provider,proto3" json:"provider,omitempty"`
+	// The CLI's own default for this sign-in.
+	IsDefault bool `protobuf:"varint,5,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
+	// The CLI keeps it out of its own picker.
+	Hidden bool `protobuf:"varint,6,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	// Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
+	Efforts       []string `protobuf:"bytes,7,rep,name=efforts,proto3" json:"efforts,omitempty"`
+	DefaultEffort string   `protobuf:"bytes,8,opt,name=default_effort,json=defaultEffort,proto3" json:"default_effort,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModelInfo) Reset() {
+	*x = ModelInfo{}
+	mi := &file_protocol_v1_common_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModelInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModelInfo) ProtoMessage() {}
+
+func (x *ModelInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModelInfo.ProtoReflect.Descriptor instead.
+func (*ModelInfo) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ModelInfo) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ModelInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ModelInfo) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *ModelInfo) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *ModelInfo) GetIsDefault() bool {
+	if x != nil {
+		return x.IsDefault
+	}
+	return false
+}
+
+func (x *ModelInfo) GetHidden() bool {
+	if x != nil {
+		return x.Hidden
+	}
+	return false
+}
+
+func (x *ModelInfo) GetEfforts() []string {
+	if x != nil {
+		return x.Efforts
+	}
+	return nil
+}
+
+func (x *ModelInfo) GetDefaultEffort() string {
+	if x != nil {
+		return x.DefaultEffort
+	}
+	return ""
+}
+
+// Models is a harness's model catalog as its CLI last listed it on a machine.
+type Models struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Harness string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
+	// The sign-in the list was read with: subscription | api_key.
+	Login      string       `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
+	Models     []*ModelInfo `protobuf:"bytes,3,rep,name=models,proto3" json:"models,omitempty"`
+	FetchedMs  int64        `protobuf:"varint,4,opt,name=fetched_ms,json=fetchedMs,proto3" json:"fetched_ms,omitempty"`
+	CliVersion string       `protobuf:"bytes,5,opt,name=cli_version,json=cliVersion,proto3" json:"cli_version,omitempty"`
+	// A new probe is running; the list is shown as it is and updated in place.
+	Refreshing bool `protobuf:"varint,6,opt,name=refreshing,proto3" json:"refreshing,omitempty"`
+	// Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
+	Error string `protobuf:"bytes,7,opt,name=error,proto3" json:"error,omitempty"`
+	// The machine whose CLI answered.
+	MachineName   string `protobuf:"bytes,8,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Models) Reset() {
+	*x = Models{}
+	mi := &file_protocol_v1_common_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Models) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Models) ProtoMessage() {}
+
+func (x *Models) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_common_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Models.ProtoReflect.Descriptor instead.
+func (*Models) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_common_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *Models) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *Models) GetLogin() string {
+	if x != nil {
+		return x.Login
+	}
+	return ""
+}
+
+func (x *Models) GetModels() []*ModelInfo {
+	if x != nil {
+		return x.Models
+	}
+	return nil
+}
+
+func (x *Models) GetFetchedMs() int64 {
+	if x != nil {
+		return x.FetchedMs
+	}
+	return 0
+}
+
+func (x *Models) GetCliVersion() string {
+	if x != nil {
+		return x.CliVersion
+	}
+	return ""
+}
+
+func (x *Models) GetRefreshing() bool {
+	if x != nil {
+		return x.Refreshing
+	}
+	return false
+}
+
+func (x *Models) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *Models) GetMachineName() string {
+	if x != nil {
+		return x.MachineName
+	}
+	return ""
+}
+
 var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
@@ -3291,7 +3502,30 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"conflictOf\x12\x1d\n" +
 	"\n" +
 	"deleted_ms\x18\f \x01(\x03R\tdeletedMs\x12\x18\n" +
-	"\aproject\x18\r \x01(\tR\aprojectB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\aproject\x18\r \x01(\tR\aproject\"\xe5\x01\n" +
+	"\tModelInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1a\n" +
+	"\bprovider\x18\x04 \x01(\tR\bprovider\x12\x1d\n" +
+	"\n" +
+	"is_default\x18\x05 \x01(\bR\tisDefault\x12\x16\n" +
+	"\x06hidden\x18\x06 \x01(\bR\x06hidden\x12\x18\n" +
+	"\aefforts\x18\a \x03(\tR\aefforts\x12%\n" +
+	"\x0edefault_effort\x18\b \x01(\tR\rdefaultEffort\"\x81\x02\n" +
+	"\x06Models\x12\x18\n" +
+	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
+	"\x05login\x18\x02 \x01(\tR\x05login\x12.\n" +
+	"\x06models\x18\x03 \x03(\v2\x16.protocol.v1.ModelInfoR\x06models\x12\x1d\n" +
+	"\n" +
+	"fetched_ms\x18\x04 \x01(\x03R\tfetchedMs\x12\x1f\n" +
+	"\vcli_version\x18\x05 \x01(\tR\n" +
+	"cliVersion\x12\x1e\n" +
+	"\n" +
+	"refreshing\x18\x06 \x01(\bR\n" +
+	"refreshing\x12\x14\n" +
+	"\x05error\x18\a \x01(\tR\x05error\x12!\n" +
+	"\fmachine_name\x18\b \x01(\tR\vmachineNameB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_common_proto_rawDescOnce sync.Once
@@ -3305,7 +3539,7 @@ func file_protocol_v1_common_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_common_proto_rawDescData
 }
 
-var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_protocol_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_protocol_v1_common_proto_goTypes = []any{
 	(*Needs)(nil),              // 0: protocol.v1.Needs
 	(*Project)(nil),            // 1: protocol.v1.Project
@@ -3331,6 +3565,8 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*FileRef)(nil),            // 21: protocol.v1.FileRef
 	(*FileBy)(nil),             // 22: protocol.v1.FileBy
 	(*FileEntry)(nil),          // 23: protocol.v1.FileEntry
+	(*ModelInfo)(nil),          // 24: protocol.v1.ModelInfo
+	(*Models)(nil),             // 25: protocol.v1.Models
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	0,  // 0: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
@@ -3340,11 +3576,12 @@ var file_protocol_v1_common_proto_depIdxs = []int32{
 	21, // 4: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
 	20, // 5: protocol.v1.Schedule.recent:type_name -> protocol.v1.ScheduleRun
 	22, // 6: protocol.v1.FileEntry.by:type_name -> protocol.v1.FileBy
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	24, // 7: protocol.v1.Models.models:type_name -> protocol.v1.ModelInfo
+	8,  // [8:8] is the sub-list for method output_type
+	8,  // [8:8] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_common_proto_init() }
@@ -3358,7 +3595,7 @@ func file_protocol_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_common_proto_rawDesc), len(file_protocol_v1_common_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

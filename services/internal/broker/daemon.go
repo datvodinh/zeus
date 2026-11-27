@@ -336,6 +336,8 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		return nil, nil
 	case *pb.Request_LoginReport:
 		return nil, s.loginReport(ctx, d, p.LoginReport)
+	case *pb.Request_ModelsReport:
+		return nil, s.modelsReport(ctx, d, p.ModelsReport)
 	case *pb.Request_CapabilityResult:
 		s.capabilityResult(d, p.CapabilityResult)
 		return nil, nil

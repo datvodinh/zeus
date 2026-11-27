@@ -52,6 +52,7 @@ export class Client {
   private listeners = new Set<(stream: string) => void>();
   private connListeners = new Set<(c: Connection) => void>();
   private frameListeners = new Map<string, Set<(f: ScreenFrame) => void>>();
+  private modelListeners = new Set<(harness: string) => void>();
   private watching = new Map<string, number>();
   private live = new Map<string, { room: Room; frame?: ScreenFrame; timer: ReturnType<typeof setTimeout> }>();
   private retry = 0;
@@ -157,6 +158,9 @@ export class Client {
     const ev = f.event;
     if (!ev) return;
     if (ev.streamEvent) {
+      const se = ev.streamEvent as { kind?: string; modelsUpdated?: { harness?: string } };
+      if (se.kind === "models.updated")
+        for (const fn of this.modelListeners) fn(se.modelsUpdated?.harness ?? "");
       const changed = this.core.ingest(JSON.stringify(ev.streamEvent));
       if (changed) this.emit(changed);
     } else if (ev.screenFrame) {
@@ -183,6 +187,12 @@ export class Client {
 
   private emit(stream: string) {
     for (const f of this.listeners) f(stream);
+  }
+
+  /** Called with the harness whenever its model list changed (models.updated on the fleet stream). */
+  onModels(f: (harness: string) => void): () => void {
+    this.modelListeners.add(f);
+    return () => this.modelListeners.delete(f);
   }
 
   /** Called with the stream name whenever a stream's view may have changed. */

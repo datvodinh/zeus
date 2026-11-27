@@ -3,17 +3,17 @@
 import type { Agent, CoordinatorHost, Settings } from "@app/protocol";
 import { Sheet, Toggle } from "@app/ui";
 import { useState } from "react";
-import { Back, Gb, Grp, MCell, Meter, Mg, PickCell, Popup, SheetFoot, Tbar } from "../kit.tsx";
+import { Back, Gb, Grp, MCell, Meter, Mg, ModelPopup, PickCell, Popup, SheetFoot, Tbar } from "../kit.tsx";
 import {
   clock,
   dayTime,
   harnessName,
   modelName,
-  modelsByProvider,
   navigate,
   toast,
   useClient,
   useLoad,
+  useModelNames,
   useView,
   useWide,
 } from "../lib.tsx";
@@ -31,11 +31,6 @@ const providerOf = (h: string, model = "") =>
 const harnessList = ["claude-code", "codex", "opencode", "computer-use", "gemini-cli", "grok-build"];
 const subscriptionName: Record<string, string> = { anthropic: "Claude subscription", openai: "ChatGPT" };
 
-function modelsFor(harness: string): string[] {
-  if (harness === "opencode") return ["qwen/qwen3-coder", "anthropic/claude-opus-5", "openai/gpt-5"];
-  return modelsByProvider[providerOf(harness)] ?? [];
-}
-
 export function AgentsScreen({ id }: { id?: string }) {
   const agents = useLoad((c) => c.call("agentList", {}, "agents"), []);
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
@@ -45,6 +40,10 @@ export function AgentsScreen({ id }: { id?: string }) {
   const sel = id && id !== "coordinator" ? list.find((a) => a.id === id) : undefined;
   const showCoord = id === "coordinator" || (!id && wide);
   const host = settings.data?.coordinatorHosts[0];
+  useModelNames([
+    ...list.map((a) => a.harness),
+    ...(settings.data?.coordinatorHosts ?? []).map((h) => h.harness),
+  ]);
   const detailOpen = !!sel || showCoord;
   const addSheet = add && (
     <AddAgentSheet
@@ -307,8 +306,7 @@ function HostSheet({
   onRemove: () => void;
 }) {
   const [harness, setHarness] = useState(host?.harness ?? "claude-code");
-  const models = modelsFor(harness);
-  const [model, setModel] = useState(host?.model ?? models[0] ?? "");
+  const [model, setModel] = useState(host?.model ?? "");
   const [login, setLogin] = useState(host?.login ?? "subscription");
   const prov = providerOf(harness, model);
   const logins = [
@@ -329,7 +327,7 @@ function HostSheet({
               value={harness}
               onChange={(h) => {
                 setHarness(h);
-                setModel(modelsFor(h)[0] ?? "");
+                setModel("");
               }}
               options={["claude-code", "codex", "opencode"].map((h) => ({
                 value: h,
@@ -338,17 +336,7 @@ function HostSheet({
             />
           }
         />
-        <MCell
-          label="Model"
-          right={
-            <Popup
-              label="Model"
-              value={model}
-              onChange={setModel}
-              options={models.map((m) => ({ value: m, label: modelName(m) }))}
-            />
-          }
-        />
+        <MCell label="Model" right={<ModelPopup harness={harness} value={model} onChange={setModel} />} />
         <MCell
           label="Login"
           right={<Popup label="Login" value={loginValue} onChange={setLogin} options={logins} />}
@@ -411,7 +399,6 @@ function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void }) {
   const machines = fleet.machines.filter(
     (m) => m.status === "approved" && (!a.machines.length || a.machines.includes(m.name)),
   );
-  const models = modelsFor(a.harness);
   return (
     <div className="col pdet" style={{ gap: 16, maxWidth: 640 }} data-testid="agent-detail">
       <b style={{ fontSize: 18 }} className="wide-only">
@@ -421,13 +408,10 @@ function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void }) {
         <MCell
           label="Model"
           right={
-            <Popup
-              label="Model"
+            <ModelPopup
+              harness={a.harness}
               value={a.model}
               onChange={(m) => void save({ model: m })}
-              options={[...new Set([a.model, ...models])]
-                .filter(Boolean)
-                .map((m) => ({ value: m, label: modelName(m) }))}
               testId="agent-model"
             />
           }
@@ -504,7 +488,7 @@ function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (a:
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), []);
   const [step, setStep] = useState(0);
   const [harness, setHarness] = useState("opencode");
-  const [model, setModel] = useState(modelsFor("opencode")[0] ?? "");
+  const [model, setModel] = useState("");
   const [login, setLogin] = useState("api_key");
   const [loginEnv, setLoginEnv] = useState("");
   const [machines, setMachines] = useState<string[]>([]);
@@ -551,7 +535,7 @@ function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (a:
                 on={harness === h}
                 onPick={() => {
                   setHarness(h);
-                  setModel(modelsFor(h)[0] ?? "");
+                  setModel("");
                   setLogin(
                     h === "claude-code" || h === "codex" || h === "computer-use" ? "subscription" : "api_key",
                   );
@@ -564,9 +548,10 @@ function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (a:
         {step === 1 && (
           <>
             <Grp head="Model">
-              {modelsFor(harness).map((m) => (
-                <PickCell key={m} label={modelName(m)} on={model === m} onPick={() => setModel(m)} />
-              ))}
+              <MCell
+                label="Model"
+                right={<ModelPopup harness={harness} value={model} onChange={setModel} />}
+              />
             </Grp>
             <Grp head="Key">
               {hasSub && (
@@ -667,7 +652,7 @@ function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (a:
           back={step ? "Back" : "Cancel"}
           onBack={() => (step ? setStep(step - 1) : onClose())}
           primary={step === 2 ? "Add Agent" : "Continue"}
-          disabled={step === 1 && (!model || (login === "api_key" && !loginEnv))}
+          disabled={step === 1 && login === "api_key" && !loginEnv}
           onPrimary={() => {
             if (step === 1 && !machines.length) setMachines(approved.map((m) => m.name));
             if (step === 2) void save();

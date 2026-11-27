@@ -63,6 +63,8 @@ type Daemon struct {
 	logins  map[string]*signIn
 	// setup is the one-time Claude token setup running here, if any (guarded by loginMu).
 	setup *claudeSetup
+	// probing marks harnesses whose model list is being read (guarded by loginMu).
+	probing map[string]bool
 	// life ends when Run returns; sign-ins run under it.
 	life context.Context
 	// updMu guards updating; updates carries a checked release binary to Run.
@@ -296,6 +298,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ClaudeSetup:
 		d.onClaudeSetup(k.ClaudeSetup)
+	case *pb.Event_ModelsProbe:
+		go d.onModelsProbe(d.lifeCtx(), k.ModelsProbe)
 	case *pb.Event_ScreenInput:
 		if k2 := d.findDesktop(deskKey(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
 			go k2.input(k.ScreenInput)

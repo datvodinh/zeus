@@ -262,6 +262,12 @@ func main() {
 		}
 		switch l.Type {
 		case "control_request":
+			if l.Request.Subtype == "initialize" {
+				f.record("models_probe", map[string]any{"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "config_dir": os.Getenv("CLAUDE_CONFIG_DIR")})
+				f.emit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": l.RequestID,
+					"response": map[string]any{"models": f.models(), "claude_code_version": "0.0.0-fake"}}})
+				continue
+			}
 			if l.Request.Subtype == "set_model" {
 				f.model = l.Request.Model
 				f.record("set_model", map[string]any{"model": f.model})
@@ -286,6 +292,24 @@ func hashOf(s string) string {
 	}
 	h := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(h[:4])
+}
+
+// models is what initialize lists: $FAKE_STATE/models-claude-code.json when a test wrote one (the CLI's list
+// changing between probes), else a small list of its own.
+func (f *fake) models() any {
+	if b, err := os.ReadFile(filepath.Join(f.stateDir, "models-claude-code.json")); err == nil {
+		var v any
+		if json.Unmarshal(b, &v) == nil {
+			return v
+		}
+	}
+	efforts := []string{"low", "medium", "high"}
+	return []map[string]any{
+		{"value": "default", "displayName": "Default (recommended)", "description": "The fake's default", "supportsEffort": true, "supportedEffortLevels": efforts},
+		{"value": "opus", "displayName": "Opus", "description": "Fake large model", "supportsEffort": true, "supportedEffortLevels": efforts},
+		{"value": "sonnet", "displayName": "Sonnet", "description": "Fake middle model", "supportsEffort": true, "supportedEffortLevels": efforts},
+		{"value": "haiku", "displayName": "Haiku", "description": "Fake small model"},
+	}
 }
 
 func (f *fake) record(kind string, v map[string]any) {

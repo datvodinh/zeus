@@ -38,6 +38,11 @@ func (a Adapter) Name() string { return a.a.Name }
 // Binary is the CLI name.
 func (a Adapter) Binary() string { return a.a.Binary }
 
+type agentInfo struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
 type caps struct {
 	LoadSession bool `json:"loadSession"`
 	MCP         struct {
@@ -48,6 +53,33 @@ type caps struct {
 // Start launches the agent, opens or loads the session and sends the first prompt. ACP has no system prompt, so the
 // instructions lead the first prompt of a new session.
 func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
+	p, fresh, err := a.open(ctx, s)
+	if err != nil {
+		return nil, err
+	}
+	prompt := s.Prompt
+	if fresh && s.SystemPrompt != "" {
+		prompt = "Instructions for this session:\n" + s.SystemPrompt + "\n\n" + prompt
+	}
+	if s.Model != "" {
+		sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		err := p.SetModel(sctx, s.Model)
+		cancel()
+		if err != nil {
+			p.Kill()
+			return nil, err
+		}
+	}
+	p.emit(harness.Item{Session: p.session})
+	if err := p.Send(ctx, prompt); err != nil {
+		p.Kill()
+		return nil, err
+	}
+	return p, nil
+}
+
+// open launches the agent, signs it in and loads or opens the session; fresh says the session is new.
+func (a Adapter) open(ctx context.Context, s harness.Spec) (*proc, bool, error) {
 	bin := s.Binary
 	if bin == "" {
 		bin = a.a.Binary
@@ -58,7 +90,7 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	cmd.Dir = s.Cwd
 	if s.HomeDir != "" {
 		if err := os.MkdirAll(s.HomeDir, 0o700); err != nil {
-			return nil, err
+			return nil, false, err
 		}
 	}
 	// Provider keys never reach the process environment, the person's own included.
@@ -77,12 +109,12 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	}
 	keyDir, err := os.MkdirTemp(s.HomeDir, "keys-")
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	extra, err := a.a.Setup(s.HomeDir, keyDir, noTools, keys)
 	if err != nil {
 		_ = os.RemoveAll(keyDir)
-		return nil, err
+		return nil, false, err
 	}
 	for k, v := range extra {
 		cmd.Env = append(cmd.Env, k+"="+v)
@@ -90,17 +122,17 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	procgroup.Own(cmd)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	var stderr strings.Builder
 	cmd.Stderr = &limitWriter{w: &stderr, n: 16 << 10}
 	if err := cmd.Start(); err != nil {
 		_ = os.RemoveAll(keyDir)
-		return nil, fmt.Errorf("start %s: %w", bin, err)
+		return nil, false, fmt.Errorf("start %s: %w", bin, err)
 	}
 	p := &proc{cmd: cmd, c: rpc.New(stdin, true), items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask,
 		noTools: noTools, harness: a.a.Name, stderr: &stderr}
@@ -124,23 +156,24 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	var init struct {
-		Caps caps `json:"agentCapabilities"`
+		Caps caps      `json:"agentCapabilities"`
+		Info agentInfo `json:"agentInfo"`
 	}
 	if err := p.c.Call(sctx, "initialize", map[string]any{"protocolVersion": 1,
 		"clientCapabilities": map[string]any{"fs": map[string]any{"readTextFile": false, "writeTextFile": false}, "terminal": false}}, &init); err != nil {
 		p.Kill()
-		return nil, p.why(err)
+		return nil, false, p.why(err)
 	}
 	if a.a.Auth != nil {
 		if method := a.a.Auth(keys); method != "" {
 			if err := p.c.Call(sctx, "authenticate", map[string]any{"methodId": method}, nil); err != nil {
 				p.Kill()
-				return nil, p.why(err)
+				return nil, false, p.why(err)
 			}
 		}
 	}
+	p.agent = init.Info
 	servers := mcpServers(s.MCP, init.Caps.MCP.HTTP)
-	prompt := s.Prompt
 	if s.Resume != "" && init.Caps.LoadSession {
 		p.m.loading(true)
 		err = p.c.Call(sctx, "session/load", map[string]any{"sessionId": s.Resume, "cwd": s.Cwd, "mcpServers": servers}, nil)
@@ -151,29 +184,17 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	}
 	if p.session == "" {
 		var res struct {
-			ID string `json:"sessionId"`
+			ID     string      `json:"sessionId"`
+			Models *sessModels `json:"models"`
 		}
 		if err := p.c.Call(sctx, "session/new", map[string]any{"cwd": s.Cwd, "mcpServers": servers}, &res); err != nil {
 			p.Kill()
-			return nil, p.why(err)
+			return nil, false, p.why(err)
 		}
-		p.session = res.ID
-		if s.SystemPrompt != "" {
-			prompt = "Instructions for this session:\n" + s.SystemPrompt + "\n\n" + prompt
-		}
+		p.session, p.listed = res.ID, res.Models
+		return p, true, nil
 	}
-	if s.Model != "" {
-		if err := p.SetModel(sctx, s.Model); err != nil {
-			p.Kill()
-			return nil, err
-		}
-	}
-	p.emit(harness.Item{Session: p.session})
-	if err := p.Send(ctx, prompt); err != nil {
-		p.Kill()
-		return nil, err
-	}
-	return p, nil
+	return p, false, nil
 }
 
 var (
@@ -253,6 +274,9 @@ type proc struct {
 	harness string
 	stderr  *strings.Builder
 	session string
+	// agent and listed are what initialize and session/new reported: the CLI's name and version, its models.
+	agent  agentInfo
+	listed *sessModels
 
 	mu     sync.Mutex
 	active bool
