@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -51,6 +52,9 @@ type Step struct {
 	Limit   bool                `json:"limit,omitempty"`
 	Fail    string              `json:"fail,omitempty"`
 	Exit    bool                `json:"exit,omitempty"`
+	// Refresh asks the client for fresh ChatGPT tokens (account/chatgptAuthTokens/refresh), as Codex does when the
+	// backend refuses the access token.
+	Refresh bool `json:"refresh,omitempty"`
 }
 
 type msg struct {
@@ -62,6 +66,8 @@ type msg struct {
 }
 
 type fake struct {
+	// tokens is the ChatGPT access token a client signed in with over chatgptAuthTokens (nothing on disk).
+	tokens string
 	outMu    sync.Mutex
 	recMu    sync.Mutex
 	mu       sync.Mutex
@@ -188,7 +194,29 @@ func (f *fake) ask(method string, params any) json.RawMessage {
 
 func (f *fake) authFile() string { return filepath.Join(f.home, "auth.json") }
 
+// jwt is an unsigned token with these claims, shaped like OpenAI's.
+func jwt(claims map[string]any) string {
+	b, _ := json.Marshal(claims)
+	enc := base64.RawURLEncoding
+	return enc.EncodeToString([]byte(`{"alg":"none"}`)) + "." + enc.EncodeToString(b) + ".sig"
+}
+
+// chatgptFile is the auth.json a ChatGPT sign-in writes; generation n numbers the tokens a renewal replaces.
+func chatgptFile(n int) []byte {
+	now := time.Now()
+	auth := map[string]any{"chatgpt_account_id": "acct-fake", "chatgpt_plan_type": "plus"}
+	b, _ := json.Marshal(map[string]any{"auth_mode": "chatgpt", "OPENAI_API_KEY": nil, "last_refresh": now.UTC().Format(time.RFC3339),
+		"tokens": map[string]any{
+			"id_token":      jwt(map[string]any{"email": "dev@example.com", "https://api.openai.com/auth": auth, "exp": now.Add(time.Hour).Unix()}),
+			"access_token":  jwt(map[string]any{"gen": n, "exp": now.Add(240 * time.Hour).Unix(), "https://api.openai.com/auth": auth}),
+			"refresh_token": fmt.Sprintf("rt-fake-%d", n), "account_id": "acct-fake"}})
+	return b
+}
+
 func (f *fake) account() any {
+	if f.tokens != "" {
+		return map[string]any{"type": "chatgpt", "email": "dev@example.com", "planType": "plus"}
+	}
 	b, err := os.ReadFile(f.authFile())
 	if err != nil {
 		if os.Getenv("FAKE_CODEX_SIGNED_OUT") != "" {
@@ -204,6 +232,37 @@ func (f *fake) account() any {
 		return map[string]any{"type": "apiKey"}
 	}
 	return map[string]any{"type": "chatgpt", "email": "dev@example.com", "planType": "plus"}
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}
+
+// renew is account/read {refreshToken: true}: the stored refresh token is traded for a new file, as Codex does. A
+// test makes the vendor refuse it with codex-renew-refused in FAKE_STATE.
+func (f *fake) renew(m msg) {
+	b, err := os.ReadFile(f.authFile())
+	var a struct {
+		Tokens struct {
+			Refresh string `json:"refresh_token"`
+		} `json:"tokens"`
+	}
+	if err != nil || json.Unmarshal(b, &a) != nil || a.Tokens.Refresh == "" {
+		f.record("cx_renew", map[string]any{"ok": false, "why": "no file"})
+		f.fail(m.ID, "not signed in")
+		return
+	}
+	if fileExists(filepath.Join(f.stateDir, "codex-renew-refused")) {
+		f.record("cx_renew", map[string]any{"ok": false, "why": "refused", "refresh": a.Tokens.Refresh})
+		f.fail(m.ID, "refresh_token_reused: Your refresh token has already been used to generate a new access token")
+		return
+	}
+	n := 1
+	_, _ = fmt.Sscanf(a.Tokens.Refresh, "rt-fake-%d", &n)
+	_ = os.WriteFile(f.authFile(), chatgptFile(n+1), 0o600)
+	f.record("cx_renew", map[string]any{"ok": true, "from": a.Tokens.Refresh, "to": fmt.Sprintf("rt-fake-%d", n+1)})
+	f.reply(m.ID, map[string]any{"account": f.account(), "requiresOpenaiAuth": true})
 }
 
 // models is model/list: $FAKE_STATE/models-codex.json when a test wrote one, else a small list of its own.
@@ -232,6 +291,10 @@ func (f *fake) handle(m msg) {
 		f.reply(m.ID, map[string]any{"userAgent": "fake/0", "codexHome": f.home, "platformFamily": "unix", "platformOs": "linux"})
 	case "initialized":
 	case "account/read":
+		if p["refreshToken"] == true {
+			f.renew(m)
+			return
+		}
 		acc := f.account()
 		f.record("cx_account", map[string]any{"signed_in": acc != nil})
 		f.reply(m.ID, map[string]any{"account": acc, "requiresOpenaiAuth": true})
@@ -242,6 +305,11 @@ func (f *fake) handle(m msg) {
 			_ = os.WriteFile(f.authFile(), []byte(`{"mode":"apikey"}`), 0o600)
 			f.record("cx_api_key", map[string]any{"hash": hashOf(s("apiKey")), "home": f.home})
 			f.reply(m.ID, map[string]any{"type": "apiKey"})
+		case "chatgptAuthTokens":
+			f.tokens = s("accessToken")
+			f.record("cx_tokens_login", map[string]any{"hash": hashOf(f.tokens), "account": s("chatgptAccountId"), "plan": s("chatgptPlanType"),
+				"home_has_auth": fileExists(f.authFile())})
+			f.reply(m.ID, map[string]any{"type": "chatgptAuthTokens"})
 		case "chatgptDeviceCode":
 			id := randID("login_")
 			f.record("cx_device_login", map[string]any{"home": f.home})
@@ -282,7 +350,7 @@ func (f *fake) deviceWait(id string) {
 	for range 1200 {
 		if _, err := os.Stat(filepath.Join(f.stateDir, "codex-device-ok")); err == nil {
 			_ = os.MkdirAll(f.home, 0o700)
-			_ = os.WriteFile(f.authFile(), []byte(`{"mode":"chatgpt"}`), 0o600)
+			_ = os.WriteFile(f.authFile(), chatgptFile(1), 0o600)
 			f.record("cx_device_done", map[string]any{"ok": true})
 			f.note("account/login/completed", map[string]any{"loginId": id, "success": true, "error": nil})
 			f.note("account/updated", map[string]any{"authMode": "chatgpt"})
@@ -485,6 +553,17 @@ func (f *fake) runTurn(turn, input string) {
 				f.end(turn, "interrupted", nil)
 				return
 			}
+		case st.Refresh:
+			raw := f.ask("account/chatgptAuthTokens/refresh", map[string]any{"reason": "unauthorized", "previousAccountId": "acct-fake"})
+			var r struct {
+				Access  string `json:"accessToken"`
+				Account string `json:"chatgptAccountId"`
+			}
+			_ = json.Unmarshal(raw, &r)
+			if r.Access != "" {
+				f.tokens = r.Access
+			}
+			f.record("cx_tokens_refreshed", map[string]any{"hash": hashOf(r.Access), "account": r.Account})
 		case st.Text != "":
 			f.text(turn, f.expand(st.Text))
 		case st.Think != "":

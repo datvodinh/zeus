@@ -15,7 +15,7 @@ var _ harness.Lister = Adapter{}
 // leased API key. The list is the account's, so a signed-out home lists only what the CLI ships with.
 func (a Adapter) Models(ctx context.Context, s harness.Spec) ([]*pb.ModelInfo, string, error) {
 	var ua string
-	srv, err := launch(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, nil, nil)
+	srv, err := launchWith(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, nil, nil, s.ChatGPT != nil)
 	if err != nil {
 		return nil, "", err
 	}
@@ -23,7 +23,11 @@ func (a Adapter) Models(ctx context.Context, s harness.Spec) ([]*pb.ModelInfo, s
 	ua = srv.userAgent
 	cctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	if key := s.Env[KeyEnv]; key != "" {
+	if s.ChatGPT != nil {
+		if err := srv.c.Call(cctx, "account/login/start", tokensLogin(s.ChatGPT), nil); err != nil {
+			return nil, "", srv.why(err)
+		}
+	} else if key := s.Env[KeyEnv]; key != "" {
 		if err := srv.c.Call(cctx, "account/login/start", map[string]any{"type": "apiKey", "apiKey": key}, nil); err != nil {
 			return nil, "", srv.why(err)
 		}

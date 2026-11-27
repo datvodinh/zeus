@@ -504,3 +504,46 @@ message Models {
   // The machine whose CLI answered.
   string machine_name = 8;
 }
+
+// Login is one harness's sign-in, kept in the broker and shared by every computer (contract section 17).
+message Login {
+  // login:<harness>
+  string id = 1;
+  string harness = 2;
+  // subscription | api_key; empty when signed out.
+  string kind = 3;
+  // Who is signed in (the account's email or name) and on which plan, as the sign-in says.
+  string account = 4;
+  string plan = 5;
+  // ok | signing_in | expired | refused; empty when signed out.
+  string state = 6;
+  // How runs get it: token (only the short-lived part, in memory) | file (the login file in the run's home) |
+  // per_machine (each computer's own sign-in, the fallback).
+  string delivery = 7;
+  int64 expires_ms = 8;
+  int64 renewed_ms = 9;
+  // One line for the harness row (why it is refused, which computer holds a per_machine sign-in).
+  string hint = 10;
+  // What Sign In offers for this harness, in order.
+  repeated LoginMethod methods = 11;
+}
+
+// LoginMethod is one way to sign in to a harness, the way its CLI offers it.
+message LoginMethod {
+  string id = 1;
+  string label = 2;
+  // subscription (the CLI's own sign-in on a computer) | token (paste a token) | api_key (paste a key)
+  string kind = 3;
+  // The terminal command the sign-in is, shown under the sheet's title.
+  string command = 4;
+  // For api_key: the provider the key is for.
+  string provider = 5;
+}
+
+// LoginToken is the short-lived part of a shared sign-in, for a run whose CLI takes a token in memory.
+message LoginToken {
+  string access_token = 1;
+  string account_id = 2;
+  string plan = 3;
+  int64 expires_ms = 4;
+}

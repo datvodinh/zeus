@@ -654,6 +654,10 @@ message Lease {
   // The API key is not in env: the harness reads it through the daemon's key helper (Claude Code apiKeyHelper),
   // which asks the broker each time, so the key stays out of the process environment and stops with the run.
   bool key_helper = 4;
+  // A shared sign-in (contract section 17): the short-lived token, or the login file for the run's home.
+  LoginToken token = 5;
+  string file = 6;
+  string login_id = 7;
 }
 
 // ApprovalAsk blocks until the policy or you decide.
@@ -685,6 +689,79 @@ message LoginReport {
   bool paste = 8;
   // token: the long-lived Claude token the setup produced, with done and ok. The broker stores it as claude_token.
   string token = 9;
+  // login_id: this report belongs to a sign-in the app started (LoginRun) or a renewal (LoginRenew).
+  string login_id = 10;
+  // file: the login file the CLI wrote, with done and ok; it is not kept on the computer.
+  string file = 11;
+  // Why it failed, in the CLI's words.
+  string error = 12;
+  // renewed: the report answers LoginRenew.
+  bool renewed = 13;
+}
+
+// LoginList lists every harness's sign-in and what Sign In offers for it.
+message LoginList {}
+
+message Logins {
+  repeated Login logins = 1;
+}
+
+// LoginStart signs a harness in with one of its methods. A subscription method runs the CLI's own sign-in on one
+// connected computer; its steps come as login.step on the fleet stream.
+message LoginStart {
+  string harness = 1;
+  string method = 2;
+}
+
+// LoginAnswer answers the step shown: the code the page showed, a pasted token or key, or a picked option.
+message LoginAnswer {
+  string id = 1;
+  string code = 2;
+  string choice = 3;
+  string method = 4;
+}
+
+// LoginCancel stops a sign-in in progress (closing the sheet).
+message LoginCancel {
+  string id = 1;
+}
+
+// LoginEnd signs out: the broker's copy is deleted and runs on it pause.
+message LoginEnd {
+  string id = 1;
+}
+
+// LoginRun, broker to daemon: run the harness's own sign-in in a private folder and report its steps and the result
+// with LoginReport (login_id). code passes a pasted code on; stop ends it.
+message LoginRun {
+  string id = 1;
+  string harness = 2;
+  string method = 3;
+  string code = 4;
+  bool stop = 5;
+}
+
+// LoginRenew, broker to daemon (the keeper): make the CLI renew this login file in a private folder and send the
+// new file back with LoginReport (login_id, renewed).
+message LoginRenew {
+  string id = 1;
+  string harness = 2;
+  string file = 3;
+}
+
+// LoginFileChanged, daemon to broker: in file mode the CLI renewed the login file itself; this is now the only valid
+// copy.
+message LoginFileChanged {
+  string id = 1;
+  string harness = 2;
+  string file = 3;
+}
+
+// LoginUpdated, broker to daemon: the shared sign-in changed or ended; drop what was written from it.
+message LoginUpdated {
+  string id = 1;
+  string harness = 2;
+  bool ended = 3;
 }
 
 // LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).

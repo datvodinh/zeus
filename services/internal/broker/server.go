@@ -85,6 +85,8 @@ type Config struct {
 	AppIDs []string
 	// APNs for approval pushes to the apps. The .p8 key file stays on the broker; URL overrides the Apple host.
 	APNsKeyFile, APNsKeyID, APNsTeamID, APNsURL string
+	// LoginRenewEvery is the longest a shared sign-in goes without the keeper renewing it.
+	LoginRenewEvery time.Duration
 }
 
 // Server is the broker.
@@ -119,6 +121,10 @@ type Server struct {
 	// claudeSetup is the machine running the one-time Claude token setup, and claudeShown whether its Inbox item is up.
 	claudeSetup string
 	claudeShown bool
+	// signins are the sign-ins the app started that run on a computer now, by login id; renewing the logins
+	// being renewed, since when.
+	signins  map[string]*signinRun
+	renewing map[string]time.Time
 	// modelProbes are the model-list probes running, by harness, since when.
 	modelProbes map[string]time.Time
 	approvals   map[string]chan *pb.ApprovalDecision
@@ -413,7 +419,8 @@ func (s *Server) daemonServer() (*http.Server, error) {
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
-	var lastCompact, lastRelease time.Time
+	var lastCompact, lastRelease, lastRenew time.Time
+	renewCheck := min(time.Minute, max(time.Second, s.cfg.LoginRenewEvery/4))
 	for {
 		select {
 		case <-ctx.Done():
@@ -429,6 +436,10 @@ func (s *Server) housekeeping(ctx context.Context) {
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.releaseTick(ctx)
+		}
+		if time.Since(lastRenew) >= renewCheck {
+			lastRenew = time.Now()
+			s.renewLogins(ctx)
 		}
 		if time.Since(lastCompact) > time.Hour {
 			lastCompact = time.Now()

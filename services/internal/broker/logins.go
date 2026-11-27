@@ -30,6 +30,12 @@ func (s *Server) loginReport(ctx context.Context, d *daemonSess, l *pb.LoginRepo
 		return nil
 	}
 	if l.Run == "" {
+		if sharedFile(l.Harness) {
+			if _, err := s.sharedLogin(ctx, l.Harness); err == nil {
+				// The shared sign-in covers this computer; it is not asked for one of its own.
+				return nil
+			}
+		}
 		s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: id, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
 			Harness: l.Harness, Machine: d.id, MachineName: name, Code: l.Code, Url: l.Url, ExpiresMs: l.ExpiresMs}}})
 		s.audit(ctx, d.id, "login.required", map[string]any{"harness": l.Harness})
