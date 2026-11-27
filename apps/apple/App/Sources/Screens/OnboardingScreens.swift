@@ -41,7 +41,7 @@ struct ConnectScreen: View {
     @State private var creds: [Credential] = []
 
     var body: some View {
-        OnboardingPage(title: "Connect AI", id: "connect", skip: "Skip", onSkip: next, plainSkip: true) {
+        OnboardingPage(title: "Connect AI", id: "connect", skip: "Skip", onSkip: next, plainSkip: true, inline: true) {
             ConnectGroups(creds: creds) { creds = await loadCredentials(client) }
         } foot: {
             Button("Continue", action: next)
@@ -188,7 +188,7 @@ struct PairScreen: View {
         let fleet = client.fleet()
         let approved = fleet.machines.filter { $0.status == "approved" }
         let pending = fleet.machines.first { $0.status == "pending" }
-        OnboardingPage(title: "Pair a Computer", id: "pair", back: back) {
+        OnboardingPage(title: "Pair a Computer", id: "pair", back: back, inline: true) {
             if !approved.isEmpty {
                 Group2 {
                     ForEach(Array(approved.enumerated()), id: \.element.id) { i, m in
