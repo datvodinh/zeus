@@ -4,6 +4,13 @@
 set -u
 
 [ "${CI_WORKFLOW:-}" = "UI tests" ] || exit 0
+if [ "${CI_XCODEBUILD_ACTION:-}" = "build-for-testing" ]; then
+  echo "test products: ${CI_TEST_PRODUCTS_PATH:-unset}"
+  [ -n "${CI_TEST_PRODUCTS_PATH:-}" ] && mkdir -p "$CI_TEST_PRODUCTS_PATH/e2e-stack" && echo hi > "$CI_TEST_PRODUCTS_PATH/e2e-stack/marker"
+  echo hi > "$(dirname "$0")/marker"
+  ls -la "$(dirname "$0")" "${CI_TEST_PRODUCTS_PATH:-/nonexistent}"
+  exit 0
+fi
 [ "${CI_XCODEBUILD_ACTION:-}" = "test-without-building" ] || exit 0
 
 work="${TMPDIR:-/tmp}/e2e"
