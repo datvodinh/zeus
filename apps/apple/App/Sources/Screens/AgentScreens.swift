@@ -445,7 +445,7 @@ struct AddAgentSheet: View {
                         if step == 1, machines.isEmpty { machines = approved }
                         if step == 2 { Task { await save(all: approved) } } else { step += 1 }
                     }
-                    .disabled(step == 1 && (agentModel.isEmpty || (login == "api_key" && loginEnv.isEmpty)))
+                    .disabled(step == 1 && login == "api_key" && loginEnv.isEmpty)
                     .accessibilityIdentifier("sheet-primary")
                 }
             }

@@ -406,7 +406,7 @@ struct SignInSheet: View {
                 }
                 .frame(minHeight: 68)
             }
-            .accessibilityIdentifier("key-field")
+            .region("key-field")
         case .done:
             VStack(spacing: 12) {
                 Mochi(state: .hello, size: 150, entrance: true)
