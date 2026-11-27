@@ -1,6 +1,7 @@
 package broker
 
 import (
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -10,18 +11,24 @@ func (s *Server) liveKit() bool {
 	return s.cfg.LiveKitURL != "" && s.cfg.LiveKitKey != "" && s.cfg.LiveKitSecret != ""
 }
 
-func roomOf(run string) string { return "screen-" + run }
+// roomOf is a desktop's LiveKit room: screen-<run> for an agent's, screen-sandbox-<machine> for a standing one.
+func roomOf(key string) string {
+	if run, ok := strings.CutPrefix(key, "run:"); ok {
+		return "screen-" + run
+	}
+	return "screen-" + strings.ReplaceAll(key, ":", "-")
+}
 
-// roomToken is a LiveKit access token for one run's screen room: the computer may only publish, a viewer may only
+// roomToken is a LiveKit access token for one desktop's screen room: the computer may only publish, a viewer may only
 // subscribe. Input never goes through LiveKit; it stays on the broker socket.
-func (s *Server) roomToken(run, identity string, publish bool) (string, error) {
+func (s *Server) roomToken(key, identity string, publish bool) (string, error) {
 	now := time.Now()
 	ttl := time.Hour
 	if publish {
 		ttl = 12 * time.Hour
 	}
 	video := map[string]any{
-		"room": roomOf(run), "roomJoin": true,
+		"room": roomOf(key), "roomJoin": true,
 		"canPublish": publish, "canSubscribe": !publish, "canPublishData": false,
 	}
 	if publish {

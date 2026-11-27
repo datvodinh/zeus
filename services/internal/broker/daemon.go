@@ -80,7 +80,7 @@ func (s *Server) servePair(w http.ResponseWriter, r *http.Request) {
 			if name == "" {
 				name = f.Name
 			}
-			facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Commands: checkedCommands(sc.Role, f.Commands)})
+			facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), Commands: checkedCommands(sc.Role, f.Commands)})
 			m, err := s.q.CreateMachine(ctx, store.CreateMachineParams{
 				ID: ids.New("m"), Name: name, Role: sc.Role, Env: sc.Env, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
 			})
@@ -224,7 +224,7 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	}
 	old := factsOf(m)
 	facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
-		Sandbox: f.Sandbox, HostScripts: old.HostScripts, Commands: checkedCommands(m.Role, f.Commands)})
+		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, Commands: checkedCommands(m.Role, f.Commands)})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.id, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	s.mu.Lock()
 	if prev := s.daemons[d.id]; prev != nil && prev != d {
@@ -264,6 +264,7 @@ func (s *Server) daemonGone(ctx context.Context, d *daemonSess) {
 	}
 	s.logger.Info("machine offline", "machine", d.id)
 	s.endClaudeSetup(ctx, d.id)
+	s.desktopsGone(ctx, d.id)
 	// Runs on it move after MoveAfter unless it comes back.
 	go func() {
 		time.Sleep(s.cfg.MoveAfter)
@@ -313,6 +314,9 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		return nil, s.runFinished(ctx, d, p.RunFinish)
 	case *pb.Request_ScreenFrame:
 		s.relayFrame(ctx, p.ScreenFrame)
+		return nil, nil
+	case *pb.Request_DesktopReport:
+		s.desktopReport(ctx, d, p.DesktopReport.GetDesktop())
 		return nil, nil
 	case *pb.Request_LeaseGet:
 		l, err := s.runLease(ctx, d, p.LeaseGet)

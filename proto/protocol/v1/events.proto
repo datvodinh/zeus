@@ -52,6 +52,7 @@ message StreamEvent {
     UserMessage user_message = 38;
     ScheduleEvent schedule_event = 39;
     FileChanged file_changed = 40;
+    DesktopChanged desktop_changed = 41;
     Other other = 99;
   }
 }
@@ -157,6 +158,13 @@ message CuStep {
 }
 
 // ScreenInfo says a run has a live screen and who drives it.
+// DesktopChanged is a desktop on the fleet stream: opened | closed | driver | timeout (the broker handed back after
+// the app went quiet).
+message DesktopChanged {
+  Desktop desktop = 1;
+  string reason = 2;
+}
+
 message ScreenInfo {
   string run = 1;
   bool live = 2;

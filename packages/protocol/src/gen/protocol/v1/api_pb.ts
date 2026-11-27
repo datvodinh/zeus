@@ -6,7 +6,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Agent, Approval, CapabilityCallInfo, FileBy, FileEntry, LeaseInfo, Machine, Output, Project, RuleInfo, Run, Schedule, ScheduleRun, Thread, Usage } from "./common_pb";
+import type { Agent, Approval, CapabilityCallInfo, Desktop, FileBy, FileEntry, LeaseInfo, Machine, Output, Project, RuleInfo, Run, Schedule, ScheduleRun, Thread, Usage } from "./common_pb";
 import { file_protocol_v1_common } from "./common_pb";
 import type { StreamEvent } from "./events_pb";
 import { file_protocol_v1_events } from "./events_pb";
@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/api.proto.
  */
 export const file_protocol_v1_api: GenFile = /*@__PURE__*/
-  fileDesc("ChVwcm90b2NvbC92MS9hcGkucHJvdG8SC3Byb3RvY29sLnYxIjEKDFN0cmVhbUN1cnNvchIOCgZzdHJlYW0YASABKAkSEQoJc2luY2Vfc2VxGAIgASgEIkcKCVN1YnNjcmliZRIqCgdzdHJlYW1zGAEgAygLMhkucHJvdG9jb2wudjEuU3RyZWFtQ3Vyc29yEg4KBmRldGFpbBgCIAEoCSIeCgtVbnN1YnNjcmliZRIPCgdzdHJlYW1zGAEgAygJIpoBCg1Qcm9qZWN0Q3JlYXRlEgwKBG5hbWUYASABKAkSFAoMaW5zdHJ1Y3Rpb25zGAIgASgJEg0KBXJlcG9zGAMgAygJEhAKCG1hY2hpbmVzGAQgAygJEgsKA2VudhgFIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYBiABKAkSDAoEaWNvbhgHIAEoCRINCgVjb2xvchgIIAEoCSKmAQoNUHJvamVjdFVwZGF0ZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhQKDGluc3RydWN0aW9ucxgDIAEoCRINCgVyZXBvcxgEIAMoCRIQCghtYWNoaW5lcxgFIAMoCRILCgNlbnYYBiABKAkSGgoSc2Vzc2lvbl92aXNpYmlsaXR5GAcgASgJEgwKBGljb24YCCABKAkSDQoFY29sb3IYCSABKAkiCgoIUmVwb0xpc3QiFgoFUmVwb3MSDQoFcmVwb3MYASADKAkiDQoLUHJvamVjdExpc3QiWwoIQ2hhdFNlbmQSDwoHcHJvamVjdBgBIAEoCRIMCgR0ZXh0GAIgASgJEjAKC2F0dGFjaG1lbnRzGAMgAygLMhsucHJvdG9jb2wudjEuQ2hhdEF0dGFjaG1lbnQiPAoOQ2hhdEF0dGFjaG1lbnQSEwoJdXBsb2FkX2lkGAEgASgJSAASDgoEcGF0aBgCIAEoCUgAQgUKA3JlZiI5CgpUaHJlYWRTZW5kEg4KBnRocmVhZBgBIAEoCRIMCgR0ZXh0GAIgASgJEg0KBXN0ZWVyGAMgASgIIi8KDlRocmVhZFNldE1vZGVsEg4KBnRocmVhZBgBIAEoCRINCgVtb2RlbBgCIAEoCSIrCglUaHJlYWRBY3QSDgoGdGhyZWFkGAEgASgJEg4KBmFjdGlvbhgCIAEoCSIzChBUaHJlYWRTZXRJbmJvdW5kEg4KBnRocmVhZBgBIAEoCRIPCgdpbmJvdW5kGAIgASgJIiwKClRocmVhZExpc3QSDwoHcHJvamVjdBgBIAEoCRINCgVzdGF0ZRgCIAEoCSIbCglUaHJlYWRHZXQSDgoGdGhyZWFkGAEgASgJIjwKDkRlY2lzaW9uQW5zd2VyEg4KBnN0cmVhbRgBIAEoCRIKCgJpZBgCIAEoCRIOCgZjaG9zZW4YAyABKAUiOgoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRILCgNlbnYYAyABKAkiDQoLTWFjaGluZUxpc3QifgoNTWFjaGluZURlY2lkZRIPCgdtYWNoaW5lGAEgASgJEhAKCGRlY2lzaW9uGAIgASgJEgsKA2VudhgDIAEoCRIRCgloYXJuZXNzZXMYBCADKAkSGQoMaG9zdF9zY3JpcHRzGAUgASgISACIAQFCDwoNX2hvc3Rfc2NyaXB0cyIOCgxBcHByb3ZhbExpc3QiYwoPQXBwcm92YWxSZXNvbHZlEgoKAmlkGAEgASgJEhAKCGRlY2lzaW9uGAIgASgJEg0KBXNjb3BlGAMgASgJEiMKBHJ1bGUYBCABKAsyFS5wcm90b2NvbC52MS5SdWxlSW5mbyIKCghSdWxlTGlzdCIYCgpSdWxlRGVsZXRlEgoKAmlkGAEgASgJIi0KBVJ1bGVzEiQKBXJ1bGVzGAEgAygLMhUucHJvdG9jb2wudjEuUnVsZUluZm8itwEKDUNyZWRlbnRpYWxTZXQSDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEgsKA2VudhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRINCgV2YWx1ZRgFIAEoCRISCgpleHBpcmVzX21zGAYgASgDEhAKCG1hY2hpbmVzGAcgAygJEg4KBmFnZW50cxgIIAMoCRIPCgdsZWFzZV9zGAkgASgFEhUKDWFza19lYWNoX3RpbWUYCiABKAgiSwoQQ3JlZGVudGlhbFJldm9rZRIMCgRraW5kGAEgASgJEgwKBG5hbWUYAiABKAkSCwoDZW52GAMgASgJEg4KBmRlbGV0ZRgEIAEoCCIQCg5DcmVkZW50aWFsTGlzdCILCglVc2FnZUxpc3QiYgoLU2NyZWVuV2F0Y2gSCwoDcnVuGAEgASgJEgoKAm9uGAIgASgIEg4KBmZyYW1lcxgDIAEoCBITCgtsaXZla2l0X3VybBgEIAEoCRIVCg1saXZla2l0X3Rva2VuGAUgASgJIjYKClNjcmVlbkxpdmUSCwoDdXJsGAEgASgJEg0KBXRva2VuGAIgASgJEgwKBHJvb20YAyABKAkiLwoNU2NyZWVuQ29udHJvbBILCgNydW4YASABKAkSEQoJdGFrZV9vdmVyGAIgASgIIloKC1NjcmVlbklucHV0EgsKA3J1bhgBIAEoCRIOCgZhY3Rpb24YAiABKAkSCQoBeBgDIAEoBRIJCgF5GAQgASgFEgwKBHRleHQYBSABKAkSCgoCZHkYBiABKAUiCwoJQWdlbnRMaXN0Ii0KCEFnZW50U2V0EiEKBWFnZW50GAEgASgLMhIucHJvdG9jb2wudjEuQWdlbnQiGQoLQWdlbnREZWxldGUSCgoCaWQYASABKAkiLAoGQWdlbnRzEiIKBmFnZW50cxgBIAMoCzISLnByb3RvY29sLnYxLkFnZW50Ih0KCk91dHB1dExpc3QSDwoHcHJvamVjdBgBIAEoCSJrCgpPdXRwdXRJdGVtEiMKBm91dHB1dBgBIAEoCzITLnByb3RvY29sLnYxLk91dHB1dBIOCgZ0aHJlYWQYAiABKAkSFAoMdGhyZWFkX3RpdGxlGAMgASgJEhIKCmNyZWF0ZWRfbXMYBCABKAMiMwoHT3V0cHV0cxIoCgdvdXRwdXRzGAEgAygLMhcucHJvdG9jb2wudjEuT3V0cHV0SXRlbSIfCgxTY2hlZHVsZUxpc3QSDwoHcHJvamVjdBgBIAEoCSI2CgtTY2hlZHVsZVNldBInCghzY2hlZHVsZRgBIAEoCzIVLnByb3RvY29sLnYxLlNjaGVkdWxlIikKC1NjaGVkdWxlQWN0EgoKAmlkGAEgASgJEg4KBmFjdGlvbhgCIAEoCSIaCgxTY2hlZHVsZVJ1bnMSCgoCaWQYASABKAkiNQoJU2NoZWR1bGVzEigKCXNjaGVkdWxlcxgBIAMoCzIVLnByb3RvY29sLnYxLlNjaGVkdWxlIjkKD1NjaGVkdWxlSGlzdG9yeRImCgRydW5zGAEgAygLMhgucHJvdG9jb2wudjEuU2NoZWR1bGVSdW4iDQoLU2V0dGluZ3NHZXQi3AQKCFNldHRpbmdzEjcKEWNvb3JkaW5hdG9yX2hvc3RzGAEgAygLMhwucHJvdG9jb2wudjEuQ29vcmRpbmF0b3JIb3N0EiUKHW1heF9wYXJhbGxlbF9wZXJfc3Vic2NyaXB0aW9uGAIgASgFEhsKE2RhaWx5X3NwZW5kX2NhcF91c2QYAyABKAESEQoJdGltZV96b25lGAQgASgJEhwKFGRlZmF1bHRfd29ya2VyX21vZGVsGAUgASgJEhcKD3N3aXRjaF9vbl9saW1pdBgGIAEoCBIfChdzd2l0Y2hfYmFja19hZnRlcl9yZXNldBgHIAEoCBISCgpicmllZl90aW1lGAggASgJEhQKDGJyaWVmX3RvcGljcxgJIAMoCRIZChFhcHByb3ZlX3Byb2Rfd2l0aBgKIAEoCRIaChJhcHByb3ZhbHNfb25fcGhvbmUYCyABKAgSEwoLcXVpZXRfaG91cnMYDCABKAkSPAoMZW52X2RlZmF1bHRzGA0gAygLMiYucHJvdG9jb2wudjEuU2V0dGluZ3MuRW52RGVmYXVsdHNFbnRyeRIRCglvbmJvYXJkZWQYDiABKAgSOgoLZW52X2luYm91bmQYDyADKAsyJS5wcm90b2NvbC52MS5TZXR0aW5ncy5FbnZJbmJvdW5kRW50cnkaMgoQRW52RGVmYXVsdHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjEKD0VudkluYm91bmRFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlIKD0Nvb3JkaW5hdG9ySG9zdBIPCgdoYXJuZXNzGAEgASgJEg0KBW1vZGVsGAIgASgJEg0KBWxvZ2luGAMgASgJEhAKCG5vX2xvZ2luGAQgASgIIhoKCUNoYWxsZW5nZRINCgVub25jZRgBIAEoCSJRCghQYWlySm9pbhIMCgRjb2RlGAEgASgJEhIKCnB1YmxpY19rZXkYAiABKAkSIwoFZmFjdHMYAyABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIh4KCVBhaXJQcm92ZRIRCglzaWduYXR1cmUYASABKAkiVgoKUGFpclJlc3VsdBISCgptYWNoaW5lX2lkGAEgASgJEhAKCGNlcnRfcGVtGAIgASgJEg4KBmNhX3BlbRgDIAEoCRISCgpkYWVtb25fdXJsGAQgASgJIlYKC0RhZW1vbkhlbGxvEhEKCXNpZ25hdHVyZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEiMKBWZhY3RzGAMgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZSJbCgtIZWxsb1Jlc3VsdBIlCgdtYWNoaW5lGAEgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZRIQCghjZXJ0X3BlbRgCIAEoCRITCgtoZWFydGJlYXRfcxgDIAEoBSIZCglIZWFydGJlYXQSDAoEcnVucxgBIAMoCSL8AQoLUnVuQXNzaWduZWQSHQoDcnVuGAEgASgLMhAucHJvdG9jb2wudjEuUnVuEiMKBnRocmVhZBgCIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBIOCgZwcm9tcHQYAyABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBCABKAkSEgoKdGFza190b2tlbhgFIAEoCRIcChRwcm9qZWN0X2luc3RydWN0aW9ucxgGIAEoCRIRCgl0aW1lb3V0X3MYByABKAUSDwoHc2FuZGJveBgIIAEoCBIrCgpjaGVja3BvaW50GAkgASgLMhcucHJvdG9jb2wudjEuQ2hlY2twb2ludCJPCgpDaGVja3BvaW50EgoKAmlkGAEgASgJEhEKCW1ldGFfanNvbhgCIAEoCRIMCgRzaXplGAMgASgDEhQKDGZyb21fbWFjaGluZRgEIAEoCSIsCg1SdW5QdXNoQnJhbmNoEgsKA3J1bhgBIAEoCRIOCgZicmFuY2gYAiABKAkiRwoJUnVuQWNjZXB0EgsKA3J1bhgBIAEoCRIWCg5uYXRpdmVfc2Vzc2lvbhgCIAEoCRIVCg1yZXN0b3JlX2Vycm9yGAMgASgJIlYKCVJ1bkV2ZW50cxILCgNydW4YASABKAkSEgoKZmlyc3RfZHNlcRgCIAEoBBIoCgZldmVudHMYAyADKAsyGC5wcm90b2NvbC52MS5TdHJlYW1FdmVudCIhCgxSdW5FdmVudHNBY2sSEQoJdXB0b19kc2VxGAEgASgEIoUBCglSdW5GaW5pc2gSCwoDcnVuGAEgASgJEg0KBXN0YXRlGAIgASgJEg8KB3N1bW1hcnkYAyABKAkSJAoHb3V0cHV0cxgEIAMoCzITLnByb3RvY29sLnYxLk91dHB1dBIWCg5uYXRpdmVfc2Vzc2lvbhgFIAEoCRINCgVlcnJvchgGIAEoCSJDCghSdW5JbnB1dBILCgNydW4YASABKAkSDAoEdGV4dBgCIAEoCRINCgV0cnVzdBgDIAEoCRINCgVzdGVlchgEIAEoCCIoCglSdW5DYW5jZWwSCwoDcnVuGAEgASgJEg4KBnJlYXNvbhgCIAEoCSIpCgtSdW5TZXRNb2RlbBILCgNydW4YASABKAkSDQoFbW9kZWwYAiABKAkiZQoLU2NyZWVuRnJhbWUSCwoDcnVuGAEgASgJEgwKBGpwZWcYAiABKAwSDQoFd2lkdGgYAyABKAUSDgoGaGVpZ2h0GAQgASgFEg0KBWZyYW1lGAUgASgEEg0KBWNvdmVyGAYgASgIIjUKCExlYXNlR2V0EgsKA3J1bhgBIAEoCRINCgVraW5kcxgCIAMoCRINCgVtb2RlbBgDIAEoCSKUAQoFTGVhc2USKAoDZW52GAEgAygLMhsucHJvdG9jb2wudjEuTGVhc2UuRW52RW50cnkSEgoKZXhwaXJlc19tcxgCIAEoAxINCgVsb2dpbhgDIAEoCRISCgprZXlfaGVscGVyGAQgASgIGioKCEVudkVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiQwoLQXBwcm92YWxBc2sSCwoDcnVuGAEgASgJEicKCGFwcHJvdmFsGAIgASgLMhUucHJvdG9jb2wudjEuQXBwcm92YWwiNAoQQXBwcm92YWxEZWNpc2lvbhIQCghkZWNpc2lvbhgBIAEoCRIOCgZyZWFzb24YAiABKAkikgEKC0xvZ2luUmVwb3J0Eg8KB2hhcm5lc3MYASABKAkSDAoEY29kZRgCIAEoCRILCgN1cmwYAyABKAkSEgoKZXhwaXJlc19tcxgEIAEoAxIMCgRkb25lGAUgASgIEgoKAm9rGAYgASgIEgsKA3J1bhgHIAEoCRINCgVwYXN0ZRgIIAEoCBINCgV0b2tlbhgJIAEoCSIlCglMb2dpbkNvZGUSCgoCaWQYASABKAkSDAoEY29kZRgCIAEoCSIpCgtDbGF1ZGVTZXR1cBIMCgRjb2RlGAEgASgJEgwKBHN0b3AYAiABKAgiPQoLVXNhZ2VSZXBvcnQSCwoDcnVuGAEgASgJEiEKBXVzYWdlGAIgASgLMhIucHJvdG9jb2wudjEuVXNhZ2UiTQoQR2l0Q3JlZGVudGlhbEdldBILCgNydW4YASABKAkSEAoIcHJvdG9jb2wYAiABKAkSDAoEaG9zdBgDIAEoCRIMCgRwYXRoGAQgASgJIkcKDUdpdENyZWRlbnRpYWwSEAoIdXNlcm5hbWUYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSEgoKZXhwaXJlc19tcxgDIAEoAyI9Cg1BZ2VudFRvb2xDYWxsEgsKA3J1bhgBIAEoCRIMCgR0b29sGAIgASgJEhEKCWFyZ3NfanNvbhgDIAEoCSImCg9BZ2VudFRvb2xSZXN1bHQSEwoLcmVzdWx0X2pzb24YASABKAkiLAoKQ29vcmRIZWxsbxINCgV0b2tlbhgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJIrEBCgRXYWtlEgoKAmlkGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEa2luZBgDIAEoCRIQCghlbnZlbG9wZRgEIAEoCRIUCgxjb250ZXh0X3BhY2sYBSABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBiABKAkSKgoEaG9zdBgHIAEoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBISCgp0aW1lb3V0X21zGAggASgDInEKCFdha2VEb25lEgwKBHdha2UYASABKAkSFAoMaG9zdF9zZXNzaW9uGAIgASgJEg8KB291dGNvbWUYAyABKAkSDQoFZXJyb3IYBCABKAkSIQoFdXNhZ2UYBSABKAsyEi5wcm90b2NvbC52MS5Vc2FnZSJPCg1Db29yZFRvb2xDYWxsEgwKBHdha2UYASABKAkSDwoHcHJvamVjdBgCIAEoCRIMCgR0b29sGAMgASgJEhEKCWFyZ3NfanNvbhgEIAEoCSJFCgtDb29yZEV2ZW50cxIMCgR3YWtlGAEgASgJEigKBmV2ZW50cxgCIAMoCzIYLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50IiYKD0Nvb3JkVG9vbFJlc3VsdBITCgtyZXN1bHRfanNvbhgBIAEoCSIECgJPayI2Cg1Qcm9qZWN0UmVzdWx0EiUKB3Byb2plY3QYASABKAsyFC5wcm90b2NvbC52MS5Qcm9qZWN0IjIKCFByb2plY3RzEiYKCHByb2plY3RzGAEgAygLMhQucHJvdG9jb2wudjEuUHJvamVjdCIvCgdUaHJlYWRzEiQKB3RocmVhZHMYASADKAsyEy5wcm90b2NvbC52MS5UaHJlYWQiUwoMVGhyZWFkRGV0YWlsEiMKBnRocmVhZBgBIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBIeCgRydW5zGAIgAygLMhAucHJvdG9jb2wudjEuUnVuIlcKCVNldHVwQ29kZRIMCgRjb2RlGAEgASgJEg8KB2NvbW1hbmQYAiABKAkSEgoKZXhwaXJlc19tcxgDIAEoAxIXCg93aW5kb3dzX2NvbW1hbmQYBCABKAkiMgoITWFjaGluZXMSJgoIbWFjaGluZXMYASADKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIjUKCUFwcHJvdmFscxIoCglhcHByb3ZhbHMYASADKAsyFS5wcm90b2NvbC52MS5BcHByb3ZhbCLzAQoOQ3JlZGVudGlhbEluZm8SDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEgsKA2VudhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgpleHBpcmVzX21zGAUgASgDEhIKCnVwZGF0ZWRfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSDgoGYWdlbnRzGAggAygJEg8KB2xlYXNlX3MYCSABKAUSFQoNYXNrX2VhY2hfdGltZRgKIAEoCBImCgZsZWFzZXMYCyADKAsyFi5wcm90b2NvbC52MS5MZWFzZUluZm8SDAoEaGludBgMIAEoCSI/CgtDcmVkZW50aWFscxIwCgtjcmVkZW50aWFscxgBIAMoCzIbLnByb3RvY29sLnYxLkNyZWRlbnRpYWxJbmZvIiwKBlVzYWdlcxIiCgZ1c2FnZXMYASADKAsyEi5wcm90b2NvbC52MS5Vc2FnZSIWCghBY2NlcHRlZBIKCgJpZBgBIAEoCSI4CgxTdHJlYW1FdmVudHMSKAoGZXZlbnRzGAEgAygLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnQijwEKDUNhcGFiaWxpdHlSdW4SDAoEY2FsbBgBIAEoCRIPCgdjb21tYW5kGAIgASgJEjIKBGFyZ3MYAyADKAsyJC5wcm90b2NvbC52MS5DYXBhYmlsaXR5UnVuLkFyZ3NFbnRyeRorCglBcmdzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJeChBDYXBhYmlsaXR5UmVzdWx0EgwKBGNhbGwYASABKAkSDAoEZXhpdBgCIAEoBRIMCgRyb3dzGAMgAygJEhEKCXRydW5jYXRlZBgEIAEoCBINCgVlcnJvchgFIAEoCSIcCglOb2RlQ2FsbHMSDwoHbWFjaGluZRgBIAEoCSJRCg5EZXZpY2VSZWdpc3RlchINCgV0b2tlbhgBIAEoCRIQCghwbGF0Zm9ybRgCIAEoCRINCgV0b3BpYxgDIAEoCRIPCgdzYW5kYm94GAQgASgIIiEKEERldmljZVVucmVnaXN0ZXISDQoFdG9rZW4YASABKAkiPgoMTm9kZUNhbGxMaXN0Ei4KBWNhbGxzGAEgAygLMh8ucHJvdG9jb2wudjEuQ2FwYWJpbGl0eUNhbGxJbmZvIjMKDERhZW1vblVwZGF0ZRIQCghtYW5pZmVzdBgBIAEoDBIRCglzaWduYXR1cmUYAiABKAwiXQoJRmlsZXNMaXN0Eg8KB3Byb2plY3QYASABKAkSDgoGcHJlZml4GAIgASgJEhEKCXJlY3Vyc2l2ZRgDIAEoCBINCgVvcmRlchgEIAEoCRINCgVsaW1pdBgFIAEoBSIuCgVGaWxlcxIlCgVmaWxlcxgBIAMoCzIWLnByb3RvY29sLnYxLkZpbGVFbnRyeSI8CgtGaWxlc1NlYXJjaBIPCgdwcm9qZWN0GAEgASgJEg0KBXF1ZXJ5GAIgASgJEg0KBWxpbWl0GAMgASgFIicKCUZpbGVSYW5nZRINCgVzdGFydBgBIAEoBRILCgNlbmQYAiABKAUicAoIRmlsZUxpbmUSDwoHcHJvamVjdBgBIAEoCRIMCgRwYXRoGAIgASgJEgwKBGxpbmUYAyABKAUSDwoHc25pcHBldBgEIAEoCRImCgZyYW5nZXMYBSADKAsyFi5wcm90b2NvbC52MS5GaWxlUmFuZ2UiXwoQRmlsZVNlYXJjaFJlc3VsdBIlCgVuYW1lcxgBIAMoCzIWLnByb3RvY29sLnYxLkZpbGVFbnRyeRIkCgVsaW5lcxgCIAMoCzIVLnByb3RvY29sLnYxLkZpbGVMaW5lIi0KDEZpbGVWZXJzaW9ucxIPCgdwcm9qZWN0GAEgASgJEgwKBHBhdGgYAiABKAkiXAoLRmlsZVZlcnNpb24SDwoHdmVyc2lvbhgBIAEoBRIfCgJieRgCIAEoCzITLnByb3RvY29sLnYxLkZpbGVCeRINCgVhdF9tcxgDIAEoAxIMCgRzaXplGAQgASgDIj0KD0ZpbGVWZXJzaW9uTGlzdBIqCgh2ZXJzaW9ucxgBIAMoCzIYLnByb3RvY29sLnYxLkZpbGVWZXJzaW9uIjUKCEZpbGVNb3ZlEg8KB3Byb2plY3QYASABKAkSDAoEZnJvbRgCIAEoCRIKCgJ0bxgDIAEoCSIrCgpGaWxlRGVsZXRlEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSIsCgtGaWxlUmVzdG9yZRIPCgdwcm9qZWN0GAEgASgJEgwKBHBhdGgYAiABKAkiQwoPQ29uZmxpY3RSZXNvbHZlEg8KB3Byb2plY3QYASABKAkSEQoJY29weV9wYXRoGAIgASgJEgwKBGtlZXAYAyABKAlCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common, file_protocol_v1_events]);
+  fileDesc("ChVwcm90b2NvbC92MS9hcGkucHJvdG8SC3Byb3RvY29sLnYxIjEKDFN0cmVhbUN1cnNvchIOCgZzdHJlYW0YASABKAkSEQoJc2luY2Vfc2VxGAIgASgEIkcKCVN1YnNjcmliZRIqCgdzdHJlYW1zGAEgAygLMhkucHJvdG9jb2wudjEuU3RyZWFtQ3Vyc29yEg4KBmRldGFpbBgCIAEoCSIeCgtVbnN1YnNjcmliZRIPCgdzdHJlYW1zGAEgAygJIpoBCg1Qcm9qZWN0Q3JlYXRlEgwKBG5hbWUYASABKAkSFAoMaW5zdHJ1Y3Rpb25zGAIgASgJEg0KBXJlcG9zGAMgAygJEhAKCG1hY2hpbmVzGAQgAygJEgsKA2VudhgFIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYBiABKAkSDAoEaWNvbhgHIAEoCRINCgVjb2xvchgIIAEoCSKmAQoNUHJvamVjdFVwZGF0ZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhQKDGluc3RydWN0aW9ucxgDIAEoCRINCgVyZXBvcxgEIAMoCRIQCghtYWNoaW5lcxgFIAMoCRILCgNlbnYYBiABKAkSGgoSc2Vzc2lvbl92aXNpYmlsaXR5GAcgASgJEgwKBGljb24YCCABKAkSDQoFY29sb3IYCSABKAkiCgoIUmVwb0xpc3QiFgoFUmVwb3MSDQoFcmVwb3MYASADKAkiDQoLUHJvamVjdExpc3QiWwoIQ2hhdFNlbmQSDwoHcHJvamVjdBgBIAEoCRIMCgR0ZXh0GAIgASgJEjAKC2F0dGFjaG1lbnRzGAMgAygLMhsucHJvdG9jb2wudjEuQ2hhdEF0dGFjaG1lbnQiPAoOQ2hhdEF0dGFjaG1lbnQSEwoJdXBsb2FkX2lkGAEgASgJSAASDgoEcGF0aBgCIAEoCUgAQgUKA3JlZiI5CgpUaHJlYWRTZW5kEg4KBnRocmVhZBgBIAEoCRIMCgR0ZXh0GAIgASgJEg0KBXN0ZWVyGAMgASgIIi8KDlRocmVhZFNldE1vZGVsEg4KBnRocmVhZBgBIAEoCRINCgVtb2RlbBgCIAEoCSIrCglUaHJlYWRBY3QSDgoGdGhyZWFkGAEgASgJEg4KBmFjdGlvbhgCIAEoCSIzChBUaHJlYWRTZXRJbmJvdW5kEg4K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CgpjcmVhdGVkX21zGAQgASgDIjMKB091dHB1dHMSKAoHb3V0cHV0cxgBIAMoCzIXLnByb3RvY29sLnYxLk91dHB1dEl0ZW0iHwoMU2NoZWR1bGVMaXN0Eg8KB3Byb2plY3QYASABKAkiNgoLU2NoZWR1bGVTZXQSJwoIc2NoZWR1bGUYASABKAsyFS5wcm90b2NvbC52MS5TY2hlZHVsZSIpCgtTY2hlZHVsZUFjdBIKCgJpZBgBIAEoCRIOCgZhY3Rpb24YAiABKAkiGgoMU2NoZWR1bGVSdW5zEgoKAmlkGAEgASgJIjUKCVNjaGVkdWxlcxIoCglzY2hlZHVsZXMYASADKAsyFS5wcm90b2NvbC52MS5TY2hlZHVsZSI5Cg9TY2hlZHVsZUhpc3RvcnkSJgoEcnVucxgBIAMoCzIYLnByb3RvY29sLnYxLlNjaGVkdWxlUnVuIg0KC1NldHRpbmdzR2V0ItwECghTZXR0aW5ncxI3ChFjb29yZGluYXRvcl9ob3N0cxgBIAMoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBIlCh1tYXhfcGFyYWxsZWxfcGVyX3N1YnNjcmlwdGlvbhgCIAEoBRIbChNkYWlseV9zcGVuZF9jYXBfdXNkGAMgASgBEhEKCXRpbWVfem9uZRgEIAEoCRIcChRkZWZhdWx0X3dvcmtlcl9tb2RlbBgFIAEoCRIXCg9zd2l0Y2hfb25fbGltaXQYBiABKAgSHwoXc3dpdGNoX2JhY2tfYWZ0ZXJfcmVzZXQYByABKAgSEgoKYnJpZWZfdGltZRgIIAEoCRIUCgxicmllZl90b3BpY3MYCSADKAkSGQoRYXBwcm92ZV9wcm9kX3dpdGgYCiABKAkSGgoSYXBwcm92YWxzX29uX3Bob25lGAsgASgIEhMKC3F1aWV0X2hvdXJzGAwgASgJEjwKDGVudl9kZWZhdWx0cxgNIAMoCzImLnByb3RvY29sLnYxLlNldHRpbmdzLkVudkRlZmF1bHRzRW50cnkSEQoJb25ib2FyZGVkGA4gASgIEjoKC2Vudl9pbmJvdW5kGA8gAygLMiUucHJvdG9jb2wudjEuU2V0dGluZ3MuRW52SW5ib3VuZEVudHJ5GjIKEEVudkRlZmF1bHRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARoxCg9FbnZJbmJvdW5kRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJSCg9Db29yZGluYXRvckhvc3QSDwoHaGFybmVzcxgBIAEoCRINCgVtb2RlbBgCIAEoCRINCgVsb2dpbhgDIAEoCRIQCghub19sb2dpbhgEIAEoCCIaCglDaGFsbGVuZ2USDQoFbm9uY2UYASABKAkiUQoIUGFpckpvaW4SDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgJEiMKBWZhY3RzGAMgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZSIeCglQYWlyUHJvdmUSEQoJc2lnbmF0dXJlGAEgASgJIlYKClBhaXJSZXN1bHQSEgoKbWFjaGluZV9pZBgBIAEoCRIQCghjZXJ0X3BlbRgCIAEoCRIOCgZjYV9wZW0YAyABKAkSEgoKZGFlbW9uX3VybBgEIAEoCSJWCgtEYWVtb25IZWxsbxIRCglzaWduYXR1cmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUiWwoLSGVsbG9SZXN1bHQSJQoHbWFjaGluZRgBIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUSEAoIY2VydF9wZW0YAiABKAkSEwoLaGVhcnRiZWF0X3MYAyABKAUiGQoJSGVhcnRiZWF0EgwKBHJ1bnMYASADKAki/AEKC1J1bkFzc2lnbmVkEh0KA3J1bhgBIAEoCzIQLnByb3RvY29sLnYxLlJ1bhIjCgZ0aHJlYWQYAiABKAsyEy5wcm90b2NvbC52MS5UaHJlYWQSDgoGcHJvbXB0GAMgASgJEhYKDnJlc3VtZV9zZXNzaW9uGAQgASgJEhIKCnRhc2tfdG9rZW4YBSABKAkSHAoUcHJvamVjdF9pbnN0cnVjdGlvbnMYBiABKAkSEQoJdGltZW91dF9zGAcgASgFEg8KB3NhbmRib3gYCCABKAgSKwoKY2hlY2twb2ludBgJIAEoCzIXLnByb3RvY29sLnYxLkNoZWNrcG9pbnQiTwoKQ2hlY2twb2ludBIKCgJpZBgBIAEoCRIRCgltZXRhX2pzb24YAiABKAkSDAoEc2l6ZRgDIAEoAxIUCgxmcm9tX21hY2hpbmUYBCABKAkiLAoNUnVuUHVzaEJyYW5jaBILCgNydW4YASABKAkSDgoGYnJhbmNoGAIgASgJIkcKCVJ1bkFjY2VwdBILCgNydW4YASABKAkSFgoObmF0aXZlX3Nlc3Npb24YAiABKAkSFQoNcmVzdG9yZV9lcnJvchgDIAEoCSJWCglSdW5FdmVudHMSCwoDcnVuGAEgASgJEhIKCmZpcnN0X2RzZXEYAiABKAQSKAoGZXZlbnRzGAMgAygLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnQiIQoMUnVuRXZlbnRzQWNrEhEKCXVwdG9fZHNlcRgBIAEoBCKFAQoJUnVuRmluaXNoEgsKA3J1bhgBIAEoCRINCgVzdGF0ZRgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJEiQKB291dHB1dHMYBCADKAsyEy5wcm90b2NvbC52MS5PdXRwdXQSFgoObmF0aXZlX3Nlc3Npb24YBSABKAkSDQoFZXJyb3IYBiABKAkiQwoIUnVuSW5wdXQSCwoDcnVuGAEgASgJEgwKBHRleHQYAiABKAkSDQoFdHJ1c3QYAyABKAkSDQoFc3RlZXIYBCABKAgiKAoJUnVuQ2FuY2VsEgsKA3J1bhgBIAEoCRIOCgZyZWFzb24YAiABKAkiKQoLUnVuU2V0TW9kZWwSCwoDcnVuGAEgASgJEg0KBW1vZGVsGAIgASgJIoUBCgtTY3JlZW5GcmFtZRILCgNydW4YASABKAkSDAoEanBlZxgCIAEoDBINCgV3aWR0aBgDIAEoBRIOCgZoZWlnaHQYBCABKAUSDQoFZnJhbWUYBSABKAQSDQoFY292ZXIYBiABKAgSDwoHZGVza3RvcBgHIAEoCRINCgV0aHVtYhgIIAEoCCI1CghMZWFzZUdldBILCgNydW4YASABKAkSDQoFa2luZHMYAiADKAkSDQoFbW9kZWwYAyABKAkilAEKBUxlYXNlEigKA2VudhgBIAMoCzIbLnByb3RvY29sLnYxLkxlYXNlLkVudkVudHJ5EhIKCmV4cGlyZXNfbXMYAiABKAMSDQoFbG9naW4YAyABKAkSEgoKa2V5X2hlbHBlchgEIAEoCBoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIkMKC0FwcHJvdmFsQXNrEgsKA3J1bhgBIAEoCRInCghhcHByb3ZhbBgCIAEoCzIVLnByb3RvY29sLnYxLkFwcHJvdmFsIjQKEEFwcHJvdmFsRGVjaXNpb24SEAoIZGVjaXNpb24YASABKAkSDgoGcmVhc29uGAIgASgJIpIBCgtMb2dpblJlcG9ydBIPCgdoYXJuZXNzGAEgASgJEgwKBGNvZGUYAiABKAkSCwoDdXJsGAMgASgJEhIKCmV4cGlyZXNfbXMYBCABKAMSDAoEZG9uZRgFIAEoCBIKCgJvaxgGIAEoCBILCgNydW4YByABKAkSDQoFcGFzdGUYCCABKAgSDQoFdG9rZW4YCSABKAkiJQoJTG9naW5Db2RlEgoKAmlkGAEgASgJEgwKBGNvZGUYAiABKAkiKQoLQ2xhdWRlU2V0dXASDAoEY29kZRgBIAEoCRIMCgRzdG9wGAIgASgIIj0KC1VzYWdlUmVwb3J0EgsKA3J1bhgBIAEoCRIhCgV1c2FnZRgCIAEoCzISLnByb3RvY29sLnYxLlVzYWdlIk0KEEdpdENyZWRlbnRpYWxHZXQSCwoDcnVuGAEgASgJEhAKCHByb3RvY29sGAIgASgJEgwKBGhvc3QYAyABKAkSDAoEcGF0aBgEIAEoCSJHCg1HaXRDcmVkZW50aWFsEhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJEhIKCmV4cGlyZXNfbXMYAyABKAMiPQoNQWdlbnRUb29sQ2FsbBILCgNydW4YASABKAkSDAoEdG9vbBgCIAEoCRIRCglhcmdzX2pzb24YAyABKAkiJgoPQWdlbnRUb29sUmVzdWx0EhMKC3Jlc3VsdF9qc29uGAEgASgJIiwKCkNvb3JkSGVsbG8SDQoFdG9rZW4YASABKAkSDwoHdmVyc2lvbhgCIAEoCSKxAQoEV2FrZRIKCgJpZBgBIAEoCRIPCgdwcm9qZWN0GAIgASgJEgwKBGtpbmQYAyABKAkSEAoIZW52ZWxvcGUYBCABKAkSFAoMY29udGV4dF9wYWNrGAUgASgJEhYKDnJlc3VtZV9zZXNzaW9uGAYgASgJEioKBGhvc3QYByABKAsyHC5wcm90b2NvbC52MS5Db29yZGluYXRvckhvc3QSEgoKdGltZW91dF9tcxgIIAEoAyJxCghXYWtlRG9uZRIMCgR3YWtlGAEgASgJEhQKDGhvc3Rfc2Vzc2lvbhgCIAEoCRIPCgdvdXRjb21lGAMgASgJEg0KBWVycm9yGAQgASgJEiEKBXVzYWdlGAUgASgLMhIucHJvdG9jb2wudjEuVXNhZ2UiTwoNQ29vcmRUb29sQ2FsbBIMCgR3YWtlGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEdG9vbBgDIAEoCRIRCglhcmdzX2pzb24YBCABKAkiRQoLQ29vcmRFdmVudHMSDAoEd2FrZRgBIAEoCRIoCgZldmVudHMYAiADKAsyGC5wcm90b2NvbC52MS5TdHJlYW1FdmVudCImCg9Db29yZFRvb2xSZXN1bHQSEwoLcmVzdWx0X2pzb24YASABKAkiBAoCT2siNgoNUHJvamVjdFJlc3VsdBIlCgdwcm9qZWN0GAEgASgLMhQucHJvdG9jb2wudjEuUHJvamVjdCIyCghQcm9qZWN0cxImCghwcm9qZWN0cxgBIAMoCzIULnByb3RvY29sLnYxLlByb2plY3QiLwoHVGhyZWFkcxIkCgd0aHJlYWRzGAEgAygLMhMucHJvdG9jb2wudjEuVGhyZWFkIlMKDFRocmVhZERldGFpbBIjCgZ0aHJlYWQYASABKAsyEy5wcm90b2NvbC52MS5UaHJlYWQSHgoEcnVucxgCIAMoCzIQLnByb3RvY29sLnYxLlJ1biJXCglTZXR1cENvZGUSDAoEY29kZRgBIAEoCRIPCgdjb21tYW5kGAIgASgJEhIKCmV4cGlyZXNfbXMYAyABKAMSFwoPd2luZG93c19jb21tYW5kGAQgASgJIjIKCE1hY2hpbmVzEiYKCG1hY2hpbmVzGAEgAygLMhQucHJvdG9jb2wudjEuTWFjaGluZSI1CglBcHByb3ZhbHMSKAoJYXBwcm92YWxzGAEgAygLMhUucHJvdG9jb2wudjEuQXBwcm92YWwi8wEKDkNyZWRlbnRpYWxJbmZvEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRILCgNlbnYYAyABKAkSEAoIcHJvdmlkZXIYBCABKAkSEgoKZXhwaXJlc19tcxgFIAEoAxISCgp1cGRhdGVkX21zGAYgASgDEhAKCG1hY2hpbmVzGAcgAygJEg4KBmFnZW50cxgIIAMoCRIPCgdsZWFzZV9zGAkgASgFEhUKDWFza19lYWNoX3RpbWUYCiABKAgSJgoGbGVhc2VzGAsgAygLMhYucHJvdG9jb2wudjEuTGVhc2VJbmZvEgwKBGhpbnQYDCABKAkiPwoLQ3JlZGVudGlhbHMSMAoLY3JlZGVudGlhbHMYASADKAsyGy5wcm90b2NvbC52MS5DcmVkZW50aWFsSW5mbyIsCgZVc2FnZXMSIgoGdXNhZ2VzGAEgAygLMhIucHJvdG9jb2wudjEuVXNhZ2UiFgoIQWNjZXB0ZWQSCgoCaWQYASABKAkiOAoMU3RyZWFtRXZlbnRzEigKBmV2ZW50cxgBIAMoCzIYLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50Io8BCg1DYXBhYmlsaXR5UnVuEgwKBGNhbGwYASABKAkSDwoHY29tbWFuZBgCIAEoCRIyCgRhcmdzGAMgAygLMiQucHJvdG9jb2wudjEuQ2FwYWJpbGl0eVJ1bi5BcmdzRW50cnkaKwoJQXJnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXgoQQ2FwYWJpbGl0eVJlc3VsdBIMCgRjYWxsGAEgASgJEgwKBGV4aXQYAiABKAUSDAoEcm93cxgDIAMoCRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiHAoJTm9kZUNhbGxzEg8KB21hY2hpbmUYASABKAkiUQoORGV2aWNlUmVnaXN0ZXISDQoFdG9rZW4YASABKAkSEAoIcGxhdGZvcm0YAiABKAkSDQoFdG9waWMYAyABKAkSDwoHc2FuZGJveBgEIAEoCCIhChBEZXZpY2VVbnJlZ2lzdGVyEg0KBXRva2VuGAEgASgJIj4KDE5vZGVDYWxsTGlzdBIuCgVjYWxscxgBIAMoCzIfLnByb3RvY29sLnYxLkNhcGFiaWxpdHlDYWxsSW5mbyIzCgxEYWVtb25VcGRhdGUSEAoIbWFuaWZlc3QYASABKAwSEQoJc2lnbmF0dXJlGAIgASgMIl0KCUZpbGVzTGlzdBIPCgdwcm9qZWN0GAEgASgJEg4KBnByZWZpeBgCIAEoCRIRCglyZWN1cnNpdmUYAyABKAgSDQoFb3JkZXIYBCABKAkSDQoFbGltaXQYBSABKAUiLgoFRmlsZXMSJQoFZmlsZXMYASADKAsyFi5wcm90b2NvbC52MS5GaWxlRW50cnkiPAoLRmlsZXNTZWFyY2gSDwoHcHJvamVjdBgBIAEoCRINCgVxdWVyeRgCIAEoCRINCgVsaW1pdBgDIAEoBSInCglGaWxlUmFuZ2USDQoFc3RhcnQYASABKAUSCwoDZW5kGAIgASgFInAKCEZpbGVMaW5lEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCRIMCgRsaW5lGAMgASgFEg8KB3NuaXBwZXQYBCABKAkSJgoGcmFuZ2VzGAUgAygLMhYucHJvdG9jb2wudjEuRmlsZVJhbmdlIl8KEEZpbGVTZWFyY2hSZXN1bHQSJQoFbmFtZXMYASADKAsyFi5wcm90b2NvbC52MS5GaWxlRW50cnkSJAoFbGluZXMYAiADKAsyFS5wcm90b2NvbC52MS5GaWxlTGluZSItCgxGaWxlVmVyc2lvbnMSDwoHcHJvamVjdBgBIAEoCRIMCgRwYXRoGAIgASgJIlwKC0ZpbGVWZXJzaW9uEg8KB3ZlcnNpb24YASABKAUSHwoCYnkYAiABKAsyEy5wcm90b2NvbC52MS5GaWxlQnkSDQoFYXRfbXMYAyABKAMSDAoEc2l6ZRgEIAEoAyI9Cg9GaWxlVmVyc2lvbkxpc3QSKgoIdmVyc2lvbnMYASADKAsyGC5wcm90b2NvbC52MS5GaWxlVmVyc2lvbiI1CghGaWxlTW92ZRIPCgdwcm9qZWN0GAEgASgJEgwKBGZyb20YAiABKAkSCgoCdG8YAyABKAkiKwoKRmlsZURlbGV0ZRIPCgdwcm9qZWN0GAEgASgJEgwKBHBhdGgYAiABKAkiLAoLRmlsZVJlc3RvcmUSDwoHcHJvamVjdBgBIAEoCRIMCgRwYXRoGAIgASgJIkMKD0NvbmZsaWN0UmVzb2x2ZRIPCgdwcm9qZWN0GAEgASgJEhEKCWNvcHlfcGF0aBgCIAEoCRIMCgRrZWVwGAMgASgJQjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common, file_protocol_v1_events]);
 
 /**
  * StreamCursor resumes one stream after since_seq (0 = from the start or the last snapshot).
@@ -860,6 +860,20 @@ export type ScreenWatch = Message<"protocol.v1.ScreenWatch"> & {
    * @generated from field: string livekit_token = 5;
    */
   livekitToken: string;
+
+  /**
+   * The desktop to watch (run still works for a run's own screen).
+   *
+   * @generated from field: string desktop = 6;
+   */
+  desktop: string;
+
+  /**
+   * Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+   *
+   * @generated from field: bool thumb = 7;
+   */
+  thumb: boolean;
 };
 
 /**
@@ -913,6 +927,18 @@ export type ScreenControl = Message<"protocol.v1.ScreenControl"> & {
    * @generated from field: bool take_over = 2;
    */
   takeOver: boolean;
+
+  /**
+   * @generated from field: string desktop = 3;
+   */
+  desktop: string;
+
+  /**
+   * The app went to the background: the broker hands back after 120 s unless you come back.
+   *
+   * @generated from field: bool background = 4;
+   */
+  background: boolean;
 };
 
 /**
@@ -934,7 +960,7 @@ export type ScreenInput = Message<"protocol.v1.ScreenInput"> & {
   run: string;
 
   /**
-   * click | type | key | scroll
+   * click | double | move | drag | type | key | paste | scroll
    *
    * @generated from field: string action = 2;
    */
@@ -951,6 +977,9 @@ export type ScreenInput = Message<"protocol.v1.ScreenInput"> & {
   y: number;
 
   /**
+   * type and paste: the text; key: a key name (esc, tab, enter, backspace, up, down, left, right, home, end,
+   * pageup, pagedown) or a character.
+   *
    * @generated from field: string text = 5;
    */
   text: string;
@@ -959,6 +988,37 @@ export type ScreenInput = Message<"protocol.v1.ScreenInput"> & {
    * @generated from field: int32 dy = 6;
    */
   dy: number;
+
+  /**
+   * @generated from field: string desktop = 7;
+   */
+  desktop: string;
+
+  /**
+   * left | right (click, double, drag).
+   *
+   * @generated from field: string button = 8;
+   */
+  button: string;
+
+  /**
+   * Held modifiers: ctrl, option, cmd, shift.
+   *
+   * @generated from field: repeated string mods = 9;
+   */
+  mods: string[];
+
+  /**
+   * drag: where it ends.
+   *
+   * @generated from field: int32 to_x = 10;
+   */
+  toX: number;
+
+  /**
+   * @generated from field: int32 to_y = 11;
+   */
+  toY: number;
 };
 
 /**
@@ -967,6 +1027,110 @@ export type ScreenInput = Message<"protocol.v1.ScreenInput"> & {
  */
 export const ScreenInputSchema: GenMessage<ScreenInput> = /*@__PURE__*/
   messageDesc(file_protocol_v1_api, 32);
+
+/**
+ * DesktopList lists the desktops of one computer, or of every computer.
+ *
+ * @generated from message protocol.v1.DesktopList
+ */
+export type DesktopList = Message<"protocol.v1.DesktopList"> & {
+  /**
+   * @generated from field: string machine = 1;
+   */
+  machine: string;
+};
+
+/**
+ * Describes the message protocol.v1.DesktopList.
+ * Use `create(DesktopListSchema)` to create a new message.
+ */
+export const DesktopListSchema: GenMessage<DesktopList> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_api, 33);
+
+/**
+ * @generated from message protocol.v1.Desktops
+ */
+export type Desktops = Message<"protocol.v1.Desktops"> & {
+  /**
+   * @generated from field: repeated protocol.v1.Desktop desktops = 1;
+   */
+  desktops: Desktop[];
+};
+
+/**
+ * Describes the message protocol.v1.Desktops.
+ * Use `create(DesktopsSchema)` to create a new message.
+ */
+export const DesktopsSchema: GenMessage<Desktops> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_api, 34);
+
+/**
+ * DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
+ * last use. Broker to daemon, desktop is the id to use.
+ *
+ * @generated from message protocol.v1.DesktopOpen
+ */
+export type DesktopOpen = Message<"protocol.v1.DesktopOpen"> & {
+  /**
+   * @generated from field: string machine = 1;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: string kind = 2;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string desktop = 3;
+   */
+  desktop: string;
+};
+
+/**
+ * Describes the message protocol.v1.DesktopOpen.
+ * Use `create(DesktopOpenSchema)` to create a new message.
+ */
+export const DesktopOpenSchema: GenMessage<DesktopOpen> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_api, 35);
+
+/**
+ * DesktopClose stops a desktop now.
+ *
+ * @generated from message protocol.v1.DesktopClose
+ */
+export type DesktopClose = Message<"protocol.v1.DesktopClose"> & {
+  /**
+   * @generated from field: string desktop = 1;
+   */
+  desktop: string;
+};
+
+/**
+ * Describes the message protocol.v1.DesktopClose.
+ * Use `create(DesktopCloseSchema)` to create a new message.
+ */
+export const DesktopCloseSchema: GenMessage<DesktopClose> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_api, 36);
+
+/**
+ * DesktopReport is the daemon telling the broker where a desktop stands.
+ *
+ * @generated from message protocol.v1.DesktopReport
+ */
+export type DesktopReport = Message<"protocol.v1.DesktopReport"> & {
+  /**
+   * @generated from field: protocol.v1.Desktop desktop = 1;
+   */
+  desktop?: Desktop | undefined;
+};
+
+/**
+ * Describes the message protocol.v1.DesktopReport.
+ * Use `create(DesktopReportSchema)` to create a new message.
+ */
+export const DesktopReportSchema: GenMessage<DesktopReport> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_api, 37);
 
 /**
  * AgentList lists configured agents.
@@ -981,7 +1145,7 @@ export type AgentList = Message<"protocol.v1.AgentList"> & {
  * Use `create(AgentListSchema)` to create a new message.
  */
 export const AgentListSchema: GenMessage<AgentList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 33);
+  messageDesc(file_protocol_v1_api, 38);
 
 /**
  * AgentSet adds or updates an agent (empty id adds).
@@ -1000,7 +1164,7 @@ export type AgentSet = Message<"protocol.v1.AgentSet"> & {
  * Use `create(AgentSetSchema)` to create a new message.
  */
 export const AgentSetSchema: GenMessage<AgentSet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 34);
+  messageDesc(file_protocol_v1_api, 39);
 
 /**
  * AgentDelete removes an agent.
@@ -1019,7 +1183,7 @@ export type AgentDelete = Message<"protocol.v1.AgentDelete"> & {
  * Use `create(AgentDeleteSchema)` to create a new message.
  */
 export const AgentDeleteSchema: GenMessage<AgentDelete> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 35);
+  messageDesc(file_protocol_v1_api, 40);
 
 /**
  * Agents returns configured agents.
@@ -1038,7 +1202,7 @@ export type Agents = Message<"protocol.v1.Agents"> & {
  * Use `create(AgentsSchema)` to create a new message.
  */
 export const AgentsSchema: GenMessage<Agents> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 36);
+  messageDesc(file_protocol_v1_api, 41);
 
 /**
  * OutputList lists a project's outputs for the Library.
@@ -1057,7 +1221,7 @@ export type OutputList = Message<"protocol.v1.OutputList"> & {
  * Use `create(OutputListSchema)` to create a new message.
  */
 export const OutputListSchema: GenMessage<OutputList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 37);
+  messageDesc(file_protocol_v1_api, 42);
 
 /**
  * OutputItem is one Library tile.
@@ -1091,7 +1255,7 @@ export type OutputItem = Message<"protocol.v1.OutputItem"> & {
  * Use `create(OutputItemSchema)` to create a new message.
  */
 export const OutputItemSchema: GenMessage<OutputItem> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 38);
+  messageDesc(file_protocol_v1_api, 43);
 
 /**
  * Outputs returns Library tiles, newest first.
@@ -1110,7 +1274,7 @@ export type Outputs = Message<"protocol.v1.Outputs"> & {
  * Use `create(OutputsSchema)` to create a new message.
  */
 export const OutputsSchema: GenMessage<Outputs> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 39);
+  messageDesc(file_protocol_v1_api, 44);
 
 /**
  * ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
@@ -1129,7 +1293,7 @@ export type ScheduleList = Message<"protocol.v1.ScheduleList"> & {
  * Use `create(ScheduleListSchema)` to create a new message.
  */
 export const ScheduleListSchema: GenMessage<ScheduleList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 40);
+  messageDesc(file_protocol_v1_api, 45);
 
 /**
  * ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
@@ -1148,7 +1312,7 @@ export type ScheduleSet = Message<"protocol.v1.ScheduleSet"> & {
  * Use `create(ScheduleSetSchema)` to create a new message.
  */
 export const ScheduleSetSchema: GenMessage<ScheduleSet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 41);
+  messageDesc(file_protocol_v1_api, 46);
 
 /**
  * ScheduleAct runs, pauses, resumes or deletes a schedule.
@@ -1174,7 +1338,7 @@ export type ScheduleAct = Message<"protocol.v1.ScheduleAct"> & {
  * Use `create(ScheduleActSchema)` to create a new message.
  */
 export const ScheduleActSchema: GenMessage<ScheduleAct> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 42);
+  messageDesc(file_protocol_v1_api, 47);
 
 /**
  * ScheduleRuns lists a schedule's history.
@@ -1193,7 +1357,7 @@ export type ScheduleRuns = Message<"protocol.v1.ScheduleRuns"> & {
  * Use `create(ScheduleRunsSchema)` to create a new message.
  */
 export const ScheduleRunsSchema: GenMessage<ScheduleRuns> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 43);
+  messageDesc(file_protocol_v1_api, 48);
 
 /**
  * Schedules returns schedules.
@@ -1212,7 +1376,7 @@ export type Schedules = Message<"protocol.v1.Schedules"> & {
  * Use `create(SchedulesSchema)` to create a new message.
  */
 export const SchedulesSchema: GenMessage<Schedules> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 44);
+  messageDesc(file_protocol_v1_api, 49);
 
 /**
  * ScheduleHistory returns runs, newest first.
@@ -1231,7 +1395,7 @@ export type ScheduleHistory = Message<"protocol.v1.ScheduleHistory"> & {
  * Use `create(ScheduleHistorySchema)` to create a new message.
  */
 export const ScheduleHistorySchema: GenMessage<ScheduleHistory> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 45);
+  messageDesc(file_protocol_v1_api, 50);
 
 /**
  * SettingsGet returns workspace settings.
@@ -1246,7 +1410,7 @@ export type SettingsGet = Message<"protocol.v1.SettingsGet"> & {
  * Use `create(SettingsGetSchema)` to create a new message.
  */
 export const SettingsGetSchema: GenMessage<SettingsGet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 46);
+  messageDesc(file_protocol_v1_api, 51);
 
 /**
  * Settings are workspace and coordinator settings.
@@ -1349,7 +1513,7 @@ export type Settings = Message<"protocol.v1.Settings"> & {
  * Use `create(SettingsSchema)` to create a new message.
  */
 export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 47);
+  messageDesc(file_protocol_v1_api, 52);
 
 /**
  * CoordinatorHost is one entry in the coordinator's ordered host list.
@@ -1385,7 +1549,7 @@ export type CoordinatorHost = Message<"protocol.v1.CoordinatorHost"> & {
  * Use `create(CoordinatorHostSchema)` to create a new message.
  */
 export const CoordinatorHostSchema: GenMessage<CoordinatorHost> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 48);
+  messageDesc(file_protocol_v1_api, 53);
 
 /**
  * Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
@@ -1404,7 +1568,7 @@ export type Challenge = Message<"protocol.v1.Challenge"> & {
  * Use `create(ChallengeSchema)` to create a new message.
  */
 export const ChallengeSchema: GenMessage<Challenge> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 49);
+  messageDesc(file_protocol_v1_api, 54);
 
 /**
  * PairJoin redeems a setup code.
@@ -1435,7 +1599,7 @@ export type PairJoin = Message<"protocol.v1.PairJoin"> & {
  * Use `create(PairJoinSchema)` to create a new message.
  */
 export const PairJoinSchema: GenMessage<PairJoin> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 50);
+  messageDesc(file_protocol_v1_api, 55);
 
 /**
  * PairProve answers the challenge during pairing.
@@ -1454,7 +1618,7 @@ export type PairProve = Message<"protocol.v1.PairProve"> & {
  * Use `create(PairProveSchema)` to create a new message.
  */
 export const PairProveSchema: GenMessage<PairProve> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 51);
+  messageDesc(file_protocol_v1_api, 56);
 
 /**
  * PairResult is returned once you approve the machine.
@@ -1488,7 +1652,7 @@ export type PairResult = Message<"protocol.v1.PairResult"> & {
  * Use `create(PairResultSchema)` to create a new message.
  */
 export const PairResultSchema: GenMessage<PairResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 52);
+  messageDesc(file_protocol_v1_api, 57);
 
 /**
  * DaemonHello opens an approved machine's session.
@@ -1517,7 +1681,7 @@ export type DaemonHello = Message<"protocol.v1.DaemonHello"> & {
  * Use `create(DaemonHelloSchema)` to create a new message.
  */
 export const DaemonHelloSchema: GenMessage<DaemonHello> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 53);
+  messageDesc(file_protocol_v1_api, 58);
 
 /**
  * HelloResult carries the machine record and a renewed client certificate.
@@ -1546,7 +1710,7 @@ export type HelloResult = Message<"protocol.v1.HelloResult"> & {
  * Use `create(HelloResultSchema)` to create a new message.
  */
 export const HelloResultSchema: GenMessage<HelloResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 54);
+  messageDesc(file_protocol_v1_api, 59);
 
 /**
  * Heartbeat every 15 s; two missed = offline.
@@ -1565,7 +1729,7 @@ export type Heartbeat = Message<"protocol.v1.Heartbeat"> & {
  * Use `create(HeartbeatSchema)` to create a new message.
  */
 export const HeartbeatSchema: GenMessage<Heartbeat> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 55);
+  messageDesc(file_protocol_v1_api, 60);
 
 /**
  * RunAssigned pushes a run to a machine.
@@ -1634,7 +1798,7 @@ export type RunAssigned = Message<"protocol.v1.RunAssigned"> & {
  * Use `create(RunAssignedSchema)` to create a new message.
  */
 export const RunAssignedSchema: GenMessage<RunAssigned> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 56);
+  messageDesc(file_protocol_v1_api, 61);
 
 /**
  * Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
@@ -1670,7 +1834,7 @@ export type Checkpoint = Message<"protocol.v1.Checkpoint"> & {
  * Use `create(CheckpointSchema)` to create a new message.
  */
 export const CheckpointSchema: GenMessage<Checkpoint> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 57);
+  messageDesc(file_protocol_v1_api, 62);
 
 /**
  * RunPushBranch asks the daemon to push the thread's work to origin (a checkpoint too big to carry, approved in the
@@ -1695,7 +1859,7 @@ export type RunPushBranch = Message<"protocol.v1.RunPushBranch"> & {
  * Use `create(RunPushBranchSchema)` to create a new message.
  */
 export const RunPushBranchSchema: GenMessage<RunPushBranch> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 58);
+  messageDesc(file_protocol_v1_api, 63);
 
 /**
  * RunAccept confirms the daemon started the run.
@@ -1726,7 +1890,7 @@ export type RunAccept = Message<"protocol.v1.RunAccept"> & {
  * Use `create(RunAcceptSchema)` to create a new message.
  */
 export const RunAcceptSchema: GenMessage<RunAccept> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 59);
+  messageDesc(file_protocol_v1_api, 64);
 
 /**
  * RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
@@ -1755,7 +1919,7 @@ export type RunEvents = Message<"protocol.v1.RunEvents"> & {
  * Use `create(RunEventsSchema)` to create a new message.
  */
 export const RunEventsSchema: GenMessage<RunEvents> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 60);
+  messageDesc(file_protocol_v1_api, 65);
 
 /**
  * RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
@@ -1774,7 +1938,7 @@ export type RunEventsAck = Message<"protocol.v1.RunEventsAck"> & {
  * Use `create(RunEventsAckSchema)` to create a new message.
  */
 export const RunEventsAckSchema: GenMessage<RunEventsAck> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 61);
+  messageDesc(file_protocol_v1_api, 66);
 
 /**
  * RunFinish ends a run.
@@ -1820,7 +1984,7 @@ export type RunFinish = Message<"protocol.v1.RunFinish"> & {
  * Use `create(RunFinishSchema)` to create a new message.
  */
 export const RunFinishSchema: GenMessage<RunFinish> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 62);
+  messageDesc(file_protocol_v1_api, 67);
 
 /**
  * RunInput delivers your message (or the coordinator's) to a running thread.
@@ -1858,7 +2022,7 @@ export type RunInput = Message<"protocol.v1.RunInput"> & {
  * Use `create(RunInputSchema)` to create a new message.
  */
 export const RunInputSchema: GenMessage<RunInput> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 63);
+  messageDesc(file_protocol_v1_api, 68);
 
 /**
  * RunCancel stops a run.
@@ -1882,7 +2046,7 @@ export type RunCancel = Message<"protocol.v1.RunCancel"> & {
  * Use `create(RunCancelSchema)` to create a new message.
  */
 export const RunCancelSchema: GenMessage<RunCancel> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 64);
+  messageDesc(file_protocol_v1_api, 69);
 
 /**
  * RunSetModel applies at the next turn boundary.
@@ -1906,7 +2070,7 @@ export type RunSetModel = Message<"protocol.v1.RunSetModel"> & {
  * Use `create(RunSetModelSchema)` to create a new message.
  */
 export const RunSetModelSchema: GenMessage<RunSetModel> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 65);
+  messageDesc(file_protocol_v1_api, 70);
 
 /**
  * ScreenFrame is one JPEG frame of a run's screen. Not stored in the log.
@@ -1946,6 +2110,18 @@ export type ScreenFrame = Message<"protocol.v1.ScreenFrame"> & {
    * @generated from field: bool cover = 6;
    */
   cover: boolean;
+
+  /**
+   * @generated from field: string desktop = 7;
+   */
+  desktop: string;
+
+  /**
+   * A 320 px thumbnail for lists (ScreenWatch thumb).
+   *
+   * @generated from field: bool thumb = 8;
+   */
+  thumb: boolean;
 };
 
 /**
@@ -1953,7 +2129,7 @@ export type ScreenFrame = Message<"protocol.v1.ScreenFrame"> & {
  * Use `create(ScreenFrameSchema)` to create a new message.
  */
 export const ScreenFrameSchema: GenMessage<ScreenFrame> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 66);
+  messageDesc(file_protocol_v1_api, 71);
 
 /**
  * LeaseGet asks for a run's short-lived credentials.
@@ -1986,7 +2162,7 @@ export type LeaseGet = Message<"protocol.v1.LeaseGet"> & {
  * Use `create(LeaseGetSchema)` to create a new message.
  */
 export const LeaseGetSchema: GenMessage<LeaseGet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 67);
+  messageDesc(file_protocol_v1_api, 72);
 
 /**
  * Lease is environment variables for one process, plus when they expire.
@@ -2025,7 +2201,7 @@ export type Lease = Message<"protocol.v1.Lease"> & {
  * Use `create(LeaseSchema)` to create a new message.
  */
 export const LeaseSchema: GenMessage<Lease> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 68);
+  messageDesc(file_protocol_v1_api, 73);
 
 /**
  * ApprovalAsk blocks until the policy or you decide.
@@ -2049,7 +2225,7 @@ export type ApprovalAsk = Message<"protocol.v1.ApprovalAsk"> & {
  * Use `create(ApprovalAskSchema)` to create a new message.
  */
 export const ApprovalAskSchema: GenMessage<ApprovalAsk> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 69);
+  messageDesc(file_protocol_v1_api, 74);
 
 /**
  * ApprovalDecision answers ApprovalAsk.
@@ -2075,7 +2251,7 @@ export type ApprovalDecision = Message<"protocol.v1.ApprovalDecision"> & {
  * Use `create(ApprovalDecisionSchema)` to create a new message.
  */
 export const ApprovalDecisionSchema: GenMessage<ApprovalDecision> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 70);
+  messageDesc(file_protocol_v1_api, 75);
 
 /**
  * UsageReport is a harness rate-limit sample.
@@ -2143,7 +2319,7 @@ export type LoginReport = Message<"protocol.v1.LoginReport"> & {
  * Use `create(LoginReportSchema)` to create a new message.
  */
 export const LoginReportSchema: GenMessage<LoginReport> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 71);
+  messageDesc(file_protocol_v1_api, 76);
 
 /**
  * LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
@@ -2169,7 +2345,7 @@ export type LoginCode = Message<"protocol.v1.LoginCode"> & {
  * Use `create(LoginCodeSchema)` to create a new message.
  */
 export const LoginCodeSchema: GenMessage<LoginCode> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 72);
+  messageDesc(file_protocol_v1_api, 77);
 
 /**
  * ClaudeSetup, broker to daemon: start `claude setup-token` here (no code), or pass it the pasted code.
@@ -2195,7 +2371,7 @@ export type ClaudeSetup = Message<"protocol.v1.ClaudeSetup"> & {
  * Use `create(ClaudeSetupSchema)` to create a new message.
  */
 export const ClaudeSetupSchema: GenMessage<ClaudeSetup> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 73);
+  messageDesc(file_protocol_v1_api, 78);
 
 /**
  * @generated from message protocol.v1.UsageReport
@@ -2217,7 +2393,7 @@ export type UsageReport = Message<"protocol.v1.UsageReport"> & {
  * Use `create(UsageReportSchema)` to create a new message.
  */
 export const UsageReportSchema: GenMessage<UsageReport> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 74);
+  messageDesc(file_protocol_v1_api, 79);
 
 /**
  * AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
@@ -2255,7 +2431,7 @@ export type GitCredentialGet = Message<"protocol.v1.GitCredentialGet"> & {
  * Use `create(GitCredentialGetSchema)` to create a new message.
  */
 export const GitCredentialGetSchema: GenMessage<GitCredentialGet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 75);
+  messageDesc(file_protocol_v1_api, 80);
 
 /**
  * GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
@@ -2284,7 +2460,7 @@ export type GitCredential = Message<"protocol.v1.GitCredential"> & {
  * Use `create(GitCredentialSchema)` to create a new message.
  */
 export const GitCredentialSchema: GenMessage<GitCredential> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 76);
+  messageDesc(file_protocol_v1_api, 81);
 
 /**
  * @generated from message protocol.v1.AgentToolCall
@@ -2313,7 +2489,7 @@ export type AgentToolCall = Message<"protocol.v1.AgentToolCall"> & {
  * Use `create(AgentToolCallSchema)` to create a new message.
  */
 export const AgentToolCallSchema: GenMessage<AgentToolCall> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 77);
+  messageDesc(file_protocol_v1_api, 82);
 
 /**
  * AgentToolResult answers AgentToolCall.
@@ -2332,7 +2508,7 @@ export type AgentToolResult = Message<"protocol.v1.AgentToolResult"> & {
  * Use `create(AgentToolResultSchema)` to create a new message.
  */
 export const AgentToolResultSchema: GenMessage<AgentToolResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 78);
+  messageDesc(file_protocol_v1_api, 83);
 
 /**
  * CoordHello opens the coordinator service's session.
@@ -2356,7 +2532,7 @@ export type CoordHello = Message<"protocol.v1.CoordHello"> & {
  * Use `create(CoordHelloSchema)` to create a new message.
  */
 export const CoordHelloSchema: GenMessage<CoordHello> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 79);
+  messageDesc(file_protocol_v1_api, 84);
 
 /**
  * Wake is one coordinator turn: an event turned into an envelope, serialized per project.
@@ -2420,7 +2596,7 @@ export type Wake = Message<"protocol.v1.Wake"> & {
  * Use `create(WakeSchema)` to create a new message.
  */
 export const WakeSchema: GenMessage<Wake> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 80);
+  messageDesc(file_protocol_v1_api, 85);
 
 /**
  * WakeDone ends a wake.
@@ -2461,7 +2637,7 @@ export type WakeDone = Message<"protocol.v1.WakeDone"> & {
  * Use `create(WakeDoneSchema)` to create a new message.
  */
 export const WakeDoneSchema: GenMessage<WakeDone> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 81);
+  messageDesc(file_protocol_v1_api, 86);
 
 /**
  * CoordToolCall is one coordinator MCP tool call, executed by the broker.
@@ -2495,7 +2671,7 @@ export type CoordToolCall = Message<"protocol.v1.CoordToolCall"> & {
  * Use `create(CoordToolCallSchema)` to create a new message.
  */
 export const CoordToolCallSchema: GenMessage<CoordToolCall> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 82);
+  messageDesc(file_protocol_v1_api, 87);
 
 /**
  * CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
@@ -2519,7 +2695,7 @@ export type CoordEvents = Message<"protocol.v1.CoordEvents"> & {
  * Use `create(CoordEventsSchema)` to create a new message.
  */
 export const CoordEventsSchema: GenMessage<CoordEvents> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 83);
+  messageDesc(file_protocol_v1_api, 88);
 
 /**
  * CoordToolResult answers CoordToolCall.
@@ -2538,7 +2714,7 @@ export type CoordToolResult = Message<"protocol.v1.CoordToolResult"> & {
  * Use `create(CoordToolResultSchema)` to create a new message.
  */
 export const CoordToolResultSchema: GenMessage<CoordToolResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 84);
+  messageDesc(file_protocol_v1_api, 89);
 
 /**
  * Ok is an empty success.
@@ -2553,7 +2729,7 @@ export type Ok = Message<"protocol.v1.Ok"> & {
  * Use `create(OkSchema)` to create a new message.
  */
 export const OkSchema: GenMessage<Ok> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 85);
+  messageDesc(file_protocol_v1_api, 90);
 
 /**
  * ProjectResult returns one project.
@@ -2572,7 +2748,7 @@ export type ProjectResult = Message<"protocol.v1.ProjectResult"> & {
  * Use `create(ProjectResultSchema)` to create a new message.
  */
 export const ProjectResultSchema: GenMessage<ProjectResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 86);
+  messageDesc(file_protocol_v1_api, 91);
 
 /**
  * Projects returns many.
@@ -2591,7 +2767,7 @@ export type Projects = Message<"protocol.v1.Projects"> & {
  * Use `create(ProjectsSchema)` to create a new message.
  */
 export const ProjectsSchema: GenMessage<Projects> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 87);
+  messageDesc(file_protocol_v1_api, 92);
 
 /**
  * Threads returns many.
@@ -2610,7 +2786,7 @@ export type Threads = Message<"protocol.v1.Threads"> & {
  * Use `create(ThreadsSchema)` to create a new message.
  */
 export const ThreadsSchema: GenMessage<Threads> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 88);
+  messageDesc(file_protocol_v1_api, 93);
 
 /**
  * ThreadDetail returns a thread and its runs.
@@ -2634,7 +2810,7 @@ export type ThreadDetail = Message<"protocol.v1.ThreadDetail"> & {
  * Use `create(ThreadDetailSchema)` to create a new message.
  */
 export const ThreadDetailSchema: GenMessage<ThreadDetail> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 89);
+  messageDesc(file_protocol_v1_api, 94);
 
 /**
  * SetupCode is shown once on the pairing screen.
@@ -2670,7 +2846,7 @@ export type SetupCode = Message<"protocol.v1.SetupCode"> & {
  * Use `create(SetupCodeSchema)` to create a new message.
  */
 export const SetupCodeSchema: GenMessage<SetupCode> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 90);
+  messageDesc(file_protocol_v1_api, 95);
 
 /**
  * Machines returns the fleet.
@@ -2689,7 +2865,7 @@ export type Machines = Message<"protocol.v1.Machines"> & {
  * Use `create(MachinesSchema)` to create a new message.
  */
 export const MachinesSchema: GenMessage<Machines> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 91);
+  messageDesc(file_protocol_v1_api, 96);
 
 /**
  * Approvals returns Inbox items.
@@ -2708,7 +2884,7 @@ export type Approvals = Message<"protocol.v1.Approvals"> & {
  * Use `create(ApprovalsSchema)` to create a new message.
  */
 export const ApprovalsSchema: GenMessage<Approvals> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 92);
+  messageDesc(file_protocol_v1_api, 97);
 
 /**
  * CredentialInfo is a credential name without its value.
@@ -2784,7 +2960,7 @@ export type CredentialInfo = Message<"protocol.v1.CredentialInfo"> & {
  * Use `create(CredentialInfoSchema)` to create a new message.
  */
 export const CredentialInfoSchema: GenMessage<CredentialInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 93);
+  messageDesc(file_protocol_v1_api, 98);
 
 /**
  * Credentials returns names only.
@@ -2803,7 +2979,7 @@ export type Credentials = Message<"protocol.v1.Credentials"> & {
  * Use `create(CredentialsSchema)` to create a new message.
  */
 export const CredentialsSchema: GenMessage<Credentials> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 94);
+  messageDesc(file_protocol_v1_api, 99);
 
 /**
  * Usages returns meters.
@@ -2822,7 +2998,7 @@ export type Usages = Message<"protocol.v1.Usages"> & {
  * Use `create(UsagesSchema)` to create a new message.
  */
 export const UsagesSchema: GenMessage<Usages> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 95);
+  messageDesc(file_protocol_v1_api, 100);
 
 /**
  * Accepted acknowledges a message with its event id.
@@ -2841,7 +3017,7 @@ export type Accepted = Message<"protocol.v1.Accepted"> & {
  * Use `create(AcceptedSchema)` to create a new message.
  */
 export const AcceptedSchema: GenMessage<Accepted> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 96);
+  messageDesc(file_protocol_v1_api, 101);
 
 /**
  * StreamEvents is a replay or history page.
@@ -2860,7 +3036,7 @@ export type StreamEvents = Message<"protocol.v1.StreamEvents"> & {
  * Use `create(StreamEventsSchema)` to create a new message.
  */
 export const StreamEventsSchema: GenMessage<StreamEvents> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 97);
+  messageDesc(file_protocol_v1_api, 102);
 
 /**
  * CapabilityRun asks a capability node to run one of its commands with checked arguments.
@@ -2889,7 +3065,7 @@ export type CapabilityRun = Message<"protocol.v1.CapabilityRun"> & {
  * Use `create(CapabilityRunSchema)` to create a new message.
  */
 export const CapabilityRunSchema: GenMessage<CapabilityRun> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 98);
+  messageDesc(file_protocol_v1_api, 103);
 
 /**
  * CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
@@ -2928,7 +3104,7 @@ export type CapabilityResult = Message<"protocol.v1.CapabilityResult"> & {
  * Use `create(CapabilityResultSchema)` to create a new message.
  */
 export const CapabilityResultSchema: GenMessage<CapabilityResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 99);
+  messageDesc(file_protocol_v1_api, 104);
 
 /**
  * NodeCalls lists the recent calls a capability node answered.
@@ -2947,7 +3123,7 @@ export type NodeCalls = Message<"protocol.v1.NodeCalls"> & {
  * Use `create(NodeCallsSchema)` to create a new message.
  */
 export const NodeCallsSchema: GenMessage<NodeCalls> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 100);
+  messageDesc(file_protocol_v1_api, 105);
 
 /**
  * DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
@@ -2987,7 +3163,7 @@ export type DeviceRegister = Message<"protocol.v1.DeviceRegister"> & {
  * Use `create(DeviceRegisterSchema)` to create a new message.
  */
 export const DeviceRegisterSchema: GenMessage<DeviceRegister> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 101);
+  messageDesc(file_protocol_v1_api, 106);
 
 /**
  * @generated from message protocol.v1.DeviceUnregister
@@ -3004,7 +3180,7 @@ export type DeviceUnregister = Message<"protocol.v1.DeviceUnregister"> & {
  * Use `create(DeviceUnregisterSchema)` to create a new message.
  */
 export const DeviceUnregisterSchema: GenMessage<DeviceUnregister> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 102);
+  messageDesc(file_protocol_v1_api, 107);
 
 /**
  * NodeCallList answers NodeCalls, newest first.
@@ -3023,7 +3199,7 @@ export type NodeCallList = Message<"protocol.v1.NodeCallList"> & {
  * Use `create(NodeCallListSchema)` to create a new message.
  */
 export const NodeCallListSchema: GenMessage<NodeCallList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 103);
+  messageDesc(file_protocol_v1_api, 108);
 
 /**
  * DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
@@ -3048,7 +3224,7 @@ export type DaemonUpdate = Message<"protocol.v1.DaemonUpdate"> & {
  * Use `create(DaemonUpdateSchema)` to create a new message.
  */
 export const DaemonUpdateSchema: GenMessage<DaemonUpdate> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 104);
+  messageDesc(file_protocol_v1_api, 109);
 
 /**
  * FilesList lists a project's files under prefix: one level, or every file with recursive. order: name (default,
@@ -3088,7 +3264,7 @@ export type FilesList = Message<"protocol.v1.FilesList"> & {
  * Use `create(FilesListSchema)` to create a new message.
  */
 export const FilesListSchema: GenMessage<FilesList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 105);
+  messageDesc(file_protocol_v1_api, 110);
 
 /**
  * Files answers FilesList.
@@ -3107,7 +3283,7 @@ export type Files = Message<"protocol.v1.Files"> & {
  * Use `create(FilesSchema)` to create a new message.
  */
 export const FilesSchema: GenMessage<Files> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 106);
+  messageDesc(file_protocol_v1_api, 111);
 
 /**
  * FilesSearch matches file names and text lines holding every word. No project searches every project.
@@ -3136,7 +3312,7 @@ export type FilesSearch = Message<"protocol.v1.FilesSearch"> & {
  * Use `create(FilesSearchSchema)` to create a new message.
  */
 export const FilesSearchSchema: GenMessage<FilesSearch> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 107);
+  messageDesc(file_protocol_v1_api, 112);
 
 /**
  * FileRange is a match inside a snippet, in characters.
@@ -3160,7 +3336,7 @@ export type FileRange = Message<"protocol.v1.FileRange"> & {
  * Use `create(FileRangeSchema)` to create a new message.
  */
 export const FileRangeSchema: GenMessage<FileRange> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 108);
+  messageDesc(file_protocol_v1_api, 113);
 
 /**
  * FileLine is one matching line, at most 3 per file.
@@ -3199,7 +3375,7 @@ export type FileLine = Message<"protocol.v1.FileLine"> & {
  * Use `create(FileLineSchema)` to create a new message.
  */
 export const FileLineSchema: GenMessage<FileLine> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 109);
+  messageDesc(file_protocol_v1_api, 114);
 
 /**
  * FileSearchResult answers FilesSearch.
@@ -3223,7 +3399,7 @@ export type FileSearchResult = Message<"protocol.v1.FileSearchResult"> & {
  * Use `create(FileSearchResultSchema)` to create a new message.
  */
 export const FileSearchResultSchema: GenMessage<FileSearchResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 110);
+  messageDesc(file_protocol_v1_api, 115);
 
 /**
  * FileVersions lists a file's earlier versions (the last 10, for 30 days); downloads take ?v=.
@@ -3247,7 +3423,7 @@ export type FileVersions = Message<"protocol.v1.FileVersions"> & {
  * Use `create(FileVersionsSchema)` to create a new message.
  */
 export const FileVersionsSchema: GenMessage<FileVersions> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 111);
+  messageDesc(file_protocol_v1_api, 116);
 
 /**
  * FileVersion is one version of a file.
@@ -3281,7 +3457,7 @@ export type FileVersion = Message<"protocol.v1.FileVersion"> & {
  * Use `create(FileVersionSchema)` to create a new message.
  */
 export const FileVersionSchema: GenMessage<FileVersion> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 112);
+  messageDesc(file_protocol_v1_api, 117);
 
 /**
  * FileVersionList answers FileVersions, newest first.
@@ -3300,7 +3476,7 @@ export type FileVersionList = Message<"protocol.v1.FileVersionList"> & {
  * Use `create(FileVersionListSchema)` to create a new message.
  */
 export const FileVersionListSchema: GenMessage<FileVersionList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 113);
+  messageDesc(file_protocol_v1_api, 118);
 
 /**
  * FileMove renames or moves a file or a folder.
@@ -3329,7 +3505,7 @@ export type FileMove = Message<"protocol.v1.FileMove"> & {
  * Use `create(FileMoveSchema)` to create a new message.
  */
 export const FileMoveSchema: GenMessage<FileMove> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 114);
+  messageDesc(file_protocol_v1_api, 119);
 
 /**
  * FileDelete moves a file or folder to .trash/.
@@ -3353,7 +3529,7 @@ export type FileDelete = Message<"protocol.v1.FileDelete"> & {
  * Use `create(FileDeleteSchema)` to create a new message.
  */
 export const FileDeleteSchema: GenMessage<FileDelete> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 115);
+  messageDesc(file_protocol_v1_api, 120);
 
 /**
  * FileRestore brings a file back from .trash/ (path is its .trash/ path); a taken name gets " 2".
@@ -3377,7 +3553,7 @@ export type FileRestore = Message<"protocol.v1.FileRestore"> & {
  * Use `create(FileRestoreSchema)` to create a new message.
  */
 export const FileRestoreSchema: GenMessage<FileRestore> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 116);
+  messageDesc(file_protocol_v1_api, 121);
 
 /**
  * ConflictResolve settles a conflict copy: keep copy makes it the original's next version; keep original deletes it.
@@ -3408,5 +3584,5 @@ export type ConflictResolve = Message<"protocol.v1.ConflictResolve"> & {
  * Use `create(ConflictResolveSchema)` to create a new message.
  */
 export const ConflictResolveSchema: GenMessage<ConflictResolve> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_api, 117);
+  messageDesc(file_protocol_v1_api, 122);
 

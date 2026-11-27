@@ -134,7 +134,7 @@ Three socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames, `desktop.report` | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
 | Coordinator | `GET /v1/coordinator` on the HTTP listener | `Authorization: Bearer <data>/coordinator-token` | `coord.hello`, `wake.done`, `coord.tool`, `coord.events` (live output for the chat), `lease.get` (host login), login reports | `Wake` |
 
 Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it

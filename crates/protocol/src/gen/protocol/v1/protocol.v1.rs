@@ -189,6 +189,62 @@ pub struct Machine {
     /// When its last run started or ended; 0 if it never ran one.
     #[prost(int64, tag="18")]
     pub last_active_ms: i64,
+    /// The screens it can show.
+    #[prost(message, optional, tag="19")]
+    pub screen: ::core::option::Option<MachineScreen>,
+}
+/// MachineScreen is what Machines > computer > Screen offers.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MachineScreen {
+    /// It runs sandbox desktops (Docker or Podman and the sidecar): a standing one you can open, one per agent.
+    #[prost(bool, tag="1")]
+    pub sandbox: bool,
+    /// It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
+    #[prost(bool, tag="2")]
+    pub host: bool,
+    #[prost(bool, tag="3")]
+    pub host_on: bool,
+    /// Agents may drive the real screen too (a second switch, off by default).
+    #[prost(bool, tag="4")]
+    pub agents_on_host: bool,
+}
+/// Desktop is one screen on a computer: its standing sandbox (sandbox:<machine>), an agent's own sandbox
+/// (run:<run>), or its real screen (host:<machine>).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Desktop {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub machine: ::prost::alloc::string::String,
+    /// sandbox | host
+    #[prost(string, tag="3")]
+    pub kind: ::prost::alloc::string::String,
+    /// The computer's own desktop that stays (its home keeps sign-ins), not an agent's.
+    #[prost(bool, tag="4")]
+    pub standing: bool,
+    /// off | booting | ready
+    #[prost(string, tag="5")]
+    pub state: ::prost::alloc::string::String,
+    /// none | agent | you
+    #[prost(string, tag="6")]
+    pub driver: ::prost::alloc::string::String,
+    /// The thread whose agent has it.
+    #[prost(string, tag="7")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub thread_title: ::prost::alloc::string::String,
+    /// The thread's title, "Sandbox" or "Real screen".
+    #[prost(string, tag="9")]
+    pub title: ::prost::alloc::string::String,
+    /// Machines only, never in chat or threads.
+    #[prost(string, tag="10")]
+    pub driver_harness: ::prost::alloc::string::String,
+    #[prost(string, tag="11")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(int32, tag="12")]
+    pub width: i32,
+    #[prost(int32, tag="13")]
+    pub height: i32,
 }
 /// CapabilityCommand is one typed command a capability node answers with its own credentials.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -645,7 +701,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -714,6 +770,8 @@ pub mod stream_event {
         ScheduleEvent(super::ScheduleEvent),
         #[prost(message, tag="40")]
         FileChanged(super::FileChanged),
+        #[prost(message, tag="41")]
+        DesktopChanged(super::DesktopChanged),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -858,6 +916,15 @@ pub struct CuStep {
     pub screenshot_blob: ::prost::alloc::string::String,
 }
 /// ScreenInfo says a run has a live screen and who drives it.
+/// DesktopChanged is a desktop on the fleet stream: opened | closed | driver | timeout (the broker handed back after
+/// the app went quiet).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DesktopChanged {
+    #[prost(message, optional, tag="1")]
+    pub desktop: ::core::option::Option<Desktop>,
+    #[prost(string, tag="2")]
+    pub reason: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenInfo {
     #[prost(string, tag="1")]
@@ -1350,6 +1417,12 @@ pub struct ScreenWatch {
     pub livekit_url: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub livekit_token: ::prost::alloc::string::String,
+    /// The desktop to watch (run still works for a run's own screen).
+    #[prost(string, tag="6")]
+    pub desktop: ::prost::alloc::string::String,
+    /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+    #[prost(bool, tag="7")]
+    pub thumb: bool,
 }
 /// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1368,23 +1441,77 @@ pub struct ScreenControl {
     pub run: ::prost::alloc::string::String,
     #[prost(bool, tag="2")]
     pub take_over: bool,
+    #[prost(string, tag="3")]
+    pub desktop: ::prost::alloc::string::String,
+    /// The app went to the background: the broker hands back after 120 s unless you come back.
+    #[prost(bool, tag="4")]
+    pub background: bool,
 }
 /// ScreenInput is your mouse or keyboard input while you drive.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenInput {
     #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    /// click | type | key | scroll
+    /// click | double | move | drag | type | key | paste | scroll
     #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
     #[prost(int32, tag="3")]
     pub x: i32,
     #[prost(int32, tag="4")]
     pub y: i32,
+    /// type and paste: the text; key: a key name (esc, tab, enter, backspace, up, down, left, right, home, end,
+    /// pageup, pagedown) or a character.
     #[prost(string, tag="5")]
     pub text: ::prost::alloc::string::String,
     #[prost(int32, tag="6")]
     pub dy: i32,
+    #[prost(string, tag="7")]
+    pub desktop: ::prost::alloc::string::String,
+    /// left | right (click, double, drag).
+    #[prost(string, tag="8")]
+    pub button: ::prost::alloc::string::String,
+    /// Held modifiers: ctrl, option, cmd, shift.
+    #[prost(string, repeated, tag="9")]
+    pub mods: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// drag: where it ends.
+    #[prost(int32, tag="10")]
+    pub to_x: i32,
+    #[prost(int32, tag="11")]
+    pub to_y: i32,
+}
+/// DesktopList lists the desktops of one computer, or of every computer.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DesktopList {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Desktops {
+    #[prost(message, repeated, tag="1")]
+    pub desktops: ::prost::alloc::vec::Vec<Desktop>,
+}
+/// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
+/// last use. Broker to daemon, desktop is the id to use.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DesktopOpen {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub desktop: ::prost::alloc::string::String,
+}
+/// DesktopClose stops a desktop now.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DesktopClose {
+    #[prost(string, tag="1")]
+    pub desktop: ::prost::alloc::string::String,
+}
+/// DesktopReport is the daemon telling the broker where a desktop stands.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DesktopReport {
+    #[prost(message, optional, tag="1")]
+    pub desktop: ::core::option::Option<Desktop>,
 }
 /// AgentList lists configured agents.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1732,6 +1859,11 @@ pub struct ScreenFrame {
     /// not anyone watches.
     #[prost(bool, tag="6")]
     pub cover: bool,
+    #[prost(string, tag="7")]
+    pub desktop: ::prost::alloc::string::String,
+    /// A 320 px thumbnail for lists (ScreenWatch thumb).
+    #[prost(bool, tag="8")]
+    pub thumb: bool,
 }
 /// LeaseGet asks for a run's short-lived credentials.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2273,7 +2405,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 108, 109, 110, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2377,6 +2509,12 @@ pub mod request {
         FileRestore(super::FileRestore),
         #[prost(message, tag="106")]
         ConflictResolve(super::ConflictResolve),
+        #[prost(message, tag="108")]
+        DesktopList(super::DesktopList),
+        #[prost(message, tag="109")]
+        DesktopOpen(super::DesktopOpen),
+        #[prost(message, tag="110")]
+        DesktopClose(super::DesktopClose),
         #[prost(message, tag="89")]
         LoginCode(super::LoginCode),
         /// daemon
@@ -2410,6 +2548,8 @@ pub mod request {
         LoginReport(super::LoginReport),
         #[prost(message, tag="64")]
         CapabilityResult(super::CapabilityResult),
+        #[prost(message, tag="65")]
+        DesktopReport(super::DesktopReport),
         /// coordinator
         #[prost(message, tag="80")]
         CoordHello(super::CoordHello),
@@ -2430,7 +2570,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -2503,6 +2643,10 @@ pub mod response {
         FileVersions(super::FileVersionList),
         #[prost(message, tag="42")]
         File(super::FileEntry),
+        #[prost(message, tag="43")]
+        Desktops(super::Desktops),
+        #[prost(message, tag="44")]
+        Desktop(super::Desktop),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }
@@ -2510,7 +2654,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 25")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -2541,6 +2685,10 @@ pub mod event {
         CapabilityRun(super::CapabilityRun),
         #[prost(message, tag="18")]
         DaemonUpdate(super::DaemonUpdate),
+        #[prost(message, tag="19")]
+        DesktopOpen(super::DesktopOpen),
+        #[prost(message, tag="21")]
+        DesktopClose(super::DesktopClose),
         #[prost(message, tag="20")]
         Wake(super::Wake),
         #[prost(message, tag="25")]

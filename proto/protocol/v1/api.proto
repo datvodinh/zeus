@@ -218,6 +218,10 @@ message ScreenWatch {
   // Broker to daemon only: where to publish, and a publish-only room token.
   string livekit_url = 4;
   string livekit_token = 5;
+  // The desktop to watch (run still works for a run's own screen).
+  string desktop = 6;
+  // Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+  bool thumb = 7;
 }
 
 // ScreenLive is a subscribe-only LiveKit room token for one run's screen.
@@ -231,17 +235,57 @@ message ScreenLive {
 message ScreenControl {
   string run = 1;
   bool take_over = 2;
+  string desktop = 3;
+  // The app went to the background: the broker hands back after 120 s unless you come back.
+  bool background = 4;
 }
 
 // ScreenInput is your mouse or keyboard input while you drive.
 message ScreenInput {
   string run = 1;
-  // click | type | key | scroll
+  // click | double | move | drag | type | key | paste | scroll
   string action = 2;
   int32 x = 3;
   int32 y = 4;
+  // type and paste: the text; key: a key name (esc, tab, enter, backspace, up, down, left, right, home, end,
+  // pageup, pagedown) or a character.
   string text = 5;
   int32 dy = 6;
+  string desktop = 7;
+  // left | right (click, double, drag).
+  string button = 8;
+  // Held modifiers: ctrl, option, cmd, shift.
+  repeated string mods = 9;
+  // drag: where it ends.
+  int32 to_x = 10;
+  int32 to_y = 11;
+}
+
+// DesktopList lists the desktops of one computer, or of every computer.
+message DesktopList {
+  string machine = 1;
+}
+
+message Desktops {
+  repeated Desktop desktops = 1;
+}
+
+// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
+// last use. Broker to daemon, desktop is the id to use.
+message DesktopOpen {
+  string machine = 1;
+  string kind = 2;
+  string desktop = 3;
+}
+
+// DesktopClose stops a desktop now.
+message DesktopClose {
+  string desktop = 1;
+}
+
+// DesktopReport is the daemon telling the broker where a desktop stands.
+message DesktopReport {
+  Desktop desktop = 1;
 }
 
 // AgentList lists configured agents.
@@ -494,6 +538,9 @@ message ScreenFrame {
   // Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
   // not anyone watches.
   bool cover = 6;
+  string desktop = 7;
+  // A 320 px thumbnail for lists (ScreenWatch thumb).
+  bool thumb = 8;
 }
 
 // LeaseGet asks for a run's short-lived credentials.

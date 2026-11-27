@@ -124,8 +124,8 @@ What the daemon gives every worker (`services/internal/daemon/run.go`):
   `message_coordinator` (results, blockers, questions), `report_output`, `open_pull_request` (the broker opens it),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
   `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `state_get`
-  (the live Now board), and on computer threads `computer_screenshot`, `computer_click`,
-  `computer_type`, `computer_key`, `computer_scroll`.
+  (the live Now board), and on any computer that runs desktops `computer_screenshot`, `computer_click`,
+  `computer_type`, `computer_key`, `computer_scroll` (the agent's own desktop, booted at its first call).
 - **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
 - **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.
 - **git** set up with the daemon as its only credential helper.
@@ -152,9 +152,23 @@ acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_
 
 ### Desktops and their lifecycle
 
+A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_SIDECAR`); it reports that as
+`Machine.screen.sandbox`. The daemon's desktop manager (`services/internal/daemon/desktops.go`) keeps one sidecar per
+**desktop**, by id:
+
+| Desktop | Id | Boots | Stops |
+| --- | --- | --- | --- |
+| The computer's standing sandbox | `sandbox:<machine>` | `desktop.open` from Machines | `desktop.close`, or 30 minutes after its last use (input, watching or driving) |
+| An agent's own | `run:<run>` | A computer thread's start; any other agent's first `computer_*` call | When its run ends |
+
+The standing desktop is a named Cua sandbox (`standing-desktop`): stopping suspends it and opening resumes it, so its
+home and the sign-ins in it stay. Agents never use it; it is yours. Every desktop reports `booting`, `ready` and `off`
+to the broker (`desktop.report`, in order), which keeps `Desktop` rows (with who drives each: `none`, `agent`, `you`)
+and posts `desktop.changed` on `fleet`.
+
 ```mermaid
 stateDiagram-v2
-  [*] --> Booting: run starts on a computer machine
+  [*] --> Booting: a computer thread starts, an agent's first computer_* call, or desktop.open
   Booting --> Ready: sidecar "start" returns the screen size
   Ready --> Ready: computer_* actions, screenshots, live screen
   Ready --> Driven: you take over
@@ -169,7 +183,7 @@ stateDiagram-v2
   end note
 ```
 
-- **One desktop per run.** When a computer run starts, the daemon starts the sandbox sidecar
+- **One desktop per run.** When a computer run starts (or another agent first calls a computer tool), the daemon starts the sandbox sidecar
   (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project sidecars/sandbox python -m sandbox cua`) in the background.
   The sidecar boots an ephemeral Cua Linux desktop: `Sandbox.ephemeral(Image.linux(), kind="container")` on the
   `runc` runtime, or gVisor with `SANDBOX_RUNTIME=runsc` where it is installed. The first pull takes about 2 minutes;
@@ -183,10 +197,15 @@ stateDiagram-v2
 - **What survives.** Nothing inside the desktop. The harness works in the thread's folder on the host, and that
   folder is what a checkpoint carries to the next machine (a git bundle for a worktree, a tar for a plain folder;
   see [threads.md](threads.md#moves-and-checkpoints)). The next run gets a fresh desktop.
-- **Live screen and take over.** Watching a run starts a LiveKit VP8 screen-share track from the sidecar (10 fps,
-  max width 1280) when the broker has LiveKit; otherwise, or if it fails, about 3 JPEG frames per second over the
-  socket. Taking over pauses the agent's actions; your clicks, typing, keys and scrolls go to the desktop through the
-  broker socket. See [apps.md](apps.md#live-screens).
+- **Live screen and take over.** `screen.watch`, `screen.control` and `screen.input` take a `desktop` id (a `run`
+  still names its own). Watching starts a LiveKit VP8 screen-share track from the sidecar (10 fps, max width 1280,
+  room `screen-<run>` or `screen-sandbox-<machine>`) when the broker has LiveKit; otherwise, or if it fails, about 3
+  JPEG frames per second over the socket. `thumb: true` sends 320 px JPEG thumbnails once a second for lists instead.
+  Control makes you the driver: the agent's actions wait until you hand back. Input is `click`, `double`, `move`,
+  `drag` (`to_x`, `to_y`), `type`, `paste`, `key` (a name such as esc, tab, enter, arrows, pageup, with held `mods`
+  ctrl, option, cmd, shift) and `scroll`, with `button` left or right, through the broker socket. When the driving
+  app reports `background: true` or disconnects, the broker hands back after 120 s (`-hand-back`) unless you take
+  control again, with `desktop.changed` reason `timeout`. See [apps.md](apps.md#live-screens).
 - The sidecar holds no keys. Its tests use a drawn stand-in desktop (`python -m sandbox fake`).
 
 Not built: macOS desktops (Lume VMs), Windows desktops (Cua Driver or Windows Sandbox), and driving the host's own

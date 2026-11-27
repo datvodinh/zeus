@@ -562,6 +562,12 @@ public nonisolated struct Protocol_V1_ScreenWatch: Sendable {
 
   public var livekitToken: String = String()
 
+  /// The desktop to watch (run still works for a run's own screen).
+  public var desktop: String = String()
+
+  /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+  public var thumb: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -594,6 +600,11 @@ public nonisolated struct Protocol_V1_ScreenControl: Sendable {
 
   public var takeOver: Bool = false
 
+  public var desktop: String = String()
+
+  /// The app went to the background: the broker hands back after 120 s unless you come back.
+  public var background: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -607,20 +618,113 @@ public nonisolated struct Protocol_V1_ScreenInput: Sendable {
 
   public var run: String = String()
 
-  /// click | type | key | scroll
+  /// click | double | move | drag | type | key | paste | scroll
   public var action: String = String()
 
   public var x: Int32 = 0
 
   public var y: Int32 = 0
 
+  /// type and paste: the text; key: a key name (esc, tab, enter, backspace, up, down, left, right, home, end,
+  /// pageup, pagedown) or a character.
   public var text: String = String()
 
   public var dy: Int32 = 0
 
+  public var desktop: String = String()
+
+  /// left | right (click, double, drag).
+  public var button: String = String()
+
+  /// Held modifiers: ctrl, option, cmd, shift.
+  public var mods: [String] = []
+
+  /// drag: where it ends.
+  public var toX: Int32 = 0
+
+  public var toY: Int32 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+/// DesktopList lists the desktops of one computer, or of every computer.
+public nonisolated struct Protocol_V1_DesktopList: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var machine: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Protocol_V1_Desktops: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var desktops: [Protocol_V1_Desktop] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
+/// last use. Broker to daemon, desktop is the id to use.
+public nonisolated struct Protocol_V1_DesktopOpen: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var machine: String = String()
+
+  public var kind: String = String()
+
+  public var desktop: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// DesktopClose stops a desktop now.
+public nonisolated struct Protocol_V1_DesktopClose: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var desktop: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// DesktopReport is the daemon telling the broker where a desktop stands.
+public nonisolated struct Protocol_V1_DesktopReport: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var desktop: Protocol_V1_Desktop {
+    get {_desktop ?? Protocol_V1_Desktop()}
+    set {_desktop = newValue}
+  }
+  /// Returns true if `desktop` has been explicitly set.
+  public var hasDesktop: Bool {self._desktop != nil}
+  /// Clears the value of `desktop`. Subsequent reads from it will return its default value.
+  public mutating func clearDesktop() {self._desktop = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _desktop: Protocol_V1_Desktop? = nil
 }
 
 /// AgentList lists configured agents.
@@ -1295,6 +1399,11 @@ public nonisolated struct Protocol_V1_ScreenFrame: Sendable {
   /// Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
   /// not anyone watches.
   public var cover: Bool = false
+
+  public var desktop: String = String()
+
+  /// A 320 px thumbnail for lists (ScreenWatch thumb).
+  public var thumb: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3303,7 +3412,7 @@ nonisolated extension Protocol_V1_UsageList: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenWatch"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}on\0\u{1}frames\0\u{3}livekit_url\0\u{3}livekit_token\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}on\0\u{1}frames\0\u{3}livekit_url\0\u{3}livekit_token\0\u{1}desktop\0\u{1}thumb\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3316,6 +3425,8 @@ nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProto
       case 3: try { try decoder.decodeSingularBoolField(value: &self.frames) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.livekitURL) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.livekitToken) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.desktop) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.thumb) }()
       default: break
       }
     }
@@ -3337,6 +3448,12 @@ nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProto
     if !self.livekitToken.isEmpty {
       try visitor.visitSingularStringField(value: self.livekitToken, fieldNumber: 5)
     }
+    if !self.desktop.isEmpty {
+      try visitor.visitSingularStringField(value: self.desktop, fieldNumber: 6)
+    }
+    if self.thumb != false {
+      try visitor.visitSingularBoolField(value: self.thumb, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3346,6 +3463,8 @@ nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProto
     if lhs.frames != rhs.frames {return false}
     if lhs.livekitURL != rhs.livekitURL {return false}
     if lhs.livekitToken != rhs.livekitToken {return false}
+    if lhs.desktop != rhs.desktop {return false}
+    if lhs.thumb != rhs.thumb {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3393,7 +3512,7 @@ nonisolated extension Protocol_V1_ScreenLive: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_ScreenControl: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenControl"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{3}take_over\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{3}take_over\0\u{1}desktop\0\u{1}background\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3403,6 +3522,8 @@ nonisolated extension Protocol_V1_ScreenControl: SwiftProtobuf.Message, SwiftPro
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.takeOver) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.desktop) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.background) }()
       default: break
       }
     }
@@ -3415,12 +3536,20 @@ nonisolated extension Protocol_V1_ScreenControl: SwiftProtobuf.Message, SwiftPro
     if self.takeOver != false {
       try visitor.visitSingularBoolField(value: self.takeOver, fieldNumber: 2)
     }
+    if !self.desktop.isEmpty {
+      try visitor.visitSingularStringField(value: self.desktop, fieldNumber: 3)
+    }
+    if self.background != false {
+      try visitor.visitSingularBoolField(value: self.background, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_ScreenControl, rhs: Protocol_V1_ScreenControl) -> Bool {
     if lhs.run != rhs.run {return false}
     if lhs.takeOver != rhs.takeOver {return false}
+    if lhs.desktop != rhs.desktop {return false}
+    if lhs.background != rhs.background {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3428,7 +3557,7 @@ nonisolated extension Protocol_V1_ScreenControl: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_ScreenInput: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenInput"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}action\0\u{1}x\0\u{1}y\0\u{1}text\0\u{1}dy\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}action\0\u{1}x\0\u{1}y\0\u{1}text\0\u{1}dy\0\u{1}desktop\0\u{1}button\0\u{1}mods\0\u{3}to_x\0\u{3}to_y\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3442,6 +3571,11 @@ nonisolated extension Protocol_V1_ScreenInput: SwiftProtobuf.Message, SwiftProto
       case 4: try { try decoder.decodeSingularInt32Field(value: &self.y) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.text) }()
       case 6: try { try decoder.decodeSingularInt32Field(value: &self.dy) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.desktop) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.button) }()
+      case 9: try { try decoder.decodeRepeatedStringField(value: &self.mods) }()
+      case 10: try { try decoder.decodeSingularInt32Field(value: &self.toX) }()
+      case 11: try { try decoder.decodeSingularInt32Field(value: &self.toY) }()
       default: break
       }
     }
@@ -3466,6 +3600,21 @@ nonisolated extension Protocol_V1_ScreenInput: SwiftProtobuf.Message, SwiftProto
     if self.dy != 0 {
       try visitor.visitSingularInt32Field(value: self.dy, fieldNumber: 6)
     }
+    if !self.desktop.isEmpty {
+      try visitor.visitSingularStringField(value: self.desktop, fieldNumber: 7)
+    }
+    if !self.button.isEmpty {
+      try visitor.visitSingularStringField(value: self.button, fieldNumber: 8)
+    }
+    if !self.mods.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.mods, fieldNumber: 9)
+    }
+    if self.toX != 0 {
+      try visitor.visitSingularInt32Field(value: self.toX, fieldNumber: 10)
+    }
+    if self.toY != 0 {
+      try visitor.visitSingularInt32Field(value: self.toY, fieldNumber: 11)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3476,6 +3625,175 @@ nonisolated extension Protocol_V1_ScreenInput: SwiftProtobuf.Message, SwiftProto
     if lhs.y != rhs.y {return false}
     if lhs.text != rhs.text {return false}
     if lhs.dy != rhs.dy {return false}
+    if lhs.desktop != rhs.desktop {return false}
+    if lhs.button != rhs.button {return false}
+    if lhs.mods != rhs.mods {return false}
+    if lhs.toX != rhs.toX {return false}
+    if lhs.toY != rhs.toY {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_DesktopList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DesktopList"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_DesktopList, rhs: Protocol_V1_DesktopList) -> Bool {
+    if lhs.machine != rhs.machine {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_Desktops: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Desktops"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}desktops\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.desktops) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.desktops.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.desktops, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_Desktops, rhs: Protocol_V1_Desktops) -> Bool {
+    if lhs.desktops != rhs.desktops {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_DesktopOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DesktopOpen"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}kind\0\u{1}desktop\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.desktop) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 1)
+    }
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 2)
+    }
+    if !self.desktop.isEmpty {
+      try visitor.visitSingularStringField(value: self.desktop, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_DesktopOpen, rhs: Protocol_V1_DesktopOpen) -> Bool {
+    if lhs.machine != rhs.machine {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.desktop != rhs.desktop {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_DesktopClose: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DesktopClose"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}desktop\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.desktop) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.desktop.isEmpty {
+      try visitor.visitSingularStringField(value: self.desktop, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_DesktopClose, rhs: Protocol_V1_DesktopClose) -> Bool {
+    if lhs.desktop != rhs.desktop {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_DesktopReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DesktopReport"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}desktop\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._desktop) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._desktop {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_DesktopReport, rhs: Protocol_V1_DesktopReport) -> Bool {
+    if lhs._desktop != rhs._desktop {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4811,7 +5129,7 @@ nonisolated extension Protocol_V1_RunSetModel: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenFrame"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}jpeg\0\u{1}width\0\u{1}height\0\u{1}frame\0\u{1}cover\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}jpeg\0\u{1}width\0\u{1}height\0\u{1}frame\0\u{1}cover\0\u{1}desktop\0\u{1}thumb\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4825,6 +5143,8 @@ nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProto
       case 4: try { try decoder.decodeSingularInt32Field(value: &self.height) }()
       case 5: try { try decoder.decodeSingularUInt64Field(value: &self.frame) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.cover) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.desktop) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.thumb) }()
       default: break
       }
     }
@@ -4849,6 +5169,12 @@ nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProto
     if self.cover != false {
       try visitor.visitSingularBoolField(value: self.cover, fieldNumber: 6)
     }
+    if !self.desktop.isEmpty {
+      try visitor.visitSingularStringField(value: self.desktop, fieldNumber: 7)
+    }
+    if self.thumb != false {
+      try visitor.visitSingularBoolField(value: self.thumb, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4859,6 +5185,8 @@ nonisolated extension Protocol_V1_ScreenFrame: SwiftProtobuf.Message, SwiftProto
     if lhs.height != rhs.height {return false}
     if lhs.frame != rhs.frame {return false}
     if lhs.cover != rhs.cover {return false}
+    if lhs.desktop != rhs.desktop {return false}
+    if lhs.thumb != rhs.thumb {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -42,6 +42,12 @@ async def handle(b: Backend, live: Live, method: str, p: dict) -> dict:
         await b.key(p["keys"])
     elif method == "scroll":
         await b.scroll(int(p.get("x", 640)), int(p.get("y", 400)), int(p.get("dy", 3)))
+    elif method == "move":
+        await b.move(int(p["x"]), int(p["y"]))
+    elif method == "drag":
+        await b.drag(int(p["x"]), int(p["y"]), int(p["to_x"]), int(p["to_y"]), p.get("button", "left"))
+    elif method == "paste":
+        await b.paste(p["text"])
     elif method == "shell":
         return await b.shell(p["cmd"])
     elif method == "publish":
@@ -85,8 +91,10 @@ async def serve(backend: Backend) -> None:
 
 
 def main() -> int:
-    kind = sys.argv[1] if len(sys.argv) > 1 else "cua"
-    backend: Backend = FakeBackend() if kind == "fake" else CuaBackend()
+    args = sys.argv[1:]
+    kind = args[0] if args and not args[0].startswith("--") else "cua"
+    name = args[args.index("--name") + 1] if "--name" in args[:-1] else None
+    backend: Backend = FakeBackend() if kind == "fake" else CuaBackend(name=name)
     asyncio.run(serve(backend))
     return 0
 
