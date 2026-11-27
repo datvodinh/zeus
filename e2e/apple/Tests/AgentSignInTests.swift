@@ -105,6 +105,13 @@ final class AgentSignInTests: ShotCase {
         see(el("signed-out"), 60)
         try await broker.machine("linux-03", scenario: Self.worker, harnesses: ["codex"], extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
         for n in ["one", "two", "three"] { try await broker.chat(project, "start: openai waits \(n)") }
+        var seen = ""
+        try await eventually("three threads wait on the Codex sign-in", 90) {
+            let ts = ((try await broker.do(["threadList": ["project": project]])["threads"] as? JSON)?["threads"] as? [JSON]) ?? []
+            seen = ts.map { "\($0["title"] ?? "") \($0["state"] ?? "") \($0["signIn"] ?? "")" }.joined(separator: "; ")
+            return ts.filter { $0["state"] as? String == "needs_you" && $0["signIn"] as? String == "login:codex" }.count == 3
+        }
+        print("THREADS: \(seen)")
         let three = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'signed-out' AND label CONTAINS '3 threads are waiting'")).firstMatch
         see(three, 90)
         shot("HarnessSignedOut")
