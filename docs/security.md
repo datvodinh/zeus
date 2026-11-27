@@ -8,7 +8,7 @@ collected in [gaps.md](gaps.md).
 
 - **One owner, one broker.** The broker is the only place secrets are stored and the only place approvals are
   decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per process.
-- **Approvals only from you, only in the Inbox.** No session, no coordinator and no peer thread can approve anything.
+- **Approvals only from you.** No session, no coordinator and no peer thread can approve anything: only a signed-in app session can send `approval.resolve`, and production needs a fresh passkey. Today the apps offer Approve and Deny only in the Inbox; contract 15 (2026-11-27) also puts them on the card in chat and in the thread, behind the same checks.
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
   unattended (scheduled) run is refused at once for anything outside its grant.
@@ -312,7 +312,7 @@ snapshot with counts and titles only, never the session cookie.
 | Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key` | A dump plus the data folder opens everything: back them up separately |
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
 | Agent reads files outside its folder | Policy auto-allows only inside the thread's folder in dev and staging; prod asks every step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
-| Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only in the Inbox | A worker can still be talked into asking for a risky step; read the exact action on the card |
+| Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
 | Coordinator host misbehaves | It has no approval path, no file tools, and schedules it creates wait for you | It can start threads and message them; it can lease model logins |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |
