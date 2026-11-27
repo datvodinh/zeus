@@ -16,8 +16,7 @@ Everything else is manual only (`workflow_dispatch`) and never runs on a pull re
 | Workflow | What it does |
 | --- | --- |
 | `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
-| `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
-| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches |
+| `apple.yml` | The iPhone e2e UI tests and screenshots on Xcode Cloud, started from the server's runner; pass `only` for the test classes a change touches ([xcode-cloud.md](xcode-cloud.md)) |
 | `desktop.yml` | Tauri builds for Windows and Linux; `release.yml` also calls it when a desktop release is cut |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
@@ -26,10 +25,9 @@ TestFlight. Its workflow lives in App Store Connect, not in this repo; the repo 
 `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
 
 After a merge that touches the app, do nothing to ship it: the build shows up as the commit status `App | TestFlight`
-and reaches TestFlight in about ten minutes. Never dispatch `testflight.yml` for a commit Xcode Cloud has; two uploads
-of one merge only produce duplicate builds.
+and reaches TestFlight in about ten minutes.
 
-No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
+No GitHub-hosted macOS runners and no Mac runner. Apple builds, tests and uploads run on Xcode Cloud only.
 
 ## Before you push
 
@@ -41,10 +39,10 @@ whether it needs an end-to-end run at all, then run only the affected tests.
 | Docs, comments, copy, CI config | Nothing |
 | `services/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 -run 'TestA\|TestB' .` |
 | `packages/`, `apps/client/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
-| `apps/apple/`, `crates/client-core`, `crates/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
-| `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
+| `apps/apple/`, `crates/client-core`, `crates/ffi` | `gh workflow run apple.yml --ref <branch> -f only="<Class> <Class>/<test>"` for the classes that drive the change |
+| `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on Xcode Cloud |
 
-- The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` or `-f mac=true` only when
-  the change touches the iPad or the Mac app.
+- The iPhone suite runs on one simulator on Xcode Cloud, which counts against the team's monthly compute hours: name
+  the classes. iPad and Mac UI tests are not run (iPhone only).
 - After a failure, re-run only the failing tests.
 - Say in the pull request which tests ran.
