@@ -50,6 +50,47 @@ export interface ApprovalVm {
   /** capability: the node that answers and whether the command writes. */
   nodeName: string;
   write: boolean;
+  /** The question that asks you about this step. */
+  question: string;
+}
+
+export interface QuestionOptionVm {
+  label: string;
+  detail: string;
+}
+
+export interface QuestionItemVm {
+  prompt: string;
+  header: string;
+  options: QuestionOptionVm[];
+  /** -1 for none. */
+  recommended: number;
+  multi: boolean;
+}
+
+export interface AnswerVm {
+  chosen: number[];
+  text: string;
+}
+
+/** A question for you (contract 16): one item in the chat, its thread and the Inbox. */
+export interface QuestionVm {
+  id: string;
+  project: string;
+  projectName: string;
+  thread: string;
+  threadTitle: string;
+  from: "agent" | "coordinator" | "policy" | string;
+  items: QuestionItemVm[];
+  allowText: boolean;
+  action: string;
+  detail: string;
+  env: string;
+  state: "open" | "answered" | "closed" | string;
+  answers: AnswerVm[];
+  answeredFrom: string;
+  answeredBy: string;
+  createdMs: number;
 }
 
 export interface OutputVm {
@@ -166,6 +207,8 @@ export type Item =
       approvalRefs: string[];
       outputs: OutputVm[];
       files: FileRefVm[];
+      thread: string;
+      threadTitle: string;
     })
   | (Base & { type: "you"; text: string; authorName: string })
   | (Base & { type: "agent"; text: string })
@@ -185,7 +228,7 @@ export type Item =
   | (Base & { type: "quiet"; text: string })
   | (Base & { type: "decision"; question: string; options: string[]; recommended: number; chosen: number })
   | (Base & { type: "approval"; approval: ApprovalVm })
-  | (Base & { type: "question"; text: string; thread: string })
+  | (Base & { type: "question"; question: QuestionVm })
   | (Base & { type: "finished"; summary: string; failed: boolean; outputs: OutputVm[] })
   | (Base & { type: "output"; output: OutputVm })
   | (Base & { type: "brief"; text: string; items: StepVm[] })
@@ -234,6 +277,8 @@ export interface LoginVm {
 export interface InboxView {
   pending: ApprovalVm[];
   logins: LoginVm[];
+  /** Open questions, oldest first; a confirmation (from policy) is also its approval in pending. */
+  questions: QuestionVm[];
   decided: ApprovalVm[];
   loaded: boolean;
 }

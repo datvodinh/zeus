@@ -42,21 +42,22 @@ func TestCoordinatorTools(t *testing.T) {
 	]}`})
 
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "which db should we use"}})
-	dec := app.Wait(chat, 30*time.Second, "decision card", func(ev *pb.StreamEvent) bool { return ev.GetDecision() != nil })
-	if d := dec.GetDecision(); d.Question != "Which database?" || len(d.Options) != 2 || d.Chosen != -1 {
-		t.Fatalf("decision %v", d)
+	dq := waitQuestion(t, app, chat, "decision panel", func(q *pb.Question) bool { return q.From == "coordinator" })
+	if dq.Items[0].Prompt != "Which database?" || len(dq.Items[0].Options) != 2 || dq.Items[0].Recommended != 0 || dq.State != "open" {
+		t.Fatalf("decision %+v", dq)
 	}
-	if _, err := app.Try(&pb.Request_DecisionAnswer{DecisionAnswer: &pb.DecisionAnswer{Stream: chat, Id: dec.Id, Chosen: 5}}); err == nil {
+	if err := answer(app, dq.Id, "chat", &pb.QuestionAnswerItem{Chosen: []int32{5}}); err == nil {
 		t.Fatal("answer out of range accepted")
 	}
-	app.Do(&pb.Request_DecisionAnswer{DecisionAnswer: &pb.DecisionAnswer{Stream: chat, Id: dec.Id, Chosen: 0}})
-	if _, err := app.Try(&pb.Request_DecisionAnswer{DecisionAnswer: &pb.DecisionAnswer{Stream: chat, Id: dec.Id, Chosen: 1}}); err == nil {
+	if err := answer(app, dq.Id, "chat", &pb.QuestionAnswerItem{Chosen: []int32{0}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := answer(app, dq.Id, "chat", &pb.QuestionAnswerItem{Chosen: []int32{1}}); err == nil {
 		t.Fatal("answered twice")
 	}
-	answered := app.Latest(chat, func(ev *pb.StreamEvent) bool { return ev.GetDecision() != nil })[dec.Id]
-	if answered.GetDecision().Chosen != 0 {
-		t.Fatal("card not updated in place")
-	}
+	waitQuestion(t, app, chat, "panel updated in place", func(q *pb.Question) bool {
+		return q.Id == dq.Id && q.State == "answered" && len(q.Answers) == 1 && q.Answers[0].Chosen[0] == 0
+	})
 	app.Wait(chat, 30*time.Second, "reply", func(ev *pb.StreamEvent) bool {
 		m := ev.GetChatMessage()
 		return m != nil && m.Text == "Going with Postgres."

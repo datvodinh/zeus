@@ -16,7 +16,9 @@ component contracts in `design/components.json`.
 
 `crates/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
 `Core::ingest`, which folds it into per-stream state (by `seq`, merged by `id`, `fold.rs`) and returns which stream
-changed (or nothing for a duplicate). Views (`view.rs`) are plain structs per screen: chat, thread, inbox, fleet. The
+changed (or nothing for a duplicate). Views (`view.rs`) are plain structs per screen: chat, thread, inbox, fleet.
+Questions are `QuestionVm` (an `Item::Question` in chat and thread feeds, open ones in `InboxView.questions`); an
+approval that has a question (`ApprovalVm.question`) is not a feed item. The
 chat view carries the coordinator's live output like a thread carries an agent's: `working` and `working_since_ms`
 come from the wake's `session_state`, and its thoughts, tool calls and streamed reply are ordinary items
 ([coordinator.md](coordinator.md#live-output-in-the-project-chat)). After
@@ -41,6 +43,14 @@ Golden streams in `proto/testdata` exercise the fold.
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
+- Questions ([threads.md](threads.md#questions)): `question.tsx` draws one panel for the chat, the thread and the
+  Inbox (the core's `Item::Question` and `InboxView.questions`): the prompt, options with their detail and
+  "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then
+  "Answered" with Undo for 5 s before `question.answer` is sent (a production confirmation asks for the passkey
+  first). Several questions fold into summary rows once answered. A confirmation (`from: policy`) also keeps its
+  Inbox approval row; the core drops the approval's chat and thread pointers, since the panel stands for them.
+- Inline thread tags: the coordinator's `[title](thread:<id>)` links become tags with the thread's live state that
+  open the thread; a post from a thread shows under the thread's name.
 
 ## Apple apps
 

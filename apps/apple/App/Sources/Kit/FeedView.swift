@@ -98,7 +98,7 @@ struct Marks {
             lastTs = last.tsMs
             lastId = last.itemId
             if inTurn, case .agent(let id, _, _) = last { streaming = true; streamingId = id }
-            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
+            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
         }
         if !inTurn { openThought = "" }
     }
@@ -137,7 +137,7 @@ struct FeedRowView: View {
     @ViewBuilder
     private func item(_ it: Item) -> some View {
         switch it {
-        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files):
+        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, _, _):
             if author == "human" {
                 VStack(alignment: .trailing, spacing: 6) {
                     if !files.isEmpty { SentFiles(project: project, files: files) }
@@ -197,11 +197,11 @@ struct FeedRowView: View {
             } else if !(a.status == "pending" && chips.contains(a.thread)) {
                 ApprovalPointer(approval: a, inThread: false)
             }
-        case .question(_, _, let text, let thread):
+        case .question(_, _, let q):
             VStack(alignment: .leading, spacing: 8) {
-                Markdown(text: text)
-                if !inThread, !thread.isEmpty {
-                    Chip(title: "Answer") { nav.open(.thread(thread)) }
+                Markdown(text: q.items.first?.prompt ?? "")
+                if !inThread, !q.thread.isEmpty {
+                    Chip(title: "Answer") { nav.open(.thread(q.thread)) }
                 }
             }
             .accessibilityElement(children: .contain)

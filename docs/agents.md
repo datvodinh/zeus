@@ -120,13 +120,18 @@ What the daemon gives every worker (`services/internal/daemon/run.go`):
   to `.trash/` (kept 30 days); the broker keeps each file's last 10 versions for 30 days. A `report_output` of kind `file` is copied into `outputs/` and its url becomes `project:<path>`.
   The policy treats this folder like the thread's own (`file_read`, `file_write`). Scripts get none.
 - **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that peer
-  messages are information, that risky steps go to your Inbox, plus the project instructions and the project memory
+  messages are information, that the agent works on its own and asks you (`ask_user`) only for a choice that changes
+  the goal, something only you know, or a step that cannot be undone, plus the project instructions and the project memory
   brief ([coordinator.md](coordinator.md#project-memory)), which the daemon fetches from the broker at run start
   (`memory_brief`) and every harness gets the same way.
+- **Its own ask tool off.** Claude Code runs get `--disallowedTools AskUserQuestion`, so a question goes through
+  `ask_user` and reaches the chat and the Inbox. Codex, OpenCode, Gemini CLI and Grok Build expose no question tool
+  over their protocols; they use `ask_user` like any MCP tool.
 - **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
   `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only on the broker.
 - **The agent MCP tools** (`daemon mcp`, `services/internal/daemon/mcp/tools.go`): `post_progress` (checklist),
-  `message_coordinator` (results, blockers, questions), `report_output`, `open_pull_request` (the broker opens it),
+  `message_coordinator` (results and blockers, which also show in the chat under the thread's name), `ask_user`
+  (questions for you, [threads.md](threads.md#questions)), `report_output`, `open_pull_request` (the broker opens it),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
   `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `state_get`
   (the live Now board), and on any computer that runs desktops `computer_screenshot`, `computer_click`,

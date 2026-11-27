@@ -40,6 +40,7 @@ func main() {
 	flag.DurationVar(&cfg.HandBack, "hand-back", dur("BROKER_HAND_BACK", 120*time.Second), "hand a desktop back this long after the driving app goes to the background or quiet")
 	flag.DurationVar(&cfg.Retention, "retention", dur("BROKER_RETENTION", 30*24*time.Hour), "keep raw deltas and terminal chunks this long")
 	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
+	flag.DurationVar(&cfg.QuestionWait, "question-wait", dur("BROKER_QUESTION_WAIT", 2*time.Minute), "how long ask_user waits for a quick answer")
 	flag.DurationVar(&cfg.ScheduleJitter, "schedule-jitter", dur("BROKER_SCHEDULE_JITTER", time.Minute), "random delay for schedules due on the hour")
 	flag.DurationVar(&cfg.ScheduleRetryBackoff, "schedule-retry", dur("BROKER_SCHEDULE_RETRY", 30*time.Second), "delay before retrying a failed scheduled run")
 	flag.Int64Var(&cfg.CheckpointMaxBytes, "checkpoint-max", num("BROKER_CHECKPOINT_MAX_BYTES", 200<<20), "largest checkpoint a move carries; bigger asks to push a work branch")

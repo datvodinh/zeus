@@ -13,7 +13,7 @@ import (
 const coordSchedules = `{"rules":[
  {"match":["chat.message","make a nightly backup"],"steps":[
    {"mcp":"schedule_create","args":{"name":"Nightly backup","cron":"0 2 * * *","kind":"script","run":"echo nightly","notify":"always"}},
-   {"mcp":"post_message","args":{"text":"Created {{last.id}}, waiting for you in the Inbox."}}]},
+   {"mcp":"post_message","args":{"text":"Created {{last.id}}, {{last.state}}."}}]},
  {"match":["chat.message","\"text\":\"sch_"],"steps":[
    {"mcp":"schedule_update","args":{"id":"{{env.text}}","name":"Nightly backup","cron":"0 2 * * *","kind":"script","run":"echo nightly","notify":"always","secrets":["openrouter/api-key"]}},
    {"mcp":"post_message","args":{"text":"Updated: {{last.state}}"}}]},
@@ -216,71 +216,51 @@ func TestScriptSchedules(t *testing.T) {
 	}
 }
 
-// Schedules the coordinator makes wait in the Inbox with exactly what they may do; widening one asks again;
-// production schedules from the app ask too; an agent schedule opens a labelled thread.
-func TestScheduleApprovals(t *testing.T) {
+// Schedules are active as soon as they are made, by the coordinator too (shown in the chat, where you can pause
+// them), in production too; widening one keeps it running, and a paused one stays paused; nothing reaches the Inbox.
+// An agent schedule opens a labelled thread.
+func TestSchedulesStartActive(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := newProject(t, app, "Ops")
 	b.StartCoordinator(coordSchedules)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", Scenario: `{"rules":[{"match":["Write the changelog"],"steps":[{"text":"Changelog written."}]}]}`})
 
-	// 1. The coordinator creates one: it is pending, the Inbox shows the trigger and grant, Run Now is refused.
+	// 1. The coordinator creates one: it is active, with its next run, and it shows in the chat.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "make a nightly backup"}})
-	ap := app.Wait("inbox", 30*time.Second, "schedule approval", func(ev *pb.StreamEvent) bool {
-		a := ev.GetApprovalRequested()
-		return a != nil && a.Approval.Action == "schedule"
-	}).GetApprovalRequested().Approval
-	if ap.Detail != "echo nightly" || ap.ThreadTitle != "New schedule" || ap.Why == "" || !strings.Contains(strings.Join(ap.Facts, ";"), "runs on dev") {
-		t.Fatalf("schedule card %+v", ap)
+	card := app.Wait("chat:"+pr.Id, 30*time.Second, "schedule in chat", func(ev *pb.StreamEvent) bool {
+		e := ev.GetScheduleEvent()
+		return e != nil && ev.Kind == "schedule.created" && e.Schedule.Name == "Nightly backup"
+	}).GetScheduleEvent().Schedule
+	id := card.Id
+	if sc := getSchedule(t, app, pr.Id, id); sc.State != "active" || sc.NextRunMs == 0 || sc.CreatedBy != "coordinator" {
+		t.Fatalf("coordinator schedule %+v", sc)
 	}
-	var id string
-	for _, sc := range app.Do(&pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{Project: pr.Id}}).GetSchedules().GetSchedules() {
-		if sc.Name == "Nightly backup" {
-			id = sc.Id
-			if sc.State != "pending_approval" || sc.NextRunMs != 0 || sc.CreatedBy != "coordinator" {
-				t.Fatalf("pending schedule %+v", sc)
-			}
-		}
-	}
-	if _, err := actSchedule(app, id, "run_now"); err == nil || !strings.Contains(err.Error(), "Inbox") {
-		t.Fatalf("run now on a pending schedule: %v", err)
-	}
-	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: ap.Id, Decision: "allow", Scope: "once"}})
-	app.Wait("chat:"+pr.Id, 20*time.Second, "schedule on line", func(ev *pb.StreamEvent) bool {
-		l := ev.GetQuietLine()
-		return l != nil && strings.Contains(l.Text, `"Nightly backup" is on`)
-	})
-	if sc := getSchedule(t, app, pr.Id, id); sc.State != "active" || sc.NextRunMs == 0 || sc.ApprovedBy == "" {
-		t.Fatalf("approved schedule %+v", sc)
+	chatSays(t, app, pr.Id, "Created "+id+", active.")
+	if _, err := actSchedule(app, id, "run_now"); err != nil {
+		t.Fatalf("run now: %v", err)
 	}
 
-	// 2. The coordinator widens it with a secret: it waits again, showing the secret; denying pauses it.
+	// 2. Widening it with a secret keeps it active; once you pause it, an update leaves it paused.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: id}})
-	ap2 := app.Wait("inbox", 30*time.Second, "widened schedule approval", func(ev *pb.StreamEvent) bool {
-		a := ev.GetApprovalRequested()
-		return a != nil && a.Approval.Action == "schedule" && a.Approval.Id != ap.Id
-	}).GetApprovalRequested().Approval
-	if !strings.Contains(strings.Join(ap2.Facts, ";"), "secrets openrouter/api-key") {
-		t.Fatalf("widened card facts %v", ap2.Facts)
+	chatSays(t, app, pr.Id, "Updated: active")
+	if _, err := actSchedule(app, id, "pause"); err != nil {
+		t.Fatal(err)
 	}
-	chatSays(t, app, pr.Id, "Updated: pending_approval")
-	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: ap2.Id, Decision: "deny"}})
-	stack.Eventually(t, 10*time.Second, "denied schedule paused", func() bool { return getSchedule(t, app, pr.Id, id).State == "paused" })
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: id}})
+	chatSays(t, app, pr.Id, "Updated: paused")
 
-	// 3. A production schedule from the app also waits; an approved agent schedule opens a labelled thread.
+	// 3. A production schedule from the app is active at once too.
 	prod := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Prod report", Every: "24h", Kind: "agent", Goal: "Write the changelog", Env: "prod"})
-	if prod.State != "pending_approval" {
+	if prod.State != "active" {
 		t.Fatalf("prod schedule %+v", prod)
 	}
-	pap := app.Wait("inbox", 30*time.Second, "prod schedule approval", func(ev *pb.StreamEvent) bool {
-		a := ev.GetApprovalRequested()
-		return a != nil && a.Approval.Action == "schedule" && a.Approval.Detail == "Write the changelog"
-	}).GetApprovalRequested().Approval
-	if pap.Risk != "high" || pap.Env != "prod" {
-		t.Fatalf("prod schedule card %+v", pap)
+	for _, ev := range app.Events("inbox") {
+		if a := ev.GetApprovalRequested(); a != nil && a.Approval.Action == "schedule" {
+			t.Fatalf("a schedule reached the Inbox: %+v", a.Approval)
+		}
 	}
-	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: pap.Id, Decision: "deny"}})
+	_, _ = actSchedule(app, prod.Id, "pause")
 
 	agent := setSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Changelog", Every: "24h", Kind: "agent", Goal: "Write the changelog", Notify: "always"})
 	_, _ = actSchedule(app, agent.Id, "run_now")

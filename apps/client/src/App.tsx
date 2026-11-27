@@ -297,7 +297,8 @@ function Sidebar({ path, onNewProject }: { path: string; onNewProject: () => voi
     (path.startsWith("/t/") ? undefined : undefined);
   const threadProject = useThreadProject(path);
   const active = open ?? threadProject ?? projects[0]?.id;
-  const badge = inbox.pending.length + inbox.logins.length;
+  const badge =
+    inbox.pending.length + inbox.logins.length + inbox.questions.filter((q) => q.from !== "policy").length;
   const a = (to: string, label: string, extra?: React.ReactNode, cls = "") => (
     <a
       href={to}
@@ -417,7 +418,8 @@ function TabBar({ path }: { path: string }) {
 
 function Tabs({ path }: { path: string }) {
   const inbox = useView(["inbox"], (c) => c.core.inbox());
-  const badge = inbox.pending.length + inbox.logins.length;
+  const badge =
+    inbox.pending.length + inbox.logins.length + inbox.questions.filter((q) => q.from !== "policy").length;
   const tab = (to: string, icon: "chat" | "inbox" | "doc", label: string, on: boolean, b?: number) => (
     <button type="button" className={`tab ${on ? "on" : ""}`} onClick={() => navigate(to)} aria-label={label}>
       <Icon name={icon} />

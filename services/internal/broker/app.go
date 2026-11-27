@@ -17,6 +17,7 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/pairing"
+	"example.com/app/services/internal/broker/policy"
 	"example.com/app/services/internal/broker/store"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
@@ -196,6 +197,14 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return &pb.Response{Result: &pb.Response_Steps{Steps: st}}, nil
 	case *pb.Request_DecisionAnswer:
 		return nil, s.answerDecision(ctx, a.who, p.DecisionAnswer)
+	case *pb.Request_QuestionAnswer:
+		return nil, s.answerQuestion(ctx, a.who, p.QuestionAnswer)
+	case *pb.Request_QuestionList:
+		qs, err := s.openQuestions(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Questions{Questions: &pb.Questions{Questions: qs}}}, nil
 	case *pb.Request_SetupCodeCreate:
 		sc, err := s.createSetupCode(ctx, p.SetupCodeCreate)
 		if err != nil {
@@ -538,11 +547,16 @@ func (s *Server) settings(ctx context.Context) *pb.Settings {
 		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC", DefaultWorkerModel: "sonnet",
 		SwitchOnLimit: true, SwitchBackAfterReset: true, BriefTime: "08:00", BriefTopics: []string{"threads", "approvals"},
 		ApproveProdWith: "hold_passkey", ApprovalsOnPhone: true, QuietHours: "22:00-07:00",
-		EnvDefaults: map[string]string{"dev": "ask_risky", "staging": "ask_installs", "prod": "ask_every"},
+		EnvDefaults: map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"},
 	}
 	if b, err := s.q.GetSetting(ctx, "workspace"); err == nil {
 		_ = jsonIn.Unmarshal(b, st)
 	}
+	modes := map[string]string{}
+	for _, env := range []string{"dev", "staging", "prod"} {
+		modes[env] = policy.Mode(st.EnvDefaults, env)
+	}
+	st.EnvDefaults = modes
 	return st
 }
 

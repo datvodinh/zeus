@@ -281,6 +281,8 @@ message Approval {
   // capability: the node that answers and whether the command writes.
   string node_name = 22;
   bool write = 23;
+  // A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
+  string question = 24;
 }
 
 // Output is a file, PR, screenshot or link a thread produced.

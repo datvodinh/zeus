@@ -383,6 +383,7 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 	if err != nil {
 		return
 	}
+	s.settleTags(ctx, w.ProjectID, w.ID)
 	s.coordWorking(ctx, w.ProjectID, w.ID, false)
 	cs, _ := s.q.GetCoordinatorState(ctx, w.ProjectID)
 	switch d.Outcome {
@@ -461,6 +462,14 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		cm := &pb.ChatMessage{Author: "coordinator", AuthorName: "Coordinator", Text: msg}
 		cm.ThreadRefs = append(cm.ThreadRefs, anyStrings(args["thread_refs"])...)
+		pointsAtThreads := len(cm.ThreadRefs) > 0
+		var inline []string
+		cm.Text, inline = s.threadTags(ctx, project, cm.Text)
+		for _, id := range inline {
+			if !slices.Contains(cm.ThreadRefs, id) {
+				cm.ThreadRefs = append(cm.ThreadRefs, id)
+			}
+		}
 		for _, p := range anyStrings(args["files"]) {
 			ref, err := s.fileRef(ctx, project, p)
 			if err != nil {
@@ -468,7 +477,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 			}
 			cm.Files = append(cm.Files, ref)
 		}
-		if len(cm.ThreadRefs) == 0 && call.Wake != "" {
+		if !pointsAtThreads && call.Wake != "" {
 			s.replied.LoadOrStore(call.Wake, &wakeReply{})
 		}
 		ev := s.emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})
@@ -503,13 +512,24 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 	case "read_thread":
 		return s.readThread(ctx, str("thread"), uint64(num(args["since"])))
 	case "request_decision":
-		var opts []string
-		opts = append(opts, anyStrings(args["options"])...)
-		if len(opts) < 2 {
-			return "", bad("a decision needs at least two options")
+		// A decision is a question from the coordinator: in the chat and the Inbox, answered on either.
+		raw := args["questions"]
+		if raw == nil {
+			one := map[string]any{"question": str("question"), "options": args["options"]}
+			if r, ok := args["recommended"]; ok {
+				one["recommended"] = r
+			}
+			raw = []any{one}
 		}
-		ev := s.emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_Decision{Decision: &pb.Decision{Question: str("question"), Options: opts, Recommended: int32(num(args["recommended"])), Chosen: -1}}})
-		return out(map[string]string{"decision": ev.Id})
+		items, err := questionItems(raw)
+		if err != nil {
+			return "", err
+		}
+		q, err := s.askQuestion(ctx, &pb.Question{Project: project, From: "coordinator", Items: items, AllowText: true, Thread: str("thread")}, "", "")
+		if err != nil {
+			return "", err
+		}
+		return out(map[string]string{"decision": q.Id, "question": q.Id})
 	case "set_thread_model":
 		if err := s.setThreadModel(ctx, str("thread"), str("model"), "coordinator"); err != nil {
 			return "", err
@@ -578,7 +598,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 				return "", wire.Errf("not_found", "no such schedule in this project")
 			}
 		}
-		saved, err := s.setSchedule(ctx, "coordinator", sc, true)
+		saved, err := s.setSchedule(ctx, "coordinator", sc)
 		if err != nil {
 			return "", err
 		}
@@ -677,13 +697,22 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 			return "", bad("text is empty")
 		}
 		kind := "thread.message"
+		if v, _ := args["question"].(bool); !v {
+			// A thread's result or blocker reads in the chat under the thread's name.
+			s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
+				Author: "thread", AuthorName: t.Title, Text: msg, Thread: t.ID, ThreadTitle: t.Title}}})
+		}
 		if v, _ := args["question"].(bool); v {
+			// Kept for one release: a free-text question, answered in your own words.
 			kind = "question"
-			s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_Question{Question: &pb.Question{Text: msg, Thread: t.ID}}})
-			s.setThreadState(ctx, t.ID, "needs_you", "", "")
+			if _, err := s.askQuestion(ctx, &pb.Question{Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, From: "agent", Text: msg, AllowText: true}, r.ID, ""); err != nil {
+				return "", err
+			}
 		}
 		s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, msg))
 		return `{"ok":true}`, nil
+	case "ask_user":
+		return s.askUser(ctx, r, t, args)
 	case "memory_brief":
 		return s.memoryBrief(ctx, t.ProjectID, &t, true), nil
 	case "memory_search":

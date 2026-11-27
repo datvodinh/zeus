@@ -143,6 +143,21 @@ message Steps {
 }
 
 // DecisionAnswer answers a decision card.
+// QuestionAnswer answers a question from the chat, a thread or the Inbox; the first answer wins everywhere.
+message QuestionAnswer {
+  string id = 1;
+  repeated QuestionAnswerItem answers = 2;
+  // chat | inbox | thread
+  string from = 3;
+}
+
+// QuestionList lists open questions across projects (the Inbox).
+message QuestionList {}
+
+message Questions {
+  repeated Question questions = 1;
+}
+
 message DecisionAnswer {
   string stream = 1;
   string id = 2;
@@ -404,12 +419,21 @@ message Settings {
   bool approvals_on_phone = 11;
   // "22:00-07:00" or empty.
   string quiet_hours = 12;
-  // Per environment: ask_risky | ask_installs | ask_every.
+  // Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
   map<string, string> env_defaults = 13;
   // Set once onboarding is finished.
   bool onboarded = 14;
-  // Per environment: messages from other threads accept | ask | refuse (prod defaults to ask).
+  // Per environment: messages from other threads accept | ask | refuse (accept by default).
   map<string, string> env_inbound = 15;
+  // Settings > Network.
+  NetworkSettings network = 16;
+}
+
+// NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
+message NetworkSettings {
+  repeated string blocked = 1;
+  // Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+  map<string, bool> listed_only = 2;
 }
 
 // CoordinatorHost is one entry in the coordinator's ordered host list.

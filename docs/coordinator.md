@@ -26,9 +26,9 @@ coordinator disconnected is requeued; on broker start every running wake is requ
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |
 | `chat.message` | You post in the project chat | `principal` |
-| `decision.answered` | You answer a decision card | `principal` |
+| `decision.answered` | You answer a question from `request_decision` (the text is your answer in words) | `principal` |
 | `thread.message` | A worker calls `message_coordinator` | `relay` |
-| `question` | A worker calls `message_coordinator` with `question: true` (the thread goes `needs_you`) | `relay` |
+| `question` | A worker calls `ask_user` (or `message_coordinator` with `question: true`); the question is already in the chat and the Inbox | `relay` |
 | `thread.idle` | A thread's turn ended | `relay` |
 | `thread.failed` | A thread's turn ended in an error, or its run failed | `relay` |
 | `approval.requested` | A thread's request went to the Inbox | `relay` |
@@ -105,7 +105,9 @@ connection that holds the wake, and appends them to the project chat stream (`co
 | --- | --- |
 | Thinking | `thought`, id `co:<wake>:<event id>` |
 | Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
-| Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs`), text after that call is the host narrating what it did and is left out, so each message gets one reply |
+| Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs` argument), text after that call is the host narrating what it did and is left out, so each message gets one reply |
+| Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the broker puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
+| Thread posts | A worker's `message_coordinator` text is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it |
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
 its connection is lost, so the apps can show Thinking before any output arrives (contract v1.23).
@@ -143,7 +145,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model` |
 | `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
-| `request_decision` | A decision card with 2 to 4 options and a recommendation; your answer comes back as `decision.answered` |
+| `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([threads.md](threads.md#questions)); your answer comes back as `decision.answered` |
 | `set_thread_model` | Change a thread's model within its provider, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
 | `memory_search`, `memory_get` | Find entries (every word must match; `kind`, `include_history`); one entry with its earlier versions, or a subject's entries |
@@ -153,7 +155,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state |
-| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); creating or widening needs your approval |
+| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); active at once, shown in the chat with Pause |
 
 ## Project memory
 

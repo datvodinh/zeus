@@ -549,7 +549,7 @@ struct SearchResults: View {
     private func messages(_ k: String) -> [Hit] {
         model.projects.flatMap { p in
             client.chat(p.id).items.compactMap { it -> Hit? in
-                if case .message(let id, let ts, _, _, let text, _, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
+                if case .message(let id, let ts, _, _, let text, _, _, _, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
                     return Hit(id: id, project: p.id, text: text.replacingOccurrences(of: "\n", with: " "), ts: ts)
                 }
                 return nil

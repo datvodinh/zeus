@@ -62,6 +62,8 @@ type Config struct {
 	// HandBack is how long a desktop you drive stays yours once the app goes to the background or quiet.
 	HandBack    time.Duration
 	ApprovalTTL time.Duration
+	// How long ask_user waits for a quick answer before the agent goes on.
+	QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
 	Retention time.Duration
 	// ScheduleJitter delays runs due on the hour by up to this much; ScheduleRetryBackoff spaces retries.
@@ -118,7 +120,12 @@ type Server struct {
 	claudeSetup string
 	claudeShown bool
 	approvals   map[string]chan *pb.ApprovalDecision
-	covers      coverStore
+	hostsSeen   map[string]bool
+	// ask_user calls waiting for a quick answer, by question id.
+	questionWaits map[string]chan *pb.Question
+	// Threads whose work branch was pushed because the work outgrew a checkpoint.
+	workBranches map[string]bool
+	covers       coverStore
 	// steps numbers each thread's steps (thread -> the last index given).
 	steps   map[string]int32
 	stepsMu sync.Mutex
@@ -178,6 +185,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.ApprovalTTL == 0 {
 		cfg.ApprovalTTL = 30 * time.Minute
+	}
+	if cfg.QuestionWait == 0 {
+		cfg.QuestionWait = 2 * time.Minute
 	}
 	if cfg.ScheduleRetryBackoff == 0 {
 		cfg.ScheduleRetryBackoff = 30 * time.Second

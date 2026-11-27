@@ -25,21 +25,44 @@ test("project chat: you write, the coordinator answers and starts a thread with 
   await expect(app.getByTestId("title")).toHaveText("start: fix Safari checkout");
 });
 
-test("a decision card answers inline once", async ({ app, broker }) => {
+test("the coordinator's decision is a question panel: recommended, Undo, then answered once", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await app.goto(`${broker.url}/p/${p}`);
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("which account for refunds?");
   await box.press("Enter");
-  const d = app.getByTestId("decision");
+  const d = app.getByTestId("question");
   await expect(d).toContainText("Which Stripe account is canonical for refunds?");
-  // The recommended option is the white one.
-  await expect(d.getByRole("button", { name: "acct_1Nx · US" })).toHaveClass(/pri/);
-  await d.getByRole("button", { name: "acct_9Qa · EU" }).click();
-  await expect(d.getByRole("button", { name: "acct_9Qa · EU" })).toHaveClass(/pri/);
-  await expect(d.getByRole("button", { name: "acct_1Nx · US" })).toBeDisabled();
+  await expect(d.getByTestId("question-option").first()).toContainText("Recommended");
+  await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+  // Undo inside the 5 seconds keeps it open.
+  await d.getByRole("button", { name: /acct_1Nx · US/ }).click();
+  await d.getByTestId("question-undo").click();
+  await expect(d).toHaveAttribute("data-state", "open");
+  await d.getByRole("button", { name: /acct_9Qa · EU/ }).click();
+  await expect(d.getByTestId("question-answered")).toBeVisible();
+  await expect(d).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
+  await expect(d.getByRole("button", { name: /acct_9Qa · EU/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(d.getByRole("button", { name: /acct_1Nx · US/ })).toBeDisabled();
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "Using" })).toContainText("acct_9Qa");
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+});
+
+test("the coordinator names a thread inline: a live tag that opens it", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/p/${p}`);
+  const box = app.getByRole("textbox", { name: "Message" });
+  await box.fill("start: tagged fix");
+  await box.press("Enter");
+  const tag = app.getByTestId("coordinator-message").getByTestId("thread-tag");
+  await expect(tag).toHaveText("start: tagged fix");
+  await expect(app.getByTestId("coordinator-message").filter({ hasText: "for you." })).toHaveText(/On it\. I started start: tagged fix for you\./);
+  await tag.click();
+  await expect(app).toHaveURL(/\/t\//);
+  await expect(app.getByTestId("title")).toHaveText("start: tagged fix");
 });
 
 test("sidebar: projects, sections, new project, and counts", async ({ app, broker }) => {

@@ -142,3 +142,43 @@ func (s *Server) pushApproval(ap *pb.Approval) {
 		}
 	}
 }
+
+// pushQuestion tells the native apps a question waits: the payload names the project and thread, never the question.
+func (s *Server) pushQuestion(q *pb.Question) {
+	if s.apns == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	st := s.settings(ctx)
+	if !st.ApprovalsOnPhone {
+		return
+	}
+	devs, err := s.q.ListDevices(ctx)
+	if err != nil || len(devs) == 0 {
+		return
+	}
+	title := q.ProjectName
+	if title == "" {
+		title = "Inbox"
+	}
+	body := "Question"
+	if q.ThreadTitle != "" {
+		body = "Question · " + q.ThreadTitle
+	}
+	aps := map[string]any{"alert": map[string]string{"title": title, "body": body}, "category": "question", "thread-id": q.Project}
+	if inQuiet(st, time.Now()) {
+		aps["interruption-level"] = "passive"
+	} else {
+		aps["interruption-level"], aps["sound"] = "time-sensitive", "default"
+	}
+	payload := map[string]any{"aps": aps, "question": q.Id, "project": q.Project}
+	for _, d := range devs {
+		err := s.apns.Send(ctx, push.Message{Token: d.Token, Topic: d.Topic, Sandbox: d.Sandbox, CollapseID: q.Id, Payload: payload})
+		if errors.Is(err, push.ErrGone) {
+			_ = s.q.DropDevice(ctx, d.Token)
+		} else if err != nil {
+			s.logger.Warn("push", "err", err)
+		}
+	}
+}

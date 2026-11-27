@@ -744,6 +744,12 @@ public nonisolated struct Protocol_V1_Approval: @unchecked Sendable {
     set {_uniqueStorage()._write = newValue}
   }
 
+  /// A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
+  public var question: String {
+    get {_storage._question}
+    set {_uniqueStorage()._question = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2319,7 +2325,7 @@ nonisolated extension Protocol_V1_Content: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Approval"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{3}project_name\0\u{1}thread\0\u{3}thread_title\0\u{1}machine\0\u{1}env\0\u{1}harness\0\u{1}action\0\u{1}detail\0\u{1}cwd\0\u{1}risk\0\u{1}why\0\u{3}created_ms\0\u{3}expires_ms\0\u{1}status\0\u{3}decided_by\0\u{1}count\0\u{1}facts\0\u{3}from_thread\0\u{3}from_title\0\u{3}node_name\0\u{1}write\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{3}project_name\0\u{1}thread\0\u{3}thread_title\0\u{1}machine\0\u{1}env\0\u{1}harness\0\u{1}action\0\u{1}detail\0\u{1}cwd\0\u{1}risk\0\u{1}why\0\u{3}created_ms\0\u{3}expires_ms\0\u{1}status\0\u{3}decided_by\0\u{1}count\0\u{1}facts\0\u{3}from_thread\0\u{3}from_title\0\u{3}node_name\0\u{1}write\0\u{1}question\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2345,6 +2351,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
     var _fromTitle: String = String()
     var _nodeName: String = String()
     var _write: Bool = false
+    var _question: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2378,6 +2385,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
       _fromTitle = source._fromTitle
       _nodeName = source._nodeName
       _write = source._write
+      _question = source._question
     }
   }
 
@@ -2419,6 +2427,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
         case 21: try { try decoder.decodeSingularStringField(value: &_storage._fromTitle) }()
         case 22: try { try decoder.decodeSingularStringField(value: &_storage._nodeName) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._write) }()
+        case 24: try { try decoder.decodeSingularStringField(value: &_storage._question) }()
         default: break
         }
       }
@@ -2496,6 +2505,9 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
       if _storage._write != false {
         try visitor.visitSingularBoolField(value: _storage._write, fieldNumber: 23)
       }
+      if !_storage._question.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._question, fieldNumber: 24)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2528,6 +2540,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._fromTitle != rhs_storage._fromTitle {return false}
         if _storage._nodeName != rhs_storage._nodeName {return false}
         if _storage._write != rhs_storage._write {return false}
+        if _storage._question != rhs_storage._question {return false}
         return true
       }
       if !storagesAreEqual {return false}

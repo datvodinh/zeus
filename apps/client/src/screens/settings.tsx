@@ -51,7 +51,7 @@ const topicLabel = (k: string) =>
         .join(", ")
     : "Off";
 const envModes = [
-  { value: "ask_risky", label: "Ask for risky steps" },
+  { value: "auto", label: "Work on their own" },
   { value: "ask_installs", label: "Ask for installs and deploys" },
   { value: "ask_every", label: "Ask every step" },
 ];
@@ -359,9 +359,9 @@ function Approvals({ s, save }: { s: Settings; save: Save }) {
             right={
               <Popup
                 label={e}
-                value={s.envDefaults[e] ?? "ask_risky"}
+                value={s.envDefaults[e] ?? "auto"}
                 onChange={(v) => void save({ envDefaults: { ...s.envDefaults, [e]: v } })}
-                options={e === "prod" ? envModes.filter((m) => m.value === "ask_every") : envModes}
+                options={envModes}
               />
             }
           />
@@ -375,7 +375,7 @@ function Approvals({ s, save }: { s: Settings; save: Save }) {
             right={
               <Popup
                 label={`Messages from threads in ${e}`}
-                value={s.envInbound?.[e] || (e === "prod" ? "ask" : "accept")}
+                value={s.envInbound?.[e] || "accept"}
                 onChange={(v) => void save({ envInbound: { ...s.envInbound, [e]: v } })}
                 options={[
                   { value: "accept", label: "Accept" },

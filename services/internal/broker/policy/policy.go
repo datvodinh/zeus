@@ -1,5 +1,6 @@
 // Package policy decides allow, deny or ask for a normalized request. Pure, no I/O.
-// Order: deny rules, then allow rules, then ask rules, then the default (ask). "Always allow" adds an allow rule.
+// Order: deny rules, then firm asks (the short list that confirms even over an allow rule), then allow rules,
+// then ask rules, then the default (allow). Agents work on their own; only the short list reaches you.
 package policy
 
 import (
@@ -31,8 +32,16 @@ type Rule struct {
 	InWorktree bool `json:"inWorktree,omitempty"`
 	// Hosts for network rules; "@egress-allowlist" means the grant's allowlist.
 	Host []string `json:"host,omitempty"`
+	// Network rules: only hosts outside the grant's allowlist.
+	Unlisted bool `json:"unlisted,omitempty"`
+	// Only commands that publish: a package registry, or a push to a repository's default branch.
+	Publishes bool `json:"publishes,omitempty"`
+	// Asks even when an allow rule matches.
+	Firm bool `json:"firm,omitempty"`
 	// Capability rules: only read-only commands.
 	ReadOnly bool `json:"readOnly,omitempty"`
+	// Only writes (capability writes).
+	WriteOnly bool `json:"writeOnly,omitempty"`
 	// After "first_approval_per_thread": allow once you approved the same pattern in this thread.
 	After string `json:"after,omitempty"`
 	// Project scope for saved "always allow" rules.
@@ -73,69 +82,148 @@ type Request struct {
 type Result struct {
 	Effect Effect
 	Rule   *Rule
-	// Risk for the Inbox card: low | medium | high.
+	// Risk for the card: low | medium | high.
 	Risk string
 }
 
-// Defaults are the starting rules from the architecture, with each environment's default mode.
-func Defaults() []Rule { return ForModes(nil) }
+// Network settings: hosts no run reaches, and the environments that reach only listed hosts.
+type Network struct {
+	Blocked    []string
+	ListedOnly map[string]bool
+}
+
+// Defaults are the starting rules, with each environment's default mode.
+func Defaults() []Rule { return ForModes(nil, Network{}) }
 
 // DefaultModes: what each environment asks for when Settings has not changed it.
-var DefaultModes = map[string]string{"dev": "ask_risky", "staging": "ask_installs", "prod": "ask_every"}
+var DefaultModes = map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"}
 
-// InstallsAndDeploys are the commands "Ask for installs and deploys" keeps asking for.
-const InstallsAndDeploys = "npm install*|npm i *|npm ci*|pnpm install*|pnpm add *|yarn add *|yarn install*|pip install *|uv add *|uv sync*|cargo add *|cargo install *|go get *|go install *|brew install *|apt-get install *|apt install *|sudo *|" +
-	"*deploy*|kubectl apply*|kubectl rollout*|helm install*|helm upgrade*|terraform apply*|docker push*|npm publish*|vercel *|wrangler *|fly *|mise run *deploy*"
-
-// ForModes builds the rules for Settings › Defaults by environment:
-// ask_risky allows work inside the thread's folder, ask_installs does too but asks for installs and deploys,
-// ask_every asks for every step. Production always asks for every step.
-func ForModes(modes map[string]string) []Rule {
-	mode := func(env string) string {
-		if env == "prod" {
-			return "ask_every"
-		}
-		if m := modes[env]; m != "" {
-			return m
-		}
-		return DefaultModes[env]
+// Mode is an environment's mode: auto (agents work on their own), ask_installs or ask_every.
+// Anything else, the retired ask_risky included, is auto.
+func Mode(modes map[string]string, env string) string {
+	switch m := modes[env]; m {
+	case "ask_installs", "ask_every":
+		return m
 	}
+	return "auto"
+}
+
+// Installs are the commands "Ask for installs and deploys" asks for, with Deploys.
+const Installs = "npm install*|npm i *|npm ci*|pnpm install*|pnpm add *|yarn add *|yarn install*|pip install *|uv add *|uv sync*|cargo add *|cargo install *|go get *|go install *|brew install *|apt-get install *|apt install *|sudo *"
+
+// Deploys are the commands that change what runs; on a production computer they confirm in every mode.
+const Deploys = "*deploy*|kubectl apply*|kubectl rollout*|kubectl delete*|helm install*|helm upgrade*|helm uninstall*|terraform apply*|terraform destroy*|vercel *|wrangler *|fly *|flyctl *|mise run *deploy*"
+
+// MetadataHosts are cloud metadata and link-local addresses, which no run reaches.
+var MetadataHosts = []string{"169.254.*", "fd00:ec2::254", "metadata.google.internal", "metadata.goog"}
+
+// ForModes builds the rules for Settings: always-blocked commands and hosts, the short list that still confirms
+// (production deploys and capability writes, publishing, pushing to a default branch), and each environment's mode.
+func ForModes(modes map[string]string, net Network) []Rule {
 	rules := []Rule{
-		{Effect: Deny, Action: []string{"shell"}, Cmd: "rm -rf /|rm -rf /*|rm -rf ~*|git push --force*|git push -f*|mkfs*|dd if=*of=/dev/*", AlwaysBlocked: true, Note: "destructive"},
+		{Effect: Deny, Action: []string{"shell", "push"}, Cmd: "rm -rf /|rm -rf /*|rm -rf ~*|git push --force*|git push -f*|mkfs*|dd if=*of=/dev/*", AlwaysBlocked: true, Note: "destructive"},
+		{Effect: Deny, Action: []string{"network"}, Host: append(slices.Clone(MetadataHosts), net.Blocked...), AlwaysBlocked: true, Note: "blocked host"},
 	}
-	for _, env := range []string{"dev", "staging"} {
-		switch mode(env) {
-		case "ask_risky":
-			rules = append(rules, Rule{Effect: Allow, Env: []string{env}, Action: []string{"shell", "file_write", "file_read"}, InWorktree: true, Note: env + ": ask for risky steps"})
-		case "ask_installs":
-			rules = append(rules, Rule{Effect: Allow, Env: []string{env}, Action: []string{"shell", "file_write", "file_read"}, InWorktree: true, Except: InstallsAndDeploys, Note: env + ": ask for installs and deploys"})
+	for _, env := range []string{"dev", "staging", "prod"} {
+		if net.ListedOnly[env] {
+			rules = append(rules, Rule{Effect: Deny, Env: []string{env}, Action: []string{"network"}, Unlisted: true, Note: env + ": only listed hosts"})
 		}
 	}
 	rules = append(rules,
+		Rule{Effect: Ask, Firm: true, Env: []string{"prod"}, Action: []string{"shell"}, Cmd: Deploys, Note: "production: deploys"},
+		Rule{Effect: Ask, Firm: true, Env: []string{"prod"}, Action: []string{"capability"}, WriteOnly: true, Note: "production: capability writes"},
+		Rule{Effect: Ask, Firm: true, Action: []string{"shell", "push"}, Publishes: true, Note: "publishing"},
 		Rule{Effect: Allow, Action: []string{"file_read", "search"}},
 		Rule{Effect: Allow, Action: []string{"network"}, Host: []string{"@egress-allowlist"}},
-		Rule{Effect: Allow, Action: []string{"capability"}, Env: []string{"prod"}, ReadOnly: true, After: "first_approval_per_thread"},
 	)
-	if mode("dev") != "ask_every" {
-		rules = append(rules, Rule{Effect: Allow, Env: []string{"dev"}, Action: []string{"cu_action"}})
+	for _, env := range []string{"dev", "staging", "prod"} {
+		switch Mode(modes, env) {
+		case "ask_installs":
+			rules = append(rules, Rule{Effect: Ask, Env: []string{env}, Action: []string{"shell"}, Cmd: Installs + "|" + Deploys, Note: env + ": ask for installs and deploys"})
+		case "ask_every":
+			rules = append(rules, Rule{Effect: Ask, Env: []string{env}, Note: env + ": ask every step"})
+		}
 	}
-	return append(rules,
-		Rule{Effect: Ask, Env: []string{"prod"}},
-		Rule{Effect: Ask, Action: []string{"push", "spend", "cu_action:send", "cu_action:buy", "cu_action:delete", "schedule", "login"}},
-	)
+	return rules
 }
 
 // Decide applies the rules. Saved rules (always-allow) are checked with the allow rules.
 func Decide(rules []Rule, req Request) Result {
-	for _, eff := range []Effect{Deny, Allow, Ask} {
+	pass := func(eff Effect, firm bool) *Rule {
 		for i := range rules {
 			r := &rules[i]
-			if r.Effect == eff && matches(r, req) {
-				return Result{Effect: eff, Rule: r, Risk: risk(req, eff)}
+			if r.Effect == eff && (eff != Ask || r.Firm == firm) && matches(r, req) {
+				return r
+			}
+		}
+		return nil
+	}
+	if r := pass(Deny, false); r != nil {
+		return Result{Effect: Deny, Rule: r, Risk: risk(req, Deny)}
+	}
+	if r := pass(Ask, true); r != nil {
+		return Result{Effect: Ask, Rule: r, Risk: risk(req, Ask)}
+	}
+	if r := pass(Allow, false); r != nil {
+		return Result{Effect: Allow, Rule: r, Risk: risk(req, Allow)}
+	}
+	if r := pass(Ask, false); r != nil {
+		return Result{Effect: Ask, Rule: r, Risk: risk(req, Ask)}
+	}
+	return Result{Effect: Allow, Risk: risk(req, Allow)}
+}
+
+// Publishes says whether a command publishes: a package registry, a release, merging a pull request, or a git push
+// to a repository's default branch (main or master). Pushing any other branch, and opening a pull request, does not.
+func Publishes(cmd string) bool {
+	for _, seg := range strings.FieldsFunc(cmd, func(r rune) bool { return r == ';' || r == '&' || r == '|' || r == '\n' }) {
+		f := strings.Fields(seg)
+		for len(f) > 0 && strings.Contains(f[0], "=") {
+			f = f[1:]
+		}
+		if len(f) < 2 {
+			continue
+		}
+		two := f[0] + " " + f[1]
+		switch two {
+		case "npm publish", "pnpm publish", "yarn publish", "cargo publish", "twine upload", "docker push", "podman push", "gem push", "gh release":
+			return true
+		case "uv publish", "poetry publish", "flit publish", "dotnet nuget":
+			return true
+		case "gh pr":
+			if len(f) > 2 && f[2] == "merge" {
+				return true
+			}
+		case "git push":
+			if pushesDefault(f[2:]) {
+				return true
 			}
 		}
 	}
-	return Result{Effect: Ask, Risk: risk(req, Ask)}
+	return false
+}
+
+func pushesDefault(args []string) bool {
+	var pos []string
+	for _, a := range args {
+		if !strings.HasPrefix(a, "-") {
+			pos = append(pos, a)
+		}
+	}
+	if len(pos) < 2 {
+		return false
+	}
+	for _, ref := range pos[1:] {
+		dst := ref
+		if _, after, ok := strings.Cut(ref, ":"); ok {
+			dst = after
+		}
+		dst = strings.TrimPrefix(strings.TrimPrefix(dst, "+"), "refs/heads/")
+		if dst == "main" || dst == "master" {
+			return true
+		}
+	}
+	return false
 }
 
 func matches(r *Rule, q Request) bool {
@@ -161,6 +249,15 @@ func matches(r *Rule, q Request) bool {
 		return false
 	}
 	if r.InWorktree && !inside(q.Worktree, q.Cwd, q.Detail, q.Action) && !inside(q.Files, q.Cwd, q.Detail, q.Action) {
+		return false
+	}
+	if r.Unlisted && slices.ContainsFunc(q.EgressAllowlist, func(p string) bool { m, _ := path.Match(p, q.Host); return m }) {
+		return false
+	}
+	if r.Publishes && !Publishes(q.Detail) {
+		return false
+	}
+	if r.WriteOnly && !q.Write {
 		return false
 	}
 	if len(r.Host) > 0 {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"slices"
 	"strings"
 	"time"
@@ -22,7 +23,7 @@ import (
 // rules returns the defaults plus saved "always allow" rules.
 func (s *Server) rules(ctx context.Context) []policy.Rule {
 	st := s.settings(ctx)
-	rules := policy.ForModes(st.EnvDefaults)
+	rules := policy.ForModes(st.EnvDefaults, networkOf(st))
 	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
 		var saved []policy.Rule
 		if json.Unmarshal(b, &saved) == nil {
@@ -31,7 +32,7 @@ func (s *Server) rules(ctx context.Context) []policy.Rule {
 		}
 	}
 	// The agent toggles are Dev allowances; "Ask every step" on Dev turns them off too.
-	if m := st.EnvDefaults["dev"]; m == "ask_every" {
+	if policy.Mode(st.EnvDefaults, "dev") == "ask_every" {
 		return rules
 	}
 	return append(rules, agentRules(s.agents(ctx))...)
@@ -78,14 +79,13 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 		// The daemon keeps the run's copy of the project's files at <work>/projects/<project>/<thread>.
 		req.Files = work + "/projects/" + t.ProjectID + "/" + t.ID
 	}
-	var unattended bool
 	if ap.Action == "network" {
-		ap.Detail = strings.ToLower(strings.TrimSpace(ap.Detail))
+		ap.Detail = hostOnly(ap.Detail)
 		req.Detail, req.Host = ap.Detail, ap.Detail
 		req.EgressAllowlist = s.egressAllowlist(ctx, t)
-		_, err := s.q.ScheduleRunByThread(ctx, ptext(t.ID))
-		unattended = err == nil
 	}
+	_, serr := s.q.ScheduleRunByThread(ctx, ptext(t.ID))
+	unattended := serr == nil
 	pattern := policy.Pattern(req)
 	req.ApprovedInThread = s.approvedInThread(ctx, t.ID, pattern)
 	res := policy.Decide(s.rules(ctx), req)
@@ -93,21 +93,75 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 	switch res.Effect {
 	case policy.Allow:
 		s.audit(ctx, "policy", "approval.allow", map[string]string{"run": r.ID, "detail": ap.Detail})
+		if ap.Action == "network" {
+			s.reachedHost(ctx, t, ap.Detail)
+		}
 		return &pb.ApprovalDecision{Decision: "allow"}, nil
 	case policy.Deny:
 		s.audit(ctx, "policy", "approval.deny", map[string]string{"run": r.ID, "detail": ap.Detail})
+		if ap.Action == "network" {
+			return &pb.ApprovalDecision{Decision: "deny", Reason: ap.Detail + " is blocked in Settings > Network"}, nil
+		}
 		return &pb.ApprovalDecision{Decision: "deny", Reason: "Blocked by policy: this action is never allowed"}, nil
 	}
 	if unattended {
-		// Nobody is watching a scheduled run: refuse now, and leave the card so you can allow it for next time.
-		s.raiseInInbox(ctx, r.ID, t, ap, pattern)
-		return &pb.ApprovalDecision{Decision: "deny", Reason: ap.Detail + " is not in this schedule's grant; allow it in the Inbox for the next run"}, nil
+		return s.refuseUnattended(ctx, t, ap.Detail), nil
 	}
 	return s.waitInInbox(ctx, r.ID, t, ap, pattern)
 }
 
+// refuseUnattended: nobody is watching a scheduled run, so a step that would confirm with you is refused, with a
+// line in its run log and no card.
+func (s *Server) refuseUnattended(ctx context.Context, t store.Thread, detail string) *pb.ApprovalDecision {
+	reason := detail + " needs your confirmation, and a scheduled run does not ask; run it from a thread instead"
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Refused: " + reason}}})
+	s.audit(ctx, "policy", "approval.unattended", map[string]string{"thread": t.ID, "detail": detail})
+	return &pb.ApprovalDecision{Decision: "deny", Reason: reason}
+}
+
+// hostOnly lowercases a host and drops a port.
+func hostOnly(h string) string {
+	h = strings.ToLower(strings.TrimSpace(h))
+	if host, port, err := net.SplitHostPort(h); err == nil && port != "" {
+		h = host
+	}
+	return strings.Trim(h, "[]")
+}
+
+// reachedHost: the first time a thread reaches a host is a quiet line in its Details and an audit row.
+func (s *Server) reachedHost(ctx context.Context, t store.Thread, host string) {
+	if host == "" || strings.HasPrefix(host, "search: ") || slices.Contains(defaultEgress, host) {
+		return
+	}
+	key := t.ID + "|" + host
+	s.mu.Lock()
+	if s.hostsSeen == nil {
+		s.hostsSeen = map[string]bool{}
+	}
+	seen := s.hostsSeen[key]
+	s.hostsSeen[key] = true
+	s.mu.Unlock()
+	if seen {
+		return
+	}
+	s.audit(ctx, "thread:"+t.ID, "network.first_contact", map[string]string{"thread": t.ID, "host": host})
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "host:" + t.ID + ":" + host, Visibility: "details", Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Reached " + host}}})
+}
+
+// networkOf is Settings > Network for the policy.
+func networkOf(st *pb.Settings) policy.Network {
+	n := policy.Network{ListedOnly: st.GetNetwork().GetListedOnly()}
+	for _, h := range st.GetNetwork().GetBlocked() {
+		if h = hostOnly(h); h != "" {
+			n.Blocked = append(n.Blocked, h)
+		}
+	}
+	return n
+}
+
 // defaultEgress is every run's network allowlist before grants and rules: the model APIs the harnesses use, and
-// the code hosts and package registries a coding task needs. Anything else asks in the Inbox.
+// the code hosts and package registries a coding task needs. Every other host is reachable too unless Settings >
+// Network blocks it; an environment set to "only listed hosts" reaches just these and a schedule's grant.
 var defaultEgress = []string{
 	"localhost", "api.anthropic.com", "statsig.anthropic.com", "*.anthropic.com", "claude.ai", "platform.claude.com", "api.openai.com", "chatgpt.com", "auth.openai.com",
 	"generativelanguage.googleapis.com", "api.x.ai", "openrouter.ai",
@@ -125,24 +179,6 @@ func (s *Server) egressAllowlist(ctx context.Context, t store.Thread) []string {
 		}
 	}
 	return out
-}
-
-// raiseInInbox puts a card in the Inbox without waiting on it (only the Inbox shows it; the run already went on).
-func (s *Server) raiseInInbox(ctx context.Context, runID string, t store.Thread, ap *pb.Approval, pattern string) {
-	if same, err := s.q.PendingByPattern(ctx, pattern); err == nil && len(same) > 0 {
-		return
-	}
-	ap.Id, ap.Status, ap.Count = ids.New("ap"), "pending", 1
-	ap.CreatedMs = time.Now().UnixMilli()
-	ap.ExpiresMs = time.Now().Add(7 * 24 * time.Hour).UnixMilli()
-	b, _ := jsonOut.Marshal(ap)
-	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
-		ID: ap.Id, RunID: ptext(runID), ThreadID: ptext(t.ID), ProjectID: ptext(t.ProjectID), Pattern: pattern, Body: b,
-		ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs)),
-	}); err != nil {
-		return
-	}
-	s.publishApproval(ctx, ap, store.Thread{})
 }
 
 // worktreeOf finds the run's own folder inside a cwd (…/wt/<run>/…).
@@ -195,6 +231,9 @@ func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, 
 	ap.Count = 1
 	ap.CreatedMs = time.Now().UnixMilli()
 	ap.ExpiresMs = time.Now().Add(s.cfg.ApprovalTTL).UnixMilli()
+	if t.ID != "" {
+		ap.Question = ids.New("q")
+	}
 	b, _ := jsonOut.Marshal(ap)
 	ch := s.waiter(ap.Id)
 	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
@@ -204,6 +243,9 @@ func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, 
 		return nil, err
 	}
 	s.publishApproval(ctx, ap, t)
+	if ap.Question != "" {
+		s.confirmQuestion(ctx, ap, runID)
+	}
 	return s.await(ctx, runID, ap.Id, ch)
 }
 
@@ -280,7 +322,7 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && (prodWrite || s.settings(ctx).ApproveProdWith != "hold") && !s.auth.SteppedUp(ctx, who) {
 		return wire.Errf("forbidden", "confirm with your passkey to approve production")
 	}
-	if status == "allowed" && ap.Action == "shell" {
+	if status == "allowed" && (ap.Action == "shell" || ap.Action == "push") {
 		if r := policy.Decide(policy.Defaults(), policy.Request{Env: ap.Env, Action: ap.Action, Detail: ap.Detail}); r.Rule != nil && r.Rule.AlwaysBlocked {
 			return wire.Errf("forbidden", "this action is always blocked, even when approved")
 		}
@@ -316,8 +358,9 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 				}
 				rule.ExpiresMs = rs.ExpiresMs
 			}
-			// Production is never always-allowed.
-			if !slices.Contains(rule.Env, "prod") {
+			// Production and the short list (publishing, pushing to a default branch) are never always-allowed.
+			firm := policy.Decide(policy.Defaults(), policy.Request{Env: ap.Env, Action: ap.Action, Detail: ap.Detail, Write: ap.Write})
+			if !slices.Contains(rule.Env, "prod") && (firm.Rule == nil || !firm.Rule.Firm) {
 				s.saveRule(ctx, rule)
 			}
 		}
@@ -335,6 +378,9 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 
 func (s *Server) finishApproval(ctx context.Context, ap *pb.Approval, status, denyReason string) {
 	s.logger.Info("approval decided", "id", ap.Id, "status", status, "action", ap.Action)
+	if ap.Question != "" {
+		s.foldPolicyQuestion(ctx, ap.Id, status, ap.DecidedBy)
+	}
 	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 	if ap.Thread != "" {
 		s.emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})

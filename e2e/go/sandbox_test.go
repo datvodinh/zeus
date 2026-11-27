@@ -37,6 +37,8 @@ func TestScriptSandbox(t *testing.T) {
 	if mc == nil || mc.HostScripts {
 		t.Fatalf("machine %+v", mc)
 	}
+	// The proxy stays in the way of every run: a host on the block list gets its 403.
+	saveSettings(app, func(s *pb.Settings) { s.Network = &pb.NetworkSettings{Blocked: []string{"stranger.localhost"}} })
 	probe := fmt.Sprintf(`echo state=$(ls -A %s | tr '\n' ' '); (touch /usr/x 2>/dev/null && echo wrote-usr) || echo usr-read-only; `+
 		`echo out > out.txt && echo cwd=$(cat out.txt); `+
 		`curl -s -m 5 --noproxy '*' http://127.0.0.1:%s/ >/dev/null && echo direct-open || echo direct-blocked; `+

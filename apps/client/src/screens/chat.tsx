@@ -115,7 +115,7 @@ export function ChatScreen({ project }: { project: string }) {
                 <b style={{ fontSize: 20 }}>{p?.name}</b>
               </div>
             ) : (
-              <Feed items={chat.items} stream={`chat:${project}`} project={project} />
+              <Feed items={chat.items} stream={`chat:${project}`} project={project} threads={chat.threads} />
             )}
           </div>
           <Composer onSend={send} />

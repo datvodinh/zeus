@@ -18,45 +18,19 @@ const worker = JSON.stringify({
   ],
 });
 
-test("capability node: Inbox approvals show the call and the node, the node card and detail list its commands and calls", async ({ app, broker }) => {
+test("capability node: dev calls run on their own, the node card and detail list its commands and calls", async ({ app, broker }) => {
   const p = await broker.project("Shop");
   await broker.coordinator(coordinator);
   await broker.machine("dev-box", worker);
   const node = await broker.machine("orders-db", '{"rules":[]}', "dev", [], false, [], [], commands);
 
-  // A read: a normal Inbox row with the call in mono and "node · Read"; the detail shows the resolved command.
+  // A read and a write on Dev run without asking; only production writes confirm.
   await startThread(app, broker, p, "start: read orders");
-  await app.goto(`${broker.url}/inbox`);
-  const row = app.getByTestId("inbox-row").first();
-  await expect(row).toContainText("Shop · start: read orders");
-  await expect(row).toContainText("failed_orders(hours: 1)");
-  await expect(row).toContainText("orders-db · Read");
-  await row.click();
-  const d = app.getByTestId("approval-detail");
-  const hero = d.getByTestId("action-hero");
-  await expect(hero).toContainText("Development · orders-db");
-  await expect(hero).toContainText("failed_orders(hours: 1)");
-  await expect(hero).toContainText("Read");
-  const facts = d.getByTestId("facts");
-  await expect(facts).toContainText("hours = 1");
-  await expect(facts).toContainText("credential");
-  await expect(facts).toContainText("sh -c 'echo order A-1; echo order A-2; echo 1 >/dev/null'");
-  await expect(d.getByTestId("always-allow")).toBeVisible();
-  await d.getByTestId("approve").click();
-  await expect(app.getByTestId("inbox-row")).toHaveCount(0);
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
-
-  // A write: Read becomes Write, and it can't be always-allowed.
+  await expect(app.getByTestId("agent-text").last()).toHaveText("Two failed orders.");
   await startThread(app, broker, p, "start: refund");
-  await app.goto(`${broker.url}/inbox`);
-  await app.getByTestId("inbox-row").first().click();
-  await expect(d.getByTestId("action-hero")).toContainText('refund_order(order: "A-2")');
-  await expect(d.getByTestId("action-hero")).toContainText("Write");
-  await expect(d.getByTestId("always-allow")).toHaveCount(0);
-  await expect(d.getByTestId("ask-why")).toBeVisible();
-  await d.getByTestId("approve").click();
-  await expect(app.getByTestId("inbox-row")).toHaveCount(0);
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
+  await expect(app.getByTestId("agent-text").last()).toHaveText("Refunded.");
+  await expect(app.getByTestId("question")).toHaveCount(0);
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
 
   // Machines: the node keeps a card with its command count and a Node pill instead of a screen.
   await app.goto(`${broker.url}/machines`);

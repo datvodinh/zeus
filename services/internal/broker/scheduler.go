@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"math/rand/v2"
-	"slices"
 	"strings"
 	"time"
 
@@ -30,7 +29,7 @@ func (s *Server) scheduleRequest(ctx context.Context, who auth.Identity, req *pb
 		}
 		return &pb.Response{Result: &pb.Response_Schedules{Schedules: &pb.Schedules{Schedules: out}}}, nil
 	case *pb.Request_ScheduleSet:
-		sc, err := s.setSchedule(ctx, who.Name, p.ScheduleSet.Schedule, false)
+		sc, err := s.setSchedule(ctx, who.Name, p.ScheduleSet.Schedule)
 		if err != nil {
 			return nil, err
 		}
@@ -117,9 +116,9 @@ func upcoming(sc *pb.Schedule, now time.Time) []int64 {
 	return out
 }
 
-// setSchedule creates or updates a schedule. From the app it is active at once, except prod; from the coordinator it
-// waits for your approval in the Inbox, and so does an update that widens what it may do.
-func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule, fromCoordinator bool) (*pb.Schedule, error) {
+// setSchedule creates or updates a schedule. It is active at once, whoever made it (the chat shows it with Pause); a
+// paused schedule stays paused. A scheduled run that reaches a step needing your confirmation is refused, not asked.
+func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule) (*pb.Schedule, error) {
 	if in == nil || strings.TrimSpace(in.Name) == "" {
 		return nil, bad("a schedule needs a name")
 	}
@@ -170,7 +169,6 @@ func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule, fr
 		sc.Retries = 2
 	}
 	sc.Label = trig.Label()
-	needsApproval := fromCoordinator || sc.Env == "prod"
 	var old *pb.Schedule
 	if sc.Id == "" {
 		sc.Id = ids.New("sch")
@@ -182,15 +180,11 @@ func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule, fr
 		}
 		old = scheduleOf(row)
 		sc.Project, sc.CreatedBy, sc.ApprovedBy, sc.PausedMs = old.Project, old.CreatedBy, old.ApprovedBy, old.PausedMs
-		// Only a wider grant needs approval again.
-		needsApproval = needsApproval && (old.State == "pending_approval" || widens(old, sc))
-		if !needsApproval && old.State == "paused" {
+		if old.State == "paused" {
 			sc.State = "paused"
 		}
 	}
-	if needsApproval {
-		sc.State = "pending_approval"
-	} else if sc.State != "paused" {
+	if sc.State != "paused" {
 		sc.State = "active"
 		if sc.ApprovedBy == "" {
 			sc.ApprovedBy = by
@@ -199,14 +193,15 @@ func (s *Server) setSchedule(ctx context.Context, by string, in *pb.Schedule, fr
 	if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 		return nil, err
 	}
-	switch {
-	case needsApproval:
-		s.askScheduleApproval(ctx, sc)
-		s.scheduleChanged(ctx, "schedule.approval_required", sc)
-	case old == nil:
-		s.scheduleChanged(ctx, "schedule.created", sc)
-	default:
+	if old != nil {
 		s.scheduleChanged(ctx, "schedule.updated", sc)
+	} else {
+		s.scheduleChanged(ctx, "schedule.created", sc)
+		if by == "coordinator" {
+			// The coordinator's schedule shows in the chat, where you can pause it.
+			s.emit(ctx, eventlog.ChatStream(sc.Project), &pb.StreamEvent{Id: "sch:" + sc.Id, Kind: "schedule.created",
+				Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc}}})
+		}
 	}
 	return sc, nil
 }
@@ -216,20 +211,6 @@ func proto2(in *pb.Schedule) *pb.Schedule {
 	out := &pb.Schedule{}
 	_ = jsonIn.Unmarshal(b, out)
 	return out
-}
-
-func widens(old, n *pb.Schedule) bool {
-	more := func(a, b []string) bool {
-		for _, x := range b {
-			if !slices.Contains(a, x) {
-				return true
-			}
-		}
-		return false
-	}
-	return more(old.Secrets, n.Secrets) || more(old.Egress, n.Egress) || more(old.Commands, n.Commands) ||
-		old.Run != n.Run || old.Goal != n.Goal || old.Env != n.Env || old.Machine != n.Machine || old.Kind != n.Kind ||
-		(n.Runtime == "host" && old.Runtime != "host")
 }
 
 func (s *Server) putSchedule(ctx context.Context, sc *pb.Schedule, trig cronexpr.Trigger, from time.Time) error {
@@ -256,43 +237,6 @@ func (s *Server) putSchedule(ctx context.Context, sc *pb.Schedule, trig cronexpr
 	nt := tsz(next)
 	nt.Valid = !next.IsZero()
 	return s.q.PutSchedule(ctx, store.PutScheduleParams{ID: sc.Id, ProjectID: sc.Project, Body: b, State: sc.State, NextRunAt: nt})
-}
-
-// askScheduleApproval puts the schedule's exact trigger, action and grant in the Inbox.
-func (s *Server) askScheduleApproval(ctx context.Context, sc *pb.Schedule) {
-	pr, _ := s.q.GetProject(ctx, sc.Project)
-	detail := sc.Run
-	if sc.Kind == "agent" {
-		detail = sc.Goal
-	}
-	var facts []string
-	add := func(k string, v []string) {
-		if len(v) > 0 {
-			facts = append(facts, k+" "+strings.Join(v, ", "))
-		}
-	}
-	add("secrets", sc.Secrets)
-	add("network", sc.Egress)
-	add("commands", sc.Commands)
-	where := sc.Env
-	if sc.Machine != "" {
-		where = sc.Machine + " · " + sc.Env
-	}
-	facts = append(facts, "runs on "+where)
-	ap := &pb.Approval{
-		Id: ids.New("ap"), Project: sc.Project, ProjectName: pr.Name, Env: sc.Env, Action: "schedule", Detail: detail,
-		Why: sc.Label, Risk: map[bool]string{true: "high", false: "medium"}[sc.Env == "prod"], Status: "pending", Count: 1,
-		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(7 * 24 * time.Hour).UnixMilli(), Facts: facts,
-		ThreadTitle: "New schedule", Harness: sc.CreatedBy,
-	}
-	b, _ := jsonOut.Marshal(ap)
-	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
-		ID: ap.Id, ProjectID: ptext(sc.Project), Pattern: "schedule:" + sc.Id, Body: b, ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs)),
-	}); err != nil {
-		s.logger.Error("schedule approval", "err", err)
-		return
-	}
-	s.publishApproval(ctx, ap, store.Thread{})
 }
 
 // scheduleDecided activates or keeps a pending schedule after its Inbox item is decided.

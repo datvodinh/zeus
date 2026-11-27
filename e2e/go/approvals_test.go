@@ -21,7 +21,8 @@ const workerApprovals = `{"rules":[
    {"text":"outside step done"}]}
 ]}`
 
-// Risky steps wait in the Inbox; the thread shows it needs you; allow, deny and "always allow" all reach the worker.
+// A step on the short list (here a push to main) waits in the Inbox; the thread shows it needs you; allow and deny
+// reach the worker, and "always" is not saved for it. Destructive steps are refused and other steps just run.
 func TestApprovalsInTheInbox(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -65,7 +66,7 @@ func TestApprovalsInTheInbox(t *testing.T) {
 		t.Fatalf("denied push: %+v", tc)
 	}
 
-	// 3. Always allow saves a rule: the next identical push runs without asking.
+	// 3. "Always" is not saved for the short list: the next push to main asks again.
 	th3 := startThread(t, app, pr.Id, "start: push")
 	req3 := app.Wait("inbox", 30*time.Second, "third push approval", func(ev *pb.StreamEvent) bool {
 		a := ev.GetApprovalRequested()
@@ -74,15 +75,12 @@ func TestApprovalsInTheInbox(t *testing.T) {
 	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: req3.Id, Decision: "allow", Scope: "always"}})
 	app.Wait("thread:"+th3.Id, 30*time.Second, "thread done", func(ev *pb.StreamEvent) bool { return ev.GetThreadFinished() != nil })
 	th4 := startThread(t, app, pr.Id, "start: push")
-	app.Wait("thread:"+th4.Id, 30*time.Second, "thread done without asking", func(ev *pb.StreamEvent) bool { return ev.GetThreadFinished() != nil })
-	for _, ev := range app.Events("inbox") {
-		if a := ev.GetApprovalRequested(); a != nil && a.Approval.Thread == th4.Id {
-			t.Fatal("asked again after always allow")
-		}
-	}
-	if tc := toolBy(app, th4.Id, "Bash"); tc.Status != "completed" {
-		t.Fatalf("always-allowed push: %+v", tc)
-	}
+	req4 := app.Wait("inbox", 30*time.Second, "push asks again", func(ev *pb.StreamEvent) bool {
+		a := ev.GetApprovalRequested()
+		return a != nil && a.Approval.Thread == th4.Id
+	}).GetApprovalRequested().Approval
+	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: req4.Id, Decision: "deny"}})
+	app.Wait("thread:"+th4.Id, 30*time.Second, "thread done", func(ev *pb.StreamEvent) bool { return ev.GetThreadFinished() != nil })
 
 	// 4. Destructive commands never reach the Inbox.
 	th5 := startThread(t, app, pr.Id, "start: wipe")
@@ -90,17 +88,17 @@ func TestApprovalsInTheInbox(t *testing.T) {
 	if tc := toolBy(app, th5.Id, "Bash"); tc.Status != "failed" || !strings.Contains(tc.Output, "never allowed") {
 		t.Fatalf("wipe: %+v", tc)
 	}
-	// 5. Writing outside the thread's folder asks.
+	// 5. Writing outside the thread's folder just runs.
 	th6 := startThread(t, app, pr.Id, "start: outside")
-	out := app.Wait("inbox", 30*time.Second, "outside write approval", func(ev *pb.StreamEvent) bool {
-		a := ev.GetApprovalRequested()
-		return a != nil && a.Approval.Thread == th6.Id
-	}).GetApprovalRequested().Approval
-	if out.Action != "file_write" || out.Detail != "/tmp/outside-e2e.txt" {
-		t.Fatalf("outside write card %+v", out)
-	}
-	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: out.Id, Decision: "deny"}})
 	app.Wait("thread:"+th6.Id, 30*time.Second, "thread done", func(ev *pb.StreamEvent) bool { return ev.GetThreadFinished() != nil })
+	for _, ev := range app.Events("inbox") {
+		if a := ev.GetApprovalRequested(); a != nil && a.Approval.Thread == th6.Id {
+			t.Fatalf("outside write asked: %+v", a.Approval)
+		}
+	}
+	if tc := toolBy(app, th6.Id, "Write"); tc.Status != "completed" {
+		t.Fatalf("outside write %+v", tc)
+	}
 	if !strings.Contains(m.Calls(), `"decision":"deny","kind":"hook"`) {
 		t.Fatal("hook decisions not recorded by the harness")
 	}
