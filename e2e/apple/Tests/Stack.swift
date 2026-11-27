@@ -308,7 +308,7 @@ class AppCase: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        let cls = String(describing: type(of: self))
+        let cls = String(describing: Swift.type(of: self))
         let test = String(name.split(separator: " ").last?.dropLast() ?? "")
         try XCTSkipUnless(Stack.selected(cls, test), "not in this run")
         broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down)
