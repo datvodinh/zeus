@@ -49,8 +49,10 @@ type run struct {
 	early    []string // messages that arrived before the harness started
 
 	// desk is the run's own sandbox desktop (nil where the computer runs none); a computer thread boots it at the
-	// start, any other agent at its first computer_* call.
+	// start, any other agent at its first computer_* call. host: desk is the computer's real screen, lent to this run
+	// because you let agents use it.
 	desk *desktop
+	host bool
 
 	ckMu       sync.Mutex
 	known      [][]byte          // secret values this run was given; checkpoints leave out files holding them
@@ -63,7 +65,12 @@ type run struct {
 func newRun(d *Daemon, a *pb.RunAssigned) *run {
 	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), halt: make(chan struct{})}
 	r.computer = a.Thread.GetNeeds().GetKind() == "computer"
-	if len(d.cfg.SidecarCmd) > 0 && a.Run.Harness != "script" {
+	switch {
+	case a.Run.Harness == "script":
+	case strings.HasPrefix(a.Desktop, "host:") && len(d.cfg.HostScreenCmd) > 0:
+		r.desk, r.host = d.desktop(a.Desktop, ""), true
+		r.desk.lend(r.id)
+	case len(d.cfg.SidecarCmd) > 0:
 		r.desk = d.desktop("run:"+r.id, r.id)
 	}
 	return r
@@ -171,7 +178,11 @@ func (r *run) start(ctx context.Context) error {
 			"memory/ is project memory (read-only), uploads/ holds what the person sent. Search it with rg or grep. What you change there " +
 			"reaches every thread when your turn ends; never put secrets in it."
 	}
-	if r.computer && r.desk != nil {
+	if r.host {
+		sys += "\n\nYou drive this computer's real screen, the person's own desktop, through the computer_* tools. Take a screenshot first, then act. " +
+			"It is their session: leave their windows, files and sign-ins as they are. The person may take over the screen; wait when told so."
+		r.desk.boot()
+	} else if r.computer && r.desk != nil {
 		sys += "\n\nYou drive a computer through the computer_* tools. Take a screenshot first, then act. The person may take over the screen; wait when told so."
 		r.desk.boot()
 	} else if r.desk != nil {
@@ -384,7 +395,9 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 	if r.sock != nil {
 		r.sock.Close()
 	}
-	if r.desk != nil {
+	if r.host {
+		r.desk.release(r.id)
+	} else if r.desk != nil {
 		r.d.dropDesktop(r.desk)
 	}
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -585,6 +598,9 @@ func (r *run) askInProtocol(ctx context.Context, ap *pb.Approval) (bool, string)
 func (r *run) sandbox(ctx context.Context) (*sidecar.Client, error) {
 	if r.desk == nil {
 		return nil, errors.New("this computer has no desktops")
+	}
+	if r.host && !r.desk.lentTo(r.id) {
+		return nil, errors.New("the person stopped letting agents use the real screen; stop and tell them what is left")
 	}
 	return r.desk.client(ctx)
 }

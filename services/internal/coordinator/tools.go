@@ -43,7 +43,7 @@ func Tools() []m.Tool {
 				"files": m.Arr(m.Str("path in the project's files"), "files to show as cards under the message")}, "text")},
 		{Name: "start_thread", Description: "Start a thread for a piece of work. The broker picks the computer from needs; you never pick one.",
 			Schema: m.Obj(map[string]any{"title": m.Str("3-6 words, verb first"), "goal": m.Str("the full brief for the worker"), "needs": needs,
-				"harness": m.Str("optional harness, e.g. claude-code"), "model": m.Str("optional model"), "parent": m.Str("parent thread id for a sub-thread")}, "title", "goal")},
+				"harness": m.Str("optional harness, e.g. claude-code"), "model": m.Str("optional model")}, "title", "goal")},
 		{Name: "message_thread", Description: "Send a thread a message. Between turns it wakes the thread; a resolved thread reopens. steer puts it into the running turn now.",
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "text": m.Str("message"), "steer": map[string]any{"type": "boolean", "description": "interrupt the running turn with this message"}}, "thread", "text")},
 		{Name: "list_threads", Description: "List the project's threads with state and latest line.",

@@ -11,7 +11,7 @@ import sys
 from PIL import Image
 
 from sandbox import __version__
-from sandbox.backends import Backend, CuaBackend, FakeBackend
+from sandbox.backends import Backend, CuaBackend, FakeBackend, HostBackend
 from sandbox.live import Live
 
 
@@ -94,7 +94,14 @@ def main() -> int:
     args = sys.argv[1:]
     kind = args[0] if args and not args[0].startswith("--") else "cua"
     name = args[args.index("--name") + 1] if "--name" in args[:-1] else None
-    backend: Backend = FakeBackend() if kind == "fake" else CuaBackend(name=name)
+    display = args[args.index("--display") + 1] if "--display" in args[:-1] else None
+    backend: Backend
+    if kind == "fake":
+        backend = FakeBackend()
+    elif kind == "host":
+        backend = HostBackend(display=display)
+    else:
+        backend = CuaBackend(name=name)
     asyncio.run(serve(backend))
     return 0
 

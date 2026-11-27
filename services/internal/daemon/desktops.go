@@ -12,9 +12,11 @@ import (
 	"example.com/app/services/internal/daemon/sidecar"
 )
 
-// Desktops are the sandbox screens this computer runs, one sidecar each, keyed by desktop id: the standing one
-// (sandbox:<machine>, opened from Machines, its home kept between boots) and one per agent run (run:<run>), booted at
-// the agent's first computer_* call, or at the start of a computer thread.
+// Desktops are the screens this computer runs, one sidecar each, keyed by desktop id: the standing sandbox
+// (sandbox:<machine>, opened from Machines, its home kept between boots), one per agent run (run:<run>), booted at the
+// agent's first computer_* call or at the start of a computer thread, and the computer's real screen (host:<machine>)
+// where the daemon has a host-screen sidecar. The real screen is lent to one computer thread at a time and never torn
+// down with it.
 
 // standingIdle is how long the standing desktop stays up after its last use.
 var standingIdle = 30 * time.Minute
@@ -22,10 +24,14 @@ var standingIdle = 30 * time.Minute
 type desktop struct {
 	d        *Daemon
 	id       string
-	run      string
+	kind     string // sandbox | host
 	standing bool
 	cmd      []string
-	cover    bool
+
+	// run is the agent run on it, and cover says it sends that run's thread a still now and then. The real screen
+	// changes hands, so both are read under mu.
+	run   string
+	cover bool
 
 	mu      sync.Mutex
 	state   string // off | booting | ready
@@ -53,9 +59,12 @@ func (d *Daemon) desktop(id, run string) *desktop {
 	if k := d.desks[id]; k != nil {
 		return k
 	}
-	k := &desktop{d: d, id: id, run: run, standing: strings.HasPrefix(id, "sandbox:"), cmd: d.cfg.SidecarCmd, state: "off", cover: run != "",
+	k := &desktop{d: d, id: id, run: run, kind: "sandbox", standing: strings.HasPrefix(id, "sandbox:"), cmd: d.cfg.SidecarCmd, state: "off", cover: run != "",
 		reports: make(chan *pb.Desktop, 32), gone: make(chan struct{})}
-	if k.standing {
+	switch {
+	case strings.HasPrefix(id, "host:"):
+		k.kind, k.standing, k.cmd = "host", true, d.cfg.HostScreenCmd
+	case k.standing:
 		k.cmd = append(slices.Clone(d.cfg.SidecarCmd), "--name", "standing-desktop")
 	}
 	d.desks[id] = k
@@ -97,6 +106,9 @@ func (k *desktop) boot() {
 	}
 	if len(k.cmd) == 0 {
 		k.err = errors.New("this computer has no desktops (it needs Docker or Podman and the sandbox)")
+		if k.kind == "host" {
+			k.err = errors.New("this computer cannot show its real screen (start the daemon with -host-screen)")
+		}
 		k.mu.Unlock()
 		return
 	}
@@ -166,11 +178,19 @@ func (k *desktop) client(ctx context.Context) (*sidecar.Client, error) {
 	return k.sc, k.err
 }
 
-// close stops the sidecar; the standing desktop's home stays for its next boot.
+// close stops the sidecar; the standing desktop's home stays for its next boot. The real screen also stops being
+// lent to its agent.
 func (k *desktop) close() {
 	k.mu.Lock()
+	lent := k.kind == "host" && k.run != ""
+	if lent {
+		k.run, k.cover = "", false
+	}
 	if k.state == "off" {
 		k.mu.Unlock()
+		if lent {
+			k.report()
+		}
 		return
 	}
 	c := k.sc
@@ -186,7 +206,7 @@ func (k *desktop) close() {
 // report queues where the desktop stands now for the broker.
 func (k *desktop) report() {
 	k.mu.Lock()
-	dk := &pb.Desktop{Id: k.id, Kind: "sandbox", Standing: k.standing, State: k.state, Run: k.run}
+	dk := &pb.Desktop{Id: k.id, Kind: k.kind, Standing: k.standing, State: k.state, Run: k.run}
 	if k.sc != nil {
 		dk.Width, dk.Height = int32(k.sc.W), int32(k.sc.H)
 	}
@@ -235,7 +255,7 @@ func (k *desktop) idle(stop chan struct{}) {
 		case <-t.C:
 		}
 		k.mu.Lock()
-		busy := k.driving || (k.watch != nil && (k.watch.On || k.watch.Thumb))
+		busy := k.driving || k.run != "" || (k.watch != nil && (k.watch.On || k.watch.Thumb))
 		if busy {
 			k.used = time.Now()
 		}
@@ -247,6 +267,32 @@ func (k *desktop) idle(stop chan struct{}) {
 			return
 		}
 	}
+}
+
+// lend gives the real screen to a run's computer tools; release takes it back when the run ends or you stop letting
+// agents use it.
+func (k *desktop) lend(run string) {
+	k.mu.Lock()
+	k.run, k.cover, k.used = run, true, time.Now()
+	k.mu.Unlock()
+	k.report()
+}
+
+func (k *desktop) release(run string) {
+	k.mu.Lock()
+	if k.run == "" || (run != "" && k.run != run) {
+		k.mu.Unlock()
+		return
+	}
+	k.run, k.cover, k.used = "", false, time.Now()
+	k.mu.Unlock()
+	k.report()
+}
+
+func (k *desktop) lentTo(run string) bool {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	return k.run == run
 }
 
 func (k *desktop) isDriving() bool {
@@ -296,21 +342,21 @@ func (k *desktop) frames(ctx context.Context, stop chan struct{}) {
 		case <-t.C:
 		}
 		k.mu.Lock()
-		sc := k.sc
+		sc, run, cover := k.sc, k.run, k.cover
 		k.mu.Unlock()
 		if sc == nil {
 			continue
 		}
-		if k.cover && time.Since(covered) >= coverEvery {
+		if cover && time.Since(covered) >= coverEvery {
 			covered = time.Now()
 			if jpg, fw, fh, err := sc.Screenshot(ctx, 55, 640); err == nil {
-				_, _ = k.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: k.run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Cover: true}}})
+				_, _ = k.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Cover: true}}})
 			}
 		}
 		if w.Thumb && time.Since(thumbed) >= time.Second {
 			thumbed = time.Now()
 			if jpg, fw, fh, err := sc.Screenshot(ctx, 55, 320); err == nil {
-				_, _ = k.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: k.run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Thumb: true}}})
+				_, _ = k.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Thumb: true}}})
 			}
 		}
 		if !w.On {
@@ -339,7 +385,7 @@ func (k *desktop) frames(ctx context.Context, stop chan struct{}) {
 			continue
 		}
 		k.frame++
-		_, _ = k.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: k.run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Frame: k.frame}}})
+		_, _ = k.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Frame: k.frame}}})
 	}
 }
 
@@ -361,6 +407,9 @@ func (k *desktop) input(in *pb.ScreenInput) {
 		k.driving = in.Action == "take_over"
 		k.used = time.Now()
 		k.mu.Unlock()
+		return
+	case "release":
+		k.release("")
 		return
 	}
 	ctx := context.Background()

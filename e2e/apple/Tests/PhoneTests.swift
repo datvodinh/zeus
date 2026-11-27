@@ -254,8 +254,11 @@ final class MachinesTests: AppCase {
         }
         see(el("machine-card"), 30)
         tap("machine-card")
+        tap("machine-details")
         see(el("machine-env"))
         see(text("Staging"))
+        tap("details-screen")
+        see(el("desktop-sandbox"), 30)
     }
 }
 

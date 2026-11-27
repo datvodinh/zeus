@@ -479,6 +479,14 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .conflictResolve(newValue)}
   }
 
+  public var threadSpawn: Protocol_V1_ThreadSpawn {
+    get {
+      if case .threadSpawn(let v)? = _storage._params {return v}
+      return Protocol_V1_ThreadSpawn()
+    }
+    set {_uniqueStorage()._params = .threadSpawn(newValue)}
+  }
+
   public var desktopList: Protocol_V1_DesktopList {
     get {
       if case .desktopList(let v)? = _storage._params {return v}
@@ -725,6 +733,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case fileDelete(Protocol_V1_FileDelete)
     case fileRestore(Protocol_V1_FileRestore)
     case conflictResolve(Protocol_V1_ConflictResolve)
+    case threadSpawn(Protocol_V1_ThreadSpawn)
     case desktopList(Protocol_V1_DesktopList)
     case desktopOpen(Protocol_V1_DesktopOpen)
     case desktopClose(Protocol_V1_DesktopClose)
@@ -1296,6 +1305,12 @@ public nonisolated struct Protocol_V1_ErrorInfo: Sendable {
 
   public var message: String = String()
 
+  /// Why exactly, for refusals the apps word themselves (e.g. depth or per_thread when a thread can't start another).
+  public var reason: String = String()
+
+  /// The numbers behind the refusal, e.g. {open: 8, limit: 8}.
+  public var counts: Dictionary<String,Int32> = [:]
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1391,7 +1406,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{4}\u{f}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{4}\u{2}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{4}\u{f}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2330,6 +2345,19 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .conflictResolve(v)
           }
         }()
+        case 107: try {
+          var v: Protocol_V1_ThreadSpawn?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .threadSpawn(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .threadSpawn(v)
+          }
+        }()
         case 108: try {
           var v: Protocol_V1_DesktopList?
           var hadOneofValue = false
@@ -2666,6 +2694,10 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
       case .conflictResolve?: try {
         guard case .conflictResolve(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 106)
+      }()
+      case .threadSpawn?: try {
+        guard case .threadSpawn(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 107)
       }()
       case .desktopList?: try {
         guard case .desktopList(let v)? = _storage._params else { preconditionFailure() }
@@ -3712,7 +3744,7 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_ErrorInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ErrorInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}message\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}message\0\u{1}reason\0\u{1}counts\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3722,6 +3754,8 @@ nonisolated extension Protocol_V1_ErrorInfo: SwiftProtobuf.Message, SwiftProtobu
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.code) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.message) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.reason) }()
+      case 4: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufInt32>.self, value: &self.counts) }()
       default: break
       }
     }
@@ -3734,12 +3768,20 @@ nonisolated extension Protocol_V1_ErrorInfo: SwiftProtobuf.Message, SwiftProtobu
     if !self.message.isEmpty {
       try visitor.visitSingularStringField(value: self.message, fieldNumber: 2)
     }
+    if !self.reason.isEmpty {
+      try visitor.visitSingularStringField(value: self.reason, fieldNumber: 3)
+    }
+    if !self.counts.isEmpty {
+      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufInt32>.self, value: self.counts, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_ErrorInfo, rhs: Protocol_V1_ErrorInfo) -> Bool {
     if lhs.code != rhs.code {return false}
     if lhs.message != rhs.message {return false}
+    if lhs.reason != rhs.reason {return false}
+    if lhs.counts != rhs.counts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

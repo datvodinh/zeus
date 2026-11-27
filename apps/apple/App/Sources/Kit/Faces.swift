@@ -98,6 +98,10 @@ struct ScreenInputEvent {
     var y: Int = 0
     var text = ""
     var dy = 0
+    var toX = 0
+    var toY = 0
+    var button = ""
+    var mods: [String] = []
 }
 
 /// Taps, drags and typing on a screen you drive, in the screen's own pixels.

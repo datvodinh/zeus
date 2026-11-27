@@ -92,8 +92,14 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/coordinator", ["scenario": scenario])
     }
 
-    func pair(_ code: String, name: String, scenario: String = #"{"rules":[]}"#, repos: [String] = []) async throws {
-        try await Stack.call("/broker/\(id)/pair", ["code": code, "name": name, "scenario": scenario, "apps": [], "env": [], "commands": "", "repos": repos])
+    func pair(_ code: String, name: String, scenario: String = #"{"rules":[]}"#, repos: [String] = [], hostScreen: Bool = false) async throws {
+        try await Stack.call("/broker/\(id)/pair", ["code": code, "name": name, "scenario": scenario, "apps": [], "env": [], "commands": "", "repos": repos,
+                                                     "hostScreen": hostScreen])
+    }
+
+    /// Confirms with the owner's passkey on the app's session, as Face ID would (good for two minutes).
+    func stepUp() async throws {
+        _ = try await Stack.call("/broker/\(id)/stepup")
     }
 
     func machines() async throws -> [JSON] {
@@ -103,10 +109,10 @@ final class Broker: @unchecked Sendable {
     /// Pairs a machine with the fake harness and approves it in an environment; returns its id.
     @discardableResult
     func machine(_ name: String, scenario: String = Scenarios.worker, env: String = "dev", hostScripts: Bool = false,
-                 repos: [String] = []) async throws -> String {
+                 repos: [String] = [], hostScreen: Bool = false) async throws -> String {
         let sc = try await self.do(["setupCodeCreate": ["name": name, "role": "computer", "env": env]])
         let code = (sc["setupCode"] as? JSON)?["code"] as? String ?? ""
-        try await pair(code, name: name, scenario: scenario, repos: repos)
+        try await pair(code, name: name, scenario: scenario, repos: repos, hostScreen: hostScreen)
         var id = ""
         for _ in 0..<200 where id.isEmpty {
             id = try await machines().first { $0["name"] as? String == name }?["id"] as? String ?? ""

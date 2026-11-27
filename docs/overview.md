@@ -8,8 +8,8 @@ ask into **threads**, and the broker's placement engine picks which computer and
 OpenCode, Gemini CLI, Grok Build, or the built-in computer-use agent) runs each one. You never pick a machine.
 
 Every risky step any agent wants to take lands in one **Inbox** for the whole workspace. You approve there and nowhere
-else. You can watch a computer-use run live and take over its screen. Threads can message each other, fan out
-sub-threads on other computers, and move to another computer between turns without losing work.
+else. You can watch a computer-use run live and take over its screen. Threads can message each other, start
+more threads on other computers, and move to another computer between turns without losing work.
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,6 @@ flowchart LR
 | Project | A goal with instructions, memory, repositories, allowed machines and an environment (`dev`, `staging`, `prod`). `project.create` makes one; `project.update` rewrites its settings (name, instructions, repositories, machines, environment, thread visibility, icon, color) with the same checks | `projects` table; chat stream `chat:<project>` |
 | Coordinator chat | You and the coordinator. The only place work starts | `chat:<project>` |
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
-| Sub-thread | A thread with a `parent`, often on another computer; reports to its parent | Same as a thread |
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only) or `capability` (answers typed commands) | `machines` table; stream `fleet` |
 | Agent | A harness and model config (which login, which machines, how many in parallel) | `settings`; Settings > Agents |

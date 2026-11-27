@@ -27,6 +27,9 @@ type EventHandler func(ctx context.Context, ev *pb.Event)
 type Error struct {
 	Code    string
 	Message string
+	// Reason and Counts say exactly why, for refusals the apps word themselves.
+	Reason string
+	Counts map[string]int32
 }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
@@ -117,7 +120,7 @@ func (c *Conn) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) 
 			if e == nil {
 				return res, &Error{Code: "internal", Message: "request failed"}
 			}
-			return res, &Error{Code: e.Code, Message: e.Message}
+			return res, &Error{Code: e.Code, Message: e.Message, Reason: e.Reason, Counts: e.Counts}
 		}
 		return res, nil
 	case <-ctx.Done():
@@ -175,7 +178,7 @@ func (c *Conn) handle(ctx context.Context, req *pb.Request) {
 			we = &Error{Code: "internal", Message: err.Error()}
 		}
 		res.Ok = false
-		res.Error = &pb.ErrorInfo{Code: we.Code, Message: we.Message}
+		res.Error = &pb.ErrorInfo{Code: we.Code, Message: we.Message, Reason: we.Reason, Counts: we.Counts}
 		res.Result = nil
 	} else {
 		res.Ok = true

@@ -361,10 +361,45 @@ impl Core {
                         out.usage.push(UsageVm::from(u));
                     }
                 }
+                Some(Body::DesktopChanged(c)) => {
+                    if let Some(d) = c
+                        .desktop
+                        .as_ref()
+                        .filter(|d| d.standing || d.state != "off")
+                    {
+                        out.desktops.push(DesktopVm::from(d));
+                    }
+                }
                 _ => {}
             }
         }
         out.machines.sort_by(|a, b| a.name.cmp(&b.name));
+        for m in &out.machines {
+            for (kind, has, title) in [
+                ("sandbox", m.desktops, "Sandbox"),
+                ("host", m.host, "Real screen"),
+            ] {
+                let id = format!("{kind}:{}", m.id);
+                if has && !out.desktops.iter().any(|d| d.id == id) {
+                    out.desktops.push(DesktopVm {
+                        id,
+                        machine: m.id.clone(),
+                        kind: kind.into(),
+                        standing: true,
+                        state: "off".into(),
+                        driver: "none".into(),
+                        title: title.into(),
+                        ..Default::default()
+                    });
+                }
+            }
+        }
+        out.desktops.retain(|d| {
+            out.machines.iter().any(|m| {
+                m.id == d.machine
+                    && (!d.standing || if d.kind == "host" { m.host } else { m.desktops })
+            })
+        });
         out
     }
 
@@ -435,16 +470,6 @@ impl Core {
                     id,
                     ts_ms,
                     thread: self.threads.get(&tid).cloned()?,
-                    sub: false,
-                }
-            }
-            Body::SubthreadStarted(t) => {
-                let tid = t.thread.as_ref()?.id.clone();
-                Item::Thread {
-                    id,
-                    ts_ms,
-                    thread: self.threads.get(&tid).cloned()?,
-                    sub: true,
                 }
             }
             Body::QuietLine(q) => Item::Quiet {
@@ -539,7 +564,6 @@ fn thread_of(ev: &StreamEvent) -> Option<ThreadVm> {
     let t = match ev.body.as_ref()? {
         Body::ThreadStarted(t) => t.thread.as_ref(),
         Body::ThreadState(t) => t.thread.as_ref(),
-        Body::SubthreadStarted(t) => t.thread.as_ref(),
         Body::ThreadFinished(t) => t.thread.as_ref(),
         _ => None,
     }?;

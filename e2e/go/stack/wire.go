@@ -29,7 +29,10 @@ type conn struct {
 }
 
 // RPCError is a failed request.
-type RPCError struct{ Code, Message string }
+type RPCError struct {
+	Code, Message, Reason string
+	Counts                map[string]int32
+}
 
 func (e *RPCError) Error() string { return e.Code + ": " + e.Message }
 
@@ -88,7 +91,7 @@ func (c *conn) call(ctx context.Context, req *pb.Request) (*pb.Response, error) 
 	select {
 	case res := <-ch:
 		if e := res.GetError(); e != nil {
-			return nil, &RPCError{Code: e.Code, Message: e.Message}
+			return nil, &RPCError{Code: e.Code, Message: e.Message, Reason: e.Reason, Counts: e.Counts}
 		}
 		return res, nil
 	case <-c.closed:

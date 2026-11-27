@@ -65,7 +65,6 @@ export function ChatScreen({ project }: { project: string }) {
   const p = projects.find((x) => x.id === project);
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
   const feed = useStickToBottom(chat.items.length + (chat.items.at(-1)?.tsMs ?? 0));
-  const top = chat.threads.filter((t) => !t.parent);
   const working = chat.threads.filter((t) => t.state === "working");
   const needs = chat.threads.filter(
     (t) => t.state === "needs_you" || t.state === "paused" || t.state === "failed",
@@ -78,7 +77,6 @@ export function ChatScreen({ project }: { project: string }) {
       throw e;
     }
   };
-  void top;
   return (
     <>
       <Tbar

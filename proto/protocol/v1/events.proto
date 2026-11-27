@@ -20,6 +20,7 @@ message StreamEvent {
   string kind = 6;
   // chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
   string visibility = 7;
+  reserved 28;
   oneof body {
     ChatMessage chat_message = 10;
     ThreadStarted thread_started = 11;
@@ -39,7 +40,6 @@ message StreamEvent {
     Question question = 25;
     ThreadFinished thread_finished = 26;
     OutputAdded output_added = 27;
-    SubthreadStarted subthread_started = 28;
     PeerMessage peer_message = 29;
     BriefPosted brief_posted = 30;
     ComputerChanged computer = 31;
@@ -209,11 +209,6 @@ message ThreadFinished {
 // OutputAdded adds a chip to the message and thread header.
 message OutputAdded {
   Output output = 1;
-}
-
-// SubthreadStarted is a child card inside the parent thread.
-message SubthreadStarted {
-  Thread thread = 1;
 }
 
 // PeerMessage is labeled "from <thread> (peer)".

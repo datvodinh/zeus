@@ -19,6 +19,14 @@ public struct ScreenFrame: Sendable, Equatable {
     public var width: Int
     public var height: Int
     public var frame: UInt64
+    public var desktop: String = ""
+    public var thumb: Bool = false
+}
+
+/// One watcher of a desktop's pictures: a thumbnail tile (1 per second, 320 px) or the full view.
+private struct FrameWatch {
+    var thumb: Bool
+    var send: (ScreenFrame) -> Void
 }
 
 @Observable
@@ -72,8 +80,12 @@ public final class Client {
     @ObservationIgnored private var retry = 0
     @ObservationIgnored private var closed = false
     @ObservationIgnored private var paused = false
-    @ObservationIgnored private var frameWatchers: [String: [UUID: (ScreenFrame) -> Void]] = [:]
+    /// Watchers by desktop id ("run:<run>" for an agent's); the broker keeps one watch per app and desktop, so the
+    /// app asks for full frames when any watcher wants them and feeds thumbnail tiles from those too.
+    @ObservationIgnored private var frameWatchers: [String: [UUID: FrameWatch]] = [:]
+    @ObservationIgnored private var sentModes: [String: Int] = [:]
     @ObservationIgnored private var lastFrames: [String: ScreenFrame] = [:]
+    @ObservationIgnored private var lastDesktopFrames: [String: ScreenFrame] = [:]
     @ObservationIgnored private var changeListeners: [UUID: (String) -> Void] = [:]
     @ObservationIgnored public var onScreenLive: ((String, Protocol_V1_ScreenLive) -> Void)?
     /// Called when nothing watches a run's screen any more, so its video room can be left.
@@ -239,7 +251,8 @@ public final class Client {
         queue = []
         for m in q { ws.send(.string(m)) { _ in } }
         resubscribe(Array(wanted.keys))
-        for run in frameWatchers.keys { startWatch(run) }
+        sentModes = [:]
+        for key in frameWatchers.keys { syncWatch(key) }
     }
 
     private func closedSocket(opened: Bool) async {
@@ -275,7 +288,7 @@ public final class Client {
                 c.resume(returning: r)
             } else {
                 c.resume(throwing: BrokerError(r.error.message.isEmpty ? "Request failed" : r.error.message,
-                                               code: r.error.code.isEmpty ? "internal" : r.error.code))
+                                               code: r.error.code.isEmpty ? "internal" : r.error.code, reason: r.error.reason))
             }
         case .event(let ev):
             switch ev.kind {
@@ -285,10 +298,12 @@ public final class Client {
                 let changed = await Task.detached { try? core.ingest(json: json) }.value
                 if let changed = changed ?? nil { markDirty(changed) }
             case .screenFrame(let sf):
+                let key = sf.desktop.isEmpty ? Self.runKey(sf.run) : sf.desktop
                 let f = ScreenFrame(run: sf.run, jpeg: sf.jpeg, width: Int(sf.width), height: Int(sf.height),
-                                    frame: sf.frame)
-                lastFrames[sf.run] = f
-                for (_, w) in frameWatchers[sf.run] ?? [:] { w(f) }
+                                    frame: sf.frame, desktop: key, thumb: sf.thumb)
+                if !sf.thumb, !sf.run.isEmpty { lastFrames[sf.run] = f }
+                if !sf.thumb || lastDesktopFrames[key]?.thumb != false { lastDesktopFrames[key] = f }
+                for (_, w) in frameWatchers[key] ?? [:] where !sf.thumb || w.thumb { w.send(f) }
             default:
                 break
             }
@@ -473,53 +488,86 @@ public final class Client {
 
     /// Frames of a run until the calling task is cancelled.
     public func screenFrames(_ run: String) -> AsyncStream<ScreenFrame> {
+        watchFrames(Self.runKey(run), thumb: false, last: lastFrames[run])
+    }
+
+    /// A desktop's pictures until the calling task is cancelled: thumbnails for a tile, or the full view (JPEG frames;
+    /// an agent's desktop also has video through `screenFrames` by its run).
+    public func desktopFrames(_ desktop: String, thumb: Bool) -> AsyncStream<ScreenFrame> {
+        watchFrames(desktop, thumb: thumb, last: lastDesktopFrames[desktop])
+    }
+
+    /// The last picture of a desktop, full or thumbnail.
+    public func lastDesktopFrame(_ desktop: String) -> ScreenFrame? { lastDesktopFrames[desktop] }
+
+    public static func runKey(_ run: String) -> String { "run:\(run)" }
+
+    private func watchFrames(_ key: String, thumb: Bool, last: ScreenFrame?) -> AsyncStream<ScreenFrame> {
         AsyncStream { cont in
             let id = UUID()
-            let first = frameWatchers[run] == nil
-            frameWatchers[run, default: [:]][id] = { cont.yield($0) }
-            if let last = lastFrames[run] { cont.yield(last) }
-            if first { startWatch(run) }
+            frameWatchers[key, default: [:]][id] = FrameWatch(thumb: thumb, send: { cont.yield($0) })
+            if let last { cont.yield(last) }
+            syncWatch(key)
             cont.onTermination = { [weak self] _ in
-                Task { @MainActor in self?.stopWatch(run, id) }
+                Task { @MainActor in self?.unwatch(key, id) }
             }
         }
     }
 
-    private func startWatch(_ run: String, frames: Bool = false) {
+    /// 0 nothing, 1 thumbnails, 2 the full view.
+    private func wantedMode(_ key: String) -> Int {
+        guard let ws = frameWatchers[key], !ws.isEmpty else { return 0 }
+        return ws.values.contains { !$0.thumb } ? 2 : 1
+    }
+
+    /// Tells the broker what this app wants of a desktop now; asking for less waits a second, so a view that is
+    /// rebuilt does not drop and rejoin the video.
+    private func syncWatch(_ key: String, frames: Bool = false) {
+        let want = wantedMode(key)
+        let sent = sentModes[key] ?? 0
+        if want < sent {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, self.wantedMode(key) < (self.sentModes[key] ?? 0) else { return }
+                self.apply(key, self.wantedMode(key), frames: false)
+            }
+            return
+        }
+        if want == sent && !frames { return }
+        apply(key, want, frames: frames)
+    }
+
+    private func apply(_ key: String, _ mode: Int, frames: Bool) {
+        let before = sentModes[key] ?? 0
+        sentModes[key] = mode
+        let run = key.hasPrefix("run:") ? String(key.dropFirst(4)) : ""
+        if before == 2, mode < 2, !run.isEmpty { onScreenStop?(run) }
         var w = Protocol_V1_ScreenWatch()
-        w.run = run
-        w.on = true
-        w.frames = frames || onScreenLive == nil
+        if run.isEmpty { w.desktop = key } else { w.run = run }
+        w.on = mode > 0
+        w.thumb = mode == 1
+        w.frames = mode == 2 && (frames || run.isEmpty || onScreenLive == nil)
         Task {
             guard let r = try? await send(.screenWatch(w)) else { return }
-            if case .screenLive(let live)? = r.result, frameWatchers[run] != nil, let f = onScreenLive {
+            if case .screenLive(let live)? = r.result, mode == 2, wantedMode(key) == 2, let f = onScreenLive {
                 f(run, live)
             }
         }
     }
 
     /// Whether anything still watches a run's screen.
-    public func isWatching(_ run: String) -> Bool { frameWatchers[run] != nil }
+    public func isWatching(_ run: String) -> Bool { wantedMode(Self.runKey(run)) == 2 }
 
     /// Asks for JPEG frames for a run whose video could not be shown.
     public func fallbackToFrames(_ run: String) {
-        guard frameWatchers[run] != nil else { return }
-        startWatch(run, frames: true)
+        guard isWatching(run) else { return }
+        syncWatch(Self.runKey(run), frames: true)
     }
 
-    private func stopWatch(_ run: String, _ id: UUID) {
-        frameWatchers[run]?[id] = nil
-        guard frameWatchers[run]?.isEmpty ?? false else { return }
-        frameWatchers[run] = nil
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard let self, self.frameWatchers[run] == nil else { return }
-            self.onScreenStop?(run)
-            var w = Protocol_V1_ScreenWatch()
-            w.run = run
-            w.on = false
-            _ = try? await self.send(.screenWatch(w))
-        }
+    private func unwatch(_ key: String, _ id: UUID) {
+        frameWatchers[key]?[id] = nil
+        if frameWatchers[key]?.isEmpty ?? false { frameWatchers[key] = nil }
+        syncWatch(key)
     }
 }
 

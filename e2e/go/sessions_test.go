@@ -19,9 +19,9 @@ const workerSessions = `{"rules":[
  {"match": ["start: lead"], "steps": [{"mcp": "sessions_spawn", "args": {"goal": "helper: check totals for order 8812", "title": "Check totals", "context": "fork"}}, {"mcp": "sessions_send", "args": {"to": "{{last.session_id}}", "text": "What is the total for order 8812?", "mode": "ask", "wait_s": 60}}, {"mcp": "sessions_list", "args": {}}, {"mcp": "sessions_wait", "args": {"ids": ["{{var.session_id}}"], "timeout_s": 120}}, {"text": "Waiting on the helper."}]}
 ]}`
 
-// A thread starts a sub-thread on the session protocol, asks it a question and gets the reply inline, sees the other
-// sessions with their cards, then waits for the sub-thread and is woken once with its result. Messages carry the
-// broker's trust label, and only a parent may steer.
+// A thread starts another thread on the session protocol (an ordinary card in chat), asks it a question and gets the
+// reply inline, sees the other sessions with their cards, then waits for it and is woken once with its result.
+// Messages carry the broker's trust label, and only the thread that started it may steer.
 func TestSessionsAskSpawnAndWait(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -31,9 +31,12 @@ func TestSessionsAskSpawnAndWait(t *testing.T) {
 	m2 := b.Pair(app, stack.MachineOpts{Name: "box2", Role: "code", Scenario: workerSessions})
 
 	lead := startThread(t, app, pr.Id, "start: lead")
-	sub := app.Wait("thread:"+lead.Id, 30*time.Second, "sub-thread card", func(ev *pb.StreamEvent) bool { return ev.GetSubthreadStarted() != nil }).GetSubthreadStarted().Thread
-	if sub.Parent != lead.Id || sub.Title != "Check totals" || !strings.Contains(sub.Goal, "Context from the thread that started this one") {
-		t.Fatalf("sub-thread %+v", sub)
+	sub := app.Wait("chat:"+pr.Id, 30*time.Second, "the helper's own card in chat", func(ev *pb.StreamEvent) bool {
+		s := ev.GetThreadStarted()
+		return s != nil && s.Thread.Title == "Check totals"
+	}).GetThreadStarted().Thread
+	if !strings.Contains(sub.Goal, "Context from the thread that started this one") {
+		t.Fatalf("helper %+v", sub)
 	}
 	app.Subscribe("thread:" + sub.Id)
 	stack.Eventually(t, 60*time.Second, "lead woken by the finished helper", func() bool {

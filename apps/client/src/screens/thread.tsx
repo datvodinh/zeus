@@ -29,7 +29,7 @@ import {
   useView,
   useWide,
 } from "../lib.tsx";
-import { ThreadMiniCard, useStickToBottom } from "./chat.tsx";
+import { useStickToBottom } from "./chat.tsx";
 
 function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
   const sc = tv.screen;
@@ -178,12 +178,9 @@ export function ThreadScreen({ id }: { id: string }) {
   const tv = useView([`thread:${id}`], (c) => c.core.thread(id));
   const t = tv.thread;
   const project = t?.project ?? "";
-  const kids = useView(project ? [`chat:${project}`] : [], (c) =>
-    project ? c.core.threads(project).filter((x) => x.parent === id) : [],
-  );
   const [details, setDetails] = useState(false);
   const feed = useStickToBottom(tv.items.length + (tv.items.at(-1)?.tsMs ?? 0));
-  const back = t?.parent ? `/t/${t.parent}` : project ? `/p/${project}` : "/";
+  const back = project ? `/p/${project}` : "/";
   const send = async (text: string) => {
     try {
       await c.request("threadSend", { thread: id, text });
@@ -277,18 +274,6 @@ export function ThreadScreen({ id }: { id: string }) {
               <Screen tv={tv} onClick={() => tv.screen?.live && navigate(`/t/${id}/takeover`)} />
             </div>
             <Controls tv={tv} />
-            {kids.length > 0 && (
-              <div className="col" style={{ gap: 6 }}>
-                <div className="mh" style={{ padding: 0 }}>
-                  Sub-agents
-                </div>
-                <div className="grid2" style={{ gap: 10 }}>
-                  {kids.map((k) => (
-                    <ThreadMiniCard key={k.id} t={k} />
-                  ))}
-                </div>
-              </div>
-            )}
             <Details tv={tv} />
           </aside>
         )}

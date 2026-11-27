@@ -931,6 +931,125 @@ public func FfiConverterTypeContentVm_lower(_ value: ContentVm) -> RustBuffer {
 
 
 /**
+ * A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
+ */
+public struct DesktopVm: Equatable, Hashable {
+    public var id: String
+    public var machine: String
+    /**
+     * sandbox | host
+     */
+    public var kind: String
+    public var standing: Bool
+    /**
+     * off | booting | ready
+     */
+    public var state: String
+    /**
+     * none | agent | you
+     */
+    public var driver: String
+    public var thread: String
+    public var threadTitle: String
+    public var title: String
+    public var driverHarness: String
+    public var run: String
+    public var width: Int32
+    public var height: Int32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, machine: String, 
+        /**
+         * sandbox | host
+         */kind: String, standing: Bool, 
+        /**
+         * off | booting | ready
+         */state: String, 
+        /**
+         * none | agent | you
+         */driver: String, thread: String, threadTitle: String, title: String, driverHarness: String, run: String, width: Int32, height: Int32) {
+        self.id = id
+        self.machine = machine
+        self.kind = kind
+        self.standing = standing
+        self.state = state
+        self.driver = driver
+        self.thread = thread
+        self.threadTitle = threadTitle
+        self.title = title
+        self.driverHarness = driverHarness
+        self.run = run
+        self.width = width
+        self.height = height
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DesktopVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDesktopVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DesktopVm {
+        return
+            try DesktopVm(
+                id: FfiConverterString.read(from: &buf), 
+                machine: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterString.read(from: &buf), 
+                standing: FfiConverterBool.read(from: &buf), 
+                state: FfiConverterString.read(from: &buf), 
+                driver: FfiConverterString.read(from: &buf), 
+                thread: FfiConverterString.read(from: &buf), 
+                threadTitle: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                driverHarness: FfiConverterString.read(from: &buf), 
+                run: FfiConverterString.read(from: &buf), 
+                width: FfiConverterInt32.read(from: &buf), 
+                height: FfiConverterInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DesktopVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.machine, into: &buf)
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterBool.write(value.standing, into: &buf)
+        FfiConverterString.write(value.state, into: &buf)
+        FfiConverterString.write(value.driver, into: &buf)
+        FfiConverterString.write(value.thread, into: &buf)
+        FfiConverterString.write(value.threadTitle, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.driverHarness, into: &buf)
+        FfiConverterString.write(value.run, into: &buf)
+        FfiConverterInt32.write(value.width, into: &buf)
+        FfiConverterInt32.write(value.height, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDesktopVm_lift(_ buf: RustBuffer) throws -> DesktopVm {
+    return try FfiConverterTypeDesktopVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDesktopVm_lower(_ value: DesktopVm) -> RustBuffer {
+    return FfiConverterTypeDesktopVm.lower(value)
+}
+
+
+/**
  * A file a message carries: your attachments, or one the coordinator points at.
  */
 public struct FileRefVm: Equatable, Hashable {
@@ -993,13 +1112,23 @@ public func FfiConverterTypeFileRefVm_lower(_ value: FileRefVm) -> RustBuffer {
 
 public struct FleetView: Equatable, Hashable {
     public var machines: [MachineVm]
+    /**
+     * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
+     * it, and agents' open ones.
+     */
+    public var desktops: [DesktopVm]
     public var usage: [UsageVm]
     public var loaded: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(machines: [MachineVm], usage: [UsageVm], loaded: Bool) {
+    public init(machines: [MachineVm], 
+        /**
+         * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
+         * it, and agents' open ones.
+         */desktops: [DesktopVm], usage: [UsageVm], loaded: Bool) {
         self.machines = machines
+        self.desktops = desktops
         self.usage = usage
         self.loaded = loaded
     }
@@ -1021,6 +1150,7 @@ public struct FfiConverterTypeFleetView: FfiConverterRustBuffer {
         return
             try FleetView(
                 machines: FfiConverterSequenceTypeMachineVm.read(from: &buf), 
+                desktops: FfiConverterSequenceTypeDesktopVm.read(from: &buf), 
                 usage: FfiConverterSequenceTypeUsageVm.read(from: &buf), 
                 loaded: FfiConverterBool.read(from: &buf)
         )
@@ -1028,6 +1158,7 @@ public struct FfiConverterTypeFleetView: FfiConverterRustBuffer {
 
     public static func write(_ value: FleetView, into buf: inout [UInt8]) {
         FfiConverterSequenceTypeMachineVm.write(value.machines, into: &buf)
+        FfiConverterSequenceTypeDesktopVm.write(value.desktops, into: &buf)
         FfiConverterSequenceTypeUsageVm.write(value.usage, into: &buf)
         FfiConverterBool.write(value.loaded, into: &buf)
     }
@@ -1235,13 +1366,31 @@ public struct MachineVm: Equatable, Hashable {
     public var sandbox: Bool
     public var hostScripts: Bool
     public var commands: [CommandVm]
+    /**
+     * It runs sandbox desktops: a standing one you can open, and one per agent.
+     */
+    public var desktops: Bool
+    /**
+     * It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+     * let computer threads drive it.
+     */
+    public var host: Bool
+    public var hostOn: Bool
+    public var agentsOnHost: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: String, name: String, role: String, env: String, os: String, arch: String, apps: [String], harnesses: [String], status: String, online: Bool, activity: String, lastSeenMs: Int64, 
         /**
          * When its last run started or ended; 0 if it never ran one.
-         */lastActiveMs: Int64, repos: [String], version: String, sandbox: Bool, hostScripts: Bool, commands: [CommandVm]) {
+         */lastActiveMs: Int64, repos: [String], version: String, sandbox: Bool, hostScripts: Bool, commands: [CommandVm], 
+        /**
+         * It runs sandbox desktops: a standing one you can open, and one per agent.
+         */desktops: Bool, 
+        /**
+         * It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+         * let computer threads drive it.
+         */host: Bool, hostOn: Bool, agentsOnHost: Bool) {
         self.id = id
         self.name = name
         self.role = role
@@ -1260,6 +1409,10 @@ public struct MachineVm: Equatable, Hashable {
         self.sandbox = sandbox
         self.hostScripts = hostScripts
         self.commands = commands
+        self.desktops = desktops
+        self.host = host
+        self.hostOn = hostOn
+        self.agentsOnHost = agentsOnHost
     }
 
     
@@ -1295,7 +1448,11 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
                 version: FfiConverterString.read(from: &buf), 
                 sandbox: FfiConverterBool.read(from: &buf), 
                 hostScripts: FfiConverterBool.read(from: &buf), 
-                commands: FfiConverterSequenceTypeCommandVm.read(from: &buf)
+                commands: FfiConverterSequenceTypeCommandVm.read(from: &buf), 
+                desktops: FfiConverterBool.read(from: &buf), 
+                host: FfiConverterBool.read(from: &buf), 
+                hostOn: FfiConverterBool.read(from: &buf), 
+                agentsOnHost: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -1318,6 +1475,10 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
         FfiConverterBool.write(value.sandbox, into: &buf)
         FfiConverterBool.write(value.hostScripts, into: &buf)
         FfiConverterSequenceTypeCommandVm.write(value.commands, into: &buf)
+        FfiConverterBool.write(value.desktops, into: &buf)
+        FfiConverterBool.write(value.host, into: &buf)
+        FfiConverterBool.write(value.hostOn, into: &buf)
+        FfiConverterBool.write(value.agentsOnHost, into: &buf)
     }
 }
 
@@ -1706,7 +1867,6 @@ public func FfiConverterTypeThreadView_lower(_ value: ThreadView) -> RustBuffer 
 public struct ThreadVm: Equatable, Hashable {
     public var id: String
     public var project: String
-    public var parent: String
     public var title: String
     public var goal: String
     /**
@@ -1736,7 +1896,7 @@ public struct ThreadVm: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, project: String, parent: String, title: String, goal: String, 
+    public init(id: String, project: String, title: String, goal: String, 
         /**
          * working | needs_you | review_ready | done | failed | paused
          */state: String, reason: String, fix: String, latest: String, harness: String, provider: String, model: String, scheduleLabel: String, createdMs: Int64, updatedMs: Int64, needsKind: String, needsEnv: String, 
@@ -1748,7 +1908,6 @@ public struct ThreadVm: Equatable, Hashable {
          */active: Bool, signIn: String) {
         self.id = id
         self.project = project
-        self.parent = parent
         self.title = title
         self.goal = goal
         self.state = state
@@ -1786,7 +1945,6 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
             try ThreadVm(
                 id: FfiConverterString.read(from: &buf), 
                 project: FfiConverterString.read(from: &buf), 
-                parent: FfiConverterString.read(from: &buf), 
                 title: FfiConverterString.read(from: &buf), 
                 goal: FfiConverterString.read(from: &buf), 
                 state: FfiConverterString.read(from: &buf), 
@@ -1810,7 +1968,6 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
     public static func write(_ value: ThreadVm, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterString.write(value.project, into: &buf)
-        FfiConverterString.write(value.parent, into: &buf)
         FfiConverterString.write(value.title, into: &buf)
         FfiConverterString.write(value.goal, into: &buf)
         FfiConverterString.write(value.state, into: &buf)
@@ -1959,9 +2116,9 @@ public enum Item: Equatable, Hashable {
     case tool(id: String, tsMs: Int64, status: String, category: String, title: String, native: String, input: String, output: String, exitCode: Int32, content: [ContentVm]
     )
     /**
-     * A thread card (chat) or sub-thread card (thread).
+     * A thread card.
      */
-    case thread(id: String, tsMs: Int64, thread: ThreadVm, sub: Bool
+    case thread(id: String, tsMs: Int64, thread: ThreadVm
     )
     case quiet(id: String, tsMs: Int64, text: String
     )
@@ -2018,7 +2175,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         case 5: return .tool(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), status: try FfiConverterString.read(from: &buf), category: try FfiConverterString.read(from: &buf), title: try FfiConverterString.read(from: &buf), native: try FfiConverterString.read(from: &buf), input: try FfiConverterString.read(from: &buf), output: try FfiConverterString.read(from: &buf), exitCode: try FfiConverterInt32.read(from: &buf), content: try FfiConverterSequenceTypeContentVm.read(from: &buf)
         )
         
-        case 6: return .thread(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterTypeThreadVm.read(from: &buf), sub: try FfiConverterBool.read(from: &buf)
+        case 6: return .thread(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterTypeThreadVm.read(from: &buf)
         )
         
         case 7: return .quiet(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf)
@@ -2102,12 +2259,11 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterSequenceTypeContentVm.write(content, into: &buf)
             
         
-        case let .thread(id,tsMs,thread,sub):
+        case let .thread(id,tsMs,thread):
             writeInt(&buf, Int32(6))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterTypeThreadVm.write(thread, into: &buf)
-            FfiConverterBool.write(sub, into: &buf)
             
         
         case let .quiet(id,tsMs,text):
@@ -2335,6 +2491,31 @@ fileprivate struct FfiConverterSequenceTypeContentVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeContentVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDesktopVm: FfiConverterRustBuffer {
+    typealias SwiftType = [DesktopVm]
+
+    public static func write(_ value: [DesktopVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDesktopVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DesktopVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DesktopVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDesktopVm.read(from: &buf))
         }
         return seq
     }

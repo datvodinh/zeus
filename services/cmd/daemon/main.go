@@ -82,6 +82,7 @@ func main() {
 	fs.Var(&bins, "harness-bin", "harness=path overriding a harness executable (repeatable)")
 	work := fs.String("work", "", "folder for per-thread work (default <state>/work)")
 	sidecarCmd := fs.String("sidecar", os.Getenv("DAEMON_SIDECAR"), "command that starts the sandbox sidecar")
+	hostScreen := fs.String("host-screen", os.Getenv("DAEMON_HOST_SCREEN"), "command that starts the sidecar on this computer's real screen, e.g. sandbox-sidecar host --display :0 (off unless set)")
 	idle := fs.Duration("idle", 10*time.Minute, "close a session's process this long after its last turn")
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
 	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
@@ -90,7 +91,7 @@ func main() {
 	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
 	setupPage := fs.Duration("setup-page", 30*time.Minute, "how long a Claude sign-in page waits for its code before a fresh one replaces it")
 	cfg := func() daemon.Config {
-		c := daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), IdleAfter: *idle,
+		c := daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle,
 			HealthAfter: *health, SetupPage: *setupPage}
 		if *commands != "" {
 			cmds, err := daemon.LoadCommands(*commands)

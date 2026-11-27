@@ -1,4 +1,4 @@
-"""Screens the sidecar can drive: a Cua sandbox, or a drawn stand-in for end-to-end tests."""
+"""Screens the sidecar can drive: a Cua sandbox, the real X screen, or a drawn stand-in for tests."""
 
 from __future__ import annotations
 
@@ -110,6 +110,177 @@ class CuaBackend:
 
             await Sandbox.suspend(self.name)
             self.sb = None
+
+
+class HostBackend:
+    """The computer's real screen on an X display (XTEST for input). Nothing is started or stopped: the
+    person's own session stays as it is; the sidecar only reads its pixels and sends input while it runs.
+    """
+
+    KEYS = {
+        "enter": "Return",
+        "return": "Return",
+        "escape": "Escape",
+        "esc": "Escape",
+        "tab": "Tab",
+        "space": "space",
+        "backspace": "BackSpace",
+        "delete": "Delete",
+        "insert": "Insert",
+        "home": "Home",
+        "end": "End",
+        "pageup": "Prior",
+        "pagedown": "Next",
+        "up": "Up",
+        "down": "Down",
+        "left": "Left",
+        "right": "Right",
+        "ctrl": "Control_L",
+        "control": "Control_L",
+        "shift": "Shift_L",
+        "alt": "Alt_L",
+        "option": "Alt_L",
+        "super": "Super_L",
+        "cmd": "Super_L",
+        "meta": "Super_L",
+        "capslock": "Caps_Lock",
+    }
+    BUTTONS = {"left": 1, "middle": 2, "right": 3}
+
+    def __init__(self, display: str | None = None) -> None:
+        self.display_name = display or os.environ.get("DISPLAY", ":0")
+        self.d = None
+        self.root = None
+        self.spare = 0
+
+    async def start(self) -> dict:
+        from Xlib import display as xdisplay
+
+        self.d = xdisplay.Display(self.display_name)
+        if not self.d.has_extension("XTEST"):
+            raise RuntimeError(f"display {self.display_name} has no XTEST, so input cannot reach it")
+        self.root = self.d.screen().root
+        g = self.root.get_geometry()
+        return {"width": g.width, "height": g.height}
+
+    async def screenshot(self) -> bytes:
+        from Xlib import X
+
+        g = self.root.get_geometry()
+        raw = self.root.get_image(0, 0, g.width, g.height, X.ZPixmap, 0xFFFFFFFF)
+        im = Image.frombytes("RGB", (g.width, g.height), raw.data, "raw", "BGRX")
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=80)
+        return buf.getvalue()
+
+    def _fake(self, kind: int, detail: int, x: int = 0, y: int = 0) -> None:
+        from Xlib.ext import xtest
+
+        xtest.fake_input(self.d, kind, detail, x=x, y=y)
+
+    def _move(self, x: int, y: int) -> None:
+        from Xlib import X
+
+        self._fake(X.MotionNotify, 0, x, y)
+
+    def _button(self, button: int, down: bool) -> None:
+        from Xlib import X
+
+        self._fake(X.ButtonPress if down else X.ButtonRelease, button)
+
+    def _keycode(self, name: str) -> tuple[int, bool]:
+        from Xlib import XK
+
+        sym = XK.string_to_keysym(self.KEYS.get(name.lower(), name))
+        if sym == 0 and len(name) == 1:
+            sym = ord(name) if ord(name) < 0x100 else 0x01000000 | ord(name)
+        if sym == 0:
+            raise ValueError(f"unknown key {name}")
+        code = self.d.keysym_to_keycode(sym)
+        if code:
+            shifted = self.d.keycode_to_keysym(code, 0) != sym and self.d.keycode_to_keysym(code, 1) == sym
+            return code, shifted
+        return self._remap(sym), False
+
+    def _remap(self, sym: int) -> int:
+        if not self.spare:
+            lo, hi = self.d.display.info.min_keycode, self.d.display.info.max_keycode
+            mapping = self.d.get_keyboard_mapping(lo, hi - lo + 1)
+            for i, row in enumerate(mapping):
+                if not any(row):
+                    self.spare = lo + i
+            if not self.spare:
+                raise ValueError("no free keycode to type this character")
+        self.d.change_keyboard_mapping(self.spare, [(sym,) * 4])
+        self.d.sync()
+        return self.spare
+
+    def _key(self, code: int, down: bool) -> None:
+        from Xlib import X
+
+        self._fake(X.KeyPress if down else X.KeyRelease, code)
+
+    def _press(self, names: list[str]) -> None:
+        codes = []
+        for n in names:
+            code, shifted = self._keycode(n)
+            if shifted:
+                codes.append(self._keycode("shift")[0])
+            codes.append(code)
+        for c in codes:
+            self._key(c, True)
+        for c in reversed(codes):
+            self._key(c, False)
+        self.d.sync()
+
+    async def click(self, x: int, y: int, button: str) -> None:
+        self._move(x, y)
+        times = 2 if button == "double" else 1
+        b = self.BUTTONS.get(button, 1)
+        for _ in range(times):
+            self._button(b, True)
+            self._button(b, False)
+        self.d.sync()
+
+    async def type(self, text: str) -> None:
+        for ch in text:
+            self._press(["Return" if ch == "\n" else "Tab" if ch == "\t" else ch])
+
+    async def key(self, keys: str) -> None:
+        self._press([k.strip() for k in keys.split("+") if k.strip()])
+
+    async def scroll(self, x: int, y: int, dy: int) -> None:
+        self._move(x, y)
+        b = 5 if dy > 0 else 4
+        for _ in range(abs(dy)):
+            self._button(b, True)
+            self._button(b, False)
+        self.d.sync()
+
+    async def move(self, x: int, y: int) -> None:
+        self._move(x, y)
+        self.d.sync()
+
+    async def drag(self, x: int, y: int, to_x: int, to_y: int, button: str) -> None:
+        b = self.BUTTONS.get(button, 1)
+        self._move(x, y)
+        self._button(b, True)
+        steps = 12
+        for i in range(1, steps + 1):
+            self._move(x + (to_x - x) * i // steps, y + (to_y - y) * i // steps)
+        self._button(b, False)
+        self.d.sync()
+
+    async def paste(self, text: str) -> None:
+        await self.type(text)
+
+    async def shell(self, cmd: str) -> dict:
+        return {"stdout": "", "stderr": "the real screen has no shell; use your own", "code": 127}
+
+    async def stop(self) -> None:
+        if self.d is not None:
+            self.d.close()
+            self.d = None
 
 
 class FakeBackend:

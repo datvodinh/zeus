@@ -8,7 +8,7 @@ broker, so no harness is locked in.
 
 ## What it does and cannot do
 
-It can: reply in chat, start threads (and sub-threads), message or steer a thread, read threads, put a decision card
+It can: reply in chat, start threads, message or steer a thread, read threads, put a decision card
 in front of you, change a thread's model within its provider, resolve, reopen or resume threads, read and write
 project memory, read usage and the fleet, and create, update, run or pause schedules.
 
@@ -32,7 +32,7 @@ coordinator disconnected is requeued; on broker start every running wake is requ
 | `thread.idle` | A thread's turn ended | `relay` |
 | `thread.failed` | A thread's turn ended in an error, or its run failed | `relay` |
 | `approval.requested` | A thread's request went to the Inbox | `relay` |
-| `thread.spawned` | A thread started a sub-thread with `sessions_spawn` | `relay` |
+| `thread.spawned` | A thread started another thread with `sessions_spawn`, or you did from a thread's menu | `relay` |
 | `thread.message` (peer) | A thread sent the coordinator a session message | `peer` |
 
 Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
@@ -140,7 +140,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | Tool | Does |
 | --- | --- |
 | `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
-| `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model`, `parent` |
+| `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model` |
 | `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `request_decision` | A decision card with 2 to 4 options and a recommendation; your answer comes back as `decision.answered` |

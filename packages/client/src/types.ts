@@ -5,7 +5,6 @@ export type ThreadState = "working" | "needs_you" | "review_ready" | "done" | "f
 export interface ThreadVm {
   id: string;
   project: string;
-  parent: string;
   title: string;
   goal: string;
   state: ThreadState;
@@ -86,6 +85,26 @@ export interface MachineVm {
   sandbox: boolean;
   hostScripts: boolean;
   commands: CommandVm[];
+  desktops: boolean;
+  host: boolean;
+  hostOn: boolean;
+  agentsOnHost: boolean;
+}
+
+export interface DesktopVm {
+  id: string;
+  machine: string;
+  kind: "sandbox" | "host";
+  standing: boolean;
+  state: "off" | "booting" | "ready";
+  driver: "none" | "agent" | "you";
+  thread: string;
+  threadTitle: string;
+  title: string;
+  driverHarness: string;
+  run: string;
+  width: number;
+  height: number;
 }
 
 export interface CommandVm {
@@ -162,7 +181,7 @@ export type Item =
       exitCode: number;
       content: ContentVm[];
     })
-  | (Base & { type: "thread"; thread: ThreadVm; sub: boolean })
+  | (Base & { type: "thread"; thread: ThreadVm })
   | (Base & { type: "quiet"; text: string })
   | (Base & { type: "decision"; question: string; options: string[]; recommended: number; chosen: number })
   | (Base & { type: "approval"; approval: ApprovalVm })
@@ -221,6 +240,7 @@ export interface InboxView {
 
 export interface FleetView {
   machines: MachineVm[];
+  desktops: DesktopVm[];
   usage: UsageVm[];
   loaded: boolean;
 }

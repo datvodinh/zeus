@@ -216,14 +216,6 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     set {_uniqueStorage()._body = .outputAdded(newValue)}
   }
 
-  public var subthreadStarted: Protocol_V1_SubthreadStarted {
-    get {
-      if case .subthreadStarted(let v)? = _storage._body {return v}
-      return Protocol_V1_SubthreadStarted()
-    }
-    set {_uniqueStorage()._body = .subthreadStarted(newValue)}
-  }
-
   public var peerMessage: Protocol_V1_PeerMessage {
     get {
       if case .peerMessage(let v)? = _storage._body {return v}
@@ -357,7 +349,6 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     case question(Protocol_V1_Question)
     case threadFinished(Protocol_V1_ThreadFinished)
     case outputAdded(Protocol_V1_OutputAdded)
-    case subthreadStarted(Protocol_V1_SubthreadStarted)
     case peerMessage(Protocol_V1_PeerMessage)
     case briefPosted(Protocol_V1_BriefPosted)
     case computer(Protocol_V1_ComputerChanged)
@@ -839,28 +830,6 @@ public nonisolated struct Protocol_V1_OutputAdded: Sendable {
   fileprivate var _output: Protocol_V1_Output? = nil
 }
 
-/// SubthreadStarted is a child card inside the parent thread.
-public nonisolated struct Protocol_V1_SubthreadStarted: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var thread: Protocol_V1_Thread {
-    get {_thread ?? Protocol_V1_Thread()}
-    set {_thread = newValue}
-  }
-  /// Returns true if `thread` has been explicitly set.
-  public var hasThread: Bool {self._thread != nil}
-  /// Clears the value of `thread`. Subsequent reads from it will return its default value.
-  public mutating func clearThread() {self._thread = nil}
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _thread: Protocol_V1_Thread? = nil
-}
-
 /// PeerMessage is labeled "from <thread> (peer)".
 public nonisolated struct Protocol_V1_PeerMessage: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -1116,7 +1085,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{3}subthread_started\0\u{3}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{2}:other\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{2}:other\0\u{c}\u{1c}\u{1}")
 
   fileprivate class _StorageClass {
     var _stream: String = String()
@@ -1402,19 +1371,6 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._body = .outputAdded(v)
-          }
-        }()
-        case 28: try {
-          var v: Protocol_V1_SubthreadStarted?
-          var hadOneofValue = false
-          if let current = _storage._body {
-            hadOneofValue = true
-            if case .subthreadStarted(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._body = .subthreadStarted(v)
           }
         }()
         case 29: try {
@@ -1704,10 +1660,6 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
       case .outputAdded?: try {
         guard case .outputAdded(let v)? = _storage._body else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
-      }()
-      case .subthreadStarted?: try {
-        guard case .subthreadStarted(let v)? = _storage._body else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
       }()
       case .peerMessage?: try {
         guard case .peerMessage(let v)? = _storage._body else { preconditionFailure() }
@@ -2683,40 +2635,6 @@ nonisolated extension Protocol_V1_OutputAdded: SwiftProtobuf.Message, SwiftProto
 
   public static func ==(lhs: Protocol_V1_OutputAdded, rhs: Protocol_V1_OutputAdded) -> Bool {
     if lhs._output != rhs._output {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_SubthreadStarted: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SubthreadStarted"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}thread\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._thread) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._thread {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_SubthreadStarted, rhs: Protocol_V1_SubthreadStarted) -> Bool {
-    if lhs._thread != rhs._thread {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

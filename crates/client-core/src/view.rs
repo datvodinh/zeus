@@ -11,7 +11,6 @@ use protocol::v1 as pb;
 pub struct ThreadVm {
     pub id: String,
     pub project: String,
-    pub parent: String,
     pub title: String,
     pub goal: String,
     /// working | needs_you | review_ready | done | failed | paused
@@ -40,7 +39,6 @@ impl From<&pb::Thread> for ThreadVm {
         ThreadVm {
             id: t.id.clone(),
             project: t.project.clone(),
-            parent: t.parent.clone(),
             title: t.title.clone(),
             goal: t.goal.clone(),
             state: t.state.clone(),
@@ -187,6 +185,56 @@ pub struct MachineVm {
     pub sandbox: bool,
     pub host_scripts: bool,
     pub commands: Vec<CommandVm>,
+    /// It runs sandbox desktops: a standing one you can open, and one per agent.
+    pub desktops: bool,
+    /// It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+    /// let computer threads drive it.
+    pub host: bool,
+    pub host_on: bool,
+    pub agents_on_host: bool,
+}
+
+/// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopVm {
+    pub id: String,
+    pub machine: String,
+    /// sandbox | host
+    pub kind: String,
+    pub standing: bool,
+    /// off | booting | ready
+    pub state: String,
+    /// none | agent | you
+    pub driver: String,
+    pub thread: String,
+    pub thread_title: String,
+    pub title: String,
+    pub driver_harness: String,
+    pub run: String,
+    pub width: i32,
+    pub height: i32,
+}
+
+impl From<&pb::Desktop> for DesktopVm {
+    fn from(d: &pb::Desktop) -> Self {
+        DesktopVm {
+            id: d.id.clone(),
+            machine: d.machine.clone(),
+            kind: d.kind.clone(),
+            standing: d.standing,
+            state: d.state.clone(),
+            driver: d.driver.clone(),
+            thread: d.thread.clone(),
+            thread_title: d.thread_title.clone(),
+            title: d.title.clone(),
+            driver_harness: d.driver_harness.clone(),
+            run: d.run.clone(),
+            width: d.width,
+            height: d.height,
+        }
+    }
 }
 
 /// One command a capability node answers, as its detail lists it.
@@ -231,6 +279,10 @@ impl From<&pb::Machine> for MachineVm {
             sandbox: m.sandbox,
             host_scripts: m.host_scripts,
             commands: m.commands.iter().map(CommandVm::from).collect(),
+            desktops: m.screen.as_ref().is_some_and(|s| s.sandbox),
+            host: m.screen.as_ref().is_some_and(|s| s.host),
+            host_on: m.screen.as_ref().is_some_and(|s| s.host_on),
+            agents_on_host: m.screen.as_ref().is_some_and(|s| s.agents_on_host),
         }
     }
 }
@@ -369,12 +421,11 @@ pub enum Item {
         exit_code: i32,
         content: Vec<ContentVm>,
     },
-    /// A thread card (chat) or sub-thread card (thread).
+    /// A thread card.
     Thread {
         id: String,
         ts_ms: i64,
         thread: ThreadVm,
-        sub: bool,
     },
     Quiet {
         id: String,
@@ -500,6 +551,9 @@ pub struct InboxView {
 #[serde(rename_all = "camelCase")]
 pub struct FleetView {
     pub machines: Vec<MachineVm>,
+    /// Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
+    /// it, and agents' open ones.
+    pub desktops: Vec<DesktopVm>,
     pub usage: Vec<UsageVm>,
     pub loaded: bool,
 }

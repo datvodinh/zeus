@@ -87,3 +87,7 @@ UPDATE threads SET in_turn = $2, updated_at = now() WHERE id = $1 RETURNING *;
 -- Between turns, unless the thread was paused, resolved or failed meanwhile.
 UPDATE threads SET state = $2, in_turn = false, reason = '', fix = '', updated_at = now()
 WHERE id = $1 AND state IN ('working', 'needs_you', 'review_ready') RETURNING *;
+
+-- name: CountOpenStarted :one
+-- Threads a thread started that are still open (not done or failed).
+SELECT count(*)::int FROM threads WHERE parent_id = $1 AND state NOT IN ('done', 'failed');

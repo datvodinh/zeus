@@ -25,7 +25,7 @@ struct FeedView: View {
     var body: some View {
         let rows = Feed.rows(items)
         let marks = Marks(items: items, thread: live?.thread, working: working)
-        let chips = Set(items.compactMap { if case .thread(_, _, let t, _) = $0 { t.id } else { nil } })
+        let chips = Set(items.compactMap { if case .thread(_, _, let t) = $0 { t.id } else { nil } })
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
                 FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, chips: chips)
@@ -165,7 +165,7 @@ struct FeedRowView: View {
             if id != marks.openThought { ThoughtRow(text: text, ms: marks.thoughtMs[id] ?? 1000) }
         case .tool:
             EmptyView()
-        case .thread(_, _, let t, _):
+        case .thread(_, _, let t):
             ThreadChip(thread: t)
         case .quiet(_, _, let text):
             QuietLine(text: text)

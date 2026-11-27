@@ -76,7 +76,7 @@ var kindNames = map[protoreflect.Name]string{
 	"agent_message": "agent_message", "thought": "thought", "tool_call": "tool_call", "turn_end": "turn_end",
 	"session_state": "session_state", "cu_step": "cu_step", "screen": "screen", "approval_requested": "approval.requested",
 	"approval_resolved": "approval.resolved", "question": "question", "thread_finished": "thread.finished",
-	"output_added": "output.added", "subthread_started": "subthread.started", "peer_message": "peer_message",
+	"output_added": "output.added", "peer_message": "peer_message",
 	"brief_posted": "brief.posted", "computer": "computer", "usage": "usage.updated", "login_required": "login.required",
 	"host_changed": "coordinator.host_changed", "model_changed": "thread.model_changed", "quiet_line": "quiet_line",
 	"decision": "decision", "schedule_event": "schedule.event", "other": "other",

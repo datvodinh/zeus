@@ -60,6 +60,7 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | `-app name` | An app this computer can drive (repeatable); matched against `needs.apps` |
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
 | `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no standing desktop, no `computer_*` tools for agents) |
+| `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [agents.md](agents.md#the-real-screen-linux) |
 | `-idle` | Close a session's process this long after its last turn (default 10m) |
 | `-commands` | A capability node's commands file |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |

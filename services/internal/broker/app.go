@@ -162,6 +162,12 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
+	case *pb.Request_ThreadSpawn:
+		d, err := s.threadSpawn(ctx, a.who.UserID, p.ThreadSpawn)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
 	case *pb.Request_ThreadAct:
 		return nil, s.threadAct(ctx, p.ThreadAct.Thread, p.ThreadAct.Action)
 	case *pb.Request_ThreadSetModel:
@@ -198,6 +204,11 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return &pb.Response{Result: &pb.Response_Machines{Machines: &pb.Machines{Machines: ms}}}, nil
 	case *pb.Request_MachineDecide:
 		md := p.MachineDecide
+		if md.Decision == "update" && (md.HostScreen != nil || md.AgentsOnHost != nil) {
+			if err := s.setHostScreen(ctx, a.who, md.Machine, md.HostScreen, md.AgentsOnHost); err != nil {
+				return nil, err
+			}
+		}
 		if md.Decision == "update" || (md.Decision == "approve" && (md.Env != "" || md.Harnesses != nil)) {
 			if err := s.scopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses, md.HostScripts); err != nil {
 				return nil, err

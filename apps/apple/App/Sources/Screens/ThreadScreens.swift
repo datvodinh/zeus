@@ -9,6 +9,7 @@ struct ThreadScreen: View {
     @Environment(Nav.self) private var nav
     let id: String
     @State private var planVisible = true
+    @State private var newThread = false
 
     var body: some View {
         let tv = client.thread(id)
@@ -103,6 +104,8 @@ struct ThreadScreen: View {
                 }
                 if let t {
                     Menu {
+                        Button("New Thread", systemImage: "plus") { newThread = true }
+                            .accessibilityIdentifier("new-thread")
                         if nav.compact {
                             Button("Details", systemImage: "info.circle") { nav.inspector = true }
                                 .accessibilityIdentifier("toggle-details")
@@ -132,6 +135,7 @@ struct ThreadScreen: View {
                 .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
                 .presentationDetents([.medium, .large])
         }
+        .sheet(isPresented: $newThread) { NewThreadSheet(from: id) }
         .onAppear { if nav.compact { nav.inspector = false } }
         .onChange(of: t?.state) { was, now in
             guard was != nil, tv.loaded else { return }
@@ -139,7 +143,7 @@ struct ThreadScreen: View {
         }
         .onChange(of: t?.inTurn) { was, now in if was == true, now == false, t?.state != "failed" { model.haptic(.turnDone) } }
         .task(id: id) {
-            var streams = [Streams.thread(id)]
+            var streams = [Streams.thread(id), Streams.fleet]
             if !project.isEmpty { streams.append(Streams.chat(project)) }
             await client.watching(streams)
         }
@@ -147,6 +151,9 @@ struct ThreadScreen: View {
 
     /// "Working · mac-studio · Claude Sonnet 5": the state, where it runs and which model.
     private func statusLine(_ t: ThreadVm, machine: String) -> String {
+        if client.fleet().desktops.contains(where: { $0.thread == t.id && $0.driver == "you" }) {
+            return "Waiting for you to hand back"
+        }
         let state = ["working": t.inTurn ? "Working" : "Waiting", "needs_you": "Needs you", "done": "Done", "review_ready": "Review ready",
                      "failed": "Failed", "paused": "Paused"][t.state] ?? t.state
         return [state, machine, t.model.isEmpty ? Fmt.harness(t.harness) : Fmt.model(t.model)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
@@ -244,19 +251,11 @@ struct ThreadInspector: View {
     let id: String
 
     var body: some View {
-        let project = tv.thread?.project ?? ""
-        let kids = project.isEmpty ? [] : client.threads(project).filter { $0.parent == id }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if nav.compact { sheetHeader }
                 if !nav.compact { ThreadScreenFace(tv: tv) }
                 controls
-                if !kids.isEmpty {
-                    Header(text: "Sub-agents")
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                        ForEach(kids) { ThreadCard(thread: $0) }
-                    }
-                }
                 DetailsGroup(tv: tv)
             }
             .padding(.horizontal, 16)
@@ -408,65 +407,15 @@ struct DetailsGroup: View {
     }
 }
 
-/// You drive the screen; the agent waits until you hand it back.
+/// You drive a thread's screen: the Control view on its agent's desktop; the agent waits until you hand it back.
 struct TakeoverScreen: View {
-    @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
     let id: String
 
     var body: some View {
-        let tv = client.thread(id)
-        let run = tv.screen?.run ?? ""
-        VStack {
-            if !run.isEmpty {
-                ScreenView(run: run, on: true, liveBadge: true, driving: true, radius: Theme.R.card) { e in
-                    Task {
-                        await model.run(.screenInput(.with {
-                            $0.run = run
-                            $0.action = e.action
-                            $0.x = Int32(e.x)
-                            $0.y = Int32(e.y)
-                            $0.text = e.text
-                            $0.dy = Int32(e.dy)
-                        }))
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Theme.mac ? 24 : 8)
-        .padding(.top, 4)
-        .background(Theme.bg.ignoresSafeArea())
-        .navigationTitle(Theme.mac ? tv.thread?.title ?? "" : "")
-        .inlineTitle()
-        .navigationBarBackButtonHidden()
-        .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Button("Hand Back") { Task { await handBack(run) } }
-                    .buttonStyle(.pillPrimary)
-                    .accessibilityIdentifier("hand-back")
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    Task {
-                        await model.run(.threadAct(.with { $0.thread = id; $0.action = "pause" }))
-                        await handBack(run)
-                    }
-                } label: { Image(systemName: "pause.fill") }
-                    .accessibilityLabel("Pause")
-            }
-        }
-        .task(id: run) {
-            guard !run.isEmpty else { return }
-            await model.run(.screenControl(.with { $0.run = run; $0.takeOver = true }))
-        }
-        .task(id: id) { await client.watching([Streams.thread(id)]) }
-    }
-
-    private func handBack(_ run: String) async {
-        if !run.isEmpty { await model.run(.screenControl(.with { $0.run = run; $0.takeOver = false })) }
-        nav.back()
+        let run = client.thread(id).screen?.run ?? ""
+        ControlScreen(desktop: Client.runKey(run))
+            .task(id: id) { await client.watching([Streams.thread(id), Streams.fleet]) }
     }
 }
 
