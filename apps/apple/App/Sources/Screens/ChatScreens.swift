@@ -160,7 +160,7 @@ struct ChatPreview: View {
                 Text(project.name).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
             }
             ForEach(Array(chat.items.suffix(6).enumerated()), id: \.offset) { _, it in
-                if case .message(_, _, let author, _, let text, _, _, _, _, _, _) = it, !text.isEmpty {
+                if case .message(_, _, let author, _, let text, _, _, _, _, _, _, _) = it, !text.isEmpty {
                     if author == "human" {
                         YouBubble(text: text)
                     } else {
@@ -353,13 +353,14 @@ struct ChatScreen: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                Composer(project: nav.compact ? project : nil) { text in
-                    client.outbox.send(project: project, text: text)
+                Composer(project: nav.compact ? project : nil, stream: Streams.chat(project)) { text, reply in
+                    client.outbox.send(project: project, text: text, replyTo: reply)
                     model.haptic(.send)
                     return true
                 }
             }
         }
+        .holdHost(project: project) { id in chat.items.first { $0.itemId == id }?.marks }
         .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
@@ -384,18 +385,25 @@ struct ChatScreen: View {
                     .accessibilityIdentifier("project-name-capsule")
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    let dot = !open.isEmpty
+                    let dot = !open.isEmpty || chat.threads.contains { $0.state == "needs_you" }
                     Button { nav.openPanel(project, nil) } label: {
-                        Image(systemName: "sidebar.right")
+                        Image(systemName: "checklist")
+                            .font(.scaled(size: 20))
+                            .foregroundStyle(Theme.text)
+                            .frame(width: 30, height: 30)
                             .overlay(alignment: .topTrailing) {
                                 if dot {
                                     Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
-                                        .offset(x: 5, y: -4)
+                                        .background(Circle().fill(Theme.bg3).frame(width: 13, height: 13))
+                                        .offset(x: 2, y: -1)
                                         .accessibilityIdentifier("needs-you-dot")
                                 }
                             }
                     }
-                    .accessibilityLabel("Threads, Files and Settings")
+                    #if os(iOS)
+                    .sensoryFeedback(.impact(weight: .light), trigger: nav.panel)
+                    #endif
+                    .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
                     .accessibilityIdentifier("open-threads")
                 }
             }

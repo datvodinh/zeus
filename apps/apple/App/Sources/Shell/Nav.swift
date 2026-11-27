@@ -13,7 +13,6 @@ enum Route: Hashable, Codable {
     case scheduleRun(String, String, String)
     case library(String?)
     case thread(String)
-    case plan(String)
     case takeover(String)
     case inbox
     case approval(String)
@@ -125,7 +124,7 @@ final class Nav {
             case .library(let p): if let p { openPanel(p, .files) } else { select(r) }
             case .settings, .search, .inbox, .machines, .schedules: select(r)
             case .thread(let id): openThread(id)
-            case .plan, .takeover, .control:
+            case .takeover, .control:
                 if threadSheet != nil { threadPath.append(r) } else { push(r) }
             default:
                 push(r)
@@ -232,7 +231,6 @@ struct RouteView: View {
         case .scheduleRun(let p, let id, let run): ScheduleRunScreen(project: p, schedule: id, run: run)
         case .library(let p): LibraryScreen(project: p)
         case .thread(let id): ThreadScreen(id: id)
-        case .plan(let id): PlanScreen(id: id)
         case .takeover(let id): TakeoverScreen(id: id)
         case .inbox: InboxScreen()
         case .approval(let id): ApprovalScreen(id: id)

@@ -130,9 +130,9 @@ final class FilesShotsTests: ShotCase {
         hideKeyboard()
         shot("FilesInChat")
 
-        openPanel()
+        openPanel("files")
         shot("FilesPanelRow")
-        tap("panel-files")
+        tap("panel-folders")
         see(el("files-root"))
         shot("Files")
         let invoices = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "invoices")).firstMatch

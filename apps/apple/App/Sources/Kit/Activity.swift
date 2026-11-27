@@ -236,7 +236,9 @@ struct StreamingText: View {
         .font(Theme.F.chat)
         .lineSpacing(Theme.mac ? 5 : 4)
         .foregroundStyle(Theme.text)
+        #if os(macOS)
         .textSelection(.enabled)
+        #endif
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.2), value: streaming)
     }

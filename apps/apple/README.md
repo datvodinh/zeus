@@ -74,11 +74,12 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
     whole screen (no back button: Hand Back leaves it).
   - Schedule times are 24-hour and set in Geist Mono (`Theme.timed`): "Every day 08:00", "Next run Tomorrow 08:00",
     quiet hours "22:00–07:00". A schedule's detail has its name centered in the nav row and Edit on the right.
-- A project is chat first: back, the project's name in a capsule, and the panel button (a white dot when something
-  needs you). A thread that waits on you shows in the chat as one white block (`NeedsYouCard`: "Needs you · now",
-  the action, the command in mono) that opens the approval sheet, and turns back into the dark thread card once
-  answered. The panel is a sheet with one list: Files and Settings (`project.update`), pushed inside the
-  sheet, then the threads (Needs you, Working, Scheduled, Done). The composer's + offers New Schedule for the project; its mic dictates.
+- A project is chat first: back, the project's name in a capsule (it opens the project's settings), and the threads
+  button (`checklist`, a white dot while a thread asks). The panel is a tall sheet with the system segmented control
+  (design system 43): Threads (asking threads first, each in its own group, then working ones with their live
+  thumbnail and "2/5 · step", then done ones, more than three behind "N more"), Files (every file newest first by
+  day, with the thread it came from, and Folders for the folder browser) and Schedules (the project's schedules, then
+  New schedule). The composer's + offers New Schedule for the project; its mic dictates.
 - A thread has the chat's nav (back, its name in a glass capsule, one more circle with Details) and pins its status
   line ("Working · mac-studio · Claude Sonnet 5", tap for details) and the full-width, true-aspect live screen
   (radius 22, Pause and Take Over in clear glass at the bottom right, the caption stopping short of them) above the
@@ -110,9 +111,9 @@ item moves, new items append at the bottom without shifting anything, and red ma
   600 ms after the last one ends. Each `ToolRow` has a glyph, a verb from the call's category, the object and the
   result; a running command shows its last lines in a fixed `OutputPeek`. While the thread waits on you, a call in
   flight is held: a quiet dot and "Waiting", with no elapsed time and no peek.
-- The plan is a `PlanCard` itinerary: a dot per step on a hairline, done steps in text2, the current one a white dot
-  with a pulsing ring (a white "Needs you" label when it waits on you), the next ones in text3. On iPad and Mac, once
-  it scrolls away a glass capsule under the bar names the step; the iPhone's pinned status line already does.
+- The plan lives in the thread's header: the capsule's count and the plan panel (`PlanPanel` in
+  `Screens/ThreadScreens.swift`); the status line under it is the current step. `PlanCard` stays only for the daily
+  brief.
   Approvals in a thread are the same white block as in chat (`NeedsYouBlock` around `NeedsYouCard`), a failed turn a
   `FailureBlock` with the red ×, Open Log and Run Again (`ThreadAct retry`), a finished turn "Done in 6m 12s" (Resolve is in the thread's More menu). While a turn runs, an empty composer offers Stop
   (`ThreadAct stop`).

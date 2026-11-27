@@ -446,11 +446,24 @@ class AppCase: XCTestCase {
         if page != "machines" { tap("open-\(page)") }
     }
 
-    /// iPhone: a project's panel from the chat's top-right button, on its threads or with Files or Settings pushed.
+    /// iPhone: a project's panel from the chat's threads button, on Threads, Files or Schedules; Settings opens from
+    /// the chat's title capsule.
     func openPanel(_ page: String = "threads") {
+        if page == "settings" {
+            tap("project-name-capsule")
+            see(el("project-settings"))
+            return
+        }
         tap("open-threads")
         see(el("project-panel"))
-        if page != "threads" { tap("panel-\(page)") }
+        if page != "threads" { panelTab(page.prefix(1).uppercased() + page.dropFirst()) }
+    }
+
+    /// The panel's native tabs: Threads, Files, Schedules.
+    func panelTab(_ name: String) {
+        let b = app.segmentedControls.buttons[name].firstMatch
+        see(b)
+        b.tap()
     }
 
     /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the Account sheet from the Projects

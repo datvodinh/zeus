@@ -24,6 +24,7 @@ struct ProseText: View {
     @Environment(Nav.self) private var nav
     let text: String
     let project: String
+    var lineLimit: Int?
 
     private static var tag: Regex<(Substring, Substring, Substring)> { /\[([^\]\n]*)\]\(thread:([^)\s]+)\)/ }
 
@@ -34,8 +35,11 @@ struct ProseText: View {
             .lineSpacing(Theme.mac ? 4 : 6)
             .foregroundStyle(Theme.text)
             .tint(Theme.text)
+            .lineLimit(lineLimit)
             .textRenderer(TagRenderer())
+            #if os(macOS)
             .textSelection(.enabled)
+            #endif
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.openURL, OpenURLAction { url in
                 guard url.scheme == "thread" else { return .systemAction }

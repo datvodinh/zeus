@@ -136,14 +136,24 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "<model> was retired".
-- **The thread (iPhone, design system v1.6 to v1.9):** a thread opens as a sheet over the page you were on
-  (`Nav.threadSheet`, with its own stack for the plan and Take Over), never a pushed page. The sheet has the grabber,
-  a close button, the title and a menu (Take Over and Pause, New Thread, Details and Follow, Resolve and a red Stop).
-  Under it: the status line ("■ Needs you · linux-02 · Claude Sonnet 5", the needs-you part in text color), the live
-  frame (`ThreadFrame`: the screen or the terminal's last lines at radius 14 over a 48 pt bar with what it does now,
-  picture in picture and full screen), the plan bar (design system 23: a segment per step, the current step, "2 of 5",
-  the whole plan pushed), then the feed with one step row per tool call (design system 24: time, glyph, words; tap
-  for what the call showed) and a "Message thread" composer. Picture in picture floats the screen over the app in a
+- **The thread (iPhone, design system v1.6 to v2.0):** a thread opens as a sheet over the page you were on
+  (`Nav.threadSheet`, with its own stack for Take Over), never a pushed page. Its header row is the close circle, the
+  capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ··· menu (Take Over and
+  Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). Tapping the capsule grows it into the
+  plan panel (`PlanPanel`, one glass morph: done, now and to-do rows, closed with its X, a tap outside or a drag up);
+  the thread under it does not move. Under the header: the status line, which is the current step (`plan_step`;
+  "Starting" before a plan; the reason when it needs you; "Failed · machine · model"), the live frame (`ThreadFrame`:
+  the screen or the terminal's last lines at radius 14 over a 48 pt bar with what it does now, picture in picture and
+  full screen), then the feed with one step row per tool call (design system 24: time, glyph, words; tap for what the
+  call showed) and a "Message thread" composer. The coordinator's notes in a thread fold into "2 messages from the
+  coordinator ›".
+- **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
+  (`Kit/Messages.swift`): it lifts over a dim and a menu opens beside it with the five reactions, Reply, Forward,
+  Copy, Edit (yours) and Delete. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
+  text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
+  in place for five seconds before `message.delete` goes out. Edit and Reply use the input bar's chip row; Forward
+  opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
+  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart. Picture in picture floats the screen over the app in a
   corner you drag it to; a tap opens the thread again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.

@@ -233,4 +233,4 @@ it runs, a grant and a policy:
   fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it
   was paused (`paused_ms`, kept across edits, cleared on resume).
 - A thread's plan comes from its latest `plan` event; client-core stamps each step with the time of the first plan
-  event that showed it done (`StepVm.done_ms`, cleared if it goes back), for the itinerary's time column.
+  event that showed it done (`StepVm.done_ms`, cleared if it goes back), for when each step was done.
