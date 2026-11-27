@@ -13,7 +13,7 @@ func providerOf(_ h: String, _ model: String = "") -> String {
 private let harnessList = ["claude-code", "codex", "opencode", "computer-use", "gemini-cli", "grok-build"]
 let subscriptionName = ["anthropic": "Claude subscription", "openai": "ChatGPT"]
 
-private func hostWords(_ h: CoordinatorHost) -> String {
+@MainActor private func hostWords(_ h: CoordinatorHost) -> String {
     if h.noLogin { return "No login for \(Fmt.model(h.model))" }
     let p = providerOf(h.harness, h.model)
     return "\(Fmt.model(h.model)) · \(h.login == "api_key" ? "API key" : subscriptionName[p] ?? "Subscription")"
