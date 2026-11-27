@@ -358,21 +358,34 @@ struct MachineDetailScreen: View {
 
     @ViewBuilder
     private func computer(_ m: MachineVm, working: [ThreadVm]) -> some View {
+        let screens = m.desktops || m.host
+        let desktops = client.fleet().desktops.filter { $0.machine == m.id }
         VStack(alignment: .leading, spacing: Theme.S.section) {
-            Group {
-                if let t = working.first {
-                    ThreadFace(thread: t, radius: 12)
-                } else {
-                    Text(m.stateWord).font(Theme.F.caption).foregroundStyle(Theme.text3)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Button { if screens { nav.open(.desktops(m.id)) } } label: {
+                Group {
+                    if let t = working.first {
+                        ThreadFace(thread: t, radius: 12)
+                    } else {
+                        Text(m.stateWord).font(Theme.F.caption).foregroundStyle(Theme.text3)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .aspectRatio(16 / 10, contentMode: .fit)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg3))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
+            }
+            .buttonStyle(.plain)
+            .disabled(!screens)
+            Text(m.name).font(Theme.F.title2).frame(maxWidth: .infinity)
+            if screens {
+                Group2 {
+                    Cell("Screen", sub: screenLine(desktops.count, desktops.filter { $0.state == "ready" && $0.driver == "agent" }),
+                         action: { nav.open(.desktops(m.id)) })
+                        .accessibilityIdentifier("details-screen")
                 }
             }
-            .aspectRatio(16 / 10, contentMode: .fit)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg3))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .padding(8)
-            .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
-            Text(m.name).font(Theme.F.title2).frame(maxWidth: .infinity)
             if !working.isEmpty {
                 Group2(head: "Working on") {
                     ForEach(Array(working.enumerated()), id: \.element.id) { i, w in

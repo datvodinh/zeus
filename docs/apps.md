@@ -75,8 +75,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **Desktops (iPhone):** the core folds `desktop.changed` on `fleet` into `FleetView.desktops` (each computer that runs
   desktops also lists its standing sandbox, off until opened, and its real screen where it can show it; agents'
   desktops show while their run has one). A
-  computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (environment,
-  leases, scripts, Remove). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
+  computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again, environment,
+  leases, scripts, Remove; its picture also opens Screen). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
   drives each. Opening one watches it at its own shape (pinch to zoom) with Open Thread and Control (Open boots the
   sandbox); taking it from an agent asks first. See [Live screens](#live-screens) for the Control view.
 - **Real screen (iPhone):** under the grid, a Real screen group has Show Real Screen and Let Agents Use It (the second
