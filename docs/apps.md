@@ -154,8 +154,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
   in place for five seconds before `message.delete` goes out. Edit and Reply use the input bar's chip row; Forward
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
-  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart. Picture in picture floats the screen over the app in a
-  corner you drag it to; a tap opens the thread again.
+  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
+- **Picture in picture:** floats a thread's screen over the app in a corner you drag it to; a tap opens the thread
+  again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
