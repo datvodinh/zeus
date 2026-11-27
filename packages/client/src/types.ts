@@ -86,6 +86,9 @@ export interface MachineVm {
   hostScripts: boolean;
   commands: CommandVm[];
   desktops: boolean;
+  host: boolean;
+  hostOn: boolean;
+  agentsOnHost: boolean;
 }
 
 export interface DesktopVm {

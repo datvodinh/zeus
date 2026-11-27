@@ -76,9 +76,16 @@ type machineFacts struct {
 	// Desktops: the daemon runs sandbox desktops (Docker or Podman and the sidecar).
 	Desktops    bool `json:"desktops"`
 	HostScripts bool `json:"hostScripts"`
+	// HostScreen: the daemon can show the computer's real screen. HostOn and AgentsOnHost are your two switches for it.
+	HostScreen   bool `json:"hostScreen"`
+	HostOn       bool `json:"hostOn"`
+	AgentsOnHost bool `json:"agentsOnHost"`
 	// Commands a capability node answers.
 	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
 }
+
+func (f machineFacts) hostOn() bool       { return f.HostScreen && f.HostOn }
+func (f machineFacts) agentsOnHost() bool { return f.hostOn() && f.AgentsOnHost }
 
 func factsOf(m store.Machine) machineFacts {
 	var f machineFacts
@@ -99,7 +106,7 @@ func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timesta
 		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: usableHarnesses(m, f.Harnesses, nil),
 		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: ms(m.LastSeen), Version: m.Version,
 		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: ms(lastRun),
-		Screen: &pb.MachineScreen{Sandbox: f.Desktops},
+		Screen: &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.hostOn(), AgentsOnHost: f.agentsOnHost()},
 	}
 }
 

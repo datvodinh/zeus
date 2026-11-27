@@ -25,10 +25,16 @@ public struct AuthState: Codable, Equatable, Sendable {
 public struct BrokerError: Error, LocalizedError, Sendable {
     public var message: String
     public var code: String
-    public init(_ message: String, code: String = "internal") {
+    /// Exactly why, for refusals the app words or handles itself (e.g. "passkey").
+    public var reason: String
+    public init(_ message: String, code: String = "internal", reason: String = "") {
         self.message = message
         self.code = code
+        self.reason = reason
     }
+
+    /// The broker wants your passkey first (a step-up in the last two minutes).
+    public static func needsPasskey(_ error: Error) -> Bool { (error as? BrokerError)?.reason == "passkey" }
 
     public var errorDescription: String? { message }
 }

@@ -159,6 +159,11 @@ message MachineDecide {
   repeated string harnesses = 4;
   // update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
   optional bool host_scripts = 5;
+  // update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
+  // off and hands its screen back. Unset keeps it.
+  optional bool host_screen = 6;
+  // update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
+  optional bool agents_on_host = 7;
 }
 
 // ApprovalList lists pending Inbox items.
@@ -467,6 +472,9 @@ message RunAssigned {
   bool sandbox = 8;
   // The thread's work from another computer, to restore before starting (GET /v1/checkpoints/{run}).
   Checkpoint checkpoint = 9;
+  // The desktop its computer tools drive: host:<machine> when you let agents use this computer's real screen and it is
+  // free; empty gives the run a sandbox desktop of its own.
+  string desktop = 10;
 }
 
 // Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.

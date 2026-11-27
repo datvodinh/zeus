@@ -374,25 +374,31 @@ impl Core {
             }
         }
         out.machines.sort_by(|a, b| a.name.cmp(&b.name));
-        for m in out.machines.iter().filter(|m| m.desktops) {
-            let id = format!("sandbox:{}", m.id);
-            if !out.desktops.iter().any(|d| d.id == id) {
-                out.desktops.push(DesktopVm {
-                    id,
-                    machine: m.id.clone(),
-                    kind: "sandbox".into(),
-                    standing: true,
-                    state: "off".into(),
-                    driver: "none".into(),
-                    title: "Sandbox".into(),
-                    ..Default::default()
-                });
+        for m in &out.machines {
+            for (kind, has, title) in [
+                ("sandbox", m.desktops, "Sandbox"),
+                ("host", m.host, "Real screen"),
+            ] {
+                let id = format!("{kind}:{}", m.id);
+                if has && !out.desktops.iter().any(|d| d.id == id) {
+                    out.desktops.push(DesktopVm {
+                        id,
+                        machine: m.id.clone(),
+                        kind: kind.into(),
+                        standing: true,
+                        state: "off".into(),
+                        driver: "none".into(),
+                        title: title.into(),
+                        ..Default::default()
+                    });
+                }
             }
         }
         out.desktops.retain(|d| {
-            out.machines
-                .iter()
-                .any(|m| m.id == d.machine && (m.desktops || !d.standing))
+            out.machines.iter().any(|m| {
+                m.id == d.machine
+                    && (!d.standing || if d.kind == "host" { m.host } else { m.desktops })
+            })
         });
         out
     }

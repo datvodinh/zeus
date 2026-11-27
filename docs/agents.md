@@ -160,6 +160,7 @@ A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_S
 | --- | --- | --- | --- |
 | The computer's standing sandbox | `sandbox:<machine>` | `desktop.open` from Machines | `desktop.close`, or 30 minutes after its last use (input, watching or driving) |
 | An agent's own | `run:<run>` | A computer thread's start; any other agent's first `computer_*` call | When its run ends |
+| The computer's real screen | `host:<machine>` | `desktop.open` once you turned it on; a computer thread's start when it is lent to it | `desktop.close`, turning the real screen off, or 30 minutes after its last use; never with a run |
 
 The standing desktop is a named Cua sandbox (`standing-desktop`): stopping suspends it and opening resumes it, so its
 home and the sign-ins in it stay. Agents never use it; it is yours. Every desktop reports `booting`, `ready` and `off`
@@ -208,8 +209,31 @@ stateDiagram-v2
   control again, with `desktop.changed` reason `timeout`. See [apps.md](apps.md#live-screens).
 - The sidecar holds no keys. Its tests use a drawn stand-in desktop (`python -m sandbox fake`).
 
-Not built: macOS desktops (Lume VMs), Windows desktops (Cua Driver or Windows Sandbox), and driving the host's own
-apps. `Machine.apps` is reported and matched by placement but every desktop today is the Linux image.
+### The real screen (Linux)
+
+A daemon started with `-host-screen` (`DAEMON_HOST_SCREEN`, e.g. `uv run --project sidecars/sandbox python -m
+sandbox host --display :1`) can show the computer's own screen; it reports `Machine.screen.host`. The sidecar's host
+backend (`HostBackend` in `sidecars/sandbox`) reads the X display with `XGetImage` and sends input with XTEST
+(`python-xlib`); characters missing from the keymap are typed through a spare keycode. It starts nothing and closes
+nothing: your session stays as it is, and paste types the text. It has no shell.
+
+Two switches in Machines > computer > Screen, both off by default and kept in the machine's facts:
+
+- **Show Real Screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
+  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey (step-up in the
+  last 2 minutes, reason `passkey`); turning it off needs nothing, hands the screen back, closes it and turns agents
+  off too.
+- **Let Agents Use It** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread placed
+  on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it, else its
+  own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins alone. The
+  run keeps the screen until it ends; turning agents off takes it back at once (the agent's next computer call is
+  refused) without closing the screen.
+
+Taking control of the real screen needs your passkey too. While a run has it, `run:<run>` names the real screen: the
+broker watches, drives and relays frames for `host:<machine>` and sends them to whoever watches by the run.
+
+Not built: macOS desktops (Lume VMs), Windows desktops (Cua Driver or Windows Sandbox), real screens on macOS and
+Windows, and Wayland. `Machine.apps` is reported and matched by placement but every sandbox today is the Linux image.
 
 ## Scripts
 

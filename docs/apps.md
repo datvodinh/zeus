@@ -73,11 +73,17 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   thread's title, current step and progress.
 - **Live screens:** LiveKit Swift SDK, with the same JPEG fallback as the web; stopped in the background.
 - **Desktops (iPhone):** the core folds `desktop.changed` on `fleet` into `FleetView.desktops` (each computer that runs
-  desktops also lists its standing sandbox, off until opened; agents' desktops show while their run has one). A
+  desktops also lists its standing sandbox, off until opened, and its real screen where it can show it; agents'
+  desktops show while their run has one). A
   computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (environment,
   leases, scripts, Remove). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
   drives each. Opening one watches it at its own shape (pinch to zoom) with Open Thread and Control (Open boots the
   sandbox); taking it from an agent asks first. See [Live screens](#live-screens) for the Control view.
+- **Real screen (iPhone):** under the grid, a Real screen group has Show Real Screen and Let Agents Use It (the second
+  is off and disabled until the first is on). Turning either on opens a sheet ("Turn on the real screen of X?",
+  Continue with Face ID, Cancel); the app sends `machine.decide` and, when the broker answers with reason `passkey`,
+  confirms with the passkey and sends again. The real screen's tile shows a lock until it is on, and its page offers
+  Turn On instead of Open. Control of the real screen does the same passkey step first.
 - **New Thread:** a thread's menu opens a sheet (goal, a title filled from the goal's first sentence, "Runs on" with
   Coordinator picks or a computer as `needs.prefer`); Start sends `thread.spawn` and opens the new thread.
 - Targets need iOS 26 / macOS 26. Bundle ids come from `product.json` (`bundleIdPrefix`), the widgets add `.widgets`.
@@ -125,7 +131,8 @@ coordinator's as file cards.
 4. **Take over:** `ScreenControl { take_over }` makes you the driver; the agent's computer actions wait until you hand
    back. Your input is `ScreenInput { click | double | move | drag | type | key | paste | scroll }` over the broker
    socket, never over LiveKit. A desktop is named by `desktop` (`run:<run>` for an agent's, `sandbox:<machine>` for
-   the standing one); `run` alone still works.
+   the standing one, `host:<machine>` for the real screen); `run` alone still works, and names the real screen while
+   it is lent to that run.
 5. **Control view (iPhone, `Screens/DesktopScreens.swift`):** a glass bar with Hand Back, the input mode (Touch or
    Trackpad, remembered per computer), the keyboard and More (Paste from iPhone, Right Click). Touch: tap clicks, double
    tap double-clicks, a long press right-clicks, one finger drags, two fingers scroll. Trackpad: one finger moves a

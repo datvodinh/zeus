@@ -288,7 +288,7 @@ public final class Client {
                 c.resume(returning: r)
             } else {
                 c.resume(throwing: BrokerError(r.error.message.isEmpty ? "Request failed" : r.error.message,
-                                               code: r.error.code.isEmpty ? "internal" : r.error.code))
+                                               code: r.error.code.isEmpty ? "internal" : r.error.code, reason: r.error.reason))
             }
         case .event(let ev):
             switch ev.kind {

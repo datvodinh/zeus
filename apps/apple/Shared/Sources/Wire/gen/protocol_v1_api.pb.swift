@@ -413,11 +413,34 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   /// Clears the value of `hostScripts`. Subsequent reads from it will return its default value.
   public mutating func clearHostScripts() {self._hostScripts = nil}
 
+  /// update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
+  /// off and hands its screen back. Unset keeps it.
+  public var hostScreen: Bool {
+    get {_hostScreen ?? false}
+    set {_hostScreen = newValue}
+  }
+  /// Returns true if `hostScreen` has been explicitly set.
+  public var hasHostScreen: Bool {self._hostScreen != nil}
+  /// Clears the value of `hostScreen`. Subsequent reads from it will return its default value.
+  public mutating func clearHostScreen() {self._hostScreen = nil}
+
+  /// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
+  public var agentsOnHost: Bool {
+    get {_agentsOnHost ?? false}
+    set {_agentsOnHost = newValue}
+  }
+  /// Returns true if `agentsOnHost` has been explicitly set.
+  public var hasAgentsOnHost: Bool {self._agentsOnHost != nil}
+  /// Clears the value of `agentsOnHost`. Subsequent reads from it will return its default value.
+  public mutating func clearAgentsOnHost() {self._agentsOnHost = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _hostScripts: Bool? = nil
+  fileprivate var _hostScreen: Bool? = nil
+  fileprivate var _agentsOnHost: Bool? = nil
 }
 
 /// ApprovalList lists pending Inbox items.
@@ -1243,6 +1266,13 @@ public nonisolated struct Protocol_V1_RunAssigned: @unchecked Sendable {
   public var hasCheckpoint: Bool {_storage._checkpoint != nil}
   /// Clears the value of `checkpoint`. Subsequent reads from it will return its default value.
   public mutating func clearCheckpoint() {_uniqueStorage()._checkpoint = nil}
+
+  /// The desktop its computer tools drive: host:<machine> when you let agents use this computer's real screen and it is
+  /// free; empty gives the run a sandbox desktop of its own.
+  public var desktop: String {
+    get {_storage._desktop}
+    set {_uniqueStorage()._desktop = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3132,7 +3162,7 @@ nonisolated extension Protocol_V1_MachineList: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineDecide"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{1}env\0\u{1}harnesses\0\u{3}host_scripts\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{1}env\0\u{1}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3145,6 +3175,8 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
       case 3: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 4: try { try decoder.decodeRepeatedStringField(value: &self.harnesses) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self._hostScripts) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self._hostScreen) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self._agentsOnHost) }()
       default: break
       }
     }
@@ -3170,6 +3202,12 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     try { if let v = self._hostScripts {
       try visitor.visitSingularBoolField(value: v, fieldNumber: 5)
     } }()
+    try { if let v = self._hostScreen {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 6)
+    } }()
+    try { if let v = self._agentsOnHost {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3179,6 +3217,8 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     if lhs.env != rhs.env {return false}
     if lhs.harnesses != rhs.harnesses {return false}
     if lhs._hostScripts != rhs._hostScripts {return false}
+    if lhs._hostScreen != rhs._hostScreen {return false}
+    if lhs._agentsOnHost != rhs._agentsOnHost {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4722,7 +4762,7 @@ nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunAssigned"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{3}task_token\0\u{3}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{3}task_token\0\u{3}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0\u{1}desktop\0")
 
   fileprivate class _StorageClass {
     var _run: Protocol_V1_Run? = nil
@@ -4734,6 +4774,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
     var _timeoutS: Int32 = 0
     var _sandbox: Bool = false
     var _checkpoint: Protocol_V1_Checkpoint? = nil
+    var _desktop: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4753,6 +4794,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       _timeoutS = source._timeoutS
       _sandbox = source._sandbox
       _checkpoint = source._checkpoint
+      _desktop = source._desktop
     }
   }
 
@@ -4780,6 +4822,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         case 7: try { try decoder.decodeSingularInt32Field(value: &_storage._timeoutS) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._sandbox) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._checkpoint) }()
+        case 10: try { try decoder.decodeSingularStringField(value: &_storage._desktop) }()
         default: break
         }
       }
@@ -4819,6 +4862,9 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       try { if let v = _storage._checkpoint {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
       } }()
+      if !_storage._desktop.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._desktop, fieldNumber: 10)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4837,6 +4883,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         if _storage._timeoutS != rhs_storage._timeoutS {return false}
         if _storage._sandbox != rhs_storage._sandbox {return false}
         if _storage._checkpoint != rhs_storage._checkpoint {return false}
+        if _storage._desktop != rhs_storage._desktop {return false}
         return true
       }
       if !storagesAreEqual {return false}

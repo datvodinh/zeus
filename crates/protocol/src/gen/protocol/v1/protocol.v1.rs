@@ -1323,6 +1323,13 @@ pub struct MachineDecide {
     /// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
     #[prost(bool, optional, tag="5")]
     pub host_scripts: ::core::option::Option<bool>,
+    /// update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
+    /// off and hands its screen back. Unset keeps it.
+    #[prost(bool, optional, tag="6")]
+    pub host_screen: ::core::option::Option<bool>,
+    /// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
+    #[prost(bool, optional, tag="7")]
+    pub agents_on_host: ::core::option::Option<bool>,
 }
 /// ApprovalList lists pending Inbox items.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1749,6 +1756,10 @@ pub struct RunAssigned {
     /// The thread's work from another computer, to restore before starting (GET /v1/checkpoints/{run}).
     #[prost(message, optional, tag="9")]
     pub checkpoint: ::core::option::Option<Checkpoint>,
+    /// The desktop its computer tools drive: host:<machine> when you let agents use this computer's real screen and it is
+    /// free; empty gives the run a sandbox desktop of its own.
+    #[prost(string, tag="10")]
+    pub desktop: ::prost::alloc::string::String,
 }
 /// Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

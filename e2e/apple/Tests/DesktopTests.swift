@@ -1,7 +1,8 @@
 import XCTest
 
 /// A computer's desktops on iPhone: Machines > computer > Screen, the standing sandbox opened, watched and driven
-/// (key bar with a held modifier), then handed back; and New Thread from a thread's menu.
+/// (key bar with a held modifier), then handed back; the real screen's two switches (the passkey is confirmed through
+/// the stack, as Face ID would); and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
     func testOpenTheSandboxControlItAndHandBack() async throws {
         try XCTSkipIf(wide)
@@ -33,6 +34,45 @@ final class DesktopTests: AppCase {
         try await eventually("handed back") { try await self.driver(machine) == "none" }
     }
 
+    func testTurnOnTheRealScreenThenLetAgentsUseIt() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        let machine = try await broker.machine("studio-host", hostScreen: true)
+        try await launch()
+        openMachines()
+        tap("machine-card")
+        tap("machine-screen")
+        see(el("desktop-host"), 30)
+        see(el("real-screen"))
+        XCTAssertFalse(el("agents-on-host").isEnabled)
+        try await broker.stepUp()
+        tap("host-screen")
+        see(el("host-sheet-title"))
+        tap("host-continue")
+        try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
+        try await eventually("agents can be allowed") { self.el("agents-on-host").isEnabled }
+        tap("agents-on-host")
+        tap("host-continue")
+        try await eventually("agents may use it") { try await self.screen(machine)["agentsOnHost"] as? Bool == true }
+        tap("desktop-host")
+        tap("desktop-open")
+        let control = el("desktop-control")
+        see(control, 60)
+        try await eventually("the real screen is ready", 60) { control.isEnabled }
+        try await broker.stepUp()
+        control.tap()
+        see(el("hand-back"))
+        try await eventually("you drive the real screen") { try await self.driver(machine, "host:\(machine)") == "you" }
+        tap("hand-back")
+        try await eventually("handed back") { try await self.driver(machine, "host:\(machine)") == "none" }
+        backFrom("Real screen")
+        tap("host-screen")
+        try await eventually("turned off without the passkey") {
+            let s = try await self.screen(machine)
+            return s["hostOn"] as? Bool != true && s["agentsOnHost"] as? Bool != true
+        }
+    }
+
     func testNewThreadFromAThreadStartsAnOrdinaryThread() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
@@ -56,9 +96,14 @@ final class DesktopTests: AppCase {
         see(text("Check the refund flow on Safari"), 30)
     }
 
-    private func driver(_ machine: String) async throws -> String {
+    private func driver(_ machine: String, _ desktop: String? = nil) async throws -> String {
         let r = try await broker.do(["desktopList": ["machine": machine]])
         let list = (r["desktops"] as? [String: Any])?["desktops"] as? [[String: Any]] ?? []
-        return list.first?["driver"] as? String ?? ""
+        let d = desktop.map { id in list.first { $0["id"] as? String == id } } ?? list.first
+        return d?["driver"] as? String ?? ""
+    }
+
+    private func screen(_ machine: String) async throws -> [String: Any] {
+        try await broker.machines().first { $0["id"] as? String == machine }?["screen"] as? [String: Any] ?? [:]
     }
 }
