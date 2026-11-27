@@ -66,10 +66,13 @@ enum PanelTab: String, CaseIterable {
 
 /// A group of rows on a well (fill white 7%, radius 22).
 struct Well<Content: View>: View {
-    @ViewBuilder let content: Content
+    var padding = EdgeInsets()
+    @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: 0) { content }
+            .padding(padding)
+            .frame(maxWidth: .infinity)
             .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
     }
 }

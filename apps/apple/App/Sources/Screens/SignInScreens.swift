@@ -284,19 +284,6 @@ struct HarnessScreen: View {
     private func hasKey(_ l: Login?) -> Bool { l?.kind == "api_key" && l?.state == "ok" }
 }
 
-/// The well every sign-in step sits in: white 7%, radius 22.
-private struct Well<Content: View>: View {
-    var padding = EdgeInsets()
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
-    }
-}
-
 /// A question panel's option row (design system 29), here to pick how to sign in.
 struct OptionRow: View {
     let title: String
