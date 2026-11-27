@@ -1706,7 +1706,6 @@ public func FfiConverterTypeThreadView_lower(_ value: ThreadView) -> RustBuffer 
 public struct ThreadVm: Equatable, Hashable {
     public var id: String
     public var project: String
-    public var parent: String
     public var title: String
     public var goal: String
     /**
@@ -1736,7 +1735,7 @@ public struct ThreadVm: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, project: String, parent: String, title: String, goal: String, 
+    public init(id: String, project: String, title: String, goal: String, 
         /**
          * working | needs_you | review_ready | done | failed | paused
          */state: String, reason: String, fix: String, latest: String, harness: String, provider: String, model: String, scheduleLabel: String, createdMs: Int64, updatedMs: Int64, needsKind: String, needsEnv: String, 
@@ -1748,7 +1747,6 @@ public struct ThreadVm: Equatable, Hashable {
          */active: Bool, signIn: String) {
         self.id = id
         self.project = project
-        self.parent = parent
         self.title = title
         self.goal = goal
         self.state = state
@@ -1786,7 +1784,6 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
             try ThreadVm(
                 id: FfiConverterString.read(from: &buf), 
                 project: FfiConverterString.read(from: &buf), 
-                parent: FfiConverterString.read(from: &buf), 
                 title: FfiConverterString.read(from: &buf), 
                 goal: FfiConverterString.read(from: &buf), 
                 state: FfiConverterString.read(from: &buf), 
@@ -1810,7 +1807,6 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
     public static func write(_ value: ThreadVm, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterString.write(value.project, into: &buf)
-        FfiConverterString.write(value.parent, into: &buf)
         FfiConverterString.write(value.title, into: &buf)
         FfiConverterString.write(value.goal, into: &buf)
         FfiConverterString.write(value.state, into: &buf)
@@ -1959,9 +1955,9 @@ public enum Item: Equatable, Hashable {
     case tool(id: String, tsMs: Int64, status: String, category: String, title: String, native: String, input: String, output: String, exitCode: Int32, content: [ContentVm]
     )
     /**
-     * A thread card (chat) or sub-thread card (thread).
+     * A thread card.
      */
-    case thread(id: String, tsMs: Int64, thread: ThreadVm, sub: Bool
+    case thread(id: String, tsMs: Int64, thread: ThreadVm
     )
     case quiet(id: String, tsMs: Int64, text: String
     )
@@ -2018,7 +2014,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         case 5: return .tool(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), status: try FfiConverterString.read(from: &buf), category: try FfiConverterString.read(from: &buf), title: try FfiConverterString.read(from: &buf), native: try FfiConverterString.read(from: &buf), input: try FfiConverterString.read(from: &buf), output: try FfiConverterString.read(from: &buf), exitCode: try FfiConverterInt32.read(from: &buf), content: try FfiConverterSequenceTypeContentVm.read(from: &buf)
         )
         
-        case 6: return .thread(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterTypeThreadVm.read(from: &buf), sub: try FfiConverterBool.read(from: &buf)
+        case 6: return .thread(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterTypeThreadVm.read(from: &buf)
         )
         
         case 7: return .quiet(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf)
@@ -2102,12 +2098,11 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterSequenceTypeContentVm.write(content, into: &buf)
             
         
-        case let .thread(id,tsMs,thread,sub):
+        case let .thread(id,tsMs,thread):
             writeInt(&buf, Int32(6))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterTypeThreadVm.write(thread, into: &buf)
-            FfiConverterBool.write(sub, into: &buf)
             
         
         case let .quiet(id,tsMs,text):

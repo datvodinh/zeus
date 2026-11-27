@@ -26,6 +26,7 @@ const (
 	inboxCap       = 50
 	sendsPerMinute = 10
 	maxSpawnDepth  = 3
+	maxStarted     = 8
 	maxWait        = 300 * time.Second
 	historyCut     = 4000
 )
@@ -595,7 +596,12 @@ func (s *Server) sessionSpawn(ctx context.Context, parent store.Thread, args map
 		return "", bad("goal is empty")
 	}
 	if depth := len(s.ancestors(ctx, parent)) + 1; depth >= maxSpawnDepth {
-		return "", wire.Errf("forbidden", "sub-threads go at most %d deep; do this part yourself", maxSpawnDepth)
+		return "", &wire.Error{Code: "forbidden", Reason: "depth", Counts: map[string]int32{"depth": int32(depth), "limit": maxSpawnDepth},
+			Message: fmt.Sprintf("threads you start can start threads at most %d deep; do this part yourself", maxSpawnDepth)}
+	}
+	if n, _ := s.q.CountOpenStarted(ctx, ptext(parent.ID)); n >= maxStarted {
+		return "", &wire.Error{Code: "forbidden", Reason: "per_thread", Counts: map[string]int32{"open": n, "limit": maxStarted},
+			Message: fmt.Sprintf("you already have %d open threads you started; wait for one or do this part yourself", n)}
 	}
 	needs := &pb.Needs{}
 	if n, ok := args["needs"]; ok {
@@ -614,22 +620,11 @@ func (s *Server) sessionSpawn(ctx context.Context, parent store.Thread, args map
 	}
 	title := str("title")
 	if title == "" {
-		title = goal
-		if i := strings.IndexAny(title, ".\n"); i > 0 {
-			title = title[:i]
-		}
-		if len(title) > 60 {
-			title = title[:60]
-		}
+		title = titleOf(goal)
 	}
 	full := goal
 	if str("context") == "fork" {
-		full += "\n\nContext from the thread that started this one (" + parent.Title + "). Its goal: " + cut(parent.Goal)
-		if lr, err := s.q.LastRunForThread(ctx, parent.ID); err == nil {
-			if sum := s.lastAgentText(ctx, parent.ID, lr.ID); sum != "" {
-				full += "\nWhere it is: " + cut(sum)
-			}
-		}
+		full += s.contextFrom(ctx, parent, "the thread that started this one")
 	}
 	visible := true
 	if v, ok := args["visible"].(bool); ok {
@@ -640,9 +635,56 @@ func (s *Server) sessionSpawn(ctx context.Context, parent store.Thread, args map
 	if err != nil {
 		return "", err
 	}
-	s.wake(ctx, parent.ProjectID, "thread.spawned", envelope("thread.spawned", th.Id, "thread", "relay", parent.Title, "started sub-thread "+th.Title))
+	s.wake(ctx, parent.ProjectID, "thread.spawned", envelope("thread.spawned", th.Id, "thread", "relay", parent.Title, "started thread "+th.Title))
 	b, _ := json.Marshal(map[string]string{"session_id": th.Id, "status": "queued"})
 	return string(b), nil
+}
+
+// threadSpawn is New Thread in a thread's menu: an ordinary thread whose brief carries the source thread's goal and
+// latest summary. It has no parent, so nothing reports back and no limit applies.
+func (s *Server) threadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error) {
+	from, err := s.q.GetThread(ctx, ts.FromThread)
+	if err != nil {
+		return nil, wire.Errf("not_found", "no such thread")
+	}
+	goal := strings.TrimSpace(ts.Goal)
+	if goal == "" {
+		return nil, bad("say what the new thread should do")
+	}
+	title := strings.TrimSpace(ts.Title)
+	if title == "" {
+		title = titleOf(goal)
+	}
+	th, err := s.startThread(ctx, startThreadArgs{Project: from.ProjectID, Title: title, Goal: goal + s.contextFrom(ctx, from, "the thread this one was started from"), Needs: ts.Needs})
+	if err != nil {
+		return nil, err
+	}
+	s.audit(ctx, who, "thread.spawn", map[string]string{"thread": th.Id, "from": from.ID})
+	s.wake(ctx, from.ProjectID, "thread.spawned", envelope("thread.spawned", th.Id, "thread", "relay", th.Title, "the person started this thread from "+from.Title))
+	return s.threadDetail(ctx, th.Id)
+}
+
+// contextFrom is the paragraph a new thread's brief gets about the thread it came from.
+func (s *Server) contextFrom(ctx context.Context, t store.Thread, what string) string {
+	out := "\n\nContext from " + what + " (" + t.Title + "). Its goal: " + cut(t.Goal)
+	if lr, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
+		if sum := s.lastAgentText(ctx, t.ID, lr.ID); sum != "" {
+			out += "\nWhere it is: " + cut(sum)
+		}
+	}
+	return out
+}
+
+// titleOf is a goal's first sentence, cut to 60 characters.
+func titleOf(goal string) string {
+	t := goal
+	if i := strings.IndexAny(t, ".\n"); i > 0 {
+		t = t[:i]
+	}
+	if len(t) > 60 {
+		t = t[:60]
+	}
+	return t
 }
 
 // sessionWait: the caller ends its turn; the broker wakes it with the first finished result, or a timeout notice.

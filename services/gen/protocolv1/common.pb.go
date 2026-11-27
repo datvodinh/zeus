@@ -286,7 +286,6 @@ type Thread struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Project string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
-	Parent  string                 `protobuf:"bytes,3,opt,name=parent,proto3" json:"parent,omitempty"`
 	Title   string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
 	Goal    string                 `protobuf:"bytes,5,opt,name=goal,proto3" json:"goal,omitempty"`
 	// working | needs_you | review_ready | done | failed | paused. Done means resolved (by you or the coordinator);
@@ -359,13 +358,6 @@ func (x *Thread) GetId() string {
 func (x *Thread) GetProject() string {
 	if x != nil {
 		return x.Project
-	}
-	return ""
-}
-
-func (x *Thread) GetParent() string {
-	if x != nil {
-		return x.Parent
 	}
 	return ""
 }
@@ -2990,11 +2982,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	" \x01(\tR\x11sessionVisibility\x12\x12\n" +
 	"\x04icon\x18\v \x01(\tR\x04icon\x12\x14\n" +
 	"\x05color\x18\f \x01(\tR\x05color\x12%\n" +
-	"\x0eactive_threads\x18\r \x01(\x05R\ractiveThreads\"\x95\x04\n" +
+	"\x0eactive_threads\x18\r \x01(\x05R\ractiveThreads\"\x83\x04\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
-	"\x06parent\x18\x03 \x01(\tR\x06parent\x12\x14\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12\x14\n" +
 	"\x05title\x18\x04 \x01(\tR\x05title\x12\x12\n" +
 	"\x04goal\x18\x05 \x01(\tR\x04goal\x12\x14\n" +
 	"\x05state\x18\x06 \x01(\tR\x05state\x12\x16\n" +
@@ -3014,7 +3005,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\fpause_reason\x18\x11 \x01(\tR\vpauseReason\x12\x18\n" +
 	"\ainbound\x18\x12 \x01(\tR\ainbound\x12\x16\n" +
 	"\x06active\x18\x13 \x01(\bR\x06active\x12\x17\n" +
-	"\asign_in\x18\x14 \x01(\tR\x06signIn\"\xea\x01\n" +
+	"\asign_in\x18\x14 \x01(\tR\x06signInJ\x04\b\x03\x10\x04\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +

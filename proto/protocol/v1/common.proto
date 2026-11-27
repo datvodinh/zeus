@@ -52,9 +52,9 @@ message Project {
 
 // Thread is one unit of work started by the coordinator.
 message Thread {
+  reserved 3;
   string id = 1;
   string project = 2;
-  string parent = 3;
   string title = 4;
   string goal = 5;
   // working | needs_you | review_ready | done | failed | paused. Done means resolved (by you or the coordinator);

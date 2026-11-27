@@ -118,11 +118,6 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
     set {_uniqueStorage()._project = newValue}
   }
 
-  public var parent: String {
-    get {_storage._parent}
-    set {_uniqueStorage()._parent = newValue}
-  }
-
   public var title: String {
     get {_storage._title}
     set {_uniqueStorage()._title = newValue}
@@ -1346,12 +1341,11 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Thread"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}parent\0\u{1}title\0\u{1}goal\0\u{1}state\0\u{1}reason\0\u{1}fix\0\u{1}latest\0\u{1}needs\0\u{1}harness\0\u{1}provider\0\u{1}model\0\u{3}created_ms\0\u{3}updated_ms\0\u{3}schedule_label\0\u{3}pause_reason\0\u{1}inbound\0\u{1}active\0\u{3}sign_in\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{2}\u{2}title\0\u{1}goal\0\u{1}state\0\u{1}reason\0\u{1}fix\0\u{1}latest\0\u{1}needs\0\u{1}harness\0\u{1}provider\0\u{1}model\0\u{3}created_ms\0\u{3}updated_ms\0\u{3}schedule_label\0\u{3}pause_reason\0\u{1}inbound\0\u{1}active\0\u{3}sign_in\0\u{c}\u{3}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
     var _project: String = String()
-    var _parent: String = String()
     var _title: String = String()
     var _goal: String = String()
     var _state: String = String()
@@ -1381,7 +1375,6 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
     init(copying source: _StorageClass) {
       _id = source._id
       _project = source._project
-      _parent = source._parent
       _title = source._title
       _goal = source._goal
       _state = source._state
@@ -1419,7 +1412,6 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._project) }()
-        case 3: try { try decoder.decodeSingularStringField(value: &_storage._parent) }()
         case 4: try { try decoder.decodeSingularStringField(value: &_storage._title) }()
         case 5: try { try decoder.decodeSingularStringField(value: &_storage._goal) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._state) }()
@@ -1454,9 +1446,6 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
       }
       if !_storage._project.isEmpty {
         try visitor.visitSingularStringField(value: _storage._project, fieldNumber: 2)
-      }
-      if !_storage._parent.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._parent, fieldNumber: 3)
       }
       if !_storage._title.isEmpty {
         try visitor.visitSingularStringField(value: _storage._title, fieldNumber: 4)
@@ -1520,7 +1509,6 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
         let rhs_storage = _args.1
         if _storage._id != rhs_storage._id {return false}
         if _storage._project != rhs_storage._project {return false}
-        if _storage._parent != rhs_storage._parent {return false}
         if _storage._title != rhs_storage._title {return false}
         if _storage._goal != rhs_storage._goal {return false}
         if _storage._state != rhs_storage._state {return false}

@@ -104,12 +104,29 @@ capability nodes appear as `n_<machine>` cards.
 | --- | --- |
 | `sessions_list` | Visible sessions with title, state, environment, kind. Visibility: `tree` (own thread tree), `env` (same environment, default) or `project` (`Project.session_visibility`) |
 | `sessions_describe`, `sessions_history` | One session's details; its recent messages (cut at 4000 characters) |
-| `sessions_send` | `notify` (no reply, delivered at the next turn boundary), `ask` (reply expected; waits up to 300 s, else `pending` and a later `reply_to` message), `steer` (into the running turn; only the coordinator, the parent or you) |
-| `sessions_spawn` | Start a sub-thread (depth up to 3); the coordinator gets `thread.spawned` |
+| `sessions_send` | `notify` (no reply, delivered at the next turn boundary), `ask` (reply expected; waits up to 300 s, else `pending` and a later `reply_to` message), `steer` (into the running turn; only the coordinator, the thread that started it or you) |
+| `sessions_spawn` | Start another thread ([limits below](#threads-that-start-threads)); the coordinator gets `thread.spawned` |
 | `sessions_wait` | Returns at once; the broker wakes the waiting thread with the first result or a timeout notice |
 
 Every send wakes an idle session. A message to a resolved or failed thread is stored and shown (result `stored`).
 Inbound rules, trust labels and loop limits are in [security.md](security.md#sessions-talking-to-each-other).
+
+## Threads that start threads
+
+Every thread is an ordinary, top-level thread: its own card in chat and row in Threads. The apps never show which
+thread started another (`Thread` has no parent on the wire).
+
+| Started by | How | What carries over |
+| --- | --- | --- |
+| You, from a thread's menu (New Thread) | `thread.spawn {from_thread, goal, title?, needs?}`, answered with `ThreadDetail`. The title defaults to the goal's first sentence, needs to the project's | The source thread's title, goal and latest summary go into the new brief as context; nothing reports back. The coordinator gets `thread.spawned` |
+| An agent | `sessions_spawn` (`context: fork` adds the same context) | The broker keeps the starter internally: the result reaches it once when the new thread finishes, `sessions_wait` waits on it, and only it may steer |
+| The coordinator | `start_thread` | Nothing; it reads threads like any other |
+
+- **Limits for agents.** A chain of threads starting threads is at most 3 long, and one thread may have at most 8 open
+  threads it started (open = not done or failed). Past either, `sessions_spawn` is refused `forbidden` with
+  `ErrorInfo.reason` `depth` or `per_thread` and `counts` (`depth` or `open`, and `limit`), and the agent is told to do
+  that part itself.
+- Threads are independent: pausing, stopping or resolving one never touches the threads it started.
 
 ## Schedules
 

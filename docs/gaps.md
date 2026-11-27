@@ -36,7 +36,7 @@ in the pull request that closes it.
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| New Thread from a thread | `thread.spawn {from_thread}` starts an ordinary thread with that thread as context; at most 8 open threads started by one agent; apps show no tree | Only agents start threads from a thread (`sessions_spawn`, chain of 3); no app request, no per-thread limit; `subthread.started` is folded by client-core | `broker/sessions.go`, `coordinator/tools.go`, apps |
+| New Thread from a thread | New Thread in a thread's menu: a goal sheet that sends `thread.spawn` and opens the new thread | `thread.spawn`, the context brief and the agents' 8-open limit are built; no app has the menu item or the sheet yet | `apps/apple`, `apps/client` |
 | Machines > Screen in the apps | The Screen list under each computer (live thumbnails, who drives), opening the standing desktop, the control view | The wire, broker and daemon are built (`desktop.list/open/close`, `desktop.changed`, `thumb` frames, the 120 s hand-back); no app shows them yet | `apps/apple`, `apps/client` |
 | Real screens (host) | Off until you turn it on (passkey); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Not built ("driving the host's own apps" in agents.md) | `daemon` |
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/install.go`), Finish setup |

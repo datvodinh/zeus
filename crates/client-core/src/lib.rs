@@ -435,16 +435,6 @@ impl Core {
                     id,
                     ts_ms,
                     thread: self.threads.get(&tid).cloned()?,
-                    sub: false,
-                }
-            }
-            Body::SubthreadStarted(t) => {
-                let tid = t.thread.as_ref()?.id.clone();
-                Item::Thread {
-                    id,
-                    ts_ms,
-                    thread: self.threads.get(&tid).cloned()?,
-                    sub: true,
                 }
             }
             Body::QuietLine(q) => Item::Quiet {
@@ -539,7 +529,6 @@ fn thread_of(ev: &StreamEvent) -> Option<ThreadVm> {
     let t = match ev.body.as_ref()? {
         Body::ThreadStarted(t) => t.thread.as_ref(),
         Body::ThreadState(t) => t.thread.as_ref(),
-        Body::SubthreadStarted(t) => t.thread.as_ref(),
         Body::ThreadFinished(t) => t.thread.as_ref(),
         _ => None,
     }?;

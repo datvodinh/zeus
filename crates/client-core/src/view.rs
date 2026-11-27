@@ -11,7 +11,6 @@ use protocol::v1 as pb;
 pub struct ThreadVm {
     pub id: String,
     pub project: String,
-    pub parent: String,
     pub title: String,
     pub goal: String,
     /// working | needs_you | review_ready | done | failed | paused
@@ -40,7 +39,6 @@ impl From<&pb::Thread> for ThreadVm {
         ThreadVm {
             id: t.id.clone(),
             project: t.project.clone(),
-            parent: t.parent.clone(),
             title: t.title.clone(),
             goal: t.goal.clone(),
             state: t.state.clone(),
@@ -369,12 +367,11 @@ pub enum Item {
         exit_code: i32,
         content: Vec<ContentVm>,
     },
-    /// A thread card (chat) or sub-thread card (thread).
+    /// A thread card.
     Thread {
         id: String,
         ts_ms: i64,
         thread: ThreadVm,
-        sub: bool,
     },
     Quiet {
         id: String,

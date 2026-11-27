@@ -162,6 +162,12 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
+	case *pb.Request_ThreadSpawn:
+		d, err := s.threadSpawn(ctx, a.who.UserID, p.ThreadSpawn)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
 	case *pb.Request_ThreadAct:
 		return nil, s.threadAct(ctx, p.ThreadAct.Thread, p.ThreadAct.Action)
 	case *pb.Request_ThreadSetModel:

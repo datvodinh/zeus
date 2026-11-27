@@ -479,7 +479,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 			b, _ := json.Marshal(n)
 			_ = jsonIn.Unmarshal(b, needs)
 		}
-		t, err := s.startThread(ctx, startThreadArgs{Project: project, Parent: str("parent"), Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model")})
+		t, err := s.startThread(ctx, startThreadArgs{Project: project, Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model")})
 		if err != nil {
 			return "", err
 		}

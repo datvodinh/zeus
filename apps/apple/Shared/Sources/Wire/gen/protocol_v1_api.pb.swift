@@ -268,6 +268,36 @@ public nonisolated struct Protocol_V1_ThreadAct: Sendable {
   public init() {}
 }
 
+/// ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
+/// thread's brief as context, and nothing else links the two. Title defaults to the goal's first sentence, needs to the
+/// project's. Answered with ThreadDetail.
+public nonisolated struct Protocol_V1_ThreadSpawn: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var fromThread: String = String()
+
+  public var goal: String = String()
+
+  public var title: String = String()
+
+  public var needs: Protocol_V1_Needs {
+    get {_needs ?? Protocol_V1_Needs()}
+    set {_needs = newValue}
+  }
+  /// Returns true if `needs` has been explicitly set.
+  public var hasNeeds: Bool {self._needs != nil}
+  /// Clears the value of `needs`. Subsequent reads from it will return its default value.
+  public mutating func clearNeeds() {self._needs = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _needs: Protocol_V1_Needs? = nil
+}
+
 /// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
 public nonisolated struct Protocol_V1_ThreadSetInbound: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -2847,6 +2877,55 @@ nonisolated extension Protocol_V1_ThreadAct: SwiftProtobuf.Message, SwiftProtobu
   public static func ==(lhs: Protocol_V1_ThreadAct, rhs: Protocol_V1_ThreadAct) -> Bool {
     if lhs.thread != rhs.thread {return false}
     if lhs.action != rhs.action {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ThreadSpawn"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}from_thread\0\u{1}goal\0\u{1}title\0\u{1}needs\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.fromThread) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.goal) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._needs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.fromThread.isEmpty {
+      try visitor.visitSingularStringField(value: self.fromThread, fieldNumber: 1)
+    }
+    if !self.goal.isEmpty {
+      try visitor.visitSingularStringField(value: self.goal, fieldNumber: 2)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 3)
+    }
+    try { if let v = self._needs {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ThreadSpawn, rhs: Protocol_V1_ThreadSpawn) -> Bool {
+    if lhs.fromThread != rhs.fromThread {return false}
+    if lhs.goal != rhs.goal {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs._needs != rhs._needs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

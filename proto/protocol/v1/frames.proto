@@ -75,6 +75,7 @@ message Request {
     FileDelete file_delete = 104;
     FileRestore file_restore = 105;
     ConflictResolve conflict_resolve = 106;
+    ThreadSpawn thread_spawn = 107;
     DesktopList desktop_list = 108;
     DesktopOpen desktop_open = 109;
     DesktopClose desktop_close = 110;
@@ -176,4 +177,8 @@ message ErrorInfo {
   // bad_request | unauthorized | forbidden | not_found | conflict | unavailable | internal
   string code = 1;
   string message = 2;
+  // Why exactly, for refusals the apps word themselves (e.g. depth or per_thread when a thread can't start another).
+  string reason = 3;
+  // The numbers behind the refusal, e.g. {open: 8, limit: 8}.
+  map<string, int32> counts = 4;
 }

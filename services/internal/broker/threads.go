@@ -72,9 +72,6 @@ func (s *Server) startThread(ctx context.Context, a startThreadArgs) (*pb.Thread
 	}
 	tp := threadPB(t)
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
-	if a.Parent != "" {
-		s.emit(ctx, eventlog.ThreadStream(a.Parent), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: tp}}})
-	}
 	if !a.Hidden {
 		s.emit(ctx, eventlog.ChatStream(a.Project), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
 	}
@@ -562,9 +559,6 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 	}
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: summary}}})
 	s.sessionFinished(ctx, t, summary, true)
-	if t.ParentID.Valid {
-		s.emit(ctx, eventlog.ThreadStream(t.ParentID.String), &pb.StreamEvent{Id: "sub:" + t.ID, Body: &pb.StreamEvent_SubthreadStarted{SubthreadStarted: &pb.SubthreadStarted{Thread: threadPB(t)}}})
-	}
 	s.threadEndedForSchedule(ctx, t, state == "failed", false)
 	if t.Harness != "script" {
 		env := envelope(kind, t.ID, "thread", "relay", t.Title, summary)

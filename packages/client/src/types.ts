@@ -5,7 +5,6 @@ export type ThreadState = "working" | "needs_you" | "review_ready" | "done" | "f
 export interface ThreadVm {
   id: string;
   project: string;
-  parent: string;
   title: string;
   goal: string;
   state: ThreadState;
@@ -162,7 +161,7 @@ export type Item =
       exitCode: number;
       content: ContentVm[];
     })
-  | (Base & { type: "thread"; thread: ThreadVm; sub: boolean })
+  | (Base & { type: "thread"; thread: ThreadVm })
   | (Base & { type: "quiet"; text: string })
   | (Base & { type: "decision"; question: string; options: string[]; recommended: number; chosen: number })
   | (Base & { type: "approval"; approval: ApprovalVm })

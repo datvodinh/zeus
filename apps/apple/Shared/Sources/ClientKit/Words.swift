@@ -86,7 +86,7 @@ public extension Item {
              .thought(let id, _, _), .quiet(let id, _, _), .question(let id, _, _, _), .turnEnd(let id, _, _):
             return id
         case .tool(let id, _, _, _, _, _, _, _, _, _): return id
-        case .thread(let id, _, _, _): return id
+        case .thread(let id, _, _): return id
         case .decision(let id, _, _, _, _, _): return id
         case .approval(let id, _, _): return id
         case .finished(let id, _, _, _, _): return id
@@ -101,7 +101,7 @@ public extension Item {
              .quiet(_, let ts, _), .question(_, let ts, _, _), .turnEnd(_, let ts, _):
             return ts
         case .tool(_, let ts, _, _, _, _, _, _, _, _): return ts
-        case .thread(_, let ts, _, _): return ts
+        case .thread(_, let ts, _): return ts
         case .decision(_, let ts, _, _, _, _): return ts
         case .approval(_, let ts, _): return ts
         case .finished(_, let ts, _, _, _): return ts
