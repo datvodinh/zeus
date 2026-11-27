@@ -45,7 +45,7 @@ sequenceDiagram
   participant B as Broker
   participant C as Coordinator service
   participant H as Host harness
-  B->>C: Wake {id, project, kind, envelope, host, resume_session, context_pack?}
+  B->>C: Wake {id, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
   C->>B: LeaseGet {host harness, model} (its own login, this wake only)
   C->>C: open a localhost MCP endpoint with a one-wake token
   B->>B: session_state running (the chat shows Thinking)
@@ -60,22 +60,40 @@ sequenceDiagram
     B-->>C: CoordToolResult
   end
   H-->>C: turn_end
-  C->>B: WakeDone {outcome ok | limit | error | no_login, host_session, usage}
+  C->>B: WakeDone {outcome ok | limit | error | no_login | timed_out, host_session, usage}
   B->>B: session_state idle
 ```
 
 - The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
   instructions, the memory brief ([Project memory](#project-memory)), every thread with its state and latest line, items waiting in the Inbox, and the last
   50 chat messages (streamed replies folded into one message each).
-- The host gets a fixed system brief (`brief` in `service.go`): its plain text is its reply and streams to you as it
-  writes, `post_message` is only for pointing at threads, an event that needs nothing from you ends without text;
+- The host gets a fixed system brief (`brief` in `service.go`): it answers or delegates, never does the work itself
+  (a short question gets a few sentences; anything that needs files, code, the web, a document, research or more than
+  a few lookups becomes `start_thread`, or a message to the thread that owns it, with a one-line reply); its plain
+  text is its reply and streams to you as it writes, `post_message` is only for pointing at threads, an event that needs nothing from you ends without text;
   open with the outcome or the ask, start threads with needs and never pick a computer, never approve, report idle threads and resolve them
   once their goal is met, curate project memory: review what threads propose, supersede what is no longer true, save
   your decisions and preferences, and record rules only with a cite of your own chat message.
 - The host's own tools are off (`AllowedTools` is only the coordinator tools). Codex as a host has commands declined
   and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
-- A wake times out after 20 minutes.
+- A wake has a time limit the broker sends with it (`Wake.timeout_ms`): 3 minutes for `chat.message`, 5 minutes for
+  every other kind. When it runs out, the service stops the host and reports `timed_out`; the wake is not retried, and
+  for your message the chat says "The coordinator ran out of time on this one. Ask again, or ask it to start a thread".
+  The broker also refuses tool calls 30 seconds past the limit.
+
+### Answer or delegate
+
+The broker holds every host to the brief (`budget` in `broker/coord.go`), whichever harness it is:
+
+- **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
+  `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `schedule_list`,
+  `schedule_runs`. The 6th is refused with "reply with what you have, or start a thread". Delegating calls never
+  count: starting, messaging or steering threads, decisions, resolving, memory curation, schedules, `post_message`.
+  Other wakes count their reads but have no budget.
+- **Notes only.** `files_write` takes up to 4 KB; longer text is refused with "start a thread to write a document".
+- **Turn stats.** When a wake ends `ok`, the broker appends a `turn_end` to the project chat (id `turn:<wake>`,
+  `turn` the wake id) with `duration_ms` and `reads`, for Details. The apps draw nothing for it in the chat.
 
 ### Live output in the project chat
 
@@ -102,6 +120,7 @@ On `WakeDone`:
 
 - `ok`: the host session id is saved, so the next wake resumes it without a context pack.
 - `error`: retried on the same host up to twice, then treated like a limit.
+- `timed_out`: the wake fails without a retry (see the time limits above).
 - `limit`, `no_login`: the next host in the list takes over until the reported reset (or one hour). The chat shows a
   quiet line ("Coordinator on Codex until 4:40 PM", event `coordinator.host_changed`), the new host starts fresh with
   a context pack, and the wake is requeued. With `switch_back_after_reset`, the first wake after the reset goes back
@@ -132,7 +151,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you |
 | `memory_supersede` | Replace an entry with a newer one; the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
-| `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write text (`if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
+| `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); creating or widening needs your approval |
 

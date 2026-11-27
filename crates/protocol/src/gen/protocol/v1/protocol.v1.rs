@@ -831,6 +831,9 @@ pub struct TurnEnd {
     /// completed | error | interrupted | limited
     #[prost(string, tag="5")]
     pub reason: ::prost::alloc::string::String,
+    /// Coordinator turns: the read calls the turn used.
+    #[prost(int32, tag="6")]
+    pub reads: i32,
 }
 /// SessionState is the status pill.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1898,6 +1901,9 @@ pub struct Wake {
     pub resume_session: ::prost::alloc::string::String,
     #[prost(message, optional, tag="7")]
     pub host: ::core::option::Option<CoordinatorHost>,
+    /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
+    #[prost(int64, tag="8")]
+    pub timeout_ms: i64,
 }
 /// WakeDone ends a wake.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1906,7 +1912,7 @@ pub struct WakeDone {
     pub wake: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub host_session: ::prost::alloc::string::String,
-    /// ok | limit | error
+    /// ok | limit | error | no_login | timed_out
     #[prost(string, tag="3")]
     pub outcome: ::prost::alloc::string::String,
     #[prost(string, tag="4")]

@@ -36,7 +36,6 @@ in the pull request that closes it.
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Coordinator delegates | Short answers only; 5 read calls and 3 minutes per wake from your message, 5 minutes for others; `files_write` up to 4 KB | The brief asks for threads "for real work"; no read budget, one 20-minute timeout for every wake, `files_write` takes any text file | `coordinator/service.go` (brief, `WakeTimeout`), `broker/coord.go` |
 | Sub-threads from the apps | `thread.spawn` from a thread; `start_thread` takes `parent`; at most 8 open per parent and 24 per tree; stopping a parent asks about its children | Only agents spawn (`sessions_spawn`, depth 3); no app request, no coordinator `parent`, no per-parent limit, children keep running when the parent stops | `broker/sessions.go`, `coordinator/tools.go` |
 | Thread tree in the apps | Sub-threads section in the parent, "Part of" link in the child, children nested in Threads, `Thread.subthreads` counts | `subthread.started` is folded by client-core but no app shows it; Threads lists every thread flat | `crates/client-core/src/lib.rs`, `apps/apple`, `apps/client` |
 | Desktops belong to computers | `Desktop` objects (`desktop.list/open/close`, `desktop.changed`), a standing sandbox desktop per computer you can open from Machines, screens addressed by `desktop` | One ephemeral desktop per computer run; the live screen and take over exist only inside a running computer thread | `daemon` (sidecar per run), `broker/screens.go` |

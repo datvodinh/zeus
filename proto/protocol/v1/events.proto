@@ -136,6 +136,8 @@ message TurnEnd {
   int64 duration_ms = 4;
   // completed | error | interrupted | limited
   string reason = 5;
+  // Coordinator turns: the read calls the turn used.
+  int32 reads = 6;
 }
 
 // SessionState is the status pill.
