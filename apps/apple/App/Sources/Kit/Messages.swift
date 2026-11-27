@@ -389,7 +389,6 @@ struct HoldMenu: View {
                 .foregroundStyle(Theme.text)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.bg2).padding(-12))
-                .clipped()
         }
     }
 
