@@ -32,6 +32,9 @@ rtc:
   udp_port: %d
   use_external_ip: false
   node_ip: 127.0.0.1
+  enable_loopback_candidate: true
+  ips:
+    includes: [127.0.0.1/32]
 keys:
   %s: %s
 `, port, tcp, udp, lk.Key, lk.Secret)

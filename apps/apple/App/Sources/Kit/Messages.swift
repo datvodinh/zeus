@@ -295,7 +295,10 @@ struct Holdable: ViewModifier {
         if let ref {
             let actions = MessageActions.shared
             content
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(HoldHost.space)) } action: { frame = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(HoldHost.space)) } action: {
+                    frame = $0
+                    if actions.held?.id == ref.id { actions.heldFrame = $0 }
+                }
                 .opacity(actions.held?.id == ref.id ? 0 : actions.editing?.id == ref.id ? 0.55 : 1)
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in actions.hold(ref, frame: frame) })
                 #if os(iOS)

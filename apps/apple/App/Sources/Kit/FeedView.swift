@@ -646,6 +646,8 @@ struct Composer: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
+        .onChange(of: nav.threadSheet) { _, now in if now != nil { focused = false } }
         .onChange(of: editing?.id) { _, now in
             if now != nil, let m = editing { text = m.text }
         }

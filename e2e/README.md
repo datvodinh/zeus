@@ -28,7 +28,8 @@ run the suite as root in a privileged container with bubblewrap and curl install
 --network host`, the repo and Go toolchain mounted read-only, `GOFLAGS=-buildvcs=false`).
 
 Live screens over WebRTC run against a real LiveKit server: the pinned `livekit-server` from `mise install`, started per
-test on loopback ports (`go/stack/livekit.go`). The sidecar publishes the screen with the `livekit` Python package.
+test on loopback ports (`go/stack/livekit.go`), with its media on 127.0.0.1 only, since a CI machine's other addresses
+may not route. The sidecar publishes the screen with the `livekit` Python package.
 
 Fake Claude scenarios: rules match the prompt by substring, first match wins, so put rules for messages before
 `start:` rules (peer and resume prompts quote thread titles). Besides text, tools and MCP calls, a step can sleep

@@ -138,7 +138,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "<model> was retired".
 - **The thread (iPhone, design system v1.6 to v2.0):** a thread opens as a sheet over the page you were on
-  (`Nav.threadSheet`, with its own stack for Take Over), never a pushed page. Its header row is the close circle, the
+  (`Nav.threadSheet`, with its own stack for Take Over), never a pushed page, and puts the chat's keyboard away. Its header row is the close circle, the
   capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ··· menu (Take Over and
   Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). Tapping the capsule grows it into the
   plan panel (`PlanPanel`, one glass morph: done, now and to-do rows, closed with its X, a tap outside or a drag up);
@@ -149,10 +149,10 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   call showed) and a "Message thread" composer. The coordinator's notes in a thread fold into "2 messages from the
   coordinator ›".
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
-  (`Kit/Messages.swift`): it lifts over a dim and a menu opens beside it with the five reactions, Reply, Forward,
-  Copy, Edit (yours) and Delete. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
+  (`Kit/Messages.swift`): the keyboard goes away, it lifts over a dim and a menu opens beside it with the five
+  reactions, Reply, Forward, Copy, Edit (yours) and Delete. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
-  in place for five seconds before `message.delete` goes out. Edit and Reply use the input bar's chip row; Forward
+  in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row; Forward
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
 - **Picture in picture:** floats a thread's screen over the app in a corner you drag it to; a tap opens the thread
