@@ -7,6 +7,14 @@ require "securerandom"
 #   DIST_P12_PATH, DIST_P12_PASSWORD, APP_PROFILE_PATH, WIDGETS_PROFILE_PATH
 default_platform(:ios)
 
+# Xcode Cloud owns the whole build numbers (its own counter). A runner build takes the latest uploaded number plus a
+# minor step (124 -> 124.1 -> 124.2): higher than everything uploaded, and never the number Xcode Cloud uses next.
+# App Store Connect rejects a build whose number is not higher than the last upload.
+def fallback_build_number(latest)
+  major, minor = latest.to_s.split(".").first(2).map(&:to_i)
+  "#{major}.#{minor.to_i + 1}"
+end
+
 platform :ios do
   # Archive and export a signed App Store .ipa. Run after `tuist generate`.
   lane :build do
@@ -42,11 +50,11 @@ platform :ios do
         profile_name: profile["Name"]
       )
     end
-    build_number = latest_testflight_build_number(
+    build_number = fallback_build_number(latest_testflight_build_number(
       api_key: api_key,
       app_identifier: ENV.fetch("BUNDLE_ID"),
       initial_build_number: 0
-    ) + 1
+    ))
     begin
       build_app(
         workspace: "App.xcworkspace",

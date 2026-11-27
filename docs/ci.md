@@ -16,7 +16,7 @@ Everything else is manual only (`workflow_dispatch`) and never runs on a pull re
 | Workflow | What it does |
 | --- | --- |
 | `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
-| `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. The fallback when Xcode Cloud is down or out of hours |
+| `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
 | `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches |
 | `desktop.yml` | Tauri builds for Windows and Linux; `release.yml` also calls it when a desktop release is cut |
 
@@ -24,6 +24,10 @@ Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple'
 hours: on every push to `main` that touches the app or the core it archives the app and hands it to internal
 TestFlight. Its workflow lives in App Store Connect, not in this repo; the repo carries only
 `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
+
+After a merge that touches the app, do nothing to ship it: the build shows up as the commit status `App | TestFlight`
+and reaches TestFlight in about ten minutes. Never dispatch `testflight.yml` for a commit Xcode Cloud has; two uploads
+of one merge only produce duplicate builds.
 
 No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 

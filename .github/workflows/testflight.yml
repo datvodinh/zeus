@@ -1,12 +1,19 @@
 name: testflight
 
 # Signed App Store build of the iPhone app, uploaded to TestFlight on demand only. Xcode Cloud uploads every merge to
-# main (apps/apple/README.md, Xcode Cloud); this is the fallback when Xcode Cloud is down or out of hours.
+# main (apps/apple/README.md, Xcode Cloud); this is the fallback when Xcode Cloud is down or out of hours. Never
+# dispatch it after a merge "to ship": it refuses a commit Xcode Cloud is building or has already uploaded.
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: Upload even though Xcode Cloud is building or has uploaded this commit
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  statuses: read
 
 concurrency:
   group: testflight-${{ github.ref }}
@@ -26,6 +33,28 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       DIST_P12_PASSWORD: ${{ secrets.APPLE_DIST_P12_PASSWORD }}
     steps:
+      # Xcode Cloud reports each build as the commit status "App | TestFlight", usually within a minute of the push.
+      - name: Leave the commit to Xcode Cloud when it has it
+        if: ${{ !inputs.force }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          XCODE_CLOUD_STATUS: App | TestFlight
+        run: |
+          state=""
+          for _ in $(seq 1 12); do
+            state=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" |
+              jq -r --arg c "$XCODE_CLOUD_STATUS" '[.[] | select(.context == $c)] | first | .state // ""')
+            [ -n "$state" ] && break
+            sleep 10
+          done
+          case "$state" in
+            pending | success)
+              echo "::error::Xcode Cloud has this commit ($state) and uploads it to TestFlight itself. Nothing to do here; run with force only when Xcode Cloud is down."
+              exit 1
+              ;;
+            *) echo "Xcode Cloud status for $GITHUB_SHA: ${state:-none}. Uploading from the runner." ;;
+          esac
       - uses: actions/checkout@v5
       - uses: jdx/mise-action@v3
       - uses: actions/cache@v4
