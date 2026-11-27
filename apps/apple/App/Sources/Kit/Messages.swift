@@ -57,7 +57,7 @@ final class MessageActions {
         withAnimation(.easeOut(duration: 0.25)) { _ = deleting.insert(m.id) }
         timers[m.id]?.cancel()
         timers[m.id] = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: .seconds(MessageActions.undoSeconds))
             guard !Task.isCancelled else { return }
             let ok = await model.run(.messageDelete(.with {
                 $0.stream = m.stream
@@ -66,6 +66,14 @@ final class MessageActions {
             self?.timers[m.id] = nil
             if !ok { _ = withAnimation(.easeOut(duration: 0.25)) { self?.deleting.remove(m.id) } }
         }
+    }
+
+    /// Five seconds of Undo; UI tests stretch it (E2E_UNDO_SECONDS), since each test step takes about a second.
+    nonisolated static var undoSeconds: Double {
+        #if DEBUG
+        if let s = ProcessInfo.processInfo.environment["E2E_UNDO_SECONDS"].flatMap(Double.init) { return s }
+        #endif
+        return 5
     }
 
     func undo(_ id: String) {

@@ -297,6 +297,7 @@ class AppCase: XCTestCase {
                 keepCache: Bool = false, textSize: Int? = nil) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
+        a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"
         if let textSize { a.launchEnvironment["E2E_TEXT_SIZE"] = "\(textSize)" }
         if let state { a.launchArguments += ["-state", state] }
         if let slow { a.launchArguments += ["-slow", "\(slow)"] }
@@ -383,14 +384,15 @@ class AppCase: XCTestCase {
         e.typeText(s)
     }
 
-    /// A fresh simulator shows the slide-to-type tip over the keyboard the first time it opens; it eats the typing.
+    /// A fresh simulator shows the slide-to-type tip over the keyboard (not always the first time it opens); it eats
+    /// the typing. The first check waits for it to slide in; later ones only look.
     private var keyboardIntroChecked = false
     func skipKeyboardIntro() {
         #if os(iOS)
-        if keyboardIntroChecked { return }
-        keyboardIntroChecked = true
         let intro = app.otherElements["UIContinuousPathIntroductionView"]
-        if intro.waitForExistence(timeout: 2) { intro.buttons["Continue"].firstMatch.tap() }
+        let there = keyboardIntroChecked ? intro.exists : intro.waitForExistence(timeout: 2)
+        keyboardIntroChecked = true
+        if there { intro.buttons["Continue"].firstMatch.tap() }
         #endif
     }
 

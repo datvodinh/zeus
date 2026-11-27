@@ -28,8 +28,15 @@ class ShotCase: AppCase {
     func hideKeyboard() {
         #if os(iOS)
         if app.keyboards.count > 0 {
+            skipKeyboardIntro()
             let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
-            if hide.exists { hide.tap() } else { app.scrollViews.firstMatch.swipeDown() }
+            if hide.exists {
+                hide.tap()
+            } else {
+                // A drag in the feed, well above the keyboard (a swipe that starts on it types a word by sliding).
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+            }
         }
         #endif
         Thread.sleep(forTimeInterval: 0.8)
@@ -85,9 +92,10 @@ final class ShotsTests: ShotCase {
         backFrom("Settings")
         tap("panel-done")
         gone(el("project-panel"))
+        hideKeyboard()
         let chip = threadLink()
         see(chip)
-        chip.tap()
+        press(chip)
         see(el("thread-feed"))
         shot("Thread")
         if !wide, el("thread-capsule").exists {

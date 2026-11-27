@@ -236,6 +236,14 @@ struct ThreadScreen: View {
         }
     }
 
+    /// A sheet opened from the ··· menu waits for the menu to finish closing; presenting during it shows nothing.
+    private func afterMenu(_ open: @escaping @MainActor () -> Void) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            open()
+        }
+    }
+
     private func closePlan() {
         withAnimation(.spring(duration: 0.3)) { planOpen = false }
     }
@@ -257,9 +265,9 @@ struct ThreadScreen: View {
                 }
             }
             Section {
-                Button("New Thread", systemImage: "plus") { newThread = true }
+                Button("New Thread", systemImage: "plus") { afterMenu { newThread = true } }
                     .accessibilityIdentifier("new-thread")
-                Button("Details", systemImage: "info.circle") { nav.inspector = true }
+                Button("Details", systemImage: "info.circle") { afterMenu { nav.inspector = true } }
                     .accessibilityIdentifier("toggle-details")
                 #if os(iOS)
                 Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen", systemImage: "lock") {

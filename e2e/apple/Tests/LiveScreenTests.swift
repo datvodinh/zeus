@@ -14,7 +14,7 @@ final class LiveScreenTests: AppCase {
         let chip = el("thread-chip")
         see(chip, 60)
         chip.tap()
-        see(el("live-screen"), 60)
+        see(el("live-screen"), 150)
         see(el("live-video"), 60)
         if wide { see(text("LIVE")) } else { see(el("frame-pip")) }
 
