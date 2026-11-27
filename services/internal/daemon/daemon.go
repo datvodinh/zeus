@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -66,6 +67,9 @@ type Daemon struct {
 	updMu    sync.Mutex
 	updating bool
 	updates  chan update
+	// deskMu guards desks, the sandbox desktops by id.
+	deskMu sync.Mutex
+	desks  map[string]*desktop
 }
 
 // New prepares a paired daemon.
@@ -97,7 +101,8 @@ func (d *Daemon) Facts() *pb.Machine { return Facts(d.cfg) }
 // Facts is shared by pairing and hello.
 func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
-	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: sandboxBin() != ""}
+	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: sandboxBin() != "",
+		Screen: &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0}}
 	for _, n := range harness.Names() {
 		a, _ := harness.Get(n)
 		if bin := cfg.HarnessBins[n]; bin != "" {
@@ -268,8 +273,16 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 			go r.setModel(k.RunSetModel.Model)
 		}
 	case *pb.Event_ScreenWatch:
-		if r := d.run(k.ScreenWatch.Run); r != nil {
-			r.watch(k.ScreenWatch)
+		if k2 := d.findDesktop(deskKey(k.ScreenWatch.Desktop, k.ScreenWatch.Run)); k2 != nil {
+			k2.setWatch(k.ScreenWatch)
+		}
+	case *pb.Event_DesktopOpen:
+		if strings.HasPrefix(k.DesktopOpen.Desktop, "sandbox:") {
+			d.desktop(k.DesktopOpen.Desktop, "").boot()
+		}
+	case *pb.Event_DesktopClose:
+		if k2 := d.findDesktop(k.DesktopClose.Desktop); k2 != nil {
+			go k2.close()
 		}
 	case *pb.Event_RunPushBranch:
 		if r := d.run(k.RunPushBranch.Run); r != nil {
@@ -282,8 +295,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_ClaudeSetup:
 		d.onClaudeSetup(k.ClaudeSetup)
 	case *pb.Event_ScreenInput:
-		if r := d.run(k.ScreenInput.Run); r != nil {
-			go r.screenInput(k.ScreenInput)
+		if k2 := d.findDesktop(deskKey(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
+			go k2.input(k.ScreenInput)
 		}
 	}
 }

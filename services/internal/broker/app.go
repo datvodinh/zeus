@@ -62,16 +62,25 @@ func (a *appSess) closeAll() {
 	a.subs = map[string]chan *pb.StreamEvent{}
 	a.mu.Unlock()
 	a.s.mu.Lock()
-	var runs []string
-	for run, ws := range a.s.watchers {
+	var keys, drove []string
+	for key, ws := range a.s.watchers {
 		if _, ok := ws[a]; ok {
 			delete(ws, a)
-			runs = append(runs, run)
+			keys = append(keys, key)
+		}
+	}
+	for key, by := range a.s.driving {
+		if by == a {
+			drove = append(drove, key)
 		}
 	}
 	a.s.mu.Unlock()
-	for _, run := range runs {
-		a.s.updateScreenWatch(context.Background(), run)
+	for _, key := range keys {
+		a.s.updateScreenWatch(context.Background(), key)
+	}
+	// The app went quiet: what you drove goes back after the grace time unless you come back.
+	for _, key := range drove {
+		a.s.startHandBack(key)
 	}
 }
 
@@ -269,9 +278,23 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_ScreenWatch:
 		return a.watch(ctx, p.ScreenWatch)
 	case *pb.Request_ScreenControl:
-		return nil, s.screenControl(ctx, p.ScreenControl.Run, p.ScreenControl.TakeOver)
+		return nil, s.screenControl(ctx, a, p.ScreenControl)
 	case *pb.Request_ScreenInput:
-		return nil, s.screenInput(ctx, p.ScreenInput)
+		return nil, s.screenInput(ctx, a, p.ScreenInput)
+	case *pb.Request_DesktopList:
+		ds, err := s.desktopList(ctx, p.DesktopList.Machine)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Desktops{Desktops: &pb.Desktops{Desktops: ds}}}, nil
+	case *pb.Request_DesktopOpen:
+		dk, err := s.desktopOpen(ctx, a.who, p.DesktopOpen.Machine, p.DesktopOpen.Kind)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Desktop{Desktop: dk}}, nil
+	case *pb.Request_DesktopClose:
+		return nil, s.desktopClose(ctx, a.who, p.DesktopClose.Desktop)
 	case *pb.Request_SettingsGet:
 		st := s.settings(ctx)
 		for _, h := range st.CoordinatorHosts {

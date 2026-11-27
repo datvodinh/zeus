@@ -48,13 +48,9 @@ type run struct {
 	ended    chan struct{}
 	early    []string // messages that arrived before the harness started
 
-	scMu    sync.Mutex
-	sc      *sidecar.Client
-	scErr   error
-	scReady chan struct{}
-	driving bool
-	watchCh chan *pb.ScreenWatch
-	frame   uint64
+	// desk is the run's own sandbox desktop (nil where the computer runs none); a computer thread boots it at the
+	// start, any other agent at its first computer_* call.
+	desk *desktop
 
 	ckMu       sync.Mutex
 	known      [][]byte          // secret values this run was given; checkpoints leave out files holding them
@@ -65,8 +61,11 @@ type run struct {
 }
 
 func newRun(d *Daemon, a *pb.RunAssigned) *run {
-	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), halt: make(chan struct{}), scReady: make(chan struct{}), watchCh: make(chan *pb.ScreenWatch, 4)}
+	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), halt: make(chan struct{})}
 	r.computer = a.Thread.GetNeeds().GetKind() == "computer"
+	if len(d.cfg.SidecarCmd) > 0 && a.Run.Harness != "script" {
+		r.desk = d.desktop("run:"+r.id, r.id)
+	}
 	return r
 }
 
@@ -172,12 +171,14 @@ func (r *run) start(ctx context.Context) error {
 			"memory/ is project memory (read-only), uploads/ holds what the person sent. Search it with rg or grep. What you change there " +
 			"reaches every thread when your turn ends; never put secrets in it."
 	}
-	if r.computer {
+	if r.computer && r.desk != nil {
 		sys += "\n\nYou drive a computer through the computer_* tools. Take a screenshot first, then act. The person may take over the screen; wait when told so."
-		go r.startSidecar(context.WithoutCancel(ctx))
+		r.desk.boot()
+	} else if r.desk != nil {
+		sys += "\n\nYou also have a desktop of your own (a Linux sandbox with a browser) through the computer_* tools; it starts at your first call, so use it only when the work needs a screen."
 	}
 	mcpArgs := []string{"mcp", "--sock", sock}
-	if r.computer {
+	if r.desk != nil {
 		mcpArgs = append(mcpArgs, "--computer")
 	}
 	prompt := r.a.Prompt
@@ -271,7 +272,6 @@ func (r *run) start(ctx context.Context) error {
 	}
 	go r.pump(context.WithoutCancel(ctx))
 	go r.send(context.WithoutCancel(ctx))
-	go r.frames(context.WithoutCancel(ctx))
 	return nil
 }
 
@@ -384,7 +384,9 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 	if r.sock != nil {
 		r.sock.Close()
 	}
-	r.closeSidecar()
+	if r.desk != nil {
+		r.d.dropDesktop(r.desk)
+	}
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	_, _ = r.d.call(cctx, &pb.Request{Params: &pb.Request_RunFinish{RunFinish: &pb.RunFinish{Run: r.id, State: state, NativeSession: sess, Error: msg}}})
@@ -579,47 +581,12 @@ func (r *run) askInProtocol(ctx context.Context, ap *pb.Approval) (bool, string)
 	return r.ask(ctx, ap)
 }
 
-func (r *run) startSidecar(ctx context.Context) {
-	c, err := sidecar.Start(ctx, r.d.cfg.SidecarCmd)
-	r.scMu.Lock()
-	r.sc, r.scErr = c, err
-	r.scMu.Unlock()
-	close(r.scReady)
-	if err != nil {
-		r.d.log.Error("sandbox", "run", r.id, "err", err)
-		return
-	}
-	select {
-	case <-r.ended:
-		c.Close()
-	default:
-	}
-}
-
+// sandbox is the run's desktop, booted if needed.
 func (r *run) sandbox(ctx context.Context) (*sidecar.Client, error) {
-	if !r.computer {
-		return nil, errors.New("this thread has no computer")
+	if r.desk == nil {
+		return nil, errors.New("this computer has no desktops")
 	}
-	select {
-	case <-r.scReady:
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	case <-time.After(10 * time.Minute):
-		return nil, errors.New("the sandbox took too long to start")
-	}
-	r.scMu.Lock()
-	defer r.scMu.Unlock()
-	return r.sc, r.scErr
-}
-
-func (r *run) closeSidecar() {
-	r.scMu.Lock()
-	c := r.sc
-	r.sc = nil
-	r.scMu.Unlock()
-	if c != nil {
-		go c.Close()
-	}
+	return r.desk.client(ctx)
 }
 
 // callTool runs one tool for an in-process harness: computer actions here, agent tools through the broker.
@@ -707,113 +674,7 @@ func (r *run) computerDo(ctx context.Context, action string, raw json.RawMessage
 	return toolsock.Response{Text: fmt.Sprintf("screen %dx%d after %s", w, h, action), Image: jpg}, w, h
 }
 
-func (r *run) isDriving() bool {
-	r.scMu.Lock()
-	defer r.scMu.Unlock()
-	return r.driving
-}
-
-func (r *run) watch(w *pb.ScreenWatch) {
-	select {
-	case r.watchCh <- w:
-	default:
-	}
-}
-
-// coverEvery is how often a computer run sends a still of its screen for the thread's cover.
-const coverEvery = 30 * time.Second
-
-// frames carries the live screen while someone watches: a LiveKit video track when the broker sends a room token,
-// and JPEG frames over the socket (about 3 per second) when asked for, with no token, or when publishing fails.
-// Watched or not, it sends a small still every 30 seconds for the thread's cover, the first as soon as the screen is up.
-func (r *run) frames(ctx context.Context) {
-	if !r.computer {
-		return
-	}
-	w := &pb.ScreenWatch{}
-	publishing, failed := false, false
-	var covered time.Time
-	t := time.NewTicker(330 * time.Millisecond)
-	defer t.Stop()
-	for {
-		select {
-		case <-r.ended:
-			return
-		case w = <-r.watchCh:
-		case <-t.C:
-		}
-		select {
-		case <-r.scReady:
-		default:
-			continue
-		}
-		r.scMu.Lock()
-		sc := r.sc
-		r.scMu.Unlock()
-		if sc == nil {
-			continue
-		}
-		if time.Since(covered) >= coverEvery {
-			covered = time.Now()
-			if jpg, fw, fh, err := sc.Screenshot(ctx, 55, 640); err == nil {
-				_, _ = r.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: r.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Cover: true}}})
-			}
-		}
-		if !w.On {
-			if publishing {
-				_ = sc.Call(ctx, "unpublish", nil, nil)
-			}
-			publishing, failed = false, false
-			continue
-		}
-		if w.LivekitToken != "" && !publishing && !failed {
-			pctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-			err := sc.Call(pctx, "publish", map[string]any{"url": w.LivekitUrl, "token": w.LivekitToken, "fps": 10, "max_width": 1280}, nil)
-			cancel()
-			if err != nil {
-				r.d.log.Warn("live screen: falling back to frames", "run", r.id, "err", err)
-				failed = true
-			} else {
-				publishing = true
-			}
-		}
-		if !w.Frames && w.LivekitToken != "" && !failed {
-			continue
-		}
-		jpg, fw, fh, err := sc.Screenshot(ctx, 60, 1280)
-		if err != nil {
-			continue
-		}
-		r.frame++
-		_, _ = r.d.call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: r.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Frame: r.frame}}})
-	}
-}
-
-// screenInput is you driving: take over, hand back, or an input event.
-func (r *run) screenInput(in *pb.ScreenInput) {
-	switch in.Action {
-	case "take_over", "hand_back":
-		r.scMu.Lock()
-		r.driving = in.Action == "take_over"
-		r.scMu.Unlock()
-		return
-	}
-	sc, err := r.sandbox(context.Background())
-	if err != nil {
-		return
-	}
-	ctx := context.Background()
-	switch in.Action {
-	case "click":
-		_ = sc.Call(ctx, "click", map[string]any{"x": in.X, "y": in.Y, "button": "left"}, nil)
-	case "type":
-		_ = sc.Call(ctx, "type", map[string]any{"text": in.Text}, nil)
-	case "key":
-		_ = sc.Call(ctx, "key", map[string]any{"keys": in.Text}, nil)
-	case "scroll":
-		_ = sc.Call(ctx, "scroll", map[string]any{"x": in.X, "y": in.Y, "dy": in.Dy}, nil)
-	}
-}
+func (r *run) isDriving() bool { return r.desk != nil && r.desk.isDriving() }
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 

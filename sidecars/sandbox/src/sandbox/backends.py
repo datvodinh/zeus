@@ -16,16 +16,24 @@ class Backend(Protocol):
     async def type(self, text: str) -> None: ...
     async def key(self, keys: str) -> None: ...
     async def scroll(self, x: int, y: int, dy: int) -> None: ...
+    async def move(self, x: int, y: int) -> None: ...
+    async def drag(self, x: int, y: int, to_x: int, to_y: int, button: str) -> None: ...
+    async def paste(self, text: str) -> None: ...
     async def shell(self, cmd: str) -> dict: ...
     async def stop(self) -> None: ...
 
 
 class CuaBackend:
-    """An ephemeral Linux desktop container from the Cua SDK (runc; gVisor when the machine has it)."""
+    """A Linux desktop container from the Cua SDK (runc; gVisor when the machine has it).
 
-    def __init__(self, image: str = "linux", runtime: str | None = None) -> None:
+    Ephemeral for an agent's desktop. With a name it is the computer's standing desktop:
+    suspended on stop and resumed on start, so its home (and every sign-in in it) stays.
+    """
+
+    def __init__(self, image: str = "linux", runtime: str | None = None, name: str | None = None) -> None:
         self.image = image
         self.runtime = runtime or os.environ.get("SANDBOX_RUNTIME", "runc")
+        self.name = name
         self._cm = None
         self.sb = None
 
@@ -35,8 +43,19 @@ class CuaBackend:
         from cua_sandbox import Sandbox
 
         img = CuaImage.linux() if self.image == "linux" else CuaImage.linux(self.image)
-        self._cm = Sandbox.ephemeral(img, kind="container", runtime=self.runtime, telemetry_enabled=False)
-        self.sb = await self._cm.__aenter__()
+        if self.name:
+            try:
+                self.sb = await Sandbox.resume(self.name)
+            except Exception:  # noqa: BLE001 - not suspended: connect, else create
+                try:
+                    self.sb = await Sandbox.connect(self.name, telemetry_enabled=False)
+                except Exception:  # noqa: BLE001
+                    self.sb = await Sandbox.create(
+                        img, name=self.name, kind="container", runtime=self.runtime, telemetry_enabled=False
+                    )
+        else:
+            self._cm = Sandbox.ephemeral(img, kind="container", runtime=self.runtime, telemetry_enabled=False)
+            self.sb = await self._cm.__aenter__()
         w, h = await self.sb.get_dimensions()
         return {"width": w, "height": h}
 
@@ -68,6 +87,16 @@ class CuaBackend:
     async def scroll(self, x: int, y: int, dy: int) -> None:
         await self.sb.mouse.scroll(x, y, 0, dy)
 
+    async def move(self, x: int, y: int) -> None:
+        await self.sb.mouse.move(x, y)
+
+    async def drag(self, x: int, y: int, to_x: int, to_y: int, button: str) -> None:
+        await self.sb.mouse.drag(x, y, to_x, to_y, button=button)
+
+    async def paste(self, text: str) -> None:
+        await self.sb.clipboard.set(text)
+        await self.key("ctrl+v")
+
     async def shell(self, cmd: str) -> dict:
         r = await self.sb.shell.run(cmd)
         return {"stdout": r.stdout, "stderr": r.stderr, "code": r.returncode}
@@ -76,6 +105,11 @@ class CuaBackend:
         if self._cm is not None:
             await self._cm.__aexit__(None, None, None)
             self._cm = None
+        elif self.name and self.sb is not None:
+            from cua_sandbox import Sandbox
+
+            await Sandbox.suspend(self.name)
+            self.sb = None
 
 
 class FakeBackend:
@@ -116,6 +150,15 @@ class FakeBackend:
 
     async def scroll(self, x: int, y: int, dy: int) -> None:
         self.keys.append(f"scroll {dy}")
+
+    async def move(self, x: int, y: int) -> None:
+        self.keys.append(f"move {x},{y}")
+
+    async def drag(self, x: int, y: int, to_x: int, to_y: int, button: str) -> None:
+        self.keys.append(f"drag {x},{y}-{to_x},{to_y}")
+
+    async def paste(self, text: str) -> None:
+        self.typed += text
 
     async def shell(self, cmd: str) -> dict:
         return {"stdout": "", "stderr": "no shell in the test desktop", "code": 127}

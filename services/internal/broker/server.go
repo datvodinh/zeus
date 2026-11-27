@@ -59,7 +59,9 @@ type Config struct {
 	HeartbeatEvery time.Duration
 	OfflineAfter   time.Duration
 	MoveAfter      time.Duration
-	ApprovalTTL    time.Duration
+	// HandBack is how long a desktop you drive stays yours once the app goes to the background or quiet.
+	HandBack    time.Duration
+	ApprovalTTL time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
 	Retention time.Duration
 	// ScheduleJitter delays runs due on the hour by up to this much; ScheduleRetryBackoff spaces retries.
@@ -105,11 +107,13 @@ type Server struct {
 	mu           sync.Mutex
 	daemons      map[string]*daemonSess
 	coords       map[*coordSess]struct{}
-	watchers     map[string]map[*appSess]bool // run -> apps watching its screen (true: wants JPEG frames)
-	driving      map[string]bool              // run -> you are driving
-	screens      map[string]bool              // run -> live screen announced
-	lastActivity map[string]string            // machine -> activity last sent to the fleet
-	release      map[string]bool              // run -> place the thread again when it stops (its credential was revoked)
+	watchers     map[string]map[*appSess]watchMode // screen key (desktop id) -> apps watching it
+	driving      map[string]*appSess               // screen key -> the app you drive it from
+	desks        map[string]*pb.Desktop            // desktop id -> where it stands, as its daemon reported
+	handBack     map[string]*time.Timer            // screen key -> the hand-back after the app went quiet
+	screens      map[string]bool                   // run -> live screen announced
+	lastActivity map[string]string                 // machine -> activity last sent to the fleet
+	release      map[string]bool                   // run -> place the thread again when it stops (its credential was revoked)
 	// claudeSetup is the machine running the one-time Claude token setup, and claudeShown whether its Inbox item is up.
 	claudeSetup string
 	claudeShown bool
@@ -153,6 +157,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.OfflineAfter == 0 {
 		cfg.OfflineAfter = 2 * cfg.HeartbeatEvery
+	}
+	if cfg.HandBack == 0 {
+		cfg.HandBack = 120 * time.Second
 	}
 	if cfg.MoveAfter == 0 {
 		cfg.MoveAfter = time.Minute
@@ -234,7 +241,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
-		watchers: map[string]map[*appSess]bool{}, driving: map[string]bool{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
+		watchers: map[string]map[*appSess]watchMode{}, driving: map[string]*appSess{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	if n, _ := q.CountUsers(ctx); n == 0 {

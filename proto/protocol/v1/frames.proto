@@ -75,6 +75,9 @@ message Request {
     FileDelete file_delete = 104;
     FileRestore file_restore = 105;
     ConflictResolve conflict_resolve = 106;
+    DesktopList desktop_list = 108;
+    DesktopOpen desktop_open = 109;
+    DesktopClose desktop_close = 110;
     LoginCode login_code = 89;
     // daemon
     PairJoin pair_join = 50;
@@ -92,6 +95,7 @@ message Request {
     GitCredentialGet git_credential_get = 62;
     LoginReport login_report = 63;
     CapabilityResult capability_result = 64;
+    DesktopReport desktop_report = 65;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
@@ -139,6 +143,8 @@ message Response {
     FileSearchResult file_search = 40;
     FileVersionList file_versions = 41;
     FileEntry file = 42;
+    Desktops desktops = 43;
+    Desktop desktop = 44;
     CoordToolResult coord_tool_result = 50;
   }
 }
@@ -158,6 +164,8 @@ message Event {
     RunPushBranch run_push_branch = 16;
     CapabilityRun capability_run = 17;
     DaemonUpdate daemon_update = 18;
+    DesktopOpen desktop_open = 19;
+    DesktopClose desktop_close = 21;
     Wake wake = 20;
     ClaudeSetup claude_setup = 25;
   }

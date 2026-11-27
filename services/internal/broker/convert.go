@@ -72,7 +72,9 @@ type machineFacts struct {
 	Secrets   []string `json:"secrets"`
 	Capacity  int      `json:"capacity"`
 	// Sandbox: the daemon can sandbox scripts. HostScripts: you allowed scripts on the host.
-	Sandbox     bool `json:"sandbox"`
+	Sandbox bool `json:"sandbox"`
+	// Desktops: the daemon runs sandbox desktops (Docker or Podman and the sidecar).
+	Desktops    bool `json:"desktops"`
 	HostScripts bool `json:"hostScripts"`
 	// Commands a capability node answers.
 	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
@@ -97,6 +99,7 @@ func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timesta
 		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: usableHarnesses(m, f.Harnesses, nil),
 		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: ms(m.LastSeen), Version: m.Version,
 		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: ms(lastRun),
+		Screen: &pb.MachineScreen{Sandbox: f.Desktops},
 	}
 }
 

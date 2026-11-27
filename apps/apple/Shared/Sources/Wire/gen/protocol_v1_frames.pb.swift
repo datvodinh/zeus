@@ -479,6 +479,30 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .conflictResolve(newValue)}
   }
 
+  public var desktopList: Protocol_V1_DesktopList {
+    get {
+      if case .desktopList(let v)? = _storage._params {return v}
+      return Protocol_V1_DesktopList()
+    }
+    set {_uniqueStorage()._params = .desktopList(newValue)}
+  }
+
+  public var desktopOpen: Protocol_V1_DesktopOpen {
+    get {
+      if case .desktopOpen(let v)? = _storage._params {return v}
+      return Protocol_V1_DesktopOpen()
+    }
+    set {_uniqueStorage()._params = .desktopOpen(newValue)}
+  }
+
+  public var desktopClose: Protocol_V1_DesktopClose {
+    get {
+      if case .desktopClose(let v)? = _storage._params {return v}
+      return Protocol_V1_DesktopClose()
+    }
+    set {_uniqueStorage()._params = .desktopClose(newValue)}
+  }
+
   public var loginCode: Protocol_V1_LoginCode {
     get {
       if case .loginCode(let v)? = _storage._params {return v}
@@ -608,6 +632,14 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .capabilityResult(newValue)}
   }
 
+  public var desktopReport: Protocol_V1_DesktopReport {
+    get {
+      if case .desktopReport(let v)? = _storage._params {return v}
+      return Protocol_V1_DesktopReport()
+    }
+    set {_uniqueStorage()._params = .desktopReport(newValue)}
+  }
+
   /// coordinator
   public var coordHello: Protocol_V1_CoordHello {
     get {
@@ -693,6 +725,9 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case fileDelete(Protocol_V1_FileDelete)
     case fileRestore(Protocol_V1_FileRestore)
     case conflictResolve(Protocol_V1_ConflictResolve)
+    case desktopList(Protocol_V1_DesktopList)
+    case desktopOpen(Protocol_V1_DesktopOpen)
+    case desktopClose(Protocol_V1_DesktopClose)
     case loginCode(Protocol_V1_LoginCode)
     /// daemon
     case pairJoin(Protocol_V1_PairJoin)
@@ -710,6 +745,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case gitCredentialGet(Protocol_V1_GitCredentialGet)
     case loginReport(Protocol_V1_LoginReport)
     case capabilityResult(Protocol_V1_CapabilityResult)
+    case desktopReport(Protocol_V1_DesktopReport)
     /// coordinator
     case coordHello(Protocol_V1_CoordHello)
     case wakeDone(Protocol_V1_WakeDone)
@@ -1017,6 +1053,22 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .file(newValue)}
   }
 
+  public var desktops: Protocol_V1_Desktops {
+    get {
+      if case .desktops(let v)? = _storage._result {return v}
+      return Protocol_V1_Desktops()
+    }
+    set {_uniqueStorage()._result = .desktops(newValue)}
+  }
+
+  public var desktop: Protocol_V1_Desktop {
+    get {
+      if case .desktop(let v)? = _storage._result {return v}
+      return Protocol_V1_Desktop()
+    }
+    set {_uniqueStorage()._result = .desktop(newValue)}
+  }
+
   public var coordToolResult: Protocol_V1_CoordToolResult {
     get {
       if case .coordToolResult(let v)? = _storage._result {return v}
@@ -1061,6 +1113,8 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case fileSearch(Protocol_V1_FileSearchResult)
     case fileVersions(Protocol_V1_FileVersionList)
     case file(Protocol_V1_FileEntry)
+    case desktops(Protocol_V1_Desktops)
+    case desktop(Protocol_V1_Desktop)
     case coordToolResult(Protocol_V1_CoordToolResult)
 
   }
@@ -1174,6 +1228,22 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     set {kind = .daemonUpdate(newValue)}
   }
 
+  public var desktopOpen: Protocol_V1_DesktopOpen {
+    get {
+      if case .desktopOpen(let v)? = kind {return v}
+      return Protocol_V1_DesktopOpen()
+    }
+    set {kind = .desktopOpen(newValue)}
+  }
+
+  public var desktopClose: Protocol_V1_DesktopClose {
+    get {
+      if case .desktopClose(let v)? = kind {return v}
+      return Protocol_V1_DesktopClose()
+    }
+    set {kind = .desktopClose(newValue)}
+  }
+
   public var wake: Protocol_V1_Wake {
     get {
       if case .wake(let v)? = kind {return v}
@@ -1205,6 +1275,8 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     case runPushBranch(Protocol_V1_RunPushBranch)
     case capabilityRun(Protocol_V1_CapabilityRun)
     case daemonUpdate(Protocol_V1_DaemonUpdate)
+    case desktopOpen(Protocol_V1_DesktopOpen)
+    case desktopClose(Protocol_V1_DesktopClose)
     case wake(Protocol_V1_Wake)
     case claudeSetup(Protocol_V1_ClaudeSetup)
 
@@ -1319,7 +1391,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{4}\u{10}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{4}\u{f}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{4}\u{2}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2076,6 +2148,19 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .capabilityResult(v)
           }
         }()
+        case 65: try {
+          var v: Protocol_V1_DesktopReport?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .desktopReport(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .desktopReport(v)
+          }
+        }()
         case 80: try {
           var v: Protocol_V1_CoordHello?
           var hadOneofValue = false
@@ -2243,6 +2328,45 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._params = .conflictResolve(v)
+          }
+        }()
+        case 108: try {
+          var v: Protocol_V1_DesktopList?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .desktopList(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .desktopList(v)
+          }
+        }()
+        case 109: try {
+          var v: Protocol_V1_DesktopOpen?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .desktopOpen(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .desktopOpen(v)
+          }
+        }()
+        case 110: try {
+          var v: Protocol_V1_DesktopClose?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .desktopClose(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .desktopClose(v)
           }
         }()
         default: break
@@ -2487,6 +2611,10 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .capabilityResult(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 64)
       }()
+      case .desktopReport?: try {
+        guard case .desktopReport(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 65)
+      }()
       case .coordHello?: try {
         guard case .coordHello(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 80)
@@ -2539,6 +2667,18 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .conflictResolve(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 106)
       }()
+      case .desktopList?: try {
+        guard case .desktopList(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 108)
+      }()
+      case .desktopOpen?: try {
+        guard case .desktopOpen(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 109)
+      }()
+      case .desktopClose?: try {
+        guard case .desktopClose(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 110)
+      }()
       case nil: break
       }
     }
@@ -2565,7 +2705,7 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{4}\u{8}coord_tool_result\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{4}\u{6}coord_tool_result\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3036,6 +3176,32 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
             _storage._result = .file(v)
           }
         }()
+        case 43: try {
+          var v: Protocol_V1_Desktops?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .desktops(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .desktops(v)
+          }
+        }()
+        case 44: try {
+          var v: Protocol_V1_Desktop?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .desktop(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .desktop(v)
+          }
+        }()
         case 50: try {
           var v: Protocol_V1_CoordToolResult?
           var hadOneofValue = false
@@ -3203,6 +3369,14 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
         guard case .file(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       }()
+      case .desktops?: try {
+        guard case .desktops(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
+      }()
+      case .desktop?: try {
+        guard case .desktop(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
+      }()
       case .coordToolResult?: try {
         guard case .coordToolResult(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
@@ -3233,7 +3407,7 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{2}\u{2}wake\0\u{4}\u{5}claude_setup\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{3}desktop_open\0\u{1}wake\0\u{3}desktop_close\0\u{4}\u{4}claude_setup\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3397,6 +3571,19 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
           self.kind = .daemonUpdate(v)
         }
       }()
+      case 19: try {
+        var v: Protocol_V1_DesktopOpen?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .desktopOpen(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .desktopOpen(v)
+        }
+      }()
       case 20: try {
         var v: Protocol_V1_Wake?
         var hadOneofValue = false
@@ -3408,6 +3595,19 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.kind = .wake(v)
+        }
+      }()
+      case 21: try {
+        var v: Protocol_V1_DesktopClose?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .desktopClose(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .desktopClose(v)
         }
       }()
       case 25: try {
@@ -3482,9 +3682,17 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
       guard case .daemonUpdate(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
     }()
+    case .desktopOpen?: try {
+      guard case .desktopOpen(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+    }()
     case .wake?: try {
       guard case .wake(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+    }()
+    case .desktopClose?: try {
+      guard case .desktopClose(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
     }()
     case .claudeSetup?: try {
       guard case .claudeSetup(let v)? = self.kind else { preconditionFailure() }
