@@ -32,6 +32,22 @@ It is exposed as:
 
 Golden streams in `proto/testdata` exercise the fold.
 
+## Project rows
+
+The Projects list is a list of chats (contract 18). `project.list` answers whole rows, pinned first and then by the
+latest message (`project.list {archived: true}` lists the archived ones), and the `projects` stream carries
+`project.changed` with the whole row (`p:<id>`) whenever it changes, at most once a second per project
+(`broker/projectrows.go`; any event on a project's chat stream schedules it). A row is:
+
+- `avatar`: `<look>-<tone>` from `design/avatars.json` (twelve Mochi busts, three circle tones). The broker picks the
+  first look no other project uses, starting at FNV-1a of the project id, and gives older projects theirs on start.
+  `project.create` and `project.update` take a key; an unknown one is refused.
+- `last_message {text, from, thread, thread_title, at_ms}`: the latest chat post or question, with Markdown and link
+  syntax removed, at most 140 characters ("2 files" for a post with only files). The apps add "You: " or the thread's
+  title.
+- `unread` (posts that are not yours after the read mark; `project.read {project, seq}` only moves it forward),
+  `open_questions`, `active_threads`, and `pinned`, `muted`, `archived` (`project.flags`, each optional).
+
 ## Web app
 
 - `packages/protocol` (generated types), `packages/tokens` (CSS variables from `design/tokens.json`),

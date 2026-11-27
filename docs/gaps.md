@@ -68,12 +68,14 @@ in the pull request that closes it.
 | Real model lists | A catalog per harness and sign-in, read from the CLI itself by a probe (`models.list`, `models.updated`), fetched again daily and on change | Lists are typed into the apps (`modelsByProvider` in `apps/client/src/lib.tsx`, `modelsFor` in `AgentScreens.swift`), the broker defaults to `opus` and `sonnet`, and `sameProvider` matches names | apps, `broker/app.go`, `broker/convert.go` |
 | Harness defaults and retired models | An empty model means the CLI's default; a saved model that left the catalog falls back with a quiet line | A retired model fails the run | `broker/threads.go` |
 
-## Projects as a chat list (contract 18, designed 2026-11-27)
+## Projects as a chat list (contract 18, 2026-11-27; broker built)
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Chat rows | `Project` carries `avatar`, `last_message`, `unread`, `open_questions`, `pinned`, `muted`, `archived`; `project.read` and `project.flags` | `Project` has `icon`, `color`, `needs_you`, `open_threads` and `active_threads` only | `proto/`, `broker/app.go` |
-| Live list | `project.changed` and `project.removed` on a `projects` stream | The list is fetched; nothing pushes a row | `broker/eventlog` |
+| Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `broker/projectrows.go` |
+| Removed rows | `project.removed {id}` when a project is deleted | Projects can't be deleted yet, so nothing sends it | `broker/` |
+| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | The broker sends the rows; the apps still draw covers (iPhone) and the sidebar (web) | `apps/apple`, `apps/client` |
+| Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/devices.go`, `apps/apple` |
 
 ## Memory and project files
 

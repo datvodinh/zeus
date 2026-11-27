@@ -95,6 +95,9 @@ public nonisolated struct Protocol_V1_ProjectCreate: Sendable {
 
   public var color: String = String()
 
+  /// A key from design/avatars.json; empty: the broker picks one (contract 18).
+  public var avatar: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -125,6 +128,9 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
 
   public var color: String = String()
 
+  /// Empty keeps the current avatar.
+  public var avatar: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -154,15 +160,76 @@ public nonisolated struct Protocol_V1_Repos: Sendable {
   public init() {}
 }
 
-/// ProjectList lists projects.
+/// ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
 public nonisolated struct Protocol_V1_ProjectList: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  public var archived: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+}
+
+/// ProjectRead moves your read mark in a project's chat forward (never back) to seq; every device follows.
+public nonisolated struct Protocol_V1_ProjectRead: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var project: String = String()
+
+  public var seq: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
+public nonisolated struct Protocol_V1_ProjectFlags: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var id: String = String()
+
+  public var pinned: Bool {
+    get {_pinned ?? false}
+    set {_pinned = newValue}
+  }
+  /// Returns true if `pinned` has been explicitly set.
+  public var hasPinned: Bool {self._pinned != nil}
+  /// Clears the value of `pinned`. Subsequent reads from it will return its default value.
+  public mutating func clearPinned() {self._pinned = nil}
+
+  public var muted: Bool {
+    get {_muted ?? false}
+    set {_muted = newValue}
+  }
+  /// Returns true if `muted` has been explicitly set.
+  public var hasMuted: Bool {self._muted != nil}
+  /// Clears the value of `muted`. Subsequent reads from it will return its default value.
+  public mutating func clearMuted() {self._muted = nil}
+
+  public var archived: Bool {
+    get {_archived ?? false}
+    set {_archived = newValue}
+  }
+  /// Returns true if `archived` has been explicitly set.
+  public var hasArchived: Bool {self._archived != nil}
+  /// Clears the value of `archived`. Subsequent reads from it will return its default value.
+  public mutating func clearArchived() {self._archived = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _pinned: Bool? = nil
+  fileprivate var _muted: Bool? = nil
+  fileprivate var _archived: Bool? = nil
 }
 
 /// ChatSend posts your message in a project chat. The coordinator wakes on it.
@@ -2648,7 +2715,7 @@ nonisolated extension Protocol_V1_Unsubscribe: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectCreate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2664,6 +2731,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
       case 6: try { try decoder.decodeSingularStringField(value: &self.sessionVisibility) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.icon) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.color) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.avatar) }()
       default: break
       }
     }
@@ -2694,6 +2762,9 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     if !self.color.isEmpty {
       try visitor.visitSingularStringField(value: self.color, fieldNumber: 8)
     }
+    if !self.avatar.isEmpty {
+      try visitor.visitSingularStringField(value: self.avatar, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2706,6 +2777,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     if lhs.sessionVisibility != rhs.sessionVisibility {return false}
     if lhs.icon != rhs.icon {return false}
     if lhs.color != rhs.color {return false}
+    if lhs.avatar != rhs.avatar {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2713,7 +2785,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectUpdate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2730,6 +2802,7 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
       case 7: try { try decoder.decodeSingularStringField(value: &self.sessionVisibility) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.icon) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.color) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.avatar) }()
       default: break
       }
     }
@@ -2763,6 +2836,9 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if !self.color.isEmpty {
       try visitor.visitSingularStringField(value: self.color, fieldNumber: 9)
     }
+    if !self.avatar.isEmpty {
+      try visitor.visitSingularStringField(value: self.avatar, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2776,6 +2852,7 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if lhs.sessionVisibility != rhs.sessionVisibility {return false}
     if lhs.icon != rhs.icon {return false}
     if lhs.color != rhs.color {return false}
+    if lhs.avatar != rhs.avatar {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2832,18 +2909,113 @@ nonisolated extension Protocol_V1_Repos: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_ProjectList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectList"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}archived\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    // Load everything into unknown fields
-    while try decoder.nextFieldNumber() != nil {}
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.archived) }()
+      default: break
+      }
+    }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.archived != false {
+      try visitor.visitSingularBoolField(value: self.archived, fieldNumber: 1)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_ProjectList, rhs: Protocol_V1_ProjectList) -> Bool {
+    if lhs.archived != rhs.archived {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ProjectRead: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ProjectRead"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{1}seq\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 1)
+    }
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ProjectRead, rhs: Protocol_V1_ProjectRead) -> Bool {
+    if lhs.project != rhs.project {return false}
+    if lhs.seq != rhs.seq {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ProjectFlags: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ProjectFlags"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self._pinned) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self._muted) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self._archived) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    try { if let v = self._pinned {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 2)
+    } }()
+    try { if let v = self._muted {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 3)
+    } }()
+    try { if let v = self._archived {
+      try visitor.visitSingularBoolField(value: v, fieldNumber: 4)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ProjectFlags, rhs: Protocol_V1_ProjectFlags) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs._pinned != rhs._pinned {return false}
+    if lhs._muted != rhs._muted {return false}
+    if lhs._archived != rhs._archived {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

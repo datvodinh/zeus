@@ -108,11 +108,22 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
 	case *pb.Request_ProjectList:
-		out, err := s.projectList(ctx)
+		out, err := s.projectList(ctx, p.ProjectList.GetArchived())
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
+	case *pb.Request_ProjectFlags:
+		pr, err := s.setProjectFlags(ctx, a.who, p.ProjectFlags)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
+	case *pb.Request_ProjectRead:
+		if err := s.readProject(ctx, p.ProjectRead); err != nil {
+			return nil, err
+		}
+		return &pb.Response{}, nil
 	case *pb.Request_FilesList:
 		fs, err := s.appFilesList(ctx, p.FilesList)
 		if err != nil {
@@ -370,7 +381,7 @@ func (a *appSess) subscribe(ctx context.Context, sub *pb.Subscribe) error {
 }
 
 func validStream(st string) bool {
-	return st == eventlog.InboxStream || st == eventlog.FleetStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:") || strings.HasPrefix(st, "files:")
+	return st == eventlog.InboxStream || st == eventlog.FleetStream || st == projectsStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:") || strings.HasPrefix(st, "files:")
 }
 
 func (a *appSess) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent, ready chan struct{}) {
