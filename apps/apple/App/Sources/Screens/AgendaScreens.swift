@@ -217,33 +217,27 @@ struct SchedulesHome: View {
                         Text(s.name).font(Theme.F.name).lineLimit(1)
                         HStack(spacing: 6) {
                             if failed { MarkGlyph(mark: .failed) }
-                            Text(failed ? "Failed \u{00B7} \(why)" : "Waiting for your approval \u{00B7} \(projectName(s))")
+                            Text(failed ? "Failed \u{00B7} \(why)" : "Asks a question \u{00B7} \(projectName(s))")
                                 .font(Theme.F.status)
                                 .foregroundStyle(Theme.ink.opacity(0.55))
                                 .lineLimit(1)
                         }
                     }
-                    Spacer(minLength: 0)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.scaled(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.ink.opacity(0.35))
                 }
                 .foregroundStyle(Theme.ink)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            HStack(spacing: 10) {
-                if failed, let r = x.run {
-                    Button("Open Log") { nav.open(.scheduleRun(s.project, s.id, r.id)) }
-                        .buttonStyle(PillButtonStyle(kind: .onWhite, fill: true))
-                        .accessibilityIdentifier("open-log")
-                    Button("Run Again") { Task { await act(s, "run_now") } }
-                        .buttonStyle(PillButtonStyle(kind: .approveInk, fill: true))
-                        .accessibilityIdentifier("run-again")
-                } else {
-                    Button("Review") { nav.select(.inbox) }
-                        .buttonStyle(PillButtonStyle(kind: .approveInk, fill: true))
-                        .accessibilityIdentifier("review")
-                }
+            if failed {
+                Button("Run Again") { Task { await act(s, "run_now") } }
+                    .buttonStyle(PillButtonStyle(kind: .onWhite))
+                    .padding(.leading, CGFloat(64).grown)
+                    .accessibilityIdentifier("run-again")
             }
-            .padding(.leading, 58)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

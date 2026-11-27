@@ -141,13 +141,15 @@ struct InboxScreen: View {
         Group {
             if nav.compact {
                 #if os(iOS)
+                let questions = inbox.questions.filter { matches($0) }
+                let setup = ordered.filter { $0.question.isEmpty }
                 Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
-                    if ordered.isEmpty, inbox.logins.isEmpty, query.isEmpty {
+                    if questions.isEmpty, setup.isEmpty, inbox.logins.isEmpty, query.isEmpty {
                         StateView(scene: .inbox, title: "Nothing needs you")
-                    } else if ordered.isEmpty, inbox.logins.isEmpty {
+                    } else if questions.isEmpty, setup.isEmpty, inbox.logins.isEmpty {
                         StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
                     } else {
-                        phoneList(inbox: inbox, prod: prod, staging: staging, messages: messages, dev: dev)
+                        phoneList(inbox: inbox, questions: questions, setup: setup)
                     }
                 } skeleton: {
                     InboxSkeleton()
@@ -205,46 +207,55 @@ struct InboxScreen: View {
     }
 
     #if os(iOS)
-    private func phoneList(inbox: InboxView, prod: [ApprovalVm], staging: [ApprovalVm], messages: [ApprovalVm],
-                           dev: [ApprovalVm]) -> some View {
+    /// The Inbox on iPhone (design system 3): question panels under "Needs you", each with its project and thread
+    /// above it, then setup tasks (pairing a computer, a sign-in) as grouped rows.
+    private func phoneList(inbox: InboxView, questions: [QuestionVm], setup: [ApprovalVm]) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                phoneSection("Production", prod)
-                phoneSection("Staging", staging)
-                if !inbox.logins.isEmpty {
-                    Group2(head: "Sign-ins") {
+            VStack(alignment: .leading, spacing: 0) {
+                if !questions.isEmpty {
+                    Text("Needs you").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
+                        .padding(.leading, 6).padding(.top, 4).padding(.bottom, 8)
+                    VStack(alignment: .leading, spacing: 18) {
+                        ForEach(questions, id: \.id) { q in
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text([q.projectName, q.from == "coordinator" ? "Coordinator" : q.threadTitle].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 8)
+                                    Text(Fmt.age(q.createdMs)).font(Theme.mono(15))
+                                }
+                                .font(.scaled(size: 16))
+                                .foregroundStyle(Theme.text2)
+                                .padding(.horizontal, 6)
+                                QuestionPanel(q: q, from: "inbox")
+                            }
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("inbox-question")
+                        }
+                    }
+                }
+                if !setup.isEmpty || !inbox.logins.isEmpty {
+                    Group2(head: "Setup") {
                         ForEach(Array(inbox.logins.enumerated()), id: \.element.id) { i, l in
                             if i > 0 { Sep() }
                             login(l)
                         }
+                        ForEach(Array(setup.enumerated()), id: \.element.id) { i, a in
+                            if i > 0 || !inbox.logins.isEmpty { Sep() }
+                            InboxCard(approval: a, settled: Held.shared.settled[a.id]?.word)
+                        }
                     }
+                    .padding(.top, questions.isEmpty ? 0 : 22)
                 }
-                phoneSection("Messages", messages)
-                phoneSection("Dev", dev, approveAll: true)
             }
             .padding(.horizontal, Theme.S.edge)
             .padding(.top, 4)
             .padding(.bottom, 140)
-            .animation(.snappy(duration: 0.3), value: Held.shared.settled.keys.sorted())
+            .animation(.snappy(duration: 0.3), value: questions.map(\.id))
         }
         .screen()
         .region("inbox-list")
-        .simultaneousGesture(TapGesture().onEnded { Held.shared.touch() })
         .refreshable { await client.refresh([Streams.inbox, Streams.fleet]) }
-    }
-
-    @ViewBuilder
-    private func phoneSection(_ title: String, _ list: [ApprovalVm], approveAll: Bool = false) -> some View {
-        if !list.isEmpty {
-            let open = list.filter { Held.shared.settled[$0.id] == nil }
-            Group2(head: title, action: approveAll && open.count > 1 ? "Approve All" : nil,
-                   perform: { Held.shared.approve(open, model: model, label: "Approved \(open.count)") }) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { i, a in
-                    if i > 0 { Sep() }
-                    InboxCard(approval: a, settled: Held.shared.settled[a.id]?.word)
-                }
-            }
-        }
     }
     #endif
 
@@ -284,6 +295,10 @@ struct InboxScreen: View {
                     .onTapGesture { selected = a.id }
             }
         }
+    }
+
+    private func matches(_ q: QuestionVm) -> Bool {
+        query.isEmpty || "\(q.projectName) \(q.threadTitle) \(q.items.map(\.prompt).joined(separator: " "))".localizedCaseInsensitiveContains(query)
     }
 
     private func matches(_ a: ApprovalVm) -> Bool {
@@ -465,7 +480,7 @@ struct InboxCard: View {
 
 /// One approval. On iPhone it is a glass sheet: the label line (environment and when it expires), the amount (mono
 /// 44) or the action, what it does, the command or facts in a code block, Thread and Machine, then Deny and Approve at
-/// 50 pt. Production adds Face ID to Approve; Dev adds a quiet "Always Allow in <project>" under the buttons.
+/// 50 pt. Production adds Face ID to Approve.
 struct ApprovalScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -476,7 +491,6 @@ struct ApprovalScreen: View {
     /// In a sheet: the height the content needs, so the sheet fits it.
     var onHeight: ((CGFloat) -> Void)?
     @State private var error = ""
-    @State private var rule = false
     @State private var contentHeight: CGFloat = 0
     @State private var barHeight: CGFloat = 0
 
@@ -510,13 +524,6 @@ struct ApprovalScreen: View {
                         .padding(.bottom, 12)
                         .padding(.top, inSheet ? 22 : 8)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0; fit() }
-                    }
-                }
-                .sheet(isPresented: $rule) {
-                    RuleSheet(approval: a) {
-                        rule = false
-                        model.show("Approved")
-                        done(a.id)
                     }
                 }
             } else if let l = inbox.logins.first(where: { $0.id == id }) {
@@ -636,19 +643,11 @@ struct ApprovalScreen: View {
         a.env == "prod" || ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
     }
 
-    private func offerRule(_ a: ApprovalVm) -> Bool {
-        a.status == "pending" && !Held.shared.ids.contains(a.id) && !offerWhy(a) && a.env != "prod" && a.action != "peer_message"
-    }
-
-    /// The quiet text buttons under Deny and Approve: Always Allow for Dev and Staging, Ask Why for the rest.
+    /// The quiet text button under Deny and Approve: Ask Why.
     @ViewBuilder
     private func quiet(_ a: ApprovalVm) -> some View {
         if a.status == "pending", !Held.shared.ids.contains(a.id), a.action != "peer_message" {
             HStack(spacing: 24) {
-                if offerRule(a) {
-                    Button("Always Allow in \(a.projectName.isEmpty ? Fmt.env(a.env.isEmpty ? "dev" : a.env) : a.projectName)") { rule = true }
-                        .accessibilityIdentifier("always-allow")
-                }
                 if offerWhy(a), a.env != "prod" {
                     Button("Ask Why") { Task { await askWhy(a) } }.accessibilityIdentifier("ask-why")
                 }
@@ -819,86 +818,6 @@ struct LoginDetail: View {
         .padding(.horizontal, Theme.S.ctaSide)
         .padding(.top, Theme.mac ? 64 : 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    }
-}
-
-/// Save a rule that approves this kind of action from now on (Dev or Staging only).
-struct RuleSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let approval: ApprovalVm
-    let onSaved: () -> Void
-    @State private var pattern = ""
-    @State private var harness = ""
-    @State private var env = "dev"
-    @State private var days = "30"
-    @State private var error = ""
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Pattern", text: $pattern)
-                    .font(Theme.F.monoBody)
-                    .accessibilityIdentifier("rule-pattern")
-                Picker("Agent", selection: $harness) {
-                    ForEach(Array(Set([approval.harness, "claude-code", "codex", "opencode", "computer-use"])).filter { !$0.isEmpty }.sorted(), id: \.self) {
-                        Text(Fmt.harness($0)).tag($0)
-                    }
-                }
-                Picker("Environment", selection: $env) {
-                    Text("Dev").tag("dev")
-                    Text("Staging").tag("staging")
-                }
-                Picker("Expires", selection: $days) {
-                    Text("In 7 days").tag("7")
-                    Text("In 30 days").tag("30")
-                    Text("In 90 days").tag("90")
-                    Text("Never").tag("0")
-                }
-                .accessibilityIdentifier("rule-expires")
-                if !error.isEmpty { Text(error).foregroundStyle(Theme.danger) }
-            }
-            .boardForm()
-            .navigationTitle("New Rule")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save and Approve") { Task { await save() } }
-                        .disabled(pattern.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .accessibilityIdentifier("sheet-primary")
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .sheetStyle()
-        .onAppear {
-            pattern = approval.rulePattern
-            harness = approval.harness
-            env = approval.env == "staging" ? "staging" : "dev"
-        }
-    }
-
-    private func save() async {
-        guard let client = model.client else { return }
-        let d = Int64(days) ?? 0
-        do {
-            try await client.send(.approvalResolve(.with {
-                $0.id = approval.id
-                $0.decision = "allow"
-                $0.scope = "always"
-                $0.rule = .with {
-                    $0.pattern = pattern.trimmingCharacters(in: .whitespaces)
-                    $0.action = approval.action
-                    $0.harness = harness
-                    $0.env = env
-                    $0.project = approval.project
-                    $0.expiresMs = d == 0 ? 0 : Fmt.nowMs() + d * 86_400_000
-                }
-            }))
-            onSaved()
-        } catch {
-            self.error = error.localizedDescription
-        }
     }
 }
 

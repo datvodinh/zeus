@@ -1,4 +1,5 @@
 import ClientKit
+import CoreFFI
 import Observation
 import SwiftUI
 
@@ -41,6 +42,13 @@ enum PanelPage: Hashable {
     case folder(String)
 }
 
+/// Words typed in the composer to answer a question.
+struct OwnAnswer: Equatable {
+    let id: String
+    let text: String
+    let nonce = UUID()
+}
+
 @MainActor
 @Observable
 final class Nav {
@@ -67,6 +75,9 @@ final class Nav {
     var newScheduleProject = ""
     var inspector = true
     var focusComposer = 0
+    /// The question the composer answers in your own words, and the words it sent.
+    var answering: QuestionVm?
+    var answered: OwnAnswer?
     var newProject = false
     var compact = false
     var lastProject: String?

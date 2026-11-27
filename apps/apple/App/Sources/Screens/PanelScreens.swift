@@ -1,4 +1,5 @@
 import ClientKit
+import Components
 import CoreFFI
 import SwiftUI
 
@@ -162,12 +163,15 @@ struct ProjectSettings: View {
     @State private var instructions = ""
     @State private var env = "dev"
     @State private var visibility = "env"
+    @State private var look = ""
+    @State private var tone = "1"
     @State private var busy = false
     @State private var error = ""
 
     var body: some View {
         let p = model.project(project)
-        let dirty = p.map { $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility } ?? false
+        let dirty = p.map { $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility
+            || ProjectLook.avatar(id: $0.id, avatar: $0.avatar) != (look, tone) } ?? false
         Page(spacing: 22) {
             Group2(head: "Name") {
                 TextField("Name", text: $name)
@@ -195,6 +199,9 @@ struct ProjectSettings: View {
                     Cell("Repositories", value: p.repos.joined(separator: ", "))
                 }
             }
+            Group2(head: "Mascot") {
+                MascotPicker(look: $look, tone: $tone)
+            }
             if !error.isEmpty { Text(error).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 4) }
             Button("Save") { Task { await save() } }
                 .buttonStyle(.pillPrimaryLarge)
@@ -212,6 +219,7 @@ struct ProjectSettings: View {
         instructions = p.instructions
         env = p.env.isEmpty ? "dev" : p.env
         visibility = p.sessionVisibility.isEmpty ? "env" : p.sessionVisibility
+        (look, tone) = ProjectLook.avatar(id: p.id, avatar: p.avatar)
     }
 
     private func save() async {
@@ -230,6 +238,7 @@ struct ProjectSettings: View {
                 $0.sessionVisibility = visibility
                 $0.icon = p.icon
                 $0.color = p.color
+                $0.avatar = "\(look)-\(tone)"
             }), { if case .project(let x) = $0 { x } else { nil } })
             await model.loadProjects()
             model.show("Saved")

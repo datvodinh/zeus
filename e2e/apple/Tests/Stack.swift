@@ -84,8 +84,12 @@ final class Broker: @unchecked Sendable {
     }
 
     func projectNames() async throws -> [String] {
-        let list = ((try await self.do(["projectList": [:]])["projects"] as? JSON)?["projects"] as? [JSON]) ?? []
-        return list.compactMap { $0["name"] as? String }
+        try await projectList().compactMap { $0["name"] as? String }
+    }
+
+    /// The project rows as the broker orders them: pinned first, then by the latest message; archived ones left out.
+    func projectList() async throws -> [JSON] {
+        ((try await self.do(["projectList": [:]])["projects"] as? JSON)?["projects"] as? [JSON]) ?? []
     }
 
     func coordinator(_ scenario: String) async throws {
@@ -189,6 +193,9 @@ final class Broker: @unchecked Sendable {
 enum Scenarios {
     static let coordinator = #"""
     {"rules":[
+     {"match":["chat.message","start: tagged"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}},{"mcp":"post_message","args":{"text":"On it. I started [it](thread:{{last.thread}}) for you."}}]},
+     {"match":["chat.message","which"],"steps":[{"mcp":"request_decision","args":{"question":"Which Stripe account is canonical for refunds?","options":["acct_1Nx · US","acct_9Qa · EU"],"recommended":0}}]},
+     {"match":["decision.answered"],"steps":[{"mcp":"post_message","args":{"text":"Using {{env.text}}."}}]},
      {"match":["chat.message","start:"],"steps":[{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
      {"match":["chat.message"],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]},
      {"match":["thread.idle"],"steps":[{"mcp":"post_message","args":{"text":"{{env.name}} is done."}}]},
@@ -317,7 +324,7 @@ class AppCase: XCTestCase {
 
     func el(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
 
-    /// A chat's white needs-you block: the waiting thread's chip.
+    /// A chat's waiting thread: its connector line, which says it needs you.
     func needsYou() -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "thread-chip")
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "needs you")).firstMatch
@@ -374,18 +381,17 @@ class AppCase: XCTestCase {
         XCTFail("timed out: \(what)")
     }
 
-    /// Opens a project's chat: the Projects card on iPhone, the sidebar elsewhere.
+    /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere.
     func openChat(_ name: String) {
-        if wide {
-            let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-            see(row)
-            row.tap()
-        } else {
-            let card = all("project-card").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-            see(card)
-            card.tap()
-        }
+        let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        see(row)
+        row.tap()
         see(el("composer"))
+    }
+
+    /// A question panel's option, by the start of its label.
+    func option(_ label: String) -> XCUIElement {
+        all("question-option").matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
 
     /// iPhone: goes back until the tab bar shows (chat, thread and approval screens hide it), then picks a tab.

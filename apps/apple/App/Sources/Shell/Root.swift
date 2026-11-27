@@ -136,7 +136,7 @@ struct PhoneRoot: View {
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
             }
-            .badge(inbox.pending.count + inbox.logins.count)
+            .badge(inbox.needsYou)
             Tab("Schedules", systemImage: "calendar", value: PhoneTab.schedules) {
                 NavigationStack(path: $nav.schedulesPath) {
                     SchedulesHome()
@@ -228,7 +228,7 @@ struct Sidebar: View {
             Section {
                 action("New Project", "square.and.pencil", id: "new-project") { nav.newProject = true }
                 action("Search", "magnifyingglass", route: .search)
-                action("Inbox", "tray", route: .inbox, badge: inbox.pending.count + inbox.logins.count)
+                action("Inbox", "tray", route: .inbox, badge: inbox.needsYou)
                 action("Machines", "desktopcomputer", route: .machines)
                 action("Agents", "chevron.left.forwardslash.chevron.right", route: .agents)
                 action("Credentials", "key", route: .credentials)

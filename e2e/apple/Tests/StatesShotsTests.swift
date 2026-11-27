@@ -39,7 +39,7 @@ final class StatesShotsTests: ShotCase {
         try await relaunch(state: "slow")
         print("RECORD:ProjectsLoading")
         shot("ProjectsLoading")
-        see(el("project-card"), 20)
+        see(el("project-row"), 20)
         try await Task.sleep(for: .seconds(3))
 
         try await relaunch(state: "cold")
@@ -107,7 +107,7 @@ final class StatesShotsTests: ShotCase {
         _ = try await seedWork()
         try await launch()
         openInbox()
-        see(el("inbox-row"))
+        see(el("inbox-question"))
         tab("Projects")
         openChat("Billing web")
         see(el("thread-chip"), 30)
@@ -115,14 +115,9 @@ final class StatesShotsTests: ShotCase {
 
         try await relaunch(state: "offline", keepCache: true)
         openInbox()
-        see(el("inbox-row"))
+        see(el("inbox-question"))
         see(el("offline"))
         shot("InboxOffline")
-        el("inbox-row").tap()
-        see(el("approval-detail"))
-        see(el("offline"))
-        shot("ApprovalOffline")
-        dismissSheet()
         tab("Projects")
         openChat("Billing web")
         send("Ship it tonight")
@@ -150,14 +145,12 @@ final class StatesShotsTests: ShotCase {
         dropKeyboard()
         shot("SendFailed")
         tab("Inbox")
-        see(el("inbox-row"))
-        el("inbox-row").tap()
-        see(el("approval-detail"))
-        tap("approve")
+        see(el("inbox-question"))
+        option("Allow").tap()
         see(el("action-failed"), 30)
         try await Task.sleep(for: .milliseconds(300))
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        a.name = "PApproveFailed"
+        a.name = "PAnswerFailed"
         a.lifetime = .keepAlways
         add(a)
     }

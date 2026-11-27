@@ -54,7 +54,7 @@ in the pull request that closes it.
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
 | Network and "ask before" settings in the apps | Settings > Network keeps a block list and a per-environment "only listed hosts" switch; an "Agents ask before" list can shrink the short list | The broker reads `Settings.network` (`blocked`, `listed_only`) and allows every other host; the apps have no Network screen yet and still show the credentials' "ask each time" switch, which no longer asks; the short list is fixed (production deploys and capability writes, publishing, pushing to a default branch) | `apps/apple`, `apps/client`, `broker/policy` |
-| Question panels on the iPhone | Question panels in chat, thread and Inbox; live inline thread tags; the connector on thread posts; confirmations as panels instead of approval rows | The web app draws the question panel (chat, thread, Inbox, with Undo for 5 s), inline thread tags and thread posts under the thread's name; confirmations still answer from their Inbox approval row on the web. The iPhone shows a question's first prompt as text and still answers confirmations as approvals | `apps/apple` |
+| Question panels on the iPhone | Question panels in chat, thread and Inbox; live inline thread tags; the connector on thread posts; confirmations as panels instead of approval rows | Built on the iPhone and the web. Left: an answered Inbox panel goes when the broker settles it instead of staying 5 s after; a tag's working dot doesn't pulse (it is drawn inside the text); a needs-you tag opens the thread rather than scrolling to its question; the web still answers confirmations from their Inbox approval row too | `apps/apple`, `apps/client` |
 
 ## One sign-in for every computer, real model lists (contract 17, designed 2026-11-27)
 
@@ -74,7 +74,7 @@ in the pull request that closes it.
 | --- | --- | --- | --- |
 | Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `broker/projectrows.go` |
 | Removed rows | `project.removed {id}` when a project is deleted | Projects can't be deleted yet, so nothing sends it | `broker/` |
-| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | The broker sends the rows; the apps still draw covers (iPhone) and the sidebar (web) | `apps/apple`, `apps/client` |
+| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has no avatars or rows | `apps/apple`, `apps/client` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/devices.go`, `apps/apple` |
 
 ## Memory and project files

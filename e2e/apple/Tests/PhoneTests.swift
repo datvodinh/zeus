@@ -92,6 +92,29 @@ final class ProjectsTests: AppCase {
         let names = try await broker.projectNames()
         XCTAssertEqual(names.sorted(), ["Billing web", "Zeus"])
     }
+
+    func testRowsShowTheLastMessageAndSwipeToPinAndArchive() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        _ = try await broker.project("Docs")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await launch()
+        openChat("Billing web")
+        send("hello")
+        see(text("Noted."), 30)
+        tab("Projects")
+        let billing = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
+        see(billing)
+        see(text("Noted."))
+        let docs = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Docs")).firstMatch
+        docs.swipeLeft()
+        tap("pin-project")
+        try await eventually("Docs is pinned") { try await broker.projectList().first?["name"] as? String == "Docs" }
+        billing.swipeLeft()
+        tap("archive-project")
+        gone(billing)
+        try await eventually("Billing web is archived") { try await broker.projectList().allSatisfy { $0["name"] as? String != "Billing web" } }
+    }
 }
 
 final class ChatTests: AppCase {
@@ -125,26 +148,25 @@ final class InboxTests: AppCase {
         return p
     }
 
-    func testDevApprovalApproveWithUndoAndTheThreadGoesOn() async throws {
+    func testAConfirmationAnsweredInTheInboxWithUndoAndTheThreadGoesOn() async throws {
         try XCTSkipIf(wide)
         _ = try await waitingThread("start: push the branch")
         openInbox()
-        let row = el("inbox-row")
-        see(row)
+        see(el("inbox-question"))
         see(text("git push origin main"))
-        row.tap()
-        see(el("approval-detail"))
-        tap("approve")
-        see(el("toast"))
-        tap("toast-action")
-        see(el("inbox-row"))
+        let allow = option("Allow")
+        see(allow)
+        allow.tap()
+        see(el("question-undo"))
+        tap("question-undo")
+        gone(el("question-undo"))
         let pending = try await broker.approvals()
         XCTAssertEqual(pending.count, 1)
 
-        tap("row-approve")
-        see(el("settled-row"))
-        try await eventually("the approval is decided", 20) { try await broker.approvals().isEmpty }
-        gone(el("settled-row"), 20)
+        option("Allow").tap()
+        see(el("question-answered"))
+        try await eventually("the confirmation is answered", 20) { try await broker.approvals().isEmpty }
+        gone(el("inbox-question"), 20)
         tab("Projects")
         if !el("composer").exists { openChat("Billing web") }
         let chip = el("thread-chip")
@@ -153,16 +175,56 @@ final class InboxTests: AppCase {
         see(text("Pushed."), 30)
     }
 
-    func testDenyFromTheRow() async throws {
+    func testDontAllowInTheChat() async throws {
         try XCTSkipIf(wide)
         _ = try await waitingThread("start: push one")
+        let no = option("Don")
+        see(no, 30)
+        no.tap()
+        see(el("question-undo"))
+        try await eventually("not allowed", 20) { try await broker.approvals().isEmpty }
+        see(el("question-answered"))
         openInbox()
-        see(el("inbox-row"))
-        tap("row-deny")
-        try await eventually("denied", 20) { try await broker.approvals().isEmpty }
-        see(el("settled-row"))
-        gone(el("inbox-row"))
-        gone(el("settled-row"), 20)
+        gone(el("inbox-question"))
+    }
+}
+
+final class QuestionTests: AppCase {
+    func testTheCoordinatorAsksAndTheChatAnswersInOneTap() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await launch()
+        openChat("Billing web")
+        send("which account for refunds?")
+        see(text("Which Stripe account is canonical for refunds?"), 60)
+        see(text("Recommended"))
+        tab("Inbox")
+        see(el("inbox-question"))
+        tab("Projects")
+        openChat("Billing web")
+        let eu = option("acct_9Qa")
+        see(eu)
+        eu.tap()
+        see(el("question-undo"))
+        see(text("Using"), 30)
+        see(text("acct_9Qa"))
+        see(el("question-answered"))
+    }
+
+    func testAThreadTagOpensTheThread() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.machine("linux-02")
+        try await launch()
+        openChat("Billing web")
+        send("start: tagged fix")
+        let tag = app.links["start: tagged fix"].firstMatch
+        see(tag, 60)
+        gone(el("thread-chip"), 5)
+        tag.tap()
+        see(text("Okay."), 60)
     }
 }
 

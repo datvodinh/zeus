@@ -92,6 +92,22 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   non-production approvals that need no step-up; production and secret approvals open the app.
 - **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
+- **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Kit/ProjectRows.swift`):
+  the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
+  `last_message`, the count badge (white for open questions, gray for unread) and the working dot. The app keeps the
+  `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
+  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
+  sends `project.read` with the chat's cursor. Project Settings and New Project have the Mascot picker.
+- **The chat (design system v1.8):** a status line under the avatar title capsule, coordinator prose at 21 pt where
+  `[title](thread:<id>)` links are drawn as thread tags (`Kit/Prose.swift`: a `TextRenderer` paints the capsule behind
+  the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
+  connector, and a thread the coordinator started without naming it shows as a connector line. Files are chips.
+  Questions are `QuestionPanel`s (`Kit/Questions.swift`): one tap answers, the footer holds "Answer in your own
+  words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
+  `question.answer` is sent; a production Allow asks for Face ID first. A question off screen shows the white jump
+  capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
+  sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
+  Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval).
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
