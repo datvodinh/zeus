@@ -598,6 +598,7 @@ struct ForwardSheet: View {
 }
 
 /// The words for a thread in lists: "2/5 · Prepare refunds" while it works, the question it asks, or its last line.
+@MainActor
 enum ThreadWords {
     static func sub(_ t: ThreadVm, question: String = "") -> String {
         if t.state == "needs_you" { return question.isEmpty ? t.stateLine : question }
