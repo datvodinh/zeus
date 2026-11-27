@@ -88,7 +88,7 @@ final class DesktopTests: AppCase {
         tap("thread-more")
         let item = button("New Thread")
         see(item)
-        Thread.sleep(forTimeInterval: 0.5)
+        try await Task.sleep(for: .milliseconds(500))
         item.tap()
         type("new-thread-goal", "Check the refund flow on Safari. Use the test account.")
         see(text("Check the refund flow on Safari"))
