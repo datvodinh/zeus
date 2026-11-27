@@ -52,9 +52,9 @@ SELECT coalesce(max(t), 'epoch'::timestamptz)::timestamptz AS at FROM (
 ) AS activity;
 
 -- name: CountActiveRunsByHarness :one
--- Busy runs only: a session idling after its turn holds no subscription slot.
+-- Busy runs only: a session idling after its turn, or waiting for you to sign in, holds no subscription slot.
 SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
-WHERE r.harness = $1 AND r.state IN ('starting', 'running') AND t.in_turn;
+WHERE r.harness = $1 AND r.state IN ('starting', 'running') AND t.in_turn AND t.sign_in = '';
 
 -- name: CountBusyRunsOnMachine :one
 SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id

@@ -142,7 +142,8 @@ in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 Settings > Agents and the daily brief.
 
 **Parallel cap.** A harness's subscription takes at most `max_parallel_per_subscription` runs **mid-turn** at once
-(default 3; an agent's own `max_parallel` overrides it). Idle sessions between turns do not hold a slot.
+(default 3; an agent's own `max_parallel` overrides it). Idle sessions between turns, and runs waiting for you to sign
+in, do not hold a slot; a thread paused for room is placed again as soon as one starts waiting.
 
 **At a limit.** When a run's turn ends `limited`, the broker stops the run. If the provider has an API key and today's
 spend is under the cap (`daily_spend_cap_usd`, default 20), the thread is placed again at once on the key with

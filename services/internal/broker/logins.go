@@ -50,6 +50,7 @@ func (s *Server) loginReport(ctx context.Context, d *daemonSess, l *pb.LoginRepo
 		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: id}); err == nil {
 			s.emitThreadState(ctx, nt)
 		}
+		go s.replacePaused(context.WithoutCancel(ctx))
 	} else if err == nil && t.State == "needs_you" && t.SignIn != id {
 		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: id}); err == nil {
 			s.emitThreadState(ctx, nt)
