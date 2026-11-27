@@ -12,6 +12,9 @@ struct ThreadSheet: View {
         NavigationStack(path: $nav.threadPath) {
             ThreadScreen(id: id)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { k in
+                    NewThreadSheet(from: k.id)
+                }
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -265,7 +268,7 @@ struct ThreadScreen: View {
                 }
             }
             Section {
-                Button("New Thread", systemImage: "plus") { afterMenu { newThread = true } }
+                Button("New Thread", systemImage: "plus") { afterMenu { nav.newThreadFrom = id } }
                     .accessibilityIdentifier("new-thread")
                 Button("Details", systemImage: "info.circle") { afterMenu { nav.inspector = true } }
                     .accessibilityIdentifier("toggle-details")

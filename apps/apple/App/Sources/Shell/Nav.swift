@@ -76,6 +76,8 @@ final class Nav {
     /// thread whose screen floats over the app in picture in picture.
     var threadSheet: String?
     var threadPath: [Route] = []
+    /// iPhone: the thread a New Thread sheet starts from, shown over the thread's sheet.
+    var newThreadFrom: String?
     var pip: String?
     var newSchedule = false
     var newScheduleProject = ""
