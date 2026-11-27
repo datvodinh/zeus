@@ -34,11 +34,18 @@ function jwt() {
 
 async function api(path, { method = "GET", body } = {}) {
   for (let i = 0; ; i++) {
-    const res = await fetch(path.startsWith("http") ? path : API + path, {
-      method,
-      headers: { Authorization: `Bearer ${jwt()}`, "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    let res;
+    try {
+      res = await fetch(path.startsWith("http") ? path : API + path, {
+        method,
+        headers: { Authorization: `Bearer ${jwt()}`, "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (e) {
+      if (i >= 6) throw e;
+      await sleep(10000 * (i + 1));
+      continue;
+    }
     if (res.status >= 500 && i < 4) {
       await sleep(5000 * (i + 1));
       continue;
