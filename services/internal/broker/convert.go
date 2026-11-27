@@ -42,6 +42,7 @@ func threadPB(t store.Thread) *pb.Thread {
 		Reason: t.Reason, Fix: t.Fix, Latest: t.Latest, Needs: needsFromJSON(t.Needs), Harness: t.Harness,
 		Provider: t.Provider, Model: t.Model, CreatedMs: ms(t.CreatedAt), UpdatedMs: ms(t.UpdatedAt),
 		ScheduleLabel: t.ScheduleLabel, PauseReason: pauseReason(t), Inbound: t.Inbound, Active: t.InTurn, SignIn: t.SignIn,
+		PlanNow: t.PlanNow, PlanTotal: t.PlanTotal,
 	}
 }
 

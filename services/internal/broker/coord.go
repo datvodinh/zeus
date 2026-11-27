@@ -708,6 +708,7 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 			}
 		}
 		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: r.ID + ":plan", Body: &pb.StreamEvent_Plan{Plan: &pb.PlanUpdate{Steps: steps}}})
+		s.keepPlan(ctx, t, steps)
 		return `{"ok":true}`, nil
 	case "report_output":
 		o := &pb.Output{Id: ids.New("out"), Kind: str("kind"), Name: str("name"), Url: str("url")}

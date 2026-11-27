@@ -511,6 +511,14 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .desktopClose(newValue)}
   }
 
+  public var threadSteps: Protocol_V1_ThreadSteps {
+    get {
+      if case .threadSteps(let v)? = _storage._params {return v}
+      return Protocol_V1_ThreadSteps()
+    }
+    set {_uniqueStorage()._params = .threadSteps(newValue)}
+  }
+
   public var loginCode: Protocol_V1_LoginCode {
     get {
       if case .loginCode(let v)? = _storage._params {return v}
@@ -737,6 +745,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case desktopList(Protocol_V1_DesktopList)
     case desktopOpen(Protocol_V1_DesktopOpen)
     case desktopClose(Protocol_V1_DesktopClose)
+    case threadSteps(Protocol_V1_ThreadSteps)
     case loginCode(Protocol_V1_LoginCode)
     /// daemon
     case pairJoin(Protocol_V1_PairJoin)
@@ -1078,6 +1087,14 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .desktop(newValue)}
   }
 
+  public var steps: Protocol_V1_Steps {
+    get {
+      if case .steps(let v)? = _storage._result {return v}
+      return Protocol_V1_Steps()
+    }
+    set {_uniqueStorage()._result = .steps(newValue)}
+  }
+
   public var coordToolResult: Protocol_V1_CoordToolResult {
     get {
       if case .coordToolResult(let v)? = _storage._result {return v}
@@ -1124,6 +1141,7 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case file(Protocol_V1_FileEntry)
     case desktops(Protocol_V1_Desktops)
     case desktop(Protocol_V1_Desktop)
+    case steps(Protocol_V1_Steps)
     case coordToolResult(Protocol_V1_CoordToolResult)
 
   }
@@ -1406,7 +1424,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{4}\u{f}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{4}\u{f}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2397,6 +2415,19 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .desktopClose(v)
           }
         }()
+        case 111: try {
+          var v: Protocol_V1_ThreadSteps?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .threadSteps(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .threadSteps(v)
+          }
+        }()
         default: break
         }
       }
@@ -2711,6 +2742,10 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .desktopClose(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 110)
       }()
+      case .threadSteps?: try {
+        guard case .threadSteps(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 111)
+      }()
       case nil: break
       }
     }
@@ -2737,7 +2772,7 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{4}\u{6}coord_tool_result\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{1}steps\0\u{4}\u{5}coord_tool_result\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3234,6 +3269,19 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
             _storage._result = .desktop(v)
           }
         }()
+        case 45: try {
+          var v: Protocol_V1_Steps?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .steps(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .steps(v)
+          }
+        }()
         case 50: try {
           var v: Protocol_V1_CoordToolResult?
           var hadOneofValue = false
@@ -3408,6 +3456,10 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
       case .desktop?: try {
         guard case .desktop(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 44)
+      }()
+      case .steps?: try {
+        guard case .steps(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
       }()
       case .coordToolResult?: try {
         guard case .coordToolResult(let v)? = _storage._result else { preconditionFailure() }

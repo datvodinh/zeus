@@ -48,8 +48,8 @@ in the pull request that closes it.
 | --- | --- | --- | --- |
 | Approve in chat and in the thread | The approval card in chat and in the thread has Approve / Deny; `Approval.resolved_from` says where you answered | The broker already sends `approval.requested` and `approval.resolved` to the chat, the thread and the Inbox under one id, and `approval.resolve` works from any screen; the apps draw a read-only pointer outside the Inbox, and there is no `resolved_from` | `apps/apple`, `apps/client`, `broker/approvals.go` |
 | Decisions in the Inbox | `request_decision` items are also Inbox rows; answering there answers the chat card | Decisions are emitted on the chat stream only | `broker/coord.go`, `broker/app.go` |
-| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | `thread.started` and `thread.state` carry state, latest line and `active`; no plan counts on `Thread` | `broker/threads.go`, apps |
-| Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | `cu_step` has action, position and text only: no screenshot is stored (`screenshot_blob` is never set) and the computer tools' `why` is dropped | `daemon/run.go`, `broker`, apps |
+| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change; the apps don't draw them yet | apps |
+| Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`; the apps don't show them yet | apps |
 
 ## Memory and project files
 

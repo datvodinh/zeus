@@ -13,3 +13,7 @@ SELECT * FROM (SELECT * FROM events WHERE stream = $1 AND kind = ANY($2::text[])
 
 -- name: StreamHead :one
 SELECT coalesce((SELECT seq FROM stream_heads WHERE stream = $1), 0)::bigint;
+
+-- name: StepEvents :many
+-- A thread's steps in order; step n is the nth (steps are never compacted: each has its own id).
+SELECT * FROM events WHERE stream = $1 AND kind = 'step' ORDER BY seq OFFSET sqlc.arg(after)::int LIMIT sqlc.arg(lim)::int;

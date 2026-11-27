@@ -322,6 +322,8 @@ type Thread struct {
 	Inbound       string
 	InTurn        bool
 	SignIn        string
+	PlanNow       int32
+	PlanTotal     int32
 }
 
 type UsageMeter struct {

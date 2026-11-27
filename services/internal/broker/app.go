@@ -188,6 +188,12 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
+	case *pb.Request_ThreadSteps:
+		st, err := s.threadSteps(ctx, p.ThreadSteps)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Steps{Steps: st}}, nil
 	case *pb.Request_DecisionAnswer:
 		return nil, s.answerDecision(ctx, a.who, p.DecisionAnswer)
 	case *pb.Request_SetupCodeCreate:

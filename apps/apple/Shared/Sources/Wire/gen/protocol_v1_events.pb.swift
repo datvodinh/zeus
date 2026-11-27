@@ -11,6 +11,11 @@
 /// Stream events: the one shape every surface folds. UI state = events folded in seq order, merged by id.
 /// Streams: "chat:<project>", "thread:<thread>", "inbox", "fleet". The broker assigns seq per stream.
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
+import Foundation
+#endif
 import SwiftProtobuf
 
 // If the compiler emits an error on this type, it is because this file
@@ -320,6 +325,14 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     set {_uniqueStorage()._body = .desktopChanged(newValue)}
   }
 
+  public var step: Protocol_V1_Step {
+    get {
+      if case .step(let v)? = _storage._body {return v}
+      return Protocol_V1_Step()
+    }
+    set {_uniqueStorage()._body = .step(newValue)}
+  }
+
   public var other: Protocol_V1_Other {
     get {
       if case .other(let v)? = _storage._body {return v}
@@ -362,6 +375,7 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     case scheduleEvent(Protocol_V1_ScheduleEvent)
     case fileChanged(Protocol_V1_FileChanged)
     case desktopChanged(Protocol_V1_DesktopChanged)
+    case step(Protocol_V1_Step)
     case other(Protocol_V1_Other)
 
   }
@@ -697,6 +711,53 @@ public nonisolated struct Protocol_V1_ScreenInfo: Sendable {
   public var width: Int32 = 0
 
   public var height: Int32 = 0
+
+  /// The latest computer step, for the live screen's caption.
+  public var stepLabel: String = String()
+
+  public var stepIndex: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Step is one thing an agent did, in one ordered list per thread (id step:<index>): every computer action and every
+/// tool call. A computer step keeps the screen as it was after the action (GET /v1/threads/{thread}/steps/{index}).
+public nonisolated struct Protocol_V1_Step: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// 1-based across the thread's runs; the broker numbers them.
+  public var index: Int32 = 0
+
+  public var atMs: Int64 = 0
+
+  /// computer | tool
+  public var kind: String = String()
+
+  /// A short verb and object: "Click (300, 230)", "Type “hello”", "Edit revenue.sql".
+  public var label: String = String()
+
+  /// The agent's reason, from the computer tools' why.
+  public var why: String = String()
+
+  /// The tool's own words (Details): the command, the path, the keys.
+  public var detail: String = String()
+
+  public var x: Int32 = 0
+
+  public var y: Int32 = 0
+
+  /// Set by the broker when the step has a screenshot.
+  public var screenshotBlob: String = String()
+
+  /// done | failed
+  public var status: String = String()
+
+  /// The screenshot after the action, daemon to broker only: the broker stores it and clears this.
+  public var screenshot: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1085,7 +1146,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{2}:other\0\u{c}\u{1c}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{2}9other\0\u{c}\u{1c}\u{1}")
 
   fileprivate class _StorageClass {
     var _stream: String = String()
@@ -1542,6 +1603,19 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
             _storage._body = .desktopChanged(v)
           }
         }()
+        case 42: try {
+          var v: Protocol_V1_Step?
+          var hadOneofValue = false
+          if let current = _storage._body {
+            hadOneofValue = true
+            if case .step(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._body = .step(v)
+          }
+        }()
         case 99: try {
           var v: Protocol_V1_Other?
           var hadOneofValue = false
@@ -1712,6 +1786,10 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
       case .desktopChanged?: try {
         guard case .desktopChanged(let v)? = _storage._body else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 41)
+      }()
+      case .step?: try {
+        guard case .step(let v)? = _storage._body else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 42)
       }()
       case .other?: try {
         guard case .other(let v)? = _storage._body else { preconditionFailure() }
@@ -2366,7 +2444,7 @@ nonisolated extension Protocol_V1_DesktopChanged: SwiftProtobuf.Message, SwiftPr
 
 nonisolated extension Protocol_V1_ScreenInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}live\0\u{1}driving\0\u{1}width\0\u{1}height\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}live\0\u{1}driving\0\u{1}width\0\u{1}height\0\u{3}step_label\0\u{3}step_index\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2379,6 +2457,8 @@ nonisolated extension Protocol_V1_ScreenInfo: SwiftProtobuf.Message, SwiftProtob
       case 3: try { try decoder.decodeSingularStringField(value: &self.driving) }()
       case 4: try { try decoder.decodeSingularInt32Field(value: &self.width) }()
       case 5: try { try decoder.decodeSingularInt32Field(value: &self.height) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.stepLabel) }()
+      case 7: try { try decoder.decodeSingularInt32Field(value: &self.stepIndex) }()
       default: break
       }
     }
@@ -2400,6 +2480,12 @@ nonisolated extension Protocol_V1_ScreenInfo: SwiftProtobuf.Message, SwiftProtob
     if self.height != 0 {
       try visitor.visitSingularInt32Field(value: self.height, fieldNumber: 5)
     }
+    if !self.stepLabel.isEmpty {
+      try visitor.visitSingularStringField(value: self.stepLabel, fieldNumber: 6)
+    }
+    if self.stepIndex != 0 {
+      try visitor.visitSingularInt32Field(value: self.stepIndex, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2409,6 +2495,88 @@ nonisolated extension Protocol_V1_ScreenInfo: SwiftProtobuf.Message, SwiftProtob
     if lhs.driving != rhs.driving {return false}
     if lhs.width != rhs.width {return false}
     if lhs.height != rhs.height {return false}
+    if lhs.stepLabel != rhs.stepLabel {return false}
+    if lhs.stepIndex != rhs.stepIndex {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_Step: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Step"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}index\0\u{3}at_ms\0\u{1}kind\0\u{1}label\0\u{1}why\0\u{1}detail\0\u{1}x\0\u{1}y\0\u{3}screenshot_blob\0\u{1}status\0\u{1}screenshot\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.index) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.atMs) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.label) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.why) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.detail) }()
+      case 7: try { try decoder.decodeSingularInt32Field(value: &self.x) }()
+      case 8: try { try decoder.decodeSingularInt32Field(value: &self.y) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.screenshotBlob) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.status) }()
+      case 11: try { try decoder.decodeSingularBytesField(value: &self.screenshot) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.index != 0 {
+      try visitor.visitSingularInt32Field(value: self.index, fieldNumber: 1)
+    }
+    if self.atMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.atMs, fieldNumber: 2)
+    }
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 3)
+    }
+    if !self.label.isEmpty {
+      try visitor.visitSingularStringField(value: self.label, fieldNumber: 4)
+    }
+    if !self.why.isEmpty {
+      try visitor.visitSingularStringField(value: self.why, fieldNumber: 5)
+    }
+    if !self.detail.isEmpty {
+      try visitor.visitSingularStringField(value: self.detail, fieldNumber: 6)
+    }
+    if self.x != 0 {
+      try visitor.visitSingularInt32Field(value: self.x, fieldNumber: 7)
+    }
+    if self.y != 0 {
+      try visitor.visitSingularInt32Field(value: self.y, fieldNumber: 8)
+    }
+    if !self.screenshotBlob.isEmpty {
+      try visitor.visitSingularStringField(value: self.screenshotBlob, fieldNumber: 9)
+    }
+    if !self.status.isEmpty {
+      try visitor.visitSingularStringField(value: self.status, fieldNumber: 10)
+    }
+    if !self.screenshot.isEmpty {
+      try visitor.visitSingularBytesField(value: self.screenshot, fieldNumber: 11)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_Step, rhs: Protocol_V1_Step) -> Bool {
+    if lhs.index != rhs.index {return false}
+    if lhs.atMs != rhs.atMs {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.label != rhs.label {return false}
+    if lhs.why != rhs.why {return false}
+    if lhs.detail != rhs.detail {return false}
+    if lhs.x != rhs.x {return false}
+    if lhs.y != rhs.y {return false}
+    if lhs.screenshotBlob != rhs.screenshotBlob {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs.screenshot != rhs.screenshot {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

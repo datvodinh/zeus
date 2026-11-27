@@ -122,6 +122,44 @@ func (q *Queries) NextSeq(ctx context.Context, stream string) (int64, error) {
 	return seq, err
 }
 
+const stepEvents = `-- name: StepEvents :many
+SELECT stream, seq, id, kind, ts, body FROM events WHERE stream = $1 AND kind = 'step' ORDER BY seq OFFSET $2::int LIMIT $3::int
+`
+
+type StepEventsParams struct {
+	Stream string
+	After  int32
+	Lim    int32
+}
+
+// A thread's steps in order; step n is the nth (steps are never compacted: each has its own id).
+func (q *Queries) StepEvents(ctx context.Context, arg StepEventsParams) ([]Event, error) {
+	rows, err := q.db.Query(ctx, stepEvents, arg.Stream, arg.After, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Event
+	for rows.Next() {
+		var i Event
+		if err := rows.Scan(
+			&i.Stream,
+			&i.Seq,
+			&i.ID,
+			&i.Kind,
+			&i.Ts,
+			&i.Body,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const streamHead = `-- name: StreamHead :one
 SELECT coalesce((SELECT seq FROM stream_heads WHERE stream = $1), 0)::bigint
 `
