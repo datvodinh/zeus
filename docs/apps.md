@@ -116,6 +116,15 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
   Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
+- **The thread (iPhone, design system v1.6 to v1.9):** a thread opens as a sheet over the page you were on
+  (`Nav.threadSheet`, with its own stack for the plan and Take Over), never a pushed page. The sheet has the grabber,
+  a close button, the title and a menu (Take Over and Pause, New Thread, Details and Follow, Resolve and a red Stop).
+  Under it: the status line ("■ Needs you · linux-02 · Claude Sonnet 5", the needs-you part in text color), the live
+  frame (`ThreadFrame`: the screen or the terminal's last lines at radius 14 over a 48 pt bar with what it does now,
+  picture in picture and full screen), the plan bar (design system 23: a segment per step, the current step, "2 of 5",
+  the whole plan pushed), then the feed with one step row per tool call (design system 24: time, glyph, words; tap
+  for what the call showed) and a "Message thread" composer. Picture in picture floats the screen over the app in a
+  corner you drag it to; a tap opens the thread again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group

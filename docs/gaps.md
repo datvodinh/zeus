@@ -47,7 +47,7 @@ in the pull request that closes it.
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
 | Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change; the apps don't draw them yet | apps |
-| Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`; the apps don't show them yet | apps |
+| Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`. The iPhone thread sheet draws one step row per tool call from the feed and the plan bar; it does not read `thread.steps` yet, so tapping a step opens what the call showed rather than the screen as it was (Look back, with the Live capsule) | apps |
 
 ## Agents on their own, questions only (contract 16, 2026-11-27; broker built)
 

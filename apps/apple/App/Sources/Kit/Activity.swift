@@ -45,6 +45,37 @@ enum Act {
         }
     }
 
+    /// The glyph of a step row: what kind of thing the call did.
+    static func symbol(_ t: ToolCall) -> String {
+        let category = t.category.isEmpty && (t.native == "Bash" || t.native == "shell") ? "execute" : t.category
+        switch category {
+        case "read": return "doc.text"
+        case "edit": return "pencil"
+        case "execute": return "terminal"
+        case "search": return "magnifyingglass"
+        case "fetch": return "globe"
+        case "mcp": return "wrench.and.screwdriver"
+        case "computer":
+            let typing = t.native.localizedCaseInsensitiveContains("type") || t.native.localizedCaseInsensitiveContains("key")
+            return typing ? "keyboard" : "cursorarrow.click"
+        default: return "circle"
+        }
+    }
+
+    /// What a call is about: its command, the file's name, or its title.
+    static func object(_ t: ToolCall) -> String {
+        if t.isCommand, let c = t.command { return c }
+        if let path = t.content.first(where: { !$0.path.isEmpty })?.path { return (path as NSString).lastPathComponent }
+        return t.title.isEmpty ? t.native : t.title
+    }
+
+    /// A step row's words: the call's own title ("Run the checkout tests"), else the verb and what it acted on.
+    static func step(_ t: ToolCall) -> String {
+        if !t.title.isEmpty { return t.title }
+        let v = verb(t.category, t.native)
+        return "\(t.running ? v.present : v.past) \(object(t))"
+    }
+
     /// "Ran 2 commands, edited 1 file": counts in order of first appearance.
     static func summary(_ tools: [ToolCall]) -> String {
         var order: [String] = []
@@ -260,6 +291,79 @@ struct ToolGroup: View {
     }
 }
 
+/// iPhone: a thread's tool calls as step rows (design system 24), one per call.
+struct StepRows: View {
+    let tools: [ToolCall]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(tools) { StepRow(tool: $0) }
+        }
+    }
+}
+
+/// One step: the time in mono, the call's glyph, what it did; the running one in text color with a spinner. A tap
+/// opens what the call showed under it.
+struct StepRow: View {
+    let tool: ToolCall
+    @State private var open = false
+    @Environment(\.toolsBlocked) private var blocked
+
+    var body: some View {
+        let moving = tool.running && !blocked
+        let failed = tool.status == "failed" || (tool.isCommand && tool.exitCode != 0 && !tool.running)
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                if !tool.running { withAnimation(.spring(duration: 0.3)) { open.toggle() } }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(verbatim: Date(timeIntervalSince1970: Double(tool.tsMs) / 1000).formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
+                        .font(Theme.mono(15))
+                        .foregroundStyle(moving ? Theme.text : Theme.text3)
+                        .frame(width: 52, alignment: .leading)
+                    Group {
+                        if moving {
+                            Spinner(size: 13, line: 1.6)
+                        } else if tool.running {
+                            Circle().fill(Theme.text4).frame(width: 7, height: 7)
+                        } else {
+                            Image(systemName: failed ? "xmark" : Act.symbol(tool))
+                                .font(.scaled(size: 16))
+                                .foregroundStyle(failed ? Theme.danger : Theme.text2)
+                        }
+                    }
+                    .frame(width: 22)
+                    Text(Act.step(tool))
+                        .font(.scaled(size: 19, weight: moving ? .semibold : .regular))
+                        .foregroundStyle(moving || open ? Theme.text : Theme.text2)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: 44)
+                .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(open ? Theme.bg3 : Color.clear))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if moving, tool.isCommand {
+                OutputPeek(text: tool.text)
+                    .padding(.leading, 92)
+                    .padding(.trailing, 10)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
+            }
+            if open {
+                ToolBody(tool: tool, several: false)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: tool.running)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("step-row")
+    }
+}
+
 /// One tool call: glyph, verb, object, result. A running command shows its last lines in a fixed peek.
 extension EnvironmentValues {
     /// The thread waits on you: a call still in flight is held, not running.
@@ -343,11 +447,7 @@ struct ToolRow: View {
         .accessibilityIdentifier("tool-row")
     }
 
-    private var object: String {
-        if tool.isCommand, let c = tool.command { return c }
-        if let path = tool.content.first(where: { !$0.path.isEmpty })?.path { return (path as NSString).lastPathComponent }
-        return tool.title.isEmpty ? tool.native : tool.title
-    }
+    private var object: String { Act.object(tool) }
 
     private func resultText(failed: Bool) -> String {
         let r = tool.result
