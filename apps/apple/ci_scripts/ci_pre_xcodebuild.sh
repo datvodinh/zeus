@@ -26,6 +26,8 @@ echo "Tests: ${only:-all}; shots: ${shots:-no}"
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
 brew install postgresql@17 livekit uv >/dev/null
 brew_bin="$(brew --prefix)/bin"
+# The sandbox sidecar's first `uv run` downloads Python and its packages; do it now, not inside a test's wait.
+"$brew_bin/uv" sync --quiet --project "$stack/sidecars/sandbox" || echo "sidecar sync failed"
 pg="$(brew --prefix postgresql@17)/bin"
 rm -rf "$work/pg"
 "$pg/initdb" -D "$work/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
