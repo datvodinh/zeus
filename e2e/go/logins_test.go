@@ -156,13 +156,25 @@ func TestCodexSignInOnceRunsEverywhere(t *testing.T) {
 		th := ev.GetThreadState().GetThread()
 		return th.GetId() == waiting.Id && th.State == "needs_you" && th.SignIn == "login:codex"
 	})
+	// Threads waiting on the sign-in hold no subscription slot: a fourth one waits too, rather than pausing for room.
+	more := []*pb.Thread{waiting}
+	for _, n := range []string{"two", "three", "four"} {
+		x := startThread(t, app, pr.Id, "start: openai after expiry "+n)
+		app.Wait("chat:"+pr.Id, 30*time.Second, "thread "+n+" waits on the shared item", func(ev *pb.StreamEvent) bool {
+			th := ev.GetThreadState().GetThread()
+			return th.GetId() == x.Id && th.State == "needs_you" && th.SignIn == "login:codex"
+		})
+		more = append(more, x)
+	}
 	time.Sleep(4 * time.Second)
 	if r, _ := sharedItems(app); r != 1 || machineItems(app, "b") != 0 {
 		t.Fatalf("still one item: %d shared, %d on b", r, machineItems(app, "b"))
 	}
 	_ = os.Remove(filepath.Join(m.FakeDir, "codex-renew-refused"))
 	signInCodex(t, app, m, "b")
-	waitFinished(t, app, waiting.Id, 1)
+	for _, x := range more {
+		waitFinished(t, app, x.Id, 1)
+	}
 	if txt := app.Text("thread:" + waiting.Id); len(txt) == 0 || txt[len(txt)-1] != "Refreshed." {
 		t.Fatalf("the waiting thread ran after the new sign-in: %q", txt)
 	}

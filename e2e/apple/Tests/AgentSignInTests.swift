@@ -108,7 +108,7 @@ final class AgentSignInTests: ShotCase {
         var seen = ""
         try await eventually("three threads wait on the Codex sign-in; threads: \(seen)", 90) {
             let ts = ((try await broker.do(["threadList": ["project": project]])["threads"] as? JSON)?["threads"] as? [JSON]) ?? []
-            seen = ts.map { "\($0["title"] ?? "") \($0["state"] ?? "") \($0["signIn"] ?? "")" }.joined(separator: "; ")
+            seen = ts.map { "\($0["title"] ?? "") \($0["state"] ?? "") \($0["reason"] ?? "") \($0["signIn"] ?? "")" }.joined(separator: "; ")
             return ts.filter { $0["state"] as? String == "needs_you" && $0["signIn"] as? String == "login:codex" }.count == 3
         }
         print("THREADS: \(seen)")
