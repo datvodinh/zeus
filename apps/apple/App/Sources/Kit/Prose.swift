@@ -114,7 +114,8 @@ struct TagRenderer: TextRenderer {
                 let b = run.typographicBounds.rect
                 boxes[t.n] = (boxes[t.n].map { $0.0.union(b) } ?? b, t)
             }
-            for (_, (b, t)) in boxes {
+            for (_, box) in boxes {
+                let (b, t) = box
                 let r = CGRect(x: b.minX, y: b.midY - 13, width: b.width, height: 26)
                 ctx.fill(Capsule().path(in: r), with: .color(t.kind == .needs ? Theme.needsYou : Theme.bg3))
             }

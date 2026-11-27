@@ -10,11 +10,11 @@ struct MochiAvatar: View {
 
     var body: some View {
         let a = ProjectLook.avatar(id: project.id, avatar: project.avatar)
-        MochiFace(look: a.look, tone: a.tone, size: size)
+        MochiBust(look: a.look, tone: a.tone, size: size)
     }
 }
 
-struct MochiFace: View {
+struct MochiBust: View {
     let look: String
     let tone: String
     var size: CGFloat = 60
@@ -195,7 +195,7 @@ struct MascotPicker: View {
                 ForEach(ProjectLook.avatarLooks, id: \.key) { l in
                     Button { look = l.key } label: {
                         VStack(spacing: 6) {
-                            MochiFace(look: l.key, tone: tone, size: 72)
+                            MochiBust(look: l.key, tone: tone, size: 72)
                                 .overlay(Circle().stroke(Theme.text, lineWidth: look == l.key ? 2.5 : 0).padding(-4))
                             Text(l.name).font(.scaled(size: 13)).foregroundStyle(look == l.key ? Theme.text : Theme.text2).lineLimit(1)
                         }
@@ -209,7 +209,7 @@ struct MascotPicker: View {
             HStack(spacing: 18) {
                 ForEach(["1", "2", "3"], id: \.self) { t in
                     Button { tone = t } label: {
-                        Circle().fill(MochiFace.fill(t)).frame(width: 36, height: 36)
+                        Circle().fill(MochiBust.fill(t)).frame(width: 36, height: 36)
                             .overlay(Circle().stroke(Theme.text, lineWidth: tone == t ? 2.5 : 0).padding(-4))
                     }
                     .buttonStyle(.plain)

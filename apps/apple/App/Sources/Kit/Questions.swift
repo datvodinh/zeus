@@ -57,7 +57,7 @@ final class HeldAnswers {
 /// and the Inbox. One tap answers; the footer offers your own words before and Undo for 5 s after.
 extension EnvironmentValues {
     /// Tells the chat whether a question's panel is on screen, for the jump capsule.
-    @Entry var questionSeen: ((String, Bool) -> Void)? = nil
+    @Entry var questionSeen: (@MainActor @Sendable (String, Bool) -> Void)? = nil
 }
 
 struct QuestionPanel: View {

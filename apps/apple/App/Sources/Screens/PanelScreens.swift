@@ -171,7 +171,7 @@ struct ProjectSettings: View {
     var body: some View {
         let p = model.project(project)
         let dirty = p.map { $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility
-            || ProjectLook.avatar(id: $0.id, avatar: $0.avatar) != (look, tone) } ?? false
+            || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).look != look || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).tone != tone } ?? false
         Page(spacing: 22) {
             Group2(head: "Name") {
                 TextField("Name", text: $name)
@@ -219,7 +219,9 @@ struct ProjectSettings: View {
         instructions = p.instructions
         env = p.env.isEmpty ? "dev" : p.env
         visibility = p.sessionVisibility.isEmpty ? "env" : p.sessionVisibility
-        (look, tone) = ProjectLook.avatar(id: p.id, avatar: p.avatar)
+        let a = ProjectLook.avatar(id: p.id, avatar: p.avatar)
+        look = a.look
+        tone = a.tone
     }
 
     private func save() async {
