@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.30
+# Zeus interaction contract v1.31
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -27,8 +27,7 @@ The coordinator-led model is the core, but Zeus takes the best of several produc
 | Agent | workspace pool | A harness + model config: Claude Code, Codex, OpenCode, computer-use. Config only | Settings > Agents. Harness names never appear in chat or threads (Details only) |
 | Credentials | workspace pool, scoped per environment | Secrets and logins per env (names only shown) | Settings > Credentials (environments) |
 | Output | thread | File, artifact, PR, screenshot, link | Output chips on messages, thread header |
-| Approval | workspace Inbox | A permission request from any run | Shown in the Inbox (one across all projects, each item labeled with its project) and as a card in the project chat and the thread; you approve or deny on any of them (v1.30). Prod needs the passkey wherever you tap |
-| Question / decision | thread | Something a thread needs you to answer or choose | Relayed as a coordinator chat message; also visible in the thread |
+| Question | workspace Inbox | Something an agent or the coordinator needs you to answer: one to four questions, each with 2 to 4 options, a recommended one and room for your own words. The few confirmations policy still requires arrive in the same shape (v1.31) | The Inbox (one across all projects, labeled with its project), and a card in the project chat and in its thread; answer on any of them |
 | Live screen | run | Video of a computer run, with Take over | Thread card, thread view, full screen |
 | Desktop | computer | A screen on a computer: a sandbox desktop (per run, or the computer's own standing one) or the computer's real screen (host, off until you turn it on). One driver at a time: an agent or you (v1.26) | Machines > computer > Screen, live thumbnails in Machines, the thread's live screen |
 
@@ -45,12 +44,12 @@ Run (Details only): `queued` · `starting` · `running` · `handing_off` · `fin
 2. For real work: plans, starts one or more threads, picks computer and agent, posts a thread card per thread.
 3. Splits work into several threads across computers when it needs it (e.g. code on Linux, Safari test on a Mac, prod query via a node).
 4. Relays questions as chat messages; your answer in chat goes to the thread. You may also answer in the thread directly.
-5. Approvals: the broker puts the approval card itself in the chat (exact action, Approve / Deny), and the same item in the Inbox; the coordinator adds at most one line of context. It still cannot approve anything itself.
+5. Questions: an agent's question shows as a card in the chat and in the Inbox without the coordinator relaying it; the coordinator adds at most one line of context. It cannot answer for you or approve anything.
 6. On finish/failure: one short summary with output chips and a link to the thread.
 7. On computer offline or move: one note in plain words ("moved to another computer"); the computer name is in thread Details.
 8. Never approves anything, holds no secrets, does no task work itself: research, files, code, documents and anything past a few lookups go to a thread.
 9. Proactive: the broker posts a daily brief (event `brief.posted`); the coordinator and otherwise messages you only when something needs you. Frequency and topics are set in project settings.
-10. Approval items show the exact action (command, recipient, amount). Policy can mark actions as always blocked, even when approved.
+10. Agents work on their own: commands, installs and connections never ask (section 16). A confirmation policy still requires shows the exact action (command, recipient, amount) as a question. Policy can mark actions as always blocked.
 
 ## 4. Placement
 
@@ -79,8 +78,8 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `agent_message`, `thought`, `tool_call` | Thread view (tool calls collapsed, expand for diff/terminal) |
 | Coordinator live output | Project chat while a wake runs: `session_state` id `coordinator:<wake>` (running, idle) drives Thinking; `thought` and `tool_call` (ids `co:<wake>:…`, post_message calls left out); the host's text is the coordinator's `chat.message`, streamed by `append` |
 | `screen.*`, `cu_step` | Live thumbnail on card, live screen in thread, full screen with Take over |
-| `approval.requested` | Inbox badge and row (with project label); an approval card with Approve / Deny in chat and in the thread |
-| `approval.resolved` | Inbox row clears and every card folds to its outcome, with where you answered ("Approved in chat"); thread continues |
+| `question.asked` | Inbox badge and row (with project label); a question card in chat and in the thread. A confirmation is a question too |
+| `question.answered` | Inbox row clears and every card folds to the answer, with where you answered ("Answered in chat"); the thread gets the answer and continues |
 | `question` | Coordinator chat message (and in the thread) |
 | `thread.idle` | Turn ended: card stops its spinner (`Thread.active` false), state stays working or review_ready; coordinator reports it and resolves once the goal is met |
 | `thread.failed` | Coordinator summary with output chips (`thread.done` is for script runs only) |
@@ -185,25 +184,46 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 
 ## 15. Decisions where you are, threads you can see start, watching an agent work (Dat, 2026-11-27; designed, not built)
 Dat: "all the decision that need me should both go in inbox and go inside the coordinator message", "I don't see anything that indicates that the coordinator has spawned a sub-agent", and for computer use "I can see the screen doing work in real time without interfere the agent work, and still see its progress". Boards: the UX thread's audit page (the screens wait for Dat's approval; the rules below are his words).
-- **One item, every surface.** An approval or a decision is one item with one id. It shows in the Inbox, in the project chat and in its thread, and answering it on one resolves it on all (`ap:<id>` and the decision's id are the merge keys, as built for approvals). `approval.resolve` and `decision.answer` work from any of them. Prod approvals need the passkey step-up on every surface. The coordinator still cannot approve: only your tap does.
-- **Decisions reach the Inbox too.** `request_decision` cards (today chat only) are also Inbox items, with the project label; `decision.answer` from the Inbox answers the chat card.
+- **One item, every surface.** Anything that needs your answer is one item with one id. It shows in the Inbox, in the project chat and in its thread, and answering it on one resolves it on all. Since v1.31 that item is a question (section 16), not an approval of a command.
+- **Coordinator decisions are questions too.** `request_decision` makes the same item as an agent's question, so it reaches the Inbox as well as the chat.
 - **A thread starting is visible.** When the coordinator (or an agent) starts a thread, the chat gets its card at once, and the card is live: state, the current checklist step ("2 of 5"), the latest line, a live dot while a turn runs, a live thumbnail while it is on a screen. The coordinator's turn shows "Started <title>" as its tool line (built), and its reply links the thread.
 - **Watching never interferes.** The live screen is watch-only: it sends no input, and the agent keeps working. Take over is a separate, explicit action (the thread's menu), as before.
 - **Steps beside the screen.** A thread has one ordered list of steps, merged from computer actions and tool calls: a short label ("Click Refunds", "Edit revenue.sql"), the agent's reason, and for computer steps the screenshot after the action, so tapping a step shows the screen as it was. The current step's label rides with the live screen (caption, picture-in-picture).
 - **Wire (planned):**
   - `Thread.plan_now`, `Thread.plan_total` (from the latest `plan`), sent with `thread.state` on the chat stream. `Thread.desktop` is already there.
-  - `Approval.resolved_from`: chat | inbox | thread, set from `ApprovalResolve.from`.
-  - `Decision` gains `project`, `thread`; the broker also emits it on `inbox` with the same id; `DecisionAnswer.from`.
+  - Questions and their answers: section 16 (replaces `Approval.resolved_from` and the `Decision` changes of v1.30).
   - `Step {index, at_ms, kind: computer | tool, label, why, detail, x, y, screenshot_blob, status}` as `step` events in the thread stream, id `step:<index>`; `thread.steps {thread, after, limit}` pages them. The daemon makes one for every `cu_step` and `tool_call` (label from the tool title or the action and its target; `why` from the computer tools' `why` argument, which is recorded nowhere today). Every computer step stores its screenshot as a blob (today `CuStep.screenshot_blob` is never set). Blobs follow event retention.
   - `ScreenInfo.step_label`, `ScreenInfo.step_index`, updated with each step.
 - **UX choices waiting for Dat's approval of the boards:** a thread opens as a sheet over the project chat; thread Details drops the State row.
+
+## 16. Agents work on their own; the Inbox is for questions (Dat, 2026-11-27; designed, not built)
+Dat: "the goal is for the agent to work autonomously, not to stop and ask meaningless questions. I don't want it to show every time how datadog ask to connect. So the inbox is meant like when the Claude Code use the clarify tool ... not to approve every command". And: "More elegant for me, like how claude project, it can also tag inline".
+- Until this is built, sections 11 and 12 describe what runs (approvals for schedules, secrets, network hosts and production steps).
+- **Allowed unless a rule says otherwise.** Policy's default flips from ask to allow, in every environment. Commands, file edits, installs, third-party tools, computer actions and network connections run without a card. Every decision is still in the audit log, and Details shows what ran. The broker stays the gate (hooks, protocol approvals and the egress proxy still report every step); it just answers at once.
+- **What guards instead of you.** The thread's own folder and sandbox; desktops in sandboxes (the real screen only behind your switch); secrets leased per environment and never shown in events; the secret scanner on everything that leaves a computer; no GitHub token in agents (the broker opens pull requests); the always-blocked list (`rm -rf /`, force push, `mkfs`, `dd` to a device), which is refused with a reason and no card.
+- **Network is open by default.** Any host is reachable, except cloud metadata and link-local addresses. The first time a thread reaches a new host is a quiet line in Details ("Reached api.datadoghq.com"), never a card. Settings > Network keeps a block list and, per environment, an "only listed hosts" switch for those who want it (off by default).
+- **Secrets by environment.** A thread may lease any secret of its own environment by name without asking. A secret of another environment is refused, not asked.
+- **Messages between threads** are delivered with their trust label; the hold-and-ask setting stays as an option, off by default.
+- **Schedules** the coordinator creates are active at once and show as a card in chat with Pause; only you delete. A scheduled run that hits a block is refused with a line in its run log, never an Inbox card.
+- **Questions are what reaches you.** One agent tool for every harness, `ask_user` (agent MCP server): 1 to 4 questions, each a prompt with 2 to 4 options (label and one line of detail), a recommended option, single or multiple choice, and optionally your own words. The brief says when: a choice that changes the goal, something only you know, or a step that cannot be undone. Never to ask permission for routine steps. A harness's own ask tool (Claude Code's AskUserQuestion, and the others' question tools where their protocol exposes one) maps to the same item; where it cannot, it is turned off and the brief names `ask_user`.
+- **Asking does not stop the work.** `ask_user` waits up to 2 minutes for a quick answer, then returns "no answer yet": the agent continues with what does not depend on it, and the answer arrives later as your message. A thread is `needs_you` only when its turn ended with a question open. An unanswered question never expires on its own; resolving the thread closes it.
+- **The short list that still asks** (Dat chose this list on 2026-11-27; it is a setting; these arrive as a question with Allow and Don't allow, same card): changing production (deploys and capability writes on a computer marked prod), publishing (a package registry, or pushing to a repository's default branch; pull requests are free), and, by instruction to the agent because nothing can detect them reliably in a GUI, paying money or sending a message to other people as you. Prod confirmations need the passkey. Settings can shrink this to production only, or to nothing.
+- **Things only you can do** stay Inbox rows, as tasks rather than questions: pair a computer, sign in to a provider on a machine, finish setup.
+- **Chat reads as text, threads tagged inline.** The coordinator names a thread in its prose as a link, `[Fix checkout](thread:<id>)`; the apps draw it as a live tag with the thread's current state. A link, not offsets: the text streams in pieces, and offsets differ between Swift, JavaScript and Rust. The broker checks the ids and lists them in `thread_refs`. A post that came from a thread carries `thread` and `thread_title`.
+- **Wire (planned):**
+  - `Question {id, project, project_name, thread, thread_title, from: agent | coordinator | policy, items[{prompt, options[{label, detail}], recommended, multi}], allow_text, action, detail, state: open | answered | closed, answers[{chosen[], text}], answered_from}`. `action` and `detail` are set only for a confirmation (the exact command or target). Events `question.asked` and `question.answered`, id `q:<id>`, on `chat:<project>`, `thread:<id>` and `inbox`.
+  - `question.answer {id, answers[{chosen[], text}], from: chat | inbox | thread}`; a prod confirmation needs step-up. The answer reaches the thread as a message with trust `principal`.
+  - Agent tool `ask_user {questions[...], allow_text}` returns `{answers}` or `{pending: true}`. The coordinator's `request_decision` creates a `Question` with `from: coordinator`.
+  - Policy: default allow; modes per environment `auto` (default everywhere) | `ask_installs` | `ask_every`; ask rules reduced to the short list; `network` allow all but the block list, `Settings.network {blocked[], listed_only{env}}`.
+  - `ChatMessage.thread`, `ChatMessage.thread_title`; `thread:` links in `text`; `thread_refs` filled by the broker.
+  - Retired once the apps move over: `approval.requested`, `approval.resolved`, `approval.resolve`, `Decision`, `DecisionAnswer`, the standalone `Question {text, thread}` event, saved "always allow" rules.
 
 ## 7. Resolved questions
 
 1. Thread hopping: a thread moves between runs at a checkpoint; parallel work on other computers is another thread.
 2. Coordinator scope: one per project.
 3. Talking to a thread directly: allowed, optional. Work still only starts in project chat.
-4. Approvals (changed by Dat, 2026-11-27, v1.30): every approval and decision that needs you is in the Inbox and in the project chat (and its thread), and you answer on whichever you are looking at. Before v1.30: Inbox only.
+4. Approvals (changed by Dat, 2026-11-27): agents do not ask permission for their steps; the Inbox and the chat cards are for questions (v1.31, section 16). What needs you is in the Inbox, in the project chat and in its thread, answered on whichever you are looking at. Before v1.30: every risky step was an approval, in the Inbox only.
 5. Machine and harness names: never on cards, chat or thread body; only in thread Details and Settings.
 
 ## 8. Change log
@@ -238,3 +258,4 @@ Dat: "all the decision that need me should both go in inbox and go inside the co
 - v1.28: No sub-threads (Dat): every thread is top-level with no links between threads in the apps; "New Thread" from a thread passes it as context only; an agent-started thread still reports back to that agent; no tree, counts or cascading stop.
 - v1.29: Desktops as built: `sandbox:<machine>` and `run:<run>` ids, `desktop.changed` reasons including `booting`, drag with `to_x`/`to_y`, broker hand-back timer.
 - v1.30: Approvals and decisions are answered in chat, the thread or the Inbox (Dat, replaces Inbox only); thread cards are live from the moment a thread starts; the live screen is watch-only with a steps list beside it (section 15). Section 14 updated to what is built.
+- v1.31: Agents work on their own (Dat): policy allows by default, network is open, no approval cards for commands or connections; the Inbox and chat cards are questions (`ask_user`, one `Question` item on chat, thread and Inbox); a short settable list still confirms; threads are tagged inline in chat text.

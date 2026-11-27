@@ -42,14 +42,22 @@ in the pull request that closes it.
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/install.go`), Finish setup |
 | Touch control on iPhone | Tap, drag, two-finger scroll, trackpad mode, key bar, paste; hand back after 2 minutes in the background | Take over sends click, type, key and scroll | `ThreadScreens.swift` `TakeoverScreen` |
 
-## Decisions in chat, live thread cards, steps (contract 15, designed 2026-11-27)
+## Live thread cards and steps (contract 15, designed 2026-11-27)
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Approve in chat and in the thread | The approval card in chat and in the thread has Approve / Deny; `Approval.resolved_from` says where you answered | The broker already sends `approval.requested` and `approval.resolved` to the chat, the thread and the Inbox under one id, and `approval.resolve` works from any screen; the apps draw a read-only pointer outside the Inbox, and there is no `resolved_from` | `apps/apple`, `apps/client`, `broker/approvals.go` |
-| Decisions in the Inbox | `request_decision` items are also Inbox rows; answering there answers the chat card | Decisions are emitted on the chat stream only | `broker/coord.go`, `broker/app.go` |
 | Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change; the apps don't draw them yet | apps |
 | Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`; the apps don't show them yet | apps |
+
+## Agents on their own, questions only (contract 16, designed 2026-11-27)
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Allow by default | Policy's default is allow in every environment; only the short list confirms (production changes, publishing, pushing to a default branch); the always-blocked list refuses without a card | The default is ask: `dev` and `staging` allow only inside the thread's folder, `prod` asks for every step, unknown tools ask, and each ask blocks the run on an Inbox card | `broker/policy`, `broker/approvals.go` |
+| Open network | Any host except cloud metadata and link-local; a quiet Details line per new host; a block list and an optional "only listed hosts" switch | Hosts outside `defaultEgress` hold the connection up to 2 minutes on an Inbox card ("Connect to api.datadoghq.com") | `daemon/run.go` `decideHost`, `broker/approvals.go` |
+| Secrets, peers, schedules without cards | Secrets of the thread's own environment lease without asking; peer messages are delivered labeled; coordinator schedules start active; blocked steps of scheduled runs go to the run log | "Ask each time" secrets, held peer messages, coordinator-made schedules and out-of-grant steps of scheduled runs all raise Inbox cards | `broker/screens.go`, `broker/sessions.go`, `broker/scheduler.go` |
+| Questions | `ask_user` for every harness (1 to 4 questions, options, recommended, own words), native ask tools mapped or turned off; one `Question` item on chat, thread and Inbox; `question.answer` from any of them; waits 2 minutes, then the agent goes on | `message_coordinator {question: true}` sends free text that the coordinator relays; `request_decision` is a chat-only card; Claude Code's AskUserQuestion reaches the hook as an unknown tool and becomes an approval card | `daemon/mcp/tools.go`, `daemon/hook`, `broker/coord.go`, adapters |
+| Threads tagged inline | `[title](thread:<id>)` links in the coordinator's text, drawn as live tags; `ChatMessage.thread` and `thread_title` on posts from a thread | `thread_refs` only puts cards under a message | `broker/coord.go`, `coordinator/service.go`, apps |
 
 ## Memory and project files
 
