@@ -5,9 +5,10 @@ import XCTest
 final class AgentSignInTests: ShotCase {
     override var brokerArgs: [String] { ["-login-renew", "3s"] }
 
-    /// The coordinator starts "start: openai …" threads on Codex.
+    /// The coordinator starts "start: openai …" threads on Codex; "waits" ones on linux-03, which has no sign-in of its own.
     private static let coordinator = #"""
     {"rules":[
+     {"match":["chat.message","start: openai waits"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","prefer":["linux-03"]},"harness":"codex"}}]},
      {"match":["chat.message","start: openai"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"codex"}}]},
      {"match":["New event"],"steps":[{"sleep_ms":1}]}
     ]}
@@ -102,6 +103,7 @@ final class AgentSignInTests: ShotCase {
         // ChatGPT refuses the next renewal: the harness asks to sign in again, as one Inbox item.
         try await broker.touch("linux-02", "codex-renew-refused")
         see(el("signed-out"), 60)
+        try await broker.machine("linux-03", scenario: Self.worker, harnesses: ["codex"], extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
         for n in ["one", "two", "three"] { try await broker.chat(project, "start: openai waits \(n)") }
         let three = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'signed-out' AND label CONTAINS '3 threads are waiting'")).firstMatch
         see(three, 90)
