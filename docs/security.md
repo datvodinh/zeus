@@ -8,7 +8,7 @@ collected in [gaps.md](gaps.md).
 
 - **One owner, one broker.** The broker is the only place secrets are stored and the only place approvals are
   decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per process.
-- **Approvals only from you.** No session, no coordinator and no peer thread can approve anything: only a signed-in app session can send `approval.resolve`, and production needs a fresh passkey. Today the apps offer Approve and Deny only in the Inbox; contract 15 (2026-11-27) also puts them on the card in chat and in the thread, behind the same checks.
+- **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can, and production needs a fresh passkey. Today that is `approval.resolve` on Inbox cards; contract 16 (2026-11-27) replaces per-step approvals with questions answered in chat, the thread or the Inbox.
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
   unattended (scheduled) run is refused at once for anything outside its grant.
@@ -173,6 +173,11 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   machine that is already signed in is never asked again.
 
 ## Approvals and policy
+
+Changing (contract 16, 2026-11-27, not built): agents will work without asking. Policy will allow by default, the
+network will be open except for a block list, and only a short list will still confirm with you (production changes,
+publishing, pushing to a default branch), as a question. What follows describes what runs today. See
+[gaps.md](gaps.md).
 
 Code: `services/internal/broker/policy` (pure), `services/internal/broker/approvals.go`, `services/internal/daemon/hook`.
 
