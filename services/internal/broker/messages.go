@@ -51,9 +51,10 @@ func saidOf(ev *pb.StreamEvent) said {
 	case *pb.StreamEvent_ChatMessage:
 		m := b.ChatMessage
 		name := m.AuthorName
-		if m.Author == "thread" {
+		switch m.Author {
+		case "thread":
 			name = m.ThreadTitle
-		} else if m.Author == "coordinator" {
+		case "coordinator":
 			name = "Coordinator"
 		}
 		return said{m.Text, m.Author, name, m.Thread}

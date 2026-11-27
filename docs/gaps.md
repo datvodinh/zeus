@@ -78,6 +78,12 @@ in the pull request that closes it.
 | Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has no avatars or rows | `apps/apple`, `apps/client` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/devices.go`, `apps/apple` |
 
+## Short answers and message actions (contract 19, 2026-11-27; broker built)
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Web client | The web app shows reactions, replies, forwards, edits and deletes and their hold menu | The wire types are generated; the web app draws the messages as before, without marks or actions | `apps/client` |
+
 ## Memory and project files
 
 | Gap | Design | Built |

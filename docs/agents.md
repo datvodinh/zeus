@@ -201,7 +201,8 @@ What the daemon gives every worker (`services/internal/daemon/run.go`):
 - **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
   `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only on the broker.
 - **The agent MCP tools** (`daemon mcp`, `services/internal/daemon/mcp/tools.go`): `post_progress` (checklist),
-  `message_coordinator` (results and blockers, which also show in the chat under the thread's name), `ask_user`
+  `message_coordinator` (milestones of at most 280 characters, which also show in the chat under the thread's name),
+  `react` (one of five emoji on a message, [threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)), `ask_user`
   (questions for you, [threads.md](threads.md#questions)), `report_output`, `open_pull_request` (the broker opens it),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
   `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `state_get`
