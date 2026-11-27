@@ -117,6 +117,12 @@ pub struct Thread {
     /// While needs_you waits on a computer's sign-in: the Inbox Sign In item to open.
     #[prost(string, tag="20")]
     pub sign_in: ::prost::alloc::string::String,
+    /// The card's "2 of 5": the checklist step it is on (the one in progress, else the steps done) and how many steps the
+    /// latest plan has. Both 0 before the first plan.
+    #[prost(int32, tag="21")]
+    pub plan_now: i32,
+    #[prost(int32, tag="22")]
+    pub plan_total: i32,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -699,7 +705,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -768,6 +774,8 @@ pub mod stream_event {
         FileChanged(super::FileChanged),
         #[prost(message, tag="41")]
         DesktopChanged(super::DesktopChanged),
+        #[prost(message, tag="42")]
+        Step(super::Step),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -934,6 +942,46 @@ pub struct ScreenInfo {
     pub width: i32,
     #[prost(int32, tag="5")]
     pub height: i32,
+    /// The latest computer step, for the live screen's caption.
+    #[prost(string, tag="6")]
+    pub step_label: ::prost::alloc::string::String,
+    #[prost(int32, tag="7")]
+    pub step_index: i32,
+}
+/// Step is one thing an agent did, in one ordered list per thread (id step:<index>): every computer action and every
+/// tool call. A computer step keeps the screen as it was after the action (GET /v1/threads/{thread}/steps/{index}).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Step {
+    /// 1-based across the thread's runs; the broker numbers them.
+    #[prost(int32, tag="1")]
+    pub index: i32,
+    #[prost(int64, tag="2")]
+    pub at_ms: i64,
+    /// computer | tool
+    #[prost(string, tag="3")]
+    pub kind: ::prost::alloc::string::String,
+    /// A short verb and object: "Click (300, 230)", "Type “hello”", "Edit revenue.sql".
+    #[prost(string, tag="4")]
+    pub label: ::prost::alloc::string::String,
+    /// The agent's reason, from the computer tools' why.
+    #[prost(string, tag="5")]
+    pub why: ::prost::alloc::string::String,
+    /// The tool's own words (Details): the command, the path, the keys.
+    #[prost(string, tag="6")]
+    pub detail: ::prost::alloc::string::String,
+    #[prost(int32, tag="7")]
+    pub x: i32,
+    #[prost(int32, tag="8")]
+    pub y: i32,
+    /// Set by the broker when the step has a screenshot.
+    #[prost(string, tag="9")]
+    pub screenshot_blob: ::prost::alloc::string::String,
+    /// done | failed
+    #[prost(string, tag="10")]
+    pub status: ::prost::alloc::string::String,
+    /// The screenshot after the action, daemon to broker only: the broker stores it and clears this.
+    #[prost(bytes="vec", tag="11")]
+    pub screenshot: ::prost::alloc::vec::Vec<u8>,
 }
 /// ApprovalRequested adds an Inbox row; chat and thread show a read-only pointer.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1280,6 +1328,22 @@ pub struct ThreadList {
 pub struct ThreadGet {
     #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
+}
+/// ThreadSteps pages a thread's steps, oldest first: those after index after, at most limit (default 200, max 500).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ThreadSteps {
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(int32, tag="2")]
+    pub after: i32,
+    #[prost(int32, tag="3")]
+    pub limit: i32,
+}
+/// Steps is a page of a thread's steps.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Steps {
+    #[prost(message, repeated, tag="1")]
+    pub steps: ::prost::alloc::vec::Vec<Step>,
 }
 /// DecisionAnswer answers a decision card.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2420,7 +2484,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2532,6 +2596,8 @@ pub mod request {
         DesktopOpen(super::DesktopOpen),
         #[prost(message, tag="110")]
         DesktopClose(super::DesktopClose),
+        #[prost(message, tag="111")]
+        ThreadSteps(super::ThreadSteps),
         #[prost(message, tag="89")]
         LoginCode(super::LoginCode),
         /// daemon
@@ -2587,7 +2653,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -2664,6 +2730,8 @@ pub mod response {
         Desktops(super::Desktops),
         #[prost(message, tag="44")]
         Desktop(super::Desktop),
+        #[prost(message, tag="45")]
+        Steps(super::Steps),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }

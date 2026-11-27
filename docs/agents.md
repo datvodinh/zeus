@@ -148,7 +148,8 @@ A thread whose needs say `kind: computer` runs on a machine with role `computer`
    subscription token) and defaults to `claude-opus-5-5`. Placement offers it only when such a key exists.
 
 Either way, each computer action is checked by policy first (`cu_action`), the daemon waits while you are driving,
-acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip.
+acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip and a
+`step` with the agent's reason and that screenshot for the thread's steps list ([threads.md](threads.md#steps)).
 
 ### Desktops and their lifecycle
 

@@ -79,6 +79,7 @@ message Request {
     DesktopList desktop_list = 108;
     DesktopOpen desktop_open = 109;
     DesktopClose desktop_close = 110;
+    ThreadSteps thread_steps = 111;
     LoginCode login_code = 89;
     // daemon
     PairJoin pair_join = 50;
@@ -146,6 +147,7 @@ message Response {
     FileEntry file = 42;
     Desktops desktops = 43;
     Desktop desktop = 44;
+    Steps steps = 45;
     CoordToolResult coord_tool_result = 50;
   }
 }

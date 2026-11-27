@@ -119,6 +119,9 @@ type Server struct {
 	claudeShown bool
 	approvals   map[string]chan *pb.ApprovalDecision
 	covers      coverStore
+	// steps numbers each thread's steps (thread -> the last index given).
+	steps   map[string]int32
+	stepsMu sync.Mutex
 	// releaseAt is when the signed release in the downloads folder last changed.
 	releaseAt time.Time
 	// capCalls are capability calls waiting on their node's answer.
@@ -319,6 +322,7 @@ func (s *Server) appMux() http.Handler {
 	s.auth.Routes(mux)
 	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.serveApp)))
 	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.threadCover)))
+	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.stepShot)))
 	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.fileUpload)))
 	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.fileDownload)))
 	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.fileThumb)))

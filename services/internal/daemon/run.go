@@ -53,6 +53,8 @@ type run struct {
 	// because you let agents use it.
 	desk *desktop
 	host bool
+	// stepped are the tool calls already made into steps.
+	stepped map[string]bool
 
 	ckMu       sync.Mutex
 	known      [][]byte          // secret values this run was given; checkpoints leave out files holding them
@@ -349,6 +351,7 @@ func (r *run) pump(ctx context.Context) {
 				}
 			}
 			r.spool.Add(it.Event)
+			r.toolStep(it.Event)
 			if it.Event.GetTurnEnd() != nil {
 				r.armIdle()
 				go r.saveCheckpoint(ctx)
@@ -677,17 +680,81 @@ func (r *run) computerDo(ctx context.Context, action string, raw json.RawMessage
 	default:
 		return toolsock.Response{Error: "unknown computer action " + action}, 0, 0
 	}
+	step := &pb.Step{Kind: "computer", Label: stepLabel(action, a.Button, a.Text, a.Keys, int(a.X), int(a.Y), a.Dy), Why: a.Why,
+		Detail: a.Text + a.Keys, X: int32(a.X), Y: int32(a.Y), Status: "done"}
 	if err != nil {
+		step.Status, step.Detail = "failed", err.Error()
+		r.addStep(step)
 		return toolsock.Response{Error: err.Error()}, 0, 0
 	}
 	time.Sleep(300 * time.Millisecond)
 	jpg, w, h, err := sc.Screenshot(ctx, 70, 1280)
 	if err != nil {
+		step.Status, step.Detail = "failed", err.Error()
+		r.addStep(step)
 		return toolsock.Response{Error: err.Error()}, 0, 0
 	}
 	txt := a.Text + a.Keys
 	r.spool.Add(&pb.StreamEvent{TsMs: time.Now().UnixMilli(), Body: &pb.StreamEvent_CuStep{CuStep: &pb.CuStep{Action: action, X: int32(a.X), Y: int32(a.Y), Text: txt}}})
+	step.Screenshot = jpg
+	r.addStep(step)
 	return toolsock.Response{Text: fmt.Sprintf("screen %dx%d after %s", w, h, action), Image: jpg}, w, h
+}
+
+// addStep records one step for the thread's steps list; the broker numbers it and keeps its screenshot.
+func (r *run) addStep(st *pb.Step) {
+	st.AtMs = time.Now().UnixMilli()
+	r.spool.Add(&pb.StreamEvent{TsMs: st.AtMs, Body: &pb.StreamEvent_Step{Step: st}})
+}
+
+// toolStep makes a step of a finished tool call. Computer tools make theirs when they act.
+func (r *run) toolStep(ev *pb.StreamEvent) {
+	tc := ev.GetToolCall()
+	if tc == nil || (tc.Status != "completed" && tc.Status != "failed") || tc.Tool.GetCategory() == "computer" || tc.Tool.GetTitle() == "" {
+		return
+	}
+	r.mu.Lock()
+	if r.stepped == nil {
+		r.stepped = map[string]bool{}
+	}
+	seen := r.stepped[ev.Id]
+	r.stepped[ev.Id] = true
+	r.mu.Unlock()
+	if seen && ev.Id != "" {
+		return
+	}
+	status := "done"
+	if tc.Status == "failed" {
+		status = "failed"
+	}
+	r.addStep(&pb.Step{Kind: "tool", Label: tc.Tool.GetTitle(), Detail: tc.Tool.GetNative(), Status: status})
+}
+
+// stepLabel words a computer action as a short verb and object.
+func stepLabel(action, button, text, keys string, x, y int, dy float64) string {
+	switch action {
+	case "screenshot":
+		return "Look at the screen"
+	case "click":
+		verb := map[string]string{"right": "Right-click", "double": "Double-click"}[button]
+		if verb == "" {
+			verb = "Click"
+		}
+		return fmt.Sprintf("%s (%d, %d)", verb, x, y)
+	case "type":
+		if r := []rune(text); len(r) > 40 {
+			text = string(r[:40]) + "\u2026"
+		}
+		return "Type \u201c" + text + "\u201d"
+	case "key":
+		return "Press " + keys
+	case "scroll":
+		if dy < 0 {
+			return "Scroll up"
+		}
+		return "Scroll down"
+	}
+	return action
 }
 
 func (r *run) isDriving() bool { return r.desk != nil && r.desk.isDriving() }

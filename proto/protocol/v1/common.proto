@@ -83,6 +83,10 @@ message Thread {
   bool active = 19;
   // While needs_you waits on a computer's sign-in: the Inbox Sign In item to open.
   string sign_in = 20;
+  // The card's "2 of 5": the checklist step it is on (the one in progress, else the steps done) and how many steps the
+  // latest plan has. Both 0 before the first plan.
+  int32 plan_now = 21;
+  int32 plan_total = 22;
 }
 
 // Run is one agent execution on one machine (Details only).

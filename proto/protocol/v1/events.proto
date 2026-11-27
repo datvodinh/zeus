@@ -53,6 +53,7 @@ message StreamEvent {
     ScheduleEvent schedule_event = 39;
     FileChanged file_changed = 40;
     DesktopChanged desktop_changed = 41;
+    Step step = 42;
     Other other = 99;
   }
 }
@@ -172,6 +173,33 @@ message ScreenInfo {
   string driving = 3;
   int32 width = 4;
   int32 height = 5;
+  // The latest computer step, for the live screen's caption.
+  string step_label = 6;
+  int32 step_index = 7;
+}
+
+// Step is one thing an agent did, in one ordered list per thread (id step:<index>): every computer action and every
+// tool call. A computer step keeps the screen as it was after the action (GET /v1/threads/{thread}/steps/{index}).
+message Step {
+  // 1-based across the thread's runs; the broker numbers them.
+  int32 index = 1;
+  int64 at_ms = 2;
+  // computer | tool
+  string kind = 3;
+  // A short verb and object: "Click (300, 230)", "Type “hello”", "Edit revenue.sql".
+  string label = 4;
+  // The agent's reason, from the computer tools' why.
+  string why = 5;
+  // The tool's own words (Details): the command, the path, the keys.
+  string detail = 6;
+  int32 x = 7;
+  int32 y = 8;
+  // Set by the broker when the step has a screenshot.
+  string screenshot_blob = 9;
+  // done | failed
+  string status = 10;
+  // The screenshot after the action, daemon to broker only: the broker stores it and clears this.
+  bytes screenshot = 11;
 }
 
 // ApprovalRequested adds an Inbox row; chat and thread show a read-only pointer.

@@ -33,6 +33,31 @@ stateDiagram-v2
 Run states (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
 one live run.
 
+The card's "2 of 5" is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
+`post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they change
+the broker sends `thread.state` on the chat stream (`card:<thread>`), so the card moves without opening the thread.
+
+## Steps
+
+A thread has one ordered list of what its agents did (contract section 15): a `step` event (id `step:<index>`) for
+every computer action and every finished tool call, numbered by the broker from 1 across all the thread's runs.
+
+| Field | Computer step | Tool step |
+| --- | --- | --- |
+| `label` | "Look at the screen", "Click (300, 230)", "Right-click …", "Type “…”", "Press ctrl+s", "Scroll down" | The tool's title ("Edit revenue.sql", "Run npm test") |
+| `why` | The agent's reason (the computer tools' `why`) | Empty |
+| `detail` | Typed text or keys, or the error | The harness's tool name |
+| `x`, `y` | Where it acted | 0 |
+| `screenshot_blob` | The screen after the action | Empty |
+| `status` | `done` or `failed` | `done` or `failed` |
+
+The daemon makes the steps (`daemon/run.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
+inside; the broker numbers it, stores the screenshot in the project's blobs (`step-<thread>-<index>`) and clears it
+from the event. Steps are never compacted (each has its own id), so they and their screenshots last as long as the
+thread. `thread.steps {thread, after, limit}` pages them oldest first (default 200, at most 500);
+`GET /v1/threads/{id}/steps/{index}` serves a step's screenshot to a signed-in app. Each computer step also updates
+the run's `ScreenInfo` (`step_label`, `step_index`) for the live screen's caption.
+
 ## Placement
 
 The coordinator states **needs**; `services/internal/broker/placement` (pure) picks the machine and harness.

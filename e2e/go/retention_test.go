@@ -47,6 +47,10 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 		t.Fatal("the thread streamed no superseded events; the test proves nothing")
 	}
 	freshBefore := len(app.Events("thread:" + fresh.Id))
+	var lastSeq uint64
+	for _, ev := range app.Events("thread:" + old.Id) {
+		lastSeq = max(lastSeq, ev.Seq)
+	}
 
 	// A month passes for the old thread while the broker is down.
 	b.Stop()
@@ -59,13 +63,19 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 		_, last := perID(app2, "thread:"+old.Id)
 		return len(last) == len(before)
 	})
-	after, _ := perID(app2, "thread:"+old.Id)
+	// Only rows from before the restart: a run the daemon ends on reconnect adds a fresh record.
+	after, lastAfter := map[string]int{}, map[string]*pb.StreamEvent{}
+	for _, ev := range app2.Events("thread:" + old.Id) {
+		if ev.Seq <= lastSeq {
+			after[ev.Id]++
+			lastAfter[ev.Id] = ev
+		}
+	}
 	for id, c := range after {
 		if c > 1 {
 			t.Fatalf("%s still has %d events", id, c)
 		}
 	}
-	_, lastAfter := perID(app2, "thread:"+old.Id)
 	for id, ev := range lastBefore {
 		got := lastAfter[id]
 		if got == nil || got.Seq != ev.Seq {

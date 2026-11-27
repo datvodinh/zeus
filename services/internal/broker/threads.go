@@ -421,6 +421,10 @@ func (s *Server) runEvents(ctx context.Context, d *daemonSess, b *pb.RunEvents) 
 	}
 	for _, ev := range evs {
 		ev.Stream, ev.Seq = "", 0
+		if st := ev.GetStep(); st != nil {
+			s.numberStep(ctx, r, ev, st)
+			continue
+		}
 		if ev.Id == "" {
 			ev.Id = ids.New("ev")
 		}
@@ -434,7 +438,41 @@ func (s *Server) runEvents(ctx context.Context, d *daemonSess, b *pb.RunEvents) 
 		return uint64(r.LastDseq), err
 	}
 	s.afterRunEvents(ctx, r, evs)
+	s.captionScreen(ctx, r, evs)
 	return upto, nil
+}
+
+// planCounts is the card's "2 of 5": the step in progress (else the steps done) and how many there are.
+func planCounts(steps []*pb.ChecklistStep) (now, total int32) {
+	done := int32(0)
+	for i, st := range steps {
+		switch st.State {
+		case "now":
+			if now == 0 {
+				now = int32(i + 1)
+			}
+		case "done":
+			done++
+		}
+	}
+	if now == 0 {
+		now = done
+	}
+	return now, int32(len(steps))
+}
+
+// keepPlan stores the thread's plan counts and tells the chat when they change.
+func (s *Server) keepPlan(ctx context.Context, t store.Thread, steps []*pb.ChecklistStep) store.Thread {
+	now, total := planCounts(steps)
+	if now == t.PlanNow && total == t.PlanTotal {
+		return t
+	}
+	nt, err := s.q.SetThreadPlan(ctx, store.SetThreadPlanParams{ID: t.ID, PlanNow: now, PlanTotal: total})
+	if err != nil {
+		return t
+	}
+	s.emitThreadState(ctx, nt)
+	return nt
 }
 
 // afterRunEvents keeps the card's latest line and state in step with the run.
@@ -461,6 +499,7 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 					latest = st.Text
 				}
 			}
+			t = s.keepPlan(ctx, t, b.Plan.Steps)
 		case *pb.StreamEvent_TurnEnd:
 			ends = append(ends, b.TurnEnd.Reason)
 			if l, _ := s.runLogin.Load(r.ID); l == "api_key" && b.TurnEnd.CostUsd > 0 {

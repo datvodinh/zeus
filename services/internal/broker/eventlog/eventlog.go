@@ -79,7 +79,7 @@ var kindNames = map[protoreflect.Name]string{
 	"output_added": "output.added", "peer_message": "peer_message",
 	"brief_posted": "brief.posted", "computer": "computer", "usage": "usage.updated", "login_required": "login.required",
 	"host_changed": "coordinator.host_changed", "model_changed": "thread.model_changed", "quiet_line": "quiet_line",
-	"decision": "decision", "schedule_event": "schedule.event", "other": "other",
+	"decision": "decision", "schedule_event": "schedule.event", "step": "step", "other": "other",
 }
 
 // detailsOnly are the kinds shown only in Details, never in the conversation.
@@ -159,6 +159,15 @@ func (l *Log) Since(ctx context.Context, stream string, seq uint64, limit int) (
 // Last returns the last n events of the given kinds, oldest first.
 func (l *Log) Last(ctx context.Context, stream string, kinds []string, n int) ([]*pb.StreamEvent, error) {
 	rows, err := store.New(l.pool).LastEvents(ctx, store.LastEventsParams{Stream: stream, Column2: kinds, Limit: int32(n)})
+	if err != nil {
+		return nil, err
+	}
+	return decode(rows)
+}
+
+// Steps is a page of a thread stream's steps: those after the first after, at most limit.
+func (l *Log) Steps(ctx context.Context, stream string, after, limit int) ([]*pb.StreamEvent, error) {
+	rows, err := store.New(l.pool).StepEvents(ctx, store.StepEventsParams{Stream: stream, After: int32(after), Lim: int32(limit)})
 	if err != nil {
 		return nil, err
 	}

@@ -130,6 +130,18 @@ message ThreadGet {
   string thread = 1;
 }
 
+// ThreadSteps pages a thread's steps, oldest first: those after index after, at most limit (default 200, max 500).
+message ThreadSteps {
+  string thread = 1;
+  int32 after = 2;
+  int32 limit = 3;
+}
+
+// Steps is a page of a thread's steps.
+message Steps {
+  repeated Step steps = 1;
+}
+
 // DecisionAnswer answers a decision card.
 message DecisionAnswer {
   string stream = 1;
