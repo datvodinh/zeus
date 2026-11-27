@@ -25426,6 +25426,9 @@ impl serde::Serialize for TurnEnd {
         if !self.reason.is_empty() {
             len += 1;
         }
+        if self.reads != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.TurnEnd", len)?;
         if self.input_tokens != 0 {
             #[allow(clippy::needless_borrow)]
@@ -25448,6 +25451,9 @@ impl serde::Serialize for TurnEnd {
         if !self.reason.is_empty() {
             struct_ser.serialize_field("reason", &self.reason)?;
         }
+        if self.reads != 0 {
+            struct_ser.serialize_field("reads", &self.reads)?;
+        }
         struct_ser.end()
     }
 }
@@ -25467,6 +25473,7 @@ impl<'de> serde::Deserialize<'de> for TurnEnd {
             "duration_ms",
             "durationMs",
             "reason",
+            "reads",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -25476,6 +25483,7 @@ impl<'de> serde::Deserialize<'de> for TurnEnd {
             CostUsd,
             DurationMs,
             Reason,
+            Reads,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -25502,6 +25510,7 @@ impl<'de> serde::Deserialize<'de> for TurnEnd {
                             "costUsd" | "cost_usd" => Ok(GeneratedField::CostUsd),
                             "durationMs" | "duration_ms" => Ok(GeneratedField::DurationMs),
                             "reason" => Ok(GeneratedField::Reason),
+                            "reads" => Ok(GeneratedField::Reads),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -25526,6 +25535,7 @@ impl<'de> serde::Deserialize<'de> for TurnEnd {
                 let mut cost_usd__ = None;
                 let mut duration_ms__ = None;
                 let mut reason__ = None;
+                let mut reads__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::InputTokens => {
@@ -25566,6 +25576,14 @@ impl<'de> serde::Deserialize<'de> for TurnEnd {
                             }
                             reason__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Reads => {
+                            if reads__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("reads"));
+                            }
+                            reads__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(TurnEnd {
@@ -25574,6 +25592,7 @@ impl<'de> serde::Deserialize<'de> for TurnEnd {
                     cost_usd: cost_usd__.unwrap_or_default(),
                     duration_ms: duration_ms__.unwrap_or_default(),
                     reason: reason__.unwrap_or_default(),
+                    reads: reads__.unwrap_or_default(),
                 })
             }
         }
@@ -26432,6 +26451,9 @@ impl serde::Serialize for Wake {
         if self.host.is_some() {
             len += 1;
         }
+        if self.timeout_ms != 0 {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Wake", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -26454,6 +26476,11 @@ impl serde::Serialize for Wake {
         if let Some(v) = self.host.as_ref() {
             struct_ser.serialize_field("host", v)?;
         }
+        if self.timeout_ms != 0 {
+            #[allow(clippy::needless_borrow)]
+            #[allow(clippy::needless_borrows_for_generic_args)]
+            struct_ser.serialize_field("timeoutMs", ToString::to_string(&self.timeout_ms).as_str())?;
+        }
         struct_ser.end()
     }
 }
@@ -26473,6 +26500,8 @@ impl<'de> serde::Deserialize<'de> for Wake {
             "resume_session",
             "resumeSession",
             "host",
+            "timeout_ms",
+            "timeoutMs",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -26484,6 +26513,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
             ContextPack,
             ResumeSession,
             Host,
+            TimeoutMs,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -26512,6 +26542,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
                             "contextPack" | "context_pack" => Ok(GeneratedField::ContextPack),
                             "resumeSession" | "resume_session" => Ok(GeneratedField::ResumeSession),
                             "host" => Ok(GeneratedField::Host),
+                            "timeoutMs" | "timeout_ms" => Ok(GeneratedField::TimeoutMs),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -26538,6 +26569,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
                 let mut context_pack__ = None;
                 let mut resume_session__ = None;
                 let mut host__ = None;
+                let mut timeout_ms__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -26582,6 +26614,14 @@ impl<'de> serde::Deserialize<'de> for Wake {
                             }
                             host__ = map_.next_value()?;
                         }
+                        GeneratedField::TimeoutMs => {
+                            if timeout_ms__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("timeoutMs"));
+                            }
+                            timeout_ms__ = 
+                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
+                            ;
+                        }
                     }
                 }
                 Ok(Wake {
@@ -26592,6 +26632,7 @@ impl<'de> serde::Deserialize<'de> for Wake {
                     context_pack: context_pack__.unwrap_or_default(),
                     resume_session: resume_session__.unwrap_or_default(),
                     host: host__,
+                    timeout_ms: timeout_ms__.unwrap_or_default(),
                 })
             }
         }

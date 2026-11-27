@@ -4837,6 +4837,8 @@ type Wake struct {
 	// Host session to resume while the same host stays in use.
 	ResumeSession string           `protobuf:"bytes,6,opt,name=resume_session,json=resumeSession,proto3" json:"resume_session,omitempty"`
 	Host          *CoordinatorHost `protobuf:"bytes,7,opt,name=host,proto3" json:"host,omitempty"`
+	// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
+	TimeoutMs     int64 `protobuf:"varint,8,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4920,12 +4922,19 @@ func (x *Wake) GetHost() *CoordinatorHost {
 	return nil
 }
 
+func (x *Wake) GetTimeoutMs() int64 {
+	if x != nil {
+		return x.TimeoutMs
+	}
+	return 0
+}
+
 // WakeDone ends a wake.
 type WakeDone struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	Wake        string                 `protobuf:"bytes,1,opt,name=wake,proto3" json:"wake,omitempty"`
 	HostSession string                 `protobuf:"bytes,2,opt,name=host_session,json=hostSession,proto3" json:"host_session,omitempty"`
-	// ok | limit | error
+	// ok | limit | error | no_login | timed_out
 	Outcome       string `protobuf:"bytes,3,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	Error         string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
 	Usage         *Usage `protobuf:"bytes,5,opt,name=usage,proto3" json:"usage,omitempty"`
@@ -7371,7 +7380,7 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\n" +
 	"CoordHello\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\tR\aversion\"\xdc\x01\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\"\xfb\x01\n" +
 	"\x04Wake\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
@@ -7379,7 +7388,9 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\benvelope\x18\x04 \x01(\tR\benvelope\x12!\n" +
 	"\fcontext_pack\x18\x05 \x01(\tR\vcontextPack\x12%\n" +
 	"\x0eresume_session\x18\x06 \x01(\tR\rresumeSession\x120\n" +
-	"\x04host\x18\a \x01(\v2\x1c.protocol.v1.CoordinatorHostR\x04host\"\x9b\x01\n" +
+	"\x04host\x18\a \x01(\v2\x1c.protocol.v1.CoordinatorHostR\x04host\x12\x1d\n" +
+	"\n" +
+	"timeout_ms\x18\b \x01(\x03R\ttimeoutMs\"\x9b\x01\n" +
 	"\bWakeDone\x12\x12\n" +
 	"\x04wake\x18\x01 \x01(\tR\x04wake\x12!\n" +
 	"\fhost_session\x18\x02 \x01(\tR\vhostSession\x12\x18\n" +

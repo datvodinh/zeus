@@ -1245,7 +1245,9 @@ type TurnEnd struct {
 	CostUsd      float64                `protobuf:"fixed64,3,opt,name=cost_usd,json=costUsd,proto3" json:"cost_usd,omitempty"`
 	DurationMs   int64                  `protobuf:"varint,4,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
 	// completed | error | interrupted | limited
-	Reason        string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	Reason string `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	// Coordinator turns: the read calls the turn used.
+	Reads         int32 `protobuf:"varint,6,opt,name=reads,proto3" json:"reads,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1313,6 +1315,13 @@ func (x *TurnEnd) GetReason() string {
 		return x.Reason
 	}
 	return ""
+}
+
+func (x *TurnEnd) GetReads() int32 {
+	if x != nil {
+		return x.Reads
+	}
+	return 0
 }
 
 // SessionState is the status pill.
@@ -2667,14 +2676,15 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x04tool\x18\x02 \x01(\v2\x15.protocol.v1.ToolInfoR\x04tool\x12.\n" +
 	"\acontent\x18\x03 \x03(\v2\x14.protocol.v1.ContentR\acontent\x12\x1b\n" +
 	"\texit_code\x18\x04 \x01(\x05R\bexitCode\x12\x16\n" +
-	"\x06output\x18\x05 \x01(\tR\x06output\"\xa5\x01\n" +
+	"\x06output\x18\x05 \x01(\tR\x06output\"\xbb\x01\n" +
 	"\aTurnEnd\x12!\n" +
 	"\finput_tokens\x18\x01 \x01(\x03R\vinputTokens\x12#\n" +
 	"\routput_tokens\x18\x02 \x01(\x03R\foutputTokens\x12\x19\n" +
 	"\bcost_usd\x18\x03 \x01(\x01R\acostUsd\x12\x1f\n" +
 	"\vduration_ms\x18\x04 \x01(\x03R\n" +
 	"durationMs\x12\x16\n" +
-	"\x06reason\x18\x05 \x01(\tR\x06reason\"$\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\x12\x14\n" +
+	"\x05reads\x18\x06 \x01(\x05R\x05reads\"$\n" +
 	"\fSessionState\x12\x14\n" +
 	"\x05state\x18\x01 \x01(\tR\x05state\"y\n" +
 	"\x06CuStep\x12\x16\n" +

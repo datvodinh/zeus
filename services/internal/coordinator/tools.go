@@ -82,7 +82,7 @@ func Tools() []m.Tool {
 		{Name: "files_list", Description: "The project's files: one folder every thread shares (memory/ and README.md are rendered from memory and the list).",
 			Schema: m.Obj(map[string]any{"prefix": m.Str("only paths under this, e.g. notes/ (.trash/ lists deleted files)")})},
 		{Name: "files_read", Description: "Read a text file from the project's files (up to 100 KB).", Schema: m.Obj(map[string]any{"path": m.Str("e.g. notes/plan.md")}, "path")},
-		{Name: "files_write", Description: "Write a text file into the project's files; every thread sees it from its next turn. Never secrets.",
+		{Name: "files_write", Description: "Write a short note (up to 4 KB) into the project's files; every thread sees it from its next turn. Documents are thread work. Never secrets.",
 			Schema: m.Obj(map[string]any{"path": m.Str("e.g. notes/plan.md"), "text": m.Str("the whole file"), "if_version": m.Num("version you read; a newer one keeps both")}, "path", "text")},
 		{Name: "files_delete", Description: "Move a file to .trash/ in the project's files.", Schema: m.Obj(map[string]any{"path": m.Str("the file")}, "path")},
 		{Name: "files_search", Description: "Search the project's text files like grep: lines holding every word, case-insensitive.",

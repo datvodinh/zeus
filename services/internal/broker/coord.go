@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -19,6 +20,56 @@ import (
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
+
+// The coordinator answers or delegates (contract section 14): a wake from your message gets readBudget read calls and
+// chatTurn to answer; other wakes get otherTurn. Delegating calls (start, message, decide, resolve, memory curation,
+// schedules) never count.
+const (
+	readBudget = 5
+	chatTurn   = 3 * time.Minute
+	otherTurn  = 5 * time.Minute
+	noteMax    = 4 << 10
+)
+
+var readTools = map[string]bool{
+	"list_threads": true, "read_thread": true, "memory_read": true, "memory_search": true, "memory_get": true,
+	"files_list": true, "files_read": true, "files_search": true, "usage": true, "fleet": true,
+	"schedule_list": true, "schedule_runs": true,
+}
+
+// wakeTurn is one running wake as the broker sees it.
+type wakeTurn struct {
+	kind  string
+	start time.Time
+	reads atomic.Int32
+}
+
+func turnLimit(kind string) time.Duration {
+	if kind == "chat.message" {
+		return chatTurn
+	}
+	return otherTurn
+}
+
+// budget refuses a read past the wake's budget, and any call once its time is up.
+func (s *Server) budget(wake, tool string) error {
+	v, ok := s.wakes.Load(wake)
+	if !ok {
+		return nil
+	}
+	t := v.(*wakeTurn)
+	if time.Since(t.start) > turnLimit(t.kind)+30*time.Second {
+		return wire.Errf("budget", "this turn is over")
+	}
+	if !readTools[tool] {
+		return nil
+	}
+	if n := t.reads.Add(1); t.kind == "chat.message" && n > readBudget {
+		t.reads.Add(-1)
+		return wire.Errf("budget", "reply with what you have, or start a thread")
+	}
+	return nil
+}
 
 // coordSess is the coordinator service's socket. It holds no secrets and can't approve anything.
 type coordSess struct {
@@ -52,6 +103,7 @@ func (s *Server) serveCoordinator(w http.ResponseWriter, r *http.Request) {
 			lost = append(lost, id)
 			delete(s.inflight, id)
 			s.replied.Delete(id)
+			s.wakes.Delete(id)
 		}
 	}
 	s.mu.Unlock()
@@ -109,6 +161,7 @@ func (s *Server) wakeLoop(ctx context.Context) {
 			s.inflight[w.ID] = c
 			c.busy++
 			s.mu.Unlock()
+			s.wakes.Store(w.ID, &wakeTurn{kind: w.Kind, start: time.Now()})
 			if err := c.conn.Push(ctx, &pb.Event{Kind: &pb.Event_Wake{Wake: wk}}); err != nil {
 				s.mu.Lock()
 				delete(s.inflight, w.ID)
@@ -150,7 +203,8 @@ func (s *Server) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, error) 
 	if idx >= len(st.CoordinatorHosts) {
 		idx = 0
 	}
-	wk := &pb.Wake{Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: st.CoordinatorHosts[idx], ResumeSession: cs.HostSession}
+	wk := &pb.Wake{Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: st.CoordinatorHosts[idx], ResumeSession: cs.HostSession,
+		TimeoutMs: turnLimit(w.Kind).Milliseconds()}
 	if cs.HostSession == "" {
 		pack, err := s.contextPack(ctx, w.ProjectID)
 		if err != nil {
@@ -324,6 +378,7 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 	}
 	s.mu.Unlock()
 	s.replied.Delete(d.Wake)
+	turn, _ := s.wakes.LoadAndDelete(d.Wake)
 	w, err := s.q.GetWake(ctx, d.Wake)
 	if err != nil {
 		return
@@ -334,6 +389,16 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 	case "ok":
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "done"})
 		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: cs.HostIndex, HostSession: d.HostSession, SwitchedUntil: cs.SwitchedUntil})
+		if t, ok := turn.(*wakeTurn); ok {
+			s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Id: "turn:" + w.ID, Turn: w.ID, Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{
+				Reason: "completed", DurationMs: time.Since(t.start).Milliseconds(), Reads: t.reads.Load()}}})
+		}
+	case "timed_out":
+		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
+		if w.Kind == "chat.message" {
+			s.emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
+				Text: "The coordinator ran out of time on this one. Ask again, or ask it to start a thread"}}})
+		}
 	case "limit", "error", "no_login":
 		if d.Outcome == "error" && w.Attempts < 2 {
 			_ = s.q.RequeueWake(ctx, w.ID)
@@ -382,6 +447,12 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 	}
 	str := func(k string) string { v, _ := args[k].(string); return v }
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
+	if err := s.budget(call.Wake, call.Tool); err != nil {
+		return "", err
+	}
+	if call.Tool == "files_write" && len(str("text")) > noteMax {
+		return "", bad("files_write is for short notes, up to 4 KB; start a thread to write a document")
+	}
 	switch call.Tool {
 	case "post_message":
 		msg := strings.TrimSpace(str("text"))
