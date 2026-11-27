@@ -93,7 +93,7 @@ struct CredentialsScreen: View {
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Credentials")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .searchable(wide, text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

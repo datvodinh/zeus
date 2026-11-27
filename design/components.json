@@ -1,6 +1,6 @@
 {
- "version": "0.2",
- "source": "design/prototype (canvas v22)",
+ "version": "0.3",
+ "source": "design system v1.8 (artifact PQSBReSyxTaYBCcLEXyL5d)",
  "rules": [
   "Cards only for visual items (live screens, previews); lists for uniform items (Inbox, Agents, Credentials, Settings)",
   "No helper or description text in app screens",
@@ -82,14 +82,6 @@
     "confirmed"
    ]
   },
-  "ProjectCard": {
-   "props": {
-    "name": "string",
-    "status": "string",
-    "needsYou": "int",
-    "strip": "LiveScreen[3]"
-   }
-  },
   "ThreadCard": {
    "props": {
     "title": "string",
@@ -119,22 +111,6 @@
     "text": "string",
     "children": "(ThreadChip|ApprovalPointer|BriefPin)[]"
    }
-  },
-  "ThreadChip": {
-   "props": {
-    "title": "string",
-    "state": "ThreadState",
-    "status": "string",
-    "screen": "LiveScreen?",
-    "inverted": "bool"
-   }
-  },
-  "ApprovalPointer": {
-   "props": {
-    "action": "string",
-    "thread": "string"
-   },
-   "notes": "read-only, opens Inbox item"
   },
   "BriefPin": {
    "props": {
@@ -286,6 +262,130 @@
     "text": "string"
    },
    "notes": "centered l2 line: moves, host switches, API key fallback"
+  },
+  "ProjectRow": {
+   "props": {
+    "name": "string",
+    "avatar": "ProjectAvatar",
+    "time": "string",
+    "preview": "string",
+    "previewFrom": "user|coordinator|thread",
+    "threadTitle": "string",
+    "count": "CountBadge",
+    "working": "bool",
+    "muted": "bool",
+    "pinned": "bool"
+   },
+   "states": [
+    "default",
+    "question",
+    "unread",
+    "working",
+    "muted",
+    "skeleton"
+   ],
+   "size": {
+    "height": 88,
+    "avatar": 60,
+    "gap": 14,
+    "previewLines": 2
+   }
+  },
+  "ProjectAvatar": {
+   "props": {
+    "look": "ProjectLook",
+    "tone": "1|2|3",
+    "size": "30|44|60|72|96"
+   },
+   "note": "Mochi bust on a tone circle; static"
+  },
+  "CountBadge": {
+   "props": {
+    "count": "int",
+    "kind": "question|unread"
+   },
+   "size": {
+    "slot": [
+     30,
+     24
+    ],
+    "circle": 24
+   },
+   "note": "question = needsYou fill, ink digits; unread = raised2 fill"
+  },
+  "ThreadTag": {
+   "props": {
+    "title": "string",
+    "state": "working|needs_you|done|failed|starting"
+   },
+   "size": {
+    "height": 26,
+    "glyph": 12
+   },
+   "note": "inline in coordinator prose; one width in every state"
+  },
+  "Connector": {
+   "props": {
+    "title": "string",
+    "meta": "string",
+    "asking": "bool"
+   },
+   "size": {
+    "height": 24
+   },
+   "note": "above a thread's own post"
+  },
+  "QuestionPanel": {
+   "props": {
+    "items": "QuestionItem[]",
+    "allowText": "bool",
+    "from": "agent|coordinator|policy",
+    "command": "string?",
+    "state": "open|held|answered|closed"
+   },
+   "states": [
+    "open",
+    "answering",
+    "held",
+    "answered",
+    "summary",
+    "confirmation"
+   ],
+   "size": {
+    "radius": 22,
+    "padding": 8,
+    "row": 56,
+    "footer": 52
+   },
+   "note": "same panel in the chat and the Inbox; Undo 5 s in the footer"
+  },
+  "FileChip": {
+   "props": {
+    "name": "string"
+   },
+   "size": {
+    "height": 40,
+    "radius": 14
+   }
+  },
+  "JumpCapsule": {
+   "props": {
+    "title": "string"
+   },
+   "size": {
+    "height": 40
+   },
+   "note": "needsYou fill; a question off screen"
+  },
+  "StatusLine": {
+   "props": {
+    "working": "int",
+    "needsYou": "int"
+   },
+   "size": {
+    "height": 24
+   },
+   "note": "under the chat title, always reserved"
   }
  },
  "platformNative": [

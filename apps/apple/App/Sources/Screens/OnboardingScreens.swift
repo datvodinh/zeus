@@ -242,6 +242,8 @@ struct NewProjectFields: View {
     @State private var picked: Set<String> = []
     @State private var machine = "all"
     @State private var env = "dev"
+    @State private var look = ""
+    @State private var tone = "1"
     @State private var err = ""
 
     var body: some View {
@@ -290,6 +292,9 @@ struct NewProjectFields: View {
                 PickCell(label: "Environment", selection: $env, options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
                          id: "project-env")
             }
+            Group2(head: "Mascot") {
+                MascotPicker(look: $look, tone: $tone)
+            }
             if !err.isEmpty { Text(err).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 16) }
         }
         .onChange(of: draft.submit) { _, _ in create() }
@@ -312,6 +317,7 @@ struct NewProjectFields: View {
                     $0.repos = repos.filter(picked.contains)
                     $0.machines = machine == "all" ? [] : [machine]
                     $0.env = env
+                    if !look.isEmpty { $0.avatar = "\(look)-\(tone)" }
                 }), { if case .project(let x) = $0 { x } else { nil } })
                 await model.loadProjects()
                 created(r.project.id)

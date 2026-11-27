@@ -15,7 +15,7 @@ SELECT memory FROM projects WHERE id = $1;
 UPDATE projects SET memory = $2 WHERE id = $1;
 
 -- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *;
+INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color, avatar) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;
 
 -- name: CountActiveThreads :many
 SELECT project_id, count(*)::int AS active FROM threads WHERE in_turn GROUP BY project_id;
@@ -32,3 +32,35 @@ ORDER BY e.ts DESC LIMIT 500;
 -- name: UpdateProject :one
 UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, env = $6, session_visibility = $7, icon = $8, color = $9
 WHERE id = $1 RETURNING *;
+
+-- name: ProjectAvatars :many
+SELECT id, avatar FROM projects;
+
+-- name: SetProjectAvatar :exec
+UPDATE projects SET avatar = $2 WHERE id = $1;
+
+-- name: SetProjectFlags :one
+UPDATE projects SET pinned = $2, muted = $3, archived = $4 WHERE id = $1 RETURNING *;
+
+-- name: SetProjectRead :exec
+UPDATE projects SET read_seq = GREATEST(read_seq, $2) WHERE id = $1;
+
+-- name: CountUnread :one
+SELECT count(DISTINCT id)::int FROM events
+WHERE stream = sqlc.arg(stream) AND seq > sqlc.arg(after) AND kind = 'chat.message'
+  AND coalesce(body->'chatMessage'->>'author', '') <> 'human';
+
+-- name: CountOpenQuestions :many
+SELECT project_id, count(*)::int AS open FROM questions WHERE state = 'open' GROUP BY project_id;
+
+-- name: CountOpenQuestionsIn :one
+SELECT count(*)::int FROM questions WHERE state = 'open' AND project_id = $1;
+
+-- name: CountActiveThreadsIn :one
+SELECT count(*)::int FROM threads WHERE in_turn AND project_id = $1;
+
+-- name: CountOpenThreadsIn :one
+SELECT count(*)::int FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL AND project_id = $1;
+
+-- name: CountNeedsYouIn :one
+SELECT count(*)::int FROM threads WHERE state = 'needs_you' AND project_id = $1;

@@ -40,6 +40,68 @@ func (q *Queries) CountActiveThreads(ctx context.Context) ([]CountActiveThreadsR
 	return items, nil
 }
 
+const countActiveThreadsIn = `-- name: CountActiveThreadsIn :one
+SELECT count(*)::int FROM threads WHERE in_turn AND project_id = $1
+`
+
+func (q *Queries) CountActiveThreadsIn(ctx context.Context, projectID string) (int32, error) {
+	row := q.db.QueryRow(ctx, countActiveThreadsIn, projectID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countNeedsYouIn = `-- name: CountNeedsYouIn :one
+SELECT count(*)::int FROM threads WHERE state = 'needs_you' AND project_id = $1
+`
+
+func (q *Queries) CountNeedsYouIn(ctx context.Context, projectID string) (int32, error) {
+	row := q.db.QueryRow(ctx, countNeedsYouIn, projectID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countOpenQuestions = `-- name: CountOpenQuestions :many
+SELECT project_id, count(*)::int AS open FROM questions WHERE state = 'open' GROUP BY project_id
+`
+
+type CountOpenQuestionsRow struct {
+	ProjectID string
+	Open      int32
+}
+
+func (q *Queries) CountOpenQuestions(ctx context.Context) ([]CountOpenQuestionsRow, error) {
+	rows, err := q.db.Query(ctx, countOpenQuestions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountOpenQuestionsRow
+	for rows.Next() {
+		var i CountOpenQuestionsRow
+		if err := rows.Scan(&i.ProjectID, &i.Open); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countOpenQuestionsIn = `-- name: CountOpenQuestionsIn :one
+SELECT count(*)::int FROM questions WHERE state = 'open' AND project_id = $1
+`
+
+func (q *Queries) CountOpenQuestionsIn(ctx context.Context, projectID string) (int32, error) {
+	row := q.db.QueryRow(ctx, countOpenQuestionsIn, projectID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countOpenThreads = `-- name: CountOpenThreads :many
 SELECT project_id, count(*)::int AS open FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL GROUP BY project_id
 `
@@ -69,8 +131,37 @@ func (q *Queries) CountOpenThreads(ctx context.Context) ([]CountOpenThreadsRow, 
 	return items, nil
 }
 
+const countOpenThreadsIn = `-- name: CountOpenThreadsIn :one
+SELECT count(*)::int FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL AND project_id = $1
+`
+
+func (q *Queries) CountOpenThreadsIn(ctx context.Context, projectID string) (int32, error) {
+	row := q.db.QueryRow(ctx, countOpenThreadsIn, projectID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countUnread = `-- name: CountUnread :one
+SELECT count(DISTINCT id)::int FROM events
+WHERE stream = $1 AND seq > $2 AND kind = 'chat.message'
+  AND coalesce(body->'chatMessage'->>'author', '') <> 'human'
+`
+
+type CountUnreadParams struct {
+	Stream string
+	After  int64
+}
+
+func (q *Queries) CountUnread(ctx context.Context, arg CountUnreadParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countUnread, arg.Stream, arg.After)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color
+INSERT INTO projects (id, name, instructions) VALUES ($1, $2, $3) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq
 `
 
 type CreateProjectParams struct {
@@ -94,12 +185,17 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.SessionVisibility,
 		&i.Icon,
 		&i.Color,
+		&i.Avatar,
+		&i.Pinned,
+		&i.Muted,
+		&i.Archived,
+		&i.ReadSeq,
 	)
 	return i, err
 }
 
 const createProjectScoped = `-- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color
+INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color, avatar) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq
 `
 
 type CreateProjectScopedParams struct {
@@ -112,6 +208,7 @@ type CreateProjectScopedParams struct {
 	SessionVisibility string
 	Icon              string
 	Color             string
+	Avatar            string
 }
 
 func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScopedParams) (Project, error) {
@@ -125,6 +222,7 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		arg.SessionVisibility,
 		arg.Icon,
 		arg.Color,
+		arg.Avatar,
 	)
 	var i Project
 	err := row.Scan(
@@ -139,12 +237,17 @@ func (q *Queries) CreateProjectScoped(ctx context.Context, arg CreateProjectScop
 		&i.SessionVisibility,
 		&i.Icon,
 		&i.Color,
+		&i.Avatar,
+		&i.Pinned,
+		&i.Muted,
+		&i.Archived,
+		&i.ReadSeq,
 	)
 	return i, err
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color FROM projects WHERE id = $1
+SELECT id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq FROM projects WHERE id = $1
 `
 
 func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
@@ -162,6 +265,11 @@ func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
 		&i.SessionVisibility,
 		&i.Icon,
 		&i.Color,
+		&i.Avatar,
+		&i.Pinned,
+		&i.Muted,
+		&i.Archived,
+		&i.ReadSeq,
 	)
 	return i, err
 }
@@ -217,7 +325,7 @@ func (q *Queries) ListProjectOutputs(ctx context.Context, projectID string) ([]L
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.env, p.session_visibility, p.icon, p.color, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
+SELECT p.id, p.name, p.instructions, p.memory, p.created_at, p.repos, p.machines, p.env, p.session_visibility, p.icon, p.color, p.avatar, p.pinned, p.muted, p.archived, p.read_seq, (SELECT count(*) FROM threads t WHERE t.project_id = p.id AND t.state = 'needs_you')::int AS needs_you
 FROM projects p ORDER BY p.created_at
 `
 
@@ -233,6 +341,11 @@ type ListProjectsRow struct {
 	SessionVisibility string
 	Icon              string
 	Color             string
+	Avatar            string
+	Pinned            bool
+	Muted             bool
+	Archived          bool
+	ReadSeq           int64
 	NeedsYou          int32
 }
 
@@ -257,6 +370,11 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 			&i.SessionVisibility,
 			&i.Icon,
 			&i.Color,
+			&i.Avatar,
+			&i.Pinned,
+			&i.Muted,
+			&i.Archived,
+			&i.ReadSeq,
 			&i.NeedsYou,
 		); err != nil {
 			return nil, err
@@ -267,6 +385,89 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const projectAvatars = `-- name: ProjectAvatars :many
+SELECT id, avatar FROM projects
+`
+
+type ProjectAvatarsRow struct {
+	ID     string
+	Avatar string
+}
+
+func (q *Queries) ProjectAvatars(ctx context.Context) ([]ProjectAvatarsRow, error) {
+	rows, err := q.db.Query(ctx, projectAvatars)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProjectAvatarsRow
+	for rows.Next() {
+		var i ProjectAvatarsRow
+		if err := rows.Scan(&i.ID, &i.Avatar); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setProjectAvatar = `-- name: SetProjectAvatar :exec
+UPDATE projects SET avatar = $2 WHERE id = $1
+`
+
+type SetProjectAvatarParams struct {
+	ID     string
+	Avatar string
+}
+
+func (q *Queries) SetProjectAvatar(ctx context.Context, arg SetProjectAvatarParams) error {
+	_, err := q.db.Exec(ctx, setProjectAvatar, arg.ID, arg.Avatar)
+	return err
+}
+
+const setProjectFlags = `-- name: SetProjectFlags :one
+UPDATE projects SET pinned = $2, muted = $3, archived = $4 WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq
+`
+
+type SetProjectFlagsParams struct {
+	ID       string
+	Pinned   bool
+	Muted    bool
+	Archived bool
+}
+
+func (q *Queries) SetProjectFlags(ctx context.Context, arg SetProjectFlagsParams) (Project, error) {
+	row := q.db.QueryRow(ctx, setProjectFlags,
+		arg.ID,
+		arg.Pinned,
+		arg.Muted,
+		arg.Archived,
+	)
+	var i Project
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Instructions,
+		&i.Memory,
+		&i.CreatedAt,
+		&i.Repos,
+		&i.Machines,
+		&i.Env,
+		&i.SessionVisibility,
+		&i.Icon,
+		&i.Color,
+		&i.Avatar,
+		&i.Pinned,
+		&i.Muted,
+		&i.Archived,
+		&i.ReadSeq,
+	)
+	return i, err
 }
 
 const setProjectMemory = `-- name: SetProjectMemory :exec
@@ -283,9 +484,23 @@ func (q *Queries) SetProjectMemory(ctx context.Context, arg SetProjectMemoryPara
 	return err
 }
 
+const setProjectRead = `-- name: SetProjectRead :exec
+UPDATE projects SET read_seq = GREATEST(read_seq, $2) WHERE id = $1
+`
+
+type SetProjectReadParams struct {
+	ID      string
+	ReadSeq int64
+}
+
+func (q *Queries) SetProjectRead(ctx context.Context, arg SetProjectReadParams) error {
+	_, err := q.db.Exec(ctx, setProjectRead, arg.ID, arg.ReadSeq)
+	return err
+}
+
 const updateProject = `-- name: UpdateProject :one
 UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, env = $6, session_visibility = $7, icon = $8, color = $9
-WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color
+WHERE id = $1 RETURNING id, name, instructions, memory, created_at, repos, machines, env, session_visibility, icon, color, avatar, pinned, muted, archived, read_seq
 `
 
 type UpdateProjectParams struct {
@@ -325,6 +540,11 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (P
 		&i.SessionVisibility,
 		&i.Icon,
 		&i.Color,
+		&i.Avatar,
+		&i.Pinned,
+		&i.Muted,
+		&i.Archived,
+		&i.ReadSeq,
 	)
 	return i, err
 }

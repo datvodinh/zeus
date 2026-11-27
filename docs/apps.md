@@ -32,6 +32,22 @@ It is exposed as:
 
 Golden streams in `proto/testdata` exercise the fold.
 
+## Project rows
+
+The Projects list is a list of chats (contract 18). `project.list` answers whole rows, pinned first and then by the
+latest message (`project.list {archived: true}` lists the archived ones), and the `projects` stream carries
+`project.changed` with the whole row (`p:<id>`) whenever it changes, at most once a second per project
+(`broker/projectrows.go`; any event on a project's chat stream schedules it). A row is:
+
+- `avatar`: `<look>-<tone>` from `design/avatars.json` (twelve Mochi busts, three circle tones). The broker picks the
+  first look no other project uses, starting at FNV-1a of the project id, and gives older projects theirs on start.
+  `project.create` and `project.update` take a key; an unknown one is refused.
+- `last_message {text, from, thread, thread_title, at_ms}`: the latest chat post or question, with Markdown and link
+  syntax removed, at most 140 characters ("2 files" for a post with only files). The apps add "You: " or the thread's
+  title.
+- `unread` (posts that are not yours after the read mark; `project.read {project, seq}` only moves it forward),
+  `open_questions`, `active_threads`, and `pinned`, `muted`, `archived` (`project.flags`, each optional).
+
 ## Web app
 
 - `packages/protocol` (generated types), `packages/tokens` (CSS variables from `design/tokens.json`),
@@ -76,6 +92,30 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   non-production approvals that need no step-up; production and secret approvals open the app.
 - **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
+- **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Kit/ProjectRows.swift`):
+  the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
+  `last_message`, the count badge (white for open questions, gray for unread) and the working dot. The app keeps the
+  `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
+  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
+  sends `project.read` with the chat's cursor. Project Settings and New Project have the Mascot picker.
+- **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
+  "✓ All quiet", or "Offline · …" while the connection is down; the feed scrolls under it with the soft edge),
+  coordinator prose at 21 pt where
+  `[title](thread:<id>)` links are drawn as thread tags (`Kit/Prose.swift`: a `TextRenderer` paints the capsule behind
+  the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
+  connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
+  shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
+  chips. A message that couldn't go out reads "Not sent · Retry" under its bubble.
+  Questions are `QuestionPanel`s (`Kit/Questions.swift`): one tap answers, the footer holds "Answer in your own
+  words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
+  `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
+  row keeps its fill without the check and the footer reads "Couldn't answer" with Retry. A question off screen shows the white jump
+  capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
+  sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
+  Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
+  lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
+  Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
+  Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group

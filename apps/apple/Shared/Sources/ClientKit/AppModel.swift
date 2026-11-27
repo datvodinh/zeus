@@ -45,6 +45,7 @@ public final class AppModel {
 
     @ObservationIgnored private var offChange: (() -> Void)?
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    @ObservationIgnored private var rowsTask: Task<Void, Never>?
 
     public struct Toast: Equatable, Identifiable {
         public let id = UUID()
@@ -178,9 +179,10 @@ public final class AppModel {
         client = c
         c.start()
         offChange = c.onChange { [weak self] s in
-            guard s.hasPrefix("chat:") || s == Streams.inbox else { return }
+            guard s.hasPrefix("chat:") || s == Streams.inbox || s == Streams.projects else { return }
             self?.scheduleReload()
         }
+        rowsTask = Task { await c.watching([Streams.projects]) }
         reloadTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
@@ -194,6 +196,8 @@ public final class AppModel {
         offChange = nil
         reloadTask?.cancel()
         reloadTask = nil
+        rowsTask?.cancel()
+        rowsTask = nil
         client?.close()
         client = nil
         projects = []
@@ -287,6 +291,38 @@ public final class AppModel {
     }
 
     public func project(_ id: String) -> Project? { projects.first { $0.id == id } }
+
+    /// Pin, mute or archive a project row; the row comes back as the broker has it.
+    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async {
+        guard let client else { return }
+        var f = Protocol_V1_ProjectFlags()
+        f.id = id
+        if let pinned { f.pinned = pinned }
+        if let muted { f.muted = muted }
+        if let archived { f.archived = archived }
+        do {
+            try await client.send(.projectFlags(f))
+            if archived == true { projects.removeAll { $0.id == id } }
+            await loadProjects()
+        } catch {
+            show(error.localizedDescription)
+        }
+    }
+
+    @ObservationIgnored private var readSent: [String: UInt64] = [:]
+
+    /// Marks the project chat read up to what this device has, once per new message.
+    public func markRead(_ project: String) {
+        guard let client else { return }
+        let stream = Streams.chat(project)
+        guard let seq = client.core.cursors().first(where: { $0.stream == stream })?.sinceSeq, seq > (readSent[project] ?? 0) else { return }
+        readSent[project] = seq
+        if let i = projects.firstIndex(where: { $0.id == project }), projects[i].unread > 0 { projects[i].unread = 0 }
+        var r = Protocol_V1_ProjectRead()
+        r.project = project
+        r.seq = seq
+        Task { _ = try? await client.send(.projectRead(r)) }
+    }
 
     /// One haptic per user action (iPhone only), never for passive updates.
     public enum Haptic: Sendable, Equatable {

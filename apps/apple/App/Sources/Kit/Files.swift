@@ -95,7 +95,11 @@ enum FileWords {
         var out = Text(verbatim: "")
         for (i, p) in parts.filter({ !$0.isEmpty }).enumerated() {
             if i > 0 { out = Text("\(out)\(Text(verbatim: " \u{00B7} "))") }
-            let mono = p.range(of: #"^(\d{1,2}:\d{2}|[\d.]+ (B|KB|MB)|v\d+)$"#, options: .regularExpression) != nil
+            if let r = p.range(of: #"^[\d.]+(?= (B|KB|MB)$)"#, options: .regularExpression) {
+                out = Text("\(out)\(Text(verbatim: String(p[r])).font(Theme.mono(size)))\(Text(verbatim: String(p[r.upperBound...])))")
+                continue
+            }
+            let mono = p.range(of: #"^(\d{1,2}:\d{2}|v\d+)$"#, options: .regularExpression) != nil
             out = Text("\(out)\(mono ? Text(verbatim: p).font(Theme.mono(size)) : Text(verbatim: p))")
         }
         return out

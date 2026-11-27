@@ -586,10 +586,9 @@ struct PillButtonStyle: ButtonStyle {
             .contentShape(Capsule())
         Group {
             switch kind {
-            case .approve: label.background(Capsule().fill(Theme.needsYou))
             case .approveInk: label.background(Capsule().fill(Theme.ink))
             case .onWhite: label.background(Capsule().fill(Theme.ink.opacity(0.07)))
-            case .tinted:
+            case .tinted, .approve:
                 if Theme.mac { label.background(Capsule().fill(Color.white.opacity(0.17))) } else {
                     label.glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
                 }
@@ -606,10 +605,10 @@ struct PillButtonStyle: ButtonStyle {
 
     private var foreground: Color {
         switch kind {
-        case .approve, .onWhite: Theme.ink
+        case .onWhite: Theme.ink
         case .approveInk: Theme.needsYou
         case .destructive: Theme.danger
-        case .glass, .tinted: Theme.text
+        case .glass, .tinted, .approve: Theme.text
         }
     }
 }

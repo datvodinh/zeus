@@ -1,9 +1,10 @@
 import ClientKit
+import Components
 import CoreFFI
 import SwiftUI
 
-/// iPhone: a project's panel, a sheet from the chat's top-right button. One list: Files (its own folders and viewer)
-/// and Settings, pushed inside the sheet, then the threads grouped Needs you, Working, Scheduled and Done.
+/// iPhone: a project's panel, a sheet from the chat's top-right button. One list: live screens, the threads, then
+/// Files (its own folders and viewer) and Settings, pushed inside the sheet.
 struct ProjectPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -45,23 +46,44 @@ struct ProjectPanel: View {
     }
 }
 
-/// The panel's list: Files and Settings rows, then what needs you as one white block, then Working, Scheduled and
-/// Done as grouped rows, each with its live thumbnail.
+/// The panel's list (design system, project panel): live screens as tiles, then every thread as a grouped row, then
+/// Files and Settings.
 struct PanelThreads: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let project: String
 
+    private static let order = ["needs_you": 0, "working": 1, "paused": 1, "failed": 1, "review_ready": 2, "done": 2]
+
     var body: some View {
         let chat = client.chat(project)
-        let ts = client.threads(project).sorted { $0.updatedMs > $1.updatedMs }
-        let needs = ts.filter { $0.state == "needs_you" }
-        let working = ts.filter { $0.state == "working" || $0.state == "paused" || $0.state == "failed" }
-        let scheduled = ts.filter { !$0.scheduleLabel.isEmpty && ($0.state == "done" || $0.state == "review_ready") }
-        let done = ts.filter { $0.scheduleLabel.isEmpty && ($0.state == "done" || $0.state == "review_ready") }
+        let ts = client.threads(project).sorted {
+            let a = Self.order[$0.state] ?? 3, b = Self.order[$1.state] ?? 3
+            return a == b ? $0.updatedMs > $1.updatedMs : a < b
+        }
+        let live = ts.filter { $0.state != "done" && client.thread($0.id).screen?.live == true }
         Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
             Page(spacing: 22) {
+                if !live.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Header(text: "Live")
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 20) {
+                            ForEach(live, id: \.id) { t in LiveTile(thread: t) }
+                        }
+                    }
+                    .region("panel-live")
+                }
+                if ts.isEmpty {
+                    StateView(scene: .threads, title: "No threads yet").frame(height: 380)
+                } else {
+                    Group2(head: "Threads") {
+                        ForEach(Array(ts.enumerated()), id: \.element.id) { i, t in
+                            if i > 0 { Sep() }
+                            ThreadRow(thread: t)
+                        }
+                    }
+                }
                 Group2 {
                     Cell("Files", sub: "", action: { nav.panelPath.append(.files) }) { FilesCount(project: project) }
                         .accessibilityIdentifier("panel-files")
@@ -69,30 +91,11 @@ struct PanelThreads: View {
                     Cell("Settings", sub: settingsLine, action: { nav.panelPath.append(.settings) })
                         .accessibilityIdentifier("panel-settings")
                 }
-                if ts.isEmpty {
-                    StateView(scene: .threads, title: "No threads yet").frame(height: 380)
-                } else {
-                    if !needs.isEmpty {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Header(text: "Needs you")
-                            VStack(spacing: 0) {
-                                ForEach(Array(needs.enumerated()), id: \.element.id) { i, t in
-                                    if i > 0 { Rectangle().fill(Theme.ink.opacity(0.1)).frame(height: 0.5).padding(.leading, 16) }
-                                    ThreadRow(thread: t, ink: true)
-                                }
-                            }
-                            .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
-                        }
-                    }
-                    group("Working", working)
-                    group("Scheduled", scheduled)
-                    group("Done", done)
-                }
             }
             .region("threads-grid")
             .refreshable { await client.refresh([Streams.chat(project)]) }
         } skeleton: {
-            CellsSkeleton(groups: [2, 3])
+            CellsSkeleton(groups: [3, 2])
         }
         .task(id: project) { await client.watching([Streams.chat(project)]) }
     }
@@ -102,43 +105,49 @@ struct PanelThreads: View {
         let env = Fmt.env(p.env.isEmpty ? "dev" : p.env)
         return p.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? env : "\(env) \u{00B7} Instructions set"
     }
+}
 
-    @ViewBuilder
-    private func group(_ head: String, _ list: [ThreadVm]) -> some View {
-        if !list.isEmpty {
-            Group2(head: head) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { i, t in
-                    if i > 0 { Sep() }
-                    ThreadRow(thread: t)
-                }
+/// A running screen in the panel: the picture at 16:10 (radius 14), the thread's name and its status under it.
+struct LiveTile: View {
+    @Environment(Nav.self) private var nav
+    let thread: ThreadVm
+
+    var body: some View {
+        Button { nav.open(.thread(thread.id)) } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                ThreadFace(thread: thread, radius: 14)
+                    .aspectRatio(16 / 10, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.bottom, 7)
+                Text(thread.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    .padding(.horizontal, 2)
+                StatusLine(thread: thread).padding(.horizontal, 2)
             }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("live-tile")
     }
 }
 
-/// A thread as a row: a 64 × 40 thumbnail, then the name and its status. Inside the white block it reads in ink.
+/// A thread as a grouped row: its name, then its status. A thread that needs you says so in text color.
 struct ThreadRow: View {
     @Environment(Nav.self) private var nav
-    @Environment(Client.self) private var client
     let thread: ThreadVm
-    var ink = false
 
     var body: some View {
-        Button {
-            if ink, let a = needsApproval { nav.open(.approval(a)) } else { nav.open(.thread(thread.id)) }
-        } label: {
+        let needs = thread.state == "needs_you"
+        Button { nav.open(.thread(thread.id)) } label: {
             HStack(spacing: 12) {
-                CoverImage(thread: thread, seed: thread.id, radius: 10)
-                    .frame(width: 64, height: 40)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(thread.title).font(Theme.F.name).foregroundStyle(ink ? Theme.ink : Theme.text).lineLimit(1)
-                    StatusWords(thread.mark, thread.stateLine, ink: ink)
+                    Text(thread.title).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
+                    StatusWords(thread.mark, needs ? "Needs you" : thread.stateLine, strong: needs)
                 }
                 Spacer(minLength: 6)
-                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold))
-                    .foregroundStyle(ink ? Theme.ink.opacity(0.3) : Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, Theme.S.cell)
             .padding(.vertical, 10)
             .frame(minHeight: 60)
             .contentShape(Rectangle())
@@ -146,10 +155,6 @@ struct ThreadRow: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("thread-card")
-    }
-
-    private var needsApproval: String? {
-        client.inbox().pending.first { $0.thread == thread.id }?.id ?? (thread.signIn.isEmpty ? nil : thread.signIn)
     }
 }
 
@@ -162,12 +167,15 @@ struct ProjectSettings: View {
     @State private var instructions = ""
     @State private var env = "dev"
     @State private var visibility = "env"
+    @State private var look = ""
+    @State private var tone = "1"
     @State private var busy = false
     @State private var error = ""
 
     var body: some View {
         let p = model.project(project)
-        let dirty = p.map { $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility } ?? false
+        let dirty = p.map { $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility
+            || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).look != look || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).tone != tone } ?? false
         Page(spacing: 22) {
             Group2(head: "Name") {
                 TextField("Name", text: $name)
@@ -195,6 +203,9 @@ struct ProjectSettings: View {
                     Cell("Repositories", value: p.repos.joined(separator: ", "))
                 }
             }
+            Group2(head: "Mascot") {
+                MascotPicker(look: $look, tone: $tone)
+            }
             if !error.isEmpty { Text(error).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 4) }
             Button("Save") { Task { await save() } }
                 .buttonStyle(.pillPrimaryLarge)
@@ -212,6 +223,9 @@ struct ProjectSettings: View {
         instructions = p.instructions
         env = p.env.isEmpty ? "dev" : p.env
         visibility = p.sessionVisibility.isEmpty ? "env" : p.sessionVisibility
+        let a = ProjectLook.avatar(id: p.id, avatar: p.avatar)
+        look = a.look
+        tone = a.tone
     }
 
     private func save() async {
@@ -230,6 +244,7 @@ struct ProjectSettings: View {
                 $0.sessionVisibility = visibility
                 $0.icon = p.icon
                 $0.color = p.color
+                $0.avatar = "\(look)-\(tone)"
             }), { if case .project(let x) = $0 { x } else { nil } })
             await model.loadProjects()
             model.show("Saved")

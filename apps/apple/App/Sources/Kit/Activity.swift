@@ -382,35 +382,6 @@ struct OutputPeek: View {
     }
 }
 
-/// The only white block in a thread: an approval or question waiting on you. A tap opens the Inbox item.
-struct NeedsYouBlock: View {
-    @Environment(Nav.self) private var nav
-    let approval: ApprovalVm
-    @State private var shown = false
-
-    var body: some View {
-        if approval.status == "pending" {
-            Button {
-                nav.open(.approval(approval.id))
-            } label: {
-                NeedsYouCard(since: approval.createdMs, headline: NeedsYouCard.headline(approval), command: NeedsYouCard.command(approval))
-            }
-            .buttonStyle(.plain)
-            .opacity(shown ? 1 : 0)
-            .onAppear { withAnimation(.easeOut(duration: 0.25)) { shown = true } }
-            #if os(iOS)
-            .sensoryFeedback(.impact(weight: .heavy), trigger: shown) { _, now in now }
-            #endif
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("approval-pointer")
-        } else {
-            QuietLine(text: "\(approval.status == "allowed" ? "Approved" : approval.status == "denied" ? "Denied" : "Expired")")
-                .transition(.opacity)
-                .accessibilityIdentifier("approval-pointer")
-        }
-    }
-}
-
 /// Your message sent while a turn runs: dimmed until the agent takes it.
 struct QueuedBubble: View {
     let text: String

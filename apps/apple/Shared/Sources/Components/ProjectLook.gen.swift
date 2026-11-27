@@ -28,6 +28,37 @@ public enum ProjectLook {
         "gray": "#A1A1AA",
     ]
 
+    /// Project avatars (contract 18): look keys with their names, in order, and the circle tones.
+    public static let avatarLooks: [(key: String, name: String)] = [
+        ("classic", "Classic"),
+        ("headphones", "Headphones"),
+        ("glasses", "Glasses"),
+        ("shades", "Shades"),
+        ("beanie", "Beanie"),
+        ("hard-hat", "Hard hat"),
+        ("party-hat", "Party hat"),
+        ("chef", "Chef"),
+        ("cap", "Cap"),
+        ("flower", "Flower"),
+        ("goggles", "Goggles"),
+        ("scarf", "Scarf"),
+    ]
+    public static let avatarTones: [String: String] = [
+        "1": "#232326",
+        "2": "#2f2f33",
+        "3": "#3a3a40",
+    ]
+
+    /// A project's avatar as its look and tone keys; an empty or unknown key falls back to the id's hash.
+    public static func avatar(id: String, avatar: String) -> (look: String, tone: String) {
+        if let dash = avatar.lastIndex(of: "-") {
+            let look = String(avatar[..<dash]), tone = String(avatar[avatar.index(after: dash)...])
+            if avatarLooks.contains(where: { $0.key == look }), avatarTones[tone] != nil { return (look, tone) }
+        }
+        let i = Int(hash(id) % UInt32(avatarLooks.count * avatarTones.count))
+        return (avatarLooks[i % avatarLooks.count].key, String(i / avatarLooks.count + 1))
+    }
+
     static func hash(_ id: String) -> UInt32 {
         var h: UInt32 = 0x811c9dc5
         for b in id.utf8 {

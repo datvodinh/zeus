@@ -5,3 +5,6 @@ package broker
 var projectIcons = map[string]bool{"database": true, "table": true, "globe": true, "box": true, "bolt": true, "pin": true, "timer": true, "gift": true, "doc": true, "chart": true}
 
 var projectColors = map[string]bool{"amber": true, "blue": true, "green": true, "violet": true, "rose": true, "teal": true, "gray": true}
+
+// projectAvatars are the 36 avatar keys (<look>-<tone>) in assignment order (design/avatars.json).
+var projectAvatars = []string{"classic-1", "headphones-1", "glasses-1", "shades-1", "beanie-1", "hard-hat-1", "party-hat-1", "chef-1", "cap-1", "flower-1", "goggles-1", "scarf-1", "classic-2", "headphones-2", "glasses-2", "shades-2", "beanie-2", "hard-hat-2", "party-hat-2", "chef-2", "cap-2", "flower-2", "goggles-2", "scarf-2", "classic-3", "headphones-3", "glasses-3", "shades-3", "beanie-3", "hard-hat-3", "party-hat-3", "chef-3", "cap-3", "flower-3", "goggles-3", "scarf-3"}

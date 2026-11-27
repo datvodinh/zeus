@@ -367,7 +367,7 @@ public final class Client {
     public func send(_ params: Params, idem: String = "") async throws -> Response {
         if failActions {
             switch params {
-            case .chatSend, .approvalResolve: throw BrokerError("The broker didn't answer", code: "unavailable")
+            case .chatSend, .approvalResolve, .questionAnswer: throw BrokerError("The broker didn't answer", code: "unavailable")
             default: break
             }
         }
@@ -576,5 +576,7 @@ public enum Streams {
     public static func thread(_ id: String) -> String { "thread:\(id)" }
     public static let inbox = "inbox"
     public static let fleet = "fleet"
+    /// Project rows (contract 18): project.changed whenever a row's last message, counts or flags change.
+    public static let projects = "projects"
     public static func schedules(_ project: String) -> String { "schedules:\(project)" }
 }

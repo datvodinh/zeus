@@ -80,7 +80,7 @@ struct MachinesScreen: View {
         }
         .navigationTitle("Machines")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .searchable(!nav.compact, text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
