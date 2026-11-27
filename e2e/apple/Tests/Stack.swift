@@ -373,7 +373,19 @@ class AppCase: XCTestCase {
         let e = el(id)
         see(e, file: file, line: line)
         e.tap()
+        skipKeyboardIntro()
         e.typeText(s)
+    }
+
+    /// A fresh simulator shows the slide-to-type tip over the keyboard the first time it opens; it eats the typing.
+    private var keyboardIntroChecked = false
+    func skipKeyboardIntro() {
+        #if os(iOS)
+        if keyboardIntroChecked { return }
+        keyboardIntroChecked = true
+        let intro = app.otherElements["UIContinuousPathIntroductionView"]
+        if intro.waitForExistence(timeout: 2) { intro.buttons["Continue"].firstMatch.tap() }
+        #endif
     }
 
     func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }

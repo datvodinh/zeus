@@ -94,6 +94,7 @@ final class StatesShotsTests: ShotCase {
         if !field.exists { app.swipeDown() }
         see(field)
         field.tap()
+        skipKeyboardIntro()
         field.typeText("zebra")
         see(text("No results"))
         shot("SearchEmpty")

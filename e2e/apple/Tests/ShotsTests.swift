@@ -110,6 +110,7 @@ final class ShotsTests: ShotCase {
         if !field.exists { app.swipeDown() }
         see(field)
         field.tap()
+        skipKeyboardIntro()
         field.typeText("push")
         hideKeyboard()
         shot("Search")

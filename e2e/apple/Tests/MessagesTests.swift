@@ -37,6 +37,7 @@ final class MessagesTests: ShotCase {
         see(el("editing-chip"))
         let field = el("composer")
         field.tap()
+        skipKeyboardIntro()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6))
         field.typeText("Edge")
         shot("Editing")

@@ -78,6 +78,7 @@ final class SignInTests: AppCase {
         see(el("error"))
         let field = el("recovery-code")
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).tap()
+        skipKeyboardIntro()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + codes[0])
         tap("passkey-go")
         see(el("connect"), 30)
@@ -420,6 +421,7 @@ final class SearchAndLibraryTests: AppCase {
         if !field.exists { app.swipeDown() }
         see(field)
         field.tap()
+        skipKeyboardIntro()
         field.typeText("totals")
         see(el("search-thread"))
         el("search-thread").tap()
