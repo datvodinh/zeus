@@ -411,6 +411,11 @@ public nonisolated struct Protocol_V1_ChatMessage: Sendable {
   /// File cards: attachments you sent, files the coordinator points at.
   public var files: [Protocol_V1_FileRef] = []
 
+  /// A post from a thread: its id and title, for the connector above the text (v1.31).
+  public var thread: String = String()
+
+  public var threadTitle: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -809,14 +814,159 @@ public nonisolated struct Protocol_V1_ApprovalResolved: Sendable {
 }
 
 /// Question is relayed as a coordinator chat message.
-public nonisolated struct Protocol_V1_Question: Sendable {
+/// Question is something an agent, the coordinator or policy needs you to answer (v1.31): one to four questions, each
+/// with options, on the chat, thread and inbox streams under id q:<id>. A confirmation is a question from policy with
+/// the exact action and detail, and the options Allow and Don't allow.
+public nonisolated struct Protocol_V1_Question: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var text: String = String()
+  /// A one-line question from message_coordinator {question: true} (kept for one release; also the first prompt).
+  public var text: String {
+    get {_storage._text}
+    set {_uniqueStorage()._text = newValue}
+  }
 
-  public var thread: String = String()
+  public var thread: String {
+    get {_storage._thread}
+    set {_uniqueStorage()._thread = newValue}
+  }
+
+  public var id: String {
+    get {_storage._id}
+    set {_uniqueStorage()._id = newValue}
+  }
+
+  public var project: String {
+    get {_storage._project}
+    set {_uniqueStorage()._project = newValue}
+  }
+
+  public var projectName: String {
+    get {_storage._projectName}
+    set {_uniqueStorage()._projectName = newValue}
+  }
+
+  public var threadTitle: String {
+    get {_storage._threadTitle}
+    set {_uniqueStorage()._threadTitle = newValue}
+  }
+
+  /// agent | coordinator | policy
+  public var from: String {
+    get {_storage._from}
+    set {_uniqueStorage()._from = newValue}
+  }
+
+  public var items: [Protocol_V1_QuestionItem] {
+    get {_storage._items}
+    set {_uniqueStorage()._items = newValue}
+  }
+
+  /// A last row for your own words.
+  public var allowText: Bool {
+    get {_storage._allowText}
+    set {_uniqueStorage()._allowText = newValue}
+  }
+
+  /// Confirmations: the action (shell, push, capability, ...) and the exact command or target.
+  public var action: String {
+    get {_storage._action}
+    set {_uniqueStorage()._action = newValue}
+  }
+
+  public var detail: String {
+    get {_storage._detail}
+    set {_uniqueStorage()._detail = newValue}
+  }
+
+  /// open | answered | closed
+  public var state: String {
+    get {_storage._state}
+    set {_uniqueStorage()._state = newValue}
+  }
+
+  public var answers: [Protocol_V1_QuestionAnswerItem] {
+    get {_storage._answers}
+    set {_uniqueStorage()._answers = newValue}
+  }
+
+  /// chat | inbox | thread
+  public var answeredFrom: String {
+    get {_storage._answeredFrom}
+    set {_uniqueStorage()._answeredFrom = newValue}
+  }
+
+  public var answeredBy: String {
+    get {_storage._answeredBy}
+    set {_uniqueStorage()._answeredBy = newValue}
+  }
+
+  public var createdMs: Int64 {
+    get {_storage._createdMs}
+    set {_uniqueStorage()._createdMs = newValue}
+  }
+
+  /// Confirmations on production need the passkey.
+  public var env: String {
+    get {_storage._env}
+    set {_uniqueStorage()._env = newValue}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// QuestionItem is one question: a prompt and 2 to 4 options.
+public nonisolated struct Protocol_V1_QuestionItem: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var prompt: String = String()
+
+  public var options: [Protocol_V1_QuestionOption] = []
+
+  /// Index of the recommended option, -1 for none.
+  public var recommended: Int32 = 0
+
+  public var multi: Bool = false
+
+  /// A short label (12 characters) for the panel's counter row.
+  public var header: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public nonisolated struct Protocol_V1_QuestionOption: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var label: String = String()
+
+  public var detail: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// QuestionAnswerItem answers one item: the chosen option indexes and/or your own words.
+public nonisolated struct Protocol_V1_QuestionAnswerItem: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var chosen: [Int32] = []
+
+  public var text: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1825,7 +1975,7 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_ChatMessage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ChatMessage"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}author\0\u{3}author_name\0\u{1}text\0\u{3}thread_refs\0\u{3}approval_refs\0\u{1}outputs\0\u{1}append\0\u{1}files\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}author\0\u{3}author_name\0\u{1}text\0\u{3}thread_refs\0\u{3}approval_refs\0\u{1}outputs\0\u{1}append\0\u{1}files\0\u{1}thread\0\u{3}thread_title\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1841,6 +1991,8 @@ nonisolated extension Protocol_V1_ChatMessage: SwiftProtobuf.Message, SwiftProto
       case 6: try { try decoder.decodeRepeatedMessageField(value: &self.outputs) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.append) }()
       case 8: try { try decoder.decodeRepeatedMessageField(value: &self.files) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.thread) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.threadTitle) }()
       default: break
       }
     }
@@ -1871,6 +2023,12 @@ nonisolated extension Protocol_V1_ChatMessage: SwiftProtobuf.Message, SwiftProto
     if !self.files.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.files, fieldNumber: 8)
     }
+    if !self.thread.isEmpty {
+      try visitor.visitSingularStringField(value: self.thread, fieldNumber: 9)
+    }
+    if !self.threadTitle.isEmpty {
+      try visitor.visitSingularStringField(value: self.threadTitle, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1883,6 +2041,8 @@ nonisolated extension Protocol_V1_ChatMessage: SwiftProtobuf.Message, SwiftProto
     if lhs.outputs != rhs.outputs {return false}
     if lhs.append != rhs.append {return false}
     if lhs.files != rhs.files {return false}
+    if lhs.thread != rhs.thread {return false}
+    if lhs.threadTitle != rhs.threadTitle {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2652,7 +2812,185 @@ nonisolated extension Protocol_V1_ApprovalResolved: SwiftProtobuf.Message, Swift
 
 nonisolated extension Protocol_V1_Question: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Question"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{1}thread\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}text\0\u{1}thread\0\u{1}id\0\u{1}project\0\u{3}project_name\0\u{3}thread_title\0\u{1}from\0\u{1}items\0\u{3}allow_text\0\u{1}action\0\u{1}detail\0\u{1}state\0\u{1}answers\0\u{3}answered_from\0\u{3}answered_by\0\u{3}created_ms\0\u{1}env\0")
+
+  fileprivate class _StorageClass {
+    var _text: String = String()
+    var _thread: String = String()
+    var _id: String = String()
+    var _project: String = String()
+    var _projectName: String = String()
+    var _threadTitle: String = String()
+    var _from: String = String()
+    var _items: [Protocol_V1_QuestionItem] = []
+    var _allowText: Bool = false
+    var _action: String = String()
+    var _detail: String = String()
+    var _state: String = String()
+    var _answers: [Protocol_V1_QuestionAnswerItem] = []
+    var _answeredFrom: String = String()
+    var _answeredBy: String = String()
+    var _createdMs: Int64 = 0
+    var _env: String = String()
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _text = source._text
+      _thread = source._thread
+      _id = source._id
+      _project = source._project
+      _projectName = source._projectName
+      _threadTitle = source._threadTitle
+      _from = source._from
+      _items = source._items
+      _allowText = source._allowText
+      _action = source._action
+      _detail = source._detail
+      _state = source._state
+      _answers = source._answers
+      _answeredFrom = source._answeredFrom
+      _answeredBy = source._answeredBy
+      _createdMs = source._createdMs
+      _env = source._env
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._text) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._thread) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._project) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._projectName) }()
+        case 6: try { try decoder.decodeSingularStringField(value: &_storage._threadTitle) }()
+        case 7: try { try decoder.decodeSingularStringField(value: &_storage._from) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._items) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._allowText) }()
+        case 10: try { try decoder.decodeSingularStringField(value: &_storage._action) }()
+        case 11: try { try decoder.decodeSingularStringField(value: &_storage._detail) }()
+        case 12: try { try decoder.decodeSingularStringField(value: &_storage._state) }()
+        case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._answers) }()
+        case 14: try { try decoder.decodeSingularStringField(value: &_storage._answeredFrom) }()
+        case 15: try { try decoder.decodeSingularStringField(value: &_storage._answeredBy) }()
+        case 16: try { try decoder.decodeSingularInt64Field(value: &_storage._createdMs) }()
+        case 17: try { try decoder.decodeSingularStringField(value: &_storage._env) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      if !_storage._text.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._text, fieldNumber: 1)
+      }
+      if !_storage._thread.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._thread, fieldNumber: 2)
+      }
+      if !_storage._id.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._id, fieldNumber: 3)
+      }
+      if !_storage._project.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._project, fieldNumber: 4)
+      }
+      if !_storage._projectName.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._projectName, fieldNumber: 5)
+      }
+      if !_storage._threadTitle.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._threadTitle, fieldNumber: 6)
+      }
+      if !_storage._from.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._from, fieldNumber: 7)
+      }
+      if !_storage._items.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._items, fieldNumber: 8)
+      }
+      if _storage._allowText != false {
+        try visitor.visitSingularBoolField(value: _storage._allowText, fieldNumber: 9)
+      }
+      if !_storage._action.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._action, fieldNumber: 10)
+      }
+      if !_storage._detail.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._detail, fieldNumber: 11)
+      }
+      if !_storage._state.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._state, fieldNumber: 12)
+      }
+      if !_storage._answers.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._answers, fieldNumber: 13)
+      }
+      if !_storage._answeredFrom.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._answeredFrom, fieldNumber: 14)
+      }
+      if !_storage._answeredBy.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._answeredBy, fieldNumber: 15)
+      }
+      if _storage._createdMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._createdMs, fieldNumber: 16)
+      }
+      if !_storage._env.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._env, fieldNumber: 17)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_Question, rhs: Protocol_V1_Question) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._text != rhs_storage._text {return false}
+        if _storage._thread != rhs_storage._thread {return false}
+        if _storage._id != rhs_storage._id {return false}
+        if _storage._project != rhs_storage._project {return false}
+        if _storage._projectName != rhs_storage._projectName {return false}
+        if _storage._threadTitle != rhs_storage._threadTitle {return false}
+        if _storage._from != rhs_storage._from {return false}
+        if _storage._items != rhs_storage._items {return false}
+        if _storage._allowText != rhs_storage._allowText {return false}
+        if _storage._action != rhs_storage._action {return false}
+        if _storage._detail != rhs_storage._detail {return false}
+        if _storage._state != rhs_storage._state {return false}
+        if _storage._answers != rhs_storage._answers {return false}
+        if _storage._answeredFrom != rhs_storage._answeredFrom {return false}
+        if _storage._answeredBy != rhs_storage._answeredBy {return false}
+        if _storage._createdMs != rhs_storage._createdMs {return false}
+        if _storage._env != rhs_storage._env {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_QuestionItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".QuestionItem"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}prompt\0\u{1}options\0\u{1}recommended\0\u{1}multi\0\u{1}header\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2660,26 +2998,111 @@ nonisolated extension Protocol_V1_Question: SwiftProtobuf.Message, SwiftProtobuf
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.text) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.thread) }()
+      case 1: try { try decoder.decodeSingularStringField(value: &self.prompt) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.options) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.recommended) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.multi) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.header) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.text.isEmpty {
-      try visitor.visitSingularStringField(value: self.text, fieldNumber: 1)
+    if !self.prompt.isEmpty {
+      try visitor.visitSingularStringField(value: self.prompt, fieldNumber: 1)
     }
-    if !self.thread.isEmpty {
-      try visitor.visitSingularStringField(value: self.thread, fieldNumber: 2)
+    if !self.options.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.options, fieldNumber: 2)
+    }
+    if self.recommended != 0 {
+      try visitor.visitSingularInt32Field(value: self.recommended, fieldNumber: 3)
+    }
+    if self.multi != false {
+      try visitor.visitSingularBoolField(value: self.multi, fieldNumber: 4)
+    }
+    if !self.header.isEmpty {
+      try visitor.visitSingularStringField(value: self.header, fieldNumber: 5)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: Protocol_V1_Question, rhs: Protocol_V1_Question) -> Bool {
+  public static func ==(lhs: Protocol_V1_QuestionItem, rhs: Protocol_V1_QuestionItem) -> Bool {
+    if lhs.prompt != rhs.prompt {return false}
+    if lhs.options != rhs.options {return false}
+    if lhs.recommended != rhs.recommended {return false}
+    if lhs.multi != rhs.multi {return false}
+    if lhs.header != rhs.header {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_QuestionOption: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".QuestionOption"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}label\0\u{1}detail\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.label) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.detail) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.label.isEmpty {
+      try visitor.visitSingularStringField(value: self.label, fieldNumber: 1)
+    }
+    if !self.detail.isEmpty {
+      try visitor.visitSingularStringField(value: self.detail, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_QuestionOption, rhs: Protocol_V1_QuestionOption) -> Bool {
+    if lhs.label != rhs.label {return false}
+    if lhs.detail != rhs.detail {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_QuestionAnswerItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".QuestionAnswerItem"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}chosen\0\u{1}text\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedInt32Field(value: &self.chosen) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.chosen.isEmpty {
+      try visitor.visitPackedInt32Field(value: self.chosen, fieldNumber: 1)
+    }
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_QuestionAnswerItem, rhs: Protocol_V1_QuestionAnswerItem) -> Bool {
+    if lhs.chosen != rhs.chosen {return false}
     if lhs.text != rhs.text {return false}
-    if lhs.thread != rhs.thread {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

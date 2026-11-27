@@ -80,6 +80,8 @@ message Request {
     DesktopOpen desktop_open = 109;
     DesktopClose desktop_close = 110;
     ThreadSteps thread_steps = 111;
+    QuestionAnswer question_answer = 112;
+    QuestionList question_list = 113;
     LoginCode login_code = 89;
     // daemon
     PairJoin pair_join = 50;
@@ -148,6 +150,7 @@ message Response {
     Desktops desktops = 43;
     Desktop desktop = 44;
     Steps steps = 45;
+    Questions questions = 46;
     CoordToolResult coord_tool_result = 50;
   }
 }

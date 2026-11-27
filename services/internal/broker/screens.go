@@ -555,9 +555,6 @@ func (s *Server) leaseSecrets(ctx context.Context, d *daemonSess, r store.Run, t
 			if len(c.Agents) > 0 && !slices.Contains(c.Agents, r.Harness) {
 				continue
 			}
-			if c.AskEachTime && !s.askForSecret(ctx, d, m, r, t, c.Name, c.LeaseS) {
-				continue
-			}
 			v, err := s.lease.Named(ctx, c.Kind, c.Name, c.Env)
 			if err != nil {
 				continue
@@ -580,34 +577,6 @@ func envName(name string) string {
 		}
 	}
 	return b.String()
-}
-
-// askForSecret puts a credential marked Ask each time in the Inbox and waits for your answer.
-func (s *Server) askForSecret(ctx context.Context, d *daemonSess, m store.Machine, r store.Run, t store.Thread, name string, leaseS int32) bool {
-	if leaseS <= 0 {
-		leaseS = 3600
-	}
-	ap := &pb.Approval{
-		Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, Machine: d.id, Env: m.Env, Harness: r.Harness,
-		Action: "secret", Detail: name, Risk: "medium",
-		Why: fmt.Sprintf("Hands this credential to the agent for %s", leaseWords(leaseS)),
-	}
-	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil {
-		ap.ProjectName = pr.Name
-	}
-	dec, err := s.waitInInbox(ctx, r.ID, t, ap, "secret|"+m.Env+"|"+name+"|"+r.ID)
-	return err == nil && dec.GetDecision() == "allow"
-}
-
-func leaseWords(sec int32) string {
-	switch {
-	case sec%86400 == 0:
-		return plural(int(sec/86400), "day")
-	case sec%3600 == 0:
-		return plural(int(sec/3600), "hour")
-	default:
-		return plural(int((sec+59)/60), "minute")
-	}
 }
 
 func plural(n int, w string) string {

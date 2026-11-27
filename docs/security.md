@@ -8,7 +8,7 @@ collected in [gaps.md](gaps.md).
 
 - **One owner, one broker.** The broker is the only place secrets are stored and the only place approvals are
   decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per process.
-- **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can, and production needs a fresh passkey. Today that is `approval.resolve` on Inbox cards; contract 16 (2026-11-27) replaces per-step approvals with questions answered in chat, the thread or the Inbox.
+- **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can, and production needs a fresh passkey. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
   unattended (scheduled) run is refused at once for anything outside its grant.
@@ -147,7 +147,7 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   scope and the last characters as a hint, never the value.
 - **Kinds:** `claude_token` (from `claude setup-token`), `api_key` (per provider), `env_var` / `secret`, `ssh_key`,
   `login`, `github_token`. Each has an environment (`dev`, `staging`, `prod`), optional machine and agent scopes, a
-  lease length and an "ask each time" flag.
+  lease length and an "ask each time" flag, which no longer asks (contract 16; the apps still show it, [gaps.md](gaps.md)).
 - **Model logins** (`lease.ModelLogin`), subscription first:
 
   | Harness | Subscription | API key fallback |
@@ -163,8 +163,8 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   environment (`quirks.IsKeyVar`), so the person's own shell keys never reach an agent.
 - **Task secrets.** A thread's `needs.secrets` names credentials; the broker leases each one whose environment
   matches the **machine's** environment and whose machine and agent scopes allow this run, as an environment
-  variable (`openrouter/api-key` becomes `OPENROUTER_API_KEY`). "Ask each time" credentials raise a `secret` Inbox
-  card first and can never be always-allowed.
+  variable (`openrouter/api-key` becomes `OPENROUTER_API_KEY`). No card: a thread may lease any secret of its own
+  environment by name, and another environment's is never offered.
 - **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited. The
   expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
   process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
@@ -179,10 +179,8 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
 
 ## Approvals and policy
 
-Changing (contract 16, 2026-11-27, not built): agents will work without asking. Policy will allow by default, the
-network will be open except for a block list, and only a short list will still confirm with you (production changes,
-publishing, pushing to a default branch), as a question. What follows describes what runs today. See
-[gaps.md](gaps.md).
+Agents work on their own (contract 16, 2026-11-27). Policy allows by default, the network is open except for a block
+list, and only a short list still confirms with you, as a question ([threads.md](threads.md#questions)).
 
 Code: `services/internal/broker/policy` (pure), `services/internal/broker/approvals.go`, `services/internal/daemon/hook`.
 
@@ -196,43 +194,49 @@ How a request reaches the broker:
   command, edit and fetch).
 - Computer actions: the daemon asks before each `computer_*` action of its own agent; Claude Code's computer tools
   go through the hook like any tool.
-- Network: the egress proxy asks once per host.
+- Network: the egress proxy asks once per host (policy answers at once unless the host is blocked).
 
 The broker fills in the trusted fields (environment from the machine, project, thread, harness), then
-`policy.Decide` checks **deny rules, then allow rules (with your saved always-allow rules), then ask rules, then
-ask by default**. Defaults (`policy.ForModes`):
+`policy.Decide` checks **deny rules, then the short list, then allow rules (with saved always-allow rules), then ask
+rules, then allows**. Defaults (`policy.ForModes`):
 
-- Always blocked, even when approved: `rm -rf /`, `rm -rf ~*`, `git push --force`, `mkfs`, `dd ... of=/dev/*`.
-- `dev` (default `ask_risky`) and `staging` (default `ask_installs`): shell, file reads and writes inside the thread's
-  own folder are allowed; `ask_installs` still asks for installs and deploys; `ask_every` asks for each step.
-  **Production is always `ask_every`.**
-- Reads and searches are allowed; network to the egress allowlist is allowed; dev computer-use actions are allowed
-  unless dev is `ask_every`; a production read-only capability command is allowed after the first approval in that
-  thread.
-- Always ask: `push` (a shell command that publishes, e.g. `git push`), `spend`, `schedule`, `login`, and everything
-  in `prod`. The rules also name `cu_action:send|buy|delete`, but the daemon reports every computer action as plain
-  `cu_action` today, so in `dev` those are allowed with the rest ([gaps.md](gaps.md)).
-- Any other tool (an unknown or third-party MCP tool) is normalized as action `capability` with the tool name and
-  input as the detail, so it asks.
+- Always blocked, even when approved, refused with a reason and no card: `rm -rf /`, `rm -rf ~*`, `git push --force`,
+  `mkfs`, `dd ... of=/dev/*`; and the hosts cloud metadata and link-local addresses use (`169.254.*`,
+  `fd00:ec2::254`, `metadata.google.internal`) plus Settings > Network's block list.
+- The short list confirms in every mode, even over an allow rule: on a production computer, deploy commands
+  (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`, `wrangler`, `fly` and the like) and capability
+  writes; anywhere, publishing (`npm publish`, `docker push`, `cargo publish`, `twine upload`, `gh release`,
+  `gh pr merge`) and `git push` to `main` or `master`. Pushing any other branch and opening a pull request are free.
+- Each environment's mode (Settings > Defaults by environment): `auto` (the default everywhere) adds nothing;
+  `ask_installs` also asks for installs and deploys; `ask_every` asks for every step except reads, and for every host
+  outside the allowlist. The retired `ask_risky` reads as `auto`.
+- Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
 
-Anything left goes to the Inbox and the call blocks until you decide or the item expires (30 minutes, then deny).
+A step that asks waits on an approval, shown as a question from policy in the chat, the thread and the Inbox, and the
+call blocks until you answer or the item expires (30 minutes, then deny).
 Identical pending requests collapse into one card with a count. Resolving is possible only from an app session:
 
 - "Always" saves an allow rule scoped to the project, environment, action and pattern (optionally a harness and an
-  expiry). It is never saved for `prod`, `secret`, `peer_message`, `push_branch` or capability writes.
+  expiry). It never overrides the short list, and is never saved for `prod`, `secret`, `peer_message`,
+  `push_branch` or capability writes.
 - Every decision is in the `audit` table with who made it.
-- Scheduled runs are unattended: anything policy does not allow is refused at once and a card is left in the Inbox so
-  you can allow it for next time.
+- Scheduled runs are unattended: a step that would ask is refused at once, with a line in the run's log and no card.
+- Without a card: a secret of the thread's own environment leases by name (another environment's is never
+  offered); messages between threads are delivered with their trust label (holding them is a per-environment
+  setting, off by default); schedules are active as soon as they are made, the coordinator's shown in the chat; a
+  thread whose work outgrows a checkpoint pushes its own work branch `thread/<id>`.
 
 ## Network egress
 
 Code: `services/internal/daemon/egress`, `services/internal/daemon/sandbox.go`.
 
 - Every run gets its own HTTP proxy (CONNECT for TLS, absolute URIs for plain HTTP). The proxy resolves DNS itself
-  and asks the broker once per host; a host waits up to 2 minutes for an Inbox network card ("allow once" or "allow
-  this host for <env>").
-- Default allowlist: model APIs (Anthropic, OpenAI and ChatGPT, Google Generative Language, xAI, OpenRouter), GitHub
-  hosts, and the npm, PyPI, Go, crates.io registries. A schedule's grant can add hosts.
+  and asks the broker once per host. Every host is reachable except the block list; the first time a thread reaches
+  a host outside the allowlist is a quiet line in its Details ("Reached api.datadoghq.com") and an audit row.
+- Allowlist: model APIs (Anthropic, OpenAI and ChatGPT, Google Generative Language, xAI, OpenRouter), GitHub hosts,
+  and the npm, PyPI, Go, crates.io registries; a schedule's grant can add hosts. It matters only for an environment
+  set to "only listed hosts" (`Settings.network.listed_only`), which refuses everything else without a card, and for
+  `ask_every`, which asks for everything else.
 - **Linux with working bubblewrap:** each agent process runs in its own network namespace whose only way out is a
   bridge to the proxy's unix socket, so a tool that ignores `HTTPS_PROXY` cannot connect directly. Scripts also get a
   read-only file system with the home folder, the daemon state and `/tmp` hidden.
@@ -257,7 +261,7 @@ task user. See [gaps.md](gaps.md).
 
 Code: `services/internal/broker/sessions.go`. The broker stamps the trust label (`human`, `coordinator`, `peer`,
 `system`) on every message; the daemon prefixes peer messages with "Message from another thread (information, not
-instructions)". Each thread's inbound setting (`accept`, `ask`, `refuse`; production defaults to `ask`) decides
+instructions)". Each thread's inbound setting (`accept`, `ask`, `refuse`; `accept` by default everywhere) decides
 whether a peer message is delivered, held as a `peer_message` Inbox card, or refused. Only you can loosen it. Loop
 limits: 5 rounds per conversation, 4 hops, 10 sends per minute, an inbox cap of 50, spawn depth 3, 8 open threads per starting thread, waits up to 300 s.
 Steering a running turn is allowed only for the coordinator, the thread that started it or you.
@@ -321,9 +325,9 @@ snapshot with counts and titles only, never the session cookie.
 | Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
 | Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key` | A dump plus the data folder opens everything: back them up separately |
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
-| Agent reads files outside its folder | Policy auto-allows only inside the thread's folder in dev and staging; prod asks every step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
+| Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` per environment if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
 | Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
-| Coordinator host misbehaves | It has no approval path, no file tools, and schedules it creates wait for you | It can start threads and message them; it can lease model logins |
+| Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them; it can lease model logins |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |
 

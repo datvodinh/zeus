@@ -51,6 +51,10 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	if s.SystemPrompt != "" {
 		args = append(args, "--append-system-prompt", s.SystemPrompt)
 	}
+	if s.AllowedTools == nil {
+		// Workers ask the person through the agent server's ask_user, which reaches the chat and the Inbox.
+		args = append(args, "--disallowedTools", "AskUserQuestion")
+	}
 	if s.AllowedTools != nil {
 		builtin, mcp := splitTools(s.AllowedTools)
 		args = append(args, "--tools", strings.Join(builtin, ","))

@@ -1622,8 +1622,10 @@ type Approval struct {
 	FromThread string `protobuf:"bytes,20,opt,name=from_thread,json=fromThread,proto3" json:"from_thread,omitempty"`
 	FromTitle  string `protobuf:"bytes,21,opt,name=from_title,json=fromTitle,proto3" json:"from_title,omitempty"`
 	// capability: the node that answers and whether the command writes.
-	NodeName      string `protobuf:"bytes,22,opt,name=node_name,json=nodeName,proto3" json:"node_name,omitempty"`
-	Write         bool   `protobuf:"varint,23,opt,name=write,proto3" json:"write,omitempty"`
+	NodeName string `protobuf:"bytes,22,opt,name=node_name,json=nodeName,proto3" json:"node_name,omitempty"`
+	Write    bool   `protobuf:"varint,23,opt,name=write,proto3" json:"write,omitempty"`
+	// A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
+	Question      string `protobuf:"bytes,24,opt,name=question,proto3" json:"question,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1817,6 +1819,13 @@ func (x *Approval) GetWrite() bool {
 		return x.Write
 	}
 	return false
+}
+
+func (x *Approval) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
 }
 
 // Output is a file, PR, screenshot or link a thread produced.
@@ -3128,7 +3137,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06stream\x18\x03 \x01(\tR\x06stream\x12\x12\n" +
 	"\x04path\x18\x04 \x01(\tR\x04path\x12\x12\n" +
 	"\x04blob\x18\x05 \x01(\tR\x04blob\x12\x12\n" +
-	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xd4\x04\n" +
+	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xf0\x04\n" +
 	"\bApproval\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12!\n" +
@@ -3158,7 +3167,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"from_title\x18\x15 \x01(\tR\tfromTitle\x12\x1b\n" +
 	"\tnode_name\x18\x16 \x01(\tR\bnodeName\x12\x14\n" +
-	"\x05write\x18\x17 \x01(\bR\x05write\"\x90\x01\n" +
+	"\x05write\x18\x17 \x01(\bR\x05write\x12\x1a\n" +
+	"\bquestion\x18\x18 \x01(\tR\bquestion\"\x90\x01\n" +
 	"\x06Output\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +

@@ -224,8 +224,8 @@ const coordRepo = `{"rules":[
 ]}`
 
 // A worker pushes a branch and opens a pull request without ever holding a GitHub token: git asks the daemon, the
-// daemon asks the broker, and the broker mints an hour-long App token for the task's repository only. Pushing and
-// opening the pull request each ask in the Inbox first; a repository outside the task gets no credential.
+// daemon asks the broker, and the broker mints an hour-long App token for the task's repository only. Pushing a branch
+// and opening the pull request need no card; a repository outside the task gets no credential.
 func TestGitHubPushAndPullRequest(t *testing.T) {
 	gh := newFakeGitHub(t, "acme", "web", "billing")
 	commit := `git checkout -q -b fix-total && echo fixed > total.txt && git add total.txt && git -c user.name=agent -c user.email=agent@example.com commit -q -m "Fix the total"`
@@ -249,30 +249,13 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
 	box := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": checkout}})
 
 	th := startThread(t, app, pr.Id, "start: fix")
-	// 1. git push is a push: it waits in the Inbox, then git gets its token from the broker.
-	seen := map[string]bool{}
-	push := pendingCard(t, app, th, seen)
-	if push.Action != "push" || !strings.Contains(push.Detail, "git push") {
-		t.Fatalf("push card %+v", push)
-	}
-	if err := resolve(app, push.Id, "allow", "once", nil); err != nil {
-		t.Fatal(err)
-	}
-	// 2. Opening the pull request is a push too, and the card says exactly what will happen.
-	card := pendingCard(t, app, th, seen)
-	if card.Action != "push" || card.Detail != "Open a pull request on acme/web: fix-total into the default branch" || card.Why != "Fix the total" {
-		t.Fatalf("pull request card %+v", card)
-	}
-	if err := resolve(app, card.Id, "allow", "once", nil); err != nil {
-		t.Fatal(err)
-	}
-	// 3. The push to a repository outside the task asks too; allowed, git still gets no credential.
-	other := pendingCard(t, app, th, seen)
-	if !strings.Contains(other.Detail, "billing") {
-		t.Fatalf("second push card %+v", other)
-	}
-	_ = resolve(app, other.Id, "allow", "once", nil)
+	// 1. The branch push, the pull request and a push to a repository outside the task all run without a card.
 	waitFinished(t, app, th.Id, 1)
+	for _, ev := range app.Events("inbox") {
+		if a := ev.GetApprovalRequested(); a != nil && a.Approval.Thread == th.Id {
+			t.Fatalf("asked: %+v", a.Approval)
+		}
+	}
 
 	if tc := toolsBy(app, th.Id, "Bash"); len(tc) != 3 || !strings.HasPrefix(tc[1].Output, "0\n") || !strings.Contains(tc[1].Output, "pushed") {
 		t.Fatalf("push output %+v", tc)
@@ -376,11 +359,6 @@ func TestPullRequestWithTheWorkspaceToken(t *testing.T) {
 	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": checkout}})
 
 	th := startThread(t, app, pr.Id, "start: fix")
-	card := pendingCard(t, app, th, map[string]bool{})
-	if card.Detail != "Open a pull request on acme/web: fix-total into main" {
-		t.Fatalf("card %+v", card)
-	}
-	_ = resolve(app, card.Id, "allow", "once", nil)
 	waitFinished(t, app, th.Id, 1)
 	if tc := toolsBy(app, th.Id, "Bash"); len(tc) != 1 || !strings.Contains(tc[0].Output, "exit=128") {
 		t.Fatalf("git got a credential: %+v", tc)

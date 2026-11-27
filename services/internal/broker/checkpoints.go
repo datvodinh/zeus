@@ -135,8 +135,8 @@ func (s *Server) sweepCheckpoints(ctx context.Context) {
 	}
 }
 
-// checkpointTooBig: the work is over the size a move carries. A git worktree can go to origin as a work branch,
-// which you approve in the Inbox; plain folders say a move starts from the summary.
+// checkpointTooBig: the work is over the size a move carries. A git worktree goes to origin as a work branch (a
+// branch of its own, never the default one), so a move fetches it; plain folders say a move starts from the summary.
 func (s *Server) checkpointTooBig(ctx context.Context, t store.Thread, run store.Run, kind string) {
 	limit := fmt.Sprintf("%d MB", s.cfg.CheckpointMaxBytes>>20)
 	if s.cfg.CheckpointMaxBytes < 1<<20 {
@@ -147,35 +147,26 @@ func (s *Server) checkpointTooBig(ctx context.Context, t store.Thread, run store
 			Text: "The work is over " + limit + ", too big to carry to another computer; a move would start from the summary"}}})
 		return
 	}
-	pattern := "push_branch|" + t.ID
-	if rows, err := s.q.PendingByPattern(ctx, pattern); err == nil && len(rows) > 0 {
-		return
-	}
 	branch := "thread/" + t.ID
-	ap := &pb.Approval{
-		Id: ids.New("ap"), Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, Env: envOf(t), Action: "push_branch",
-		Detail: "git push origin " + branch, Risk: "medium", Status: "pending", Count: 1, Harness: run.Harness,
-		Why:       "The work is over " + limit + ", too big to carry if this thread moves to another computer. Pushing it as a work branch lets a move fetch it.",
-		Facts:     []string{"branch " + branch, "repo " + needsFromJSON(t.Needs).Repo},
-		Machine:   text(run.MachineID),
-		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(7 * 24 * time.Hour).UnixMilli(),
+	s.mu.Lock()
+	if s.workBranches == nil {
+		s.workBranches = map[string]bool{}
 	}
-	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil {
-		ap.ProjectName = pr.Name
-	}
-	b, _ := jsonOut.Marshal(ap)
-	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
-		ID: ap.Id, ThreadID: ptext(t.ID), ProjectID: ptext(t.ProjectID), RunID: ptext(run.ID), Pattern: pattern, Body: b,
-		ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs)),
-	}); err != nil {
-		s.logger.Error("push card", "err", err)
+	pushed := s.workBranches[t.ID]
+	s.workBranches[t.ID] = true
+	s.mu.Unlock()
+	if pushed {
 		return
 	}
-	s.publishApproval(ctx, ap, t)
+	s.audit(ctx, "thread:"+t.ID, "checkpoint.push_branch", map[string]string{"branch": branch, "run": run.ID})
+	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
+		Text: "The work is over " + limit + ", so it is pushed as the work branch " + branch + " for a move to fetch"}}})
+	if d := s.daemonFor(text(run.MachineID)); d != nil {
+		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
+	}
 }
 
-// pushDecided: you allowed pushing the work branch; the machine running the thread pushes it and checkpoints the
-// branch instead of the files.
+// pushDecided: an older Inbox card for pushing the work branch was allowed; the machine running the thread pushes it.
 func (s *Server) pushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
 	if !allowed {
 		return

@@ -87,11 +87,10 @@ func waitCard(t *testing.T, app *stack.App, thread string, after int) *pb.Approv
 }
 
 // A capability node answers typed commands with its own credentials. Its commands show on its card; a thread finds it
-// with sessions_list and calls it with capability_call. A production read asks once per command in a thread, with
-// the node, the call, its arguments, the credential and the resolved command on the card; arguments are checked,
+// with sessions_list and calls it with capability_call. Production reads run without asking; arguments are checked,
 // output is capped, the node's secret never comes back, other environments only read, calls are rate limited and
-// every call is audited and listed on the node. A production write always asks, never becomes an always-allow rule
-// and needs the passkey even when Settings says Hold to Approve.
+// every call is audited and listed on the node. A production write always asks, with the call, the credential and the
+// resolved command on the card, never becomes an always-allow rule and needs the passkey even with Hold to Approve.
 func TestCapabilityNode(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -121,28 +120,8 @@ func TestCapabilityNode(t *testing.T) {
 		t.Fatalf("node %+v", node)
 	}
 
-	// 1. The first production read in a thread asks, showing the call, the node and the resolved command.
+	// 1. Production reads run without asking.
 	th := startThread(t, app, pr.Id, "start: dev reads")
-	ap := waitCard(t, app, th.Id, 0)
-	if ap.Env != "prod" || ap.NodeName != "prod-db" || ap.Write || ap.Detail != "failed_orders(hours: 3)" || ap.Risk != "high" || ap.Machine != node.Id {
-		t.Fatalf("card %+v", ap)
-	}
-	facts := strings.Join(ap.Facts, "\n")
-	for _, want := range []string{"arg hours = 3", "credential FAKE_DB_PASSWORD on prod-db", "argv sh -c 'echo password $FAKE_DB_PASSWORD; seq 1 3'"} {
-		if !strings.Contains(facts, want) {
-			t.Fatalf("facts %q want %q", facts, want)
-		}
-	}
-	if strings.Contains(facts, dbPassword) {
-		t.Fatal("the card shows the secret")
-	}
-	if err := resolve(app, ap.Id, "allow", "once", nil); err == nil || !strings.Contains(err.Error(), "passkey") {
-		t.Fatalf("prod read without step-up: %v", err)
-	}
-	stepUp(t, br)
-	if err := resolve(app, ap.Id, "allow", "once", nil); err != nil {
-		t.Fatal(err)
-	}
 	stack.Eventually(t, 60*time.Second, "dev reads done", func() bool {
 		txt := app.Text("thread:" + th.Id)
 		return len(txt) > 0 && txt[len(txt)-1] == "dev reads done"
@@ -174,7 +153,7 @@ func TestCapabilityNode(t *testing.T) {
 	if r := res[0]; r["ok"] != true || len(rows(r)) != 4 || rows(r)[0] != "password [redacted]" || rows(r)[3] != "3" || r["truncated"] != false {
 		t.Fatalf("read %v", r)
 	}
-	// 2. The second read of the same command did not ask again, and was capped at the command's row limit.
+	// 2. The second read was capped at the command's row limit.
 	if r := res[1]; r["ok"] != true || len(rows(r)) != 100 || r["truncated"] != true {
 		t.Fatalf("capped read ok=%v rows=%d truncated=%v", r["ok"], len(rows(r)), r["truncated"])
 	}
@@ -207,7 +186,7 @@ func TestCapabilityNode(t *testing.T) {
 			n++
 		}
 	}
-	if n != 1 {
+	if n != 0 {
 		t.Fatalf("%d read cards in one thread", n)
 	}
 

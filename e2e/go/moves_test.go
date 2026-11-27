@@ -158,8 +158,8 @@ func TestMoveCarriesTheWork(t *testing.T) {
 	stack.Eventually(t, 30*time.Second, "checkpoints deleted after resolve", func() bool { return len(blobFiles(t, b)) == 0 })
 }
 
-// Work over the size a move carries asks in the Inbox to push a work branch; once pushed, a move fetches it from
-// origin. When a restore fails, the run starts from origin's base branch with the checklist and summary and says so.
+// Work over the size a move carries is pushed as the thread's own work branch, with a quiet line and no card; a move
+// fetches it from origin. When a restore fails, the run starts from origin's base branch with the checklist and summary and says so.
 func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 	bare, co := origin(t, "a", "b", "c")
 	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Env: []string{"BROKER_CHECKPOINT_MAX_BYTES=65536"}})
@@ -171,15 +171,14 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 
 	th := startThread(t, app, pr.Id, "start: big")
 	waitIdle(t, app, pr.Id, th.Id)
-	card := pendingCard(t, app, th, map[string]bool{})
-	if card.Action != "push_branch" || card.Detail != "git push origin thread/"+th.Id || !strings.Contains(card.Why, "64 KB") {
-		t.Fatalf("push card %+v", card)
-	}
-	if len(blobFiles(t, b)) != 0 {
-		t.Fatal("an oversized checkpoint was kept")
-	}
-	if err := resolve(app, card.Id, "allow", "once", nil); err != nil {
-		t.Fatal(err)
+	app.Wait("thread:"+th.Id, 30*time.Second, "work branch line", func(ev *pb.StreamEvent) bool {
+		q := ev.GetQuietLine()
+		return q != nil && strings.Contains(q.Text, "64 KB") && strings.Contains(q.Text, "thread/"+th.Id)
+	})
+	for _, ev := range app.Events("inbox") {
+		if a := ev.GetApprovalRequested(); a != nil && a.Approval.Thread == th.Id {
+			t.Fatalf("asked: %+v", a.Approval)
+		}
 	}
 	stack.Eventually(t, 30*time.Second, "work branch on origin", func() bool {
 		return gitOutOK(bare, "rev-parse", "--verify", "-q", "refs/heads/thread/"+th.Id)

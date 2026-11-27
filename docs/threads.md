@@ -8,7 +8,7 @@ stateDiagram-v2
   [*] --> paused: nothing fits (reason + fix)
   working --> working: turn ends (idle, no live dot)
   working --> review_ready: turn ends with outputs
-  working --> needs_you: question, sign-in, approval wait
+  working --> needs_you: turn ends with a question open, sign-in, confirmation wait
   needs_you --> working: answered
   working --> paused: you pause / limit without key
   paused --> working: resume / fits again / limit reset
@@ -36,6 +36,28 @@ one live run.
 The card's "2 of 5" is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
 `post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they change
 the broker sends `thread.state` on the chat stream (`card:<thread>`), so the card moves without opening the thread.
+
+## Questions
+
+What reaches you from a thread is a question (contract 16), never a request to approve a routine step. Code:
+`services/internal/broker/questions.go`.
+
+| Source | How | Shape |
+| --- | --- | --- |
+| Agent | `ask_user {questions[1-4], allow_text}`: each `{question, header, options[2-4]{label, detail}, recommended, multi}` | `from: agent` |
+| Coordinator | `request_decision {question, options, recommended}` (or `questions` in the same shape) | `from: coordinator` |
+| Policy | A step on the short list ([security.md](security.md#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question | `from: policy` |
+
+- **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
+  `question.answer {id, answers[{chosen[], text}], from: chat | inbox | thread}` from any of them; the first answer
+  wins and `question.answered` folds every copy (with `answered_from` and `answered_by`). `question.list` returns the
+  open ones. Allowing a production confirmation needs the passkey.
+- **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
+  `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
+  message (trust `human`). A thread is `needs_you` only when its turn ended with a question open. Resolving a thread
+  closes its open questions (`state: closed`).
+- **Pushed** to the native apps as "Question · <thread>", category `question`, never with the question's text.
+- `message_coordinator {question: true}` still works for one release: a one-line question answered in your own words.
 
 ## Steps
 
@@ -166,13 +188,13 @@ it runs, a grant and a policy:
 | Grant | `secrets`, `egress` hosts, `commands` |
 | Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
 
-- Created in the app it is active at once, **except in `prod`**. Created by the coordinator, in `prod`, or updated in a
-  way that widens its grant (including switching a script to `host`), it is an Inbox item showing the exact trigger,
-  action and grant, and stays `pending_approval` until you allow it. Only you can delete one.
+- A schedule is active as soon as it is made, in every environment, whoever made it; one the coordinator makes also
+  shows in the project chat (`schedule.created` on `chat:<project>`), where you can pause it. An update keeps a paused
+  schedule paused. Only you can delete one.
 - The broker ticks every second and claims due rows with `FOR UPDATE SKIP LOCKED`; runs due on the hour get up to a
   minute of random delay (`-schedule-jitter`).
-- Unattended runs never wait on you: anything outside the grant is refused at once and leaves an Inbox card for next
-  time.
+- Unattended runs never wait on you: a step that would confirm with you (the short list in
+  [security.md](security.md#approvals-and-policy)) is refused at once, with a line in the run's log and no card.
 - Run states: `queued`, `running`, `succeeded`, `failed`, `timed_out` (exit 124), `missed`, `skipped`. Script output
   is the run's log in the schedule's history; agent runs link to their thread. Events go on `schedules:<project>`.
 - `schedule.list` with no project lists every project's schedules (the iPhone Schedules tab). Each listed schedule

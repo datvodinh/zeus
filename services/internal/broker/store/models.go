@@ -237,6 +237,19 @@ type ProjectFileVersion struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type Question struct {
+	ID         string
+	ProjectID  string
+	ThreadID   pgtype.Text
+	RunID      pgtype.Text
+	Source     string
+	ApprovalID pgtype.Text
+	Body       []byte
+	State      string
+	CreatedAt  pgtype.Timestamptz
+	AnsweredAt pgtype.Timestamptz
+}
+
 type RecoveryCode struct {
 	UserID   string
 	CodeHash []byte

@@ -301,7 +301,7 @@ func TestSessionLimitsAndEnvironmentRules(t *testing.T) {
 		cm := c.(map[string]any)
 		envs[fmt.Sprint(cm["id"])] = fmt.Sprint(cm["env"]) + "/" + fmt.Sprint(cm["accepts"].(map[string]any)["inbound"])
 	}
-	if envs[prod.Id] != "prod/hold" || envs[ponger.Id] != "dev/accept" {
+	if envs[prod.Id] != "prod/accept" || envs[ponger.Id] != "dev/accept" {
 		t.Fatalf("cards across the project %v", envs)
 	}
 	// Four hops went through (PING, PONG, PING, PONG); the fifth was refused.

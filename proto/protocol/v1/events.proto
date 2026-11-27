@@ -72,6 +72,9 @@ message ChatMessage {
   bool append = 7;
   // File cards: attachments you sent, files the coordinator points at.
   repeated FileRef files = 8;
+  // A post from a thread: its id and title, for the connector above the text (v1.31).
+  string thread = 9;
+  string thread_title = 10;
 }
 
 // UserMessage is your message inside a thread.
@@ -213,9 +216,56 @@ message ApprovalResolved {
 }
 
 // Question is relayed as a coordinator chat message.
+// Question is something an agent, the coordinator or policy needs you to answer (v1.31): one to four questions, each
+// with options, on the chat, thread and inbox streams under id q:<id>. A confirmation is a question from policy with
+// the exact action and detail, and the options Allow and Don't allow.
 message Question {
+  // A one-line question from message_coordinator {question: true} (kept for one release; also the first prompt).
   string text = 1;
   string thread = 2;
+  string id = 3;
+  string project = 4;
+  string project_name = 5;
+  string thread_title = 6;
+  // agent | coordinator | policy
+  string from = 7;
+  repeated QuestionItem items = 8;
+  // A last row for your own words.
+  bool allow_text = 9;
+  // Confirmations: the action (shell, push, capability, ...) and the exact command or target.
+  string action = 10;
+  string detail = 11;
+  // open | answered | closed
+  string state = 12;
+  repeated QuestionAnswerItem answers = 13;
+  // chat | inbox | thread
+  string answered_from = 14;
+  string answered_by = 15;
+  int64 created_ms = 16;
+  // Confirmations on production need the passkey.
+  string env = 17;
+}
+
+// QuestionItem is one question: a prompt and 2 to 4 options.
+message QuestionItem {
+  string prompt = 1;
+  repeated QuestionOption options = 2;
+  // Index of the recommended option, -1 for none.
+  int32 recommended = 3;
+  bool multi = 4;
+  // A short label (12 characters) for the panel's counter row.
+  string header = 5;
+}
+
+message QuestionOption {
+  string label = 1;
+  string detail = 2;
+}
+
+// QuestionAnswerItem answers one item: the chosen option indexes and/or your own words.
+message QuestionAnswerItem {
+  repeated int32 chosen = 1;
+  string text = 2;
 }
 
 // Decision is a choice for you, answered inline.

@@ -122,10 +122,11 @@ func TestApprovalPushes(t *testing.T) {
 	owner, app := b.Owner()
 	app.Subscribe("inbox", "fleet")
 
-	// A dev thread's install asks: the push may carry Allow and Deny, and names the thread, never the command.
+	// A staging install asks (staging set to ask for installs): the push may carry Allow and Deny, and names the thread, never the command.
 	pr := newProject(t, app, "Shop")
 	b.StartCoordinator(coordEnvs)
 	b.Pair(app, stack.MachineOpts{Name: "stg-box", Role: "code", Env: "staging", Scenario: workerEnvs})
+	saveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"staging": "ask_installs"} })
 	reg := func(a *stack.App, token, platform, topic string) error {
 		_, err := a.Try(&pb.Request_DeviceRegister{DeviceRegister: &pb.DeviceRegister{Token: token, Platform: platform, Topic: topic, Sandbox: true}})
 		return err

@@ -15,7 +15,7 @@ private func topicLabel(_ k: String) -> String {
     k.isEmpty ? "Off" : k.split(separator: ",").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: ", ")
 }
 
-private let envModes = [("ask_risky", "Ask for risky steps"), ("ask_installs", "Ask for installs and deploys"), ("ask_every", "Ask every step")]
+private let envModes = [("auto", "Work on their own"), ("ask_installs", "Ask for installs and deploys"), ("ask_every", "Ask every step")]
 
 /// Settings: General, Accounts, Approvals (brief, how you approve, defaults by environment, standing rules), Advanced.
 /// A Settings window with tabs on the Mac, a list on iPhone and iPad.
@@ -355,16 +355,16 @@ struct ApprovalSettings: View {
             }
             Sec("Defaults by Environment") {
                 ForEach(["dev", "staging", "prod"], id: \.self) { e in
-                    Picker(Fmt.env(e), selection: Binding(get: { s.envDefaults[e] ?? "ask_risky" }, set: { v in
+                    Picker(Fmt.env(e), selection: Binding(get: { s.envDefaults[e] ?? "auto" }, set: { v in
                         save(model, s) { $0.envDefaults[e] = v }
                     })) {
-                        ForEach(e == "prod" ? envModes.filter { $0.0 == "ask_every" } : envModes, id: \.0) { Text($0.1).tag($0.0) }
+                        ForEach(envModes, id: \.0) { Text($0.1).tag($0.0) }
                     }
                 }
             }
             Sec("Messages from Threads") {
                 ForEach(["dev", "staging", "prod"], id: \.self) { e in
-                    Picker(Fmt.env(e), selection: Binding(get: { (s.envInbound[e] ?? "").isEmpty ? (e == "prod" ? "ask" : "accept") : s.envInbound[e]! },
+                    Picker(Fmt.env(e), selection: Binding(get: { (s.envInbound[e] ?? "").isEmpty ? "accept" : s.envInbound[e]! },
                                                           set: { v in save(model, s) { $0.envInbound[e] = v } })) {
                         Text("Accept").tag("accept")
                         Text("Ask").tag("ask")

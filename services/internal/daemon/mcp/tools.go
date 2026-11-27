@@ -7,11 +7,22 @@ import (
 // AgentTools are the tools every worker session gets as the "agent" MCP server.
 func AgentTools(computer bool) []m.Tool {
 	ts := []m.Tool{
-		{Name: "message_coordinator", Description: "Send the project's coordinator a message: a result, a blocker, or a question for the person (set question=true and keep working on what you can).",
-			Schema: m.Obj(map[string]any{"text": m.Str("the message"), "question": m.Bool("true when you need the person to answer")}, "text")},
+		{Name: "message_coordinator", Description: "Send the project's coordinator a message: a result or a blocker. For a question to the person, use ask_user.",
+			Schema: m.Obj(map[string]any{"text": m.Str("the message"), "question": m.Bool("deprecated: use ask_user")}, "text")},
+		{Name: "ask_user", Description: "Ask the person 1 to 4 questions, each with 2 to 4 options (a label and one line on what it leads to) and a recommended one; they can also answer in their own words. It shows in their chat and Inbox. Ask only for a choice that changes the goal, something only they know, or a step that cannot be undone (paying, messaging people as them, deleting outside your folder); never for permission to do routine work. Waits up to 2 minutes; if it returns pending, go on with what does not depend on the answer, which arrives later as their message.",
+			Schema: m.Obj(map[string]any{
+				"questions": m.Arr(m.Obj(map[string]any{
+					"question":    m.Str("the question, one sentence"),
+					"header":      m.Str("a label of up to 12 characters"),
+					"options":     m.Arr(m.Obj(map[string]any{"label": m.Str("1 to 5 words"), "detail": m.Str("what choosing it leads to")}, "label"), "2 to 4 options"),
+					"recommended": m.Num("index of the option you recommend"),
+					"multi":       m.Bool("true when several options can be chosen"),
+				}, "question", "options"), "1 to 4 questions"),
+				"allow_text": m.Bool("let the person answer in their own words (default true)"),
+			}, "questions")},
 		{Name: "post_progress", Description: "Replace this thread's checklist. States: done, now, todo. Post it when you start and update it as steps finish.",
 			Schema: m.Obj(map[string]any{"checklist": m.Arr(m.Obj(map[string]any{"text": m.Str("step"), "state": m.Str("done | now | todo")}, "text", "state"), "the whole checklist")}, "checklist")},
-		{Name: "open_pull_request", Description: "Open a pull request for a branch you pushed. The person approves it in their Inbox first. Head defaults to the checked-out branch, repo to origin, base to the default branch.",
+		{Name: "open_pull_request", Description: "Open a pull request for a branch you pushed. Head defaults to the checked-out branch, repo to origin, base to the default branch.",
 			Schema: m.Obj(map[string]any{"title": m.Str("title"), "body": m.Str("description in Markdown"), "head": m.Str("branch you pushed"),
 				"base": m.Str("branch to merge into"), "repo": m.Str("owner/name"), "draft": m.Bool("open as a draft")}, "title")},
 		{Name: "report_output", Description: "Attach an output to this thread: a file you made, a pull request, or a link.",

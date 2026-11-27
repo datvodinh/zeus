@@ -72,7 +72,7 @@ func (s *Server) sessionStatus(ctx context.Context, t store.Thread) string {
 	}
 }
 
-// inboundOf is the thread's "Messages from threads": its own setting, else its environment's (prod asks).
+// inboundOf is the thread's "Messages from threads": its own setting, else its environment's (accept by default).
 func (s *Server) inboundOf(ctx context.Context, t store.Thread) string {
 	if t.Inbound != "" {
 		return t.Inbound
@@ -80,9 +80,6 @@ func (s *Server) inboundOf(ctx context.Context, t store.Thread) string {
 	env := envOf(t)
 	if v := s.settings(ctx).EnvInbound[env]; v != "" {
 		return v
-	}
-	if env == "prod" {
-		return "ask"
 	}
 	return "accept"
 }

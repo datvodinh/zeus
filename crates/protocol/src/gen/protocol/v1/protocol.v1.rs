@@ -426,6 +426,9 @@ pub struct Approval {
     pub node_name: ::prost::alloc::string::String,
     #[prost(bool, tag="23")]
     pub write: bool,
+    /// A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
+    #[prost(string, tag="24")]
+    pub question: ::prost::alloc::string::String,
 }
 /// Output is a file, PR, screenshot or link a thread produced.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -803,6 +806,11 @@ pub struct ChatMessage {
     /// File cards: attachments you sent, files the coordinator points at.
     #[prost(message, repeated, tag="8")]
     pub files: ::prost::alloc::vec::Vec<FileRef>,
+    /// A post from a thread: its id and title, for the connector above the text (v1.31).
+    #[prost(string, tag="9")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="10")]
+    pub thread_title: ::prost::alloc::string::String,
 }
 /// UserMessage is your message inside a thread.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -996,12 +1004,83 @@ pub struct ApprovalResolved {
     pub approval: ::core::option::Option<Approval>,
 }
 /// Question is relayed as a coordinator chat message.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+/// Question is something an agent, the coordinator or policy needs you to answer (v1.31): one to four questions, each
+/// with options, on the chat, thread and inbox streams under id q:<id>. A confirmation is a question from policy with
+/// the exact action and detail, and the options Allow and Don't allow.
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Question {
+    /// A one-line question from message_coordinator {question: true} (kept for one release; also the first prompt).
     #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub project_name: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub thread_title: ::prost::alloc::string::String,
+    /// agent | coordinator | policy
+    #[prost(string, tag="7")]
+    pub from: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="8")]
+    pub items: ::prost::alloc::vec::Vec<QuestionItem>,
+    /// A last row for your own words.
+    #[prost(bool, tag="9")]
+    pub allow_text: bool,
+    /// Confirmations: the action (shell, push, capability, ...) and the exact command or target.
+    #[prost(string, tag="10")]
+    pub action: ::prost::alloc::string::String,
+    #[prost(string, tag="11")]
+    pub detail: ::prost::alloc::string::String,
+    /// open | answered | closed
+    #[prost(string, tag="12")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="13")]
+    pub answers: ::prost::alloc::vec::Vec<QuestionAnswerItem>,
+    /// chat | inbox | thread
+    #[prost(string, tag="14")]
+    pub answered_from: ::prost::alloc::string::String,
+    #[prost(string, tag="15")]
+    pub answered_by: ::prost::alloc::string::String,
+    #[prost(int64, tag="16")]
+    pub created_ms: i64,
+    /// Confirmations on production need the passkey.
+    #[prost(string, tag="17")]
+    pub env: ::prost::alloc::string::String,
+}
+/// QuestionItem is one question: a prompt and 2 to 4 options.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuestionItem {
+    #[prost(string, tag="1")]
+    pub prompt: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="2")]
+    pub options: ::prost::alloc::vec::Vec<QuestionOption>,
+    /// Index of the recommended option, -1 for none.
+    #[prost(int32, tag="3")]
+    pub recommended: i32,
+    #[prost(bool, tag="4")]
+    pub multi: bool,
+    /// A short label (12 characters) for the panel's counter row.
+    #[prost(string, tag="5")]
+    pub header: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuestionOption {
+    #[prost(string, tag="1")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub detail: ::prost::alloc::string::String,
+}
+/// QuestionAnswerItem answers one item: the chosen option indexes and/or your own words.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuestionAnswerItem {
+    #[prost(int32, repeated, tag="1")]
+    pub chosen: ::prost::alloc::vec::Vec<i32>,
+    #[prost(string, tag="2")]
+    pub text: ::prost::alloc::string::String,
 }
 /// Decision is a choice for you, answered inline.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1346,6 +1425,26 @@ pub struct Steps {
     pub steps: ::prost::alloc::vec::Vec<Step>,
 }
 /// DecisionAnswer answers a decision card.
+/// QuestionAnswer answers a question from the chat, a thread or the Inbox; the first answer wins everywhere.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct QuestionAnswer {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="2")]
+    pub answers: ::prost::alloc::vec::Vec<QuestionAnswerItem>,
+    /// chat | inbox | thread
+    #[prost(string, tag="3")]
+    pub from: ::prost::alloc::string::String,
+}
+/// QuestionList lists open questions across projects (the Inbox).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuestionList {
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Questions {
+    #[prost(message, repeated, tag="1")]
+    pub questions: ::prost::alloc::vec::Vec<Question>,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DecisionAnswer {
     #[prost(string, tag="1")]
@@ -1708,15 +1807,27 @@ pub struct Settings {
     /// "22:00-07:00" or empty.
     #[prost(string, tag="12")]
     pub quiet_hours: ::prost::alloc::string::String,
-    /// Per environment: ask_risky | ask_installs | ask_every.
+    /// Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
     #[prost(map="string, string", tag="13")]
     pub env_defaults: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
     /// Set once onboarding is finished.
     #[prost(bool, tag="14")]
     pub onboarded: bool,
-    /// Per environment: messages from other threads accept | ask | refuse (prod defaults to ask).
+    /// Per environment: messages from other threads accept | ask | refuse (accept by default).
     #[prost(map="string, string", tag="15")]
     pub env_inbound: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    /// Settings > Network.
+    #[prost(message, optional, tag="16")]
+    pub network: ::core::option::Option<NetworkSettings>,
+}
+/// NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct NetworkSettings {
+    #[prost(string, repeated, tag="1")]
+    pub blocked: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+    #[prost(map="string, bool", tag="2")]
+    pub listed_only: ::std::collections::HashMap<::prost::alloc::string::String, bool>,
 }
 /// CoordinatorHost is one entry in the coordinator's ordered host list.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2484,7 +2595,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 89, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -2598,6 +2709,10 @@ pub mod request {
         DesktopClose(super::DesktopClose),
         #[prost(message, tag="111")]
         ThreadSteps(super::ThreadSteps),
+        #[prost(message, tag="112")]
+        QuestionAnswer(super::QuestionAnswer),
+        #[prost(message, tag="113")]
+        QuestionList(super::QuestionList),
         #[prost(message, tag="89")]
         LoginCode(super::LoginCode),
         /// daemon
@@ -2653,7 +2768,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 50")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -2732,6 +2847,8 @@ pub mod response {
         Desktop(super::Desktop),
         #[prost(message, tag="45")]
         Steps(super::Steps),
+        #[prost(message, tag="46")]
+        Questions(super::Questions),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
     }

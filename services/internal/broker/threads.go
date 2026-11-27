@@ -304,8 +304,12 @@ func (s *Server) setTurn(ctx context.Context, id, state string, inTurn bool) sto
 	return s.setThreadState(ctx, id, state, "", "")
 }
 
-// idleState is what a thread between turns shows: review_ready when it left outputs, else working.
+// idleState is what a thread between turns shows: needs_you when its turn ended with a question open, review_ready
+// when it left outputs, else working.
 func (s *Server) idleState(ctx context.Context, id string) string {
+	if open, err := s.q.OpenQuestionsForThread(ctx, ptext(id)); err == nil && len(open) > 0 {
+		return "needs_you"
+	}
 	if evs, err := s.log.Last(ctx, eventlog.ThreadStream(id), []string{"output.added"}, 1); err == nil && len(evs) > 0 {
 		return "review_ready"
 	}
@@ -323,6 +327,7 @@ func (s *Server) resolveThread(ctx context.Context, id string) (store.Thread, er
 		return t, nil
 	}
 	t = s.setThreadState(ctx, t.ID, "done", "", "")
+	s.closeQuestions(ctx, t.ID)
 	s.closeRun(ctx, t, "resolved")
 	s.sessionFinished(ctx, t, s.lastSummary(ctx, t.ID), false)
 	go s.replacePaused(context.WithoutCancel(ctx))

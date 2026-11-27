@@ -202,10 +202,10 @@ func (s *Server) capabilityApproval(ctx context.Context, r store.Run, t store.Th
 	pattern := node.Env + "|capability|" + key
 	req.ApprovedInThread = s.approvedInThread(ctx, t.ID, pattern)
 	res := policy.Decide(s.rules(ctx), req)
-	switch {
-	case res.Effect == policy.Deny:
+	switch res.Effect {
+	case policy.Deny:
 		return false, "blocked by policy"
-	case res.Effect == policy.Allow && !cmd.Write:
+	case policy.Allow:
 		return true, ""
 	}
 	ap := &pb.Approval{
@@ -226,8 +226,7 @@ func (s *Server) capabilityApproval(ctx context.Context, r store.Run, t store.Th
 	}
 	ap.Facts = append(ap.Facts, "credential "+cred, "argv "+capability.Quote(argv))
 	if _, err := s.q.ScheduleRunByThread(ctx, ptext(t.ID)); err == nil {
-		s.raiseInInbox(ctx, r.ID, t, ap, pattern)
-		return false, call + " is not in this schedule's grant; allow it in the Inbox for the next run"
+		return false, s.refuseUnattended(ctx, t, node.Name+" "+call).GetReason()
 	}
 	dec, err := s.waitInInbox(ctx, r.ID, t, ap, pattern)
 	if err != nil {

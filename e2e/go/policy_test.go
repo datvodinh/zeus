@@ -28,6 +28,12 @@ const workerEnvs = `{"rules":[
  {"match":["push"],"steps":[
    {"tool":"Bash","input":{"command":"git push origin main 2>/dev/null; echo pushed","description":"Push"}},
    {"text":"push step done"}]},
+ {"match":["deploy"],"steps":[
+   {"tool":"Bash","input":{"command":"echo shipped > deploy.log; echo deployed","description":"Deploy"}},
+   {"text":"deploy step done"}]},
+ {"match":["force"],"steps":[
+   {"tool":"Bash","input":{"command":"git push --force origin nowhere 2>/dev/null; echo forced","description":"Force push"}},
+   {"text":"force step done"}]},
  {"match":["build"],"steps":[
    {"tool":"Bash","input":{"command":"echo built > out.txt && echo built","description":"Build"}},
    {"text":"build step done"}]}
@@ -69,9 +75,10 @@ func resolve(app *stack.App, id, decision, scope string, rule *pb.RuleInfo) erro
 	return err
 }
 
-// Settings › Defaults by environment: dev asks for risky steps, staging also for installs and deploys,
-// production for every step; each can be raised to "ask every step".
-func TestEnvironmentDefaults(t *testing.T) {
+// Agents work on their own: an install, a build and a branch push run without a card in every environment's default
+// mode; pushing to the default branch is the one confirmation; an always-blocked step is refused with no card.
+// Settings can raise an environment to "ask for installs and deploys" or "ask every step".
+func TestAgentsWorkOnTheirOwn(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := newProject(t, app, "Shop")
@@ -79,63 +86,81 @@ func TestEnvironmentDefaults(t *testing.T) {
 	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Env: "dev", Scenario: workerEnvs})
 	b.Pair(app, stack.MachineOpts{Name: "stg-box", Role: "code", Env: "staging", Scenario: workerEnvs})
 
-	st := settings(app)
-	if st.EnvDefaults["dev"] != "ask_risky" && st.EnvDefaults["dev"] != "" {
-		t.Fatalf("dev default %q", st.EnvDefaults["dev"])
+	if got := settings(app).EnvDefaults; got["dev"] != "auto" || got["staging"] != "auto" || got["prod"] != "auto" {
+		t.Fatalf("defaults %v", got)
+	}
+	runs := func(title string) {
+		t.Helper()
+		th := startThread(t, app, pr.Id, title)
+		if ap := askedFor(t, app, th); ap != nil {
+			t.Fatalf("%s asked: %+v", title, ap)
+		}
+		waitFinished(t, app, th.Id, 1)
+		if tc := toolBy(app, th.Id, "Bash"); tc.Status != "completed" {
+			t.Fatalf("%s: %+v", title, tc)
+		}
 	}
 
-	// 1. Dev: an install inside the thread's folder runs without asking.
-	th := startThread(t, app, pr.Id, "start: dev install")
-	if ap := askedFor(t, app, th); ap != nil {
-		t.Fatalf("dev install asked: %+v", ap)
-	}
-	waitFinished(t, app, th.Id, 1)
-	if tc := toolBy(app, th.Id, "Bash"); tc.Status != "completed" {
-		t.Fatalf("dev install %+v", tc)
-	}
+	// 1. Installs and builds run on dev and staging without asking.
+	runs("start: dev install")
+	runs("start: stg install")
+	runs("start: stg build")
 
-	// 2. Staging: a build runs, an install asks.
-	th = startThread(t, app, pr.Id, "start: stg build")
-	if ap := askedFor(t, app, th); ap != nil {
-		t.Fatalf("staging build asked: %+v", ap)
-	}
-	waitFinished(t, app, th.Id, 1)
-	th = startThread(t, app, pr.Id, "start: stg install")
+	// 2. Pushing to main is the one confirmation; "always" is not saved for it.
+	th := startThread(t, app, pr.Id, "start: dev push")
 	ap := askedFor(t, app, th)
-	if ap == nil || ap.Env != "staging" || ap.Action != "shell" || !strings.Contains(ap.Detail, "npm install") || ap.Machine == "" {
-		t.Fatalf("staging install card %+v", ap)
+	if ap == nil || ap.Action != "push" || !strings.Contains(ap.Detail, "git push origin main") {
+		t.Fatalf("push card %+v", ap)
 	}
-	if err := resolve(app, ap.Id, "allow", "once", nil); err != nil {
+	if err := resolve(app, ap.Id, "allow", "always", nil); err != nil {
 		t.Fatal(err)
 	}
 	waitFinished(t, app, th.Id, 1)
+	if rules := app.Do(&pb.Request_RuleList{RuleList: &pb.RuleList{}}).GetRules().GetRules(); len(rules) != 0 {
+		t.Fatalf("saved a rule for the short list: %+v", rules)
+	}
+	th = startThread(t, app, pr.Id, "start: dev push again")
+	if ap := askedFor(t, app, th); ap == nil {
+		t.Fatal("the second push to main did not confirm")
+	} else {
+		_ = resolve(app, ap.Id, "deny", "once", nil)
+	}
+	waitFinished(t, app, th.Id, 1)
 
-	// 3. Raise both to "ask every step": the same builds now ask.
+	// 3. Always blocked: refused at once, with a reason and no card.
+	th = startThread(t, app, pr.Id, "start: dev force")
+	if ap := askedFor(t, app, th); ap != nil {
+		t.Fatalf("a blocked step raised a card: %+v", ap)
+	}
+	waitFinished(t, app, th.Id, 1)
+	if tc := toolBy(app, th.Id, "Bash"); tc.Status != "failed" || !strings.Contains(tc.Output, "never allowed") {
+		t.Fatalf("force push %+v", tc)
+	}
+
+	// 4. Staging asks for installs and deploys; dev asks every step.
 	saveSettings(app, func(s *pb.Settings) {
-		if s.EnvDefaults == nil {
-			s.EnvDefaults = map[string]string{}
-		}
-		s.EnvDefaults["dev"], s.EnvDefaults["staging"] = "ask_every", "ask_every"
+		s.EnvDefaults = map[string]string{"dev": "ask_every", "staging": "ask_installs"}
 	})
-	if got := settings(app).EnvDefaults; got["dev"] != "ask_every" || got["staging"] != "ask_every" {
+	if got := settings(app).EnvDefaults; got["dev"] != "ask_every" || got["staging"] != "ask_installs" || got["prod"] != "auto" {
 		t.Fatalf("saved defaults %v", got)
 	}
-	for _, title := range []string{"start: dev build", "start: stg build"} {
+	for _, title := range []string{"start: stg install", "start: dev build"} {
 		th := startThread(t, app, pr.Id, title)
 		ap := askedFor(t, app, th)
-		if ap == nil || !strings.Contains(ap.Detail, "echo built") {
-			t.Fatalf("%s under ask every step: %+v", title, ap)
+		if ap == nil || ap.Machine == "" {
+			t.Fatalf("%s did not ask: %+v", title, ap)
 		}
 		_ = resolve(app, ap.Id, "deny", "once", nil)
 		waitFinished(t, app, th.Id, 1)
 	}
+	runs("start: stg build")
 
-	// 4. Back to the defaults: dev builds run again.
-	saveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"dev": "ask_risky", "staging": "ask_installs"} })
-	th = startThread(t, app, pr.Id, "start: dev build again")
-	if ap := askedFor(t, app, th); ap != nil {
-		t.Fatalf("dev build asked after reset: %+v", ap)
+	// 5. The retired "ask for risky steps" reads as working on their own.
+	saveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"dev": "ask_risky"} })
+	if got := settings(app).EnvDefaults["dev"]; got != "auto" {
+		t.Fatalf("ask_risky reads as %q", got)
 	}
+	runs("start: dev build again")
 }
 
 // stepUp confirms with the passkey on this browser's session (good for two minutes).
@@ -154,8 +179,8 @@ func stepUp(t *testing.T, br *stack.Browser) {
 	}
 }
 
-// Production asks for every step, and approving one takes the passkey (unless Settings says hold only);
-// production is never always-allowed.
+// Production runs builds on its own but confirms deploys, and approving one takes the passkey (unless Settings says
+// hold only); production is never always-allowed.
 func TestProductionNeedsThePasskey(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -173,8 +198,13 @@ func TestProductionNeedsThePasskey(t *testing.T) {
 	stepUp(t, brP)
 	b.Pair(appP, stack.MachineOpts{Name: "prod-box", Role: "code", Env: "prod", Scenario: workerEnvs})
 
-	// 1. Even a build inside the folder asks, as a high-risk production card.
+	// 1. A build runs without asking; a deploy asks, as a high-risk production card.
 	th := startThread(t, app, pr.Id, "start: prod build")
+	if ap := askedFor(t, app, th); ap != nil {
+		t.Fatalf("prod build asked: %+v", ap)
+	}
+	waitFinished(t, app, th.Id, 1)
+	th = startThread(t, app, pr.Id, "start: prod deploy")
 	ap := askedFor(t, app, th)
 	if ap == nil || ap.Env != "prod" || ap.Risk != "high" {
 		t.Fatalf("prod card %+v", ap)
@@ -190,17 +220,17 @@ func TestProductionNeedsThePasskey(t *testing.T) {
 	}
 	waitFinished(t, app, th.Id, 1)
 	if tc := toolBy(app, th.Id, "Bash"); tc.Status != "completed" {
-		t.Fatalf("prod build %+v", tc)
+		t.Fatalf("prod deploy %+v", tc)
 	}
 	for _, r := range app.Do(&pb.Request_RuleList{RuleList: &pb.RuleList{}}).GetRules().GetRules() {
 		if r.Env == "prod" {
 			t.Fatalf("saved a production rule %+v", r)
 		}
 	}
-	th = startThread(t, app, pr.Id, "start: prod build two")
+	th = startThread(t, app, pr.Id, "start: prod deploy two")
 	ap = askedFor(t, app, th)
 	if ap == nil {
-		t.Fatal("prod build ran without asking after always")
+		t.Fatal("prod deploy ran without asking after always")
 	}
 
 	// 4. A new sign-in has not confirmed: allow is refused again on that session.
@@ -222,40 +252,41 @@ func TestProductionNeedsThePasskey(t *testing.T) {
 	waitFinished(t, app, th.Id, 1)
 }
 
-// "Always allow" rules: the sheet's pattern and expiry are kept, they are listed, they stop at expiry, and
-// deleting one asks again.
+// "Always allow" rules (for an environment set to "ask every step"): the sheet's pattern and expiry are kept, they are
+// listed, they stop at expiry, and deleting one asks again.
 func TestAlwaysAllowRules(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := newProject(t, app, "Shop")
 	b.StartCoordinator(coordEnvs)
 	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: workerEnvs})
+	saveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"dev": "ask_every"} })
 
 	// 1. Always allow for five seconds.
-	th := startThread(t, app, pr.Id, "start: push one")
+	th := startThread(t, app, pr.Id, "start: build one")
 	ap := askedFor(t, app, th)
-	if ap == nil || ap.Action != "push" {
-		t.Fatalf("push card %+v", ap)
+	if ap == nil || ap.Action != "shell" {
+		t.Fatalf("build card %+v", ap)
 	}
 	until := time.Now().Add(5 * time.Second).UnixMilli()
-	if err := resolve(app, ap.Id, "allow", "always", &pb.RuleInfo{Pattern: "git push origin *", ExpiresMs: until}); err != nil {
+	if err := resolve(app, ap.Id, "allow", "always", &pb.RuleInfo{Pattern: "echo built*", ExpiresMs: until}); err != nil {
 		t.Fatal(err)
 	}
 	waitFinished(t, app, th.Id, 1)
 	rules := app.Do(&pb.Request_RuleList{RuleList: &pb.RuleList{}}).GetRules().GetRules()
-	if len(rules) != 1 || rules[0].Pattern != "git push origin *" || rules[0].Action != "push" || rules[0].ExpiresMs != until || rules[0].Project != pr.Id || rules[0].CreatedBy == "" {
+	if len(rules) != 1 || rules[0].Pattern != "echo built*" || rules[0].Action != "shell" || rules[0].ExpiresMs != until || rules[0].Project != pr.Id || rules[0].CreatedBy == "" {
 		t.Fatalf("rules %+v", rules)
 	}
 
 	// 2. Inside the window it runs without asking.
-	th = startThread(t, app, pr.Id, "start: push two")
+	th = startThread(t, app, pr.Id, "start: build two")
 	if ap := askedFor(t, app, th); ap != nil {
 		t.Fatalf("asked inside the window: %+v", ap)
 	}
 
 	// 3. After expiry it asks again.
 	time.Sleep(time.Until(time.UnixMilli(until)) + time.Second)
-	th = startThread(t, app, pr.Id, "start: push three")
+	th = startThread(t, app, pr.Id, "start: build three")
 	ap = askedFor(t, app, th)
 	if ap == nil {
 		t.Fatal("expired rule still allowed")
@@ -275,12 +306,12 @@ func TestAlwaysAllowRules(t *testing.T) {
 	if id == "" {
 		t.Fatal("no lasting rule saved")
 	}
-	th = startThread(t, app, pr.Id, "start: push four")
+	th = startThread(t, app, pr.Id, "start: build four")
 	if ap := askedFor(t, app, th); ap != nil {
 		t.Fatalf("asked with a lasting rule: %+v", ap)
 	}
 	app.Do(&pb.Request_RuleDelete{RuleDelete: &pb.RuleDelete{Id: id}})
-	th = startThread(t, app, pr.Id, "start: push five")
+	th = startThread(t, app, pr.Id, "start: build five")
 	if ap := askedFor(t, app, th); ap == nil {
 		t.Fatal("deleted rule still allowed")
 	}
