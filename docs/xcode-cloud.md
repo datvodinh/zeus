@@ -60,7 +60,8 @@ Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_
   screenshot classes (`ShotsTests`, `OnboardingShotsTests`, `ActivityShotsTests`, `StatesShotsTests`,
   `FilesShotsTests` when no class is named).
 - `ci_post_xcodebuild.sh`, after the test step: stops the stack and Postgres and prints the end of the stack's log into
-  the build log.
+  the build log. The stack runs with `-test.v` and `E2E_LOGS=1`, so that log holds each broker's, daemon's and
+  sidecar's own log too.
 
 The suite runs on one simulator in order, each test with its own broker. The longest test passes in under two
 minutes, but an async test that fails a check does not stop: it waits until its time allowance runs out. So each test

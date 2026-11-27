@@ -37,8 +37,8 @@ rm -rf "$work/pg"
 rm -f "$work/stack-addr"
 cd "$work"
 E2E_ROOT="$stack" E2E_BIN_DIR="$stack/bin" E2E_WEB_DIR="$stack/web" E2E_WEB_STACK="$work/stack-addr" \
-  E2E_WEB_STACK_ADDR=127.0.0.1:47800 E2E_APPLE_ONLY="$only" E2E_APPLE_SHOTS="$shots" PATH="$stack/bin:$brew_bin:$PATH" \
-  nohup "$stack/e2e.test" -test.run '^TestWebStack$' -test.count 1 -test.timeout 170m > "$work/stack.log" 2>&1 &
+  E2E_WEB_STACK_ADDR=127.0.0.1:47800 E2E_APPLE_ONLY="$only" E2E_APPLE_SHOTS="$shots" E2E_LOGS=1 PATH="$stack/bin:$brew_bin:$PATH" \
+  nohup "$stack/e2e.test" -test.run '^TestWebStack$' -test.v -test.count 1 -test.timeout 170m > "$work/stack.log" 2>&1 &
 i=0
 while [ ! -s "$work/stack-addr" ]; do
   i=$((i + 1))

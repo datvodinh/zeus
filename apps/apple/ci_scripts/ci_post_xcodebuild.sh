@@ -44,5 +44,5 @@ set +e
 work="${TMPDIR:-/tmp}/e2e"
 curl -s -X POST http://127.0.0.1:47800/stop >/dev/null
 "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$work/pg" stop -m fast >/dev/null 2>&1
-tail -n 120 "$work/stack.log" 2>/dev/null
+tail -n 2000 "$work/stack.log" 2>/dev/null
 exit 0
