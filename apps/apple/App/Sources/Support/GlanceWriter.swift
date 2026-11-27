@@ -68,7 +68,7 @@ final class GlanceWriter {
     private func write() {
         guard let model, let client = model.client else { return }
         let inbox = client.inbox()
-        let count = inbox.pending.count + inbox.logins.count
+        let count = inbox.needsYou
         Push.shared.setBadge(count)
         let top = inbox.pending.first.map { a in
             Glance.Item(id: a.id, title: a.isMono ? (a.consequence.isEmpty ? a.action : a.consequence) : a.actionText, detail: a.threadWord)

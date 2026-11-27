@@ -25,10 +25,19 @@ struct FeedView: View {
     var body: some View {
         let rows = Feed.rows(items)
         let marks = Marks(items: items, thread: live?.thread, working: working)
-        let chips = Set(items.compactMap { if case .thread(_, _, let t) = $0 { t.id } else { nil } })
+        let tagged = Set(items.flatMap { it -> [String] in
+            switch it {
+            case .message(_, _, _, _, let text, _, _, _, _, _, _):
+                return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
+            case .question(_, _, let q) where q.state == "open" && !q.thread.isEmpty:
+                return [q.thread]
+            default:
+                return []
+            }
+        })
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
-                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, chips: chips)
+                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, tagged: tagged)
             }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
@@ -122,13 +131,14 @@ struct FeedRowView: View {
     let inThread: Bool
     var marks = Marks(items: [], thread: nil)
     var live: ThreadLive?
-    /// Threads with a chip in this feed: their pending approval shows on the chip, not twice.
-    var chips: Set<String> = []
+    /// Threads the coordinator named in its words (their tag stands for them) or whose open question has its own
+    /// connector: no second connector line.
+    var tagged: Set<String> = []
 
     var body: some View {
         switch row {
         case .tools(_, let tools):
-            ToolGroup(tools: tools)
+            if inThread { ToolGroup(tools: tools) }
         case .item(let it):
             item(it)
         }
@@ -137,7 +147,7 @@ struct FeedRowView: View {
     @ViewBuilder
     private func item(_ it: Item) -> some View {
         switch it {
-        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, _, _):
+        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, let thread, let threadTitle):
             if author == "human" {
                 VStack(alignment: .trailing, spacing: 6) {
                     if !files.isEmpty { SentFiles(project: project, files: files) }
@@ -146,16 +156,19 @@ struct FeedRowView: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     if author == "peer" { Who(name: "from \(authorName) (peer)", ts: ts) }
+                    if author == "thread", !inThread {
+                        Connector(thread: thread, title: threadTitle.isEmpty ? "Thread" : threadTitle, meta: Fmt.clock(ts))
+                    }
                     if marks.streaming, marks.streamingId == id {
                         StreamingText(text: text, streaming: true)
                     } else {
-                        Markdown(text: text)
+                        ProseText(text: text, project: project)
                     }
                     OutputChips(outputs: outputs, project: project)
-                    FileCards(project: project, files: files)
+                    FileChips(project: project, files: files)
                 }
                 .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("coordinator-message")
+                .accessibilityIdentifier(author == "thread" ? "thread-post" : "coordinator-message")
             }
         case .you(let id, _, let text, _):
             if marks.queued.contains(id) { QueuedBubble(text: text) } else { YouBubble(text: text) }
@@ -166,7 +179,7 @@ struct FeedRowView: View {
         case .tool:
             EmptyView()
         case .thread(_, _, let t):
-            ThreadChip(thread: t)
+            if !inThread, !tagged.contains(t.id) { ThreadLine(thread: t) }
         case .quiet(_, _, let text):
             QuietLine(text: text)
         case .decision(let id, _, let question, let options, let recommended, let chosen):
@@ -192,20 +205,19 @@ struct FeedRowView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("decision")
         case .approval(_, _, let a):
-            if inThread {
-                NeedsYouBlock(approval: a)
-            } else if !(a.status == "pending" && chips.contains(a.thread)) {
-                ApprovalPointer(approval: a, inThread: false)
+            if a.status == "pending" {
+                QuietLine(text: a.action == "peer_message" ? "A message waits for you in the Inbox" : "Waiting in the Inbox")
             }
-        case .question(_, _, let q):
-            VStack(alignment: .leading, spacing: 8) {
-                Markdown(text: q.items.first?.prompt ?? "")
-                if !inThread, !q.thread.isEmpty {
-                    Chip(title: "Answer") { nav.open(.thread(q.thread)) }
+        case .question(_, let ts, let q):
+            VStack(alignment: .leading, spacing: 12) {
+                if q.from != "coordinator", !inThread {
+                    Connector(thread: q.thread, title: q.threadTitle.isEmpty ? "Thread" : q.threadTitle,
+                              meta: q.state == "open" ? (q.items.count > 1 ? "\(q.items.count) questions" : Fmt.age(ts)) : Fmt.clock(ts),
+                              asking: q.state == "open")
                 }
+                QuestionPanel(q: q, from: inThread ? "thread" : "chat")
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("question")
+            .id("q:\(q.id)")
         case .finished(_, let ts, let summary, let failed, let outputs):
             if inThread, failed {
                 if live?.thread?.state != "failed" { QuietLine(text: "Stopped · \(Fmt.clock(ts))") }
@@ -294,143 +306,6 @@ struct QuietLine: View {
             .foregroundStyle(Theme.text2)
             .frame(maxWidth: .infinity, alignment: leading ? .leading : .center)
             .accessibilityIdentifier("quiet")
-    }
-}
-
-/// A thread in a feed: a surface card (radius 22) with its 104 × 66 live thumbnail, the name and its status. A
-/// thread that needs you is a white block without buttons: the meta in mono, then the ask; a tap opens the approval.
-struct ThreadChip: View {
-    @Environment(Nav.self) private var nav
-    @Environment(Client.self) private var client
-    let thread: ThreadVm
-
-    var body: some View {
-        let needs = thread.state == "needs_you"
-        let ask = needs ? client.inbox().pending.first { $0.thread == thread.id } : nil
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                if let ask { nav.open(.approval(ask.id)) } else { nav.open(.thread(thread.id)) }
-            } label: {
-                if needs {
-                    NeedsYouCard(since: ask?.createdMs ?? thread.updatedMs,
-                                 headline: ask.map(NeedsYouCard.headline) ?? (thread.reason.isEmpty ? thread.title : thread.reason),
-                                 command: ask.flatMap(NeedsYouCard.command))
-                } else {
-                    HStack(spacing: 12) {
-                        ThreadFace(thread: thread, radius: Theme.R.inner)
-                            .frame(width: Theme.mac ? 88 : 104, height: Theme.mac ? 55 : 66)
-                            .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.bg3))
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(thread.title).font(.scaled(size: Theme.mac ? 13 : 16, weight: .semibold)).lineLimit(1)
-                            StatusWords(thread.mark, thread.stateLine)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
-                            .foregroundStyle(Theme.text3)
-                            .padding(.trailing, 8)
-                    }
-                    .padding(8)
-                    .foregroundStyle(Theme.text)
-                    .background(RoundedRectangle(cornerRadius: Theme.mac ? 18 : Theme.R.card, style: .continuous)
-                        .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2))
-                    .contentShape(Rectangle())
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(needs ? "\(thread.title), needs you" : thread.title)
-            .accessibilityIdentifier("thread-chip")
-            OpenSignIn(thread: thread)
-        }
-    }
-}
-
-/// What needs you, in a chat: one white block. "Needs you · now", the action, then the command in mono. A tap opens
-/// the approval sheet; there are no buttons on it.
-struct NeedsYouCard: View {
-    let since: Int64
-    let headline: String
-    var command: String?
-
-    static func headline(_ a: ApprovalVm) -> String {
-        if let amount = a.amount { return amount }
-        if a.isMono { return a.consequence.isEmpty ? a.actionText : a.consequence }
-        return a.actionText
-    }
-
-    static func command(_ a: ApprovalVm) -> String? {
-        a.isMono && a.amount == nil ? a.actionText : nil
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 7) {
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.ink).frame(width: 9, height: 9)
-                Text("Needs you \u{00B7} \(Fmt.age(since))").font(.scaled(size: 14)).foregroundStyle(Theme.ink.opacity(0.55))
-            }
-            Text(headline)
-                .font(.scaled(size: 21, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-            if let command, !command.isEmpty {
-                Text(command)
-                    .font(Theme.mono(13.5))
-                    .foregroundStyle(Theme.ink.opacity(0.5))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
-        .contentShape(Rectangle())
-    }
-}
-
-struct ApprovalPointer: View {
-    @Environment(Nav.self) private var nav
-    let approval: ApprovalVm
-    let inThread: Bool
-
-    var body: some View {
-        let pending = approval.status == "pending"
-        let white = pending && !inThread
-        Button {
-            nav.open(.approval(approval.id))
-        } label: {
-            if white {
-                NeedsYouCard(since: approval.createdMs, headline: NeedsYouCard.headline(approval), command: NeedsYouCard.command(approval))
-            } else {
-                HStack(spacing: 10) {
-                    Text(approval.actionText)
-                        .font(approval.isMono ? Theme.F.inboxActionMono : Theme.F.rowTitle)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    Text(statusWord).font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                    Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .foregroundStyle(Theme.text)
-                .background(RoundedRectangle(cornerRadius: Theme.R.tool, style: .continuous).fill(Theme.card))
-                .contentShape(Rectangle())
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("approval-pointer")
-    }
-
-    private var statusWord: String {
-        switch approval.status {
-        case "pending": return "Waiting for approval"
-        case "allowed": return "Approved"
-        case "denied": return "Denied"
-        default: return "Expired"
-        }
     }
 }
 
@@ -533,9 +408,9 @@ struct CodeBlock: View {
     }
 }
 
-/// The composer: one glass block (radius 30, 12 pt from the edges). The field on top, then a bar with + on the left
-/// (New Schedule for this project) and the mic and the white Send on the right; while a turn runs, an empty field
-/// offers Stop instead. Dictating swaps the bar for Cancel, the live waveform, Stop and Send.
+/// The composer (design system 11): one glass row, 56 tall. + on the left, the text, then the mic and Send, which
+/// always keep their slots. It grows upward to six lines. Dictation fills the same message; while you answer a
+/// question in your own words, a chip names it above the text.
 struct Composer: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
@@ -555,42 +430,49 @@ struct Composer: View {
     private var hasFiles: Bool { project.map { !client.attachments.tray($0).isEmpty } ?? false }
 
     var body: some View {
-        let ready = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasFiles
-        VStack(alignment: .leading, spacing: 2) {
-            if let project { ComposerTray(project: project) }
-            TextField(placeholder, text: dictation.on ? .constant(dictation.text) : $text,
-                      prompt: Text(dictation.on ? "Listening\u{2026}" : placeholder).foregroundStyle(Theme.text3), axis: .vertical)
-                .font(.scaled(size: Theme.mac ? 14 : 17))
-                .lineLimit(1...8)
-                .focused($focused)
-                .disabled(dictation.on)
-                .padding(.horizontal, Theme.mac ? 12 : 16)
-                .padding(.top, Theme.mac ? 10 : 14)
-                .onSubmit(submit)
-                #if os(macOS)
-                .textFieldStyle(.plain)
-                .onKeyPress(.return, phases: .down) { press in
-                    if press.modifiers.contains(.shift) { return .ignored }
-                    submit()
-                    return .handled
-                }
+        let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let ready = typed || (hasFiles && nav.answering == nil)
+        VStack(alignment: .leading, spacing: 6) {
+            if let q = nav.answering { answeringChip(q) }
+            if let project, nav.answering == nil { ComposerTray(project: project) }
+            HStack(alignment: .bottom, spacing: 8) {
+                plus
+                TextField(placeholder, text: dictation.on ? .constant(joined) : $text,
+                          prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical)
+                    .font(.scaled(size: Theme.mac ? 14 : 19))
+                    .lineSpacing(4)
+                    .lineLimit(1...6)
+                    .focused($focused)
+                    .disabled(dictation.on)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 40)
+                    .onSubmit(submit)
+                    #if os(macOS)
+                    .textFieldStyle(.plain)
+                    .onKeyPress(.return, phases: .down) { press in
+                        if press.modifiers.contains(.shift) { return .ignored }
+                        submit()
+                        return .handled
+                    }
+                    #endif
+                    .accessibilityIdentifier("composer")
+                #if os(iOS)
+                mic
                 #endif
-                .accessibilityIdentifier("composer")
-            if dictation.on {
-                listening
-            } else {
-                bar(ready: ready)
+                sendSlot(ready: ready)
             }
             if !dictation.error.isEmpty {
                 Text(dictation.error).font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                    .padding(.horizontal, 16).padding(.bottom, 8)
+                    .padding(.horizontal, 8).padding(.bottom, 4)
             }
         }
-        .glassEffect(.regular, in: .rect(cornerRadius: Theme.mac ? 18 : Theme.R.composer))
+        .padding(8)
+        .frame(minHeight: 56)
+        .glassEffect(.regular, in: .rect(cornerRadius: 28))
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
-        .padding(.horizontal, Theme.mac ? 20 : 12)
+        .padding(.horizontal, Theme.mac ? 20 : 16)
         .padding(.top, 8)
-        .padding(.bottom, Theme.mac ? 16 : 6)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
         #if os(iOS)
@@ -599,134 +481,137 @@ struct Composer: View {
         .onDisappear {
             focused = false
             if dictation.on { dictation.cancel() }
+            nav.answering = nil
         }
         #if os(iOS)
         .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
         #endif
     }
 
-    private func bar(ready: Bool) -> some View {
-        HStack(spacing: 6) {
-            #if os(iOS)
-            if project != nil {
-                Button { attaching = true } label: {
-                    Image(systemName: "plus")
-                        .font(.scaled(size: 19))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 40, height: 40)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add")
-                .accessibilityIdentifier("composer-plus")
+    /// Typed words, then the spoken ones as they come.
+    private var joined: String {
+        [text, dictation.text].filter { !$0.isEmpty }.joined(separator: text.isEmpty || text.hasSuffix(" ") ? "" : " ")
+    }
+
+    private func answeringChip(_ q: QuestionVm) -> some View {
+        HStack(spacing: 8) {
+            Text("Answering \(q.threadTitle.isEmpty ? "the question" : q.threadTitle)")
+                .font(.scaled(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+            Button { nav.answering = nil } label: {
+                Image(systemName: "xmark").font(.scaled(size: 12, weight: .bold)).foregroundStyle(Theme.text2)
+                    .frame(width: 24, height: 24)
             }
-            #else
-            if let project {
-                Menu {
-                    Button { nav.newScheduleProject = project; nav.newSchedule = true } label: {
-                        Label("New Schedule", systemImage: "calendar.badge.plus")
-                    }
-                    .accessibilityIdentifier("composer-new-schedule")
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.scaled(size: 19))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 40, height: 40)
-                        .contentShape(Circle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop answering")
+            .accessibilityIdentifier("answering-cancel")
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 6)
+        .frame(height: 32)
+        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .accessibilityIdentifier("answering-chip")
+    }
+
+    @ViewBuilder
+    private var plus: some View {
+        #if os(iOS)
+        Button { attaching = true } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
+            .buttonStyle(.plain)
+            .disabled(project == nil)
+            .opacity(project == nil ? 0.4 : 1)
+            .accessibilityLabel("Add")
+            .accessibilityIdentifier("composer-plus")
+        #else
+        if let project {
+            Menu {
+                Button { nav.newScheduleProject = project; nav.newSchedule = true } label: {
+                    Label("New Schedule", systemImage: "calendar.badge.plus")
                 }
+                .accessibilityIdentifier("composer-new-schedule")
+            } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
                 .menuIndicator(.hidden)
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("composer-plus")
-            }
-            #endif
-            Spacer(minLength: 0)
-            #if os(iOS)
-            if !ready {
-                Button { Task { await dictation.start() } } label: {
-                    Image(systemName: "mic")
-                        .font(.scaled(size: 18))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 40, height: 40)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Dictate")
-                .accessibilityIdentifier("dictate")
-            }
-            #endif
-            ZStack {
-                if ready {
-                    Button(action: submit) { round("arrow.up") }
-                        .buttonStyle(.plain)
-                        .disabled(busy)
-                        .accessibilityLabel("Send")
-                        .accessibilityIdentifier("send")
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .transition(.opacity)
-                } else if active, let stop {
-                    Button { Task { await stop() } } label: {
-                        RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.ink)
-                            .frame(width: 11, height: 11)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(Theme.needsYou))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Stop")
-                    .accessibilityIdentifier("stop")
-                    .transition(.opacity)
-                }
-            }
-            .animation(.easeOut(duration: 0.2), value: ready)
-            .animation(.easeOut(duration: 0.2), value: active)
         }
-        .padding(.horizontal, 6)
-        .padding(.bottom, 6)
-        .frame(minHeight: 46)
+        #endif
     }
 
-    /// Dictating: Cancel, the waveform, Stop (keep the words) and Send.
-    private var listening: some View {
-        HStack(spacing: 10) {
-            Button("Cancel") { dictation.cancel() }
-                .font(.scaled(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.text2)
-                .buttonStyle(.plain)
-                .frame(minWidth: 44, minHeight: 40)
-                .padding(.leading, 10)
-                .accessibilityIdentifier("dictation-cancel")
-            Waveform(levels: dictation.levels).frame(maxWidth: .infinity)
-            Button { text = dictation.stop() } label: {
+    /// The mic never hides. Dictating, it is a tinted circle with the live waveform; a tap keeps the words.
+    @ViewBuilder
+    private var mic: some View {
+        Button {
+            if dictation.on {
+                text = joinedAfterStop()
+            } else {
+                Task { await dictation.start() }
+            }
+        } label: {
+            if dictation.on {
+                Waveform(levels: Array(dictation.levels.suffix(5)))
+                    .frame(width: 22, height: 18)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.white.opacity(0.18)))
+            } else {
+                circle("mic", fill: .clear, ink: Theme.text)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(dictation.on ? "Stop dictating" : "Dictate")
+        .accessibilityIdentifier(dictation.on ? "dictation-stop" : "dictate")
+    }
+
+    private func joinedAfterStop() -> String {
+        let spoken = dictation.stop()
+        return [text, spoken].filter { !$0.isEmpty }.joined(separator: text.isEmpty || text.hasSuffix(" ") ? "" : " ")
+    }
+
+    @ViewBuilder
+    private func sendSlot(ready: Bool) -> some View {
+        if !ready, active, let stop, nav.answering == nil {
+            Button { Task { await stop() } } label: {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.text)
                     .frame(width: 11, height: 11)
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(Theme.fill3))
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.white.opacity(0.18)))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
-            .accessibilityIdentifier("dictation-stop")
-            Button {
-                text = dictation.stop()
-                submit()
-            } label: { round("arrow.up") }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Send")
-                .accessibilityIdentifier("dictation-send")
+            .accessibilityIdentifier("stop")
+        } else {
+            Button(action: submit) {
+                circle("arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
+                       ink: ready || dictation.on ? Theme.ink : Theme.text3, weight: .bold)
+            }
+            .buttonStyle(.plain)
+            .disabled(!(ready || dictation.on) || busy)
+            .accessibilityLabel("Send")
+            .accessibilityIdentifier("send")
+            .keyboardShortcut(.return, modifiers: .command)
         }
-        .padding(.trailing, 6)
-        .padding(.bottom, 6)
-        .frame(minHeight: 46)
-        .transition(.opacity)
     }
 
-    private func round(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.scaled(size: Theme.mac ? 13 : 15, weight: .bold))
-            .frame(width: Theme.mac ? 30 : 34, height: Theme.mac ? 30 : 34)
-            .foregroundStyle(Theme.ink)
-            .background(Circle().fill(Theme.needsYou))
+    private func circle(_ symbol: String, fill: Color, ink: Color, weight: Font.Weight = .regular) -> some View {
+        Image(systemName: symbol)
+            .font(.scaled(size: symbol == "arrow.up" ? 16 : 19, weight: weight))
+            .foregroundStyle(ink)
+            .frame(width: 40, height: 40)
+            .background(Circle().fill(fill))
+            .contentShape(Circle())
+            .animation(.easeOut(duration: 0.15), value: fill)
     }
 
     private func submit() {
+        if dictation.on { text = joinedAfterStop() }
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let q = nav.answering {
+            guard !t.isEmpty else { return }
+            nav.answered = OwnAnswer(id: q.id, text: t)
+            nav.answering = nil
+            text = ""
+            return
+        }
         guard !t.isEmpty || hasFiles, !busy else { return }
         busy = true
         Task {

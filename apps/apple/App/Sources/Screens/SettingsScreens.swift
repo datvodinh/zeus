@@ -12,7 +12,8 @@ private func quietLabel(_ v: String) -> String {
 private let topicSets = ["threads,approvals", "threads,approvals,usage", "threads,approvals,usage,schedules", ""]
 
 private func topicLabel(_ k: String) -> String {
-    k.isEmpty ? "Off" : k.split(separator: ",").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: ", ")
+    k.isEmpty ? "Off" : k.split(separator: ",").map { $0 == "approvals" ? "Questions" : $0.prefix(1).uppercased() + $0.dropFirst() }
+        .joined(separator: ", ")
 }
 
 private let envModes = [("auto", "Work on their own"), ("ask_installs", "Ask for installs and deploys"), ("ask_every", "Ask every step")]
@@ -135,27 +136,42 @@ struct PhoneSettings: View {
             }
             Group2 { TextSizeRow() }
             if let s = model.settings {
-                Group2(head: "Approvals") {
-                    ToggleCell(label: "Face ID for Production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
-                        save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
-                    }), id: "face-id-prod")
-                    Sep()
-                    PickCell(label: "Quiet Hours", selection: Binding(get: { s.quietHours }, set: { v in save(model, s) { $0.quietHours = v } }),
-                             options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
-                    Sep()
-                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Approval Rules") } label: {
-                        Cell("Approval Rules", chevron: true) { EmptyView() }
+                Group2(head: "Questions") {
+                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Agents Ask Before") } label: {
+                        Cell("Agents Ask Before", chevron: true) { EmptyView() }
                     }
                     .buttonStyle(.plain)
+                    Sep()
+                    ToggleCell(label: "Face ID for production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
+                        save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
+                    }), id: "face-id-prod")
                 }
                 Group2(head: "Notifications") {
-                    #if os(iOS)
-                    Cell("Notifications", action: {
-                        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
-                    })
+                    NavigationLink {
+                        ScrollView {
+                            Group2 {
+                                #if os(iOS)
+                                Cell("Notification Settings", action: {
+                                    if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
+                                })
+                                Sep()
+                                #endif
+                                PickCell(label: "Quiet Hours", selection: Binding(get: { model.settings?.quietHours ?? "" }, set: { v in
+                                    if let cur = model.settings { save(model, cur) { $0.quietHours = v } }
+                                }), options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
+                            }
+                            .padding(.top, 4)
+                            .padding(.horizontal, Theme.S.edge)
+                        }
+                        .screen()
+                        .navigationTitle("Notifications")
+                        .inlineTitle()
+                    } label: {
+                        Cell("Notifications", sub: s.quietHours.isEmpty ? "" : "Quiet \(quietLabel(s.quietHours))", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("notifications")
                     Sep()
-                    #endif
                     PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
                              options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
                     Sep()

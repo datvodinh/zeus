@@ -28,6 +28,28 @@ export const projectColors: Record<string, string> = {
   gray: "#A1A1AA",
 };
 
+/** Project avatars, <look>-<tone> (contract 18): the 36 keys in the broker's assignment order. */
+export const projectAvatarKeys = ["classic-1", "headphones-1", "glasses-1", "shades-1", "beanie-1", "hard-hat-1", "party-hat-1", "chef-1", "cap-1", "flower-1", "goggles-1", "scarf-1", "classic-2", "headphones-2", "glasses-2", "shades-2", "beanie-2", "hard-hat-2", "party-hat-2", "chef-2", "cap-2", "flower-2", "goggles-2", "scarf-2", "classic-3", "headphones-3", "glasses-3", "shades-3", "beanie-3", "hard-hat-3", "party-hat-3", "chef-3", "cap-3", "flower-3", "goggles-3", "scarf-3"] as const;
+export const projectAvatarLooks: Record<string, string> = {
+  "classic": "Classic",
+  "headphones": "Headphones",
+  "glasses": "Glasses",
+  "shades": "Shades",
+  "beanie": "Beanie",
+  "hard-hat": "Hard hat",
+  "party-hat": "Party hat",
+  "chef": "Chef",
+  "cap": "Cap",
+  "flower": "Flower",
+  "goggles": "Goggles",
+  "scarf": "Scarf",
+};
+export const projectAvatarTones: Record<string, string> = {
+  "1": "#232326",
+  "2": "#2f2f33",
+  "3": "#3a3a40",
+};
+
 function hash(id: string): number {
   let h = 0x811c9dc5;
   for (const b of new TextEncoder().encode(id)) {

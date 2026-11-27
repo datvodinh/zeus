@@ -7,13 +7,15 @@ struct SearchToken: Identifiable, Hashable {
     let id: String
 }
 
-/// iPhone home: the avatar (Account) and + in the bar, the one search, then the projects as covers in two columns,
-/// sorted needs you, running, scheduled, done, idle.
+/// iPhone home: Projects as a chat list (design system 1). The avatar (Account) and + in the bar, the search, then one
+/// row per project, pinned first, then by the latest message. Swipe or hold a row to pin, mute or archive it.
 struct ProjectsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @State private var next: [String: Int64] = [:]
+    @Environment(\.coverZoom) private var zoom
+    @State private var touching = false
+    @State private var shown: [String] = []
 
     var body: some View {
         @Bindable var nav = nav
@@ -22,47 +24,35 @@ struct ProjectsScreen: View {
                 ? LoadFailure(title: "Couldn\u{2019}t load Projects", cause: cause) { await model.retryProjects() }
                 : LoadFailure(title: "You\u{2019}re offline", cause: "", retry: { await model.retryProjects() }, offline: true)
         }
-        let pending = client.inbox().pending
-        let covers = model.projects.map { p in
-            (p, ProjectStatus.of(p, threads: client.threads(p.id), asks: pending.filter { $0.project == p.id }, next: next[p.id]))
-        }
-        .sorted { a, b in a.1.kind.rawValue != b.1.kind.rawValue ? a.1.kind.rawValue < b.1.kind.rawValue : a.0.name < b.0.name }
+        let rows = ordered
         Loading(ready: model.projectsLoaded, failed: model.projectsLoaded ? nil : failure) {
-            if model.projects.isEmpty {
-                FirstRun { nav.newProject = true }
-            } else if !nav.query.trimmingCharacters(in: .whitespaces).isEmpty {
+            if !nav.query.trimmingCharacters(in: .whitespaces).isEmpty {
                 SearchResults(query: nav.query, project: nav.searchProject)
+            } else if model.projects.isEmpty {
+                FirstRun { nav.newProject = true }
             } else {
-                ScrollView {
-                    LazyVGrid(columns: Theme.coverColumns, alignment: .leading, spacing: 20) {
-                        ForEach(covers, id: \.0.id) { p, st in
-                            ProjectCover(project: p, status: st)
-                        }
+                List {
+                    ForEach(rows, id: \.id) { p in
+                        row(p)
                     }
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.top, 4)
-                    .padding(.bottom, 120)
-                    .animation(.snappy(duration: 0.3), value: covers.map(\.0.id))
-                    .region("projects")
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .contentMargins(.bottom, 120, for: .scrollContent)
+                .environment(\.defaultMinListRowHeight, 88)
+                .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in touching = true }.onEnded { _ in touching = false })
+                .onScrollPhaseChange { _, phase in if phase == .idle { settle() } }
+                .region("projects")
                 .refreshable {
                     await model.loadProjects()
                     await client.refresh(model.projects.map { Streams.chat($0.id) })
-                    await loadNext()
                 }
             }
         } skeleton: {
             SkeletonScreen {
-                LazyVGrid(columns: Theme.coverColumns, alignment: .leading, spacing: 20) {
-                    ForEach(0..<6, id: \.self) { i in
-                        VStack(alignment: .leading, spacing: 0) {
-                            SkeletonBlock(radius: Theme.R.card).frame(height: Theme.coverHeight)
-                            SkeletonBar(size: .text, width: [96, 120, 84, 104, 112, 90][i]).padding(.top, 13)
-                            SkeletonBar(size: .small, width: [72, 88, 64, 96, 80, 70][i]).padding(.top, 8)
-                        }
-                    }
+                VStack(spacing: 0) {
+                    ForEach(0..<7, id: \.self) { ProjectRowSkeleton(i: $0) }
                 }
-                .padding(.horizontal, Theme.S.edge)
                 .padding(.top, 4)
                 Spacer(minLength: 0)
             }
@@ -70,13 +60,15 @@ struct ProjectsScreen: View {
         .screen()
         .navigationTitle("Projects")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule()
         .searchable(text: $nav.query, tokens: Binding(get: { nav.searchProject.map { [SearchToken(id: $0)] } ?? [] },
                                                       set: { nav.searchProject = $0.first?.id }),
-                    isPresented: $nav.searching, prompt: "Search") { t in
+                    isPresented: $nav.searching, placement: Self.searchPlacement, prompt: "Search") { t in
             Text(model.project(t.id)?.name ?? "")
         }
         .onChange(of: nav.searching) { _, on in if !on { nav.searchProject = nil } }
+        .onChange(of: model.projects.map(\.id)) { _, _ in if !touching { settle() } }
+        .onAppear(perform: settle)
         .fileHost()
         .toolbar {
             ToolbarItem(placement: .navigation) {
@@ -95,19 +87,91 @@ struct ProjectsScreen: View {
             }
         }
         .task(id: model.projects.map(\.id)) {
-            await loadNext()
             await client.watching(model.projects.map { Streams.chat($0.id) })
         }
     }
 
-    /// The next run of each project's active schedules, for "Next run 08:00".
-    private func loadNext() async {
-        guard let all = await loadSchedules(client, "") else { return }
-        var n: [String: Int64] = [:]
-        for s in all where s.state == "active" && s.nextRunMs > 0 {
-            n[s.project] = min(n[s.project] ?? .max, s.nextRunMs)
+    #if os(iOS)
+    static let searchPlacement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
+    #else
+    static let searchPlacement = SearchFieldPlacement.automatic
+    #endif
+
+    /// The broker's order, held while the list is touched or scrolling so a row never moves under a finger.
+    private var ordered: [Project] {
+        let byID = Dictionary(model.projects.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let kept = shown.compactMap { byID[$0] }
+        let fresh = model.projects.filter { !shown.contains($0.id) }
+        return shown.isEmpty ? model.projects : fresh + kept
+    }
+
+    private func settle() {
+        withAnimation(.snappy(duration: 0.3)) { shown = model.projects.map(\.id) }
+    }
+
+    private func row(_ p: Project) -> some View {
+        Button { nav.open(.chat(p.id)) } label: {
+            ProjectRowView(project: p)
         }
-        next = n
+        .buttonStyle(.plain)
+        .modifier(ZoomSource(id: p.id, ns: zoom))
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button { flag(p, archived: true) } label: { Label("Archive", systemImage: "archivebox") }
+                .tint(Theme.bg4)
+                .accessibilityIdentifier("archive-project")
+            Button { flag(p, muted: !p.muted) } label: {
+                Label(p.muted ? "Unmute" : "Mute", systemImage: p.muted ? "bell" : "bell.slash")
+            }
+            .tint(Theme.bg4)
+            .accessibilityIdentifier("mute-project")
+            Button { flag(p, pinned: !p.pinned) } label: {
+                Label(p.pinned ? "Unpin" : "Pin", systemImage: p.pinned ? "pin.slash" : "pin")
+            }
+            .tint(Theme.bg4)
+            .accessibilityIdentifier("pin-project")
+        }
+        .contextMenu {
+            Button { flag(p, pinned: !p.pinned) } label: { Label(p.pinned ? "Unpin" : "Pin", systemImage: p.pinned ? "pin.slash" : "pin") }
+            Button { flag(p, muted: !p.muted) } label: { Label(p.muted ? "Unmute" : "Mute", systemImage: p.muted ? "bell" : "bell.slash") }
+            Button { flag(p, archived: true) } label: { Label("Archive", systemImage: "archivebox") }
+        } preview: {
+            ChatPreview(project: p)
+        }
+    }
+
+    private func flag(_ p: Project, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) {
+        Task { await model.setFlags(p.id, pinned: pinned, muted: muted, archived: archived) }
+    }
+}
+
+/// The chat behind a held row: the last few posts, read only.
+struct ChatPreview: View {
+    @Environment(Client.self) private var client
+    let project: Project
+
+    var body: some View {
+        let chat = client.chat(project.id)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 9) {
+                MochiAvatar(project: project, size: 30)
+                Text(project.name).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+            }
+            ForEach(Array(chat.items.suffix(6).enumerated()), id: \.offset) { _, it in
+                if case .message(_, _, let author, _, let text, _, _, _, _, _, _) = it, !text.isEmpty {
+                    if author == "human" {
+                        YouBubble(text: text)
+                    } else {
+                        Text(Prose.plain(text)).font(.scaled(size: 17)).foregroundStyle(Theme.text).lineLimit(4)
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .frame(width: 360, alignment: .topLeading)
+        .background(Theme.bg)
     }
 }
 
@@ -129,6 +193,8 @@ struct FeedScroll<Content: View, Top: View>: View {
     /// live screen; chat sits at the bottom.
     var top = false
     var fade = false
+    /// A question off screen: the white capsule above the composer scrolls to it.
+    var jump: (id: String, title: String)?
     @ViewBuilder var content: Content
     @ViewBuilder var header: (ScrollViewProxy) -> Top
     @State private var nearBottom = true
@@ -167,7 +233,25 @@ struct FeedScroll<Content: View, Top: View>: View {
             }
             .overlay(alignment: .top) { header(proxy).padding(.top, 8) }
             .overlay(alignment: .bottom) {
-                if fresh {
+                if let jump {
+                    Button {
+                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo(jump.id, anchor: .center) }
+                    } label: {
+                        HStack(spacing: 8) {
+                            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.ink).frame(width: 9, height: 9)
+                            Text(jump.title).font(.scaled(size: 16, weight: .semibold)).lineLimit(1)
+                            Image(systemName: "arrow.down").font(.scaled(size: 14, weight: .semibold))
+                        }
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 16)
+                        .frame(height: 40)
+                        .background(Capsule().fill(Theme.needsYou))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .accessibilityIdentifier("jump-to-question")
+                } else if fresh {
                     Button {
                         withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("bottom", anchor: .bottom) }
                         fresh = false
@@ -208,40 +292,55 @@ private struct TopFade: ViewModifier {
 }
 
 extension FeedScroll where Top == EmptyView {
-    init(last: String, @ViewBuilder content: () -> Content) {
+    init(last: String, jump: (id: String, title: String)? = nil, @ViewBuilder content: () -> Content) {
         self.last = last
+        self.jump = jump
         self.content = content()
         header = { _ in EmptyView() }
     }
 }
 
-/// Project chat with the coordinator; the inspector shows threads that work or need you.
+/// Project chat with the coordinator (design system v1.8): the status line, then prose with inline thread tags,
+/// threads' posts under their connectors, question panels and file chips, then the one-row composer.
 struct ChatScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let project: String
+    @State private var seen: Set<String> = []
 
     var body: some View {
         @Bindable var nav = nav
         let chat = client.chat(project)
-        let name = model.project(project)?.name ?? ""
+        let p = model.project(project)
+        let name = p?.name ?? ""
         let working = chat.threads.filter { $0.state == "working" }
         let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
+        let open = chat.items.compactMap { if case .question(_, _, let q) = $0, q.state == "open" { q } else { nil } }
+        let jump = open.first { !seen.contains($0.id) }
         let outbox = client.outbox.pending(project)
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 if chat.items.isEmpty, outbox.isEmpty {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })") {
+                    FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
+                               jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }) {
                         FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
                         ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
                     }
+                    .environment(\.questionSeen, { id, on in
+                        if on { seen.insert(id) } else { seen.remove(id) }
+                    })
                     .region("chat-feed")
                 }
             } skeleton: {
                 ChatSkeleton()
+            }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                if nav.compact {
+                    ChatStatusLine(working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count))
+                }
             }
             .safeAreaBar(edge: .bottom) {
                 Composer(project: nav.compact ? project : nil) { text in
@@ -251,9 +350,10 @@ struct ChatScreen: View {
                 }
             }
         }
-        .connectionUnderBar()
+        .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
+        .onChange(of: chat.items.count) { _, _ in model.markRead(project) }
         .background(Theme.bg.ignoresSafeArea())
         .projectTabs(project, .chat, title: name)
         .inlineTitle()
@@ -261,14 +361,20 @@ struct ChatScreen: View {
             if nav.compact {
                 ToolbarItem(placement: .principal) {
                     Button { nav.openPanel(project, .settings) } label: {
-                        Text(name).font(Theme.F.name).lineLimit(1).padding(.horizontal, 14).frame(height: 36)
+                        HStack(spacing: 9) {
+                            if let p { MochiAvatar(project: p, size: 30) }
+                            Text(name).font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
+                        }
+                        .padding(.leading, 7)
+                        .padding(.trailing, 16)
+                        .frame(height: 40)
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
                     .accessibilityIdentifier("project-name-capsule")
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    let dot = !needs.filter({ $0.state == "needs_you" }).isEmpty || client.inbox().pending.contains { $0.project == project }
+                    let dot = !open.isEmpty
                     Button { nav.openPanel(project, nil) } label: {
                         Image(systemName: "sidebar.right")
                             .overlay(alignment: .topTrailing) {
@@ -307,6 +413,7 @@ struct ChatScreen: View {
         }
         .task(id: project) {
             nav.lastProject = project
+            model.markRead(project)
             await client.watching([Streams.chat(project)])
         }
     }
@@ -366,7 +473,7 @@ struct ThreadsScreen: View {
         }
         .screen()
         .projectTabs(project, .threads, title: "Threads")
-        .connectionUnderBar()
+        .connectionCapsule()
         .searchable(text: $query)
         .toolbar {
             if nav.compact {
@@ -382,7 +489,7 @@ struct ThreadsScreen: View {
 }
 
 /// A message still on its way out: 50% while it waits for the connection ("Sends when online"); after three failed
-/// tries it stays at full strength with a red "!" ("Not sent · Tap to retry", long press to delete).
+/// tries it stays at full strength with "Not sent · Retry" under it (tap to retry, long press to delete).
 struct PendingBubble: View {
     @Environment(Client.self) private var client
     let item: Outbox.Item
@@ -398,19 +505,10 @@ struct PendingBubble: View {
                 SentFiles(project: item.project, files: files.map { FileRefVm(path: $0.path.isEmpty ? $0.name : $0.path, size: $0.size, mime: $0.mime) })
                     .opacity(failed ? 1 : 0.5)
             }
-            HStack(alignment: .center, spacing: 8) {
-                if !item.text.isEmpty { YouBubble(text: item.text) }
-                if failed {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .font(.scaled(size: 16))
-                        .foregroundStyle(Theme.danger)
-                        .accessibilityHidden(true)
-                }
-            }
-            .opacity(waiting ? 0.5 : 1)
+            if !item.text.isEmpty { YouBubble(text: item.text).opacity(waiting ? 0.5 : 1) }
             if failed || waiting || uploading {
-                Text(failed ? "Not sent \u{00B7} Tap to retry" : uploading ? "Sending" : "Sends when online")
-                    .font(.scaled(size: 13))
+                Text(failed ? "Not sent \u{00B7} Retry" : uploading ? "Sending" : "Sends when online")
+                    .font(.scaled(size: 16))
                     .foregroundStyle(failed ? Theme.danger : Theme.text3)
             }
         }
@@ -426,6 +524,54 @@ struct PendingBubble: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(failed ? "failed-message" : waiting ? "queued-message" : "you-message")
         .accessibilityAddTraits(failed ? .isButton : [])
+    }
+}
+
+/// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you" while the
+/// connection is down (component 39), or "✓ All quiet". The row is always kept, so the chat never moves when the first
+/// thread starts. The content scrolls under it with the soft edge.
+struct ChatStatusLine: View {
+    @Environment(Client.self) private var client
+    @Environment(AppModel.self) private var model
+    let working: Int
+    let needs: Int
+    @State private var now = Date()
+
+    var body: some View {
+        let k = ConnectionCapsule.kind(client: client, model: model, now: now)
+        let down = k == .offline || k == .unreachable
+        HStack(spacing: 6) {
+            if down {
+                Text("Offline").foregroundStyle(Theme.text2)
+                if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if working == 0, needs == 0 {
+                Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
+                Text("All quiet").foregroundStyle(Theme.text2)
+            }
+            if working > 0, !down {
+                Circle().fill(Theme.text).frame(width: 7, height: 7)
+                Text("\(working) working").contentTransition(.numericText()).foregroundStyle(Theme.text2)
+            }
+            if working > 0, needs > 0, !down { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            if needs > 0 {
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.needsYou).frame(width: 9, height: 9)
+                Text("\(needs) needs you").contentTransition(.numericText()).foregroundStyle(Theme.text)
+            }
+        }
+        .font(.scaled(size: 16))
+        .monospacedDigit()
+        .frame(maxWidth: .infinity)
+        .frame(height: 24)
+        .animation(.snappy(duration: 0.2), value: working)
+        .animation(.snappy(duration: 0.2), value: needs)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("chat-status")
+        .task(id: client.downSince) {
+            while !Task.isCancelled, client.downSince != nil {
+                now = Date()
+                try? await Task.sleep(for: .seconds(5))
+            }
+        }
     }
 }
 

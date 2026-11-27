@@ -535,6 +535,22 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .questionList(newValue)}
   }
 
+  public var projectRead: Protocol_V1_ProjectRead {
+    get {
+      if case .projectRead(let v)? = _storage._params {return v}
+      return Protocol_V1_ProjectRead()
+    }
+    set {_uniqueStorage()._params = .projectRead(newValue)}
+  }
+
+  public var projectFlags: Protocol_V1_ProjectFlags {
+    get {
+      if case .projectFlags(let v)? = _storage._params {return v}
+      return Protocol_V1_ProjectFlags()
+    }
+    set {_uniqueStorage()._params = .projectFlags(newValue)}
+  }
+
   public var loginCode: Protocol_V1_LoginCode {
     get {
       if case .loginCode(let v)? = _storage._params {return v}
@@ -764,6 +780,8 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case threadSteps(Protocol_V1_ThreadSteps)
     case questionAnswer(Protocol_V1_QuestionAnswer)
     case questionList(Protocol_V1_QuestionList)
+    case projectRead(Protocol_V1_ProjectRead)
+    case projectFlags(Protocol_V1_ProjectFlags)
     case loginCode(Protocol_V1_LoginCode)
     /// daemon
     case pairJoin(Protocol_V1_PairJoin)
@@ -1451,7 +1469,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{4}\u{f}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{4}\u{f}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2481,6 +2499,32 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .questionList(v)
           }
         }()
+        case 114: try {
+          var v: Protocol_V1_ProjectRead?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .projectRead(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .projectRead(v)
+          }
+        }()
+        case 115: try {
+          var v: Protocol_V1_ProjectFlags?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .projectFlags(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .projectFlags(v)
+          }
+        }()
         default: break
         }
       }
@@ -2806,6 +2850,14 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
       case .questionList?: try {
         guard case .questionList(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 113)
+      }()
+      case .projectRead?: try {
+        guard case .projectRead(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 114)
+      }()
+      case .projectFlags?: try {
+        guard case .projectFlags(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 115)
       }()
       case nil: break
       }

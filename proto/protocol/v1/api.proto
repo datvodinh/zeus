@@ -40,6 +40,8 @@ message ProjectCreate {
   // Optional appearance keys from design/icons.json; unknown keys are refused.
   string icon = 7;
   string color = 8;
+  // A key from design/avatars.json; empty: the broker picks one (contract 18).
+  string avatar = 9;
 }
 
 // ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
@@ -54,6 +56,8 @@ message ProjectUpdate {
   string session_visibility = 7;
   string icon = 8;
   string color = 9;
+  // Empty keeps the current avatar.
+  string avatar = 10;
 }
 
 // RepoList lists repositories the paired machines have, for New Project.
@@ -64,8 +68,24 @@ message Repos {
   repeated string repos = 1;
 }
 
-// ProjectList lists projects.
-message ProjectList {}
+// ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
+message ProjectList {
+  bool archived = 1;
+}
+
+// ProjectRead moves your read mark in a project's chat forward (never back) to seq; every device follows.
+message ProjectRead {
+  string project = 1;
+  uint64 seq = 2;
+}
+
+// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
+message ProjectFlags {
+  string id = 1;
+  optional bool pinned = 2;
+  optional bool muted = 3;
+  optional bool archived = 4;
+}
 
 // ChatSend posts your message in a project chat. The coordinator wakes on it.
 message ChatSend {

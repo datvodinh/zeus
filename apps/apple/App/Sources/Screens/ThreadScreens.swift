@@ -62,6 +62,7 @@ struct ThreadScreen: View {
             }
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 0) {
+                    if nav.compact { ConnectionCapsule().padding(.bottom, 8) }
                     if let t, t.state == "needs_you", !t.signIn.isEmpty {
                         OpenSignIn(thread: t).padding(.top, 6)
                     }
@@ -79,7 +80,7 @@ struct ThreadScreen: View {
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
-        .connectionUnderBar()
+        .connectionCapsule(!nav.compact)
         .toolbar {
             if nav.compact, let t {
                 ToolbarItem(placement: .principal) {

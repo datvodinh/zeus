@@ -228,7 +228,9 @@ struct ConnectionCapsule: View {
 
     enum Kind: Equatable { case offline, reconnecting, unreachable }
 
-    private var kind: Kind? {
+    private var kind: Kind? { Self.kind(client: client, model: model, now: now) }
+
+    @MainActor static func kind(client: Client, model: AppModel, now: Date) -> Kind? {
         if model.debugState == "offline" { return .offline }
         guard client.connection == .offline || client.connection == .connecting else { return nil }
         if !Connectivity.shared.pathOK { return .offline }
@@ -283,12 +285,14 @@ struct LoadFailedShown: PreferenceKey {
 }
 
 extension View {
-    /// The capsule hangs 8 pt under the nav bar, except over a load error scene. A sheet shows it in its own content instead.
+    /// The connection capsule (design system 39): on iPhone a glass capsule 12 pt above the tab bar, on the Mac 8 pt
+    /// under the toolbar; never over a load error scene. The chat says it in its status line, and a sheet or a page
+    /// with a composer shows it in its own content instead.
     @ViewBuilder
-    func connectionUnderBar(_ on: Bool = true) -> some View {
+    func connectionCapsule(_ on: Bool = true) -> some View {
         if on {
-            overlayPreferenceValue(LoadFailedShown.self, alignment: .top) { failed in
-                if !failed { ConnectionCapsule().padding(.top, 8) }
+            overlayPreferenceValue(LoadFailedShown.self, alignment: Theme.mac ? .top : .bottom) { failed in
+                if !failed { ConnectionCapsule().padding(Theme.mac ? .top : .bottom, Theme.mac ? 8 : 12) }
             }
         } else {
             self
