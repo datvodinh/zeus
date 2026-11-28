@@ -103,10 +103,10 @@ func (r *run) sandbox(ctx context.Context) (*sidecar.Client, error) {
 	if r.desk == nil {
 		return nil, errors.New("this computer has no desktops")
 	}
-	if r.host && !r.desk.lentTo(r.id) {
+	if r.host && !r.desk.LentTo(r.id) {
 		return nil, errors.New("the person stopped letting agents use the real screen; stop and tell them what is left")
 	}
-	return r.desk.client(ctx)
+	return r.desk.Client(ctx)
 }
 
 // callTool runs one tool for an in-process harness: computer actions here, agent tools through the broker.
@@ -258,7 +258,7 @@ func stepLabel(action, button, text, keys string, x, y int, dy float64) string {
 	return action
 }
 
-func (r *run) isDriving() bool { return r.desk != nil && r.desk.isDriving() }
+func (r *run) isDriving() bool { return r.desk != nil && r.desk.IsDriving() }
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 

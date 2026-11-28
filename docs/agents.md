@@ -237,7 +237,7 @@ acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_
 ### Desktops and their lifecycle
 
 A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_SIDECAR`); it reports that as
-`Machine.screen.sandbox`. The daemon's desktop manager (`services/internal/daemon/desktops.go`) keeps one sidecar per
+`Machine.screen.sandbox`. The daemon's desktop manager (`services/internal/daemon/desktops/`) keeps one sidecar per
 **desktop**, by id:
 
 | Desktop | Id | Boots | Stops |
