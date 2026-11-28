@@ -114,10 +114,8 @@ type Server struct {
 	screens      map[string]bool   // run -> live screen announced
 	lastActivity map[string]string // machine -> activity last sent to the fleet
 	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
-	// capCalls are capability calls waiting on their node's answer.
-	capCalls map[string]chan *pb.CapabilityResult
-	wakeKick chan struct{}
-	inflight map[string]*coordSess // wake id -> coordinator running it
+	wakeKick     chan struct{}
+	inflight     map[string]*coordSess // wake id -> coordinator running it
 	// replied holds a *wakeReply per running wake that posted its reply with post_message.
 	replied sync.Map
 	// wakes holds a *wakeTurn per running wake: its kind, start and the read calls it used.
@@ -238,7 +236,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 		coordToken: coordToken, coords: map[*coordSess]struct{}{},
 		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
-		capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
+		wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.projects.AssignAvatars(ctx)

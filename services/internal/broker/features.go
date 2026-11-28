@@ -10,10 +10,12 @@ import (
 	"example.com/app/services/internal/broker/desktops"
 	"example.com/app/services/internal/broker/files"
 	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/broker/forge"
 	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/memory"
 	"example.com/app/services/internal/broker/models"
+	"example.com/app/services/internal/broker/nodes"
 	"example.com/app/services/internal/broker/projects"
 	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/broker/threads"
@@ -38,6 +40,8 @@ type features struct {
 	covers      *threads.Covers
 	steps       *threads.Steps
 	checkpoints *threads.Checkpoints
+	nodes       *nodes.Service
+	forge       *forge.Service
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
@@ -61,5 +65,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		covers:      threads.NewCovers(q, s.blobs, s.logger),
 		steps:       threads.NewSteps(q, s.log, s.blobs, s.logger),
 		checkpoints: threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, s.log, s.blobs, pair, online, s.logger, threadsHost{s}),
+		nodes:       nodes.New(q, online, nodesHost{s}),
+		forge:       forge.New(q, s.gh, s.lease, cfg.GitHubAPIURL, s.logger, forgeHost{threadsHost{s}}),
 	}
 }

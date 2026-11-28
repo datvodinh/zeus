@@ -184,10 +184,10 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 	case *pb.Request_ModelsReport:
 		return nil, s.models.Report(ctx, d, p.ModelsReport)
 	case *pb.Request_CapabilityResult:
-		s.capabilityResult(d, p.CapabilityResult)
+		s.nodes.Result(d, p.CapabilityResult)
 		return nil, nil
 	case *pb.Request_GitCredentialGet:
-		c, err := s.gitCredential(ctx, d, p.GitCredentialGet)
+		c, err := s.forge.GitCredential(ctx, d, p.GitCredentialGet)
 		if err != nil {
 			return nil, err
 		}

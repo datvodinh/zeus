@@ -47,6 +47,8 @@ linters:
             - "**/internal/broker/agents/**"
             - "**/internal/broker/credentials/**"
             - "**/internal/broker/models/**"
+            - "**/internal/broker/nodes/**"
+            - "**/internal/broker/forge/**"
           deny:
             - pkg: example.com/app/services/internal/broker/server
               desc: a broker feature package never imports another feature; use its Host interface
@@ -71,6 +73,10 @@ linters:
             - pkg: example.com/app/services/internal/broker/credentials
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/models
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/nodes
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/forge
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/sessions
               desc: a broker feature package never imports another feature; use its Host interface

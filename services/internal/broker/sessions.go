@@ -235,14 +235,14 @@ func (s *Server) sessionTool(ctx context.Context, r store.Run, t store.Thread, t
 			cards = append(cards, c)
 		}
 		if start == 0 && (str("kind") == "" || str("kind") == "capability") {
-			for _, m := range s.nodesFor(ctx, t) {
+			for _, m := range s.nodes.For(ctx, t) {
 				if e := str("env"); e != "" && m.Env != e {
 					continue
 				}
 				if q != "" && !strings.Contains(strings.ToLower(m.Name), q) {
 					continue
 				}
-				cards = append(cards, s.nodeCard(m))
+				cards = append(cards, s.nodes.Card(m))
 			}
 		}
 		if start == 0 && str("kind") == "" || str("kind") == "coordinator" {

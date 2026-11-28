@@ -1117,7 +1117,7 @@ func (s *Server) agentTool(ctx context.Context, d *daemonSess, c *pb.AgentToolCa
 		return "", err
 	}
 	if c.Tool == "open_pull_request" {
-		return s.openPullRequest(ctx, d, c)
+		return s.forge.OpenPullRequest(ctx, d, c)
 	}
 	t, err := s.q.GetThread(ctx, r.ThreadID)
 	if err != nil {
@@ -1126,7 +1126,7 @@ func (s *Server) agentTool(ctx context.Context, d *daemonSess, c *pb.AgentToolCa
 	if c.Tool == "capability_call" {
 		var args map[string]any
 		_ = json.Unmarshal([]byte(c.ArgsJson), &args)
-		return s.capabilityCall(ctx, d, r, t, args)
+		return s.nodes.Call(ctx, d, r, t, args)
 	}
 	return s.runAgentTool(ctx, r, t, c.Tool, c.ArgsJson)
 }
