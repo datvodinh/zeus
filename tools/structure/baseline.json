@@ -34,8 +34,7 @@
     "e2e/go/fakes/codex/main.go": 788,
     "proto/protocol/v1/api.proto": 1125,
     "proto/protocol/v1/common.proto": 552,
-    "services/internal/broker/auth/signin.go": 654,
-    "services/internal/daemon/run.go": 842
+    "services/internal/broker/auth/signin.go": 654
   },
   "folders": {
     "apps/apple/App/Sources/Kit": 16,
