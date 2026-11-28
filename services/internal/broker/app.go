@@ -90,31 +90,31 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		a.unsubscribe(p.Unsubscribe.Streams)
 		return nil, nil
 	case *pb.Request_ProjectCreate:
-		pr, err := s.createProject(ctx, a.who, p.ProjectCreate)
+		pr, err := s.projects.Create(ctx, a.who, p.ProjectCreate)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
 	case *pb.Request_ProjectUpdate:
-		pr, err := s.updateProject(ctx, a.who, p.ProjectUpdate)
+		pr, err := s.projects.Update(ctx, a.who, p.ProjectUpdate)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
 	case *pb.Request_ProjectList:
-		out, err := s.projectList(ctx, p.ProjectList.GetArchived())
+		out, err := s.projects.List(ctx, p.ProjectList.GetArchived())
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
 	case *pb.Request_ProjectFlags:
-		pr, err := s.setProjectFlags(ctx, a.who, p.ProjectFlags)
+		pr, err := s.projects.SetFlags(ctx, a.who, p.ProjectFlags)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
 	case *pb.Request_ProjectRead:
-		if err := s.readProject(ctx, p.ProjectRead); err != nil {
+		if err := s.projects.Read(ctx, p.ProjectRead); err != nil {
 			return nil, err
 		}
 		return &pb.Response{}, nil

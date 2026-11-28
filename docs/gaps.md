@@ -74,7 +74,7 @@ in the pull request that closes it.
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `broker/projectrows.go` |
+| Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `broker/projects/rows.go` |
 | Removed rows | `project.removed {id}` when a project is deleted | Projects can't be deleted yet, so nothing sends it | `broker/` |
 | Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has no avatars or rows | `apps/apple`, `apps/client` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/devices.go`, `apps/apple` |

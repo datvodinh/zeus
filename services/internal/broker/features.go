@@ -10,6 +10,7 @@ import (
 	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/memory"
+	"example.com/app/services/internal/broker/projects"
 	"example.com/app/services/internal/broker/schedules"
 )
 
@@ -23,6 +24,7 @@ type features struct {
 	logins    *logins.Service
 	desktops  *desktops.Service
 	inbox     *inbox.Service
+	projects  *projects.Service
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
@@ -35,6 +37,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		logins:    logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery}, q, s.lease, online, s.logger, loginsHost{s}),
 		desktops: desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
 			q, s.auth, online, desktopsHost{s}),
-		inbox: inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, s.auth, s.logger, inboxHost{s}),
+		inbox:    inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, s.auth, s.logger, inboxHost{s}),
+		projects: projects.New(q, s.log, projectsHost{s}),
 	}
 }
