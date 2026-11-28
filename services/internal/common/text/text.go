@@ -11,3 +11,11 @@ func OneLine(s string, n int) string {
 	}
 	return s
 }
+
+// NonNil is v, or an empty list when v is nil, so it encodes as [] and not null.
+func NonNil(v []string) []string {
+	if v == nil {
+		return []string{}
+	}
+	return v
+}

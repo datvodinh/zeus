@@ -40,11 +40,11 @@ func (h loginsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.e
 func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h loginsHost) SetCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
-	return h.s.setCredential(ctx, who, c)
+	return h.s.credentials.Set(ctx, who, c)
 }
 
 func (h loginsHost) RevokeCredential(ctx context.Context, who auth.Identity, c *pb.CredentialRevoke) error {
-	return h.s.revokeCredential(ctx, who, c)
+	return h.s.credentials.Revoke(ctx, who, c)
 }
 
 func (h loginsHost) ModelsChanged(ctx context.Context, harness string) {

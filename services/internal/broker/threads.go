@@ -207,7 +207,7 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 	if err != nil {
 		return nil, err
 	}
-	agents := s.agents(ctx)
+	agents := s.agents.List(ctx)
 	vault := map[string][]store.ListCredentialsForEnvRow{}
 	var out []placement.Machine
 	for _, m := range rows {
@@ -239,7 +239,7 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 // harnessesWithRoom lists harnesses whose login can take another run (parallel cap, limits, fallback key).
 func (s *Server) harnessesWithRoom(ctx context.Context) []string {
 	st := s.settings(ctx)
-	agents := s.agents(ctx)
+	agents := s.agents.List(ctx)
 	var out []string
 	for _, h := range knownHarnesses {
 		n, _ := s.q.CountActiveRunsByHarness(ctx, h)
@@ -1019,17 +1019,17 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 		return nil, err
 	}
 	s.runLogin.Store(r.ID, g.Login)
-	s.recordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
+	s.credentials.RecordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
 	if g.Env == nil {
 		g.Env = map[string]string{}
 	}
 	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
-		s.leaseSecrets(ctx, d, r, t, g.Env)
+		s.credentials.LeaseSecrets(ctx, d, r, needsFromJSON(t.Needs).Secrets, g.Env)
 	}
 	s.audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
 	l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
 	if s.logins.Lease(ctx, r.Harness, r.Model, l) {
-		s.recordLease(ctx, loginKind, r.Harness, "", r, g.Expires)
+		s.credentials.RecordLease(ctx, loginKind, r.Harness, "", r, g.Expires)
 	}
 	// Claude Code on the key reads it through apiKeyHelper, never from its environment.
 	if g.Login == "api_key" && r.Harness == "claude-code" {
@@ -1049,7 +1049,7 @@ func (s *Server) fallbackKey(ctx context.Context, d *daemonSess, r store.Run) (*
 		return nil, wire.Errf("not_found", "no API key for this agent")
 	}
 	s.runLogin.Store(r.ID, g.Login)
-	s.recordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
+	s.credentials.RecordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
 	s.audit(ctx, d.ID, "lease.fallback_key", map[string]string{"run": r.ID, "key": g.Name})
 	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
 }
@@ -1166,7 +1166,7 @@ func (s *Server) machineChanged(ctx context.Context, id string) {
 // modelFor is the model a new thread on this harness uses: its agent's, else the default for new threads when this
 // harness's CLI lists it, else none (the CLI's own default).
 func (s *Server) modelFor(ctx context.Context, harness string) string {
-	if a := agentFor(s.agents(ctx), harness); a != nil && a.Model != "" {
+	if a := agentFor(s.agents.List(ctx), harness); a != nil && a.Model != "" {
 		return a.Model
 	}
 	if m := s.settings(ctx).DefaultWorkerModel; m != "" && s.listsModel(ctx, harness, m) {

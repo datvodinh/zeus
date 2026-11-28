@@ -11,6 +11,7 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/text"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -48,7 +49,7 @@ func (s *Service) Create(ctx context.Context, who auth.Identity, p *pb.ProjectCr
 		avatar = s.pickAvatar(ctx, id)
 	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
-		ID: id, Name: f.name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: f.env,
+		ID: id, Name: f.name, Instructions: p.Instructions, Repos: text.NonNil(p.Repos), Machines: text.NonNil(p.Machines), Env: f.env,
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar,
 	})
 	if err != nil {
@@ -77,7 +78,7 @@ func (s *Service) Update(ctx context.Context, who auth.Identity, p *pb.ProjectUp
 		}
 	}
 	pr, err := s.q.UpdateProject(ctx, store.UpdateProjectParams{
-		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: nonNil(p.Repos), Machines: nonNil(p.Machines), Env: f.env,
+		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: text.NonNil(p.Repos), Machines: text.NonNil(p.Machines), Env: f.env,
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
 	})
 	if err != nil {
@@ -115,11 +116,4 @@ func projectFields(name, env, vis, icon, color string) (projectSettings, error) 
 		return f, bad("unknown project color %s", color)
 	}
 	return f, nil
-}
-
-func nonNil(v []string) []string {
-	if v == nil {
-		return []string{}
-	}
-	return v
 }

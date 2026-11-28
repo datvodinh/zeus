@@ -1,8 +1,11 @@
+// Package broker is the broker: one Go service behind the gateway. Subpackages hold each part.
 package broker
 
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/app/services/internal/broker/agents"
+	"example.com/app/services/internal/broker/credentials"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/desktops"
 	"example.com/app/services/internal/broker/files"
@@ -17,14 +20,16 @@ import (
 // features are the broker's feature packages (docs/structure.md). Each one reaches the rest of the broker only
 // through its Host, implemented in <feature>_host.go.
 type features struct {
-	online    *fleet.Online
-	schedules *schedules.Service
-	memory    *memory.Service
-	files     *files.Service
-	logins    *logins.Service
-	desktops  *desktops.Service
-	inbox     *inbox.Service
-	projects  *projects.Service
+	online      *fleet.Online
+	schedules   *schedules.Service
+	memory      *memory.Service
+	files       *files.Service
+	logins      *logins.Service
+	desktops    *desktops.Service
+	inbox       *inbox.Service
+	projects    *projects.Service
+	agents      *agents.Service
+	credentials *credentials.Service
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
@@ -37,7 +42,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		logins:    logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery}, q, s.lease, online, s.logger, loginsHost{s}),
 		desktops: desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
 			q, s.auth, online, desktopsHost{s}),
-		inbox:    inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, s.auth, s.logger, inboxHost{s}),
-		projects: projects.New(q, s.log, projectsHost{s}),
+		inbox:       inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, s.auth, s.logger, inboxHost{s}),
+		projects:    projects.New(q, s.log, projectsHost{s}),
+		agents:      agents.New(q, agentsHost{s}),
+		credentials: credentials.New(q, s.lease, credentialsHost{agentsHost{s}}),
 	}
 }
