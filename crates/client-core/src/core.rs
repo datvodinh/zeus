@@ -1,0 +1,145 @@
+//! The core: every stream folded so far, and what a shell does with it (ingest, cursors, snapshot, restore).
+
+use std::collections::{BTreeMap, HashMap};
+
+use protocol::v1::{StreamEvent, stream_event::Body};
+
+use crate::view::*;
+use crate::*;
+
+/// Folded state of every stream this client has seen.
+#[derive(Default)]
+pub struct Core {
+    pub(crate) streams: BTreeMap<String, fold::Stream>,
+    /// Latest record of each thread across chat cards and thread streams.
+    pub(crate) threads: HashMap<String, ThreadVm>,
+    /// Streams whose replay reached the head at least once.
+    pub(crate) loaded: std::collections::HashSet<String>,
+}
+
+impl Core {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Folds one stream event given as protojson. Returns the stream it changed, or None for a duplicate.
+    pub fn ingest_json(&mut self, json: &str) -> Result<Option<String>, BadEvent> {
+        let ev: StreamEvent = serde_json::from_str(json).map_err(|e| BadEvent(e.to_string()))?;
+        Ok(self.ingest(ev))
+    }
+
+    /// Folds one stream event. Returns the stream it changed, or None for a duplicate.
+    pub fn ingest(&mut self, ev: StreamEvent) -> Option<String> {
+        let stream = ev.stream.clone();
+        if let Some(t) = thread_of(&ev) {
+            let newer = self
+                .threads
+                .get(&t.id)
+                .is_none_or(|old| t.updated_ms >= old.updated_ms);
+            if newer {
+                self.threads.insert(t.id.clone(), t);
+            }
+        }
+        let applied = self.streams.entry(stream.clone()).or_default().apply(ev);
+        applied.then_some(stream)
+    }
+
+    /// Marks a stream as replayed to its head (the subscribe response arrived).
+    pub fn mark_loaded(&mut self, stream: &str) {
+        self.streams.entry(stream.to_owned()).or_default();
+        self.loaded.insert(stream.to_owned());
+    }
+
+    /// Where each known stream stands, for resubscribing after a reconnect.
+    pub fn cursors(&self) -> Vec<(String, u64)> {
+        self.streams
+            .iter()
+            .map(|(k, s)| (k.clone(), s.seq))
+            .collect()
+    }
+
+    /// Everything folded so far, as JSON, so a shell can keep it on disk and show it at the next launch before the
+    /// socket is up. Each stream keeps its newest `per_stream` events; its cursor stays, so a resubscribe asks only
+    /// for what came after.
+    pub fn snapshot(&self, per_stream: usize) -> String {
+        let streams: Vec<serde_json::Value> = self
+            .streams
+            .iter()
+            .filter(|(name, _)| self.loaded.contains(*name))
+            .map(|(name, st)| {
+                let evs: Vec<&StreamEvent> = st.events().collect();
+                let keep = &evs[evs.len().saturating_sub(per_stream)..];
+                serde_json::json!({ "name": name, "seq": st.seq, "events": keep })
+            })
+            .collect();
+        serde_json::json!({ "v": 1, "streams": streams }).to_string()
+    }
+
+    /// Loads a [`Core::snapshot`] into an empty core. Restored streams count as loaded. Returns false (and keeps
+    /// nothing) when the JSON is not a snapshot this version reads.
+    pub fn restore(&mut self, json: &str) -> bool {
+        #[derive(serde::Deserialize)]
+        struct Snap {
+            v: u32,
+            streams: Vec<SnapStream>,
+        }
+        #[derive(serde::Deserialize)]
+        struct SnapStream {
+            name: String,
+            seq: u64,
+            events: Vec<StreamEvent>,
+        }
+        let Ok(snap) = serde_json::from_str::<Snap>(json) else {
+            return false;
+        };
+        if snap.v != 1 {
+            return false;
+        }
+        for s in snap.streams {
+            for ev in s.events {
+                let mut ev = ev;
+                ev.stream = s.name.clone();
+                if let Some(t) = thread_of(&ev) {
+                    let newer = self
+                        .threads
+                        .get(&t.id)
+                        .is_none_or(|old| t.updated_ms >= old.updated_ms);
+                    if newer {
+                        self.threads.insert(t.id.clone(), t);
+                    }
+                }
+                let st = self.streams.entry(s.name.clone()).or_default();
+                let key = if ev.id.is_empty() {
+                    format!("seq:{}", ev.seq)
+                } else {
+                    ev.id.clone()
+                };
+                if !st.items.contains_key(&key) {
+                    st.order.push(key.clone());
+                }
+                st.seq = st.seq.max(ev.seq);
+                st.items.insert(key, ev);
+            }
+            let st = self.streams.entry(s.name.clone()).or_default();
+            st.seq = st.seq.max(s.seq);
+            self.loaded.insert(s.name);
+        }
+        true
+    }
+
+    /// Forgets a stream (unsubscribed and no longer shown).
+    pub fn drop_stream(&mut self, stream: &str) {
+        self.streams.remove(stream);
+        self.loaded.remove(stream);
+    }
+}
+
+fn thread_of(ev: &StreamEvent) -> Option<ThreadVm> {
+    let t = match ev.body.as_ref()? {
+        Body::ThreadStarted(t) => t.thread.as_ref(),
+        Body::ThreadState(t) => t.thread.as_ref(),
+        Body::ThreadFinished(t) => t.thread.as_ref(),
+        _ => None,
+    }?;
+    Some(ThreadVm::from(t))
+}

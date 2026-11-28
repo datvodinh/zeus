@@ -25,8 +25,6 @@
     "apps/apple/App/Sources/Screens/SignInScreens.swift": 1028,
     "apps/apple/App/Sources/Screens/ThreadScreens.swift": 1159,
     "apps/apple/Shared/Sources/ClientKit/Client.swift": 656,
-    "crates/client-core/src/lib.rs": 625,
-    "crates/client-core/src/view.rs": 753,
     "e2e/apple/Tests/ShotsTests.swift": 580,
     "e2e/apple/Tests/Stack.swift": 531,
     "proto/protocol/v1/api.proto": 1125,
