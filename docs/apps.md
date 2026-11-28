@@ -8,9 +8,34 @@ component contracts in `design/components.json`.
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
-| Mac | `apps/apple`, the same `App` sources for macOS 26 | Builds on the self-hosted runner; its UI tests run only when asked (`-f mac=true`) because they take over the Mac's mouse and keyboard |
+| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); never built or run on a Mac of ours |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
+
+## The Mac window
+
+One window (`App/Mac/MacRoot.swift`, design in `zeus/design-system/mac/mac-spec.md`): a `NavigationSplitView` with the
+sidebar and the main column, and the pane as its trailing inspector. It is the iPhone app laid side by side, not a
+second set of screens:
+
+- `Nav` runs in the iPhone's mode on the Mac (`compact`, with `desk` true). `nav.tab` picks the main column: the open
+  project's chat, Inbox, Schedules or Machines. What the iPhone pushes over the chat (the Overview, a thread, a
+  folder) goes on `nav.projectsPath`, which the Mac shows in the pane beside the chat, with the project's Overview at
+  its root. `nav.pane` says whether the pane is open; the chat's threads button opens and closes it, a thread tag in
+  the chat opens it on that thread, and Escape closes it.
+- The sidebar (`MacSidebar`): New Project by the traffic lights, the search field, Inbox (with the needs-you count),
+  Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
+  right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.
+- Pages keep to the reading column, `min(720, width - 86)` (`MacColumn`), and input bars end 20 above the window's
+  bottom edge in both columns. Under 1100 wide with the pane open, the sidebar hides and its button shows by the
+  traffic lights.
+- Sizes are the iPhone's at 0.9: `TextScale` multiplies text, `.grown` metrics and `.kit` sizes by 0.9 on macOS, and
+  the Text size setting steps from there. Sizes that only the Mac has are written in Mac points (`Font.mac`,
+  `MacMetrics`).
+- The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
+
+Not built yet on the Mac: the screen's own window and picture in picture, the Command K search palette, the menu bar
+item, the right-click message menu, and the Mac layouts of Machines and Settings ([gaps.md](gaps.md)).
 
 ## Client core
 

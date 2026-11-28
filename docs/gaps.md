@@ -107,3 +107,15 @@ in the pull request that closes it.
 | iPhone design system: ETAs | Running covers and the plan show when work lands ("2 running · 10:11"), with ETAs per step | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
 | iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
 
+
+## The Mac app (mac-spec v1.0, designed 2026-11-28)
+
+| Area | Designed | Built |
+| --- | --- | --- |
+| Window lines | Toolbar controls centered 36 from the top, the pane an inset panel on #1C1C1F with its header on that line | The system's unified toolbar and inspector place the toolbar line and draw the pane; pane pages keep the iPhone's own header rows under it |
+| Live screen | The screen in its own window; picture in picture is that window made small and floating | The iPhone's live frame and in-app picture in picture, inside the pane |
+| Search | Command K palette over the window | The sidebar's field and Command K do nothing yet |
+| Right-click menu | The system menu with reactions, Reply, Forward, Copy, Edit, Delete | Press and hold opens the iPhone's hold menu |
+| Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Not built |
+| Machines, Settings, sheets | Machines / Agents / Credentials as a toolbar segmented control with tiles four across; Settings as its own 558 scene; sheets centered at 468 and 576 | The iPhone's pages and sheets at 0.9 in the reading column |
+| Keyboard and drag | Command N new thread, Command F find in chat, number keys answer, Up edits; files drag in and out | Return sends, Shift Return adds a line, Escape closes the pane |
