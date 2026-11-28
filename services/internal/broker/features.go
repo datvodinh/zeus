@@ -4,6 +4,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/desktops"
 	"example.com/app/services/internal/broker/files"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/logins"
@@ -19,6 +20,7 @@ type features struct {
 	memory    *memory.Service
 	files     *files.Service
 	logins    *logins.Service
+	desktops  *desktops.Service
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
@@ -29,5 +31,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		memory:    memory.New(q, s.log, memoryHost{s}),
 		files:     files.New(q, s.blobs, filesHost{s}),
 		logins:    logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery}, q, s.lease, online, s.logger, loginsHost{s}),
+		desktops: desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
+			q, s.auth, online, desktopsHost{s}),
 	}
 }

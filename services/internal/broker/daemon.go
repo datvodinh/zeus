@@ -253,7 +253,7 @@ func (s *Server) daemonGone(ctx context.Context, d *daemonSess) {
 	}
 	s.logger.Info("machine offline", "machine", d.ID)
 	s.logins.EndClaudeSetup(ctx, d.ID)
-	s.desktopsGone(ctx, d.ID)
+	s.desktops.MachineGone(ctx, d.ID)
 	// Runs on it move after MoveAfter unless it comes back.
 	go func() {
 		time.Sleep(s.cfg.MoveAfter)
@@ -293,10 +293,10 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 	case *pb.Request_RunFinish:
 		return nil, s.runFinished(ctx, d, p.RunFinish)
 	case *pb.Request_ScreenFrame:
-		s.relayFrame(ctx, p.ScreenFrame)
+		s.desktops.RelayFrame(ctx, p.ScreenFrame)
 		return nil, nil
 	case *pb.Request_DesktopReport:
-		s.desktopReport(ctx, d, p.DesktopReport.GetDesktop())
+		s.desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
 		return nil, nil
 	case *pb.Request_LeaseGet:
 		l, err := s.runLease(ctx, d, p.LeaseGet)

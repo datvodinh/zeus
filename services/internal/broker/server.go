@@ -111,13 +111,9 @@ type Server struct {
 
 	mu           sync.Mutex
 	coords       map[*coordSess]struct{}
-	watchers     map[string]map[*appSess]watchMode // screen key (desktop id) -> apps watching it
-	driving      map[string]*appSess               // screen key -> the app you drive it from
-	desks        map[string]*pb.Desktop            // desktop id -> where it stands, as its daemon reported
-	handBack     map[string]*time.Timer            // screen key -> the hand-back after the app went quiet
-	screens      map[string]bool                   // run -> live screen announced
-	lastActivity map[string]string                 // machine -> activity last sent to the fleet
-	release      map[string]bool                   // run -> place the thread again when it stops (its credential was revoked)
+	screens      map[string]bool   // run -> live screen announced
+	lastActivity map[string]string // machine -> activity last sent to the fleet
+	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
 	// modelProbes are the model-list probes running, by harness, since when.
 	modelProbes map[string]time.Time
 	approvals   map[string]chan *pb.ApprovalDecision
@@ -257,7 +253,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 		coordToken: coordToken, coords: map[*coordSess]struct{}{},
-		watchers: map[string]map[*appSess]watchMode{}, driving: map[string]*appSess{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
+		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	s.features = newFeatures(s, cfg, pool, q)

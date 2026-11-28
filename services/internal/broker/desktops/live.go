@@ -1,4 +1,4 @@
-package broker
+package desktops
 
 import (
 	"strings"
@@ -7,7 +7,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func (s *Server) liveKit() bool {
+func (s *Service) liveKit() bool {
 	return s.cfg.LiveKitURL != "" && s.cfg.LiveKitKey != "" && s.cfg.LiveKitSecret != ""
 }
 
@@ -21,7 +21,7 @@ func roomOf(key string) string {
 
 // roomToken is a LiveKit access token for one desktop's screen room: the computer may only publish, a viewer may only
 // subscribe. Input never goes through LiveKit; it stays on the broker socket.
-func (s *Server) roomToken(key, identity string, publish bool) (string, error) {
+func (s *Service) roomToken(key, identity string, publish bool) (string, error) {
 	now := time.Now()
 	ttl := time.Hour
 	if publish {
