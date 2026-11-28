@@ -539,7 +539,7 @@ func (s *Server) createSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (
 		return nil, err
 	}
 	full := code + "#" + s.ca.Fingerprint()
-	unix, win := s.pairCommands(full)
+	unix, win := s.installs.PairCommands(full)
 	return &pb.SetupCode{Code: full, Command: unix, WindowsCommand: win, ExpiresMs: exp.UnixMilli()}, nil
 }
 
@@ -578,12 +578,12 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 	}
 	s.audit(ctx, who.UserID, "machine."+decision, map[string]string{"machine": id, "name": m.Name})
 	if status == "approved" {
-		s.notifyPairApproved(id)
+		s.pairing.Approved(id)
 	} else {
 		if d := s.online.Get(id); d != nil {
 			d.Conn.Close("revoked")
 		}
-		s.notifyPairDenied(id)
+		s.pairing.Denied(id)
 		// A removed machine does not come back: its runs move now.
 		s.moveRunsOff(ctx, id, "the computer was removed")
 	}

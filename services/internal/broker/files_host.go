@@ -28,7 +28,7 @@ func (h filesHost) MemoryVisible(e store.MemoryEntry, t *store.Thread) bool {
 }
 
 func (h filesHost) CertMachine(r *http.Request) (string, int, string) {
-	m, _, code, why := h.s.certMachine(r)
+	m, _, code, why := h.s.pairing.CertMachine(r)
 	return m.ID, code, why
 }
 

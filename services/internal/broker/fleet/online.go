@@ -1,4 +1,5 @@
-// Package fleet is the computers: for now the ones connected to the broker right now.
+// Package fleet is the computers: the ones connected right now, how one pairs, and how the daemon is installed and
+// updated.
 package fleet
 
 import (
