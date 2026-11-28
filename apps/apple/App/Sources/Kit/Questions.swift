@@ -449,7 +449,7 @@ struct ThreadLine: View {
         let meta = switch thread.state {
         case "working": "working"
         case "needs_you": "now"
-        case "done", "review_ready": "done"
+        case "done", "review_ready": Fmt.clock(thread.updatedMs)
         case "failed": "failed"
         case "paused": "paused"
         default: "starting"

@@ -115,8 +115,10 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
-  lists live screens as tiles, then the threads in one group (a thread that asks reads "■ Needs you"), then Files and
-  Settings. On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
+  (the chat's top-right `checklist` button, with a white dot when a thread asks) has three native tabs: Threads (asking
+  threads first, then working ones with a live thumbnail, then done ones with their clock time), Files (newest first,
+  one group, then a Folders row) and Schedules, each starting 14 under the header. The project's Settings open from
+  the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
   its plan and use, the key in use, "Not signed in", or "Sign in again" (`Screens/SignInScreens.swift`), then the
@@ -144,16 +146,20 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   as the thread sheet's one sheet (`ThreadSheet`); the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
   plan panel (`PlanPanel`, one glass morph: done, now and to-do rows, closed with its X, a tap outside or a drag up);
   the thread under it does not move. Under the header: the status line, which is the current step (`plan_step`;
-  "Starting" before a plan; the reason when it needs you; "Failed · machine · model"), the live frame (`ThreadFrame`:
-  the screen or the terminal's last lines at radius 14 over a 48 pt bar with what it does now, picture in picture and
+  "Starting" before a plan; the reason when it needs you; "Failed · machine · model"), the live frame (`ThreadFrame`, radius 22:
+  a 48 pt top bar with the app in a capsule ("Terminal", or the computer's name for a screen), the screen or the
+  terminal's last lines, and a 48 pt bottom bar with the pulse dot and what it does now, then picture in picture and
   full screen), then the feed with one step row per tool call (design system 24: time, glyph, words; tap for what the
   call showed) and a "Message thread" composer. The coordinator's notes in a thread fold into "2 messages from the
   coordinator ›".
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
-  (`Kit/Messages.swift`): the keyboard goes away, it lifts over a dim and a menu opens beside it with the five
-  reactions, Reply, Forward, Copy, Edit (yours) and Delete. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
+  (`Kit/Messages.swift`): the keyboard goes away, it lifts over one dim (black 50% over a light blur) that covers the
+  whole window for the chat (nav row and input bar too) or the whole thread sheet (`holdLayer`), and a menu opens
+  beside it with the five reactions, Reply, Forward, Copy, Edit (yours) and Delete. An agent's text lifts on a platter
+  that hugs it with 12 around. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
-  in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row; Forward
+  in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to <thread>"; the quote
+  in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
 - **Picture in picture:** floats a thread's screen over the app in a corner you drag it to; a tap opens the thread

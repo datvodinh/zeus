@@ -100,9 +100,8 @@ final class ShotsTests: ShotCase {
         gone(el("project-panel"))
         openPanel("settings")
         shot("PanelSettings")
-        backFrom("Settings")
-        tap("panel-done")
-        gone(el("project-panel"))
+        tap("settings-close")
+        gone(el("project-settings"))
         hideKeyboard()
         let chip = threadLink()
         see(chip)
@@ -380,5 +379,101 @@ final class ActivityShotsTests: ShotCase {
             gone(el("thread-sheet"))
             see(el("composer"))
         }
+    }
+}
+
+/// The plan and thread boards: a summary, a long report with More, a time mark, the Threads tab with a working and a
+/// done thread, a working thread with its plan capsule, steps and the plan open, and messages in a thread.
+final class PlanShotsTests: ShotCase {
+    static let coordinator = #"""
+    {"rules":[
+     {"match":["chat.message","start: plan"],"steps":[
+       {"mcp":"start_thread","args":{"title":"Prepare refunds","goal":"start: refunds","needs":{"kind":"code"}}},
+       {"mcp":"message_thread","args":{"thread":"{{var.thread1}}","text":"Use the EU account for these refunds."}},
+       {"mcp":"message_thread","args":{"thread":"{{var.thread1}}","text":"Skip the ones already credited in October."}},
+       {"mcp":"start_thread","args":{"title":"Update the docs","goal":"start: docs","needs":{"kind":"code"}}},
+       {"mcp":"post_message","args":{"text":"[Prepare refunds](thread:{{var.thread1}}) is checking which customers were charged twice.\n[Update the docs](thread:{{var.thread2}}) is rewriting the refunds page."}}]},
+     {"match":["chat.message","report"],"steps":[{"mcp":"post_message","args":{"text":"Here is where the refunds stand.\nThree customers were charged twice on the 14th, all through the EU account.\nTwo of them already got a credit note in October, so they are skipped.\nThe third, Northwind, is owed $2,140.18 and is ready to refund.\nThe refund export now lists the charge, the credit note and the refund on one line.\nThe docs page explains the export columns and links to the runbook.\nNothing else is waiting on you until the refund is confirmed.\nI'll post again when it has gone out."}}]},
+     {"match":[""],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]}
+    ]}
+    """#
+
+    static let worker = #"""
+    {"rules":[
+     {"match":["start: refunds"],"steps":[
+       {"mcp":"post_progress","args":{"checklist":[{"text":"Find the double charges","state":"done"},{"text":"Check the credit notes","state":"now"},{"text":"Prepare refunds","state":"todo"},{"text":"Update the export","state":"todo"},{"text":"Report back","state":"todo"}]}},
+       {"text":"Found three customers charged twice on the 14th."},
+       {"tool":"Bash","input":{"command":"echo '3 double charges'","description":"Query the double charges"}},
+       {"tool":"Bash","input":{"command":"echo '2 credited'","description":"Match the credit notes"}},
+       {"tool":"Write","input":{"file_path":"refunds.csv","content":"customer,amount\nNorthwind,2140.18\n"}},
+       {"tool":"Bash","input":{"command":"sleep 300; echo done","description":"Check the October credit notes"}},
+       {"text":"never"}]},
+     {"match":["start: docs"],"steps":[
+       {"mcp":"post_progress","args":{"checklist":[{"text":"Rewrite the refunds page","state":"done"},{"text":"Link the runbook","state":"done"}]}},
+       {"tool":"Write","input":{"file_path":"docs/refunds.md","content":"# Refunds\n"}},
+       {"text":"The refunds page explains the export columns now."}]},
+     {"match":[""],"steps":[{"text":"Okay."}]}
+    ]}
+    """#
+
+    func testPlanThreadsAndMessages() async throws {
+        try XCTSkipUnless(shots)
+        try XCTSkipIf(wide)
+        let pid = try await broker.project("Billing web")
+        try await broker.coordinator(Self.coordinator)
+        try await broker.machine("linux-02", scenario: Self.worker)
+        try await launch(timeMarkSeconds: 20)
+        openChat("Billing web")
+        send("start: plan")
+        see(text("is rewriting the refunds page"), 60)
+        send("Keep the old export for Safari")
+        hideKeyboard()
+        shot("Summary")
+
+        try await Task.sleep(for: .seconds(22))
+        try await broker.chat(pid, "report")
+        see(el("post-more"), 30)
+        shot("LongReport")
+
+        let mine = app.descendants(matching: .any).matching(identifier: "you-message")
+            .containing(NSPredicate(format: "label CONTAINS %@", "Keep the old export")).firstMatch
+        see(mine)
+        mine.press(forDuration: 0.9)
+        see(el("hold-menu"))
+        tap("message-forward")
+        see(el("forward-sheet"))
+        let target = all("forward-thread").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch
+        see(target, 20)
+        target.tap()
+        gone(el("forward-sheet"))
+        see(el("forwarded-to"), 20)
+
+        try await eventually("the docs thread is done", 60) {
+            self.openPanelIfNeeded()
+            return self.el("panel-done-thread").exists && self.el("panel-working").exists
+        }
+        shot("PanelThreadsWorking")
+
+        all("panel-working").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch.tap()
+        see(el("thread-feed"), 30)
+        see(el("step-row"), 60)
+        try await eventually("the capsule counts the plan", 30) { self.el("thread-capsule").label.contains("2/5") }
+        shot("ThreadWorking")
+
+        tap("thread-capsule")
+        see(el("plan-panel"))
+        shot("ThreadPlan")
+        tap("plan-close")
+        gone(el("plan-panel"))
+
+        see(text("Forwarded from"), 30)
+        see(text("messages from the coordinator"), 30)
+        let feed = app.scrollViews.containing(NSPredicate(format: "identifier == 'feed'")).firstMatch
+        if feed.exists { feed.swipeUp() }
+        shot("ThreadMessages")
+    }
+
+    private func openPanelIfNeeded() {
+        if !el("project-panel").exists { openPanel() }
     }
 }

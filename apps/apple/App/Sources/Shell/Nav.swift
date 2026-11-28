@@ -39,7 +39,7 @@ enum PhoneTab: Hashable {
 
 /// The pages the project panel pushes over its threads.
 enum PanelPage: Hashable {
-    case files, settings
+    case files
     case folder(String)
 }
 
@@ -71,6 +71,8 @@ final class Nav {
     var account = false
     var panel: String?
     var panelPath: [PanelPage] = []
+    /// iPhone: a project's Settings, its own sheet from the chat's title capsule.
+    var projectSettings: String?
     var approval: String?
     /// iPhone: the thread open as a sheet over the page you were on, what it pushed (its plan, Take Over), and the
     /// thread whose screen floats over the app in picture in picture.

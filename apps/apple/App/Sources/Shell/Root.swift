@@ -151,9 +151,13 @@ struct PhoneRoot: View {
             }
         }
         .tint(Theme.text)
+        .holdLayer("chat")
         .sheet(isPresented: $nav.account) { AccountSheet() }
         .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
             ProjectPanel(project: k.id)
+        }
+        .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
+            ProjectSettingsSheet(project: k.id)
         }
         .sheet(item: Binding(get: { nav.threadSheet == nil ? nav.approval.map(SheetKey.init) : nil }, set: { nav.approval = $0?.id })) { k in
             ApprovalSheet(id: k.id)
@@ -204,6 +208,7 @@ struct SplitRoot: View {
             }
             .id(nav.section)
         }
+        .holdLayer("chat")
         .onAppear {
             if nav.section == nil, let p = model.projects.first { nav.select(.chat(p.id)) }
         }

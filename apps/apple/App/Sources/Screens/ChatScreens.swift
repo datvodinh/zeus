@@ -360,7 +360,7 @@ struct ChatScreen: View {
                 }
             }
         }
-        .holdHost(project: project) { id in chat.items.first { $0.itemId == id }?.marks }
+        .holdHost(layer: "chat", project: project)
         .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
@@ -371,7 +371,7 @@ struct ChatScreen: View {
         .toolbar {
             if nav.compact {
                 ToolbarItem(placement: .principal) {
-                    Button { nav.openPanel(project, .settings) } label: {
+                    Button { nav.projectSettings = project } label: {
                         HStack(spacing: 9) {
                             if let p { MochiAvatar(project: p, size: 30) }
                             Text(name).font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
@@ -388,14 +388,14 @@ struct ChatScreen: View {
                     let dot = !open.isEmpty || chat.threads.contains { $0.state == "needs_you" }
                     Button { nav.openPanel(project, nil) } label: {
                         Image(systemName: "checklist")
-                            .font(.scaled(size: 20))
+                            .font(.system(size: 20, weight: .regular))
+                            .imageScale(.medium)
                             .foregroundStyle(Theme.text)
-                            .frame(width: 30, height: 30)
+                            .frame(width: 44, height: 44)
                             .overlay(alignment: .topTrailing) {
                                 if dot {
                                     Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
-                                        .background(Circle().fill(Theme.bg3).frame(width: 13, height: 13))
-                                        .offset(x: 2, y: -1)
+                                        .offset(x: -9, y: 8)
                                         .accessibilityIdentifier("needs-you-dot")
                                 }
                             }

@@ -24,6 +24,8 @@ final class MessageActions {
 
     var held: MessageRef?
     var heldFrame = CGRect.zero
+    var heldIn = ""
+    var heldMarks: MarksVm?
     var editing: MessageRef?
     var replying: MessageRef?
     var forwarding: MessageRef?
@@ -31,8 +33,10 @@ final class MessageActions {
     private(set) var deleted: Set<String> = []
     @ObservationIgnored private var timers: [String: Task<Void, Never>] = [:]
 
-    func hold(_ m: MessageRef, frame: CGRect) {
+    func hold(_ m: MessageRef, frame: CGRect, marks: MarksVm?, in layer: String) {
         heldFrame = frame
+        heldMarks = marks
+        heldIn = layer
         withAnimation(.spring(duration: 0.25)) { held = m }
     }
 
@@ -148,7 +152,8 @@ struct ReactionChip: View {
                 if count > 1 { Text(verbatim: "\(count)").font(Theme.mono(13)).foregroundStyle(Theme.text2) }
             }
             .padding(.horizontal, 10)
-            .frame(minWidth: 44, minHeight: 28)
+            .frame(minWidth: 44)
+            .frame(height: 28)
             .background(Capsule().fill(mine ? Theme.bg4 : Theme.bg3))
             .background { if let ring { Capsule().stroke(ring, lineWidth: 5) } }
         }
@@ -288,23 +293,25 @@ struct MoreText<Content: View>: View {
 
 /// Lets a message be held for the hold menu: measures where it sits and lifts it on a long press.
 struct Holdable: ViewModifier {
+    @Environment(\.holdLayer) private var layer
     let ref: MessageRef?
+    let marks: MarksVm?
     @State private var frame = CGRect.zero
 
     func body(content: Content) -> some View {
         if let ref {
             let actions = MessageActions.shared
             content
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(HoldHost.space)) } action: {
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
                     frame = $0
                     if actions.held?.id == ref.id { actions.heldFrame = $0 }
                 }
                 .opacity(actions.held?.id == ref.id ? 0 : actions.editing?.id == ref.id ? 0.55 : 1)
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in actions.hold(ref, frame: frame) })
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in actions.hold(ref, frame: frame, marks: marks, in: layer) })
                 #if os(iOS)
                 .sensoryFeedback(.impact(weight: .medium), trigger: actions.held?.id == ref.id) { _, now in now }
                 #endif
-                .accessibilityAction(named: "Message actions") { actions.hold(ref, frame: frame) }
+                .accessibilityAction(named: "Message actions") { actions.hold(ref, frame: frame, marks: marks, in: layer) }
         } else {
             content
         }
@@ -312,33 +319,54 @@ struct Holdable: ViewModifier {
 }
 
 extension View {
-    func holdable(_ ref: MessageRef?) -> some View { modifier(Holdable(ref: ref)) }
+    func holdable(_ ref: MessageRef?, marks: MarksVm?) -> some View { modifier(Holdable(ref: ref, marks: marks)) }
 
-    /// The place the hold menu draws over: the chat or a thread sheet.
-    func holdHost(project: String, marks: @escaping (String) -> MarksVm?) -> some View {
-        modifier(HoldHost(project: project, marks: marks))
+    /// Messages that can be held here, and which layer draws their menu ("chat" or "thread").
+    func holdHost(layer: String, project: String) -> some View {
+        modifier(HoldHost(layer: layer, project: project))
     }
+
+    /// Where a held message and its menu draw: over the whole window for the chat (nav row, status line and input bar
+    /// included), over the whole sheet for a thread.
+    func holdLayer(_ layer: String) -> some View { modifier(HoldLayer(layer: layer)) }
 }
 
-/// Draws the held message over a dim with its menu (design system 45), and hosts the forward sheet.
+extension EnvironmentValues {
+    @Entry var holdLayer = "chat"
+}
+
+/// Tells the messages under it where they are held, and hosts the forward sheet.
 struct HoldHost: ViewModifier {
-    static let space = "hold"
+    let layer: String
     let project: String
-    let marks: (String) -> MarksVm?
 
     func body(content: Content) -> some View {
         let actions = MessageActions.shared
         content
-            .coordinateSpace(.named(Self.space))
-            .overlay {
-                if let m = actions.held {
-                    HoldMenu(ref: m, frame: actions.heldFrame, marks: marks(m.id))
-                        .transition(.opacity)
-                }
-            }
+            .environment(\.holdLayer, layer)
             .sheet(item: Binding(get: { actions.forwarding }, set: { actions.forwarding = $0 })) { m in
                 ForwardSheet(ref: m, project: project)
             }
+    }
+}
+
+/// Draws the held message over one dim with its menu (design system 45).
+struct HoldLayer: ViewModifier {
+    let layer: String
+
+    func body(content: Content) -> some View {
+        let actions = MessageActions.shared
+        content.overlay {
+            if let m = actions.held, actions.heldIn == layer {
+                GeometryReader { g in
+                    let origin = g.frame(in: .global).origin
+                    HoldMenu(ref: m, frame: actions.heldFrame.offsetBy(dx: -origin.x, dy: -origin.y), marks: actions.heldMarks,
+                             top: max(g.safeAreaInsets.top, 54))
+                }
+                .ignoresSafeArea()
+                .transition(.opacity)
+            }
+        }
     }
 }
 
@@ -348,6 +376,7 @@ struct HoldMenu: View {
     let ref: MessageRef
     let frame: CGRect
     let marks: MarksVm?
+    var top: CGFloat = 0
 
     private let width: CGFloat = 272
 
@@ -355,15 +384,14 @@ struct HoldMenu: View {
         GeometryReader { g in
             let rows = ref.mine ? 5 : 4
             let height = 60 + CGFloat(rows) * 52 + 6
-            let above = frame.minY - 10 - height >= g.safeAreaInsets.top + 8
+            let above = frame.minY - 10 - height >= top + 8
             let below = frame.maxY + 10 + height <= g.size.height - 8
             let y: CGFloat = above ? frame.minY - 10 - height : below ? frame.maxY + 10 : max(8, g.size.height - height - 8)
-            let x = ref.mine ? min(frame.maxX, g.size.width - 4) - width : max(4, frame.minX - 12)
+            let x = ref.mine ? min(frame.maxX, g.size.width - 4) - width : max(4, frame.minX)
             ZStack(alignment: .topLeading) {
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .overlay(Color.black.opacity(0.5))
+                Dim()
                     .ignoresSafeArea()
+                    .contentShape(Rectangle())
                     .onTapGesture { MessageActions.shared.release() }
                     .accessibilityHidden(true)
                 lifted
@@ -387,8 +415,9 @@ struct HoldMenu: View {
                 .font(.scaled(size: 21))
                 .lineSpacing(6)
                 .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .fixedSize(horizontal: false, vertical: true)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.bg2).padding(-12))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
@@ -447,7 +476,7 @@ struct HoldMenu: View {
                     r.action()
                 } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: r.glyph).font(.scaled(size: 20)).frame(width: 24)
+                        Image(systemName: r.glyph).font(.system(size: 20, weight: .regular)).imageScale(.medium).frame(width: 24)
                         Text(r.label).font(.scaled(size: 19))
                         Spacer(minLength: 0)
                     }
@@ -639,3 +668,43 @@ enum ThreadWords {
         }
     }
 }
+
+/// The hold menu's dim: black 50% over a 7 pt blur of what is under it, so the chat stays visible.
+struct Dim: View {
+    var body: some View {
+        #if os(iOS)
+        BackdropBlur(fraction: 0.3).overlay(Color.black.opacity(0.5))
+        #else
+        Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5))
+        #endif
+    }
+}
+
+#if os(iOS)
+/// A blur lighter than any material: a system blur stopped part of the way in.
+struct BackdropBlur: UIViewRepresentable {
+    let fraction: CGFloat
+
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let v = UIVisualEffectView(effect: nil)
+        let a = UIViewPropertyAnimator(duration: 1, curve: .linear) { v.effect = UIBlurEffect(style: .regular) }
+        a.pausesOnCompletion = true
+        a.fractionComplete = fraction
+        context.coordinator.animator = a
+        return v
+    }
+
+    func updateUIView(_ v: UIVisualEffectView, context: Context) {}
+
+    static func dismantleUIView(_ v: UIVisualEffectView, coordinator: Coordinator) {
+        coordinator.animator?.stopAnimation(true)
+        coordinator.animator = nil
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var animator: UIViewPropertyAnimator?
+    }
+}
+#endif

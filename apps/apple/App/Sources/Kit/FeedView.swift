@@ -89,6 +89,14 @@ struct FeedLayout {
     var foldOf: [String: String] = [:]
     var foldCount: [String: Int] = [:]
 
+    /// Ten minutes between groups; UI tests shrink it (E2E_TIME_MARK_SECONDS) to show a time mark without waiting.
+    nonisolated static var markGapMs: Int64 {
+        #if DEBUG
+        if let s = ProcessInfo.processInfo.environment["E2E_TIME_MARK_SECONDS"].flatMap(Int64.init) { return s * 1000 }
+        #endif
+        return 600_000
+    }
+
     init(rows: [FeedRow], inThread: Bool) {
         var lastTs: Int64?
         var lastPost = ""
@@ -101,7 +109,7 @@ struct FeedLayout {
             }
             var marked = false
             if !inThread {
-                if let l = lastTs, it.tsMs - l > 600_000 {
+                if let l = lastTs, it.tsMs - l > Self.markGapMs {
                     timeMarks[r.id] = it.tsMs
                     marked = true
                 }
@@ -239,12 +247,12 @@ struct FeedRowView: View {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
                     if !files.isEmpty { SentFiles(project: project, files: files) }
-                    if !text.isEmpty { YouBubble(text: text, marks: mk, ref: ref).holdable(ref) }
+                    if !text.isEmpty { YouBubble(text: text, marks: mk, ref: ref).holdable(ref, marks: mk) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
-                let name = author == "thread" ? threadTitle : author == "coordinator" ? "Coordinator" : authorName
+                let name = author == "thread" ? threadTitle : author == "coordinator" ? "" : authorName
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: false, author: name, project: project)
                 VStack(alignment: .leading, spacing: 8) {
                     if author == "peer" { Who(name: "from \(authorName) (peer)", ts: ts) }
@@ -258,7 +266,7 @@ struct FeedRowView: View {
                             MoreText { limit in ProseText(text: text, project: project, lineLimit: limit) }
                         }
                     }
-                    .holdable(text.isEmpty ? nil : ref)
+                    .holdable(text.isEmpty ? nil : ref, marks: mk)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                     OutputChips(outputs: outputs, project: project)
@@ -281,7 +289,7 @@ struct FeedRowView: View {
             } else {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
-                    YouBubble(text: text, marks: mk, ref: ref).holdable(ref)
+                    YouBubble(text: text, marks: mk, ref: ref).holdable(ref, marks: mk)
                     if mk.hasLine { MarkLine(marks: mk, ref: ref) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -294,7 +302,7 @@ struct FeedRowView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id)
                         .accessibilityIdentifier("agent-text")
-                        .holdable(text.isEmpty ? nil : ref)
+                        .holdable(text.isEmpty ? nil : ref, marks: mk)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                 }
@@ -423,12 +431,18 @@ struct YouBubble: View {
             Spacer(minLength: Theme.mac ? 120 : 60)
             VStack(alignment: .leading, spacing: 5) {
                 if let m = marks, !m.replyMessage.isEmpty {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(m.replyName.isEmpty ? "Reply" : m.replyName).font(.scaled(size: 16, weight: .semibold))
-                        Text(m.replyExcerpt).font(.scaled(size: 16))
+                    let name = m.replyAuthor == "coordinator" ? "" : m.replyName
+                    Group {
+                        if name.isEmpty {
+                            Text(m.replyExcerpt)
+                        } else {
+                            Text("\(Text(name).fontWeight(.semibold)) \(Text(m.replyExcerpt))")
+                        }
                     }
+                    .font(.scaled(size: 16))
                     .foregroundStyle(Theme.text2)
                     .lineLimit(1)
+                    .truncationMode(.tail)
                     .accessibilityIdentifier("quoted-reply")
                 }
                 Text(text)
@@ -439,13 +453,13 @@ struct YouBubble: View {
                     .textSelection(.enabled)
                     #endif
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
             .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.mac ? Theme.bg2 : Theme.bg3))
             .overlay(alignment: .bottomLeading) {
                 if let m = marks, let ref, !m.hasLine, !m.chips.isEmpty {
                     ReactionRow(marks: m, ref: ref, ring: Theme.bg)
-                        .offset(x: 12, y: 12)
+                        .offset(x: 12, y: 16)
                 }
             }
         }
@@ -603,7 +617,7 @@ struct Composer: View {
             } else if editing != nil {
                 chip("Editing", id: "editing-chip") { cancelEdit() }
             } else if let m = replying {
-                chip("Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
+                chip(m.author.isEmpty ? "Reply" : "Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
             }
             if let project, nav.answering == nil { ComposerTray(project: project) }
             HStack(alignment: .bottom, spacing: 8) {

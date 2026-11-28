@@ -15,6 +15,7 @@ struct ThreadSheet: View {
             ThreadScreen(id: id)
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
         }
+        .holdLayer("thread")
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .sheet(item: Binding(get: { over }, set: { if $0 == nil { nav.approval = nil; nav.newThreadFrom = nil; nav.inspector = false } })) { o in
@@ -125,7 +126,7 @@ struct ThreadScreen: View {
             }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .holdHost(project: project) { mid in tv.items.first { $0.itemId == mid }?.marks }
+        .holdHost(layer: nav.compact ? "thread" : "chat", project: project)
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
@@ -404,6 +405,16 @@ struct ThreadFrame: View {
         let over = ["failed", "done", "review_ready"].contains(t?.state ?? "")
         if tv.screen != nil || !term.caption.isEmpty {
             VStack(spacing: 0) {
+                Text(tv.screen == nil ? "Terminal" : tv.runs.last?.machineName ?? "Screen")
+                    .font(.scaled(size: 17))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .frame(height: 32)
+                    .background(Capsule().fill(Theme.bg3))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .accessibilityIdentifier("frame-app")
                 Group {
                     if let sc = tv.screen {
                         ScreenView(run: sc.run, on: sc.live, driving: sc.driving == "you", radius: 0)
@@ -411,12 +422,13 @@ struct ThreadFrame: View {
                             .onTapGesture { full = true }
                     } else {
                         TerminalFace(caption: "", lines: term.lines, radius: 0)
+                            .onTapGesture { full = true }
                     }
                 }
                 .opacity(over ? 0.45 : 1)
                 HStack(spacing: 8) {
                     HStack(spacing: 7) {
-                        if t?.inTurn == true, !over { Spinner(size: 12, line: 1.5) }
+                        if t?.inTurn == true, !over { PulseDot() }
                         Text(caption(term.caption))
                             .font(.scaled(size: 15))
                             .foregroundStyle(Theme.text2)
@@ -425,20 +437,26 @@ struct ThreadFrame: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("frame-caption")
-                    if let sc = tv.screen, let t {
-                        circle("pip", label: "Picture in Picture", id: "frame-pip") {
+                    if let t {
+                        circle("pip.enter", label: "Picture in Picture", id: "frame-pip") {
                             nav.pip = t.id
                             nav.threadSheet = nil
                         }
-                        circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
-                            .coverScreen(isPresented: $full) { FullScreen(run: sc.run, live: sc.live, caption: caption(term.caption)) }
                     }
+                    circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
+                        .coverScreen(isPresented: $full) {
+                            if let sc = tv.screen {
+                                FullScreen(run: sc.run, live: sc.live, caption: caption(term.caption))
+                            } else {
+                                FullTerminal(lines: term.lines)
+                            }
+                        }
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 48)
-                .background(Theme.bg2)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Theme.bg2)
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .region("thread-frame")
         } else if t?.state == "working" {
             FrameSkeleton()
@@ -498,6 +516,24 @@ struct FullScreen: View {
         ZStack(alignment: .topTrailing) {
             Theme.bg.ignoresSafeArea()
             ScreenView(run: run, on: live, caption: caption, radius: 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
+                .accessibilityIdentifier("full-screen-close")
+                .padding(16)
+        }
+        .region("full-screen")
+    }
+}
+
+/// A terminal frame at full screen: its lines over the page, closed with the xmark.
+struct FullTerminal: View {
+    @Environment(\.dismiss) private var dismiss
+    let lines: [String]
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Theme.bg.ignoresSafeArea()
+            TerminalFace(caption: "", lines: lines, radius: 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
                 .accessibilityIdentifier("full-screen-close")

@@ -44,8 +44,6 @@ struct ProjectPanel: View {
                     FilesScreen(project: project) { nav.panelPath.append(.folder($0)) }
                 case .folder(let path):
                     FilesScreen(project: project, path: path) { nav.panelPath.append(.folder($0)) }
-                case .settings:
-                    ProjectSettings(project: project).navigationTitle("Settings").inlineTitle()
                 }
             }
             .navigationDestination(for: Route.self) { RouteView(route: $0) }
@@ -223,20 +221,15 @@ struct PanelFiles: View {
     @State private var loaded = false
 
     var body: some View {
-        let days = Dictionary(grouping: files) { Calendar.current.startOfDay(for: Date(timeIntervalSince1970: Double($0.modifiedMs) / 1000)) }
-        let order = days.keys.sorted(by: >)
         Group {
             if loaded, files.isEmpty {
                 StateView(scene: .files, title: "No files yet").frame(maxHeight: .infinity).region("files-empty")
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        ForEach(order, id: \.self) { day in
-                            Text(Fmt.day(Int64(day.timeIntervalSince1970 * 1000)))
-                                .font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
-                                .padding(.leading, 6)
+                        if !files.isEmpty {
                             Well {
-                                ForEach(Array((days[day] ?? []).enumerated()), id: \.element.path) { i, f in
+                                ForEach(Array(files.enumerated()), id: \.element.path) { i, f in
                                     if i > 0 { Sep() }
                                     PanelRow(title: f.name, titleColor: Theme.text, sub: f.by.threadTitle, id: "panel-file",
                                              action: { openFile?(FileOpen(project: project, path: f.path, entry: f)) }) {
@@ -351,7 +344,32 @@ struct PanelSchedules: View {
     }
 }
 
-/// The panel's Settings: the project's name, instructions, environment and which threads can see each other.
+/// iPhone: a project's Settings as its own sheet from the chat's title capsule, closed with the xmark on the left.
+struct ProjectSettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let project: String
+
+    var body: some View {
+        NavigationStack {
+            ProjectSettings(project: project)
+                .navigationTitle("Settings")
+                .inlineTitle()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { dismiss() } label: { Image(systemName: "xmark") }
+                            .accessibilityLabel("Close")
+                            .accessibilityIdentifier("settings-close")
+                    }
+                }
+        }
+        .sheetStyle()
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(Theme.R.sheet)
+    }
+}
+
+/// A project's Settings: the project's name, instructions, environment and which threads can see each other.
 struct ProjectSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
