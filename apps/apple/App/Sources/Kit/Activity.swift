@@ -191,12 +191,14 @@ struct ThoughtRow: View {
             Button {
                 withAnimation(.spring(duration: 0.3)) { open.toggle() }
             } label: {
-                HStack(spacing: 4) {
-                    Text("Thought for \(Act.span(ms))")
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.scaled(size: 9, weight: .semibold))
+                HStack(spacing: Theme.mac ? 4 : 6) {
+                    Text("Thought for \(Act.span(ms))").foregroundStyle(Theme.mac ? Theme.text3 : Theme.text2)
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
+                        .font(.scaled(size: Theme.mac ? 9 : 13, weight: .semibold))
+                        .foregroundStyle(Theme.text3)
                 }
-                .font(.scaled(size: Theme.mac ? 13 : 14))
-                .foregroundStyle(Theme.text3)
+                .font(.scaled(size: Theme.mac ? 13 : 16))
+                .frame(minHeight: Theme.mac ? nil : 22)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -494,26 +496,30 @@ struct QueuedBubble: View {
     }
 }
 
-/// A turn that stopped on an error or a lost computer: red label, what happened, where, and what to do.
+/// A turn that stopped on an error or a lost computer: red label (not on the iPhone thread page, whose capsule and
+/// status line say it), what happened, where, and what to do.
 struct FailureBlock: View {
     let ts: Int64
     let title: String
     let step: String
+    var header = true
     let retry: (() -> Void)?
     let log: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 7) {
-                MarkGlyph(mark: .failed)
-                Text("Failed").foregroundStyle(Theme.text)
-                Text(Fmt.clock(ts)).font(Theme.mono(14)).foregroundStyle(Theme.text2)
+            if header {
+                HStack(spacing: 7) {
+                    MarkGlyph(mark: .failed)
+                    Text("Failed").foregroundStyle(Theme.text)
+                    Text(Fmt.clock(ts)).font(Theme.mono(14)).foregroundStyle(Theme.text2)
+                }
+                .font(.scaled(size: Theme.mac ? 12 : 14, weight: .semibold))
             }
-            .font(.scaled(size: Theme.mac ? 12 : 14, weight: .semibold))
             Text(title)
-                .font(Theme.F.name)
+                .font(header ? Theme.F.name : .scaled(size: 19, weight: .semibold))
                 .foregroundStyle(Theme.text)
-                .padding(.top, 4)
+                .padding(.top, header ? 4 : 0)
             if !step.isEmpty {
                 Text("At \(step)").font(Theme.F.status).foregroundStyle(Theme.text2)
             }
