@@ -394,7 +394,7 @@ struct SearchResults: View {
                     Group2(head: "Messages") {
                         ForEach(Array(ms.enumerated()), id: \.element.id) { i, m in
                             if i > 0 { Sep() }
-                            Cell(m.text, sub: "\(model.project(m.project)?.name ?? "") \u{00B7} \(Fmt.dayTime(m.ts))",
+                            Cell(m.text, sub: "\(model.project(m.project)?.name ?? "") \u{00B7} \(Fmt.day(m.ts))",
                                  action: { nav.open(.chat(m.project)) })
                                 .accessibilityIdentifier("search-message")
                         }
@@ -413,7 +413,7 @@ struct SearchResults: View {
     private func messages(_ k: String) -> [Hit] {
         model.projects.flatMap { p in
             client.chat(p.id).items.compactMap { it -> Hit? in
-                if case .message(let id, let ts, _, _, let text, _, _, _, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
+                if case .message(let id, let ts, _, _, let text, _, _, _, _, _, _, _) = it, text.localizedCaseInsensitiveContains(k) {
                     return Hit(id: id, project: p.id, text: text.replacingOccurrences(of: "\n", with: " "), ts: ts)
                 }
                 return nil

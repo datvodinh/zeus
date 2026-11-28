@@ -294,9 +294,11 @@ class AppCase: XCTestCase {
 
     @discardableResult
     func launch(signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
-                keepCache: Bool = false, textSize: Int? = nil) async throws -> XCUIApplication {
+                keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
+        if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
+        a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"
         if let textSize { a.launchEnvironment["E2E_TEXT_SIZE"] = "\(textSize)" }
         if let state { a.launchArguments += ["-state", state] }
         if let slow { a.launchArguments += ["-slow", "\(slow)"] }
@@ -366,14 +368,33 @@ class AppCase: XCTestCase {
     func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let e = el(id)
         see(e, file: file, line: line)
-        e.tap()
+        press(e)
+    }
+
+    /// Taps an element; one XCTest reports as not hittable (a glass control at the top of a sheet) gets the touch at its
+    /// centre instead, which is where a finger lands.
+    func press(_ e: XCUIElement) {
+        if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
     }
 
     func type(_ id: String, _ s: String, file: StaticString = #filePath, line: UInt = #line) {
         let e = el(id)
         see(e, file: file, line: line)
         e.tap()
+        skipKeyboardIntro()
         e.typeText(s)
+    }
+
+    /// A fresh simulator shows the slide-to-type tip over the keyboard (not always the first time it opens); it eats
+    /// the typing. The first check waits for it to slide in; later ones only look.
+    private var keyboardIntroChecked = false
+    func skipKeyboardIntro() {
+        #if os(iOS)
+        let intro = app.otherElements["UIContinuousPathIntroductionView"]
+        let there = keyboardIntroChecked ? intro.exists : intro.waitForExistence(timeout: 2)
+        keyboardIntroChecked = true
+        if there { intro.buttons["Continue"].firstMatch.tap() }
+        #endif
     }
 
     func button(_ label: String) -> XCUIElement { app.buttons[label].firstMatch }
@@ -447,11 +468,24 @@ class AppCase: XCTestCase {
         if page != "machines" { tap("open-\(page)") }
     }
 
-    /// iPhone: a project's panel from the chat's top-right button, on its threads or with Files or Settings pushed.
+    /// iPhone: a project's panel from the chat's threads button, on Threads, Files or Schedules; Settings opens from
+    /// the chat's title capsule.
     func openPanel(_ page: String = "threads") {
+        if page == "settings" {
+            tap("project-name-capsule")
+            see(el("project-settings"))
+            return
+        }
         tap("open-threads")
         see(el("project-panel"))
-        if page != "threads" { tap("panel-\(page)") }
+        if page != "threads" { panelTab(page.prefix(1).uppercased() + page.dropFirst()) }
+    }
+
+    /// The panel's native tabs: Threads, Files, Schedules.
+    func panelTab(_ name: String) {
+        let b = app.segmentedControls.buttons[name].firstMatch
+        see(b)
+        b.tap()
     }
 
     /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the Account sheet from the Projects
@@ -488,5 +522,10 @@ class AppCase: XCTestCase {
     func send(_ message: String) {
         type("composer", message)
         tap("send")
+        let left = { (self.el("composer").value as? String ?? "").contains(String(message.prefix(12))) }
+        for _ in 0..<3 where left() {
+            Thread.sleep(forTimeInterval: 1)
+            if left(), el("send").isEnabled { el("send").tap() }
+        }
     }
 }

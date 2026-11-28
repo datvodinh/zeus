@@ -34,6 +34,8 @@ coordinator disconnected is requeued; on broker start every running wake is requ
 | `approval.requested` | A thread's request went to the Inbox | `relay` |
 | `thread.spawned` | A thread started another thread with `sessions_spawn`, or you did from a thread's menu | `relay` |
 | `thread.message` (peer) | A thread sent the coordinator a session message | `peer` |
+| `message.edited` | You edited a chat message; the text is the correction | `principal` |
+| `message.deleted` | You deleted a chat message; disregard it | `principal` |
 
 Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
 instructions, and that only your words approve a step.
@@ -107,7 +109,14 @@ connection that holds the wake, and appends them to the project chat stream (`co
 | Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
 | Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs` argument), text after that call is the host narrating what it did and is left out, so each message gets one reply |
 | Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the broker puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
-| Thread posts | A worker's `message_coordinator` text is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it |
+| Thread posts | A worker's `message_coordinator` text (at most 280 characters) is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it |
+
+The brief keeps answers short (contract 19): the outcome first in three sentences at most, anything longer in a file
+with one line saying what is in it, a summary as one line per thread led by its tag, never repeating what a thread
+already posted, and a reaction (`react`, 👀 or 👍) instead of a reply that only acknowledges. `forward_message
+{message, thread}` passes your message to a thread word for word ([threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)).
+The context history the coordinator reads folds edits, leaves deleted messages out and adds each message's reactions,
+edit and forward marks.
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
 its connection is lost, so the apps can show Thinking before any output arrives (contract v1.23).

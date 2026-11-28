@@ -78,6 +78,7 @@ final class FilesTests: AppCase {
         let field = app.searchFields.firstMatch
         see(field)
         field.tap()
+        skipKeyboardIntro()
         field.typeText("acct")
         see(el("search-file-line"))
         all("search-file-line").matching(NSPredicate(format: "label CONTAINS %@", "currency-fix-plan.md")).firstMatch.tap()
@@ -130,9 +131,9 @@ final class FilesShotsTests: ShotCase {
         hideKeyboard()
         shot("FilesInChat")
 
-        openPanel()
+        openPanel("files")
         shot("FilesPanelRow")
-        tap("panel-files")
+        tap("panel-folders")
         see(el("files-root"))
         shot("Files")
         let invoices = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "invoices")).firstMatch
@@ -185,6 +186,7 @@ final class FilesShotsTests: ShotCase {
         let field = app.searchFields.firstMatch
         see(field)
         field.tap()
+        skipKeyboardIntro()
         field.typeText("acct")
         see(el("search-file-line"))
         hideKeyboard()

@@ -14,16 +14,33 @@ final class LiveScreenTests: AppCase {
         let chip = el("thread-chip")
         see(chip, 60)
         chip.tap()
-        see(el("live-screen"), 60)
+        see(el("live-screen"), 150)
         see(el("live-video"), 60)
-        see(text("LIVE"))
+        if wide { see(text("LIVE")) } else { see(el("frame-pip")) }
 
-        if wide { tap("take-over") } else { button("Take Over").tap() }
+        if wide { tap("take-over") } else {
+            tap("thread-more")
+            button("Take Over").tap()
+        }
         see(el("hand-back"))
         see(el("live-video"), 30)
         el("screen-input").tap()
         tap("hand-back")
         see(el("thread-feed"))
+        guard !wide else { return }
+
+        // The frame's circles: the screen full size, then floating over the chat in picture in picture.
+        tap("frame-full")
+        see(el("full-screen"))
+        tap("full-screen-close")
+        gone(el("full-screen"))
+        tap("frame-pip")
+        gone(el("thread-sheet"))
+        see(el("pip"))
+        see(el("composer"))
+        tap("pip")
+        see(el("thread-feed"))
+        gone(el("pip"))
     }
 }
 
@@ -43,7 +60,7 @@ final class LiveScreenFallbackTests: AppCase {
         chip.tap()
         see(el("live-screen"), 60)
         see(el("live-frame"), 60)
-        see(text("LIVE"))
+        if wide { see(text("LIVE")) } else { see(el("frame-pip")) }
         XCTAssertFalse(el("live-video").exists)
     }
 }

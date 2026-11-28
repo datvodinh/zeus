@@ -160,7 +160,7 @@ struct ChatPreview: View {
                 Text(project.name).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
             }
             ForEach(Array(chat.items.suffix(6).enumerated()), id: \.offset) { _, it in
-                if case .message(_, _, let author, _, let text, _, _, _, _, _, _) = it, !text.isEmpty {
+                if case .message(_, _, let author, _, let text, _, _, _, _, _, _, _) = it, !text.isEmpty {
                     if author == "human" {
                         YouBubble(text: text)
                     } else {
@@ -340,16 +340,27 @@ struct ChatScreen: View {
             .safeAreaBar(edge: .top, spacing: 0) {
                 if nav.compact {
                     ChatStatusLine(working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count))
+                        .background {
+                            VStack(spacing: 0) {
+                                Theme.bg
+                                LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 16)
+                            }
+                            .padding(.bottom, -16)
+                            .ignoresSafeArea(edges: .top)
+                            .allowsHitTesting(false)
+                        }
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                Composer(project: nav.compact ? project : nil) { text in
-                    client.outbox.send(project: project, text: text)
+                Composer(project: nav.compact ? project : nil, stream: Streams.chat(project)) { text, reply in
+                    client.outbox.send(project: project, text: text, replyTo: reply)
                     model.haptic(.send)
                     return true
                 }
             }
         }
+        .holdHost(layer: "chat", project: project)
         .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
@@ -360,7 +371,7 @@ struct ChatScreen: View {
         .toolbar {
             if nav.compact {
                 ToolbarItem(placement: .principal) {
-                    Button { nav.openPanel(project, .settings) } label: {
+                    Button { nav.projectSettings = project } label: {
                         HStack(spacing: 9) {
                             if let p { MochiAvatar(project: p, size: 30) }
                             Text(name).font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
@@ -374,18 +385,25 @@ struct ChatScreen: View {
                     .accessibilityIdentifier("project-name-capsule")
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    let dot = !open.isEmpty
+                    let dot = !open.isEmpty || chat.threads.contains { $0.state == "needs_you" }
                     Button { nav.openPanel(project, nil) } label: {
-                        Image(systemName: "sidebar.right")
+                        Image(systemName: "checklist")
+                            .font(.system(size: 20, weight: .regular))
+                            .imageScale(.medium)
+                            .foregroundStyle(Theme.text)
+                            .frame(width: 44, height: 44)
                             .overlay(alignment: .topTrailing) {
                                 if dot {
                                     Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
-                                        .offset(x: 5, y: -4)
+                                        .offset(x: -9, y: 8)
                                         .accessibilityIdentifier("needs-you-dot")
                                 }
                             }
                     }
-                    .accessibilityLabel("Threads, Files and Settings")
+                    #if os(iOS)
+                    .sensoryFeedback(.impact(weight: .light), trigger: nav.panel)
+                    #endif
+                    .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
                     .accessibilityIdentifier("open-threads")
                 }
             }
@@ -506,10 +524,18 @@ struct PendingBubble: View {
                     .opacity(failed ? 1 : 0.5)
             }
             if !item.text.isEmpty { YouBubble(text: item.text).opacity(waiting ? 0.5 : 1) }
-            if failed || waiting || uploading {
-                Text(failed ? "Not sent \u{00B7} Retry" : uploading ? "Sending" : "Sends when online")
+            if failed {
+                HStack(spacing: 6) {
+                    MarkGlyph(mark: .failed)
+                    Text("Not sent").foregroundStyle(Theme.danger)
+                    Text("\u{00B7}").foregroundStyle(Theme.text3)
+                    Text("Retry").fontWeight(.semibold).foregroundStyle(Theme.text)
+                }
+                .font(.scaled(size: 16))
+            } else if waiting || uploading {
+                Text(uploading ? "Sending" : "Sends when online")
                     .font(.scaled(size: 16))
-                    .foregroundStyle(failed ? Theme.danger : Theme.text3)
+                    .foregroundStyle(Theme.text3)
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -542,6 +568,7 @@ struct ChatStatusLine: View {
         let down = k == .offline || k == .unreachable
         HStack(spacing: 6) {
             if down {
+                Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text("Offline").foregroundStyle(Theme.text2)
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             } else if working == 0, needs == 0 {

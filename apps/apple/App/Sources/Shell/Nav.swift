@@ -39,7 +39,7 @@ enum PhoneTab: Hashable {
 
 /// The pages the project panel pushes over its threads.
 enum PanelPage: Hashable {
-    case files, settings
+    case files
     case folder(String)
 }
 
@@ -71,7 +71,16 @@ final class Nav {
     var account = false
     var panel: String?
     var panelPath: [PanelPage] = []
+    /// iPhone: a project's Settings, its own sheet from the chat's title capsule.
+    var projectSettings: String?
     var approval: String?
+    /// iPhone: the thread open as a sheet over the page you were on, what it pushed (its plan, Take Over), and the
+    /// thread whose screen floats over the app in picture in picture.
+    var threadSheet: String?
+    var threadPath: [Route] = []
+    /// iPhone: the thread a New Thread sheet starts from, shown over the thread's sheet.
+    var newThreadFrom: String?
+    var pip: String?
     var newSchedule = false
     var newScheduleProject = ""
     var inspector = true
@@ -97,6 +106,7 @@ final class Nav {
             case .agents, .credentials, .machine, .agent, .harness, .credential: tab = .machines; machinesPath = [r]
             case .schedules: tab = .schedules; schedulesPath = []
             case .allSchedules, .schedule, .scheduleRun: tab = .schedules; schedulesPath = [r]
+            case .thread(let id): openThread(id)
             default: tab = .projects; projectsPath = [r]
             }
             return
@@ -117,15 +127,11 @@ final class Nav {
             case .threads(let p): openPanel(p, nil)
             case .library(let p): if let p { openPanel(p, .files) } else { select(r) }
             case .settings, .search, .inbox, .machines, .schedules: select(r)
+            case .thread(let id): openThread(id)
+            case .takeover, .control:
+                if threadSheet != nil { threadPath.append(r) } else { push(r) }
             default:
-                if panel != nil { panel = nil }
-                if approval != nil { approval = nil }
-                switch tab {
-                case .projects: projectsPath.append(r)
-                case .inbox: inboxPath.append(r)
-                case .schedules: schedulesPath.append(r)
-                case .machines: machinesPath.append(r)
-                }
+                push(r)
             }
             return
         }
@@ -140,6 +146,38 @@ final class Nav {
         }
     }
 
+    /// iPhone: pushes on the current tab, closing any sheet over it.
+    private func push(_ r: Route) {
+        if panel != nil { panel = nil }
+        if approval != nil { approval = nil }
+        if threadSheet != nil { threadSheet = nil }
+        switch tab {
+        case .projects: projectsPath.append(r)
+        case .inbox: inboxPath.append(r)
+        case .schedules: schedulesPath.append(r)
+        case .machines: machinesPath.append(r)
+        }
+    }
+
+    /// iPhone: a thread opens as a sheet over the page you are on. From the panel or an approval, that sheet closes
+    /// first and the thread's opens once it is gone.
+    func openThread(_ id: String) {
+        threadPath = []
+        if compact { inspector = false }
+        if pip == id { pip = nil }
+        guard panel != nil || approval != nil || account else {
+            threadSheet = id
+            return
+        }
+        panel = nil
+        approval = nil
+        account = false
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            threadSheet = id
+        }
+    }
+
     /// The project's panel on its threads, or with Files or Settings pushed.
     func openPanel(_ project: String, _ page: PanelPage?) {
         panelPath = page.map { [$0] } ?? []
@@ -151,6 +189,10 @@ final class Nav {
     }
 
     func back() {
+        if compact, threadSheet != nil, !threadPath.isEmpty {
+            _ = threadPath.popLast()
+            return
+        }
         if compact {
             switch tab {
             case .projects: _ = projectsPath.popLast()

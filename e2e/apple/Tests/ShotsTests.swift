@@ -28,8 +28,26 @@ class ShotCase: AppCase {
     func hideKeyboard() {
         #if os(iOS)
         if app.keyboards.count > 0 {
+            skipKeyboardIntro()
             let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
-            if hide.exists { hide.tap() } else { app.scrollViews.firstMatch.swipeDown() }
+            let mine = app.descendants(matching: .any).matching(identifier: "you-message").allElementsBoundByIndex
+                .last { $0.isHittable }
+            if hide.exists {
+                hide.tap()
+            } else if let mine {
+                mine.press(forDuration: 0.9)
+                if el("hold-menu").waitForExistence(timeout: 5) {
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: app.frame.height * 0.3)).tap()
+                    gone(el("hold-menu"))
+                }
+            } else {
+                let kb = app.keyboards.firstMatch.frame
+                if kb.height > 0 {
+                    let origin = app.coordinate(withNormalizedOffset: .zero)
+                    let from = origin.withOffset(CGVector(dx: kb.midX, dy: max(200, kb.minY - 160)))
+                    from.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: kb.midX, dy: kb.minY + 120)))
+                }
+            }
         }
         #endif
         Thread.sleep(forTimeInterval: 0.8)
@@ -72,20 +90,36 @@ final class ShotsTests: ShotCase {
         shot("ProjectChat")
         openPanel()
         shot("PanelThreads")
-        tap("panel-files")
+        panelTab("Files")
         _ = el("files-empty").waitForExistence(timeout: 10)
         shot("PanelFiles")
-        back()
-        tap("panel-settings")
-        see(el("project-settings"))
-        shot("PanelSettings")
-        back()
+        panelTab("Schedules")
+        see(el("panel-new-schedule"))
+        shot("PanelSchedules")
         tap("panel-done")
+        gone(el("project-panel"))
+        openPanel("settings")
+        shot("PanelSettings")
+        tap("settings-close")
+        gone(el("project-settings"))
+        hideKeyboard()
         let chip = threadLink()
         see(chip)
-        chip.tap()
+        press(chip)
         see(el("thread-feed"))
         shot("Thread")
+        if !wide, el("thread-capsule").exists {
+            tap("thread-capsule")
+            if el("plan-panel").waitForExistence(timeout: 5) {
+                shot("ThreadPlan")
+                tap("plan-close")
+                gone(el("plan-panel"))
+            }
+        }
+        if !wide {
+            tap("thread-close")
+            gone(el("thread-sheet"))
+        }
 
         try await broker.chat(prod, "start: push the branch")
         try await eventually("two approvals wait", 60) { try await broker.approvals().count >= 2 }
@@ -96,6 +130,7 @@ final class ShotsTests: ShotCase {
         if !field.exists { app.swipeDown() }
         see(field)
         field.tap()
+        skipKeyboardIntro()
         field.typeText("push")
         hideKeyboard()
         shot("Search")
@@ -341,8 +376,127 @@ final class ActivityShotsTests: ShotCase {
         if wide {
             openChat("Billing web")
         } else {
-            back()
+            tap("thread-close")
+            gone(el("thread-sheet"))
             see(el("composer"))
         }
+    }
+}
+
+/// The plan and thread boards: a summary, a long report with More, a time mark, the Threads tab with a working and a
+/// done thread, a working thread with its plan capsule, steps and the plan open, and messages in a thread.
+final class PlanShotsTests: ShotCase {
+    static let coordinator = #"""
+    {"rules":[
+     {"match":["chat.message","start: plan"],"steps":[
+       {"mcp":"start_thread","args":{"title":"Prepare refunds","goal":"start: refunds","needs":{"kind":"code"}}},
+       {"mcp":"message_thread","args":{"thread":"{{var.thread1}}","text":"Use the EU account for these refunds."}},
+       {"mcp":"message_thread","args":{"thread":"{{var.thread1}}","text":"Skip the ones already credited in October."}},
+       {"mcp":"start_thread","args":{"title":"Update the docs","goal":"start: docs","needs":{"kind":"code"}}},
+       {"mcp":"post_message","args":{"text":"[Prepare refunds](thread:{{var.thread1}}) is checking which customers were charged twice.\n[Update the docs](thread:{{var.thread2}}) is rewriting the refunds page."}}]},
+     {"match":["chat.message","report"],"steps":[{"mcp":"post_message","args":{"text":"Here is where the refunds stand.\nThree customers were charged twice on the 14th, all through the EU account.\nTwo of them already got a credit note in October, so they are skipped.\nThe third, Northwind, is owed $2,140.18 and is ready to refund.\nThe refund export now lists the charge, the credit note and the refund on one line.\nThe docs page explains the export columns and links to the runbook.\nNothing else is waiting on you until the refund is confirmed.\nI'll post again when it has gone out."}}]},
+     {"match":[""],"steps":[]}
+    ]}
+    """#
+
+    static let worker = #"""
+    {"rules":[
+     {"match":["start: refunds"],"steps":[
+       {"mcp":"post_progress","args":{"checklist":[{"text":"Find the double charges","state":"done"},{"text":"Check the credit notes","state":"now"},{"text":"Prepare refunds","state":"todo"},{"text":"Update the export","state":"todo"},{"text":"Report back","state":"todo"}]}},
+       {"text":"Found three customers charged twice on the 14th."},
+       {"tool":"Bash","input":{"command":"echo '3 double charges'","description":"Query the double charges"}},
+       {"tool":"Bash","input":{"command":"echo '2 credited'","description":"Match the credit notes"}},
+       {"tool":"Write","input":{"file_path":"refunds.csv","content":"customer,amount\nNorthwind,2140.18\n"}},
+       {"tool":"Bash","input":{"command":"sleep 300; echo done","description":"Check the October credit notes"}},
+       {"text":"never"}]},
+     {"match":["start: docs"],"steps":[
+       {"sleep_ms":15000},
+       {"mcp":"post_progress","args":{"checklist":[{"text":"Rewrite the refunds page","state":"done"},{"text":"Link the runbook","state":"done"}]}},
+       {"tool":"Write","input":{"file_path":"docs/refunds.md","content":"# Refunds\n"}},
+       {"mcp":"message_coordinator","args":{"text":"The refunds page explains the export columns now."}},
+       {"text":"The refunds page explains the export columns now."}]},
+     {"match":[""],"steps":[{"text":"Okay."}]}
+    ]}
+    """#
+
+    func testPlanThreadsAndMessages() async throws {
+        try XCTSkipUnless(shots)
+        try XCTSkipIf(wide)
+        let pid = try await broker.project("Billing web")
+        try await broker.coordinator(Self.coordinator)
+        try await broker.machine("linux-02", scenario: Self.worker)
+        try await launch(timeMarkSeconds: 20)
+        openChat("Billing web")
+        send("start: plan")
+        see(text("is rewriting the refunds page"), 60)
+        hideKeyboard()
+        shot("Summary")
+        send("Keep the old export for Safari")
+        hideKeyboard()
+        let kept = Date()
+
+        var docs = ""
+        try await eventually("the docs thread ends its turn", 60) {
+            let ts = ((try await self.broker.do(["threadList": ["project": pid]])["threads"] as? JSON)?["threads"] as? [JSON]) ?? []
+            let t = ts.first { $0["title"] as? String == "Update the docs" }
+            docs = t?["id"] as? String ?? ""
+            return t != nil && !(t?["active"] as? Bool ?? false) && !(t?["latest"] as? String ?? "").isEmpty
+        }
+        _ = try await broker.do(["threadAct": ["thread": docs, "action": "resolve"]])
+
+        let wait = 22 - Date().timeIntervalSince(kept)
+        if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+        try await broker.chat(pid, "report")
+        see(el("post-more"), 30)
+        shot("LongReport")
+
+        let mine = app.descendants(matching: .any).matching(identifier: "you-message")
+            .containing(NSPredicate(format: "label CONTAINS %@", "Keep the old export")).firstMatch
+        see(mine)
+        for _ in 0..<3 {
+            mine.press(forDuration: 0.9)
+            if el("hold-menu").waitForExistence(timeout: 5) { break }
+        }
+        see(el("hold-menu"))
+        shot("HoldOverAFullChat")
+        tap("message-forward")
+        see(el("forward-sheet"))
+        let target = all("forward-thread").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch
+        see(target, 20)
+        target.tap()
+        gone(el("forward-sheet"))
+        see(all("message-marks").matching(NSPredicate(format: "label CONTAINS %@", "Forwarded to")).firstMatch, 20)
+
+        try await eventually("the docs thread is done", 60) {
+            self.openPanelIfNeeded()
+            return self.el("panel-done-thread").exists && self.el("panel-working").exists
+        }
+        shot("PanelThreadsWorking")
+
+        all("panel-working").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch.tap()
+        see(el("thread-feed"), 30)
+        see(el("step-row"), 60)
+        try await eventually("the capsule counts the plan", 30) { self.el("thread-capsule").label.contains("2/5") }
+        shot("ThreadWorking")
+
+        tap("thread-capsule")
+        see(el("plan-panel"))
+        shot("ThreadPlan")
+        tap("plan-close")
+        gone(el("plan-panel"))
+
+        see(text("messages from the coordinator"), 30)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<2 {
+            origin.withOffset(CGVector(dx: 200, dy: 700)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 380)))
+        }
+        try await Task.sleep(for: .seconds(1))
+        shot("ThreadMessages")
+        print("THREAD-YOU: \(all("you-message").allElementsBoundByIndex.map { "\($0.label) @\($0.frame.minY)" }) MARKS: \(all("message-marks").allElementsBoundByIndex.map { "\($0.label) @\($0.frame.minY)" })")
+        see(text("Forwarded from"), 30)
+    }
+
+    private func openPanelIfNeeded() {
+        if !el("project-panel").exists { openPanel() }
     }
 }

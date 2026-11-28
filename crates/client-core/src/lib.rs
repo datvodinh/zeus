@@ -428,17 +428,21 @@ impl Core {
                 files: m.files.iter().map(FileRefVm::from).collect(),
                 thread: m.thread.clone(),
                 thread_title: m.thread_title.clone(),
+                marks: MarksVm::from(m.marks.as_ref()),
             },
             Body::UserMessage(m) => Item::You {
                 id,
                 ts_ms,
                 text: m.text.clone(),
                 author_name: m.author_name.clone(),
+                author: m.author.clone(),
+                marks: MarksVm::from(m.marks.as_ref()),
             },
             Body::AgentMessage(m) => Item::Agent {
                 id,
                 ts_ms,
                 text: m.text.clone(),
+                marks: MarksVm::from(m.marks.as_ref()),
             },
             Body::Thought(t) => Item::Thought {
                 id,
@@ -549,6 +553,7 @@ impl Core {
                 files: vec![],
                 thread: String::new(),
                 thread_title: String::new(),
+                marks: MarksVm::default(),
             },
             Body::BriefPosted(b) => Item::Brief {
                 id,

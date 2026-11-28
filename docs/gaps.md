@@ -47,7 +47,7 @@ in the pull request that closes it.
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
 | Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change; the apps don't draw them yet | apps |
-| Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`; the apps don't show them yet | apps |
+| Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`. The iPhone thread sheet draws one step row per tool call from the feed; it does not read `thread.steps` yet, so tapping a step opens what the call showed rather than the screen as it was (Look back, with the Live capsule) | apps |
 
 ## Agents on their own, questions only (contract 16, 2026-11-27; broker built)
 
@@ -78,6 +78,12 @@ in the pull request that closes it.
 | Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has no avatars or rows | `apps/apple`, `apps/client` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/devices.go`, `apps/apple` |
 
+## Short answers and message actions (contract 19, 2026-11-27; broker built)
+
+| Gap | Design | Built | Where |
+| --- | --- | --- | --- |
+| Web client | The web app shows reactions, replies, forwards, edits and deletes and their hold menu | The wire types are generated; the web app draws the messages as before, without marks or actions | `apps/client` |
+
 ## Memory and project files
 
 | Gap | Design | Built |
@@ -97,6 +103,6 @@ in the pull request that closes it.
 | SuperGrok login for OpenCode | Subscription login | Not built; Grok models use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
 | `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
-| iPhone design system: ETAs | Running covers and the itinerary show when work lands ("2 running · 10:11"), with ETAs in the itinerary's time column | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
+| iPhone design system: ETAs | Running covers and the plan show when work lands ("2 running · 10:11"), with ETAs per step | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
 | iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
 

@@ -110,6 +110,9 @@ message Thread {
   // latest plan has. Both 0 before the first plan.
   int32 plan_now = 21;
   int32 plan_total = 22;
+  // The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
+  // the first plan.
+  string plan_step = 23;
 }
 
 // Run is one agent execution on one machine (Details only).

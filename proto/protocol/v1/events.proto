@@ -80,12 +80,60 @@ message ChatMessage {
   // A post from a thread: its id and title, for the connector above the text (v1.31).
   string thread = 9;
   string thread_title = 10;
+  // Reactions, edit, delete, reply and forward marks (contract 19). A change re-sends the message with the same id.
+  MessageMarks marks = 11;
+}
+
+// MessageMarks are what happened to a message after it was posted.
+message MessageMarks {
+  repeated Reaction reactions = 1;
+  // When you last edited it; 0 if never.
+  int64 edited_ms = 2;
+  // Deleted: the apps show nothing, agents no longer read it.
+  bool deleted = 3;
+  // The message this one replies to.
+  ReplyRef reply = 4;
+  // Your message, passed on to a thread word for word.
+  ForwardRef forwarded_to = 5;
+  // A copy forwarded into this thread: the original's id, and where it came from ("project chat").
+  string forwarded_from = 6;
+  string forwarded_from_title = 7;
+}
+
+// Reaction is one emoji on a message: 👍 ❤️ ⚠️ 🎉 👀.
+message Reaction {
+  string emoji = 1;
+  // human | coordinator | thread
+  string by = 2;
+  // by thread: which one.
+  string thread = 3;
+  string thread_title = 4;
+}
+
+// ReplyRef quotes the message replied to: its author and first line.
+message ReplyRef {
+  string message = 1;
+  // human | coordinator | thread | agent
+  string author = 2;
+  string author_name = 3;
+  string excerpt = 4;
+}
+
+// ForwardRef names the thread a message went to.
+message ForwardRef {
+  string thread = 1;
+  string thread_title = 2;
+  // The copy's id in the thread's stream.
+  string message = 3;
 }
 
 // UserMessage is your message inside a thread.
 message UserMessage {
   string text = 1;
   string author_name = 2;
+  MessageMarks marks = 3;
+  // human | coordinator; empty is human.
+  string author = 4;
 }
 
 // ThreadStarted posts a card in chat and Threads.
@@ -120,6 +168,7 @@ message PlanUpdate {
 message AgentMessage {
   string text = 1;
   bool append = 2;
+  MessageMarks marks = 3;
 }
 
 // Thought is a collapsed "Thinking" row.

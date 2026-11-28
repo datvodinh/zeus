@@ -21,13 +21,21 @@ struct FeedView: View {
     /// Chat only: the coordinator is answering, since this time.
     var working = false
     var workingSince: Int64 = 0
+    @State private var unfolded: Set<String> = []
 
     var body: some View {
-        let rows = Feed.rows(items)
+        let deleting = MessageActions.shared.deleting
+        let deleted = MessageActions.shared.deleted
+        let rows = Feed.rows(items).filter { r in
+            if deleted.contains(r.id) { return false }
+            if case .item(let it) = r, it.marks?.deleted == true, !deleting.contains(r.id) { return false }
+            return true
+        }
+        let layout = FeedLayout(rows: rows, inThread: inThread)
         let marks = Marks(items: items, thread: live?.thread, working: working)
         let tagged = Set(items.flatMap { it -> [String] in
             switch it {
-            case .message(_, _, _, _, let text, _, _, _, _, _, _):
+            case .message(_, _, _, _, let text, _, _, _, _, _, _, _):
                 return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
             case .question(_, _, let q) where q.state == "open" && !q.thread.isEmpty:
                 return [q.thread]
@@ -37,7 +45,17 @@ struct FeedView: View {
         })
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(rows) { r in
-                FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, tagged: tagged)
+                if let ts = layout.timeMarks[r.id] { TimeMark(ts: ts) }
+                if let head = layout.foldOf[r.id], !unfolded.contains(head) {
+                    if head == r.id {
+                        CoordinatorNotes(count: layout.foldCount[head] ?? 1) {
+                            withAnimation(.easeOut(duration: 0.2)) { _ = unfolded.insert(head) }
+                        }
+                    }
+                } else {
+                    FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, tagged: tagged,
+                                continued: layout.continued.contains(r.id))
+                }
             }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
@@ -60,6 +78,78 @@ struct FeedView: View {
             ActivityLine(since: marks.lastTs ?? t.updatedMs, waitingOn: live.machine)
                 .id("activity:\(marks.lastId)")
         }
+    }
+}
+
+/// Where the feed adds a time mark, which thread posts share the connector above them, and which runs of coordinator
+/// notes in a thread fold into one line (design system 28 and 46).
+struct FeedLayout {
+    var timeMarks: [String: Int64] = [:]
+    var continued: Set<String> = []
+    var foldOf: [String: String] = [:]
+    var foldCount: [String: Int] = [:]
+
+    /// Ten minutes between groups; UI tests shrink it (E2E_TIME_MARK_SECONDS) to show a time mark without waiting.
+    nonisolated static var markGapMs: Int64 {
+        #if DEBUG
+        if let s = ProcessInfo.processInfo.environment["E2E_TIME_MARK_SECONDS"].flatMap(Int64.init) { return s * 1000 }
+        #endif
+        return 600_000
+    }
+
+    init(rows: [FeedRow], inThread: Bool) {
+        var lastTs: Int64?
+        var lastPost = ""
+        var head = ""
+        for r in rows {
+            guard case .item(let it) = r else {
+                lastPost = ""
+                head = ""
+                continue
+            }
+            var marked = false
+            if !inThread {
+                if let l = lastTs, it.tsMs - l > Self.markGapMs {
+                    timeMarks[r.id] = it.tsMs
+                    marked = true
+                }
+                lastTs = it.tsMs
+            }
+            if case .message(_, _, let author, _, _, _, _, _, _, let thread, _, _) = it, author == "thread", !thread.isEmpty {
+                if !marked, lastPost == thread { continued.insert(r.id) }
+                lastPost = thread
+            } else {
+                lastPost = ""
+            }
+            if inThread, case .you(_, _, _, _, let author, _) = it, author == "coordinator" {
+                if head.isEmpty { head = r.id }
+                foldOf[r.id] = head
+                foldCount[head, default: 0] += 1
+            } else {
+                head = ""
+            }
+        }
+    }
+}
+
+/// A run of the coordinator's notes in a thread, folded: "2 messages from the coordinator ›".
+struct CoordinatorNotes: View {
+    let count: Int
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 6) {
+                Text(count == 1 ? "1 message from the coordinator" : "\(count) messages from the coordinator").foregroundStyle(Theme.text2)
+                Image(systemName: "chevron.right").font(.scaled(size: 13, weight: .semibold)).foregroundStyle(Theme.text3)
+            }
+            .font(.scaled(size: 16))
+            .frame(height: 22)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("coordinator-notes")
     }
 }
 
@@ -87,7 +177,7 @@ struct Marks {
                 midTurn = true
             case .agent, .tool:
                 midTurn = true
-            case .you(let id, let ts, _, _):
+            case .you(let id, let ts, _, _, _, _):
                 if inTurn, midTurn, i == items.count - 1 || items[(i + 1)...].allSatisfy({ if case .you = $0 { true } else { false } }) {
                     queued.insert(id)
                 }
@@ -106,8 +196,8 @@ struct Marks {
         if let last = items.last {
             lastTs = last.tsMs
             lastId = last.itemId
-            if inTurn, case .agent(let id, _, _) = last { streaming = true; streamingId = id }
-            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
+            if inTurn, case .agent(let id, _, _, _) = last { streaming = true; streamingId = id }
+            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
         }
         if !inTurn { openThought = "" }
     }
@@ -124,6 +214,7 @@ extension Optional where Wrapped == Bool {
 
 struct FeedRowView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let row: FeedRow
     let stream: String
@@ -134,11 +225,13 @@ struct FeedRowView: View {
     /// Threads the coordinator named in its words (their tag stands for them) or whose open question has its own
     /// connector: no second connector line.
     var tagged: Set<String> = []
+    /// A thread post right under one from the same thread: no connector of its own.
+    var continued = false
 
     var body: some View {
         switch row {
         case .tools(_, let tools):
-            if inThread { ToolGroup(tools: tools) }
+            if inThread, nav.compact { StepRows(tools: tools) } else if inThread { ToolGroup(tools: tools) }
         case .item(let it):
             item(it)
         }
@@ -147,33 +240,79 @@ struct FeedRowView: View {
     @ViewBuilder
     private func item(_ it: Item) -> some View {
         switch it {
-        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, let thread, let threadTitle):
-            if author == "human" {
+        case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, let thread, let threadTitle, let mk):
+            if MessageActions.shared.deleting.contains(id) {
+                DeletedLine(id: id, leading: author != "human")
+            } else if author == "human" {
+                let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
                     if !files.isEmpty { SentFiles(project: project, files: files) }
-                    if !text.isEmpty { YouBubble(text: text) }
+                    if !text.isEmpty { YouBubble(text: text, marks: mk, ref: ref).holdable(ref, marks: mk) }
+                    if mk.hasLine { MarkLine(marks: mk, ref: ref) }
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
+                let name = author == "thread" ? threadTitle : author == "coordinator" ? "" : authorName
+                let ref = MessageRef(stream: stream, id: id, text: text, mine: false, author: name, project: project)
                 VStack(alignment: .leading, spacing: 8) {
                     if author == "peer" { Who(name: "from \(authorName) (peer)", ts: ts) }
-                    if author == "thread", !inThread {
-                        Connector(thread: thread, title: threadTitle.isEmpty ? "Thread" : threadTitle, meta: Fmt.clock(ts))
+                    if author == "thread", !inThread, !continued {
+                        Connector(thread: thread, title: threadTitle.isEmpty ? "Thread" : threadTitle, meta: postMeta(thread, ts))
                     }
-                    if marks.streaming, marks.streamingId == id {
-                        StreamingText(text: text, streaming: true)
-                    } else {
-                        ProseText(text: text, project: project)
+                    Group {
+                        if marks.streaming, marks.streamingId == id {
+                            StreamingText(text: text, streaming: true)
+                        } else {
+                            MoreText { limit in ProseText(text: text, project: project, lineLimit: limit) }
+                        }
                     }
+                    .holdable(text.isEmpty ? nil : ref, marks: mk)
+                    if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
+                    if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                     OutputChips(outputs: outputs, project: project)
                     FileChips(project: project, files: files)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(author == "thread" ? "thread-post" : "coordinator-message")
             }
-        case .you(let id, _, let text, _):
-            if marks.queued.contains(id) { QueuedBubble(text: text) } else { YouBubble(text: text) }
-        case .agent(let id, _, let text):
-            StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id).accessibilityIdentifier("agent-text")
+        case .you(let id, _, let text, _, let author, let mk):
+            if MessageActions.shared.deleting.contains(id) {
+                DeletedLine(id: id, leading: author == "coordinator")
+            } else if author == "coordinator" {
+                Text(text)
+                    .font(.scaled(size: 17))
+                    .foregroundStyle(Theme.text2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("coordinator-note")
+            } else if marks.queued.contains(id) {
+                VStack(alignment: .trailing, spacing: 6) {
+                    QueuedBubble(text: text)
+                    if mk.hasLine {
+                        MarkLine(marks: mk, ref: MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            } else {
+                let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
+                VStack(alignment: .trailing, spacing: 6) {
+                    YouBubble(text: text, marks: mk, ref: ref).holdable(ref, marks: mk)
+                    if mk.hasLine { MarkLine(marks: mk, ref: ref) }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        case .agent(let id, _, let text, let mk):
+            if MessageActions.shared.deleting.contains(id) {
+                DeletedLine(id: id, leading: true)
+            } else {
+                let ref = MessageRef(stream: stream, id: id, text: text, mine: false, author: live?.thread?.title ?? "the agent", project: project)
+                VStack(alignment: .leading, spacing: 8) {
+                    StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id)
+                        .accessibilityIdentifier("agent-text")
+                        .holdable(text.isEmpty ? nil : ref, marks: mk)
+                    if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
+                    if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
+                }
+            }
         case .thought(let id, _, let text):
             if id != marks.openThought { ThoughtRow(text: text, ms: marks.thoughtMs[id] ?? 1000) }
         case .tool:
@@ -249,6 +388,16 @@ struct FeedRowView: View {
     }
 }
 
+extension FeedRowView {
+    /// A thread post's meta: "step 2 of 5" while the thread works, else the clock time.
+    func postMeta(_ thread: String, _ ts: Int64) -> String {
+        if let t = client.threads(project).first(where: { $0.id == thread }), t.state == "working", t.planTotal > 0 {
+            return "step \(t.planNow) of \(t.planTotal)"
+        }
+        return Fmt.clock(ts)
+    }
+}
+
 /// Who wrote a message and when: "Coordinator 10:01".
 struct Who: View {
     let name: String
@@ -276,21 +425,54 @@ struct Markdown: View {
     }
 }
 
+/// Your message (design system 46): a quoted reply above the text, and your reactions hanging off its lower edge
+/// when no line sits under it.
 struct YouBubble: View {
     let text: String
+    var marks: MarksVm?
+    var ref: MessageRef?
+
+    private var hangs: Bool { if let m = marks { return ref != nil && !m.hasLine && !m.chips.isEmpty } else { return false } }
 
     var body: some View {
         HStack {
             Spacer(minLength: Theme.mac ? 120 : 60)
-            Text(text)
-                .font(Theme.F.bubble)
-                .lineSpacing(2)
-                .foregroundStyle(Theme.text)
-                .textSelection(.enabled)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.mac ? Theme.bg2 : Theme.bg3))
+            VStack(alignment: .leading, spacing: 5) {
+                if let m = marks, !m.replyMessage.isEmpty {
+                    let name = m.replyAuthor == "coordinator" ? "" : m.replyName
+                    Group {
+                        if name.isEmpty {
+                            Text(m.replyExcerpt)
+                        } else {
+                            Text("\(Text(name).fontWeight(.semibold)) \(Text(m.replyExcerpt))")
+                        }
+                    }
+                    .font(.scaled(size: 16))
+                    .foregroundStyle(Theme.text2)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .accessibilityIdentifier("quoted-reply")
+                }
+                Text(text)
+                    .font(Theme.F.bubble)
+                    .lineSpacing(2)
+                    .foregroundStyle(Theme.text)
+                    #if os(macOS)
+                    .textSelection(.enabled)
+                    #endif
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .frame(minHeight: 51)
+            .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.mac ? Theme.bg2 : Theme.bg3))
+            .overlay(alignment: .bottomLeading) {
+                if let m = marks, let ref, !m.hasLine, !m.chips.isEmpty {
+                    ReactionRow(marks: m, ref: ref, ring: Theme.bg)
+                        .offset(x: 12, y: 16)
+                }
+            }
         }
+        .padding(.bottom, hangs ? 16 : 0)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("you-message")
     }
@@ -414,12 +596,16 @@ struct CodeBlock: View {
 struct Composer: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
+    @Environment(AppModel.self) private var model
     var placeholder = "Message"
     var project: String?
+    /// The stream this bar writes to: an edit or a reply of a message there shows its chip here.
+    var stream = ""
     /// A turn is running: an empty field offers Stop in the send slot.
     var active = false
     var stop: (() async -> Void)?
-    let send: (String) async -> Bool
+    /// Sends the text, replying to the message id when it is not empty.
+    let send: (String, String) async -> Bool
     @State private var text = ""
     @State private var busy = false
     @State private var dictation = Dictation()
@@ -429,11 +615,20 @@ struct Composer: View {
     /// Files wait in the tray for the next message (the project chat on iPhone).
     private var hasFiles: Bool { project.map { !client.attachments.tray($0).isEmpty } ?? false }
 
+    private var editing: MessageRef? { MessageActions.shared.editing.flatMap { $0.stream == stream ? $0 : nil } }
+    private var replying: MessageRef? { MessageActions.shared.replying.flatMap { $0.stream == stream ? $0 : nil } }
+
     var body: some View {
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let ready = typed || (hasFiles && nav.answering == nil)
+        let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
         VStack(alignment: .leading, spacing: 6) {
-            if let q = nav.answering { answeringChip(q) }
+            if let q = nav.answering {
+                answeringChip(q)
+            } else if editing != nil {
+                chip("Editing", id: "editing-chip") { cancelEdit() }
+            } else if let m = replying {
+                chip(m.author.isEmpty ? "Reply" : "Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
+            }
             if let project, nav.answering == nil { ComposerTray(project: project) }
             HStack(alignment: .bottom, spacing: 8) {
                 plus
@@ -475,6 +670,14 @@ struct Composer: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
+        .onChange(of: nav.threadSheet) { _, now in if now != nil { focused = false } }
+        .onChange(of: editing?.id) { _, now in
+            if now != nil, let m = editing { text = m.text }
+        }
+        .onChange(of: text) { _, now in
+            if editing != nil, now.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { cancelEdit() }
+        }
         #if os(iOS)
         .sheet(isPresented: $attaching) { if let project { AttachSheet(project: project) } }
         #endif
@@ -482,6 +685,8 @@ struct Composer: View {
             focused = false
             if dictation.on { dictation.cancel() }
             nav.answering = nil
+            if editing != nil { MessageActions.shared.editing = nil }
+            if replying != nil { MessageActions.shared.replying = nil }
         }
         #if os(iOS)
         .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
@@ -494,24 +699,36 @@ struct Composer: View {
     }
 
     private func answeringChip(_ q: QuestionVm) -> some View {
+        chip("Answering \(q.threadTitle.isEmpty ? "the question" : q.threadTitle)", id: "answering-chip", cancelID: "answering-cancel") {
+            nav.answering = nil
+        }
+    }
+
+    /// The chip row above the text (design system 11 and 47): Answering, Editing or Reply to, with an ×.
+    private func chip(_ words: String, id: String, cancelID: String = "chip-cancel", cancel: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
-            Text("Answering \(q.threadTitle.isEmpty ? "the question" : q.threadTitle)")
+            Text(words)
                 .font(.scaled(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
-            Button { nav.answering = nil } label: {
+            Button(action: cancel) {
                 Image(systemName: "xmark").font(.scaled(size: 12, weight: .bold)).foregroundStyle(Theme.text2)
                     .frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Stop answering")
-            .accessibilityIdentifier("answering-cancel")
+            .accessibilityLabel("Cancel")
+            .accessibilityIdentifier(cancelID)
         }
         .padding(.leading, 12)
         .padding(.trailing, 6)
         .frame(height: 32)
         .background(Capsule().fill(Color.white.opacity(0.1)))
-        .accessibilityIdentifier("answering-chip")
+        .accessibilityIdentifier(id)
+    }
+
+    private func cancelEdit() {
+        MessageActions.shared.editing = nil
+        text = ""
     }
 
     @ViewBuilder
@@ -581,12 +798,12 @@ struct Composer: View {
             .accessibilityIdentifier("stop")
         } else {
             Button(action: submit) {
-                circle("arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
+                circle(editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
                        ink: ready || dictation.on ? Theme.ink : Theme.text3, weight: .bold)
             }
             .buttonStyle(.plain)
             .disabled(!(ready || dictation.on) || busy)
-            .accessibilityLabel("Send")
+            .accessibilityLabel(editing != nil ? "Save" : "Send")
             .accessibilityIdentifier("send")
             .keyboardShortcut(.return, modifiers: .command)
         }
@@ -594,7 +811,7 @@ struct Composer: View {
 
     private func circle(_ symbol: String, fill: Color, ink: Color, weight: Font.Weight = .regular) -> some View {
         Image(systemName: symbol)
-            .font(.scaled(size: symbol == "arrow.up" ? 16 : 19, weight: weight))
+            .font(.scaled(size: symbol == "arrow.up" || symbol == "checkmark" ? 16 : 19, weight: weight))
             .foregroundStyle(ink)
             .frame(width: 40, height: 40)
             .background(Circle().fill(fill))
@@ -612,10 +829,23 @@ struct Composer: View {
             text = ""
             return
         }
+        if editing != nil {
+            guard !t.isEmpty, !busy else { return }
+            busy = true
+            Task {
+                if await MessageActions.shared.save(t, model: model) { text = "" }
+                busy = false
+            }
+            return
+        }
         guard !t.isEmpty || hasFiles, !busy else { return }
         busy = true
+        let reply = replying?.id ?? ""
         Task {
-            if await send(t) { text = "" }
+            if await send(t, reply) {
+                text = ""
+                if !reply.isEmpty { MessageActions.shared.replying = nil }
+            }
             busy = false
         }
     }

@@ -137,11 +137,6 @@ struct PhoneSettings: View {
             Group2 { TextSizeRow() }
             if let s = model.settings {
                 Group2(head: "Questions") {
-                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Agents Ask Before") } label: {
-                        Cell("Agents Ask Before", chevron: true) { EmptyView() }
-                    }
-                    .buttonStyle(.plain)
-                    Sep()
                     ToggleCell(label: "Face ID for production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
                         save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
                     }), id: "face-id-prod")

@@ -93,6 +93,8 @@ message ChatSend {
   string text = 2;
   // Files sent with the message: an upload (POST /v1/files/{project}/upload) or a file already in the project.
   repeated ChatAttachment attachments = 3;
+  // The message this one replies to (an event id in this chat). A reply to a thread's post also goes to that thread.
+  string reply_to = 4;
 }
 
 // ChatAttachment is one file on a message.
@@ -109,6 +111,40 @@ message ThreadSend {
   string text = 2;
   // Into the running turn now instead of after it (Claude Code is interrupted first).
   bool steer = 3;
+  // The message this one replies to (an event id in this thread).
+  string reply_to = 4;
+}
+
+// MessageReact adds or takes back your reaction on a message in a chat or thread stream (contract 19).
+message MessageReact {
+  // chat:<project> or thread:<id>
+  string stream = 1;
+  string message = 2;
+  // One of 👍 ❤️ ⚠️ 🎉 👀.
+  string emoji = 3;
+  bool on = 4;
+}
+
+// MessageEdit replaces the text of your own message; every agent that got it gets the new text as a correction.
+message MessageEdit {
+  string stream = 1;
+  string message = 2;
+  string text = 3;
+}
+
+// MessageDelete hides a message: agents no longer read it, and those that had it are told to disregard it.
+message MessageDelete {
+  string stream = 1;
+  string message = 2;
+}
+
+// MessageForward passes a message on to a thread word for word (an agent's post arrives as a quote), or starts a
+// thread with it (new). Answers Accepted with the thread's id.
+message MessageForward {
+  string stream = 1;
+  string message = 2;
+  string thread = 3;
+  bool new = 4;
 }
 
 // ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).

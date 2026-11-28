@@ -170,13 +170,26 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
 	case *pb.Request_ChatSend:
-		id, err := s.userChat(ctx, a.who, p.ChatSend.Project, p.ChatSend.Text, p.ChatSend.Attachments...)
+		id, err := s.userChat(ctx, a.who, p.ChatSend.Project, p.ChatSend.Text, p.ChatSend.ReplyTo, p.ChatSend.Attachments...)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
 	case *pb.Request_ThreadSend:
-		id, err := s.messageThread(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name, p.ThreadSend.Steer)
+		id, err := s.messageThread(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name, p.ThreadSend.Steer, p.ThreadSend.ReplyTo)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
+	case *pb.Request_MessageReact:
+		r := p.MessageReact
+		return nil, s.react(ctx, r.Stream, r.Message, r.Emoji, r.On, "human", "", "")
+	case *pb.Request_MessageEdit:
+		return nil, s.editMessage(ctx, a.who, p.MessageEdit)
+	case *pb.Request_MessageDelete:
+		return nil, s.deleteMessage(ctx, a.who, p.MessageDelete)
+	case *pb.Request_MessageForward:
+		id, err := s.forwardMessage(ctx, a.who.Name, p.MessageForward)
 		if err != nil {
 			return nil, err
 		}
@@ -474,7 +487,7 @@ func (a *appSess) unsubscribe(streams []string) {
 }
 
 // userChat posts your message in project chat and wakes the coordinator.
-func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text string, atts ...*pb.ChatAttachment) (string, error) {
+func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text, replyTo string, atts ...*pb.ChatAttachment) (string, error) {
 	text = strings.TrimSpace(text)
 	if text == "" && len(atts) == 0 {
 		return "", bad("empty message")
@@ -487,13 +500,32 @@ func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text 
 	if err != nil {
 		return "", err
 	}
-	ev := s.emit(ctx, eventlog.ChatStream(pr.ID), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
-		Author: "human", AuthorName: who.Name, Text: text, Files: files,
-	}}})
+	stream := eventlog.ChatStream(pr.ID)
+	var reply *pb.ReplyRef
+	var post *pb.StreamEvent
+	if replyTo != "" {
+		if reply, post, err = s.replyRef(ctx, stream, replyTo); err != nil {
+			return "", err
+		}
+	}
+	msg := &pb.ChatMessage{Author: "human", AuthorName: who.Name, Text: text, Files: files}
+	if reply != nil {
+		msg.Marks = &pb.MessageMarks{Reply: reply}
+	}
+	ev := s.emit(ctx, stream, &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: msg}})
 	wakeText := text
+	if reply != nil {
+		wakeText = "(Replying to " + reply.AuthorName + ": \"" + reply.Excerpt + "\") " + text
+	}
 	if len(files) > 0 {
 		// Agents read them in the project's files ($PROJECT_FILES) from their next turn.
-		wakeText = strings.TrimSpace(text + "\n\nAttached, in the project's files: " + refPaths(files))
+		wakeText = strings.TrimSpace(wakeText + "\n\nAttached, in the project's files: " + refPaths(files))
+	}
+	// A reply to a thread's post goes to that thread, word for word, and is marked as forwarded.
+	if th := post.GetChatMessage().GetThread(); th != "" && post.GetChatMessage().GetAuthor() == "thread" {
+		if _, err := s.forwardMessage(ctx, who.Name, &pb.MessageForward{Stream: stream, Message: ev.Id, Thread: th}); err == nil {
+			wakeText += "\n\n(Delivered to that thread as a reply to its post: nothing to do unless it needs you.)"
+		}
 	}
 	s.wake(ctx, pr.ID, "chat.message", envelope("chat.message", ev.Id, "human", "principal", who.Name, wakeText))
 	return ev.Id, nil

@@ -76,11 +76,13 @@ type fake struct {
 	turn      int
 	env       map[string]any
 	last      map[string]any
-	vars      map[string]any
-	msgN      int
-	toolN     int
-	ctx       context.Context
-	stateDir  string
+	// vars holds every MCP result's fields; start_thread also keeps each new thread as thread1, thread2, ...
+	vars     map[string]any
+	starts   int
+	msgN     int
+	toolN    int
+	ctx      context.Context
+	stateDir string
 }
 
 // setupToken acts like `claude setup-token` in a terminal when FAKE_SETUP_TOKEN is set: a sign-in link, then the
@@ -682,6 +684,10 @@ func (f *fake) callMCP(tool string, args map[string]any) {
 	}
 	for k, v := range f.last {
 		f.vars[k] = v
+	}
+	if id, ok := f.last["thread"]; ok && tool == "start_thread" {
+		f.starts++
+		f.vars[fmt.Sprintf("thread%d", f.starts)] = id
 	}
 	f.record("mcp", map[string]any{"tool": tool, "args": args, "result": sb.String(), "is_error": res.IsError, "images": images})
 	f.toolResult(id, sb.String(), res.IsError)

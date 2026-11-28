@@ -17,6 +17,8 @@ public final class Outbox {
         /// The attachments it carries (ids in the client's attachments).
         public let files: [String]
         public var state: State
+        /// The message this one replies to.
+        public var replyTo = ""
     }
 
     public private(set) var items: [Item] = []
@@ -30,9 +32,9 @@ public final class Outbox {
     }
 
     /// Sends the text with the project's attachment tray.
-    public func send(project: String, text: String) {
+    public func send(project: String, text: String, replyTo: String = "") {
         let files = client?.attachments.take(project) ?? []
-        items.append(Item(id: "m-\(UUID().uuidString.lowercased())", project: project, text: text, files: files, state: .queued))
+        items.append(Item(id: "m-\(UUID().uuidString.lowercased())", project: project, text: text, files: files, state: .queued, replyTo: replyTo))
         pump()
     }
 
@@ -73,6 +75,7 @@ public final class Outbox {
                         try await client.send(.chatSend(.with {
                             $0.project = next.project
                             $0.text = next.text
+                            $0.replyTo = next.replyTo
                             $0.attachments = client.attachments.refs(next.files)
                         }), idem: next.id)
                         ok = true
@@ -100,8 +103,8 @@ public final class Outbox {
         guard let client else { return 0 }
         return client.core.chat(project: item.project).items.reduce(0) { n, it in
             switch it {
-            case .message(_, _, let author, _, let text, _, _, _, let files, _, _) where author == "human" && text == item.text && files.count == item.files.count: n + 1
-            case .you(_, _, let text, _) where text == item.text: n + 1
+            case .message(_, _, let author, _, let text, _, _, _, let files, _, _, _) where author == "human" && text == item.text && files.count == item.files.count: n + 1
+            case .you(_, _, let text, _, _, _) where text == item.text: n + 1
             default: n
             }
         }

@@ -36,6 +36,8 @@ one live run.
 The card's "2 of 5" is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
 `post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they change
 the broker sends `thread.state` on the chat stream (`card:<thread>`), so the card moves without opening the thread.
+`Thread.plan_step` is the text of the step in progress (else the last one done): the thread's status line and the
+second line of its row in Threads (contract 19).
 
 ## Questions
 
@@ -58,6 +60,35 @@ What reaches you from a thread is a question (contract 16), never a request to a
   closes its open questions (`state: closed`).
 - **Pushed** to the native apps as "Question · <thread>", category `question`, never with the question's text.
 - `message_coordinator {question: true}` still works for one release: a one-line question answered in your own words.
+
+## Messages: reactions, replies, forwards, edits, deletes
+
+Every message in the project chat or a thread (`chat.message`, `user.message`, `agent_message`) can be changed after
+it is sent (contract 19). Code: `services/internal/broker/messages.go`.
+
+- **One id, the whole body.** A change re-sends the message on its stream with the same event id, the same kind and its
+  whole body, so every client's fold replaces it in place; the broker's own readers fold the same way
+  (`eventlog.Fold`) and leave deleted messages out (`eventlog.Deleted`). What changed is in `marks`: `reactions`,
+  `edited_ms`, `deleted`, `reply`, `forwarded_to`, `forwarded_from`.
+- **Reactions.** Five emoji: 👍 ❤️ ⚠️ 🎉 👀. `message.react {stream, message, emoji, on}` adds or takes back yours.
+  Agents react with the `react {message?, emoji}` tool (default: the latest message from you or the coordinator in
+  their thread); the coordinator with `react` on the chat (default: your latest message). Reactions on a message read
+  to agents as ` (reactions: 👍 by you)` after it; your reaction never starts a turn.
+- **Reply.** `chat.send` and `thread.send` take `reply_to`; the broker fills `marks.reply {message, author,
+  author_name, excerpt}` (the first line, at most 120 characters) and the agent reads `(Replying to …: "…")` before
+  your text. A reply in the chat to a thread's post also goes to that thread, word for word, marked as forwarded.
+- **Forward.** `message.forward {stream, message, thread | new}` copies the text unchanged into a thread (a post by an
+  agent arrives quoted as "Forwarded from …") or starts a thread with it as the goal. The original gets
+  `forwarded_to {thread, thread_title, message}`, the copy `forwarded_from` and `forwarded_from_title` ("project chat"
+  or the source thread's title). The coordinator forwards with `forward_message {message, thread}`.
+- **Edit.** `message.edit {stream, message, text}`, your own messages only. It sets `edited_ms`, updates a forwarded
+  copy, and sends the agents that had it a correction ("Correction: the person edited their message …"): the thread's
+  agent as your message, the coordinator as a `message.edited` wake.
+- **Delete.** `message.delete {stream, message}`, any message. The text and reactions are cleared and `deleted` set,
+  the forwarded copy too, and agents that had it are told to disregard it (`message.deleted` wake for the
+  coordinator). The apps keep Undo in its place for five seconds before sending the delete.
+- **Short posts.** `message_coordinator` refuses a post over 280 characters and tells the agent to put the details in
+  a file with `report_output` and post one line; a thread posts milestones only (started, needs you, blocked, done).
 
 ## Steps
 
@@ -202,4 +233,4 @@ it runs, a grant and a policy:
   fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it
   was paused (`paused_ms`, kept across edits, cleared on resume).
 - A thread's plan comes from its latest `plan` event; client-core stamps each step with the time of the first plan
-  event that showed it done (`StepVm.done_ms`, cleared if it goes back), for the itinerary's time column.
+  event that showed it done (`StepVm.done_ms`, cleared if it goes back), for when each step was done.

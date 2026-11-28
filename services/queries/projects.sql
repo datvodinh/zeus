@@ -57,7 +57,8 @@ SELECT project_id, count(*)::int AS open FROM questions WHERE state = 'open' GRO
 SELECT count(*)::int FROM questions WHERE state = 'open' AND project_id = $1;
 
 -- name: CountActiveThreadsIn :one
-SELECT count(*)::int FROM threads WHERE in_turn AND project_id = $1;
+SELECT count(*)::int FROM threads t WHERE t.in_turn AND t.state = 'working' AND t.project_id = $1
+  AND NOT EXISTS (SELECT 1 FROM questions q WHERE q.thread_id = t.id AND q.state = 'open');
 
 -- name: CountOpenThreadsIn :one
 SELECT count(*)::int FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL AND project_id = $1;

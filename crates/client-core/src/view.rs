@@ -31,6 +31,10 @@ pub struct ThreadVm {
     /// A turn is running (the live dot); false between turns.
     pub active: bool,
     pub sign_in: String,
+    /// The plan: the step it is on, how many steps, and the current step's text (contract 19). 0, 0, "" before one.
+    pub plan_now: i32,
+    pub plan_total: i32,
+    pub plan_step: String,
 }
 
 impl From<&pb::Thread> for ThreadVm {
@@ -56,6 +60,9 @@ impl From<&pb::Thread> for ThreadVm {
             inbound: t.inbound.clone(),
             active: t.active,
             sign_in: t.sign_in.clone(),
+            plan_now: t.plan_now,
+            plan_total: t.plan_total,
+            plan_step: t.plan_step.clone(),
         }
     }
 }
@@ -245,6 +252,66 @@ pub struct OutputVm {
     pub name: String,
     pub url: String,
     pub blob: String,
+}
+
+/// What happened to a message after it was posted: reactions, edit, delete, the message it replies to and where it
+/// was forwarded (contract 19). Empty fields mean none.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct MarksVm {
+    pub reactions: Vec<ReactionVm>,
+    pub edited_ms: i64,
+    pub deleted: bool,
+    pub reply_message: String,
+    pub reply_author: String,
+    pub reply_name: String,
+    pub reply_excerpt: String,
+    pub forwarded_to: String,
+    pub forwarded_to_title: String,
+    pub forwarded_from: String,
+    pub forwarded_from_title: String,
+}
+
+/// One reaction: the emoji and who gave it (human | coordinator | thread).
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct ReactionVm {
+    pub emoji: String,
+    pub by: String,
+    pub thread: String,
+    pub thread_title: String,
+}
+
+impl From<Option<&pb::MessageMarks>> for MarksVm {
+    fn from(m: Option<&pb::MessageMarks>) -> Self {
+        let Some(m) = m else { return MarksVm::default() };
+        let reply = m.reply.clone().unwrap_or_default();
+        let fwd = m.forwarded_to.clone().unwrap_or_default();
+        MarksVm {
+            reactions: m
+                .reactions
+                .iter()
+                .map(|r| ReactionVm {
+                    emoji: r.emoji.clone(),
+                    by: r.by.clone(),
+                    thread: r.thread.clone(),
+                    thread_title: r.thread_title.clone(),
+                })
+                .collect(),
+            edited_ms: m.edited_ms,
+            deleted: m.deleted,
+            reply_message: reply.message,
+            reply_author: reply.author,
+            reply_name: reply.author_name,
+            reply_excerpt: reply.excerpt,
+            forwarded_to: fwd.thread,
+            forwarded_to_title: fwd.thread_title,
+            forwarded_from: m.forwarded_from.clone(),
+            forwarded_from_title: m.forwarded_from_title.clone(),
+        }
+    }
 }
 
 /// A file a message carries: your attachments, or one the coordinator points at.
@@ -510,19 +577,23 @@ pub enum Item {
         /// A post from a thread: its id and title.
         thread: String,
         thread_title: String,
+        marks: MarksVm,
     },
-    /// Your message inside a thread.
+    /// Your message inside a thread, or the coordinator's note to it (author coordinator).
     You {
         id: String,
         ts_ms: i64,
         text: String,
         author_name: String,
+        author: String,
+        marks: MarksVm,
     },
     /// Agent text (markdown).
     Agent {
         id: String,
         ts_ms: i64,
         text: String,
+        marks: MarksVm,
     },
     Thought {
         id: String,

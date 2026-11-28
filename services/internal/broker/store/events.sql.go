@@ -11,6 +11,43 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const eventsByID = `-- name: EventsByID :many
+SELECT stream, seq, id, kind, ts, body FROM events WHERE stream = $1 AND id = $2 ORDER BY seq
+`
+
+type EventsByIDParams struct {
+	Stream string
+	ID     string
+}
+
+// Every event with one merge key in a stream, in order: a message, its streamed appends and its later changes.
+func (q *Queries) EventsByID(ctx context.Context, arg EventsByIDParams) ([]Event, error) {
+	rows, err := q.db.Query(ctx, eventsByID, arg.Stream, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Event
+	for rows.Next() {
+		var i Event
+		if err := rows.Scan(
+			&i.Stream,
+			&i.Seq,
+			&i.ID,
+			&i.Kind,
+			&i.Ts,
+			&i.Body,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const eventsSince = `-- name: EventsSince :many
 SELECT stream, seq, id, kind, ts, body FROM events WHERE stream = $1 AND seq > $2 ORDER BY seq LIMIT $3
 `

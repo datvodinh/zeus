@@ -241,32 +241,20 @@ func (s *Server) contextPack(ctx context.Context, project string) (string, error
 			}
 		}
 	}
-	// Streamed replies come as appends to one id; fold them before taking the last 50 messages.
+	// Streamed replies come as appends to one id, and a changed message is re-sent under its id: fold them before
+	// taking the last 50 messages. Deleted ones are left out.
 	evs, _ := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 2000)
-	var order []string
-	msgs := map[string]*pb.ChatMessage{}
-	for _, ev := range evs {
-		m := ev.GetChatMessage()
-		if m == nil {
-			continue
+	var msgs []*pb.StreamEvent
+	for _, ev := range eventlog.Fold(evs) {
+		if ev.GetChatMessage() != nil && !eventlog.Deleted(ev) {
+			msgs = append(msgs, ev)
 		}
-		if old, ok := msgs[ev.Id]; ok {
-			if m.Append {
-				old.Text += m.Text
-			}
-			continue
-		}
-		if m.Append {
-			continue
-		}
-		order = append(order, ev.Id)
-		msgs[ev.Id] = &pb.ChatMessage{Author: m.Author, Text: m.Text}
 	}
-	order = order[max(0, len(order)-50):]
-	if len(order) > 0 {
+	msgs = msgs[max(0, len(msgs)-50):]
+	if len(msgs) > 0 {
 		sb.WriteString("Recent chat:\n")
-		for _, id := range order {
-			fmt.Fprintf(&sb, "[%s %s] %s\n", msgs[id].Author, id, msgs[id].Text)
+		for _, ev := range msgs {
+			fmt.Fprintf(&sb, "[%s %s] %s%s\n", ev.GetChatMessage().Author, ev.Id, ev.GetChatMessage().Text, marksLine(ev))
 		}
 	}
 	return sb.String(), nil
@@ -493,8 +481,27 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 			return "", err
 		}
 		return out(map[string]string{"thread": t.Id, "state": t.State, "reason": t.Reason, "fix": t.Fix})
+	case "forward_message":
+		id, err := s.forwardMessage(ctx, "", &pb.MessageForward{Stream: eventlog.ChatStream(project), Message: str("message"), Thread: str("thread")})
+		if err != nil {
+			return "", err
+		}
+		return out(map[string]string{"thread": id})
+	case "react":
+		stream := eventlog.ChatStream(project)
+		msg := str("message")
+		if msg == "" {
+			msg = s.latestFrom(ctx, stream, "human")
+		}
+		if msg == "" {
+			return "", bad("no message to react to")
+		}
+		if err := s.react(ctx, stream, msg, str("emoji"), true, "coordinator", "", ""); err != nil {
+			return "", err
+		}
+		return out(map[string]bool{"ok": true})
 	case "message_thread":
-		id, err := s.messageThread(ctx, str("thread"), str("text"), "coordinator", "Coordinator", args["steer"] == true)
+		id, err := s.messageThread(ctx, str("thread"), str("text"), "coordinator", "Coordinator", args["steer"] == true, "")
 		if err != nil {
 			return "", err
 		}
@@ -642,6 +649,7 @@ func (s *Server) readThread(ctx context.Context, thread string, since uint64) (s
 		return "", err
 	}
 	texts := map[string]string{}
+	userAt := map[string]int{}
 	var order []string
 	var lines []string
 	var last uint64
@@ -659,7 +667,20 @@ func (s *Server) readThread(ctx context.Context, thread string, since uint64) (s
 				texts[ev.Id] = b.AgentMessage.Text
 			}
 		case *pb.StreamEvent_UserMessage:
-			lines = append(lines, "you: "+b.UserMessage.Text)
+			// A message re-sent with an edit or a delete replaces its line.
+			line := "you: " + b.UserMessage.Text + marksLine(ev)
+			if b.UserMessage.Author == "coordinator" {
+				line = "coordinator: " + b.UserMessage.Text
+			}
+			if eventlog.Deleted(ev) {
+				line = ""
+			}
+			if i, ok := userAt[ev.Id]; ok {
+				lines[i] = line
+				continue
+			}
+			userAt[ev.Id] = len(lines)
+			lines = append(lines, line)
 		case *pb.StreamEvent_ToolCall:
 			if b.ToolCall.Status == "in_progress" && b.ToolCall.Tool != nil {
 				lines = append(lines, "tool: "+b.ToolCall.Tool.Title)
@@ -697,6 +718,9 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 			return "", bad("text is empty")
 		}
 		kind := "thread.message"
+		if v, _ := args["question"].(bool); !v && len([]rune(msg)) > postLimit {
+			return "", bad("a post in the chat is one or two sentences, at most %d characters (this one has %d). Put the details in a file with report_output and post one line saying what is in it", postLimit, len([]rune(msg)))
+		}
 		if v, _ := args["question"].(bool); !v {
 			// A thread's result or blocker reads in the chat under the thread's name.
 			s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
@@ -713,6 +737,21 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 		return `{"ok":true}`, nil
 	case "ask_user":
 		return s.askUser(ctx, r, t, args)
+	case "react":
+		stream := eventlog.ThreadStream(t.ID)
+		msg := str("message")
+		if msg == "" {
+			msg = s.latestFrom(ctx, stream, "human", "coordinator")
+		}
+		if msg == "" {
+			return "", bad("no message to react to")
+		}
+		if err := s.react(ctx, stream, msg, str("emoji"), true, "thread", t.ID, t.Title); err != nil {
+			if err2 := s.react(ctx, eventlog.ChatStream(t.ProjectID), msg, str("emoji"), true, "thread", t.ID, t.Title); err2 != nil {
+				return "", err
+			}
+		}
+		return `{"ok":true}`, nil
 	case "memory_brief":
 		return s.memoryBrief(ctx, t.ProjectID, &t, true), nil
 	case "memory_search":
