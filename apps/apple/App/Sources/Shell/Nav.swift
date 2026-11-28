@@ -318,3 +318,18 @@ struct RouteView: View {
         }
     }
 }
+
+#if os(iOS)
+/// iPhone: the thread and New thread pages draw their own back button and hide the navigation bar, which also turns
+/// off the edge swipe back; this keeps the swipe on every pushed page.
+extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        g !== interactivePopGestureRecognizer || viewControllers.count > 1
+    }
+}
+#endif
