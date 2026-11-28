@@ -4,6 +4,9 @@ One Go module, three binaries (`cmd/broker`, `cmd/coordinator`, `cmd/daemon`). E
 `mise run //services:check` (vet, golangci-lint with depguard, tests). `mise run //services:sqlc:gen` after editing
 `internal/broker/migrations/` or `queries/` (the broker applies migrations on start). `gen/protocolv1` and `internal/broker/store` are generated.
 
+New code: a broker feature goes in its own package under `internal/broker/<feature>/` with its own `Service` type, not
+as more methods on `Server` (layout and feature names in `docs/structure.md`). No package that holds only `doc.go`.
+
 Daemon releases: `go run ./cmd/release keygen -out release.key` once (keep the key offline; it prints the public key).
 Build each daemon with `-ldflags "-X …/internal/common.Version=1.2.0 -X …/internal/common.ReleaseKey=<public key>"`,
 put the `daemon-<os>-<arch>[.exe]` files in the broker's downloads folder and run `release sign -key release.key

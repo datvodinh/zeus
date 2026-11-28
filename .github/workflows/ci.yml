@@ -21,6 +21,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
+      - name: Structure rules
+        run: node tools/structure/check.mjs
       - id: affected
         run: |
           base="${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}"

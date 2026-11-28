@@ -8,6 +8,10 @@ experimental = true
 [env]
 MISE_EXPERIMENTAL = "1"
 
+[hooks]
+# Every checkout gets the pre-push hook with its tools.
+postinstall = "git config core.hooksPath .githooks"
+
 [tools]
 go = "1.27.4"
 rust = { version = "1.100.0", components = "rustfmt,clippy", targets = "wasm32-unknown-unknown,aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin" }
@@ -38,6 +42,7 @@ run = ["mise run //proto:gen", "mise run //design:gen", "cargo xtask swift"]
 [tasks.check]
 description = "Lint, type-check and build every lane (tests are end-to-end only: mise run e2e)"
 run = [
+  "mise run structure",
   "mise run //proto:lint",
   "mise run //services:check",
   "mise run //crates:check",
@@ -45,6 +50,18 @@ run = [
   "mise run //sidecars/sandbox:check",
   "actionlint",
 ]
+
+[tasks.structure]
+description = "Structure rules: file and folder size, no stub packages, generated code named as generated (docs/structure.md)"
+run = "node tools/structure/check.mjs"
+
+[tasks."structure:update"]
+description = "Drop fixed entries from tools/structure/baseline.json (it only ever shrinks)"
+run = "node tools/structure/check.mjs --update"
+
+[tasks.hooks]
+description = "Use the repo's git hooks (.githooks/pre-push runs the structure check)"
+run = "git config core.hooksPath .githooks"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date (CI)"
