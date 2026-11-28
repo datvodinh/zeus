@@ -522,5 +522,10 @@ class AppCase: XCTestCase {
     func send(_ message: String) {
         type("composer", message)
         tap("send")
+        let left = { (self.el("composer").value as? String ?? "").contains(String(message.prefix(12))) }
+        for _ in 0..<3 where left() {
+            Thread.sleep(forTimeInterval: 1)
+            if left(), el("send").isEnabled { el("send").tap() }
+        }
     }
 }
