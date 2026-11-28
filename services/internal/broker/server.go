@@ -34,6 +34,7 @@ import (
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
+	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/common/ids"
 )
 
@@ -96,6 +97,7 @@ type Server struct {
 	lastMemoryTick, lastFilesUpkeep time.Time
 	pool                            *pgxpool.Pool
 	q                               *store.Queries
+	schedules                       *schedules.Service
 	log                             *eventlog.Log
 	ca                              *pairing.CA
 	auth                            *auth.Auth
@@ -267,6 +269,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		watchers: map[string]map[*appSess]watchMode{}, driving: map[string]*appSess{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
+	s.schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s})
 	s.assignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
@@ -429,7 +432,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		}
 		s.checkHeartbeats(ctx)
 		s.expireApprovals(ctx)
-		s.scheduleTick(ctx)
+		s.schedules.Tick(ctx)
 		s.briefTick(ctx)
 		s.memoryTick(ctx)
 		s.sweepCheckpoints(ctx)

@@ -614,7 +614,7 @@ func (s *Server) stateBoard(ctx context.Context, project string, t *store.Thread
 			fmt.Fprintf(&sb, "- Waiting on the person in the Inbox: %d\n", n)
 		}
 	}
-	if scs, err := s.listSchedules(ctx, project); err == nil {
+	if scs, err := s.schedules.List(ctx, project); err == nil {
 		for i, sc := range scs {
 			if i == 3 {
 				break

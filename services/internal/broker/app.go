@@ -333,7 +333,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Outputs{Outputs: out}}, nil
 	case *pb.Request_ScheduleList, *pb.Request_ScheduleSet, *pb.Request_ScheduleAct, *pb.Request_ScheduleRuns:
-		return s.scheduleRequest(ctx, a.who, req)
+		return s.schedules.Request(ctx, a.who.Name, req)
 	case *pb.Request_UsageList:
 		us, err := s.usages(ctx)
 		if err != nil {

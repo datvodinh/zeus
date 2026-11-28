@@ -209,7 +209,8 @@ thread started another (`Thread` has no parent on the wire).
 
 ## Schedules
 
-`services/internal/broker/scheduler.go`, `services/internal/broker/cronexpr`. A schedule is a trigger, an action, where
+`services/internal/broker/schedules` (the service; it reaches the rest of the broker through its `Host` interface),
+`services/internal/broker/cronexpr`. A schedule is a trigger, an action, where
 it runs, a grant and a policy:
 
 | Part | Fields |

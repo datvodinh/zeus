@@ -32,6 +32,32 @@ linters:
           deny:
             - pkg: example.com/app/services/internal/broker
               desc: the daemon must not import broker packages
+        # A broker feature package reaches the rest of the broker through its Host interface, never by importing
+        # another feature. Add each new feature package to files and to deny.
+        features-stand-alone:
+          files:
+            - "**/internal/broker/schedules/**"
+          deny:
+            - pkg: example.com/app/services/internal/broker/server
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/gateway
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/fleet
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/threads
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/chat
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/inbox
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/desktops
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/files
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/memory
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/logins
+              desc: a broker feature package never imports another feature; use its Host interface
         # Pure packages: no I/O, no database, no network.
         pure-packages:
           files:

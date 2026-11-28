@@ -71,13 +71,23 @@ services/internal/daemon/
   runner/  desktops/  logins/  update/  files/  checkpoint/  egress/  hook/  mcp/  …
 ```
 
-Today `db/` is in place; the rest of the broker is still one package (`internal/broker/*.go`, every handler a method
-on `Server`) and the daemon root holds 16 files. `e2e/go` becomes one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
+Today `db/` and `schedules/` are in place; the rest of the broker is still one package (`internal/broker/*.go`, every
+handler a method on `Server`) and the daemon root holds 16 files.
+
+How a feature package is cut out (`schedules` is the model):
+
+- `schedules.Service` holds the store, the pool, the event log and its own config. Its exported methods are what the
+  broker calls: `Request`, `Tick`, `List`, `Set`, `Act`, `Runs`, `Decided`, `ThreadEnded`, `OfThread`.
+- `schedules.Host` is the short list of things it needs from the rest of the broker (emit an event, start a thread,
+  cancel a run, …). `schedules_host.go` in the broker implements it over `Server`. As more features move out, a
+  host method ends up pointing at another feature's service instead of at `Server`.
+- Column helpers shared by every feature are in `db/pgval`. `e2e/go` becomes one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
 so the tests for a feature are a folder.
 
 Boundaries (`depguard` in `services/.golangci.yml`, ADR 0005): only `lease` imports `vault`; `harness` never imports
-broker or daemon code; the daemon never imports broker code; `placement`, `policy` and `cronexpr` are pure. As
-feature packages appear: a feature package never imports another feature package, and only `server` imports them all.
+broker or daemon code; the daemon never imports broker code; `placement`, `policy` and `cronexpr` are pure. A
+feature package never imports another feature package (`features-stand-alone`: add each new package to its `files`
+and `deny` lists), and only the broker root, later `server`, imports them all.
 
 ### Apple (`apps/apple/`)
 
@@ -163,7 +173,7 @@ The standard `src/` layout with uv and ruff. No change.
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Layout done; cross-feature imports and the Biome rules not started |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done and stubs removed; feature packages not started |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules` moved out; ten feature packages to go |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 
