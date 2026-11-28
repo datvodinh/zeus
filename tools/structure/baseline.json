@@ -42,8 +42,6 @@
     "e2e/go/fakes/acp/main.go": 721,
     "e2e/go/fakes/claude/main.go": 703,
     "e2e/go/fakes/codex/main.go": 788,
-    "packages/ui/src/components.tsx": 1129,
-    "packages/ui/src/native.css": 2151,
     "proto/protocol/v1/api.proto": 1125,
     "proto/protocol/v1/common.proto": 552,
     "services/internal/broker/app.go": 755,
