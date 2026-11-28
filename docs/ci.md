@@ -31,6 +31,13 @@ of one merge only produce duplicate builds.
 
 No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
+## Where runs go
+
+Only what needs a Mac or an iPhone runs on Apple's side (Xcode Cloud, or the self-hosted Mac). Everything that runs
+on Linux runs on the Linux server: lint, type checks, builds, `mise run e2e:go`, `mise run e2e:web`, and above all
+the long ones (a full suite, a long build). An agent in a cloud session sends those to the server too, in its own
+`git worktree` so the checkout there is untouched; the cloud session is the fallback when the server is unreachable.
+
 ## Before you push
 
 Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). The pre-push hook
