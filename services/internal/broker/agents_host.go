@@ -31,8 +31,4 @@ func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "credential revoked"}}})
 }
 
-func agentFor(as []*pb.Agent, harness string) *pb.Agent { return agents.For(as, harness) }
-
 func agentRules(as []*pb.Agent) []policy.Rule { return agents.Rules(as) }
-
-var knownHarnesses = agents.KnownHarnesses

@@ -9,7 +9,6 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
 )
 
@@ -83,8 +82,3 @@ func (h loginsHost) BackOnPrimary(ctx context.Context) {
 		s.emit(ctx, eventlog.ChatStream(p), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "signed_in"}}})
 	}
 }
-
-const (
-	pausedSignedOut = logins.PausedSignedOut
-	loginKind       = logins.Kind
-)

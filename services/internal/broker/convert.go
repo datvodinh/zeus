@@ -37,8 +37,6 @@ func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timesta
 // The thread and machine converters live with their packages; these keep the short names the broker uses.
 type machineFacts = fleet.Facts
 
-const pausedByYou = threads.PausedByYou
-
 type startThreadArgs = threads.StartArgs
 
 func factsOf(m store.Machine) machineFacts      { return fleet.FactsOf(m) }
