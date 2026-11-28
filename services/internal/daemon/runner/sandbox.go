@@ -1,4 +1,4 @@
-package daemon
+package runner
 
 import (
 	"context"
@@ -23,8 +23,8 @@ var (
 	bwrapPath string
 )
 
-// sandboxBin is the bubblewrap binary when it can make a network-less sandbox here, else "".
-func sandboxBin() string {
+// SandboxBin is the bubblewrap binary when it can make a network-less sandbox here, else "".
+func SandboxBin() string {
 	probeOnce.Do(func() {
 		if runtime.GOOS != "linux" || os.Getenv("DAEMON_NO_SANDBOX") != "" {
 			return
@@ -45,13 +45,13 @@ func sandboxBin() string {
 // sandboxPrefix is the command a sandboxed script runs under: the file system read-only, the home folder, the state
 // folder and /tmp hidden, the run's folder and the configured checkouts visible, no network but the egress bridge.
 func (r *run) sandboxPrefix(cwd, sock string) []string {
-	args := []string{sandboxBin(), "--die-with-parent", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--new-session",
+	args := []string{SandboxBin(), "--die-with-parent", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--new-session",
 		"--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"}
 	hide := map[string]bool{}
 	if h, err := os.UserHomeDir(); err == nil && h != "/" {
 		hide[h] = true
 	}
-	if abs, err := filepath.Abs(r.d.st.Dir); err == nil {
+	if abs, err := filepath.Abs(r.d.cfg.Dir); err == nil {
 		hide[abs] = true
 	}
 	hidden := make([]string, 0, len(hide))
@@ -80,6 +80,6 @@ func (r *run) sandboxPrefix(cwd, sock string) []string {
 // netPrefix runs an agent with the whole file system as it is but no network of its own: the egress bridge inside
 // its namespace forwards to the run's proxy socket, and unix sockets (agent tools, hooks, credentials) still work.
 func (r *run) netPrefix(sock string) []string {
-	return []string{sandboxBin(), "--die-with-parent", "--unshare-net", "--dev-bind", "/", "/",
+	return []string{SandboxBin(), "--die-with-parent", "--unshare-net", "--dev-bind", "/", "/",
 		"--", r.d.cfg.Self, "egress-bridge", "--listen", bridgeAddr, "--to", sock, "--"}
 }

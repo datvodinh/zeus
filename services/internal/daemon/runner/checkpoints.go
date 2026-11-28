@@ -1,4 +1,4 @@
-package daemon
+package runner
 
 import (
 	"context"
@@ -9,22 +9,10 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/daemon/checkpoint"
 )
-
-// httpClient talks to the broker's daemon port with this machine's certificate.
-func (d *Daemon) httpClient() (*http.Client, string, error) {
-	tc, err := d.st.tlsConfig()
-	if err != nil {
-		return nil, "", err
-	}
-	u := strings.TrimSuffix(d.st.DaemonURL, "/")
-	u = strings.Replace(strings.Replace(u, "wss://", "https://", 1), "ws://", "http://", 1)
-	return &http.Client{Transport: &http.Transport{TLSClientConfig: tc}, Timeout: 10 * time.Minute}, u, nil
-}
 
 func (r *run) scanner() checkpoint.Scanner {
 	r.mu.Lock()

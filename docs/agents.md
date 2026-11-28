@@ -179,7 +179,7 @@ has no model set. A thread whose model its CLI stopped listing keeps it, but its
 
 ## Worker sessions
 
-What the daemon gives every worker (`services/internal/daemon/run.go`):
+What the daemon gives every worker (`services/internal/daemon/runner/run.go`):
 
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
   folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
