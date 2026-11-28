@@ -114,8 +114,6 @@ type Server struct {
 	screens      map[string]bool   // run -> live screen announced
 	lastActivity map[string]string // machine -> activity last sent to the fleet
 	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
-	// modelProbes are the model-list probes running, by harness, since when.
-	modelProbes map[string]time.Time
 	// Threads whose work branch was pushed because the work outgrew a checkpoint.
 	workBranches map[string]bool
 	covers       coverStore
