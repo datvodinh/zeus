@@ -74,7 +74,7 @@ struct FeedView: View {
     private func tail(_ t: ThreadVm, live: ThreadLive, rows: [FeedRow], marks: Marks) -> some View {
         if t.state == "failed" {
             FailureBlock(ts: marks.failedAt ?? t.updatedMs, title: t.reason.isEmpty ? (marks.failure ?? "The run failed") : t.reason,
-                         step: live.plan.first(where: PlanCard.isNow)?.text ?? "", retry: live.retry, log: live.log)
+                         step: live.plan.first(where: PlanCard.isNow)?.text ?? "", header: !nav.compact, retry: live.retry, log: live.log)
         } else if !nav.compact, t.inTurn, t.state != "needs_you", !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
             ActivityLine(since: marks.lastTs ?? t.updatedMs, waitingOn: live.machine)
                 .id("activity:\(marks.lastId)")

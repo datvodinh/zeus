@@ -205,8 +205,7 @@ struct OverviewThreads: View {
     /// What a Needs you row says: the question as asked (a confirmation with what it runs), else why it stopped.
     static func asks(_ t: ThreadVm, _ q: QuestionVm?) -> String {
         guard let q, let prompt = q.items.first?.prompt, !prompt.isEmpty else { return t.stateLine }
-        guard q.from == "policy" else { return prompt }
-        return "Allow \(q.detail.isEmpty ? prompt : q.detail)?"
+        return q.from == "policy" ? "Allow \u{201C}\(prompt)\u{201D}?" : prompt
     }
 
     private func rows(_ list: [ThreadVm], line: @escaping (ThreadVm) -> (String, Color)) -> some View {
@@ -416,7 +415,16 @@ struct FileCard: View {
                         Image(systemName: FileWords.icon(file)).font(.scaled(size: 28)).foregroundStyle(Theme.text2)
                     }
                 Text(file.name).font(.scaled(size: 17)).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 8)
-                Theme.timed(source, 15).font(.scaled(size: 15)).foregroundStyle(Theme.text3).lineLimit(1).padding(.top, 2)
+                HStack(spacing: 0) {
+                    if !from.isEmpty {
+                        Text(verbatim: from).lineLimit(1).truncationMode(.tail)
+                        Text(verbatim: " \u{00B7} ").fixedSize()
+                    }
+                    Theme.timed(Fmt.since(file.modifiedMs), 15).lineLimit(1).fixedSize()
+                }
+                .font(.scaled(size: 15))
+                .foregroundStyle(Theme.text3)
+                .padding(.top, 2)
             }
             .contentShape(Rectangle())
         }
@@ -425,10 +433,7 @@ struct FileCard: View {
         .accessibilityIdentifier("overview-file")
     }
 
-    private var source: String {
-        let from = file.by.kind == "human" ? "You" : file.by.threadTitle
-        return [from, Fmt.since(file.modifiedMs)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
-    }
+    private var from: String { file.by.kind == "human" ? "You" : file.by.threadTitle }
 }
 
 /// Files tab: the project's files as a two-column grid of cards, newest first, then "All files" for the folders.
