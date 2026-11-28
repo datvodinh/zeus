@@ -7,7 +7,6 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/policy"
 	"example.com/app/services/internal/broker/schedules"
 )
@@ -80,5 +79,3 @@ func (h inboxHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine
 func (h inboxHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
 	return h.s.ownRun(ctx, d, run)
 }
-
-func questionItems(raw any) ([]*pb.QuestionItem, error) { return inbox.QuestionItems(raw) }

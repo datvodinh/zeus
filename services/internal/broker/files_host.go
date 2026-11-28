@@ -33,5 +33,3 @@ func (h filesHost) CertMachine(r *http.Request) (string, int, string) {
 }
 
 func refPaths(refs []*pb.FileRef) string { return files.RefPaths(refs) }
-
-func fileMime(p string) string { return files.Mime(p) }

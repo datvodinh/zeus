@@ -2,7 +2,7 @@
 
 One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. It is
 **not** an agent session that lives on a machine. It is a Zeus service (`services/cmd/coordinator`,
-`services/internal/coordinator`) plus broker logic (`services/internal/broker/coord.go`) that runs each coordinator
+`services/internal/coordinator`) plus broker logic (`services/internal/broker/chat/`) that runs each coordinator
 turn on whichever harness you set as its host. Its state (memory, host session, which host is active) lives in the
 broker, so no harness is locked in.
 
@@ -86,7 +86,7 @@ sequenceDiagram
 
 ### Answer or delegate
 
-The broker holds every host to the brief (`budget` in `broker/coord.go`), whichever harness it is:
+The broker holds every host to the brief (`budget` in `broker/chat/`), whichever harness it is:
 
 - **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
   `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `schedule_list`,
@@ -101,7 +101,7 @@ The broker holds every host to the brief (`budget` in `broker/coord.go`), whiche
 
 While a wake runs, the coordinator service forwards the host's thinking, text and tool calls to the broker as they
 come (`live.go`, request `coord.events`, up to 200 events per call). The broker accepts them only from the coordinator
-connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/coord.go`):
+connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/chat/`):
 
 | Host output | In the chat |
 | --- | --- |

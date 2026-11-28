@@ -13,10 +13,6 @@ type sessionsHost struct{ hubHost }
 
 func envOf(t store.Thread) string { return sessions.EnvOf(t) }
 
-func (s *Server) sessionTool(ctx context.Context, r store.Run, t store.Thread, tool string, args map[string]any) (string, error) {
-	return s.sessions.Tool(ctx, r, t, tool, args)
-}
-
 func (s *Server) setThreadInbound(ctx context.Context, thread, inbound, by string) error {
 	return s.sessions.SetInbound(ctx, thread, inbound, by)
 }
