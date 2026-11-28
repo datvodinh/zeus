@@ -12,6 +12,7 @@ struct MacRoot: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     /// The window remembers whether its pane was open, and launch reopens the last project.
     @SceneStorage("pane") private var paneOpen = false
     @AppStorage("lastProject") private var lastProject = ""
@@ -67,6 +68,11 @@ struct MacRoot: View {
             guard on else { return }
             nav.account = false
             openSettings()
+        }
+        .onChange(of: nav.pip) { _, id in
+            guard let id else { return }
+            nav.pip = nil
+            openWindow(id: MacScenes.pip, value: id)
         }
         .onExitCommand { if pane, !nav.searching { nav.closePane() } }
         .onAppear {

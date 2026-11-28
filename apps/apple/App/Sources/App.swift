@@ -63,6 +63,7 @@ struct MainApp: App {
         .defaultSize(width: 1440, height: 900)
         #endif
         #if os(macOS)
+        MacScenes(model: model, nav: nav)
         Settings {
             SettingsScreen()
                 .environment(model)

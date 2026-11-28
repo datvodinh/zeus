@@ -64,7 +64,7 @@ struct ThreadScreen: View {
                     LiveFrame(tv: tv, close: closeFrame, pip: {
                         nav.pip = id
                         frameOpen = false
-                        dismiss()
+                        if !nav.desk { dismiss() }
                     })
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
@@ -153,7 +153,7 @@ struct ThreadScreen: View {
                 .presentationDetents([.medium, .large])
         }
         .onDisappear {
-            guard nav.compact, frameOpen, !nav.current.contains(.thread(id)) else { return }
+            guard nav.compact, !nav.desk, frameOpen, !nav.current.contains(.thread(id)) else { return }
             frameOpen = false
             if client.thread(id).thread?.state == "working" { nav.pip = id }
         }
@@ -438,7 +438,7 @@ struct LiveFrame: View {
                     circle("pip.enter", label: "Picture in Picture", id: "frame-pip", action: pip)
                 }
                 circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
-                    .coverScreen(isPresented: $full) {
+                    .coverScreen(isPresented: $full, thread: t?.id ?? "") {
                         if let sc = tv.screen {
                             FullScreen(run: sc.run, live: sc.live, caption: ScreenStrip.doing(tv, terminal: term.caption))
                         } else {
@@ -708,13 +708,13 @@ struct WideInspector<Inspector: View>: ViewModifier {
 }
 
 extension View {
-    /// A full-screen cover on iPhone; a sheet where there is none (Mac).
+    /// A full-screen cover on iPhone; on the Mac the thread's screen opens in its own window.
     @ViewBuilder
-    func coverScreen(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> some View) -> some View {
+    func coverScreen(isPresented: Binding<Bool>, thread: String = "", @ViewBuilder content: @escaping () -> some View) -> some View {
         #if os(iOS)
         fullScreenCover(isPresented: isPresented, content: content)
         #else
-        sheet(isPresented: isPresented, content: content)
+        modifier(MacScreenOpener(isPresented: isPresented, thread: thread))
         #endif
     }
 }
