@@ -31,6 +31,6 @@ func (h scheduleHost) StartThread(ctx context.Context, a schedules.StartArgs) (*
 
 func (h scheduleHost) CancelRun(ctx context.Context, machine, run, reason string) {
 	if d := h.s.daemonFor(machine); d != nil {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: reason}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: reason}}})
 	}
 }

@@ -162,7 +162,7 @@ func (s *Server) checkpointTooBig(ctx context.Context, t store.Thread, run store
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
 		Text: "The work is over " + limit + ", so it is pushed as the work branch " + branch + " for a move to fetch"}}})
 	if d := s.daemonFor(text(run.MachineID)); d != nil {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
 	}
 }
 
@@ -183,7 +183,7 @@ func (s *Server) pushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
 		return
 	}
 	if d := s.daemonFor(text(run.MachineID)); d != nil {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
 	}
 }
 

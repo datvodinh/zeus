@@ -121,8 +121,8 @@ func (s *Server) offerUpdate(ctx context.Context, d *daemonSess, running string)
 	if v == "" || v == running {
 		return
 	}
-	s.logger.Info("offering update", "machine", d.id, "from", running, "to", v)
-	_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_DaemonUpdate{DaemonUpdate: &pb.DaemonUpdate{Manifest: manifest, Signature: sig}}})
+	s.logger.Info("offering update", "machine", d.ID, "from", running, "to", v)
+	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DaemonUpdate{DaemonUpdate: &pb.DaemonUpdate{Manifest: manifest, Signature: sig}}})
 }
 
 // releaseTick offers a newly placed release to every connected daemon.
@@ -136,14 +136,8 @@ func (s *Server) releaseTick(ctx context.Context) {
 	if first {
 		return
 	}
-	s.mu.Lock()
-	var ds []*daemonSess
-	for _, d := range s.daemons {
-		ds = append(ds, d)
-	}
-	s.mu.Unlock()
-	for _, d := range ds {
-		if m, err := s.q.GetMachine(ctx, d.id); err == nil {
+	for _, d := range s.online.All() {
+		if m, err := s.q.GetMachine(ctx, d.ID); err == nil {
 			s.offerUpdate(ctx, d, m.Version)
 		}
 	}

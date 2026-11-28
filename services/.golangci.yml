@@ -39,6 +39,7 @@ linters:
             - "**/internal/broker/schedules/**"
             - "**/internal/broker/memory/**"
             - "**/internal/broker/files/**"
+            - "**/internal/broker/fleet/**"
           deny:
             - pkg: example.com/app/services/internal/broker/server
               desc: a broker feature package never imports another feature; use its Host interface

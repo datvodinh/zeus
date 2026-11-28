@@ -54,7 +54,7 @@ func (s *Server) gitCredential(ctx context.Context, d *daemonSess, g *pb.GitCred
 		return &pb.GitCredential{}, nil
 	}
 	if !slices.Contains(s.taskRepos(ctx, t), repo) {
-		s.audit(ctx, "machine:"+d.id, "git.credential_refused", map[string]string{"run": r.ID, "repo": repo})
+		s.audit(ctx, "machine:"+d.ID, "git.credential_refused", map[string]string{"run": r.ID, "repo": repo})
 		return &pb.GitCredential{}, nil
 	}
 	tok, err := s.gh.TokenFor(ctx, []string{repo})
@@ -62,7 +62,7 @@ func (s *Server) gitCredential(ctx context.Context, d *daemonSess, g *pb.GitCred
 		s.logger.Warn("github token", "repo", repo, "err", err)
 		return &pb.GitCredential{}, nil
 	}
-	s.audit(ctx, "machine:"+d.id, "git.credential", map[string]string{"run": r.ID, "repo": repo})
+	s.audit(ctx, "machine:"+d.ID, "git.credential", map[string]string{"run": r.ID, "repo": repo})
 	return &pb.GitCredential{Username: "x-access-token", Password: tok.Value, ExpiresMs: tok.Expires.UnixMilli()}, nil
 }
 
@@ -133,7 +133,7 @@ func (s *Server) openPullRequest(ctx context.Context, d *daemonSess, c *pb.Agent
 	if err != nil {
 		return refuse(err.Error())
 	}
-	s.audit(ctx, "machine:"+d.id, "github.pull_request", map[string]any{"run": r.ID, "repo": repo, "number": op.Number})
+	s.audit(ctx, "machine:"+d.ID, "github.pull_request", map[string]any{"run": r.ID, "repo": repo, "number": op.Number})
 	o := &pb.Output{Id: ids.New("out"), Kind: "pr", Name: fmt.Sprintf("#%d %s", op.Number, a.Title), Url: op.URL}
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
 	b, _ := json.Marshal(map[string]any{"ok": true, "number": op.Number, "url": op.URL})

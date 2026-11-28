@@ -138,12 +138,12 @@ func (s *Server) capabilityCall(ctx context.Context, d *daemonSess, r store.Run,
 		for k, v := range extra {
 			detail[k] = v
 		}
-		s.audit(ctx, "machine:"+d.id, "capability.result", detail)
+		s.audit(ctx, "machine:"+d.ID, "capability.result", detail)
 	}
 
 	allowed, reason := s.capabilityApproval(ctx, r, t, *node, cmd, call, checked, argv)
 	audit["decision"] = map[bool]string{true: "allow", false: "deny"}[allowed]
-	s.audit(ctx, "machine:"+d.id, "capability.call", audit)
+	s.audit(ctx, "machine:"+d.ID, "capability.call", audit)
 	if !allowed {
 		finish("denied", 0, map[string]any{"reason": reason})
 		return refuse("not approved: " + reason)
@@ -162,7 +162,7 @@ func (s *Server) capabilityCall(ctx context.Context, d *daemonSess, r store.Run,
 		delete(s.capCalls, id)
 		s.mu.Unlock()
 	}()
-	if err := nd.conn.Push(ctx, &pb.Event{Kind: &pb.Event_CapabilityRun{CapabilityRun: &pb.CapabilityRun{Call: id, Command: cmd.Name, Args: checked}}}); err != nil {
+	if err := nd.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_CapabilityRun{CapabilityRun: &pb.CapabilityRun{Call: id, Command: cmd.Name, Args: checked}}}); err != nil {
 		finish("failed", 0, map[string]any{"error": err.Error()})
 		return refuse(node.Name + " could not be reached")
 	}
@@ -242,7 +242,7 @@ func (s *Server) capabilityResult(d *daemonSess, res *pb.CapabilityResult) {
 	if ch == nil {
 		return
 	}
-	if row, err := s.q.GetCapabilityCall(context.Background(), res.Call); err != nil || row.MachineID != d.id {
+	if row, err := s.q.GetCapabilityCall(context.Background(), res.Call); err != nil || row.MachineID != d.ID {
 		return
 	}
 	select {

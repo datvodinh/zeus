@@ -569,9 +569,7 @@ func (s *Server) machines(ctx context.Context) ([]*pb.Machine, error) {
 }
 
 func (s *Server) machineView(ctx context.Context, m store.Machine) *pb.Machine {
-	s.mu.Lock()
-	_, online := s.daemons[m.ID]
-	s.mu.Unlock()
+	online := s.online.Is(m.ID)
 	runs, _ := s.q.ActiveRunsOnMachine(ctx, ptext(m.ID))
 	last, _ := s.q.LastRunAtOnMachine(ctx, ptext(m.ID))
 	return machinePB(m, online, len(runs), last)
@@ -595,11 +593,8 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 	if status == "approved" {
 		s.notifyPairApproved(id)
 	} else {
-		s.mu.Lock()
-		d := s.daemons[id]
-		s.mu.Unlock()
-		if d != nil {
-			d.conn.Close("revoked")
+		if d := s.online.Get(id); d != nil {
+			d.Conn.Close("revoked")
 		}
 		s.notifyPairDenied(id)
 		// A removed machine does not come back: its runs move now.

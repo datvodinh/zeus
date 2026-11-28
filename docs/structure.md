@@ -71,7 +71,8 @@ services/internal/daemon/
   runner/  desktops/  logins/  update/  files/  checkpoint/  egress/  hook/  mcp/  …
 ```
 
-Today `db/`, `schedules/`, `memory/` and `files/` are in place; the rest of the broker is still one package (`internal/broker/*.go`, every
+Today `db/`, `schedules/`, `memory/` and `files/` are in place, and `fleet/` has its first piece (`fleet.Online`, the
+connected computers, with its own lock instead of the server's); the rest of the broker is still one package (`internal/broker/*.go`, every
 handler a method on `Server`) and the daemon root holds 16 files.
 
 How a feature package is cut out (`schedules` is the model):
@@ -182,7 +183,7 @@ The standard `src/` layout with uv and ruff. No change.
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory` and `files` moved out; eight feature packages to go |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory` and `files` moved out, `fleet` started (connected computers); the rest share the server's lock and state and move out after `fleet` |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 

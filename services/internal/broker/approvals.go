@@ -59,13 +59,13 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 	if err != nil {
 		return nil, err
 	}
-	m, _ := s.q.GetMachine(ctx, d.id)
+	m, _ := s.q.GetMachine(ctx, d.ID)
 	ap := ask.Approval
 	if ap == nil {
 		return nil, bad("no approval")
 	}
 	ap.Env = m.Env
-	ap.Machine = d.id
+	ap.Machine = d.ID
 	ap.Harness = r.Harness
 	ap.Project, ap.Thread, ap.ThreadTitle = t.ProjectID, t.ID, t.Title
 	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil {

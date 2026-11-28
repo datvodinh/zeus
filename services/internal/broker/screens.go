@@ -406,7 +406,7 @@ func (s *Server) revokeCredential(ctx context.Context, who auth.Identity, c *pb.
 				s.mu.Lock()
 				s.release[run] = true
 				s.mu.Unlock()
-				_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: "credential revoked"}}})
+				_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: "credential revoked"}}})
 			}
 		}
 	}
@@ -526,7 +526,7 @@ func (s *Server) leaseSecrets(ctx context.Context, d *daemonSess, r store.Run, t
 		return
 	}
 	// Credentials are per environment: the computer's environment picks which ones apply.
-	m, err := s.q.GetMachine(ctx, d.id)
+	m, err := s.q.GetMachine(ctx, d.ID)
 	if err != nil {
 		return
 	}
@@ -539,7 +539,7 @@ func (s *Server) leaseSecrets(ctx context.Context, d *daemonSess, r store.Run, t
 			if c.Name != name {
 				continue
 			}
-			if len(c.Machines) > 0 && !slices.Contains(c.Machines, d.name) {
+			if len(c.Machines) > 0 && !slices.Contains(c.Machines, d.Name) {
 				continue
 			}
 			if len(c.Agents) > 0 && !slices.Contains(c.Agents, r.Harness) {
