@@ -121,7 +121,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   row. Threads lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
   too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways) and Done (finished threads, the latest
   five then "N more"), as rows on the page with no wells: the state glyph, the title and the time of the last
-  activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked), and for a working computer thread its live picture and the files it made, joined to the
+  activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow <command>?" for a confirmation), and for a working computer thread its live picture and the files it made, joined to the
   glyph by the connector curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
   the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the strip
   waiting for a computer, the keyboard up) whose first message starts the thread in the project (`thread.spawn` with

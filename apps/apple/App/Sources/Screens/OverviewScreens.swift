@@ -205,7 +205,8 @@ struct OverviewThreads: View {
     /// What a Needs you row says: the question as asked (a confirmation with what it runs), else why it stopped.
     static func asks(_ t: ThreadVm, _ q: QuestionVm?) -> String {
         guard let q, let prompt = q.items.first?.prompt, !prompt.isEmpty else { return t.stateLine }
-        return q.detail.isEmpty ? prompt : "\(prompt): \(q.detail)"
+        guard q.from == "policy" else { return prompt }
+        return "Allow \(q.detail.isEmpty ? prompt : q.detail)?"
     }
 
     private func rows(_ list: [ThreadVm], line: @escaping (ThreadVm) -> (String, Color)) -> some View {

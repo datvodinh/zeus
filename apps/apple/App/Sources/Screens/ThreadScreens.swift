@@ -493,6 +493,7 @@ struct ScreenStrip: View {
                         .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .accessibilityIdentifier("strip-where")
                     if !waiting {
                         HStack(spacing: 7) {
