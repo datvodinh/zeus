@@ -3,16 +3,18 @@
 // itself from ASC_KEY_P8 (PEM) or ASC_KEY_P8_BASE64.
 //
 //   xcode-cloud.mjs list                          products, workflows, Xcode versions
-//   xcode-cloud.mjs setup                         create or update the "UI tests" workflow (manual start, any branch)
-//   xcode-cloud.mjs run <branch> [out-dir]        start "UI tests" on a branch, wait, print the results, save the
+//   xcode-cloud.mjs setup [mac]                   create or update the "UI tests" workflow (manual start, any branch),
+//                                                 or with mac the separate "Mac UI tests" workflow
+//   xcode-cloud.mjs run <branch> [out-dir] [mac]  start that workflow on a branch, wait, print the results, save the
 //                                                 result bundle and logs into out-dir
 import { createSign } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const API = "https://api.appstoreconnect.apple.com";
-const WORKFLOW = "UI tests";
 const PHONE = /^iPhone 17 Pro$/;
+// The iPhone and the Mac each have their own workflow, so setting one up never touches the other.
+const workflowName = (platform) => (platform === "mac" ? "Mac UI tests" : "UI tests");
 
 function key() {
   const pem = process.env.ASC_KEY_P8 || Buffer.from(process.env.ASC_KEY_P8_BASE64 || "", "base64").toString();
@@ -95,45 +97,66 @@ async function list() {
   for (const x of await all("/v1/ciXcodeVersions?limit=50&include=macOsVersions").catch(() => all("/v1/ciXcodeVersions?limit=50"))) {
     const phones = (x.attributes.testDestinations || []).filter((d) => PHONE.test(d.deviceTypeName));
     console.log(`xcode ${x.attributes.version} ${x.id} macos ${(x.relationships.macOsVersions?.data || []).map((m) => m.id).join(",")}`);
-    for (const d of phones) console.log(`  ${d.deviceTypeName} ${d.deviceTypeIdentifier} ${(d.availableRuntimes || []).map((r) => r.runtimeName + "=" + r.runtimeIdentifier).join(" ")}`);
+    const macs = (x.attributes.testDestinations || []).filter((d) => d.kind === "MAC");
+    for (const d of [...phones, ...macs]) console.log(`  ${d.deviceTypeName} ${d.deviceTypeIdentifier} ${d.kind} ${(d.availableRuntimes || []).map((r) => r.runtimeName + "=" + r.runtimeIdentifier).join(" ")}`);
   }
 }
 
-async function setup() {
-  const p = await product();
-  const ws = await workflows(p);
-  const base = ws.find((w) => w.attributes.name !== WORKFLOW && w.attributes.containerFilePath);
-  if (!base) throw new Error("no existing workflow to copy the project, Xcode and macOS from");
-  const xcodeId = base.relationships.xcodeVersion.data.id;
-  const xcode = await api(`/v1/ciXcodeVersions/${xcodeId}`);
+// The iPhone simulator the tests run on, from what this Xcode offers.
+function phoneDestination(xcode) {
   const dest = (xcode.data.attributes.testDestinations || []).find((d) => PHONE.test(d.deviceTypeName));
   if (!dest) throw new Error(`Xcode ${xcode.data.attributes.version} lists no ${PHONE}`);
   const runtime = dest.availableRuntimes.find((r) => /SimRuntime\.iOS-\d+-\d+$/.test(r.runtimeIdentifier)) || dest.availableRuntimes[0];
+  return {
+    deviceTypeName: dest.deviceTypeName,
+    deviceTypeIdentifier: dest.deviceTypeIdentifier,
+    runtimeName: runtime.runtimeName,
+    runtimeIdentifier: runtime.runtimeIdentifier,
+    kind: dest.kind,
+  };
+}
+
+// The Mac the build runs on is also where its tests run.
+function macDestination(xcode) {
+  const dest = (xcode.data.attributes.testDestinations || []).find((d) => d.kind === "MAC");
+  const runtime = dest?.availableRuntimes?.[0];
+  return {
+    deviceTypeName: dest?.deviceTypeName || "Mac",
+    deviceTypeIdentifier: dest?.deviceTypeIdentifier || "mac",
+    runtimeName: runtime?.runtimeName || "Same As Selected macOS Version",
+    runtimeIdentifier: runtime?.runtimeIdentifier || "builder",
+    kind: "MAC",
+  };
+}
+
+async function setup(platform) {
+  const WORKFLOW = workflowName(platform);
+  const mac = platform === "mac";
+  const p = await product();
+  const ws = await workflows(p);
+  const base = ws.find((w) => !["UI tests", "Mac UI tests"].includes(w.attributes.name) && w.attributes.containerFilePath);
+  if (!base) throw new Error("no existing workflow to copy the project, Xcode and macOS from");
+  const xcodeId = base.relationships.xcodeVersion.data.id;
+  const xcode = await api(`/v1/ciXcodeVersions/${xcodeId}`);
   const attributes = {
     name: WORKFLOW,
-    description: "End-to-end UI tests and design-review screenshots on one iPhone simulator. Started by apple.yml only.",
+    description: mac
+      ? "End-to-end UI tests and design-review screenshots of the Mac app. Started by apple.yml only."
+      : "End-to-end UI tests and design-review screenshots on one iPhone simulator. Started by apple.yml only.",
     isEnabled: true,
     clean: false,
     containerFilePath: base.attributes.containerFilePath,
     manualBranchStartCondition: { source: { isAllMatch: true } },
     actions: [
       {
-        name: "Test - iPhone",
+        name: mac ? "Test - Mac" : "Test - iPhone",
         actionType: "TEST",
-        scheme: "App",
-        platform: "IOS",
+        scheme: mac ? "AppMac" : "App",
+        platform: mac ? "MACOS" : "IOS",
         isRequiredToPass: true,
         testConfiguration: {
           kind: "USE_SCHEME_SETTINGS",
-          testDestinations: [
-            {
-              deviceTypeName: dest.deviceTypeName,
-              deviceTypeIdentifier: dest.deviceTypeIdentifier,
-              runtimeName: runtime.runtimeName,
-              runtimeIdentifier: runtime.runtimeIdentifier,
-              kind: dest.kind,
-            },
-          ],
+          testDestinations: [mac ? macDestination(xcode) : phoneDestination(xcode)],
         },
       },
     ],
@@ -173,7 +196,8 @@ async function gitRef(repo, branch) {
   throw new Error(`Xcode Cloud does not see the branch ${branch}`);
 }
 
-async function run(branch, out) {
+async function run(branch, out, platform) {
+  const WORKFLOW = workflowName(platform);
   const p = await product();
   const w = (await workflows(p)).find((x) => x.attributes.name === WORKFLOW);
   if (!w) throw new Error(`no "${WORKFLOW}" workflow: run setup first`);
@@ -232,10 +256,10 @@ async function run(branch, out) {
 const [cmd, ...args] = process.argv.slice(2);
 try {
   if (cmd === "list") await list();
-  else if (cmd === "setup") await setup();
-  else if (cmd === "run") process.exitCode = (await run(args[0], args[1])) ? 0 : 1;
+  else if (cmd === "setup") await setup(args[0]);
+  else if (cmd === "run") process.exitCode = (await run(args[0], args[1], args[2])) ? 0 : 1;
   else {
-    console.error("usage: xcode-cloud.mjs list | setup | run <branch> [out-dir]");
+    console.error("usage: xcode-cloud.mjs list | setup [mac] | run <branch> [out-dir] [mac]");
     process.exitCode = 2;
   }
 } catch (e) {

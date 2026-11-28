@@ -1,5 +1,6 @@
 #!/bin/sh
-# Xcode Cloud runs this before every xcodebuild command. Only the "UI tests" workflow's test step does anything: it
+# Xcode Cloud runs this before every xcodebuild command. Only the test step of the "UI tests" workflow (iPhone) and
+# the "Mac UI tests" workflow does anything: it
 # starts what the end-to-end UI tests talk to on this machine (Postgres, a LiveKit server and the e2e/go web stack on
 # 127.0.0.1:47800) from the e2e-stack/ folder ci_post_xcodebuild.sh put into the test products. The tests read which
 # classes to run, and whether to capture the design-review screenshots, from the stack's /config, which takes them
@@ -12,7 +13,7 @@
 set -eu
 
 echo "Xcode Cloud: workflow '${CI_WORKFLOW:-}', action '${CI_XCODEBUILD_ACTION:-}'"
-[ "${CI_WORKFLOW:-}" = "UI tests" ] || exit 0
+case "${CI_WORKFLOW:-}" in "UI tests" | "Mac UI tests") ;; *) exit 0 ;; esac
 [ "${CI_XCODEBUILD_ACTION:-}" = "test-without-building" ] || exit 0
 
 stack="${CI_TEST_PRODUCTS_PATH:?no test products}/e2e-stack"

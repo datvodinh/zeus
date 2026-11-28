@@ -7,8 +7,9 @@ tests or uploads anything, and GitHub-hosted macOS runners are never used.
 | --- | --- | --- |
 | TestFlight | Every push to `main` that touches the app or the core | Archives the iPhone app and hands it to internal TestFlight |
 | UI tests | Only when `apple.yml` asks for it | Runs the end-to-end UI tests (`e2e/apple`) and the design-review screenshots on one iPhone simulator |
+| Mac UI tests | Only when `apple.yml` asks for it, for a commit with `Apple-Platform: mac` | Builds the Mac app (scheme `AppMac`) and runs its UI tests and window screenshots on the build's own Mac |
 
-Both workflows live in App Store Connect (app "Zeus Agents"). The repo carries the scripts they run
+The workflows live in App Store Connect (app "Zeus Agents"). The repo carries the scripts they run
 (`apps/apple/ci_scripts/`) and the tool that starts and reads them (`tools/xcode-cloud/`).
 
 ## Running the UI tests
@@ -26,6 +27,18 @@ carries the trailers instead:
 git commit --allow-empty -m "UI tests" -m "Apple-Tests: InboxTests" && git push origin HEAD:refs/heads/xc/inbox && git reset --hard HEAD~1
 ```
 
+The Mac app runs the same way with one more trailer, which sends the commit to the "Mac UI tests" workflow. It is
+a workflow of its own, so setting it up never touches the iPhone's. This is also how a Mac change is compiled before
+its pull request:
+
+```sh
+git commit --allow-empty -m "Mac UI tests" -m "Apple-Platform: mac
+Apple-Tests: MacShotsTests
+Apple-Shots: yes" && git push origin HEAD:refs/heads/xc/mac-shots && git reset --hard HEAD~1
+```
+
+Mac pictures are of the app's window alone and are named after their board in `mac-spec.md` (`M…`).
+
 `apple.yml` runs on the server's two runners (labels `self-hosted, Linux, zeus`: `zeus-server` in `~/actions-runner/zeus`
 and `zeus-server-2` in `~/actions-runner/zeus-2`, user services `actions-runner-zeus.service` and
 `actions-runner-zeus-2.service`), so two branches can run at once. It holds no Apple tools; it only talks to the App Store
@@ -35,7 +48,8 @@ Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_
    `Apple-Shots: yes`, and pushes it as `xc/run-<run id>`. Xcode Cloud takes no parameters for a build, so the commit
    carries them.
 2. `tools/xcode-cloud/xcode-cloud.mjs setup` creates or updates the "UI tests" workflow (manual start on any branch,
-   a Test action on the `App` scheme, iPhone 17 Pro on the newest iOS of the TestFlight workflow's Xcode).
+   a Test action on the `App` scheme, iPhone 17 Pro on the newest iOS of the TestFlight workflow's Xcode);
+   `setup mac` does the same for "Mac UI tests" (the `AppMac` scheme on the build's Mac) and leaves "UI tests" alone.
 3. `xcode-cloud.mjs run` starts that workflow on the branch, waits, prints each test with its result and every issue,
    and saves the result bundle and logs.
 4. `tools/xcode-cloud/attachments.mjs` takes the screenshots out of the result bundle without Xcode. Each is named after
@@ -45,7 +59,7 @@ Connect API with the repository's `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8_
 
 ## What Xcode Cloud runs
 
-- `ci_post_clone.sh` (both workflows): installs Rust and Tuist through mise, builds `Shared/CoreFFI.xcframework` and
+- `ci_post_clone.sh` (every workflow): installs Rust and Tuist through mise, builds `Shared/CoreFFI.xcframework` and
   generates the workspace.
 - `ci_post_xcodebuild.sh`, after the UI tests workflow's build-for-testing step: builds the e2e stack while the repo is
   still there (the broker, daemon, coordinator and release binaries, the fake harnesses, the sandbox sidecar and the

@@ -3,7 +3,8 @@ name: apple
 # The iPhone end-to-end UI tests (e2e/apple) and the design-review screenshots, run on Xcode Cloud (docs/xcode-cloud.md).
 # This job only starts and reads the Xcode Cloud build: it runs on the server's runner, which holds no Apple tools.
 # Dispatch with `only` for the test classes a change touches (docs/ci.md); a push to a throwaway xc/* branch whose
-# head commit carries the Apple-Tests / Apple-Shots trailers does the same. Never runs on pull requests or merges.
+# head commit carries the Apple-Tests / Apple-Shots trailers does the same; with `Apple-Platform: mac` it runs the Mac
+# app's tests in the separate "Mac UI tests" workflow. Never runs on pull requests or merges.
 on:
   workflow_dispatch:
     inputs:
@@ -42,7 +43,9 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             echo "BRANCH=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
-            git log -1 --format=%B | grep -E '^Apple-(Tests|Shots):' || echo "No trailers: every test"
+            git log -1 --format=%B | grep -E '^Apple-(Tests|Shots|Platform):' || echo "No trailers: every test"
+            platform="$(git log -1 --format=%B | sed -n 's/^Apple-Platform:[[:space:]]*//p' | tail -1)"
+            if [ "$platform" = mac ]; then echo "PLATFORM=mac" >> "$GITHUB_ENV"; fi
             exit 0
           fi
           branch="xc/run-$GITHUB_RUN_ID"
@@ -52,9 +55,9 @@ jobs:
           git push -q origin "HEAD:refs/heads/$branch"
           echo "BRANCH=$branch" >> "$GITHUB_ENV"
       - name: Xcode Cloud workflow
-        run: node tools/xcode-cloud/xcode-cloud.mjs setup
+        run: node tools/xcode-cloud/xcode-cloud.mjs setup $PLATFORM
       - name: UI tests on Xcode Cloud
-        run: node tools/xcode-cloud/xcode-cloud.mjs run "$BRANCH" "$OUT"
+        run: node tools/xcode-cloud/xcode-cloud.mjs run "$BRANCH" "$OUT" $PLATFORM
       - name: Screenshots
         if: always()
         run: |

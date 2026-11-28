@@ -1,5 +1,6 @@
 #!/bin/sh
-# Xcode Cloud runs this after every xcodebuild command; only the "UI tests" workflow does anything here.
+# Xcode Cloud runs this after every xcodebuild command; only the "UI tests" and "Mac UI tests" workflows do anything
+# here.
 #
 # After build-for-testing: the test step gets the test products and the ci_scripts folder, not the repository. So
 # the end-to-end stack goes into the test products as e2e-stack/: the broker, daemon, coordinator and fake agents
@@ -10,7 +11,7 @@
 # stack's log into the build log.
 set -eu
 
-[ "${CI_WORKFLOW:-}" = "UI tests" ] || exit 0
+case "${CI_WORKFLOW:-}" in "UI tests" | "Mac UI tests") ;; *) exit 0 ;; esac
 
 if [ "${CI_XCODEBUILD_ACTION:-}" = "build-for-testing" ]; then
   repo="${CI_PRIMARY_REPOSITORY_PATH:?run by Xcode Cloud}"
