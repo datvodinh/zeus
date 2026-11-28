@@ -482,8 +482,10 @@ final class PlanShotsTests: ShotCase {
         gone(el("plan-panel"))
 
         see(text("messages from the coordinator"), 30)
-        let feed = app.scrollViews.containing(NSPredicate(format: "identifier == 'feed'")).firstMatch
-        if feed.exists { feed.swipeUp() }
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<2 {
+            origin.withOffset(CGVector(dx: 200, dy: 700)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 380)))
+        }
         see(text("Forwarded from"), 30)
         shot("ThreadMessages")
     }
