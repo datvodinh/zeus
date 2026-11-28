@@ -1243,7 +1243,8 @@ func (x *ThreadAct) GetAction() string {
 }
 
 // ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
-// thread's brief as context, and nothing else links the two. Title defaults to the goal's first sentence, needs to the
+// thread's brief as context, and nothing else links the two. Without from_thread it starts one in project (the
+// Overview's New thread, whose first message is the goal). Title defaults to the goal's first sentence, needs to the
 // project's. Answered with ThreadDetail.
 type ThreadSpawn struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1251,6 +1252,7 @@ type ThreadSpawn struct {
 	Goal          string                 `protobuf:"bytes,2,opt,name=goal,proto3" json:"goal,omitempty"`
 	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	Needs         *Needs                 `protobuf:"bytes,4,opt,name=needs,proto3" json:"needs,omitempty"`
+	Project       string                 `protobuf:"bytes,5,opt,name=project,proto3" json:"project,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1311,6 +1313,13 @@ func (x *ThreadSpawn) GetNeeds() *Needs {
 		return x.Needs
 	}
 	return nil
+}
+
+func (x *ThreadSpawn) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
 }
 
 // ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
@@ -9072,13 +9081,14 @@ const file_protocol_v1_api_proto_rawDesc = "" +
 	"\x05model\x18\x02 \x01(\tR\x05model\";\n" +
 	"\tThreadAct\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x16\n" +
-	"\x06action\x18\x02 \x01(\tR\x06action\"\x82\x01\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\"\x9c\x01\n" +
 	"\vThreadSpawn\x12\x1f\n" +
 	"\vfrom_thread\x18\x01 \x01(\tR\n" +
 	"fromThread\x12\x12\n" +
 	"\x04goal\x18\x02 \x01(\tR\x04goal\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12(\n" +
-	"\x05needs\x18\x04 \x01(\v2\x12.protocol.v1.NeedsR\x05needs\"D\n" +
+	"\x05needs\x18\x04 \x01(\v2\x12.protocol.v1.NeedsR\x05needs\x12\x18\n" +
+	"\aproject\x18\x05 \x01(\tR\aproject\"D\n" +
 	"\x10ThreadSetInbound\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x18\n" +
 	"\ainbound\x18\x02 \x01(\tR\ainbound\"<\n" +

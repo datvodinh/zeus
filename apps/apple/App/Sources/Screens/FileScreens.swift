@@ -229,7 +229,6 @@ struct FilesScreen: View {
     }
 
     private func search() {
-        nav.panel = nil
         nav.searchProject = project
         nav.select(.search)
     }

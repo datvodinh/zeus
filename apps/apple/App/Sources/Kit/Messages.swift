@@ -658,7 +658,7 @@ enum ThreadWords {
         return t.stateLine
     }
 
-    /// The thread sheet's status line (design system 22): the current step, never a duration.
+    /// The thread page's status line (design system 22): the current step, never a duration.
     static func status(_ t: ThreadVm, machine: String, plan: [StepVm]) -> String {
         switch t.state {
         case "needs_you": return t.reason.isEmpty ? "Needs you" : t.reason
@@ -670,8 +670,19 @@ enum ThreadWords {
         default:
             if !t.planStep.isEmpty { return t.planStep }
             if let now = plan.first(where: PlanCard.isNow) { return now.text }
+            if machine.isEmpty { return "Waiting for a computer" }
+            if !t.active, !t.latest.isEmpty { return t.latest }
             return "Starting"
         }
+    }
+
+    /// A thread that has finished: done, or working with its plan complete and no turn running. Its status line reads
+    /// "Done · 10:48", never "Starting".
+    static func finished(_ t: ThreadVm, plan: [StepVm]) -> Bool {
+        if ["done", "review_ready"].contains(t.state) { return true }
+        guard t.state == "working", !t.active else { return false }
+        if !plan.isEmpty { return plan.allSatisfy { $0.state == "done" } }
+        return t.planTotal > 0 && t.planNow >= t.planTotal
     }
 }
 

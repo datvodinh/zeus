@@ -197,6 +197,7 @@ thread started another (`Thread` has no parent on the wire).
 | Started by | How | What carries over |
 | --- | --- | --- |
 | You, from a thread's menu (New Thread) | `thread.spawn {from_thread, goal, title?, needs?}`, answered with `ThreadDetail`. The title defaults to the goal's first sentence, needs to the project's | The source thread's title, goal and latest summary go into the new brief as context; nothing reports back. The coordinator gets `thread.spawned` |
+| You, from a project's Overview (New thread) | `thread.spawn {project, goal}` with no `from_thread`: the first message you type is the goal, answered with `ThreadDetail` | Placed and named like any thread; the coordinator gets `thread.spawned` ("the person started this thread from the Overview") |
 | An agent | `sessions_spawn` (`context: fork` adds the same context) | The broker keeps the starter internally: the result reaches it once when the new thread finishes, `sessions_wait` waits on it, and only it may steer |
 | The coordinator | `start_thread` | Nothing; it reads threads like any other |
 

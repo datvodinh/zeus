@@ -426,11 +426,12 @@ struct SearchResults: View {
 /// The chat's end of the zoom.
 struct ZoomDestination: ViewModifier {
     let id: String
+    var on = true
     @Environment(\.coverZoom) private var ns
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        if let ns { content.navigationTransition(.zoom(sourceID: id, in: ns)) } else { content }
+        if let ns, on { content.navigationTransition(.zoom(sourceID: id, in: ns)) } else { content }
         #else
         content
         #endif

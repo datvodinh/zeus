@@ -2,58 +2,18 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
-/// iPhone: a thread as a sheet over the page you were on, with its own stack for the plan and Take Over.
-struct ThreadSheet: View {
-    @Environment(Nav.self) private var nav
-    @Environment(Client.self) private var client
-    let id: String
-
-    var body: some View {
-        @Bindable var nav = nav
-        let over = nav.approval.map(Over.approval) ?? nav.newThreadFrom.map(Over.newThread) ?? (nav.inspector ? Over.details : nil)
-        NavigationStack(path: $nav.threadPath) {
-            ThreadScreen(id: id)
-                .navigationDestination(for: Route.self) { RouteView(route: $0) }
-        }
-        .holdLayer("thread")
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
-        .sheet(item: Binding(get: { over }, set: { if $0 == nil { nav.approval = nil; nav.newThreadFrom = nil; nav.inspector = false } })) { o in
-            switch o {
-            case .approval(let a): ApprovalSheet(id: a)
-            case .newThread(let from): NewThreadSheet(from: from)
-            case .details:
-                ThreadInspector(tv: client.thread(id), id: id)
-                    .navBackground(Theme.bg2)
-                    .presentationDetents([.medium, .large])
-            }
-        }
-        .region("thread-sheet")
-    }
-
-    /// One sheet over the thread at a time: an approval, New Thread or Details from its ··· menu.
-    private enum Over: Identifiable {
-        case approval(String), newThread(String), details
-        var id: String {
-            switch self {
-            case .approval(let a): "approval-\(a)"
-            case .newThread(let t): "new-\(t)"
-            case .details: "details"
-            }
-        }
-    }
-}
-
-/// A thread: its screen, the plan, its steps and messages, Take Over and Pause, and Details. iPhone: a sheet with the
-/// header capsule and its plan panel, the status line (the current step), the live frame and the steps (design system
-/// 41, 42, 22, 18 and 24).
+/// A thread: its screen, the plan, its steps and messages, Take Over and Pause, and Details. iPhone: a pushed full page
+/// (design system 51) with the header capsule and its plan panel, the status line (the current step), the screen strip
+/// that opens the live frame over the conversation, and the conversation with its steps (41, 42, 22, 50, 18 and 24).
 struct ThreadScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    @Environment(\.dismiss) private var dismiss
     let id: String
     @State private var newThread = false
     @State private var planOpen = false
+    @State private var frameOpen = false
     @Namespace private var glass
 
     var body: some View {
@@ -67,36 +27,49 @@ struct ThreadScreen: View {
             if nav.compact, let t {
                 VStack(spacing: 6) {
                     header(t, tv: tv)
-                    StatusWords(t.state == "working" ? .running : t.mark, ThreadWords.status(t, machine: machine, plan: tv.plan),
-                                strong: t.state == "needs_you")
-                        .contentTransition(.opacity)
-                        .animation(.easeOut(duration: 0.2), value: ThreadWords.status(t, machine: machine, plan: tv.plan))
-                        .frame(maxWidth: .infinity, minHeight: 24)
+                    ThreadStatus(thread: t, tv: tv, machine: machine)
                         .opacity(planOpen ? 0 : 1)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("thread-status")
                 }
                 .padding(.horizontal, Theme.S.edge)
-                .padding(.top, 14)
-                .padding(.bottom, 10)
                 .zIndex(1)
+            } else if nav.compact {
+                HStack { BackCircle { dismiss() }; Spacer() }.padding(.horizontal, Theme.S.edge)
             }
-            VStack(spacing: 0) {
-                if nav.compact, tv.loaded, t != nil {
-                    ThreadFrame(tv: tv)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Theme.S.edge)
-                        .padding(.bottom, 4)
-                }
-                Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
-                    FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)", top: true, fade: nav.compact) {
-                        FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
-                    } header: { _ in
-                        EmptyView()
+            ZStack(alignment: .top) {
+                VStack(spacing: 0) {
+                    if nav.compact, tv.loaded, t != nil {
+                        ScreenStrip(tv: tv) { openFrame() }
+                            .padding(.horizontal, Theme.S.edge)
+                            .padding(.top, 8)
                     }
-                    .region("thread-feed")
-                } skeleton: {
-                    ThreadSkeleton()
+                    Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
+                        FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
+                                   top: !nav.compact, fade: nav.compact) {
+                            FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
+                        } header: { _ in
+                            EmptyView()
+                        }
+                        .modifier(BottomFade(on: nav.compact))
+                        .region("thread-feed")
+                    } skeleton: {
+                        ThreadSkeleton()
+                    }
+                }
+                if frameOpen, nav.compact {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { closeFrame() }
+                        .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in closeFrame() })
+                        .accessibilityHidden(true)
+                    LiveFrame(tv: tv, close: closeFrame, pip: {
+                        nav.pip = id
+                        frameOpen = false
+                        dismiss()
+                    })
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.top, 8)
+                    .shadow(color: .black.opacity(0.55), radius: 22, y: 18)
+                    .transition(.scale(scale: 0.25, anchor: .topLeading).combined(with: .opacity))
                 }
             }
             .overlay {
@@ -127,7 +100,7 @@ struct ThreadScreen: View {
             }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .holdHost(layer: nav.compact ? "thread" : "chat", project: project)
+        .holdHost(layer: "chat", project: project)
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
@@ -174,6 +147,16 @@ struct ThreadScreen: View {
                 .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
         })
         .sheet(isPresented: $newThread) { NewThreadSheet(from: id) }
+        .sheet(isPresented: Binding(get: { nav.compact && nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
+            ThreadInspector(tv: client.thread(id), id: id)
+                .navBackground(Theme.bg2)
+                .presentationDetents([.medium, .large])
+        }
+        .onDisappear {
+            guard nav.compact, frameOpen, !nav.current.contains(.thread(id)) else { return }
+            frameOpen = false
+            if client.thread(id).thread?.state == "working" { nav.pip = id }
+        }
         .onChange(of: tv.plan.isEmpty) { _, empty in if empty { planOpen = false } }
         .onChange(of: t?.state) { was, now in
             guard was != nil, tv.loaded else { return }
@@ -182,6 +165,7 @@ struct ThreadScreen: View {
         .onChange(of: t?.inTurn) { was, now in if was == true, now == false, t?.state != "failed" { model.haptic(.turnDone) } }
         #if os(iOS)
         .sensoryFeedback(.impact(weight: .light), trigger: planOpen) { _, now in now }
+        .sensoryFeedback(.impact(weight: .light), trigger: frameOpen) { _, now in now }
         #endif
         .task(id: id) {
             var streams = [Streams.thread(id), Streams.fleet]
@@ -200,25 +184,17 @@ struct ThreadScreen: View {
         return t.planTotal > 0 ? "\(t.planNow)/\(t.planTotal)" : ""
     }
 
-    /// The header row (design system 41): xmark, the capsule with the state, title and count, then ···. The plan
+    /// The header row (design system 41): back, the capsule with the state, title and count, then ···. The plan
     /// panel grows out of the capsule over the row and leaves the thread under it where it is.
     private func header(_ t: ThreadVm, tv: ThreadView) -> some View {
         let n = count(t, tv.plan)
-        let glyph: Mark = t.state == "working" ? .running : t.mark
+        let glyph: Mark = ThreadWords.finished(t, plan: tv.plan) ? .done : t.state == "working" ? .running : t.mark
         return GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 if planOpen {
                     Color.clear.frame(width: 44, height: 44)
                 } else {
-                    Button { nav.threadSheet = nil } label: {
-                        Image(systemName: "xmark").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular, in: .circle)
-                    .accessibilityLabel("Close")
-                    .accessibilityIdentifier("thread-close")
+                    BackCircle { dismiss() }
                 }
                 if planOpen {
                     Color.clear.frame(maxWidth: .infinity).frame(height: 44)
@@ -275,6 +251,15 @@ struct ThreadScreen: View {
 
     private func closePlan() {
         withAnimation(.spring(duration: 0.3)) { planOpen = false }
+    }
+
+    private func openFrame() {
+        withAnimation(.spring(duration: 0.3)) { frameOpen = true }
+    }
+
+    private func closeFrame() {
+        guard frameOpen else { return }
+        withAnimation(.easeOut(duration: 0.25)) { frameOpen = false }
     }
 
     /// iPhone: Take Over and Pause, then New Thread and Details, then Resolve and Stop.
@@ -401,82 +386,73 @@ struct ThreadScreenFace: View {
     }
 }
 
-/// iPhone: the thread's screen as the frame itself, radius 14, over a 48 pt bar: what it does now, then picture in
-/// picture and full screen. A code thread shows its last terminal lines in the same frame.
-struct ThreadFrame: View {
-    @Environment(Nav.self) private var nav
+/// iPhone: the live frame (design system 18), opened from the screen strip over the conversation: a 48 pt top bar with
+/// the computer (or Terminal) in a capsule, the screen at its true aspect, then a 48 pt bar with what it does now and
+/// three circles: picture in picture, full screen and close. With no frame yet the screen area shimmers.
+struct LiveFrame: View {
     let tv: ThreadView
+    let close: () -> Void
+    let pip: () -> Void
     @State private var full = false
 
     var body: some View {
         let t = tv.thread
         let term = Feed.lastTerminal(tv)
         let over = ["failed", "done", "review_ready"].contains(t?.state ?? "")
-        if tv.screen != nil || !term.caption.isEmpty {
-            VStack(spacing: 0) {
-                Text(tv.screen == nil ? "Terminal" : tv.runs.last?.machineName ?? "Screen")
-                    .font(.scaled(size: 17))
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                    .padding(.horizontal, 14)
-                    .frame(height: 32)
-                    .background(Capsule().fill(Theme.bg3))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .accessibilityIdentifier("frame-app")
-                Group {
-                    if let sc = tv.screen {
-                        ScreenView(run: sc.run, on: sc.live, driving: sc.driving == "you", radius: 0)
-                            .frame(maxWidth: .infinity)
-                            .onTapGesture { full = true }
-                    } else {
-                        TerminalFace(caption: "", lines: term.lines, radius: 0)
-                            .onTapGesture { full = true }
-                    }
-                }
-                .opacity(over ? 0.45 : 1)
-                HStack(spacing: 8) {
-                    HStack(spacing: 7) {
-                        if t?.inTurn == true, !over { PulseDot() }
-                        Text(caption(term.caption))
-                            .font(.scaled(size: 15))
-                            .foregroundStyle(Theme.text2)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("frame-caption")
-                    if let t {
-                        circle("pip.enter", label: "Picture in Picture", id: "frame-pip") {
-                            nav.pip = t.id
-                            nav.threadSheet = nil
-                        }
-                    }
-                    circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
-                        .coverScreen(isPresented: $full) {
-                            if let sc = tv.screen {
-                                FullScreen(run: sc.run, live: sc.live, caption: caption(term.caption))
-                            } else {
-                                FullTerminal(lines: term.lines)
-                            }
-                        }
-                }
-                .padding(.horizontal, 12)
+        VStack(spacing: 0) {
+            Text(tv.screen == nil && !term.caption.isEmpty ? "Terminal" : tv.runs.last?.machineName ?? "Screen")
+                .font(.scaled(size: 17))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(height: 32)
+                .background(Capsule().fill(Theme.bg3))
+                .frame(maxWidth: .infinity)
                 .frame(height: 48)
+                .accessibilityIdentifier("frame-app")
+            Group {
+                if let sc = tv.screen {
+                    ScreenView(run: sc.run, on: sc.live, driving: sc.driving == "you", radius: 0)
+                        .frame(maxWidth: .infinity)
+                        .onTapGesture { full = true }
+                } else if !term.caption.isEmpty {
+                    TerminalFace(caption: "", lines: term.lines, radius: 0)
+                        .onTapGesture { full = true }
+                } else {
+                    PictureShimmer().aspectRatio(16 / 10, contentMode: .fit)
+                }
             }
-            .background(Theme.bg2)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .region("thread-frame")
-        } else if t?.state == "working" {
-            FrameSkeleton()
+            .opacity(over ? 0.45 : 1)
+            HStack(spacing: 8) {
+                HStack(spacing: 7) {
+                    if t?.inTurn == true, !over { PulseDot() }
+                    Text(ScreenStrip.doing(tv, terminal: term.caption))
+                        .font(.scaled(size: 15))
+                        .foregroundStyle(Theme.text2)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("frame-caption")
+                if t?.state == "working" {
+                    circle("pip.enter", label: "Picture in Picture", id: "frame-pip", action: pip)
+                }
+                circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
+                    .coverScreen(isPresented: $full) {
+                        if let sc = tv.screen {
+                            FullScreen(run: sc.run, live: sc.live, caption: ScreenStrip.doing(tv, terminal: term.caption))
+                        } else {
+                            FullTerminal(lines: term.lines)
+                        }
+                    }
+                circle("xmark", label: "Close", id: "frame-close", action: close)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 48)
         }
-    }
-
-    /// What the screen shows now: the screen's caption, the terminal's, or the plan's current step.
-    private func caption(_ terminal: String) -> String {
-        if let c = tv.screen?.caption, !c.isEmpty { return c }
-        if !terminal.isEmpty { return terminal }
-        return tv.plan.first(where: PlanCard.isNow)?.text ?? ""
+        .background(Theme.bg2)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .region("thread-frame")
     }
 
     private func circle(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
@@ -491,7 +467,226 @@ struct ThreadFrame: View {
     }
 }
 
-/// Mac and iPad: Details as the inspector column. iPhone shows them as a sheet over the thread (`ThreadSheet`).
+/// iPhone: the screen strip (design system 50) under the status line: the latest picture, where the agent is and what
+/// it does, and the open circle. It keeps its 72 pt from the first moment: waiting for a computer, starting the
+/// screen, working, waiting on you, failed or done. The whole strip opens the live frame.
+struct ScreenStrip: View {
+    let tv: ThreadView
+    var queued = false
+    let open: () -> Void
+
+    var body: some View {
+        let t = tv.thread
+        let term = Feed.lastTerminal(tv)
+        let machine = tv.runs.last?.machineName ?? ""
+        let waiting = queued || (machine.isEmpty && tv.screen == nil && term.caption.isEmpty && t?.state == "working")
+        let dim = ["needs_you", "failed"].contains(t?.state ?? "")
+        let pulse = t?.inTurn == true && !waiting
+        Button(action: open) {
+            HStack(spacing: 12) {
+                picture(term: term, waiting: waiting)
+                    .frame(width: 90, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .opacity(dim ? 0.35 : 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(waiting ? "Waiting for a computer" : tv.screen == nil && !term.caption.isEmpty ? "Terminal \u{00B7} \(machine)" : machine)
+                        .font(.scaled(size: 17, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("strip-where")
+                    if !waiting {
+                        HStack(spacing: 7) {
+                            if pulse { PulseDot() }
+                            Text(words(term: term.caption))
+                                .font(.scaled(size: 16))
+                                .foregroundStyle(Theme.text2)
+                                .lineLimit(1)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("strip-doing")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.scaled(size: 18))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Color.white.opacity(0.1)))
+                    .padding(.trailing, 4)
+            }
+            .padding(8)
+            .frame(height: 72)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.bg2))
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(queued)
+        .accessibilityLabel("Open the screen")
+        .accessibilityIdentifier("open-screen")
+        .region("screen-strip")
+    }
+
+    @ViewBuilder
+    private func picture(term: (caption: String, lines: [String]), waiting: Bool) -> some View {
+        if let sc = tv.screen {
+            ScreenView(run: sc.run, on: sc.live, radius: 0)
+                .background(Theme.bg3)
+                .allowsHitTesting(false)
+        } else if !term.caption.isEmpty {
+            TerminalFace(caption: "", lines: term.lines, radius: 0)
+                .frame(width: 270, height: 168)
+                .scaleEffect(1 / 3)
+                .frame(width: 90, height: 56)
+                .allowsHitTesting(false)
+        } else if waiting || tv.thread?.state != "working" {
+            Theme.bg3
+        } else {
+            PictureShimmer()
+        }
+    }
+
+    private func words(term: String) -> String {
+        guard let t = tv.thread else { return "" }
+        switch t.state {
+        case "needs_you": return "Waiting"
+        case "failed":
+            let now = tv.plan.firstIndex(where: PlanCard.isNow).map { $0 + 1 } ?? Int(t.planNow)
+            let total = tv.plan.isEmpty ? Int(t.planTotal) : tv.plan.count
+            return total > 0 ? "Stopped at step \(max(now, 1)) of \(total)" : "Stopped"
+        default:
+            if t.state == "working", tv.screen == nil, term.isEmpty, ScreenStrip.lastTool(tv) == nil { return "Starting the screen" }
+            return Self.doing(tv, terminal: term)
+        }
+    }
+
+    /// What the agent does now: the screen's caption, the terminal's, the last tool call, or the plan's current step.
+    static func doing(_ tv: ThreadView, terminal: String) -> String {
+        if let c = tv.screen?.caption, !c.isEmpty { return c }
+        if !terminal.isEmpty { return terminal }
+        if let t = lastTool(tv) { return Act.step(t) }
+        return tv.plan.first(where: PlanCard.isNow)?.text ?? tv.thread?.planStep ?? ""
+    }
+
+    static func lastTool(_ tv: ThreadView) -> ToolCall? {
+        for row in Feed.rows(tv.items).reversed() {
+            if case .tools(_, let list) = row, let t = list.last(where: { !$0.native.hasPrefix("mcp__") }) { return t }
+        }
+        return nil
+    }
+}
+
+extension ThreadView {
+    /// A thread page before its thread exists (New thread).
+    static var empty: ThreadView {
+        ThreadView(thread: nil, plan: [], items: [], runs: [], screen: nil, outputs: [], session: "", loaded: true)
+    }
+}
+
+/// The 1.6 s opacity shimmer on a #2f2f33 block, where a picture will be.
+struct PictureShimmer: View {
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var dim = false
+
+    var body: some View {
+        Theme.bg3
+            .opacity(dim ? 0.45 : 1)
+            .onAppear {
+                guard !still else { return }
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The thread page's status line (design system 22): the current step, "✓ Done · 10:48" once finished.
+struct ThreadStatus: View {
+    let thread: ThreadVm
+    let tv: ThreadView
+    let machine: String
+
+    var body: some View {
+        let t = thread
+        let finished = ThreadWords.finished(t, plan: tv.plan)
+        let words = finished ? "Done \u{00B7} \(Fmt.clock(t.updatedMs))" : ThreadWords.status(t, machine: machine, plan: tv.plan)
+        StatusWords(finished ? .done : t.state == "working" ? .running : t.mark, Theme.timed(words, 16),
+                    strong: t.state == "needs_you")
+            .contentTransition(.opacity)
+            .animation(.easeOut(duration: 0.2), value: words)
+            .frame(maxWidth: .infinity, minHeight: 24)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("thread-status")
+    }
+}
+
+/// The 44 glass back circle of a page with its own nav row.
+struct BackCircle: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular, in: .circle)
+        .accessibilityLabel("Back")
+        .accessibilityIdentifier("thread-back")
+    }
+}
+
+/// iPhone: New thread from the Overview's plus (design system 51): an empty thread page with the keyboard up. The
+/// capsule reads "New thread", the status row stays empty and the strip waits for a computer. The first message starts
+/// the thread in the project; its page then takes this one's place. Back with nothing typed leaves nothing behind.
+struct NewThreadPage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Nav.self) private var nav
+    @Environment(\.dismiss) private var dismiss
+    let project: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    BackCircle { dismiss() }
+                    Text("New thread").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                        .padding(.horizontal, 15)
+                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .leading)
+                        .glassEffect(.regular, in: .capsule)
+                        .accessibilityIdentifier("thread-capsule")
+                    Color.clear.frame(width: 44, height: 44)
+                }
+                Color.clear.frame(height: 24)
+            }
+            .padding(.horizontal, Theme.S.edge)
+            ScreenStrip(tv: ThreadView.empty, queued: true) {}
+                .padding(.horizontal, Theme.S.edge)
+                .padding(.top, 8)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaBar(edge: .bottom) {
+            Composer(placeholder: "Message thread", stream: "new-thread:\(project)") { text, _ in
+                let r = await model.run(.threadSpawn(.with {
+                    $0.project = project
+                    $0.goal = text
+                }))
+                guard case .threadDetail(let d)? = r?.result else { return false }
+                model.haptic(.send)
+                nav.replaceTop(with: .thread(d.thread.id))
+                return true
+            }
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        #if os(iOS)
+        .toolbar(.hidden, for: .navigationBar)
+        #endif
+        .onAppear { nav.focusComposer += 1 }
+        .region("new-thread-page")
+    }
+}
+
+/// Mac and iPad: Details as the inspector column. iPhone shows them as a sheet over the thread page.
 struct WideInspector<Inspector: View>: ViewModifier {
     let on: Bool
     let shown: Binding<Bool>
@@ -664,16 +859,16 @@ struct PipScreen: View {
                     Rectangle().fill(Theme.bg3).aspectRatio(16 / 10, contentMode: .fit)
                 }
                 HStack(spacing: 6) {
-                    if tv.thread?.inTurn == true { Spinner(size: 10, line: 1.4) }
-                    Text(tv.screen?.caption.isEmpty == false ? tv.screen!.caption : now.map { tv.plan[$0].text } ?? tv.thread?.title ?? "")
-                        .font(.scaled(size: 13, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    if tv.thread?.inTurn == true { PulseDot() }
+                    Text(ScreenStrip.doing(tv, terminal: Feed.lastTerminal(tv).caption))
+                        .font(.scaled(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
                     Spacer(minLength: 0)
                     if let now {
-                        Text(verbatim: "\(now + 1)/\(tv.plan.count)").font(Theme.mono(12)).foregroundStyle(Theme.text2)
+                        Text(verbatim: "\(now + 1)/\(tv.plan.count)").font(Theme.mono(13)).foregroundStyle(Theme.text3)
                     }
                 }
                 .padding(.horizontal, 10)
-                .frame(height: 30)
+                .frame(height: 36)
                 .background(Theme.bg2)
             }
             .frame(width: 176)
@@ -914,11 +1109,7 @@ struct ThreadSkeleton: View {
         SkeletonScreen {
             VStack(alignment: .leading, spacing: nav.compact ? 10 : 18) {
                 if nav.compact {
-                    VStack(spacing: 0) {
-                        GhostWindow().frame(maxWidth: .infinity).aspectRatio(16 / 10, contentMode: .fit)
-                        HStack { SkeletonBar(width: 150); Spacer() }.padding(.horizontal, 12).frame(height: 48).background(Theme.bg2)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    SkeletonBlock(radius: 22).frame(maxWidth: .infinity).frame(height: 72)
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach([190, 150, 210, 170], id: \.self) { w in
                             HStack(spacing: 8) {

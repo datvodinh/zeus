@@ -304,7 +304,7 @@ struct StepRows: View {
     }
 }
 
-/// One step: the time in mono, the call's glyph, what it did; the running one in text color with a spinner. A tap
+/// One step: the time in mono, the call's glyph, what it did; the running one in text color with the pulse dot. A tap
 /// opens what the call showed under it.
 struct StepRow: View {
     let tool: ToolCall
@@ -325,7 +325,7 @@ struct StepRow: View {
                         .frame(width: 52, alignment: .leading)
                     Group {
                         if moving {
-                            Spinner(size: 13, line: 1.6)
+                            MarkGlyph(mark: .running)
                         } else if tool.running {
                             Circle().fill(Theme.text4).frame(width: 7, height: 7)
                         } else {
@@ -347,13 +347,6 @@ struct StepRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if moving, tool.isCommand {
-                OutputPeek(text: tool.text)
-                    .padding(.leading, 92)
-                    .padding(.trailing, 10)
-                    .padding(.bottom, 8)
-                    .transition(.opacity)
-            }
             if open {
                 ToolBody(tool: tool, several: false)
                     .padding(.horizontal, 10)
@@ -484,16 +477,18 @@ struct OutputPeek: View {
     }
 }
 
-/// Your message sent while a turn runs: dimmed until the agent takes it.
+/// Your message sent while a turn runs: dimmed until the agent takes it, "Sends after this step" in its mark line's place.
 struct QueuedBubble: View {
     let text: String
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
+        VStack(alignment: .trailing, spacing: 6) {
             YouBubble(text: text).opacity(0.5)
             Text("Sends after this step")
-                .font(.scaled(size: Theme.mac ? 12 : 13))
+                .font(.scaled(size: Theme.mac ? 13 : 16))
                 .foregroundStyle(Theme.text3)
+                .frame(minHeight: 22)
+                .accessibilityIdentifier("sends-after-step")
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }

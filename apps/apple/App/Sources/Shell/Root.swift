@@ -165,19 +165,16 @@ struct RootSheets: ViewModifier {
         @Bindable var nav = nav
         content
             .sheet(isPresented: $nav.account) { AccountSheet() }
-            .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
-                ProjectPanel(project: k.id)
-            }
             .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
                 ProjectSettingsSheet(project: k.id)
             }
-            .sheet(item: Binding(get: { nav.threadSheet == nil ? nav.approval.map(SheetKey.init) : nil }, set: { nav.approval = $0?.id })) { k in
+            .sheet(item: Binding(get: { nav.approval.map(SheetKey.init) }, set: { nav.approval = $0?.id })) { k in
                 ApprovalSheet(id: k.id)
             }
-            .sheet(item: Binding(get: { nav.threadSheet.map(SheetKey.init) }, set: { nav.threadSheet = $0?.id })) { k in
-                ThreadSheet(id: k.id)
+            .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { k in
+                NewThreadSheet(from: k.id)
             }
-            .overlay { if let id = nav.pip, nav.threadSheet != id { PipScreen(id: id) } }
+            .overlay { if let id = nav.pip, !nav.top(.thread(id)) { PipScreen(id: id) } }
             .sheet(isPresented: $nav.newSchedule) {
                 NewScheduleSheet(project: nav.newScheduleProject) { s in
                     nav.newSchedule = false

@@ -65,6 +65,37 @@ func TestNewThreadFromThread(t *testing.T) {
 	}
 }
 
+// New thread from the Overview starts a thread in the project from its first message: its own card in chat, named after
+// the message, and the coordinator hears who started it.
+func TestNewThreadInProject(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := newProject(t, app, "Books")
+	coord := b.StartCoordinator(coordStart)
+	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerSpawn})
+
+	var re *stack.RPCError
+	if _, err := app.Try(&pb.Request_ThreadSpawn{ThreadSpawn: &pb.ThreadSpawn{Project: "pr-none", Goal: "x"}}); !errors.As(err, &re) || re.Code != "not_found" {
+		t.Fatalf("unknown project: %v", err)
+	}
+	if _, err := app.Try(&pb.Request_ThreadSpawn{ThreadSpawn: &pb.ThreadSpawn{Project: pr.Id, Goal: " "}}); !errors.As(err, &re) || re.Code != "bad_request" {
+		t.Fatalf("empty goal: %v", err)
+	}
+	th := app.Do(&pb.Request_ThreadSpawn{ThreadSpawn: &pb.ThreadSpawn{Project: pr.Id, Goal: "follow up: email the totals. Use the usual list."}}).GetThreadDetail().Thread
+	app.Subscribe("thread:" + th.Id)
+	if th.Title != "follow up: email the totals" || th.Project != pr.Id || th.Goal != "follow up: email the totals. Use the usual list." {
+		t.Fatalf("new thread %+v", th)
+	}
+	app.Wait("chat:"+pr.Id, 30*time.Second, "its own card in chat", func(ev *pb.StreamEvent) bool {
+		s := ev.GetThreadStarted()
+		return s != nil && s.Thread.Id == th.Id
+	})
+	waitFinished(t, app, th.Id, 1)
+	stack.Eventually(t, 30*time.Second, "the coordinator hears you started it", func() bool {
+		return strings.Contains(coord.Calls(), "the person started this thread from the Overview")
+	})
+}
+
 // One thread may have at most 8 open threads it started; the 9th sessions_spawn is refused with the count.
 func TestSpawnLimitPerThread(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})

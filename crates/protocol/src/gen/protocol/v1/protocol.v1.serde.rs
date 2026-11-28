@@ -33216,6 +33216,9 @@ impl serde::Serialize for ThreadSpawn {
         if self.needs.is_some() {
             len += 1;
         }
+        if !self.project.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ThreadSpawn", len)?;
         if !self.from_thread.is_empty() {
             struct_ser.serialize_field("fromThread", &self.from_thread)?;
@@ -33228,6 +33231,9 @@ impl serde::Serialize for ThreadSpawn {
         }
         if let Some(v) = self.needs.as_ref() {
             struct_ser.serialize_field("needs", v)?;
+        }
+        if !self.project.is_empty() {
+            struct_ser.serialize_field("project", &self.project)?;
         }
         struct_ser.end()
     }
@@ -33244,6 +33250,7 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
             "goal",
             "title",
             "needs",
+            "project",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -33252,6 +33259,7 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
             Goal,
             Title,
             Needs,
+            Project,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -33277,6 +33285,7 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                             "goal" => Ok(GeneratedField::Goal),
                             "title" => Ok(GeneratedField::Title),
                             "needs" => Ok(GeneratedField::Needs),
+                            "project" => Ok(GeneratedField::Project),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -33300,6 +33309,7 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                 let mut goal__ = None;
                 let mut title__ = None;
                 let mut needs__ = None;
+                let mut project__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::FromThread => {
@@ -33326,6 +33336,12 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                             }
                             needs__ = map_.next_value()?;
                         }
+                        GeneratedField::Project => {
+                            if project__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("project"));
+                            }
+                            project__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ThreadSpawn {
@@ -33333,6 +33349,7 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                     goal: goal__.unwrap_or_default(),
                     title: title__.unwrap_or_default(),
                     needs: needs__,
+                    project: project__.unwrap_or_default(),
                 })
             }
         }

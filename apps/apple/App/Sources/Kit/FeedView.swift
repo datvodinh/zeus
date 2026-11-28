@@ -285,13 +285,7 @@ struct FeedRowView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("coordinator-note")
             } else if marks.queued.contains(id) {
-                VStack(alignment: .trailing, spacing: 6) {
-                    QueuedBubble(text: text)
-                    if mk.hasLine {
-                        MarkLine(marks: mk, ref: MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                QueuedBubble(text: text)
             } else {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
@@ -671,7 +665,7 @@ struct Composer: View {
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
         .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
-        .onChange(of: nav.threadSheet) { _, now in if now != nil { focused = false } }
+        .onChange(of: nav.current.count) { was, now in if now > was { focused = false } }
         .onChange(of: editing?.id) { _, now in
             if now != nil, let m = editing { text = m.text }
         }

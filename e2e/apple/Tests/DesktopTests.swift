@@ -93,7 +93,7 @@ final class DesktopTests: AppCase {
         type("new-thread-goal", "Check the refund flow on Safari. Use the test account.")
         see(text("Check the refund flow on Safari"))
         tap("new-thread-start")
-        see(el("thread-close"), 30)
+        see(el("thread-back"), 30)
         see(text("Check the refund flow on Safari"), 30)
     }
 

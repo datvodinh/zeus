@@ -1,6 +1,6 @@
 import XCTest
 
-/// iPhone Files: the coordinator's file cards open the viewer; the panel's Files lists Recent and folders, a conflict
+/// iPhone Files: the coordinator's file cards open the viewer; the Overview's Files shows cards and All files, a conflict
 /// copy resolves, a file moves to Recently Deleted and comes back; search finds a line inside a file and Ask in Chat
 /// sends the file with a message; the composer's + adds a project file.
 final class FilesTests: AppCase {
@@ -29,7 +29,9 @@ final class FilesTests: AppCase {
         tap("file-close")
         gone(el("file-viewer"))
 
-        openPanel("files")
+        openOverview("files")
+        see(el("overview-file"))
+        tap("overview-all-files")
         see(el("files-root"))
         see(text("Recent"))
         see(text("stripe-dashboard.png"))
@@ -74,7 +76,7 @@ final class FilesTests: AppCase {
         backFrom("Recently Deleted")
 
         tap("files-search")
-        gone(el("project-panel"))
+        gone(el("overview"))
         let field = app.searchFields.firstMatch
         see(field)
         field.tap()
@@ -131,9 +133,9 @@ final class FilesShotsTests: ShotCase {
         hideKeyboard()
         shot("FilesInChat")
 
-        openPanel("files")
-        shot("FilesPanelRow")
-        tap("panel-folders")
+        openOverview("files")
+        shot("OverviewFiles")
+        tap("overview-all-files")
         see(el("files-root"))
         shot("Files")
         let invoices = all("file-folder").matching(NSPredicate(format: "label CONTAINS %@", "invoices")).firstMatch

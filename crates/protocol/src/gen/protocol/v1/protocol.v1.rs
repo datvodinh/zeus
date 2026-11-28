@@ -1738,7 +1738,8 @@ pub struct ThreadAct {
     pub action: ::prost::alloc::string::String,
 }
 /// ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
-/// thread's brief as context, and nothing else links the two. Title defaults to the goal's first sentence, needs to the
+/// thread's brief as context, and nothing else links the two. Without from_thread it starts one in project (the
+/// Overview's New thread, whose first message is the goal). Title defaults to the goal's first sentence, needs to the
 /// project's. Answered with ThreadDetail.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSpawn {
@@ -1750,6 +1751,8 @@ pub struct ThreadSpawn {
     pub title: ::prost::alloc::string::String,
     #[prost(message, optional, tag="4")]
     pub needs: ::core::option::Option<Needs>,
+    #[prost(string, tag="5")]
+    pub project: ::prost::alloc::string::String,
 }
 /// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -259,10 +259,8 @@ struct FileViewer: View {
 
     private func ask() {
         client.attachments.reference(project: target.project, path: path, size: entry?.size ?? 0, mime: entry?.mime ?? "")
-        let underChat = nav.panel == target.project
         dismiss()
-        nav.panel = nil
-        if !underChat { nav.open(.chat(target.project)) }
+        nav.returnToChat(target.project)
         nav.focusComposer += 1
     }
 

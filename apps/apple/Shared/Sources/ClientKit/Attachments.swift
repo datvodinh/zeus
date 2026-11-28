@@ -112,18 +112,35 @@ public final class Attachments {
         if let i = items.firstIndex(where: { $0.id == id }) { f(&items[i]) }
     }
 
-    private func start(_ id: String) {
-        guard let client, let it = items.first(where: { $0.id == id }), let body = bodies[id] else { return }
-        set(id) { $0.state = .uploading(0) }
-        var c = URLComponents(url: client.base.appending(path: "v1/files/\(it.project)/upload"), resolvingAgainstBaseURL: false)
-        c?.queryItems = [URLQueryItem(name: "name", value: it.name)]
-        guard let url = c?.url else { return }
+    /// Puts a file straight into the project's uploads/ (the Overview's Add file), without the composer's tray.
+    public func put(project: String, name: String, data: Data, mime: String) async throws {
+        guard Int64(data.count) <= Self.maxBytes else { throw BrokerError(Self.tooBig) }
+        guard let client, let req = Self.request(client, project: project, name: name, mime: mime) else { return }
+        let (out, res) = try await client.session.upload(for: req, from: data)
+        let code = (res as? HTTPURLResponse)?.statusCode ?? 0
+        guard code == 200 else {
+            let why = String(data: out, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            throw BrokerError(code == 413 ? Self.tooBig : why.isEmpty ? "Upload failed" : why)
+        }
+    }
+
+    private static func request(_ client: Client, project: String, name: String, mime: String) -> URLRequest? {
+        var c = URLComponents(url: client.base.appending(path: "v1/files/\(project)/upload"), resolvingAgainstBaseURL: false)
+        c?.queryItems = [URLQueryItem(name: "name", value: name)]
+        guard let url = c?.url else { return nil }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        req.setValue(it.mime, forHTTPHeaderField: "Content-Type")
+        req.setValue(mime, forHTTPHeaderField: "Content-Type")
         if let scheme = client.base.scheme, let host = client.base.host() {
             req.setValue("\(scheme)://\(host)\(client.base.port.map { ":\($0)" } ?? "")", forHTTPHeaderField: "Origin")
         }
+        return req
+    }
+
+    private func start(_ id: String) {
+        guard let client, let it = items.first(where: { $0.id == id }), let body = bodies[id] else { return }
+        set(id) { $0.state = .uploading(0) }
+        guard let req = Self.request(client, project: it.project, name: it.name, mime: it.mime) else { return }
         let progress = UploadProgress { [weak self] p in
             Task { @MainActor in
                 self?.set(id) { if case .uploading = $0.state { $0.state = .uploading(p) } }
