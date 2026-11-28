@@ -118,13 +118,6 @@ type Server struct {
 	screens      map[string]bool                   // run -> live screen announced
 	lastActivity map[string]string                 // machine -> activity last sent to the fleet
 	release      map[string]bool                   // run -> place the thread again when it stops (its credential was revoked)
-	// claudeSetup is the machine running the one-time Claude token setup, and claudeShown whether its Inbox item is up.
-	claudeSetup string
-	claudeShown bool
-	// signins are the sign-ins the app started that run on a computer now, by login id; renewing the logins
-	// being renewed, since when.
-	signins  map[string]*signinRun
-	renewing map[string]time.Time
 	// modelProbes are the model-list probes running, by harness, since when.
 	modelProbes map[string]time.Time
 	approvals   map[string]chan *pb.ApprovalDecision
@@ -440,7 +433,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		}
 		if time.Since(lastRenew) >= renewCheck {
 			lastRenew = time.Now()
-			s.renewLogins(ctx)
+			s.logins.Renew(ctx)
 		}
 		if time.Since(lastCompact) > time.Hour {
 			lastCompact = time.Now()

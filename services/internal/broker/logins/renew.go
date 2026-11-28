@@ -1,4 +1,4 @@
-package broker
+package logins
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/fleet"
 )
 
 // The keeper: only the broker's copy of a shared sign-in renews, one renewal at a time, on one computer that has the
@@ -25,9 +26,9 @@ const renewWait = 5 * time.Minute
 var refusedWords = []string{"invalid_grant", "refresh_token_reused", "refresh_token_expired", "refresh_token_invalidated", "revoked",
 	"already been used", "signed out", "unauthorized"}
 
-func (s *Server) renewLogins(ctx context.Context) {
+func (s *Service) Renew(ctx context.Context) {
 	for _, h := range renewable {
-		b, err := s.sharedLogin(ctx, h)
+		b, err := s.Shared(ctx, h)
 		if err != nil || b.State == "expired" || !s.renewDue(b) {
 			continue
 		}
@@ -51,13 +52,13 @@ func (s *Server) renewLogins(ctx context.Context) {
 			s.renewDone(h)
 			continue
 		}
-		s.audit(ctx, d.ID, "login.renew", map[string]string{"harness": h})
+		s.host.Audit(ctx, d.ID, "login.renew", map[string]string{"harness": h})
 	}
 }
 
-func (s *Server) renewDue(b *loginBlob) bool {
+func (s *Service) renewDue(b *Blob) bool {
 	now := time.Now().UnixMilli()
-	every := s.cfg.LoginRenewEvery
+	every := s.cfg.RenewEvery
 	if every <= 0 {
 		every = 24 * time.Hour
 	}
@@ -67,7 +68,7 @@ func (s *Server) renewDue(b *loginBlob) bool {
 	return b.ExpiresMs > 0 && b.ExpiresMs-now < (b.ExpiresMs-b.RenewedMs)/2
 }
 
-func (s *Server) renewDone(h string) {
+func (s *Service) renewDone(h string) {
 	s.mu.Lock()
 	delete(s.renewing, h)
 	s.mu.Unlock()
@@ -75,9 +76,9 @@ func (s *Server) renewDone(h string) {
 
 // renewReport stores the renewed file, or marks the sign-in expired when the vendor refused the renewal and raises
 // the harness's one sign-in item. Anything else is retried at the next due check.
-func (s *Server) renewReport(ctx context.Context, d *daemonSess, h string, l *pb.LoginReport) error {
+func (s *Service) renewReport(ctx context.Context, d *fleet.Machine, h string, l *pb.LoginReport) error {
 	s.renewDone(h)
-	b, err := s.sharedLogin(ctx, h)
+	b, err := s.Shared(ctx, h)
 	if err != nil {
 		return nil
 	}
@@ -90,7 +91,7 @@ func (s *Server) renewReport(ctx context.Context, d *daemonSess, h string, l *pb
 		if err := s.putSharedLogin(ctx, h, b); err != nil {
 			return err
 		}
-		s.audit(ctx, d.ID, "login.renewed", map[string]string{"harness": h})
+		s.host.Audit(ctx, d.ID, "login.renewed", map[string]string{"harness": h})
 		s.pushLoginUpdated(ctx, h, false)
 		s.loginChanged(ctx, h)
 		return nil
@@ -104,13 +105,13 @@ func (s *Server) renewReport(ctx context.Context, d *daemonSess, h string, l *pb
 	if err := s.putSharedLogin(ctx, h, b); err != nil {
 		return err
 	}
-	s.audit(ctx, d.ID, "login.expired", map[string]string{"harness": h})
+	s.host.Audit(ctx, d.ID, "login.expired", map[string]string{"harness": h})
 	s.loginChanged(ctx, h)
 	s.raiseLoginRequired(ctx, h)
 	return nil
 }
 
 // raiseLoginRequired is the harness's one sign-in item: in the Inbox, with no computer.
-func (s *Server) raiseLoginRequired(ctx context.Context, h string) {
-	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: loginID(h), Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{Harness: h}}})
+func (s *Service) raiseLoginRequired(ctx context.Context, h string) {
+	s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: loginID(h), Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{Harness: h}}})
 }

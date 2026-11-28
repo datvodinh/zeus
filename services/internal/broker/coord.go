@@ -268,7 +268,7 @@ func (s *Server) handleCoord(ctx context.Context, c *coordSess, req *pb.Request)
 		s.wakeDone(ctx, c, p.WakeDone)
 		return nil, nil
 	case *pb.Request_LoginReport:
-		s.coordLoginReport(ctx, p.LoginReport)
+		s.logins.CoordinatorReport(ctx, p.LoginReport)
 		return nil, nil
 	case *pb.Request_CoordTool:
 		res, err := s.coordTool(ctx, p.CoordTool)

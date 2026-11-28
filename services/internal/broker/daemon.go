@@ -237,7 +237,7 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	go func() {
 		bg := context.WithoutCancel(ctx)
 		s.offerUpdate(bg, d, h.Version)
-		s.offerClaudeSetup(bg, d, f.Harnesses)
+		s.logins.OfferClaudeSetup(bg, d, f.Harnesses)
 		s.resumeRunsOn(bg, d)
 		s.replacePaused(bg)
 	}()
@@ -252,7 +252,7 @@ func (s *Server) daemonGone(ctx context.Context, d *daemonSess) {
 		s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.offline", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
 	}
 	s.logger.Info("machine offline", "machine", d.ID)
-	s.endClaudeSetup(ctx, d.ID)
+	s.logins.EndClaudeSetup(ctx, d.ID)
 	s.desktopsGone(ctx, d.ID)
 	// Runs on it move after MoveAfter unless it comes back.
 	go func() {
@@ -315,11 +315,11 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		return nil, nil
 	case *pb.Request_LoginReport:
 		if p.LoginReport.LoginId != "" {
-			return nil, s.signinReport(ctx, d, p.LoginReport)
+			return nil, s.logins.SigninReport(ctx, d, p.LoginReport)
 		}
-		return nil, s.loginReport(ctx, d, p.LoginReport)
+		return nil, s.logins.Report(ctx, d, p.LoginReport)
 	case *pb.Request_LoginFileChanged:
-		return nil, s.loginFileChanged(ctx, d, p.LoginFileChanged)
+		return nil, s.logins.FileChanged(ctx, d, p.LoginFileChanged)
 	case *pb.Request_ModelsReport:
 		return nil, s.modelsReport(ctx, d, p.ModelsReport)
 	case *pb.Request_CapabilityResult:

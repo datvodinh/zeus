@@ -928,7 +928,7 @@ func (s *Server) replacePaused(ctx context.Context) {
 			continue
 		}
 		if t.Reason == pausedSignedOut {
-			if b, err := s.sharedLogin(ctx, t.Harness); err != nil || b.State != "ok" {
+			if b, err := s.logins.Shared(ctx, t.Harness); err != nil || b.State != "ok" {
 				continue
 			}
 		}
@@ -1028,7 +1028,7 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 	}
 	s.audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
 	l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
-	if s.sharedLease(ctx, r.Harness, r.Model, l) {
+	if s.logins.Lease(ctx, r.Harness, r.Model, l) {
 		s.recordLease(ctx, loginKind, r.Harness, "", r, g.Expires)
 	}
 	// Claude Code on the key reads it through apiKeyHelper, never from its environment.

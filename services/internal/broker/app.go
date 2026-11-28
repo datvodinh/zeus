@@ -231,18 +231,18 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_QuestionAnswer:
 		return nil, s.answerQuestion(ctx, a.who, p.QuestionAnswer)
 	case *pb.Request_LoginList:
-		return &pb.Response{Result: &pb.Response_Logins{Logins: s.loginList(ctx)}}, nil
+		return &pb.Response{Result: &pb.Response_Logins{Logins: s.logins.List(ctx)}}, nil
 	case *pb.Request_LoginStart:
-		l, err := s.loginStart(ctx, a.who, p.LoginStart)
+		l, err := s.logins.Start(ctx, a.who, p.LoginStart)
 		return loginRes(l, err)
 	case *pb.Request_LoginAnswer:
-		l, err := s.loginAnswer(ctx, a.who, p.LoginAnswer)
+		l, err := s.logins.Answer(ctx, a.who, p.LoginAnswer)
 		return loginRes(l, err)
 	case *pb.Request_LoginCancel:
-		l, err := s.loginCancel(ctx, p.LoginCancel)
+		l, err := s.logins.Cancel(ctx, p.LoginCancel)
 		return loginRes(l, err)
 	case *pb.Request_LoginEnd:
-		l, err := s.loginEnd(ctx, a.who, p.LoginEnd)
+		l, err := s.logins.End(ctx, a.who, p.LoginEnd)
 		return loginRes(l, err)
 	case *pb.Request_ModelsList:
 		m, err := s.modelsList(ctx, p.ModelsList.Harness, p.ModelsList.Refresh)
@@ -295,7 +295,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_CredentialSet:
 		return nil, s.setCredential(ctx, a.who, p.CredentialSet)
 	case *pb.Request_LoginCode:
-		return nil, s.loginCode(ctx, a.who, p.LoginCode)
+		return nil, s.logins.Code(ctx, a.who, p.LoginCode)
 	case *pb.Request_CredentialList:
 		out, err := s.credentialList(ctx)
 		if err != nil {
