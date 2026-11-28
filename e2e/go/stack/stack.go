@@ -139,14 +139,23 @@ func FreshDB(t testing.TB) string {
 	return strings.Replace(AdminDB, "/app?", "/"+name+"?", 1)
 }
 
-// FreePort picks a free localhost port.
+// handedPorts are the ports FreePort gave out in this process. The kernel may offer a port again as soon as its
+// probe listener closes, so two stacks starting at once could be given the same one.
+var handedPorts sync.Map
+
+// FreePort picks a free localhost port, never the same one twice in a test process.
 func FreePort(t testing.TB) int {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	for {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		port := l.Addr().(*net.TCPAddr).Port
+		_ = l.Close()
+		if _, taken := handedPorts.LoadOrStore(port, true); !taken {
+			return port
+		}
 	}
-	defer func() { _ = l.Close() }()
-	return l.Addr().(*net.TCPAddr).Port
 }
 
 // Proc is a running process with its log.
