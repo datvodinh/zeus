@@ -29,12 +29,8 @@
     "crates/client-core/src/view.rs": 753,
     "e2e/apple/Tests/ShotsTests.swift": 580,
     "e2e/apple/Tests/Stack.swift": 531,
-    "e2e/go/fakes/acp/main.go": 721,
-    "e2e/go/fakes/claude/main.go": 703,
-    "e2e/go/fakes/codex/main.go": 788,
     "proto/protocol/v1/api.proto": 1125,
-    "proto/protocol/v1/common.proto": 552,
-    "services/internal/broker/auth/signin.go": 654
+    "proto/protocol/v1/common.proto": 552
   },
   "folders": {
     "apps/apple/App/Sources/Kit": 16,

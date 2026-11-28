@@ -1,0 +1,227 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+func (f *fake) emit(v any) {
+	f.outMu.Lock()
+	defer f.outMu.Unlock()
+	b, _ := json.Marshal(v)
+	_, _ = f.out.Write(append(b, '\n'))
+	_ = f.out.Flush()
+}
+
+func (f *fake) runTurn(prompt string) {
+	select {
+	case <-f.interrupt:
+	default:
+	}
+	f.turn++
+	f.record("turn", map[string]any{"prompt": prompt, "model": f.model})
+	f.env = map[string]any{}
+	lines := strings.Split(prompt, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if l := strings.TrimSpace(lines[i]); strings.HasPrefix(l, "{") && json.Unmarshal([]byte(l), &f.env) == nil {
+			break
+		}
+	}
+	f.emit(map[string]any{"type": "system", "subtype": "init", "cwd": f.cwd, "session_id": f.session, "model": f.model, "tools": []string{"Bash", "Read", "Write", "Edit"}, "permissionMode": "bypassPermissions"})
+	var rule *Rule
+	for i := range f.scen.Rules {
+		r := &f.scen.Rules[i]
+		if (r.Once && f.used[i]) || (r.Model != "" && r.Model != f.model) {
+			continue
+		}
+		ok := true
+		for _, m := range r.Match {
+			if !strings.Contains(prompt, m) {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			f.used[i] = true
+			rule = r
+			break
+		}
+	}
+	start := time.Now()
+	if rule == nil {
+		f.text("I have nothing scripted for this.")
+		f.result(start, false, "")
+		return
+	}
+	for _, s := range rule.Steps {
+		switch {
+		case s.SleepMs > 0:
+			select {
+			case <-time.After(time.Duration(s.SleepMs) * time.Millisecond):
+			case <-f.interrupt:
+				f.record("interrupted", map[string]any{})
+				f.result(start, false, "")
+				return
+			}
+		case s.Text != "":
+			f.stream("text", f.expand(s.Text), s.ChunkMs)
+		case s.Think != "":
+			f.stream("thinking", s.Think, s.ChunkMs)
+		case s.Tool != "":
+			f.tool(s.Tool, f.expandMap(s.Input))
+		case s.MCP != "":
+			f.callMCP(s.MCP, f.expandMap(s.Args))
+		case s.Todo != nil:
+			todos := []any{}
+			for _, t := range s.Todo {
+				todos = append(todos, map[string]any{"content": t["content"], "status": t["status"], "activeForm": t["content"]})
+			}
+			id := f.toolUse("TodoWrite", map[string]any{"todos": todos})
+			f.toolResult(id, "Todos have been modified successfully.", false)
+		case s.Usage > 0:
+			f.rateLimit("allowed", s.Usage)
+		case s.Limit:
+			f.rateLimit("rejected", 1)
+			f.result(start, true, "Claude usage limit reached. Your limit will reset at 5pm.")
+			return
+		case s.Fail != "":
+			fmt.Fprintln(os.Stderr, s.Fail)
+			_ = f.out.Flush()
+			os.Exit(1)
+		case s.Exit:
+			f.result(start, false, "")
+			_ = f.out.Flush()
+			time.Sleep(300 * time.Millisecond)
+			os.Exit(0)
+		}
+	}
+	f.result(start, false, "")
+}
+
+func (f *fake) rateLimit(status string, util float64) {
+	reset := time.Now().Add(time.Hour).Unix()
+	f.emit(map[string]any{"type": "rate_limit_event", "rate_limit_info": map[string]any{"status": status, "resetsAt": reset, "rateLimitType": "five_hour",
+		"unifiedWindows": map[string]any{"five_hour": map[string]any{"utilization": util, "resetsAt": reset, "status": status}}}, "session_id": f.session})
+}
+
+func (f *fake) msgID() string {
+	f.msgN++
+	return fmt.Sprintf("msg_%s_%d", f.session[:8], f.msgN)
+}
+
+func (f *fake) stream(kind string, text string, chunkMs int) {
+	id := f.msgID()
+	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "message_start", "message": map[string]any{"id": id}}})
+	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "content_block_start", "index": 0, "content_block": map[string]any{"type": kind}}})
+	words := strings.SplitAfter(text, " ")
+	for i := 0; i < len(words); i += 3 {
+		chunk := strings.Join(words[i:min(i+3, len(words))], "")
+		delta := map[string]any{"type": "text_delta", "text": chunk}
+		if kind == "thinking" {
+			delta = map[string]any{"type": "thinking_delta", "thinking": chunk}
+		}
+		f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "content_block_delta", "index": 0, "delta": delta}})
+		if chunkMs > 0 {
+			time.Sleep(time.Duration(chunkMs) * time.Millisecond)
+		}
+	}
+	block := map[string]any{"type": kind, "text": text}
+	if kind == "thinking" {
+		block = map[string]any{"type": kind, "thinking": text}
+	}
+	f.emit(map[string]any{"type": "assistant", "message": map[string]any{"id": id, "content": []any{block}}, "session_id": f.session})
+	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "content_block_stop", "index": 0}})
+	f.emit(map[string]any{"type": "stream_event", "event": map[string]any{"type": "message_stop"}})
+}
+
+func (f *fake) text(t string) { f.stream("text", t, 0) }
+
+func (f *fake) toolUse(name string, input map[string]any) string {
+	f.toolN++
+	id := fmt.Sprintf("toolu_%s_%d", f.session[:8], f.toolN)
+	f.emit(map[string]any{"type": "assistant", "message": map[string]any{"id": f.msgID(), "content": []any{map[string]any{"type": "tool_use", "id": id, "name": name, "input": input}}}, "session_id": f.session})
+	return id
+}
+
+func (f *fake) toolResult(id, content string, isErr bool) {
+	f.emit(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": []any{map[string]any{"type": "tool_result", "tool_use_id": id, "content": content, "is_error": isErr}}}, "session_id": f.session})
+}
+
+// allowed runs the PreToolUse hook like Claude Code does.
+func (f *fake) allowed(name string, input map[string]any, id string) (bool, string) {
+	if f.hook == "" {
+		return true, ""
+	}
+	in, _ := json.Marshal(map[string]any{"session_id": f.session, "cwd": f.cwd, "hook_event_name": "PreToolUse", "tool_name": name, "tool_input": input, "tool_use_id": id, "permission_mode": "bypassPermissions"})
+	cmd := exec.Command("sh", "-c", f.hook)
+	cmd.Stdin = strings.NewReader(string(in))
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return false, "hook failed: " + err.Error()
+	}
+	var res struct {
+		H struct {
+			Decision string `json:"permissionDecision"`
+			Reason   string `json:"permissionDecisionReason"`
+		} `json:"hookSpecificOutput"`
+	}
+	_ = json.Unmarshal(out, &res)
+	f.record("hook", map[string]any{"tool": name, "decision": res.H.Decision, "reason": res.H.Reason})
+	return res.H.Decision == "allow", res.H.Reason
+}
+
+func (f *fake) tool(name string, input map[string]any) {
+	id := f.toolUse(name, input)
+	if ok, reason := f.allowed(name, input, id); !ok {
+		f.toolResult(id, fmt.Sprintf("PreToolUse:%s hook error: %s", name, reason), true)
+		return
+	}
+	s := func(k string) string { v, _ := input[k].(string); return v }
+	switch name {
+	case "Bash":
+		cmd := exec.Command("sh", "-c", s("command"))
+		cmd.Dir = f.cwd
+		out, err := cmd.CombinedOutput()
+		f.record("exec", map[string]any{"command": s("command"), "ok": err == nil})
+		f.toolResult(id, string(out), err != nil)
+	case "Write":
+		p := s("file_path")
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(f.cwd, p)
+		}
+		err := os.WriteFile(p, []byte(s("content")), 0o644)
+		if err != nil {
+			f.toolResult(id, err.Error(), true)
+			return
+		}
+		f.toolResult(id, "File created successfully at: "+p, false)
+	case "Read":
+		p := s("file_path")
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(f.cwd, p)
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			f.toolResult(id, err.Error(), true)
+			return
+		}
+		f.toolResult(id, string(b), false)
+	default:
+		f.toolResult(id, "ok", false)
+	}
+}
+
+func (f *fake) result(start time.Time, isErr bool, msg string) {
+	r := map[string]any{"type": "result", "subtype": "success", "is_error": isErr, "duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": 0.01,
+		"session_id": f.session, "terminal_reason": "completed", "result": msg, "usage": map[string]any{"input_tokens": 10, "output_tokens": 20}}
+	if isErr {
+		r["subtype"] = "error_during_execution"
+	}
+	f.emit(r)
+}
