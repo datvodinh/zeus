@@ -72,6 +72,7 @@ struct ThreadScreen: View {
                         .contentTransition(.opacity)
                         .animation(.easeOut(duration: 0.2), value: ThreadWords.status(t, machine: machine, plan: tv.plan))
                         .frame(maxWidth: .infinity, minHeight: 24)
+                        .opacity(planOpen ? 0 : 1)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("thread-status")
                 }
