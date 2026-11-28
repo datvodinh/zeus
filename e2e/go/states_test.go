@@ -150,6 +150,15 @@ func TestThreadStatesIdleResolvedAndSteer(t *testing.T) {
 	})
 	waitIdle(t, app, pr.Id, delta.Id)
 	for _, th := range []*pb.Thread{gamma, delta} {
+		// The idle state came on the chat stream; the thread's own stream may be a moment behind.
+		stack.Eventually(t, 30*time.Second, th.Title+" finished", func() bool {
+			for _, ev := range app.Events("thread:" + th.Id) {
+				if ev.GetThreadFinished() != nil {
+					return true
+				}
+			}
+			return false
+		})
 		n := 0
 		for _, ev := range app.Events("thread:" + th.Id) {
 			if ev.GetThreadFinished() != nil {
