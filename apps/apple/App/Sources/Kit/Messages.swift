@@ -356,17 +356,21 @@ struct HoldLayer: ViewModifier {
 
     func body(content: Content) -> some View {
         let actions = MessageActions.shared
-        content.overlay {
-            if let m = actions.held, actions.heldIn == layer {
-                GeometryReader { g in
-                    let origin = g.frame(in: .global).origin
-                    HoldMenu(ref: m, frame: actions.heldFrame.offsetBy(dx: -origin.x, dy: -origin.y), marks: actions.heldMarks,
-                             top: max(g.safeAreaInsets.top, 54))
+        let held = actions.held != nil && actions.heldIn == layer
+        content
+            .blur(radius: held ? 7 : 0, opaque: true)
+            .animation(.easeOut(duration: 0.2), value: held)
+            .overlay {
+                if let m = actions.held, actions.heldIn == layer {
+                    GeometryReader { g in
+                        let origin = g.frame(in: .global).origin
+                        HoldMenu(ref: m, frame: actions.heldFrame.offsetBy(dx: -origin.x, dy: -origin.y), marks: actions.heldMarks,
+                                 top: max(g.safeAreaInsets.top, 54))
+                    }
+                    .ignoresSafeArea()
+                    .transition(.opacity)
                 }
-                .ignoresSafeArea()
-                .transition(.opacity)
             }
-        }
     }
 }
 
@@ -669,42 +673,9 @@ enum ThreadWords {
     }
 }
 
-/// The hold menu's dim: black 50% over a 7 pt blur of what is under it, so the chat stays visible.
+/// The hold menu's dim: black 50% over the layer, which blurs by 7 pt under it, so the chat stays visible.
 struct Dim: View {
     var body: some View {
-        #if os(iOS)
-        BackdropBlur(fraction: 0.3).overlay(Color.black.opacity(0.5))
-        #else
-        Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.5))
-        #endif
+        Color.black.opacity(0.5)
     }
 }
-
-#if os(iOS)
-/// A blur lighter than any material: a system blur stopped part of the way in.
-struct BackdropBlur: UIViewRepresentable {
-    let fraction: CGFloat
-
-    func makeUIView(context: Context) -> UIVisualEffectView {
-        let v = UIVisualEffectView(effect: nil)
-        let a = UIViewPropertyAnimator(duration: 1, curve: .linear) { v.effect = UIBlurEffect(style: .regular) }
-        a.pausesOnCompletion = true
-        a.fractionComplete = fraction
-        context.coordinator.animator = a
-        return v
-    }
-
-    func updateUIView(_ v: UIVisualEffectView, context: Context) {}
-
-    static func dismantleUIView(_ v: UIVisualEffectView, coordinator: Coordinator) {
-        coordinator.animator?.stopAnimation(true)
-        coordinator.animator = nil
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    final class Coordinator {
-        var animator: UIViewPropertyAnimator?
-    }
-}
-#endif

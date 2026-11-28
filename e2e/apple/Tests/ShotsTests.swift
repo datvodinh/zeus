@@ -394,7 +394,7 @@ final class PlanShotsTests: ShotCase {
        {"mcp":"start_thread","args":{"title":"Update the docs","goal":"start: docs","needs":{"kind":"code"}}},
        {"mcp":"post_message","args":{"text":"[Prepare refunds](thread:{{var.thread1}}) is checking which customers were charged twice.\n[Update the docs](thread:{{var.thread2}}) is rewriting the refunds page."}}]},
      {"match":["chat.message","report"],"steps":[{"mcp":"post_message","args":{"text":"Here is where the refunds stand.\nThree customers were charged twice on the 14th, all through the EU account.\nTwo of them already got a credit note in October, so they are skipped.\nThe third, Northwind, is owed $2,140.18 and is ready to refund.\nThe refund export now lists the charge, the credit note and the refund on one line.\nThe docs page explains the export columns and links to the runbook.\nNothing else is waiting on you until the refund is confirmed.\nI'll post again when it has gone out."}}]},
-     {"match":[""],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]}
+     {"match":[""],"steps":[]}
     ]}
     """#
 
@@ -426,9 +426,10 @@ final class PlanShotsTests: ShotCase {
         openChat("Billing web")
         send("start: plan")
         see(text("is rewriting the refunds page"), 60)
-        send("Keep the old export for Safari")
         hideKeyboard()
         shot("Summary")
+        send("Keep the old export for Safari")
+        hideKeyboard()
 
         try await Task.sleep(for: .seconds(22))
         try await broker.chat(pid, "report")
@@ -446,7 +447,7 @@ final class PlanShotsTests: ShotCase {
         see(target, 20)
         target.tap()
         gone(el("forward-sheet"))
-        see(el("forwarded-to"), 20)
+        see(all("message-marks").matching(NSPredicate(format: "label CONTAINS %@", "Forwarded to")).firstMatch, 20)
 
         try await eventually("the docs thread is done", 60) {
             self.openPanelIfNeeded()

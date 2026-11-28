@@ -426,6 +426,8 @@ struct YouBubble: View {
     var marks: MarksVm?
     var ref: MessageRef?
 
+    private var hangs: Bool { if let m = marks { return ref != nil && !m.hasLine && !m.chips.isEmpty } else { return false } }
+
     var body: some View {
         HStack {
             Spacer(minLength: Theme.mac ? 120 : 60)
@@ -455,6 +457,7 @@ struct YouBubble: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
+            .frame(minHeight: 51)
             .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.mac ? Theme.bg2 : Theme.bg3))
             .overlay(alignment: .bottomLeading) {
                 if let m = marks, let ref, !m.hasLine, !m.chips.isEmpty {
@@ -463,6 +466,7 @@ struct YouBubble: View {
                 }
             }
         }
+        .padding(.bottom, hangs ? 16 : 0)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("you-message")
     }
