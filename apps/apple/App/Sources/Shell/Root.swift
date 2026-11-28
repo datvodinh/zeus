@@ -126,28 +126,36 @@ struct PhoneRoot: View {
             Tab("Projects", systemImage: "square.grid.2x2", value: PhoneTab.projects) {
                 NavigationStack(path: $nav.projectsPath) {
                     ProjectsScreen()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .projects)
                 .environment(\.coverZoom, zoom)
             }
             Tab("Inbox", systemImage: "tray", value: PhoneTab.inbox) {
                 NavigationStack(path: $nav.inboxPath) {
                     InboxScreen()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .inbox)
             }
             .badge(inbox.needsYou)
             Tab("Schedules", systemImage: "calendar", value: PhoneTab.schedules) {
                 NavigationStack(path: $nav.schedulesPath) {
                     SchedulesHome()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .schedules)
             }
             Tab("Machines", systemImage: "desktopcomputer", value: PhoneTab.machines) {
                 NavigationStack(path: $nav.machinesPath) {
                     MachinesScreen()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .machines)
             }
         }
         .tint(Theme.text)

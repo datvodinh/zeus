@@ -35,9 +35,25 @@ enum Route: Hashable, Codable {
     case search
 }
 
+extension Route {
+    /// iPhone: chat, Overview, thread and take-over pages own the whole screen, as on the boards; the tab bar hides
+    /// while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
+    var ownsScreen: Bool {
+        switch self {
+        case .chat, .thread, .overview, .newThread, .takeover, .control, .approval: true
+        default: false
+        }
+    }
+}
+
 /// iPhone: four tabs, one per kind of thing.
 enum PhoneTab: Hashable {
     case projects, inbox, schedules, machines
+}
+
+extension EnvironmentValues {
+    /// iPhone: the tab whose stack a screen is in.
+    @Entry var phoneTab: PhoneTab? = nil
 }
 
 /// Words typed in the composer to answer a question.
@@ -186,6 +202,20 @@ final class Nav {
     /// iPhone: whether this page is the one on top of the current tab.
     func top(_ r: Route) -> Bool { compact && current.last == r }
 
+    /// iPhone: a tab's stack.
+    func stack(_ t: PhoneTab) -> [Route] {
+        switch t {
+        case .projects: projectsPath
+        case .inbox: inboxPath
+        case .schedules: schedulesPath
+        case .machines: machinesPath
+        }
+    }
+
+    /// iPhone: whether a tab's bar is hidden, read by every screen in its stack from this one state, so the bar comes
+    /// back as the pop starts rather than after the page has gone.
+    func barHidden(_ t: PhoneTab) -> Bool { stack(t).contains(where: \.ownsScreen) }
+
     /// iPhone: the current tab's stack.
     var current: [Route] {
         get {
@@ -224,6 +254,24 @@ final class Nav {
     }
 }
 
+/// iPhone: shows or hides the tab bar from the stack's state (`Nav.barHidden`), the same on every screen in the stack.
+struct TabBarShown: ViewModifier {
+    @Environment(Nav.self) private var nav
+    @Environment(\.phoneTab) private var tab
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if let tab {
+            content.toolbar(nav.barHidden(tab) ? .hidden : .visible, for: .tabBar)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
 /// The view for a pushed route.
 struct RouteView: View {
     @Environment(Nav.self) private var nav
@@ -231,18 +279,10 @@ struct RouteView: View {
 
     var body: some View {
         #if os(iOS)
-        screen.toolbar(fullScreen ? .hidden : .automatic, for: .tabBar)
+        screen.modifier(TabBarShown())
         #else
         screen
         #endif
-    }
-
-    /// Chat, thread and take-over screens own the whole iPhone screen, as on the boards.
-    private var fullScreen: Bool {
-        switch route {
-        case .chat, .thread, .overview, .newThread, .takeover, .control, .approval: true
-        default: false
-        }
     }
 
     @ViewBuilder private var screen: some View {
