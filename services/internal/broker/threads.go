@@ -599,7 +599,7 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 	if cur, err := s.q.GetThread(ctx, t.ID); err == nil && (cur.State == "paused" || cur.State == "done") {
 		return
 	}
-	proposals := takeProposals(r.ID)
+	proposals := s.memory.TakeProposals(r.ID)
 	summary := s.lastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
 	state, kind := "", "thread.idle"

@@ -34,7 +34,6 @@ import (
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
-	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/common/ids"
 )
 
@@ -92,12 +91,12 @@ type Config struct {
 
 // Server is the broker.
 type Server struct {
+	features
 	cfg Config
 	// lastMemoryTick throttles memoryTick, lastFilesUpkeep the hourly files pass (housekeeping goroutine only).
 	lastMemoryTick, lastFilesUpkeep time.Time
 	pool                            *pgxpool.Pool
 	q                               *store.Queries
-	schedules                       *schedules.Service
 	log                             *eventlog.Log
 	ca                              *pairing.CA
 	auth                            *auth.Auth
@@ -269,7 +268,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		watchers: map[string]map[*appSess]watchMode{}, driving: map[string]*appSess{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
-	s.schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s})
+	s.features = newFeatures(s, cfg, pool, q)
 	s.assignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.

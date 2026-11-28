@@ -40,7 +40,6 @@
     "services/internal/broker/desktops.go": 643,
     "services/internal/broker/files_app.go": 630,
     "services/internal/broker/files.go": 537,
-    "services/internal/broker/memory.go": 663,
     "services/internal/broker/screens.go": 577,
     "services/internal/broker/sessions.go": 782,
     "services/internal/broker/signin.go": 582,

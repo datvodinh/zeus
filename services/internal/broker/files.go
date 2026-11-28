@@ -85,7 +85,7 @@ func (s *Server) generatedFiles(ctx context.Context, project string, t *store.Th
 		b.WriteString(line)
 	}
 	for _, e := range all {
-		if e.Status != "active" || !memVisible(e, t) {
+		if e.Status != "active" || !s.memory.Visible(e, t) {
 			continue
 		}
 		file := "memory/knowledge.md"

@@ -1,4 +1,4 @@
-package broker
+package memory
 
 import (
 	"context"
@@ -17,14 +17,6 @@ import (
 // upkeepHour is when the nightly pass runs, in your time zone.
 const upkeepHour = 3
 
-func (s *Server) workspaceTZ(ctx context.Context) *time.Location {
-	loc, err := time.LoadLocation(s.settings(ctx).TimeZone)
-	if err != nil {
-		return time.UTC
-	}
-	return loc
-}
-
 // parseWhen reads an RFC 3339 time, or a date and time ("2026-11-27 09:00") or a date in your time zone.
 func parseWhen(v string, loc *time.Location) (time.Time, error) {
 	if t, err := time.Parse(time.RFC3339, v); err == nil {
@@ -38,22 +30,14 @@ func parseWhen(v string, loc *time.Location) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("use an RFC 3339 time or 2006-01-02 15:04 in your time zone")
 }
 
-// memoryTick runs from housekeeping every second; it does its work every 15 seconds.
-func (s *Server) memoryTick(ctx context.Context) {
-	if time.Since(s.lastMemoryTick) < 15*time.Second {
-		return
-	}
-	s.lastMemoryTick = time.Now()
+// Tick runs the commitment reminders and the nightly pass. The broker calls it every 15 seconds.
+func (s *Service) Tick(ctx context.Context) {
 	s.commitmentsDue(ctx)
 	s.memoryUpkeep(ctx)
-	if time.Since(s.lastFilesUpkeep) > time.Hour {
-		s.lastFilesUpkeep = time.Now()
-		s.filesUpkeep(ctx)
-	}
 }
 
 // commitmentsDue wakes the coordinator once for each commitment whose time has come.
-func (s *Server) commitmentsDue(ctx context.Context) {
+func (s *Service) commitmentsDue(ctx context.Context) {
 	es, err := s.q.DueCommitments(ctx)
 	if err != nil {
 		return
@@ -62,14 +46,14 @@ func (s *Server) commitmentsDue(ctx context.Context) {
 		if err := s.q.MarkReminded(ctx, e.ID); err != nil {
 			continue
 		}
-		s.wake(ctx, e.ProjectID.String, "commitment.due", envelope("commitment.due", e.ID, "memory", "coordinator", e.Subject,
-			e.Body+"\nKeep it now, or move it (memory_write id, due), or mark it done (memory_write id, done)."))
+		s.host.Wake(ctx, e.ProjectID.String, "commitment.due", e.ID, e.Subject,
+			e.Body+"\nKeep it now, or move it (memory_write id, due), or mark it done (memory_write id, done).")
 	}
 }
 
 // memoryUpkeep is the nightly pass, once a day in the hour after upkeepHour in your time zone.
-func (s *Server) memoryUpkeep(ctx context.Context) {
-	now := time.Now().In(s.workspaceTZ(ctx))
+func (s *Service) memoryUpkeep(ctx context.Context) {
+	now := time.Now().In(s.host.TimeZone(ctx))
 	if now.Hour() != upkeepHour {
 		return
 	}
@@ -83,7 +67,7 @@ func (s *Server) memoryUpkeep(ctx context.Context) {
 }
 
 // runMemoryUpkeep does the work.
-func (s *Server) runMemoryUpkeep(ctx context.Context) {
+func (s *Service) runMemoryUpkeep(ctx context.Context) {
 	_ = s.q.StaleProposals(ctx)
 	_, _ = s.q.FoldDuplicates(ctx)
 	notes := map[string][]string{}
@@ -99,7 +83,7 @@ func (s *Server) runMemoryUpkeep(ctx context.Context) {
 		}
 	}
 	for project, ns := range notes {
-		s.wake(ctx, project, "memory.upkeep", envelope("memory.upkeep", "upkeep:"+time.Now().UTC().Format("2006-01-02"), "memory", "coordinator", "Memory upkeep",
-			strings.Join(ns, "\n")))
+		s.host.Wake(ctx, project, "memory.upkeep", "upkeep:"+time.Now().UTC().Format("2006-01-02"), "Memory upkeep",
+			strings.Join(ns, "\n"))
 	}
 }

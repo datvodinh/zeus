@@ -71,16 +71,17 @@ services/internal/daemon/
   runner/  desktops/  logins/  update/  files/  checkpoint/  egress/  hook/  mcp/  …
 ```
 
-Today `db/` and `schedules/` are in place; the rest of the broker is still one package (`internal/broker/*.go`, every
+Today `db/`, `schedules/` and `memory/` are in place; the rest of the broker is still one package (`internal/broker/*.go`, every
 handler a method on `Server`) and the daemon root holds 16 files.
 
 How a feature package is cut out (`schedules` is the model):
 
 - `schedules.Service` holds the store, the pool, the event log and its own config. Its exported methods are what the
-  broker calls: `Request`, `Tick`, `List`, `Set`, `Act`, `Runs`, `Decided`, `ThreadEnded`, `OfThread`.
+  broker calls: `Request`, `Tick`, `List`, `Set`, `Act`, `Runs`, `Decided`, `ThreadEnded`, `OfThread`, `Tool`.
 - `schedules.Host` is the short list of things it needs from the rest of the broker (emit an event, start a thread,
   cancel a run, …). `schedules_host.go` in the broker implements it over `Server`. As more features move out, a
   host method ends up pointing at another feature's service instead of at `Server`.
+- The services are built in one place, `features.go`, and embedded in `Server` (`s.schedules`, `s.memory`).
 - Column helpers shared by every feature are in `db/pgval`. `e2e/go` becomes one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
 so the tests for a feature are a folder.
 
@@ -181,7 +182,7 @@ The standard `src/` layout with uv and ruff. No change.
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules` moved out; ten feature packages to go |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules` and `memory` moved out; nine feature packages to go |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 

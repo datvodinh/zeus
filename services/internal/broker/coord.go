@@ -226,7 +226,7 @@ func (s *Server) contextPack(ctx context.Context, project string) (string, error
 	if pr.Instructions != "" {
 		fmt.Fprintf(&sb, "Instructions:\n%s\n", pr.Instructions)
 	}
-	sb.WriteString(s.memoryBrief(ctx, project, nil, false))
+	sb.WriteString(s.memory.Brief(ctx, project, nil, false))
 	ts, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})
 	if len(ts) > 0 {
 		sb.WriteString("Threads:\n")
@@ -562,17 +562,17 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		s.place(ctx, t, nil, "")
 		return out(map[string]bool{"ok": true})
 	case "memory_read":
-		return outErr(s.memoryRead(ctx, project, str("path")))
+		return outErr(s.memory.Read(ctx, project, str("path")))
 	case "memory_write":
-		return outErr(s.memoryWrite(ctx, project, args))
+		return outErr(s.memory.Write(ctx, project, args))
 	case "memory_search":
-		return outErr(s.memorySearch(ctx, project, nil, args))
+		return outErr(s.memory.Search(ctx, project, nil, args))
 	case "memory_get":
-		return outErr(s.memoryGet(ctx, project, nil, args))
+		return outErr(s.memory.Get(ctx, project, nil, args))
 	case "memory_review":
-		return outErr(s.memoryReview(ctx, project, args))
+		return outErr(s.memory.Review(ctx, project, args))
 	case "memory_supersede":
-		return outErr(s.memorySupersede(ctx, project, args))
+		return outErr(s.memory.Supersede(ctx, project, args))
 	case "files_list", "files_read", "files_write", "files_delete", "files_search":
 		return outErr(s.filesTool(ctx, project, call.Tool, args))
 	case "usage":
@@ -713,15 +713,15 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 		}
 		return `{"ok":true}`, nil
 	case "memory_brief":
-		return s.memoryBrief(ctx, t.ProjectID, &t, true), nil
+		return s.memory.Brief(ctx, t.ProjectID, &t, true), nil
 	case "memory_search":
-		return outErr(s.memorySearch(ctx, t.ProjectID, &t, args))
+		return outErr(s.memory.Search(ctx, t.ProjectID, &t, args))
 	case "memory_get":
-		return outErr(s.memoryGet(ctx, t.ProjectID, &t, args))
+		return outErr(s.memory.Get(ctx, t.ProjectID, &t, args))
 	case "memory_propose":
-		return outErr(s.memoryPropose(ctx, r, t, args))
+		return outErr(s.memory.Propose(ctx, r, t, args))
 	case "state_get":
-		return s.stateBoard(ctx, t.ProjectID, &t), nil
+		return s.memory.StateBoard(ctx, t.ProjectID, &t), nil
 	case "post_progress":
 		var steps []*pb.ChecklistStep
 		if raw, ok := args["checklist"].([]any); ok {
