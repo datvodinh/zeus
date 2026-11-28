@@ -54,7 +54,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   `packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API), `packages/ui` (React
   components generated against `design/components.json`, with Storybook). `@app/ui` never imports `@app/client`
   (Biome rule).
-- `apps/client/src/screens`: onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
+- `apps/client/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
   agents, credentials, settings, search.
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.

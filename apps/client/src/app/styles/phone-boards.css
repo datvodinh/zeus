@@ -1,0 +1,213 @@
+/* ---------- iPhone boards: nav, large titles, grouped cells ---------- */
+.tbar .gbtn.back {
+  width: 34px;
+  height: 34px;
+  margin-right: 6px;
+}
+.seg button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 100px;
+  color: var(--l1);
+}
+.seg button.on {
+  background: var(--bg4);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+@media (max-width: 699px) {
+  .pnav .ttl {
+    padding: 0 110px;
+  }
+  .pnav .ttl .t-hl {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pnav .gbtn,
+  .pnav .gcap {
+    pointer-events: auto;
+  }
+  .pnav .mg {
+    height: 44px;
+    border-radius: 22px;
+    padding: 0 4px;
+  }
+  .pnav .mg > * {
+    height: 44px;
+    min-width: 40px;
+    font-size: 15px;
+  }
+  .pnav .mg .i {
+    width: 20px;
+    height: 20px;
+  }
+  .pseg {
+    padding: 0 16px 16px;
+  }
+  .mh {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    padding: 0 16px 7px;
+  }
+  .mgrp {
+    background: var(--bg2);
+    border-radius: 26px;
+  }
+  .mcell {
+    min-height: 52px;
+    padding: 6px 16px;
+    font-size: 17px;
+    gap: 14px;
+  }
+  .mcell + .mcell::before {
+    left: 16px;
+    right: 0;
+    background: var(--sep);
+  }
+  .mcell .v {
+    font-size: 17px;
+  }
+  .mcell .tg {
+    width: 63px;
+    height: 28px;
+    border-radius: 14px;
+  }
+  .mcell .tg::after {
+    width: 37px;
+    height: 24px;
+    border-radius: 12px;
+  }
+  .mcell .tg.on::after {
+    left: 24px;
+  }
+  .mcell select,
+  .mcell .popup {
+    font-size: 17px;
+  }
+  .igrp,
+  .mrows {
+    background: var(--bg2);
+    border-radius: 26px;
+    overflow: hidden;
+    margin: 0 16px 24px;
+  }
+  .mlist .ihd {
+    padding: 10px 20px;
+    font-size: 20px;
+    line-height: 25px;
+    font-weight: 700;
+    letter-spacing: -0.45px;
+    color: var(--l1);
+  }
+  .mlist .ihd .ihd-a {
+    margin-left: auto;
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--l2);
+  }
+  .mlist .irow {
+    padding: 14px 18px 15px;
+    gap: 3px;
+    border-radius: 0;
+  }
+  .mlist .irow + .irow::before {
+    left: 18px;
+    right: 0;
+    background: var(--sep);
+  }
+  .mlist .irow .m,
+  .mlist .irow .c {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .mlist .irow .a {
+    font-size: 19px;
+    line-height: 25px;
+  }
+  .mlist .irow .a.mono {
+    font-size: 16px;
+  }
+  .mlist .irow .open {
+    right: 16px;
+    height: 34px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+  .mrows .mrow {
+    border-radius: 0;
+    padding: 10px 16px;
+    min-height: 60px;
+    position: relative;
+  }
+  .mrows .mrow + .mrow::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 0;
+    height: 0.5px;
+    background: var(--sep);
+  }
+  .mrows .mrow b {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .mrows .mrow small {
+    font-size: 15px;
+    line-height: 20px;
+  }
+}
+.pdet {
+  padding: 6px 32px 40px;
+}
+@media (max-width: 699px) {
+  .pdet {
+    padding: 0 16px 120px;
+    max-width: none !important;
+  }
+}
+.vs {
+  overflow-y: auto;
+  min-height: 0;
+}
+.vs > * {
+  flex-shrink: 0;
+}
+@media (max-width: 699px) {
+  .mlist {
+    width: auto !important;
+  }
+  .mrows:empty {
+    display: none;
+  }
+  .abtns .mbtn {
+    height: 52px;
+    border-radius: 26px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .mcell .popup {
+    background: transparent;
+    color: var(--l2);
+    font-size: 17px;
+    padding: 0;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .mcell .popup > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mcell > span:first-child {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .pnav .seg {
+    width: 220px;
+  }
+}

@@ -1,0 +1,26 @@
+/* A thread named inline in the coordinator's text. */
+.ttag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 10px;
+  border-radius: 12px;
+  background: var(--bg3);
+  color: var(--l1);
+  font-weight: 600;
+  font-size: 0.9em;
+  vertical-align: baseline;
+}
+.ttag .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ttag.needs {
+  background: var(--tint);
+  color: var(--tint-on);
+}
+.ttag.needs .dot {
+  border-radius: 2px;
+}

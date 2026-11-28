@@ -1,0 +1,128 @@
+/* Questions (contract 16): one panel in the chat, the thread and the Inbox. */
+.qpanel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 8px 4px;
+  border-radius: 22px;
+  background: var(--bg2);
+}
+.qwho {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  font-size: 14px;
+  color: var(--l2);
+}
+.qwho b {
+  color: var(--l1);
+  font-weight: 600;
+}
+.qmark {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--l1);
+}
+.qstep {
+  color: var(--l3);
+}
+.qprompt {
+  padding: 2px 10px 6px;
+  font-size: 17px;
+  color: var(--l2);
+}
+.qdetail {
+  padding: 0 10px 6px;
+  font-size: 13px;
+  color: var(--l3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qopts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qopt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--l1);
+  text-align: left;
+}
+.qopt .tx {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.qopt b {
+  font-size: 17px;
+  font-weight: 600;
+}
+.qopt small {
+  font-size: 15px;
+  color: var(--l2);
+}
+.qopt.rec,
+.qopt.on,
+.qopt:hover:not(:disabled) {
+  background: var(--bg3);
+}
+.qrec {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--l2);
+}
+.qlast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 10px;
+}
+.qwrite,
+.qdone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--l2);
+  background: transparent;
+}
+.qown {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+}
+.qown input {
+  flex: 1;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: var(--bg3);
+  color: var(--l1);
+}
+.qrows {
+  display: flex;
+  flex-direction: column;
+}
+.qsum {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  font-size: 16px;
+  color: var(--l2);
+}
+.qsum b {
+  color: var(--l1);
+}

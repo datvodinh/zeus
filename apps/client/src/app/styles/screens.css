@@ -1,0 +1,118 @@
+/* ---------- screen helpers ---------- */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.mdet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 22px;
+  padding: 6px 24px 40px;
+}
+.mdet-grid > * {
+  min-width: 0;
+}
+@media (max-width: 699px) {
+  .mdet-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px 16px 40px;
+  }
+}
+.abtns {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 520px;
+  max-width: calc(100% - 32px);
+  margin: 26px auto 0;
+}
+.icode-w {
+  width: 520px;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+}
+.mdet .icode {
+  max-width: calc(100% - 32px);
+  padding: 14px 18px;
+}
+.setwin-wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 20;
+}
+.setwin {
+  width: 640px;
+  max-width: calc(100% - 48px);
+  height: 560px;
+  max-height: calc(100% - 48px);
+  border-radius: 26px;
+  background: #161618;
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 14%),
+    0 40px 100px rgb(0 0 0 / 70%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mfield input::placeholder {
+  color: var(--l2);
+}
+.mg > button[aria-pressed="true"] {
+  color: #fff;
+}
+.insp .grid2 {
+  gap: 10px;
+}
+.feed .chat {
+  padding-left: 0;
+  padding-right: 0;
+}
+@media (max-width: 699px) {
+  .grid2,
+  .mdet-grid {
+    grid-template-columns: 1fr;
+  }
+  .mdet-grid {
+    padding: 6px 16px 120px;
+  }
+  .abtns {
+    flex-wrap: wrap;
+  }
+  .abtns .sp {
+    display: none;
+  }
+  .abtns .mbtn {
+    flex: 1 1 100%;
+    width: auto !important;
+  }
+  .insp {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    background: #161618;
+    padding-bottom: 120px;
+    overflow-y: auto;
+  }
+}
+@media (min-width: 700px) {
+  body:has(.app .side) .toast {
+    left: calc(50% + 126px);
+  }
+}
+@media (max-width: 699px) {
+  .toast {
+    bottom: 104px;
+  }
+}
+.pin .ck.d i .i {
+  color: #000;
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
+}
+.composer textarea:focus-visible {
+  outline: none;
+}
