@@ -36,6 +36,8 @@ type Host interface {
 	PushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
 	// PeerDecided follows up a decided peer-message approval.
 	PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string)
+	// ScheduleEgress is the network hosts a scheduled run's grant names, for the thread of that run.
+	ScheduleEgress(ctx context.Context, thread string) []string
 	// ScheduleDecided follows up a decided schedule grant.
 	ScheduleDecided(ctx context.Context, pattern, status, by string)
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error

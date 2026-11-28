@@ -9,6 +9,7 @@ import (
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/policy"
+	"example.com/app/services/internal/broker/schedules"
 )
 
 // inboxHost is what the inbox package may use from the rest of the broker.
@@ -52,6 +53,18 @@ func (h inboxHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed boo
 
 func (h inboxHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {
 	h.s.schedules.Decided(ctx, pattern, status, by)
+}
+
+func (h inboxHost) ScheduleEgress(ctx context.Context, thread string) []string {
+	sr, err := h.s.q.ScheduleRunByThread(ctx, ptext(thread))
+	if err != nil {
+		return nil
+	}
+	row, err := h.s.q.GetSchedule(ctx, sr.ScheduleID)
+	if err != nil {
+		return nil
+	}
+	return schedules.Of(row).Egress
 }
 
 func (h inboxHost) DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error {
