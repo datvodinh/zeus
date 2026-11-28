@@ -1,4 +1,4 @@
-package daemon
+package runner
 
 import (
 	"context"
@@ -53,8 +53,8 @@ func (r *run) start(ctx context.Context) error {
 	// a tool that ignores HTTPS_PROXY cannot connect directly. The built-in computer-use agent runs inside the daemon.
 	var sandbox []string
 	proxySock := ""
-	jail := r.a.Run.Harness != "computer-use" && r.a.Run.Harness != "script" && sandboxBin() != ""
-	if r.a.Sandbox && sandboxBin() == "" {
+	jail := r.a.Run.Harness != "computer-use" && r.a.Run.Harness != "script" && SandboxBin() != ""
+	if r.a.Sandbox && SandboxBin() == "" {
 		return fmt.Errorf("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
 	}
 	if r.a.Sandbox || jail {

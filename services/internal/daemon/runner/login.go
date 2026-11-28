@@ -1,4 +1,4 @@
-package daemon
+package runner
 
 import (
 	"context"
@@ -14,22 +14,14 @@ import (
 
 // The run's side of signing in: where each harness's home is, and holding a run until its sign-in is there.
 
-func (d *Daemon) home(name string) string       { return d.logins.Home(name) }
-func (d *Daemon) codexHome() string             { return d.logins.CodexHome() }
-func (d *Daemon) codexSigner() logins.Signer    { return d.logins.CodexSigner() }
-func (d *Daemon) grokSigner() logins.Signer     { return d.logins.GrokSigner() }
-func (d *Daemon) openCodeSigner() logins.Signer { return d.logins.OpenCodeSigner() }
-func (d *Daemon) lifeCtx() context.Context      { return d.logins.Life() }
+func (d *Runner) home(name string) string       { return d.logins.Home(name) }
+func (d *Runner) codexHome() string             { return d.logins.CodexHome() }
+func (d *Runner) codexSigner() logins.Signer    { return d.logins.CodexSigner() }
+func (d *Runner) grokSigner() logins.Signer     { return d.logins.GrokSigner() }
+func (d *Runner) openCodeSigner() logins.Signer { return d.logins.OpenCodeSigner() }
 
 func sharedHome(h string) string            { return logins.SharedHome(h) }
-func sharedPath(d *Daemon, h string) string { return d.logins.SharedPath(h) }
-
-// loginsHost is what sign-ins need from the daemon.
-type loginsHost struct{ d *Daemon }
-
-func (h loginsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-	return h.d.call(ctx, req)
-}
+func sharedPath(d *Runner, h string) string { return d.logins.SharedPath(h) }
 
 // ensureLogin holds a run until the harness is signed in to ChatGPT on this machine; the code waits in the Inbox.
 // Only stopping the run gives up; ErrNoDevice says the harness cannot sign in here at all.

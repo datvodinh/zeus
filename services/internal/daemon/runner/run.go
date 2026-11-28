@@ -1,4 +1,4 @@
-package daemon
+package runner
 
 import (
 	"context"
@@ -16,7 +16,7 @@ import (
 
 // run is one harness session on this machine.
 type run struct {
-	d         *Daemon
+	d         *Runner
 	a         *pb.RunAssigned
 	id        string
 	computer  bool
@@ -61,15 +61,15 @@ type run struct {
 	files *projFiles // the run's copy of the project's files; nil for scripts
 }
 
-func newRun(d *Daemon, a *pb.RunAssigned) *run {
+func newRun(d *Runner, a *pb.RunAssigned) *run {
 	r := &run{d: d, a: a, id: a.Run.Id, spool: spool.New(), ended: make(chan struct{}), halt: make(chan struct{})}
 	r.computer = a.Thread.GetNeeds().GetKind() == "computer"
 	switch {
 	case a.Run.Harness == "script":
-	case strings.HasPrefix(a.Desktop, "host:") && len(d.cfg.HostScreenCmd) > 0:
+	case strings.HasPrefix(a.Desktop, "host:") && d.cfg.HostScreen:
 		r.desk, r.host = d.desks.Get(a.Desktop, ""), true
 		r.desk.Lend(r.id)
-	case len(d.cfg.SidecarCmd) > 0:
+	case d.cfg.Sandboxes:
 		r.desk = d.desks.Get("run:"+r.id, r.id)
 	}
 	return r
