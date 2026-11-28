@@ -31,10 +31,10 @@ func (s *Server) offerClaudeSetup(ctx context.Context, d *daemonSess, harnesses 
 		s.mu.Unlock()
 		return
 	}
-	s.claudeSetup = d.id
+	s.claudeSetup = d.ID
 	s.mu.Unlock()
-	if err := d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ClaudeSetup{ClaudeSetup: &pb.ClaudeSetup{}}}); err != nil {
-		s.endClaudeSetup(ctx, d.id)
+	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ClaudeSetup{ClaudeSetup: &pb.ClaudeSetup{}}}); err != nil {
+		s.endClaudeSetup(ctx, d.ID)
 	}
 }
 
@@ -43,21 +43,21 @@ func (s *Server) offerClaudeSetup(ctx context.Context, d *daemonSess, harnesses 
 func (s *Server) claudeSetupReport(ctx context.Context, d *daemonSess, name, id string, l *pb.LoginReport) error {
 	if !l.Done {
 		s.mu.Lock()
-		s.claudeSetup, s.claudeShown = d.id, true
+		s.claudeSetup, s.claudeShown = d.ID, true
 		s.mu.Unlock()
 		s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: id, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
-			Harness: l.Harness, Machine: d.id, MachineName: name, Url: l.Url, ExpiresMs: l.ExpiresMs, Paste: true}}})
-		s.audit(ctx, d.id, "login.required", map[string]any{"harness": l.Harness})
+			Harness: l.Harness, Machine: d.ID, MachineName: name, Url: l.Url, ExpiresMs: l.ExpiresMs, Paste: true}}})
+		s.audit(ctx, d.ID, "login.required", map[string]any{"harness": l.Harness})
 		return nil
 	}
 	if l.Ok && strings.TrimSpace(l.Token) != "" {
-		if err := s.setCredential(ctx, auth.Identity{UserID: d.id}, &pb.CredentialSet{Kind: "claude_token", Value: l.Token}); err != nil {
-			s.logger.Warn("claude setup token", "machine", d.id, "err", err)
+		if err := s.setCredential(ctx, auth.Identity{UserID: d.ID}, &pb.CredentialSet{Kind: "claude_token", Value: l.Token}); err != nil {
+			s.logger.Warn("claude setup token", "machine", d.ID, "err", err)
 			l.Ok = false
 		}
 	}
-	s.audit(ctx, d.id, "login.done", map[string]any{"harness": l.Harness, "ok": l.Ok})
-	s.endClaudeSetup(ctx, d.id)
+	s.audit(ctx, d.ID, "login.done", map[string]any{"harness": l.Harness, "ok": l.Ok})
+	s.endClaudeSetup(ctx, d.ID)
 	return nil
 }
 
@@ -86,7 +86,7 @@ func (s *Server) stopClaudeSetup(ctx context.Context) {
 		return
 	}
 	if d := s.daemonFor(machine); d != nil {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ClaudeSetup{ClaudeSetup: &pb.ClaudeSetup{Stop: true}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ClaudeSetup{ClaudeSetup: &pb.ClaudeSetup{Stop: true}}})
 	}
 	s.endClaudeSetup(ctx, machine)
 }
@@ -106,5 +106,5 @@ func (s *Server) loginCode(ctx context.Context, who auth.Identity, c *pb.LoginCo
 		return bad("that sign-in has ended")
 	}
 	s.audit(ctx, who.UserID, "login.code", map[string]any{"harness": "claude-code", "machine": machine})
-	return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ClaudeSetup{ClaudeSetup: &pb.ClaudeSetup{Code: code}}})
+	return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ClaudeSetup{ClaudeSetup: &pb.ClaudeSetup{Code: code}}})
 }

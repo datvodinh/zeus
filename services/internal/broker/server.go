@@ -110,7 +110,6 @@ type Server struct {
 	coordToken string
 
 	mu           sync.Mutex
-	daemons      map[string]*daemonSess
 	coords       map[*coordSess]struct{}
 	watchers     map[string]map[*appSess]watchMode // screen key (desktop id) -> apps watching it
 	driving      map[string]*appSess               // screen key -> the app you drive it from
@@ -264,7 +263,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
-		coordToken: coordToken, daemons: map[string]*daemonSess{}, coords: map[*coordSess]struct{}{},
+		coordToken: coordToken, coords: map[*coordSess]struct{}{},
 		watchers: map[string]map[*appSess]watchMode{}, driving: map[string]*appSess{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{}, screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}

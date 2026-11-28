@@ -165,7 +165,7 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 		return
 	}
 	ra := &pb.RunAssigned{
-		Run: runPB(run, d.name), Thread: threadPB(t), Prompt: prompt, ResumeSession: resume,
+		Run: runPB(run, d.Name), Thread: threadPB(t), Prompt: prompt, ResumeSession: resume,
 		ProjectInstructions: pr.Instructions, Checkpoint: s.checkpointFor(ctx, t, run),
 	}
 	if run.Harness != "script" && needsFromJSON(t.Needs).GetKind() == "computer" {
@@ -183,7 +183,7 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 		}
 	}
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
-	if err := d.conn.Push(ctx, ev); err != nil {
+	if err := d.Conn.Push(ctx, ev); err != nil {
 		_, _ = s.setRunState(ctx, run.ID, "queued")
 	}
 }
@@ -221,9 +221,7 @@ func (s *Server) candidates(ctx context.Context) ([]placement.Machine, error) {
 				f.Secrets = append(f.Secrets, c.Name)
 			}
 		}
-		s.mu.Lock()
-		_, online := s.daemons[m.ID]
-		s.mu.Unlock()
+		online := s.online.Is(m.ID)
 		busy, _ := s.q.CountBusyRunsOnMachine(ctx, ptext(m.ID))
 		capacity := f.Capacity
 		if capacity == 0 {
@@ -354,7 +352,7 @@ func (s *Server) closeRun(ctx context.Context, t store.Thread, why string) {
 		return
 	}
 	if d := s.daemonFor(text(r.MachineID)); d != nil {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: why}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: why}}})
 	}
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.lastAgentText(ctx, t.ID, r.ID)})
 	if r2, err := s.setRunState(ctx, r.ID, "finished"); err == nil {
@@ -383,13 +381,13 @@ func (s *Server) runAccepted(ctx context.Context, d *daemonSess, a *pb.RunAccept
 	if a.RestoreError != "" {
 		s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "restore:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
 			Text: "The work from the last computer could not be restored, so this run started from the base branch with the checklist and summary"}}})
-		s.audit(ctx, d.id, "checkpoint.restore_failed", map[string]string{"run": r.ID, "error": a.RestoreError})
+		s.audit(ctx, d.ID, "checkpoint.restore_failed", map[string]string{"run": r.ID, "error": a.RestoreError})
 	}
 	r, err = s.setRunState(ctx, r.ID, "running")
 	if err != nil {
 		return err
 	}
-	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r, d.name)}}})
+	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r, d.Name)}}})
 	return nil
 }
 
@@ -566,7 +564,7 @@ func (s *Server) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.Stre
 // pauses until the reset and then resumes in the same session.
 func (s *Server) limited(ctx context.Context, r store.Run, t store.Thread) {
 	if d := s.daemonFor(text(r.MachineID)); d != nil {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "limit"}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "limit"}}})
 	}
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.lastAgentText(ctx, t.ID, r.ID)})
 	_, _ = s.setRunState(ctx, r.ID, "finished")
@@ -688,7 +686,7 @@ func (s *Server) runFinished(ctx context.Context, d *daemonSess, f *pb.RunFinish
 	if err != nil {
 		return err
 	}
-	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r, d.name)}}})
+	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: runPB(r, d.Name)}}})
 	for _, o := range f.Outputs {
 		if o.Id == "" {
 			o.Id = ids.New("out")
@@ -775,7 +773,7 @@ func (s *Server) deliver(ctx context.Context, threadID, msg, trust string, steer
 			}
 			ts.inTurn = true
 			ts.mu.Unlock()
-			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Text: msg, Trust: trust, Steer: steer}}})
+			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Text: msg, Trust: trust, Steer: steer}}})
 			return
 		}
 	}
@@ -810,7 +808,7 @@ func (s *Server) setThreadModel(ctx context.Context, threadID, model, by string)
 	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 		_ = s.q.SetRunModel(ctx, store.SetRunModelParams{ID: run.ID, Model: model})
 		if d := s.daemonFor(text(run.MachineID)); d != nil {
-			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunSetModel{RunSetModel: &pb.RunSetModel{Run: run.ID, Model: model}}})
+			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunSetModel{RunSetModel: &pb.RunSetModel{Run: run.ID, Model: model}}})
 		}
 	}
 	return nil
@@ -820,15 +818,15 @@ func (s *Server) setThreadModel(ctx context.Context, threadID, model, by string)
 func (s *Server) reconcileRuns(ctx context.Context, d *daemonSess, running []string) {
 	for _, id := range running {
 		r, err := s.q.GetRun(ctx, id)
-		if err != nil || text(r.MachineID) != d.id || r.State == "finished" || r.State == "failed" {
-			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
+		if err != nil || text(r.MachineID) != d.ID || r.State == "finished" || r.State == "failed" {
+			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
 		}
 	}
 }
 
 // resumeRunsOn re-sends queued or starting runs to a machine that just connected.
 func (s *Server) resumeRunsOn(ctx context.Context, d *daemonSess) {
-	runs, err := s.q.ActiveRunsOnMachine(ctx, ptext(d.id))
+	runs, err := s.q.ActiveRunsOnMachine(ctx, ptext(d.ID))
 	if err != nil {
 		return
 	}
@@ -878,7 +876,7 @@ func (s *Server) threadAct(ctx context.Context, id, action string) error {
 		if !in || d == nil {
 			return bad("no turn is running")
 		}
-		return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Steer: true}}})
+		return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Steer: true}}})
 	case "resolve":
 		_, err := s.resolveThread(ctx, t.ID)
 		return err
@@ -1028,7 +1026,7 @@ func (s *Server) runLease(ctx context.Context, d *daemonSess, req *pb.LeaseGet) 
 	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
 		s.leaseSecrets(ctx, d, r, t, g.Env)
 	}
-	s.audit(ctx, d.id, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
+	s.audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
 	l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
 	if s.sharedLease(ctx, r.Harness, r.Model, l) {
 		s.recordLease(ctx, loginKind, r.Harness, "", r, g.Expires)
@@ -1052,7 +1050,7 @@ func (s *Server) fallbackKey(ctx context.Context, d *daemonSess, r store.Run) (*
 	}
 	s.runLogin.Store(r.ID, g.Login)
 	s.recordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
-	s.audit(ctx, d.id, "lease.fallback_key", map[string]string{"run": r.ID, "key": g.Name})
+	s.audit(ctx, d.ID, "lease.fallback_key", map[string]string{"run": r.ID, "key": g.Name})
 	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
 }
 
@@ -1068,7 +1066,7 @@ func (s *Server) helperKey(ctx context.Context, d *daemonSess, r store.Run) (*pb
 	if err != nil || g.Login != "api_key" {
 		return nil, wire.Errf("not_found", "no API key for this agent")
 	}
-	s.audit(ctx, d.id, "lease.api_key", map[string]string{"run": r.ID, "key": g.Name})
+	s.audit(ctx, d.ID, "lease.api_key", map[string]string{"run": r.ID, "key": g.Name})
 	return &pb.Lease{Env: map[string]string{"ANTHROPIC_API_KEY": g.Env["ANTHROPIC_API_KEY"]}, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
 }
 

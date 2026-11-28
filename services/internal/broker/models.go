@@ -103,11 +103,11 @@ func (s *Server) probeModels(ctx context.Context, h, only string) bool {
 	}
 	s.modelProbes[h] = time.Now()
 	s.mu.Unlock()
-	if err := d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ModelsProbe{ModelsProbe: &pb.ModelsProbe{Harness: h, Login: g.Login, Env: env}}}); err != nil {
+	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ModelsProbe{ModelsProbe: &pb.ModelsProbe{Harness: h, Login: g.Login, Env: env}}}); err != nil {
 		s.probeDone(h)
 		return false
 	}
-	s.audit(ctx, d.id, "models.probe", map[string]string{"harness": h, "login": g.Login})
+	s.audit(ctx, d.ID, "models.probe", map[string]string{"harness": h, "login": g.Login})
 	return true
 }
 
@@ -119,22 +119,20 @@ func (s *Server) probeDone(h string) {
 
 // machineWith is an online machine that has the harness (that machine only, when set).
 func (s *Server) machineWith(ctx context.Context, h, only string) *daemonSess {
-	s.mu.Lock()
 	var ds []*daemonSess
-	for id, d := range s.daemons {
-		if only == "" || id == only {
+	for _, d := range s.online.All() {
+		if only == "" || d.ID == only {
 			ds = append(ds, d)
 		}
 	}
-	s.mu.Unlock()
 	slices.SortFunc(ds, func(a, b *daemonSess) int {
-		if a.id < b.id {
+		if a.ID < b.ID {
 			return -1
 		}
 		return 1
 	})
 	for _, d := range ds {
-		m, err := s.q.GetMachine(ctx, d.id)
+		m, err := s.q.GetMachine(ctx, d.ID)
 		if err != nil || m.Status != "approved" {
 			continue
 		}
@@ -153,7 +151,7 @@ func (s *Server) modelsReport(ctx context.Context, d *daemonSess, r *pb.ModelsRe
 		return bad("models report without a harness")
 	}
 	s.probeDone(nu.Harness)
-	nu.MachineName, nu.Refreshing = d.name, false
+	nu.MachineName, nu.Refreshing = d.Name, false
 	old := s.catalog(ctx, nu.Harness)
 	if nu.Error != "" && old != nil && len(old.Models) > 0 {
 		old.Error, old.Refreshing = nu.Error, false

@@ -104,10 +104,10 @@ func (s *Server) setHostScreen(ctx context.Context, who auth.Identity, id string
 		}
 		s.mu.Unlock()
 		if d != nil {
-			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopClose{DesktopClose: &pb.DesktopClose{Desktop: key}}})
+			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopClose{DesktopClose: &pb.DesktopClose{Desktop: key}}})
 		}
 	case wasAg && !ag && d != nil:
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: key, Action: "release"}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: key, Action: "release"}}})
 	}
 	return nil
 }
@@ -310,7 +310,7 @@ func (s *Server) desktopOpen(ctx context.Context, who auth.Identity, machine, ki
 		s.desks[id] = cur
 	}
 	s.mu.Unlock()
-	if err := d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopOpen{DesktopOpen: &pb.DesktopOpen{Machine: m.ID, Kind: kind, Desktop: id}}}); err != nil {
+	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopOpen{DesktopOpen: &pb.DesktopOpen{Machine: m.ID, Kind: kind, Desktop: id}}}); err != nil {
 		return nil, wire.Errf("unavailable", "the computer is offline")
 	}
 	s.audit(ctx, who.UserID, "desktop.open", map[string]string{"desktop": id, "machine": m.Name})
@@ -330,7 +330,7 @@ func (s *Server) desktopClose(ctx context.Context, who auth.Identity, id string)
 		return wire.Errf("unavailable", "the computer is offline")
 	}
 	s.audit(ctx, who.UserID, "desktop.close", map[string]string{"desktop": id})
-	return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopClose{DesktopClose: &pb.DesktopClose{Desktop: id}}})
+	return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DesktopClose{DesktopClose: &pb.DesktopClose{Desktop: id}}})
 }
 
 // desktopReport is a daemon telling where one of its desktops stands. An off agent desktop is dropped.
@@ -339,7 +339,7 @@ func (s *Server) desktopReport(ctx context.Context, d *daemonSess, in *pb.Deskto
 		return
 	}
 	machine, _, err := s.deskWhere(ctx, in.Id)
-	if err != nil || machine != d.id {
+	if err != nil || machine != d.ID {
 		return
 	}
 	in.Machine = machine
@@ -472,7 +472,7 @@ func (s *Server) updateScreenWatch(ctx context.Context, key string) {
 			w.LivekitUrl, w.LivekitToken = s.cfg.LiveKitURL, tok
 		}
 	}
-	_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: w}})
+	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: w}})
 }
 
 // relayFrame hands a daemon's frame to the apps watching that desktop: thumbnails to thumbnail watchers, full frames
@@ -568,7 +568,7 @@ func (s *Server) drive(ctx context.Context, d *daemonSess, key, run, machine str
 	if changed {
 		s.desktopChanged(ctx, s.deskOf(key, machine, run), reason)
 	}
-	return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run, Desktop: key, Action: map[bool]string{true: "take_over", false: "hand_back"}[you]}}})
+	return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run, Desktop: key, Action: map[bool]string{true: "take_over", false: "hand_back"}[you]}}})
 }
 
 // startHandBack hands a desktop back after handBackAfter unless you take it again first.
@@ -616,7 +616,7 @@ func (s *Server) screenInput(ctx context.Context, a *appSess, in *pb.ScreenInput
 		return wire.Errf("unavailable", "the computer is offline")
 	}
 	in.Desktop, in.Run = key, run
-	return d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: in}})
+	return d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenInput{ScreenInput: in}})
 }
 
 // desktopsGone: a computer went offline, so its desktops are off until it reports them again.

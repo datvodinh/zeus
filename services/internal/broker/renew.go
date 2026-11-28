@@ -47,11 +47,11 @@ func (s *Server) renewLogins(ctx context.Context) {
 			s.renewDone(h)
 			continue
 		}
-		if err := d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRenew{LoginRenew: &pb.LoginRenew{Id: loginID(h), Harness: h, File: b.File}}}); err != nil {
+		if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRenew{LoginRenew: &pb.LoginRenew{Id: loginID(h), Harness: h, File: b.File}}}); err != nil {
 			s.renewDone(h)
 			continue
 		}
-		s.audit(ctx, d.id, "login.renew", map[string]string{"harness": h})
+		s.audit(ctx, d.ID, "login.renew", map[string]string{"harness": h})
 	}
 }
 
@@ -90,7 +90,7 @@ func (s *Server) renewReport(ctx context.Context, d *daemonSess, h string, l *pb
 		if err := s.putSharedLogin(ctx, h, b); err != nil {
 			return err
 		}
-		s.audit(ctx, d.id, "login.renewed", map[string]string{"harness": h})
+		s.audit(ctx, d.ID, "login.renewed", map[string]string{"harness": h})
 		s.pushLoginUpdated(ctx, h, false)
 		s.loginChanged(ctx, h)
 		return nil
@@ -104,7 +104,7 @@ func (s *Server) renewReport(ctx context.Context, d *daemonSess, h string, l *pb
 	if err := s.putSharedLogin(ctx, h, b); err != nil {
 		return err
 	}
-	s.audit(ctx, d.id, "login.expired", map[string]string{"harness": h})
+	s.audit(ctx, d.ID, "login.expired", map[string]string{"harness": h})
 	s.loginChanged(ctx, h)
 	s.raiseLoginRequired(ctx, h)
 	return nil

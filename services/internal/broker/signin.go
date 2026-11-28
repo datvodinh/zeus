@@ -191,15 +191,10 @@ func (s *Server) loginStep(ctx context.Context, st *pb.LoginStep) {
 
 // signinMachine is where a sign-in runs: the most recently connected computer that has the CLI.
 func (s *Server) signinMachine(ctx context.Context, h string) *daemonSess {
-	s.mu.Lock()
-	ds := make([]*daemonSess, 0, len(s.daemons))
-	for _, d := range s.daemons {
-		ds = append(ds, d)
-	}
-	s.mu.Unlock()
-	slices.SortFunc(ds, func(a, b *daemonSess) int { return b.connected.Compare(a.connected) })
+	ds := s.online.All()
+	slices.SortFunc(ds, func(a, b *daemonSess) int { return b.Connected.Compare(a.Connected) })
 	for _, d := range ds {
-		if m, err := s.q.GetMachine(ctx, d.id); err == nil && m.Status == "approved" && slices.Contains(factsOf(m).Harnesses, h) {
+		if m, err := s.q.GetMachine(ctx, d.ID); err == nil && m.Status == "approved" && slices.Contains(factsOf(m).Harnesses, h) {
 			return d
 		}
 	}
@@ -238,15 +233,15 @@ func (s *Server) loginStart(ctx context.Context, who auth.Identity, ls *pb.Login
 	if s.signins == nil {
 		s.signins = map[string]*signinRun{}
 	}
-	s.signins[id] = &signinRun{machine: d.id, method: m.Id}
+	s.signins[id] = &signinRun{machine: d.ID, method: m.Id}
 	s.mu.Unlock()
-	if err := d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRun{LoginRun: &pb.LoginRun{Id: id, Harness: ls.Harness, Method: m.Id}}}); err != nil {
+	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRun{LoginRun: &pb.LoginRun{Id: id, Harness: ls.Harness, Method: m.Id}}}); err != nil {
 		s.mu.Lock()
 		delete(s.signins, id)
 		s.mu.Unlock()
 		return nil, err
 	}
-	s.audit(ctx, who.UserID, "login.start", map[string]string{"harness": ls.Harness, "method": m.Id, "machine": d.id})
+	s.audit(ctx, who.UserID, "login.start", map[string]string{"harness": ls.Harness, "method": m.Id, "machine": d.ID})
 	return s.loginChanged(ctx, ls.Harness), nil
 }
 
@@ -264,7 +259,7 @@ func (s *Server) adoptClaudeSetup(ctx context.Context) bool {
 func (s *Server) stopSignin(ctx context.Context, id string, r *signinRun) {
 	if d := s.daemonFor(r.machine); d != nil {
 		h, _ := signinHarness(id)
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRun{LoginRun: &pb.LoginRun{Id: id, Harness: h, Stop: true}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRun{LoginRun: &pb.LoginRun{Id: id, Harness: h, Stop: true}}})
 	}
 	s.mu.Lock()
 	if s.signins[id] == r {
@@ -308,7 +303,7 @@ func (s *Server) loginAnswer(ctx context.Context, who auth.Identity, a *pb.Login
 	if d == nil {
 		return nil, wire.Errf("unavailable", "the computer running the sign-in went offline; start it again")
 	}
-	if err := d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRun{LoginRun: &pb.LoginRun{Id: a.Id, Harness: h, Code: cmpStr(code, a.Choice)}}}); err != nil {
+	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRun{LoginRun: &pb.LoginRun{Id: a.Id, Harness: h, Code: cmpStr(code, a.Choice)}}}); err != nil {
 		return nil, err
 	}
 	return s.loginView(ctx, h), nil
@@ -355,14 +350,9 @@ func (s *Server) loginEnd(ctx context.Context, who auth.Identity, e *pb.LoginEnd
 }
 
 func (s *Server) pushLoginUpdated(ctx context.Context, h string, ended bool) {
-	s.mu.Lock()
-	ds := make([]*daemonSess, 0, len(s.daemons))
-	for _, d := range s.daemons {
-		ds = append(ds, d)
-	}
-	s.mu.Unlock()
+	ds := s.online.All()
 	for _, d := range ds {
-		_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginUpdated{LoginUpdated: &pb.LoginUpdated{Id: loginID(h), Harness: h, Ended: ended}}})
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginUpdated{LoginUpdated: &pb.LoginUpdated{Id: loginID(h), Harness: h, Ended: ended}}})
 	}
 }
 
@@ -380,14 +370,14 @@ func (s *Server) signinReport(ctx context.Context, d *daemonSess, l *pb.LoginRep
 	}
 	s.mu.Lock()
 	r := s.signins[l.LoginId]
-	if r != nil && r.machine != d.id {
+	if r != nil && r.machine != d.ID {
 		r = nil
 	}
 	s.mu.Unlock()
 	if r == nil {
 		return nil
 	}
-	st := &pb.LoginStep{Id: l.LoginId, Harness: h, Url: l.Url, Code: l.Code, ExpiresMs: l.ExpiresMs, MachineName: d.name}
+	st := &pb.LoginStep{Id: l.LoginId, Harness: h, Url: l.Url, Code: l.Code, ExpiresMs: l.ExpiresMs, MachineName: d.Name}
 	if m := methodOf(h, r.method); m != nil {
 		st.Command = m.Command
 	}
@@ -420,7 +410,7 @@ func (s *Server) signinReport(ctx context.Context, d *daemonSess, l *pb.LoginRep
 	} else {
 		st.Kind, st.Error = "failed", cmpStr(l.Error, "the sign-in did not finish")
 	}
-	s.audit(ctx, d.id, "login.done", map[string]any{"harness": h, "ok": ok, "shared": true})
+	s.audit(ctx, d.ID, "login.done", map[string]any{"harness": h, "ok": ok, "shared": true})
 	s.loginStep(ctx, st)
 	s.loginChanged(ctx, h)
 	return nil
@@ -431,7 +421,7 @@ func (s *Server) storeSignin(ctx context.Context, d *daemonSess, h string, l *pb
 		if strings.TrimSpace(l.Token) == "" {
 			return errors.New("no token")
 		}
-		return s.setCredential(ctx, auth.Identity{UserID: d.id}, &pb.CredentialSet{Kind: "claude_token", Value: l.Token})
+		return s.setCredential(ctx, auth.Identity{UserID: d.ID}, &pb.CredentialSet{Kind: "claude_token", Value: l.Token})
 	}
 	if l.File == "" {
 		return errors.New("no login file")
@@ -489,7 +479,7 @@ func (s *Server) loginFileChanged(ctx context.Context, d *daemonSess, c *pb.Logi
 	if err := s.putSharedLogin(ctx, c.Harness, b); err != nil {
 		return err
 	}
-	s.audit(ctx, d.id, "login.file_changed", map[string]string{"harness": c.Harness})
+	s.audit(ctx, d.ID, "login.file_changed", map[string]string{"harness": c.Harness})
 	s.pushLoginUpdated(ctx, c.Harness, false)
 	s.loginChanged(ctx, c.Harness)
 	return nil
@@ -544,7 +534,7 @@ func (s *Server) signOutShared(ctx context.Context, who auth.Identity, h string)
 			s.setThreadState(ctx, t.ID, "paused", pausedSignedOut, "Sign in again in Agents")
 		}
 		if d := s.daemonFor(text(r.MachineID)); d != nil {
-			_ = d.conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "signed out"}}})
+			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "signed out"}}})
 		}
 	}
 	if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: loginKind, Name: h, Env: ""}); err != nil {

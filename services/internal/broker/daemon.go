@@ -19,21 +19,14 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/db/pgval"
 	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
 
 // daemonSess is one connected, approved machine.
-type daemonSess struct {
-	id       string
-	name     string
-	conn     *wire.Conn
-	lastSeen time.Time
-	// connected is when this session said hello.
-	connected time.Time
-	mu        sync.Mutex
-}
+type daemonSess = fleet.Machine
 
 // certGrace lets a machine with a recently expired certificate reconnect; it still proves its key.
 const certGrace = 30 * 24 * time.Hour
@@ -186,7 +179,7 @@ func (s *Server) serveDaemon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn := wire.New(ws)
-	d := &daemonSess{id: m.ID, name: m.Name, conn: conn, lastSeen: time.Now(), connected: time.Now()}
+	d := fleet.NewMachine(m.ID, m.Name, conn)
 	nonce := pairing.NewNonce()
 	helloed := make(chan struct{})
 	var once sync.Once
@@ -221,7 +214,7 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	if f == nil {
 		f = &pb.Machine{}
 	}
-	m, err := s.q.GetMachine(ctx, d.id)
+	m, err := s.q.GetMachine(ctx, d.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -229,21 +222,18 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
 		AgentsOnHost: old.AgentsOnHost, Commands: checkedCommands(m.Role, f.Commands)})
-	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.id, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
-	s.mu.Lock()
-	if prev := s.daemons[d.id]; prev != nil && prev != d {
-		prev.conn.Close("replaced")
+	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
+	if prev := s.online.Add(d); prev != nil {
+		prev.Conn.Close("replaced")
 	}
-	s.daemons[d.id] = d
-	s.mu.Unlock()
-	cert, err := s.ca.ClientCert(d.id, pub)
+	cert, err := s.ca.ClientCert(d.ID, pub)
 	if err != nil {
 		return nil, err
 	}
-	m, _ = s.q.GetMachine(ctx, d.id)
+	m, _ = s.q.GetMachine(ctx, d.ID)
 	view := s.machineView(ctx, m)
-	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.id, Kind: "computer.joined", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: view}}})
-	s.logger.Info("machine online", "machine", d.id, "name", d.name)
+	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.joined", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: view}}})
+	s.logger.Info("machine online", "machine", d.ID, "name", d.Name)
 	go func() {
 		bg := context.WithoutCancel(ctx)
 		s.offerUpdate(bg, d, h.Version)
@@ -255,55 +245,41 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 }
 
 func (s *Server) daemonGone(ctx context.Context, d *daemonSess) {
-	s.mu.Lock()
-	if s.daemons[d.id] == d {
-		delete(s.daemons, d.id)
-	} else {
-		s.mu.Unlock()
+	if !s.online.Remove(d) {
 		return
 	}
-	s.mu.Unlock()
-	if m, err := s.q.GetMachine(ctx, d.id); err == nil {
-		s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.id, Kind: "computer.offline", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
+	if m, err := s.q.GetMachine(ctx, d.ID); err == nil {
+		s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.offline", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
 	}
-	s.logger.Info("machine offline", "machine", d.id)
-	s.endClaudeSetup(ctx, d.id)
-	s.desktopsGone(ctx, d.id)
+	s.logger.Info("machine offline", "machine", d.ID)
+	s.endClaudeSetup(ctx, d.ID)
+	s.desktopsGone(ctx, d.ID)
 	// Runs on it move after MoveAfter unless it comes back.
 	go func() {
 		time.Sleep(s.cfg.MoveAfter)
-		s.mu.Lock()
-		_, back := s.daemons[d.id]
-		s.mu.Unlock()
-		if !back {
-			s.moveRunsOff(context.Background(), d.id, "the computer went offline")
+		if !s.online.Is(d.ID) {
+			s.moveRunsOff(context.Background(), d.ID, "the computer went offline")
 		}
 	}()
 }
 
 func (s *Server) checkHeartbeats(ctx context.Context) {
-	s.mu.Lock()
 	var stale []*daemonSess
-	for _, d := range s.daemons {
-		d.mu.Lock()
-		if time.Since(d.lastSeen) > s.cfg.OfflineAfter {
+	for _, d := range s.online.All() {
+		if time.Since(d.LastSeen()) > s.cfg.OfflineAfter {
 			stale = append(stale, d)
 		}
-		d.mu.Unlock()
 	}
-	s.mu.Unlock()
 	for _, d := range stale {
-		d.conn.Close("missed heartbeats")
+		d.Conn.Close("missed heartbeats")
 	}
 }
 
 func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Request) (*pb.Response, error) {
-	d.mu.Lock()
-	d.lastSeen = time.Now()
-	d.mu.Unlock()
+	d.Seen()
 	switch p := req.Params.(type) {
 	case *pb.Request_Heartbeat:
-		_ = s.q.SeenMachine(ctx, d.id)
+		_ = s.q.SeenMachine(ctx, d.ID)
 		s.reconcileRuns(ctx, d, p.Heartbeat.Runs)
 		return nil, nil
 	case *pb.Request_RunAccept:
@@ -373,14 +349,12 @@ func (s *Server) ownRun(ctx context.Context, d *daemonSess, runID string) (store
 	} else if err != nil {
 		return r, err
 	}
-	if text(r.MachineID) != d.id {
+	if text(r.MachineID) != d.ID {
 		return r, wire.Errf("forbidden", "not your run")
 	}
 	return r, nil
 }
 
 func (s *Server) daemonFor(machine string) *daemonSess {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.daemons[machine]
+	return s.online.Get(machine)
 }
