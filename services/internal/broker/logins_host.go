@@ -10,6 +10,7 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/logins"
+	"example.com/app/services/internal/broker/models"
 )
 
 // loginsHost is what the logins package may use from the rest of the broker.
@@ -48,8 +49,8 @@ func (h loginsHost) RevokeCredential(ctx context.Context, who auth.Identity, c *
 }
 
 func (h loginsHost) ModelsChanged(ctx context.Context, harness string) {
-	if slices.Contains(modelHarnesses, harness) {
-		h.s.probeModels(ctx, harness, "")
+	if slices.Contains(models.Harnesses, harness) {
+		h.s.models.Probe(ctx, harness, "")
 	}
 }
 

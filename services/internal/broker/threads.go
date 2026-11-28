@@ -133,7 +133,7 @@ func (s *Server) place(ctx context.Context, t store.Thread, avoid []string, resu
 		t.Harness, t.Provider = harness, provider
 		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: threadPB(t)}}})
 	}
-	model := s.runModel(ctx, t, harness)
+	model := s.models.ForRun(ctx, t, harness)
 	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: ptext(d.Machine), State: "queued", Harness: harness, Model: model})
 	if err != nil {
 		s.logger.Error("create run", "err", err)
@@ -798,7 +798,7 @@ func (s *Server) setThreadModel(ctx context.Context, threadID, model, by string)
 	if model == "" {
 		return bad("empty model")
 	}
-	if t.Harness != "" && !s.modelFits(ctx, t.Harness, t.Provider, model) {
+	if t.Harness != "" && !s.models.Fits(ctx, t.Harness, t.Provider, model) {
 		return wire.Errf("forbidden", "a thread keeps its agent (%s); pick one of the models it lists", t.Harness)
 	}
 	if _, err := s.q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model}); err != nil {
@@ -1169,7 +1169,7 @@ func (s *Server) modelFor(ctx context.Context, harness string) string {
 	if a := agentFor(s.agents.List(ctx), harness); a != nil && a.Model != "" {
 		return a.Model
 	}
-	if m := s.settings(ctx).DefaultWorkerModel; m != "" && s.listsModel(ctx, harness, m) {
+	if m := s.settings(ctx).DefaultWorkerModel; m != "" && s.models.Lists(ctx, harness, m) {
 		return m
 	}
 	return ""

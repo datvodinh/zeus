@@ -232,7 +232,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		l, err := s.logins.End(ctx, a.who, p.LoginEnd)
 		return loginRes(l, err)
 	case *pb.Request_ModelsList:
-		m, err := s.modelsList(ctx, p.ModelsList.Harness, p.ModelsList.Refresh)
+		m, err := s.models.List(ctx, p.ModelsList.Harness, p.ModelsList.Refresh)
 		if err != nil {
 			return nil, err
 		}
