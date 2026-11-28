@@ -16,7 +16,7 @@ component contracts in `design/components.json`.
 
 `crates/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
 `Core::ingest`, which folds it into per-stream state (by `seq`, merged by `id`, `fold.rs`) and returns which stream
-changed (or nothing for a duplicate). Views (`view.rs`) are plain structs per screen: chat, thread, inbox, fleet.
+changed (or nothing for a duplicate). Views (`view/`, one file per screen; `screens.rs` builds them) are plain structs per screen: chat, thread, inbox, fleet.
 Questions are `QuestionVm` (an `Item::Question` in chat and thread feeds, open ones in `InboxView.questions`); an
 approval that has a question (`ApprovalVm.question`) is not a feed item. The
 chat view carries the coordinator's live output like a thread carries an agent's: `working` and `working_since_ms`

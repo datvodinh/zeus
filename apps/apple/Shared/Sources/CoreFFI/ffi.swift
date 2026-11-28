@@ -1063,7 +1063,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ffi_checksum_func_core_version() != 13625) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_ffi_checksum_method_core_chat() != 43868) {
+    if (uniffi_ffi_checksum_method_core_chat() != 23006) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_cursors() != 14236) {
@@ -1072,10 +1072,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ffi_checksum_method_core_drop_stream() != 2445) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_ffi_checksum_method_core_fleet() != 20924) {
+    if (uniffi_ffi_checksum_method_core_fleet() != 28830) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_ffi_checksum_method_core_inbox() != 54932) {
+    if (uniffi_ffi_checksum_method_core_inbox() != 38301) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_ingest() != 17050) {
@@ -1090,10 +1090,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ffi_checksum_method_core_snapshot() != 44549) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_ffi_checksum_method_core_thread() != 931) {
+    if (uniffi_ffi_checksum_method_core_thread() != 64769) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_ffi_checksum_method_core_threads() != 58642) {
+    if (uniffi_ffi_checksum_method_core_threads() != 20640) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_constructor_core_new() != 870) {

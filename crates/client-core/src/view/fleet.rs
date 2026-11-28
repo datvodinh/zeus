@@ -1,0 +1,142 @@
+use serde::Serialize;
+
+use protocol::v1 as pb;
+
+use super::*;
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct MachineVm {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+    pub env: String,
+    pub os: String,
+    pub arch: String,
+    pub apps: Vec<String>,
+    pub harnesses: Vec<String>,
+    pub status: String,
+    pub online: bool,
+    pub activity: String,
+    pub last_seen_ms: i64,
+    /// When its last run started or ended; 0 if it never ran one.
+    pub last_active_ms: i64,
+    pub repos: Vec<String>,
+    pub version: String,
+    pub sandbox: bool,
+    pub host_scripts: bool,
+    pub commands: Vec<CommandVm>,
+    /// It runs sandbox desktops: a standing one you can open, and one per agent.
+    pub desktops: bool,
+    /// It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+    /// let computer threads drive it.
+    pub host: bool,
+    pub host_on: bool,
+    pub agents_on_host: bool,
+}
+
+/// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopVm {
+    pub id: String,
+    pub machine: String,
+    /// sandbox | host
+    pub kind: String,
+    pub standing: bool,
+    /// off | booting | ready
+    pub state: String,
+    /// none | agent | you
+    pub driver: String,
+    pub thread: String,
+    pub thread_title: String,
+    pub title: String,
+    pub driver_harness: String,
+    pub run: String,
+    pub width: i32,
+    pub height: i32,
+}
+
+impl From<&pb::Desktop> for DesktopVm {
+    fn from(d: &pb::Desktop) -> Self {
+        DesktopVm {
+            id: d.id.clone(),
+            machine: d.machine.clone(),
+            kind: d.kind.clone(),
+            standing: d.standing,
+            state: d.state.clone(),
+            driver: d.driver.clone(),
+            thread: d.thread.clone(),
+            thread_title: d.thread_title.clone(),
+            title: d.title.clone(),
+            driver_harness: d.driver_harness.clone(),
+            run: d.run.clone(),
+            width: d.width,
+            height: d.height,
+        }
+    }
+}
+
+/// One command a capability node answers, as its detail lists it.
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct CommandVm {
+    pub name: String,
+    pub signature: String,
+    pub write: bool,
+}
+
+impl From<&pb::CapabilityCommand> for CommandVm {
+    fn from(c: &pb::CapabilityCommand) -> Self {
+        let names: Vec<&str> = c.args.iter().map(|a| a.name.as_str()).collect();
+        CommandVm {
+            name: c.name.clone(),
+            signature: format!("{}({})", c.name, names.join(", ")),
+            write: c.write,
+        }
+    }
+}
+
+impl From<&pb::Machine> for MachineVm {
+    fn from(m: &pb::Machine) -> Self {
+        MachineVm {
+            id: m.id.clone(),
+            name: m.name.clone(),
+            role: m.role.clone(),
+            env: m.env.clone(),
+            os: m.os.clone(),
+            arch: m.arch.clone(),
+            apps: m.apps.clone(),
+            harnesses: m.harnesses.clone(),
+            status: m.status.clone(),
+            online: m.online,
+            activity: m.activity.clone(),
+            last_seen_ms: m.last_seen_ms,
+            last_active_ms: m.last_active_ms,
+            repos: m.repos.clone(),
+            version: m.version.clone(),
+            sandbox: m.sandbox,
+            host_scripts: m.host_scripts,
+            commands: m.commands.iter().map(CommandVm::from).collect(),
+            desktops: m.screen.as_ref().is_some_and(|s| s.sandbox),
+            host: m.screen.as_ref().is_some_and(|s| s.host),
+            host_on: m.screen.as_ref().is_some_and(|s| s.host_on),
+            agents_on_host: m.screen.as_ref().is_some_and(|s| s.agents_on_host),
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct FleetView {
+    pub machines: Vec<MachineVm>,
+    /// Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
+    /// it, and agents' open ones.
+    pub desktops: Vec<DesktopVm>,
+    pub usage: Vec<UsageVm>,
+    pub loaded: bool,
+}
