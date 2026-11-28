@@ -49,7 +49,10 @@ final class TransitionTests: ShotCase {
 
     func testBarsSettleOnEveryMove() async throws {
         try XCTSkipIf(wide)
-        try await seed()
+        let p = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.machine("linux-02", repos: ["acme/billing-web"])
+        try await broker.upload(p, "notes.md", text: "# Notes\n")
         try await launch()
         see(el("chrome-log"))
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
