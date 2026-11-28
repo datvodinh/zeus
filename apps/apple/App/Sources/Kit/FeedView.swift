@@ -13,6 +13,7 @@ struct ThreadLive {
 
 /// Chat and thread feeds: one renderer for every item kind from the core.
 struct FeedView: View {
+    @Environment(Nav.self) private var nav
     let items: [Item]
     let stream: String
     let project: String
@@ -74,7 +75,7 @@ struct FeedView: View {
         if t.state == "failed" {
             FailureBlock(ts: marks.failedAt ?? t.updatedMs, title: t.reason.isEmpty ? (marks.failure ?? "The run failed") : t.reason,
                          step: live.plan.first(where: PlanCard.isNow)?.text ?? "", retry: live.retry, log: live.log)
-        } else if t.inTurn, t.state != "needs_you", !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
+        } else if !nav.compact, t.inTurn, t.state != "needs_you", !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
             ActivityLine(since: marks.lastTs ?? t.updatedMs, waitingOn: live.machine)
                 .id("activity:\(marks.lastId)")
         }
@@ -372,7 +373,7 @@ struct FeedRowView: View {
         case .turnEnd(let id, let ts, let reason):
             switch reason {
             case "", "completed", "end_turn":
-                if inThread, let ms = marks.turnMs[id], ms > 0 { DoneLine(ms: ms) }
+                if inThread, !nav.compact, let ms = marks.turnMs[id], ms > 0 { DoneLine(ms: ms) }
             case "interrupted": QuietLine(text: "Stopped · \(Fmt.clock(ts))")
             case "error": EmptyView()
             case "limited": QuietLine(text: "Usage limit reached · \(Fmt.clock(ts))")
