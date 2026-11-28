@@ -1,24 +1,26 @@
 import { type AuthState, authState, Client } from "@app/client";
 import { Icon, Toast } from "@app/ui";
 import { useCallback, useEffect, useState } from "react";
-import { AgentsScreen } from "../features/agents/AgentsScreen.tsx";
-import { ChatScreen } from "../features/chat/ChatScreen.tsx";
-import { CredentialsScreen } from "../features/credentials/CredentialsScreen.tsx";
-import { InboxScreen } from "../features/inbox/InboxScreen.tsx";
-import { LibraryScreen } from "../features/library/LibraryScreen.tsx";
-import { MachinesScreen } from "../features/machines/MachinesScreen.tsx";
-import { ConnectScreen } from "../features/onboarding/ConnectScreen.tsx";
-import { NewProjectSheet } from "../features/onboarding/NewProjectSheet.tsx";
-import { PairScreen } from "../features/onboarding/PairScreen.tsx";
-import { PasskeyStep } from "../features/onboarding/PasskeyStep.tsx";
-import { SignInScreen } from "../features/onboarding/SignInScreen.tsx";
-import { WelcomeScreen } from "../features/onboarding/WelcomeScreen.tsx";
-import { ProjectsScreen } from "../features/projects/ProjectsScreen.tsx";
-import { SchedulesScreen } from "../features/schedules/SchedulesScreen.tsx";
-import { SearchScreen } from "../features/search/SearchScreen.tsx";
-import { SettingsScreen } from "../features/settings/SettingsScreen.tsx";
-import { TakeoverScreen, ThreadScreen } from "../features/thread/ThreadScreen.tsx";
-import { ThreadsScreen } from "../features/threads/ThreadsScreen.tsx";
+import { AgentsScreen } from "../features/agents/index.ts";
+import { ChatScreen } from "../features/chat/index.ts";
+import { CredentialsScreen } from "../features/credentials/index.ts";
+import { InboxScreen } from "../features/inbox/index.ts";
+import { LibraryScreen } from "../features/library/index.ts";
+import { MachinesScreen } from "../features/machines/index.ts";
+import {
+  ConnectScreen,
+  NewProjectSheet,
+  PairScreen,
+  PasskeyStep,
+  SignInScreen,
+  WelcomeScreen,
+} from "../features/onboarding/index.ts";
+import { ProjectsScreen } from "../features/projects/index.ts";
+import { SchedulesScreen } from "../features/schedules/index.ts";
+import { SearchScreen } from "../features/search/index.ts";
+import { SettingsScreen } from "../features/settings/index.ts";
+import { TakeoverScreen, ThreadScreen } from "../features/thread/index.ts";
+import { ThreadsScreen } from "../features/threads/index.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad, useView } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";

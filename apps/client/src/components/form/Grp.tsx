@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export function Grp({ head, children, testId }: { head?: string; children: ReactNode; testId?: string }) {
   return (

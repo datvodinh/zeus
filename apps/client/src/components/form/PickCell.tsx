@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Check } from "./Check.tsx";
 
 /** A cell that picks one option (check mark on the right). */

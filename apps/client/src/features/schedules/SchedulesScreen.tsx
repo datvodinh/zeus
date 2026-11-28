@@ -1,8 +1,8 @@
-import type { Schedule } from "@app/protocol";
 import { ScheduleRow } from "@app/ui";
 import { useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
+import { PhoneTabs } from "../../components/chrome/PhoneTabs.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
@@ -10,7 +10,6 @@ import { useWide } from "../../hooks/useWide.ts";
 import { dayTime } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
-import { PhoneTabs } from "../threads/ThreadsScreen.tsx";
 import { NewScheduleSheet } from "./NewScheduleSheet.tsx";
 import { RunDetail } from "./RunDetail.tsx";
 import { Detail } from "./ScheduleDetail.tsx";

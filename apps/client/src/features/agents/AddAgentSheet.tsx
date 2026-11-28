@@ -1,7 +1,7 @@
 import type { Agent } from "@app/protocol";
 import { Sheet, Toggle } from "@app/ui";
 import { useState } from "react";
-import { Back } from "../../components/chrome/Back.tsx";
+import { AddCredentialSheet } from "../../components/credentials/AddCredentialSheet.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
@@ -10,7 +10,6 @@ import { Popup } from "../../components/form/Popup.tsx";
 import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { harnessName } from "../../lib/names.ts";
-import { AddCredentialSheet } from "../credentials/AddCredentialSheet.tsx";
 import { harnessList, providerOf, subscriptionName } from "./agents.ts";
 
 /** Add an Agent: harness, model and key, defaults. */
