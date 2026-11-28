@@ -16,7 +16,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -105,17 +104,6 @@ type Server struct {
 	gh                              *github.App
 	blobs                           *blob.Store
 	apns                            *push.APNs
-
-	coordToken string
-
-	mu       sync.Mutex
-	coords   map[*coordSess]struct{}
-	wakeKick chan struct{}
-	inflight map[string]*coordSess // wake id -> coordinator running it
-	// replied holds a *wakeReply per running wake that posted its reply with post_message.
-	replied sync.Map
-	// wakes holds a *wakeTurn per running wake: its kind, start and the read calls it used.
-	wakes sync.Map
 }
 
 //go:embed all:db/migrations
@@ -214,10 +202,8 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
-		coordToken: coordToken, coords: map[*coordSess]struct{}{},
-		wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
-	s.features = newFeatures(s, cfg, pool, q)
+	s.features = newFeatures(s, cfg, pool, q, coordToken)
 	s.projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
@@ -266,7 +252,7 @@ func (s *Server) Run(ctx context.Context) error {
 	errc := make(chan error, 2)
 	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
 	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
-	go s.wakeLoop(ctx)
+	go s.coordinator.Loop(ctx)
 	go s.housekeeping(ctx)
 	s.logger.Info("broker listening", "app", s.cfg.HTTPAddr, "daemon", s.cfg.DaemonAddr)
 	select {
@@ -298,7 +284,7 @@ func (s *Server) appMux() http.Handler {
 	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.files.Upload)))
 	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.files.Download)))
 	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.files.Thumb)))
-	mux.HandleFunc("GET /v1/coordinator", s.serveCoordinator)
+	mux.HandleFunc("GET /v1/coordinator", s.coordinator.Serve)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
@@ -381,7 +367,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.checkHeartbeats(ctx)
 		s.inbox.Expire(ctx)
 		s.schedules.Tick(ctx)
-		s.briefTick(ctx)
+		s.coordinator.BriefTick(ctx)
 		s.memoryTick(ctx)
 		s.checkpoints.Sweep(ctx)
 		if time.Since(lastRelease) > 30*time.Second {

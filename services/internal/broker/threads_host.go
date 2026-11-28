@@ -62,7 +62,7 @@ func (h hubHost) ReplyRef(ctx context.Context, stream, id string) (*pb.ReplyRef,
 }
 
 func (h hubHost) RunAgentTool(ctx context.Context, r store.Run, t store.Thread, tool, argsJSON string) (string, error) {
-	return h.s.runAgentTool(ctx, r, t, tool, argsJSON)
+	return h.s.coordinator.AgentTool(ctx, r, t, tool, argsJSON)
 }
 
 func (h hubHost) SessionFinished(ctx context.Context, t store.Thread, summary string, parent bool) {

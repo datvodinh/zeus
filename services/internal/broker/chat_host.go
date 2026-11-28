@@ -4,12 +4,19 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/chat"
 )
 
-const postLimit = chat.PostLimit
+// chatHost is what the coordinator's side needs from the rest of the broker.
+type chatHost struct{ hubHost }
 
-func marksLine(ev *pb.StreamEvent) string { return chat.MarksLine(ev) }
+func (h chatHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.usages(ctx) }
+
+func (h chatHost) Machines(ctx context.Context) ([]*pb.Machine, error) { return h.s.machines(ctx) }
+
+// wake queues one coordinator turn for a project.
+func (s *Server) wake(ctx context.Context, project, kind, env string) {
+	s.coordinator.Wake(ctx, project, kind, env)
+}
 
 func (s *Server) replyRef(ctx context.Context, stream, id string) (*pb.ReplyRef, *pb.StreamEvent, error) {
 	return s.messages.ReplyRef(ctx, stream, id)

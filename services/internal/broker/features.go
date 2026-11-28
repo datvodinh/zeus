@@ -47,9 +47,10 @@ type features struct {
 	hub         *threads.Hub
 	sessions    *sessions.Service
 	messages    *chat.Messages
+	coordinator *chat.Coordinator
 }
 
-func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
+func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, coordToken string) features {
 	online := fleet.NewOnline()
 	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
 	f := features{
@@ -78,5 +79,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		Steps: f.steps}, hubHost{threadsHost{s}})
 	f.sessions = sessions.New(q, s.log, f.hub, f.nodes, f.inbox, sessionsHost{hubHost{threadsHost{s}}})
 	f.messages = chat.NewMessages(q, s.log, f.hub, hubHost{threadsHost{s}})
+	f.coordinator = chat.NewCoordinator(q, s.log, s.lease, s.logger, coordToken, chat.Parts{Hub: f.hub, Messages: f.messages, Sessions: f.sessions,
+		Memory: f.memory, Inbox: f.inbox, Files: f.files, Schedules: f.schedules, Logins: f.logins}, chatHost{hubHost{threadsHost{s}}})
 	return f
 }
