@@ -58,7 +58,7 @@ struct MainApp: App {
         }
         .commands { AppCommands(nav: nav) }
         #if os(macOS)
-        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified(showsTitle: false))
         .windowResizability(.contentMinSize)
         .defaultSize(width: 1440, height: 900)
         #endif
@@ -118,7 +118,7 @@ struct AppCommands: Commands {
             Button("Inbox") { nav.select(.inbox) }
             Button("Machines") { nav.select(.machines) }
             Divider()
-            Button("Show Inspector") { nav.inspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
+            Button("Threads") { if let p = nav.lastProject { nav.threads(p) } }.keyboardShortcut("i", modifiers: [.command, .option])
         }
     }
 }
