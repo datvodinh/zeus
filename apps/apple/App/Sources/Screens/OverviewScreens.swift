@@ -105,7 +105,7 @@ struct OverviewScreen: View {
         q.order = "modified_desc"
         q.limit = 100
         if let got = try? await client.call(.filesList(q), { if case .files(let x) = $0 { x.files } else { nil } }) {
-            files = got.filter { $0.kind != "folder" && $0.kind != "dir" && $0.deletedMs == 0 && !$0.path.hasPrefix(".trash") }
+            files = got.filter { $0.kind != "folder" && $0.kind != "dir" && $0.deletedMs == 0 && !$0.readOnly && !$0.path.hasPrefix(".trash") }
         }
         filesLoaded = true
     }

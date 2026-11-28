@@ -410,7 +410,7 @@ final class PlanShotsTests: ShotCase {
        {"tool":"Bash","input":{"command":"sleep 300; echo done","description":"Check the October credit notes"}},
        {"text":"never"}]},
      {"match":["start: docs"],"steps":[
-       {"sleep_ms":15000},
+       {"sleep_ms":45000},
        {"mcp":"post_progress","args":{"checklist":[{"text":"Rewrite the refunds page","state":"done"},{"text":"Link the runbook","state":"done"}]}},
        {"tool":"Write","input":{"file_path":"docs/refunds.md","content":"# Refunds\n"}},
        {"mcp":"message_coordinator","args":{"text":"The refunds page explains the export columns now."}},
@@ -425,6 +425,8 @@ final class PlanShotsTests: ShotCase {
         let pid = try await broker.project("Billing web")
         try await broker.coordinator(Self.coordinator)
         try await broker.machine("linux-02", scenario: Self.worker)
+        try await broker.upload(pid, "refund-totals.png", w: 640, h: 400)
+        try await broker.upload(pid, "refunds-plan.md", text: "# Refunds plan\n")
         try await launch(timeMarkSeconds: 20)
         openChat("Billing web")
         send("start: plan")
@@ -448,7 +450,7 @@ final class PlanShotsTests: ShotCase {
         let kept = Date()
 
         var docs = ""
-        try await eventually("the docs thread ends its turn", 60) {
+        try await eventually("the docs thread ends its turn", 90) {
             let ts = ((try await self.broker.do(["threadList": ["project": pid]])["threads"] as? JSON)?["threads"] as? [JSON]) ?? []
             let t = ts.first { $0["title"] as? String == "Update the docs" }
             docs = t?["id"] as? String ?? ""
