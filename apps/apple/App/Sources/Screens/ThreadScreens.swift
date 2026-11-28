@@ -269,18 +269,21 @@ struct ThreadScreen: View {
 
     /// iPhone: Take Over and Pause, then New Thread and Details, then Resolve and Stop.
     private func phoneMenu(_ t: ThreadVm, live: Bool) -> some View {
-        Menu {
-            Section {
-                if live {
-                    Button("Take Over", systemImage: "cursorarrow") { nav.open(.takeover(id)) }
-                        .accessibilityIdentifier("take-over")
-                }
-                if t.state == "paused" {
-                    Button("Resume", systemImage: "play") { Task { await act("resume", undo: false) } }
-                        .accessibilityIdentifier("resume")
-                } else if t.state == "working", t.active {
-                    Button("Pause", systemImage: "pause") { Task { await act("pause", undo: false) } }
-                        .accessibilityIdentifier("pause-thread")
+        let pausable = t.state == "paused" || (t.state == "working" && t.active)
+        return Menu {
+            if live || pausable {
+                Section {
+                    if live {
+                        Button("Take Over", systemImage: "cursorarrow") { nav.open(.takeover(id)) }
+                            .accessibilityIdentifier("take-over")
+                    }
+                    if t.state == "paused" {
+                        Button("Resume", systemImage: "play") { Task { await act("resume", undo: false) } }
+                            .accessibilityIdentifier("resume")
+                    } else if t.state == "working", t.active {
+                        Button("Pause", systemImage: "pause") { Task { await act("pause", undo: false) } }
+                            .accessibilityIdentifier("pause-thread")
+                    }
                 }
             }
             Section {
