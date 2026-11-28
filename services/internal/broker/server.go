@@ -118,9 +118,7 @@ type Server struct {
 	modelProbes map[string]time.Time
 	// Threads whose work branch was pushed because the work outgrew a checkpoint.
 	workBranches map[string]bool
-	// rows paces project.changed on the projects stream.
-	rows   rowPacer
-	covers coverStore
+	covers       coverStore
 	// steps numbers each thread's steps (thread -> the last index given).
 	steps   map[string]int32
 	stepsMu sync.Mutex
@@ -253,7 +251,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	s.features = newFeatures(s, cfg, pool, q)
-	s.assignAvatars(ctx)
+	s.projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
 		logger.Info("no owner yet: open the setup link to claim this workspace", "url", strings.TrimRight(cfg.PublicURL, "/")+"/#setup="+setupToken)
@@ -473,7 +471,7 @@ func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *p
 		return ev
 	}
 	if project, ok := strings.CutPrefix(stream, "chat:"); ok {
-		s.projectChanged(ctx, project, false)
+		s.projects.Changed(ctx, project, false)
 	}
 	return out
 }

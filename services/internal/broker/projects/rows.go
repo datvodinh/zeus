@@ -1,4 +1,4 @@
-package broker
+package projects
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/common/wire"
 )
@@ -21,11 +22,11 @@ import (
 // open-question counts and its flags. The rows live on the `projects` stream: project.changed carries the whole row,
 // at most once a second per project.
 
-const projectsStream = "projects"
+const Stream = "projects"
 
 // pickAvatar gives a new project the first look from its id's hash that no other project wears, on a fill from the
 // same hash; once all twelve looks are taken, the first look and fill no project has, else the hashed one.
-func (s *Server) pickAvatar(ctx context.Context, id string) string {
+func (s *Service) pickAvatar(ctx context.Context, id string) string {
 	used, usedLook := map[string]bool{}, map[string]bool{}
 	if rows, err := s.q.ProjectAvatars(ctx); err == nil {
 		for _, r := range rows {
@@ -79,7 +80,7 @@ func checkAvatar(a string) error {
 }
 
 // assignAvatars gives every project made before avatars existed its own, in creation order.
-func (s *Server) assignAvatars(ctx context.Context) {
+func (s *Service) AssignAvatars(ctx context.Context) {
 	rows, err := s.q.ListProjects(ctx)
 	if err != nil {
 		return
@@ -92,7 +93,7 @@ func (s *Server) assignAvatars(ctx context.Context) {
 }
 
 // projectRow is the whole row of one project, as project.list and project.changed send it.
-func (s *Server) projectRow(ctx context.Context, p store.Project) *pb.Project {
+func (s *Service) Row(ctx context.Context, p store.Project) *pb.Project {
 	out := projectPB(p, 0)
 	out.NeedsYou, _ = s.q.CountNeedsYouIn(ctx, p.ID)
 	out.OpenThreads, _ = s.q.CountOpenThreadsIn(ctx, p.ID)
@@ -104,14 +105,14 @@ func (s *Server) projectRow(ctx context.Context, p store.Project) *pb.Project {
 }
 
 func projectPB(p store.Project, needsYou int32) *pb.Project {
-	return &pb.Project{Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
+	return &pb.Project{Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
 		Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
 		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived}
 }
 
 // lastMessage is the latest post in the project chat as a plain preview: a message (streamed pieces put back
 // together) or a question that was asked there.
-func (s *Server) lastMessage(ctx context.Context, project string) *pb.LastMessage {
+func (s *Service) lastMessage(ctx context.Context, project string) *pb.LastMessage {
 	evs, err := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message", "question.asked"}, 200)
 	if err != nil || len(evs) == 0 {
 		return nil
@@ -188,7 +189,7 @@ func itoa(n int) string {
 }
 
 // projectList answers project.list: the rows, pinned first, then by the latest message; archived ones on request.
-func (s *Server) projectList(ctx context.Context, archived bool) (*pb.Projects, error) {
+func (s *Service) List(ctx context.Context, archived bool) (*pb.Projects, error) {
 	rows, err := s.q.ListProjects(ctx)
 	if err != nil {
 		return nil, err
@@ -198,7 +199,7 @@ func (s *Server) projectList(ctx context.Context, archived bool) (*pb.Projects, 
 		if r.Archived != archived {
 			continue
 		}
-		out.Projects = append(out.Projects, s.projectRow(ctx, store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions,
+		out.Projects = append(out.Projects, s.Row(ctx, store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions,
 			CreatedAt: r.CreatedAt, Repos: r.Repos, Machines: r.Machines, Env: r.Env, SessionVisibility: r.SessionVisibility,
 			Icon: r.Icon, Color: r.Color, Avatar: r.Avatar, Pinned: r.Pinned, Muted: r.Muted, Archived: r.Archived, ReadSeq: r.ReadSeq}))
 	}
@@ -219,7 +220,7 @@ func latest(p *pb.Project) int64 {
 	return p.CreatedMs
 }
 
-func (s *Server) setProjectFlags(ctx context.Context, who auth.Identity, f *pb.ProjectFlags) (*pb.Project, error) {
+func (s *Service) SetFlags(ctx context.Context, who auth.Identity, f *pb.ProjectFlags) (*pb.Project, error) {
 	p, err := s.q.GetProject(ctx, f.Id)
 	if err != nil {
 		return nil, wire.Errf("not_found", "no such project")
@@ -238,19 +239,19 @@ func (s *Server) setProjectFlags(ctx context.Context, who auth.Identity, f *pb.P
 	if err != nil {
 		return nil, err
 	}
-	s.audit(ctx, who.UserID, "project.flags", map[string]string{"id": p.ID})
-	s.projectChanged(ctx, p.ID, true)
-	return s.projectRow(ctx, p), nil
+	s.host.Audit(ctx, who.UserID, "project.flags", map[string]string{"id": p.ID})
+	s.Changed(ctx, p.ID, true)
+	return s.Row(ctx, p), nil
 }
 
-func (s *Server) readProject(ctx context.Context, r *pb.ProjectRead) error {
+func (s *Service) Read(ctx context.Context, r *pb.ProjectRead) error {
 	if _, err := s.q.GetProject(ctx, r.Project); err != nil {
 		return wire.Errf("not_found", "no such project")
 	}
 	if err := s.q.SetProjectRead(ctx, store.SetProjectReadParams{ID: r.Project, ReadSeq: int64(r.Seq)}); err != nil {
 		return err
 	}
-	s.projectChanged(ctx, r.Project, true)
+	s.Changed(ctx, r.Project, true)
 	return nil
 }
 
@@ -263,7 +264,7 @@ type rowPacer struct {
 
 // projectChanged puts the project's row on the projects stream: now when the last one went out over a second ago
 // (or at once when asked), else once that second is up.
-func (s *Server) projectChanged(ctx context.Context, project string, now bool) {
+func (s *Service) Changed(ctx context.Context, project string, now bool) {
 	p := &s.rows
 	p.mu.Lock()
 	if p.last == nil {
@@ -277,7 +278,7 @@ func (s *Server) projectChanged(ctx context.Context, project string, now bool) {
 				p.mu.Lock()
 				delete(p.pending, project)
 				p.mu.Unlock()
-				s.projectChanged(context.WithoutCancel(ctx), project, true)
+				s.Changed(context.WithoutCancel(ctx), project, true)
 			})
 		}
 		p.mu.Unlock()
@@ -289,6 +290,6 @@ func (s *Server) projectChanged(ctx context.Context, project string, now bool) {
 	if err != nil {
 		return
 	}
-	s.emit(ctx, projectsStream, &pb.StreamEvent{Id: "p:" + project, Kind: "project.changed",
-		Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: s.projectRow(ctx, pr)}}})
+	s.host.Emit(ctx, Stream, &pb.StreamEvent{Id: "p:" + project, Kind: "project.changed",
+		Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: s.Row(ctx, pr)}}})
 }

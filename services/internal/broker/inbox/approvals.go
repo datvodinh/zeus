@@ -18,7 +18,6 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/policy"
-	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
@@ -176,12 +175,7 @@ var defaultEgress = []string{
 // egressAllowlist is the default list plus what a scheduled run's grant names.
 func (s *Service) egressAllowlist(ctx context.Context, t store.Thread) []string {
 	out := slices.Clone(defaultEgress)
-	if sr, err := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID)); err == nil {
-		if row, err := s.q.GetSchedule(ctx, sr.ScheduleID); err == nil {
-			out = append(out, schedules.Of(row).Egress...)
-		}
-	}
-	return out
+	return append(out, s.host.ScheduleEgress(ctx, t.ID)...)
 }
 
 // worktreeOf finds the run's own folder inside a cwd (…/wt/<run>/…).

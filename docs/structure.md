@@ -71,7 +71,7 @@ services/internal/daemon/
   runner/  desktops/  logins/  update/  files/  checkpoint/  egress/  hook/  mcp/  …
 ```
 
-Today `db/`, `schedules/`, `memory/`, `files/`, `logins/`, `desktops/` and `inbox/` are in place, and `fleet/` has its first piece (`fleet.Online`, the
+Today `db/`, `schedules/`, `memory/`, `files/`, `logins/`, `desktops/`, `inbox/` and `projects/` are in place, and `fleet/` has its first piece (`fleet.Online`, the
 connected computers, with its own lock instead of the server's); the rest of the broker is still one package (`internal/broker/*.go`, every
 handler a method on `Server`) and the daemon root holds 16 files.
 
@@ -185,7 +185,7 @@ The standard `src/` layout with uv and ruff. No change.
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops` and `inbox` moved out, `fleet` started (connected computers); the rest share the server's lock and state and move out after `fleet` |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox` and `projects` moved out, `fleet` started (connected computers). Next, in this order: agents and credentials, models, the rest of `fleet` (pairing, hello, heartbeats, installs), `threads` (the hub, with checkpoints, steps and capabilities), `sessions`, `chat` (messages and the coordinator's side), then `gateway`; the root keeps only the wiring |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 
