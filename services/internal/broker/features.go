@@ -50,6 +50,7 @@ type features struct {
 	messages    *chat.Messages
 	coordinator *chat.Coordinator
 	gateway     *gateway.App
+	daemons     *gateway.Daemons
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, coordToken string) features {
@@ -83,8 +84,11 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, co
 	f.messages = chat.NewMessages(q, s.log, f.hub, hubHost{threadsHost{s}})
 	f.coordinator = chat.NewCoordinator(q, s.log, s.lease, s.logger, coordToken, chat.Parts{Hub: f.hub, Messages: f.messages, Sessions: f.sessions,
 		Memory: f.memory, Inbox: f.inbox, Files: f.files, Schedules: f.schedules, Logins: f.logins}, chatHost{hubHost{threadsHost{s}}})
-	f.gateway = gateway.New(q, s.log, cfg.PublicURL, gateway.Parts{Agents: f.agents, Credentials: f.credentials, Desktops: f.desktops, Files: f.files,
+	parts := gateway.Parts{Agents: f.agents, Credentials: f.credentials, Desktops: f.desktops, Files: f.files,
 		Hub: f.hub, Inbox: f.inbox, Logins: f.logins, Messages: f.messages, Models: f.models, Nodes: f.nodes, Projects: f.projects, Schedules: f.schedules,
-		Sessions: f.sessions, Steps: f.steps}, gatewayHost{chatHost{hubHost{threadsHost{s}}}})
+		Sessions: f.sessions, Steps: f.steps}
+	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{chatHost{hubHost{threadsHost{s}}}})
+	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
+		q, s.ca, online, pair, f.installs, s.logger, parts, f.forge, hubHost{threadsHost{s}})
 	return f
 }

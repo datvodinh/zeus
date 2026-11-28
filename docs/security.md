@@ -82,7 +82,7 @@ Code: `services/internal/broker/auth`.
 
 ## Machine identity
 
-Code: `services/internal/broker/pairing`, `services/internal/broker/fleet/pair.go`, `services/internal/broker/daemon.go`, `services/internal/daemon/{pair,state}.go`.
+Code: `services/internal/broker/pairing`, `services/internal/broker/fleet/pair.go`, `services/internal/broker/gateway/daemon.go`, `services/internal/daemon/{pair,state}.go`.
 
 ```mermaid
 sequenceDiagram

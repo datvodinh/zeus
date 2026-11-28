@@ -5,6 +5,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/common/capability"
 )
 
 // Facts is what a daemon reports about its host.
@@ -38,4 +39,18 @@ func FactsOf(m store.Machine) Facts {
 	var f Facts
 	_ = json.Unmarshal(m.Facts, &f)
 	return f
+}
+
+// CheckedCommands keeps the commands a capability node may declare; any other role declares none.
+func CheckedCommands(role string, cmds []*pb.CapabilityCommand) []*pb.CapabilityCommand {
+	if role != "capability" {
+		return nil
+	}
+	var out []*pb.CapabilityCommand
+	for _, c := range cmds {
+		if capability.Check(c) == nil && capability.Find(out, c.Name) == nil {
+			out = append(out, c)
+		}
+	}
+	return out
 }
