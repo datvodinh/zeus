@@ -16,12 +16,12 @@ run = ["go vet ./...", "golangci-lint run ./..."]
 depends = ["lint", "compile"]
 
 [tasks."sqlc:gen"]
-description = "Regenerate internal/broker/store from migrations + queries"
+description = "Regenerate internal/broker/db/gen/store from migrations + queries"
 run = "sqlc generate"
 
 [tasks.migrate]
 description = "Apply migrations to $DATABASE_URL"
-run = "goose -dir internal/broker/migrations postgres \"$DATABASE_URL\" up"
+run = "goose -dir internal/broker/db/migrations postgres \"$DATABASE_URL\" up"
 
 [tasks.dist]
 description = "Build the daemon for every OS into the downloads folder ($DIST, default dist/downloads) at $VERSION with $RELEASE_KEY built in; signs it when $RELEASE_SIGNING_KEY names the offline key file"

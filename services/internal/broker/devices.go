@@ -8,8 +8,8 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/push"
-	"example.com/app/services/internal/broker/store"
 )
 
 // topicOK says the topic is the bundle id of an app this broker serves.

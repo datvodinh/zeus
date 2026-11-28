@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/broker/db/gen/store"
 )
 
 // Vault holds the data key.

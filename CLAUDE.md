@@ -8,7 +8,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `contract/` | Interaction contract (objects, states, events, screens). Change only when UI and architecture agree | |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
 | `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
-| `services/` | One Go module: `cmd/broker`, `cmd/coordinator`, `cmd/daemon`, `internal/*`, migrations, queries | go, sqlc, goose |
+| `services/` | One Go module: `cmd/broker`, `cmd/coordinator`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/broker/db` | go, sqlc, goose |
 | `sidecars/sandbox/` | Python sandbox sidecar (stdio JSON-RPC over Cua). No keys | uv |
 | `crates/` | `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
 | `packages/` | `@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui` | pnpm |
@@ -36,7 +36,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 ## Rules
 
 - Wire types change only in `proto/`, then `mise run gen`. Never hand-edit `services/gen`, `crates/protocol/src/gen`,
-  `packages/protocol/src/gen`, `packages/tokens/tokens.css`, `*.gen.ts`, `*.gen.swift`, `Tokens.swift` or `internal/broker/store`.
+  `packages/protocol/src/gen`, `packages/tokens/tokens.css`, `*.gen.ts`, `*.gen.swift`, `Tokens.swift` or `internal/broker/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Biome (ADR 0005). Only `lease` imports `vault`; harness adapters never
   import broker or daemon code; `@app/ui` never imports `@app/client`.

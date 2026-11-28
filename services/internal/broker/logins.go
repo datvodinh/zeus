@@ -4,8 +4,8 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/store"
 )
 
 // loginNames are what a thread waiting on each harness's sign-in says; harness names stay in the Inbox row.
