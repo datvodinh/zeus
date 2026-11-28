@@ -9,8 +9,10 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
   ACP agent (`go/fakes/acp`) is built as `opencode`, `gemini` and `grok` and plays the one its name says: ACP over
   stdio (`opencode acp`, `gemini --acp`, `grok agent --no-leader stdio`: sign-in methods, sessions, load with history
   replay, prompts, cancel, model, permission requests, a `limit` step) and the device sign-ins (`opencode auth login`,
-  `grok login --device-auth`). A software passkey signs the owner in. Run `mise run e2e:go`.
-- `web/`: Playwright against the built web app on real brokers (started by `go/` TestWebStack), at Mac width
+  `grok login --device-auth`). A software passkey signs the owner in. The tests are one package per feature
+  (`go/threads`, `go/chat`, `go/inbox`, …) on the shared `go/stack`, with helpers several features use in `go/kit`.
+  Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`.
+- `web/`: Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
 - `apple/`: XCUITest flows, run on the self-hosted Mac by dispatching `apple.yml`.

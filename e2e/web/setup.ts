@@ -1,4 +1,4 @@
-// Starts e2e/go TestWebStack (real brokers, daemons with the fake harness, the coordinator) and builds nothing:
+// Starts e2e/go/webstack TestWebStack (real brokers, daemons with the fake harness, the coordinator) and builds nothing:
 // the web app must be built first (pnpm --filter client build), which `mise run e2e:web` does.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { join } from "node:path";
 export default async function setup() {
   const file = join(mkdtempSync(join(tmpdir(), "web-stack-")), "addr");
   const root = join(import.meta.dirname, "..", "..");
-  const p = spawn("go", ["test", "-count=1", "-run", "^TestWebStack$", "-timeout", "60m", "."], {
+  const p = spawn("go", ["test", "-count=1", "-run", "^TestWebStack$", "-timeout", "60m", "./webstack"], {
     cwd: join(root, "e2e", "go"),
     env: { ...process.env, E2E_WEB_STACK: file },
     stdio: process.env.E2E_LOGS ? "inherit" : ["ignore", "ignore", "inherit"],
