@@ -139,7 +139,7 @@ refresh token leaves the broker only in `LoginRenew`, to the one computer renewi
 it wipes after; Codex runs get the access token alone, held in memory. Grok Build and OpenCode runs get the whole file
 (refresh part included) in a separate 0600 home, removed on sign out ([gaps.md](gaps.md)).
 
-Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/screens.go`
+Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/credentials`
 (`leaseSecrets`), `services/internal/broker/threads.go` (`runLease`).
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
