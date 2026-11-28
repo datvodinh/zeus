@@ -74,7 +74,7 @@ run = ["mise run e2e:go", "mise run e2e:web"]
 [tasks."e2e:go"]
 description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
 dir = "e2e/go"
-run = "go test -count=1 -timeout 20m ./..."
+run = "go test -count=1 -p 1 -timeout 20m ./..."
 
 [tasks."e2e:web"]
 description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"

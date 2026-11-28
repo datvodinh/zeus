@@ -128,7 +128,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
           cd e2e/go
           E2E_WEB_STACK="$RUNNER_TEMP/stack-addr" E2E_WEB_DIR="$RUNNER_TEMP/web" \
-            nohup go test -count=1 -run '^TestWebStack$' -timeout 80m . > "$RUNNER_TEMP/stack.log" 2>&1 &
+            nohup go test -count=1 -run '^TestWebStack$' -timeout 80m ./webstack > "$RUNNER_TEMP/stack.log" 2>&1 &
           for i in $(seq 1 600); do [ -s "$RUNNER_TEMP/stack-addr" ] && break; sleep 1; done
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"

@@ -1,0 +1,98 @@
+package threads
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"example.com/app/e2e/kit"
+
+	"example.com/app/e2e/stack"
+	pb "example.com/app/services/gen/protocolv1"
+)
+
+const workerRetention = `{"rules":[
+ {"match":["start:"],"steps":[
+   {"text":"Checking the logs now, one moment while I look through them."},
+   {"tool":"Bash","input":{"command":"for i in 1 2 3; do echo line $i; sleep 0.6; done","description":"Read logs"}},
+   {"text":"All three lines are there."}]}
+]}`
+
+// After the retention window, a thread keeps its final record of each item (messages, tool summaries with output,
+// thread state) and drops the raw deltas and terminal chunks; newer threads keep everything.
+func TestRetentionKeepsFinalRecords(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	br, app := b.Owner()
+	pr := kit.NewProject(t, app, "Logs")
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerRetention})
+
+	old := kit.StartThread(t, app, pr.Id, "start: old")
+	kit.WaitFinished(t, app, old.Id, 1)
+	fresh := kit.StartThread(t, app, pr.Id, "start: fresh")
+	kit.WaitFinished(t, app, fresh.Id, 1)
+
+	perID := func(app *stack.App, stream string) (map[string]int, map[string]*pb.StreamEvent) {
+		n, last := map[string]int{}, map[string]*pb.StreamEvent{}
+		for _, ev := range app.Events(stream) {
+			n[ev.Id]++
+			last[ev.Id] = ev
+		}
+		return n, last
+	}
+	before, lastBefore := perID(app, "thread:"+old.Id)
+	superseded := 0
+	for _, c := range before {
+		superseded += c - 1
+	}
+	if superseded == 0 {
+		t.Fatal("the thread streamed no superseded events; the test proves nothing")
+	}
+	freshBefore := len(app.Events("thread:" + fresh.Id))
+	var lastSeq uint64
+	for _, ev := range app.Events("thread:" + old.Id) {
+		lastSeq = max(lastSeq, ev.Seq)
+	}
+
+	// A month passes for the old thread while the broker is down.
+	b.Stop()
+	b.SQL(`UPDATE events SET ts = now() - interval '31 days' WHERE stream = $1`, "thread:"+old.Id)
+	b.Start()
+	stack.Eventually(t, 20*time.Second, "compaction ran", func() bool { return strings.Contains(b.Proc.Output(), "compacted events") })
+	app2 := br.Open()
+	app2.Subscribe("thread:" + old.Id)
+	stack.Eventually(t, 10*time.Second, "old thread replayed", func() bool {
+		_, last := perID(app2, "thread:"+old.Id)
+		return len(last) == len(before)
+	})
+	// Only rows from before the restart: a run the daemon ends on reconnect adds a fresh record.
+	after, lastAfter := map[string]int{}, map[string]*pb.StreamEvent{}
+	for _, ev := range app2.Events("thread:" + old.Id) {
+		if ev.Seq <= lastSeq {
+			after[ev.Id]++
+			lastAfter[ev.Id] = ev
+		}
+	}
+	for id, c := range after {
+		if c > 1 {
+			t.Fatalf("%s still has %d events", id, c)
+		}
+	}
+	for id, ev := range lastBefore {
+		got := lastAfter[id]
+		if got == nil || got.Seq != ev.Seq {
+			t.Fatalf("final record %s lost or changed: %v", id, got)
+		}
+	}
+	if tc := kit.ToolBy(app2, old.Id, "Bash"); tc == nil || tc.Status != "completed" || tc.Output != "line 1\nline 2\nline 3\n" {
+		t.Fatalf("tool summary after compaction: %+v", tc)
+	}
+	if txt := app2.Text("thread:" + old.Id); txt[len(txt)-1] != "All three lines are there." {
+		t.Fatalf("messages after compaction %q", txt)
+	}
+	app2.Subscribe("thread:" + fresh.Id)
+	stack.Eventually(t, 10*time.Second, "fresh thread replayed", func() bool { return len(app2.Events("thread:"+fresh.Id)) >= freshBefore })
+	if n := len(app2.Events("thread:" + fresh.Id)); n != freshBefore {
+		t.Fatalf("fresh thread changed: %d events, was %d", n, freshBefore)
+	}
+}
