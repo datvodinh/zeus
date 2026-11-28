@@ -3,7 +3,6 @@ package daemon
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -20,6 +19,10 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/daemon/desktops"
+	"example.com/app/services/internal/daemon/logins"
+	"example.com/app/services/internal/daemon/runner"
+	"example.com/app/services/internal/daemon/update"
 	"example.com/app/services/internal/harness"
 )
 
@@ -56,28 +59,15 @@ type Daemon struct {
 	log    *slog.Logger
 	mu     sync.Mutex
 	conn   *wire.Conn
-	runs   map[string]*run
 	connCh chan struct{} // closed and replaced on each new connection
-	// loginMu guards logins, the device-code sign-ins in flight per harness.
-	loginMu sync.Mutex
-	logins  map[string]*signIn
-	// setup is the one-time Claude token setup running here, if any (guarded by loginMu).
-	setup *claudeSetup
-	// appSignins are the sign-ins the app started that run here, by login id (guarded by signinMu).
-	appSignins map[string]*appSignin
-	// loginWatch wakes runs waiting for a shared sign-in when it changes (guarded by signinMu).
-	loginWatch map[string]chan struct{}
-	// probing marks harnesses whose model list is being read (guarded by loginMu).
-	probing map[string]bool
-	// life ends when Run returns; sign-ins run under it.
-	life context.Context
-	// updMu guards updating; updates carries a checked release binary to Run.
-	updMu    sync.Mutex
-	updating bool
-	updates  chan update
-	// deskMu guards desks, the sandbox desktops by id.
-	deskMu sync.Mutex
-	desks  map[string]*desktop
+	// logins are the sign-ins on this computer; they also hold the context that ends when Run returns.
+	logins *logins.Service
+	// updater takes signed releases from the broker.
+	updater *update.Updater
+	// desks are the screens this computer runs.
+	desks *desktops.Set
+	// runner holds the agent runs.
+	runner *runner.Runner
 }
 
 // New prepares a paired daemon.
@@ -100,7 +90,13 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	if cfg.HealthAfter == 0 {
 		cfg.HealthAfter = time.Minute
 	}
-	return &Daemon{st: st, cfg: cfg, log: log, runs: map[string]*run{}, connCh: make(chan struct{}), updates: make(chan update, 1)}, nil
+	d := &Daemon{st: st, cfg: cfg, log: log, connCh: make(chan struct{})}
+	d.logins = logins.New(st.Dir, cfg.HarnessBins, cfg.SetupPage, log, loginsHost{d})
+	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, desktopsHost{d})
+	d.runner = runner.New(runner.Config{Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
+		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0}, log, d.logins, d.desks, runnerHost{d})
+	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
+	return d, nil
 }
 
 // Facts describes this machine to the broker.
@@ -109,7 +105,7 @@ func (d *Daemon) Facts() *pb.Machine { return Facts(d.cfg) }
 // Facts is shared by pairing and hello.
 func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
-	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: sandboxBin() != "",
+	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: runner.SandboxBin() != "",
 		Screen: &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0}}
 	for _, n := range harness.Names() {
 		a, _ := harness.Get(n)
@@ -143,28 +139,24 @@ func osName() string {
 
 // Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over.
 func (d *Daemon) Run(ctx context.Context) error {
-	d.loginMu.Lock()
-	d.life = ctx
-	d.loginMu.Unlock()
+	d.logins.SetLife(ctx)
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
-		var next *update
+		var next *update.Release
 		err := d.session(ctx, &next)
 		if ctx.Err() != nil {
 			break
 		}
 		if next != nil {
-			terr := d.trial(ctx, *next)
+			terr := d.updater.Trial(ctx, *next)
 			if errors.Is(terr, ErrUpdated) {
 				return ErrUpdated
 			}
 			if terr != nil {
 				d.log.Error("update", "err", terr)
 			}
-			d.updMu.Lock()
-			d.updating = false
-			d.updMu.Unlock()
+			d.updater.Reset()
 			continue
 		}
 		if time.Since(start) > time.Minute {
@@ -177,27 +169,17 @@ func (d *Daemon) Run(ctx context.Context) error {
 		}
 		backoff = min(backoff*2, 30*time.Second)
 	}
-	d.mu.Lock()
-	for _, r := range d.runs {
-		r.stop("daemon stopped")
-	}
-	d.mu.Unlock()
-	d.loginMu.Lock()
-	var flights []*signIn
-	for _, f := range d.logins {
-		flights = append(flights, f)
-	}
-	d.loginMu.Unlock()
-	for _, f := range flights {
+	d.runner.StopAll("daemon stopped")
+	for _, f := range d.logins.Flights() {
 		select {
-		case <-f.done:
+		case <-f.Done():
 		case <-time.After(5 * time.Second):
 		}
 	}
 	return nil
 }
 
-func (d *Daemon) session(ctx context.Context, next **update) error {
+func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 	tc, err := d.st.tlsConfig()
 	if err != nil {
 		return err
@@ -211,10 +193,10 @@ func (d *Daemon) session(ctx context.Context, next **update) error {
 	conn := wire.New(ws)
 	sctx, stop := context.WithCancel(ctx)
 	defer stop()
-	got := make(chan update, 1)
+	got := make(chan update.Release, 1)
 	go func() {
 		select {
-		case u := <-d.updates:
+		case u := <-d.updater.Ready():
 			got <- u
 			stop()
 		case <-sctx.Done():
@@ -267,60 +249,46 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_Challenge:
 		go d.hello(ctx, conn, k.Challenge.Nonce)
 	case *pb.Event_RunAssigned:
-		go d.startRun(ctx, k.RunAssigned)
+		go d.runner.Start(ctx, k.RunAssigned)
 	case *pb.Event_RunInput:
-		if r := d.run(k.RunInput.Run); r != nil {
-			go r.input(k.RunInput.Text, k.RunInput.Trust, k.RunInput.Steer)
-		}
+		go d.runner.Input(k.RunInput)
 	case *pb.Event_RunCancel:
-		if r := d.run(k.RunCancel.Run); r != nil {
-			go r.stop(k.RunCancel.Reason)
-		}
+		go d.runner.Cancel(k.RunCancel.Run, k.RunCancel.Reason)
 	case *pb.Event_RunSetModel:
-		if r := d.run(k.RunSetModel.Run); r != nil {
-			go r.setModel(k.RunSetModel.Model)
-		}
+		go d.runner.SetModel(k.RunSetModel.Run, k.RunSetModel.Model)
 	case *pb.Event_ScreenWatch:
-		if k2 := d.findDesktop(deskKey(k.ScreenWatch.Desktop, k.ScreenWatch.Run)); k2 != nil {
-			k2.setWatch(k.ScreenWatch)
+		if k2 := d.desks.Find(desktops.Key(k.ScreenWatch.Desktop, k.ScreenWatch.Run)); k2 != nil {
+			k2.SetWatch(k.ScreenWatch)
 		}
 	case *pb.Event_DesktopOpen:
 		if strings.HasPrefix(k.DesktopOpen.Desktop, "sandbox:") || strings.HasPrefix(k.DesktopOpen.Desktop, "host:") {
-			d.desktop(k.DesktopOpen.Desktop, "").boot()
+			d.desks.Get(k.DesktopOpen.Desktop, "").Boot()
 		}
 	case *pb.Event_DesktopClose:
-		if k2 := d.findDesktop(k.DesktopClose.Desktop); k2 != nil {
-			go k2.close()
+		if k2 := d.desks.Find(k.DesktopClose.Desktop); k2 != nil {
+			go k2.Close()
 		}
 	case *pb.Event_RunPushBranch:
-		if r := d.run(k.RunPushBranch.Run); r != nil {
-			go r.pushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
-		}
+		go d.runner.PushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
 	case *pb.Event_DaemonUpdate:
-		go d.onUpdate(d.lifeCtx(), k.DaemonUpdate)
+		go d.updater.Offer(d.logins.Life(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ClaudeSetup:
-		d.onClaudeSetup(k.ClaudeSetup)
+		d.logins.OnClaudeSetup(k.ClaudeSetup)
 	case *pb.Event_LoginRun:
-		d.onLoginRun(k.LoginRun)
+		d.logins.OnRun(k.LoginRun)
 	case *pb.Event_LoginRenew:
-		d.onLoginRenew(k.LoginRenew)
+		d.logins.OnRenew(k.LoginRenew)
 	case *pb.Event_LoginUpdated:
-		d.onLoginUpdated(k.LoginUpdated)
+		d.logins.OnUpdated(k.LoginUpdated)
 	case *pb.Event_ModelsProbe:
-		go d.onModelsProbe(d.lifeCtx(), k.ModelsProbe)
+		go d.logins.OnModelsProbe(d.logins.Life(), k.ModelsProbe)
 	case *pb.Event_ScreenInput:
-		if k2 := d.findDesktop(deskKey(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
-			go k2.input(k.ScreenInput)
+		if k2 := d.desks.Find(desktops.Key(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
+			go k2.Input(k.ScreenInput)
 		}
 	}
-}
-
-func (d *Daemon) run(id string) *run {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	return d.runs[id]
 }
 
 func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
@@ -346,8 +314,8 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	d.connCh = make(chan struct{})
 	d.mu.Unlock()
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
-	d.markHealthy()
-	go d.offerCodexLogin()
+	d.updater.MarkHealthy()
+	go d.logins.OfferCodex()
 	go d.heartbeat(ctx, conn, every)
 }
 
@@ -355,13 +323,7 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
-		d.mu.Lock()
-		var ids []string
-		for id := range d.runs {
-			ids = append(ids, id)
-		}
-		d.mu.Unlock()
-		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: ids}}}); err != nil {
+		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: d.runner.IDs()}}}); err != nil {
 			return
 		}
 		select {
@@ -374,33 +336,48 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 	}
 }
 
-func (d *Daemon) startRun(ctx context.Context, a *pb.RunAssigned) {
-	d.mu.Lock()
-	if _, ok := d.runs[a.Run.Id]; ok {
-		d.mu.Unlock()
-		return
-	}
-	r := newRun(d, a)
-	d.runs[a.Run.Id] = r
-	d.mu.Unlock()
-	err := r.start(ctx)
+// ErrUpdated is what Run returns once a new version took over.
+var ErrUpdated = update.ErrUpdated
+
+// updateHost is what the updater needs from the daemon.
+type updateHost struct{ d *Daemon }
+
+func (h updateHost) HTTPClient() (*http.Client, string, error) { return h.d.httpClient() }
+
+func (h updateHost) Busy() int { return h.d.runner.Count() }
+
+// desktopsHost is what desktops need from the daemon.
+type desktopsHost struct{ d *Daemon }
+
+func (h desktopsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	return h.d.call(ctx, req)
+}
+
+func (h desktopsHost) Life() context.Context { return h.d.logins.Life() }
+
+// loginsHost is what sign-ins need from the daemon.
+type loginsHost struct{ d *Daemon }
+
+func (h loginsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	return h.d.call(ctx, req)
+}
+
+// runnerHost is what runs need from the daemon.
+type runnerHost struct{ d *Daemon }
+
+func (h runnerHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	return h.d.call(ctx, req)
+}
+
+func (h runnerHost) HTTPClient() (*http.Client, string, error) { return h.d.httpClient() }
+
+// httpClient talks to the broker's daemon port with this machine's certificate.
+func (d *Daemon) httpClient() (*http.Client, string, error) {
+	tc, err := d.st.tlsConfig()
 	if err != nil {
-		d.log.Error("run failed to start", "run", a.Run.Id, "err", err)
-		r.finish(ctx, "failed", fmt.Sprintf("could not start %s: %v", a.Run.Harness, err))
+		return nil, "", err
 	}
-}
-
-func (d *Daemon) forget(id string) {
-	d.mu.Lock()
-	delete(d.runs, id)
-	d.mu.Unlock()
-}
-
-func (d *Daemon) lifeCtx() context.Context {
-	d.loginMu.Lock()
-	defer d.loginMu.Unlock()
-	if d.life == nil {
-		return context.Background()
-	}
-	return d.life
+	u := strings.TrimSuffix(d.st.DaemonURL, "/")
+	u = strings.Replace(strings.Replace(u, "wss://", "https://", 1), "ws://", "http://", 1)
+	return &http.Client{Transport: &http.Transport{TLSClientConfig: tc}, Timeout: 10 * time.Minute}, u, nil
 }

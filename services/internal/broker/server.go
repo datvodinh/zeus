@@ -330,7 +330,7 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	leaf := tls.Certificate{Certificate: [][]byte{blk.Bytes, s.ca.Cert.Raw}, PrivateKey: key}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
-	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
+	mux.HandleFunc("GET /v1/daemon", s.daemons.Serve)
 	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpoints.Put)
 	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpoints.Get)
 	mux.HandleFunc("GET /v1/files/{run}", s.files.RunList)
@@ -364,7 +364,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 			return
 		case <-t.C:
 		}
-		s.checkHeartbeats(ctx)
+		s.daemons.CheckHeartbeats(ctx)
 		s.inbox.Expire(ctx)
 		s.schedules.Tick(ctx)
 		s.coordinator.BriefTick(ctx)

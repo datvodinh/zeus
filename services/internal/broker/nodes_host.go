@@ -22,20 +22,6 @@ func (h nodesHost) Commands(m store.Machine) []*pb.CapabilityCommand { return fa
 
 func (h nodesHost) EnvOf(t store.Thread) string { return envOf(t) }
 
-// checkedCommands keeps the commands a capability node may declare; any other role declares none.
-func checkedCommands(role string, cmds []*pb.CapabilityCommand) []*pb.CapabilityCommand {
-	if role != "capability" {
-		return nil
-	}
-	var out []*pb.CapabilityCommand
-	for _, c := range cmds {
-		if capability.Check(c) == nil && capability.Find(out, c.Name) == nil {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
 // Approve decides one call with the node's environment: reads collapse per command (so a prod read is
 // asked once per thread), writes always ask with their exact arguments and never become an always-allow rule.
 func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, node store.Machine, cmd *pb.CapabilityCommand, call string,

@@ -19,5 +19,5 @@ func (s *Server) threadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn
 	if err != nil {
 		return nil, err
 	}
-	return s.threadDetail(ctx, id)
+	return s.hub.Detail(ctx, id)
 }

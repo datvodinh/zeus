@@ -104,7 +104,7 @@ every computer action and every finished tool call, numbered by the broker from 
 | `screenshot_blob` | The screen after the action | Empty |
 | `status` | `done` or `failed` | `done` or `failed` |
 
-The daemon makes the steps (`daemon/run.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
+The daemon makes the steps (`daemon/runner/tools.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
 inside; the broker numbers it, stores the screenshot in the project's blobs (`step-<thread>-<index>`) and clears it
 from the event. Steps are never compacted (each has its own id), so they and their screenshots last as long as the
 thread. `thread.steps {thread, after, limit}` pages them oldest first (default 200, at most 500);

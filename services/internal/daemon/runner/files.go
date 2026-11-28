@@ -1,0 +1,350 @@
+package runner
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// The project folder: every run gets its own copy of the project's files at <work>/projects/<project>/<thread>/,
+// pulled when a turn starts and pushed when it ends. A file changed on both sides keeps both (the broker names the
+// second one a conflict copy). memory/ and README.md are rendered by the broker and read-only here.
+
+const filesMax = 25 << 20
+
+type syncEntry struct {
+	Version int32  `json:"version"`
+	Sha     string `json:"sha256"`
+}
+
+type projFiles struct {
+	dir   string
+	state string // the last synced version of each file, beside the folder
+	mu    sync.Mutex
+}
+
+type remoteFile struct {
+	Path     string `json:"path"`
+	Sha256   string `json:"sha256"`
+	Size     int64  `json:"size"`
+	Version  int32  `json:"version"`
+	ReadOnly bool   `json:"readonly"`
+}
+
+func (r *run) projectFiles() *projFiles {
+	if r.a.Run.Harness == "script" || r.a.Thread.GetProject() == "" {
+		return nil
+	}
+	root := filepath.Join(r.d.cfg.WorkDir, "projects", r.a.Thread.GetProject())
+	return &projFiles{dir: filepath.Join(root, r.a.Thread.Id), state: filepath.Join(root, r.a.Thread.Id+".sync.json")}
+}
+
+func (p *projFiles) load() map[string]syncEntry {
+	m := map[string]syncEntry{}
+	if b, err := os.ReadFile(p.state); err == nil {
+		_ = json.Unmarshal(b, &m)
+	}
+	return m
+}
+
+func (p *projFiles) save(m map[string]syncEntry) {
+	b, _ := json.Marshal(m)
+	_ = os.WriteFile(p.state, b, 0o600)
+}
+
+func fileSha(path string) string {
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = f.Close() }()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func generatedRel(rel string) bool { return rel == "README.md" || strings.HasPrefix(rel, "memory/") }
+
+func (r *run) filesURL(base, rel string) string {
+	u := base + "/v1/files/" + r.id
+	if rel != "" {
+		u += "/raw?path=" + url.QueryEscape(rel)
+	}
+	return u
+}
+
+// syncDown brings the copy up to date before a turn: newer files from the broker replace ones this run left
+// unchanged; a file changed here and there keeps both, the local one renamed.
+func (r *run) syncDown(ctx context.Context) {
+	p := r.files
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.MkdirAll(p.dir, 0o700); err != nil {
+		return
+	}
+	c, base, err := r.d.httpClient()
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, r.filesURL(base, ""), nil)
+	res, err := c.Do(req)
+	if err != nil {
+		r.d.log.Warn("project files", "run", r.id, "err", err)
+		return
+	}
+	var list struct {
+		Files []remoteFile `json:"files"`
+	}
+	err = json.NewDecoder(res.Body).Decode(&list)
+	_ = res.Body.Close()
+	if err != nil || res.StatusCode != http.StatusOK {
+		r.d.log.Warn("project files", "run", r.id, "status", res.StatusCode)
+		return
+	}
+	state := p.load()
+	seen := map[string]bool{}
+	for _, f := range list.Files {
+		seen[f.Path] = true
+		local := filepath.Join(p.dir, filepath.FromSlash(f.Path))
+		if !insideDir(p.dir, local) {
+			continue
+		}
+		have := fileSha(local)
+		if have == f.Sha256 {
+			if !f.ReadOnly {
+				state[f.Path] = syncEntry{Version: f.Version, Sha: f.Sha256}
+			}
+			continue
+		}
+		st, known := state[f.Path]
+		if !f.ReadOnly && known && st.Version == f.Version {
+			continue // only changed here: it goes up at turn end
+		}
+		if !f.ReadOnly && have != "" && (!known || have != st.Sha) {
+			// Changed here and there: keep this run's version beside the broker's.
+			ext := filepath.Ext(local)
+			_ = os.Rename(local, strings.TrimSuffix(local, ext)+" (conflict, this computer)"+ext)
+		}
+		if err := r.download(ctx, c, base, f.Path, local, f.ReadOnly); err != nil {
+			r.d.log.Warn("project file", "run", r.id, "path", f.Path, "err", err)
+			continue
+		}
+		if !f.ReadOnly {
+			state[f.Path] = syncEntry{Version: f.Version, Sha: f.Sha256}
+		}
+	}
+	for rel, st := range state {
+		if seen[rel] {
+			continue
+		}
+		// Gone from the broker (deleted, or moved to .trash/): drop it here unless this run changed it.
+		local := filepath.Join(p.dir, filepath.FromSlash(rel))
+		if fileSha(local) == st.Sha {
+			_ = os.Remove(local)
+		}
+		delete(state, rel)
+	}
+	p.save(state)
+}
+
+func (r *run) download(ctx context.Context, c *http.Client, base, rel, local string, readOnly bool) error {
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, r.filesURL(base, rel), nil)
+	res, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("status %d", res.StatusCode)
+	}
+	if err := os.MkdirAll(filepath.Dir(local), 0o700); err != nil {
+		return err
+	}
+	tmp := local + ".part"
+	_ = os.Chmod(local, 0o600)
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(f, io.LimitReader(res.Body, filesMax+1))
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+		return err
+	}
+	if readOnly {
+		_ = os.Chmod(tmp, 0o400)
+	}
+	return os.Rename(tmp, local)
+}
+
+// syncUp sends what this turn changed: new and edited files, and deletions. Files that look like secrets, links,
+// .git folders and files over 25 MB stay on this computer. It returns the paths it left out.
+func (r *run) syncUp(ctx context.Context) []string {
+	p := r.files
+	if p == nil {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	c, base, err := r.d.httpClient()
+	if err != nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	state := p.load()
+	sc := r.scanner()
+	var left []string
+	present := map[string]bool{}
+	_ = filepath.WalkDir(p.dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		rel, _ := filepath.Rel(p.dir, path)
+		rel = filepath.ToSlash(rel)
+		if d.IsDir() {
+			if d.Name() == ".git" || d.Name() == "node_modules" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if rel == "." || generatedRel(rel) || strings.HasSuffix(rel, ".part") || !d.Type().IsRegular() {
+			return nil
+		}
+		present[rel] = true
+		sha := fileSha(path)
+		if st, ok := state[rel]; ok && st.Sha == sha {
+			return nil
+		}
+		if info, err := d.Info(); err != nil || info.Size() > filesMax || sc.File(path, rel) {
+			left = append(left, rel)
+			return nil
+		}
+		f, err := os.Open(path)
+		if err != nil {
+			return nil
+		}
+		defer func() { _ = f.Close() }()
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPut, r.filesURL(base, rel)+"&base="+strconv.Itoa(int(state[rel].Version)), f)
+		res, err := c.Do(req)
+		if err != nil {
+			r.d.log.Warn("project file upload", "run", r.id, "path", rel, "err", err)
+			return nil
+		}
+		var out struct {
+			Path     string `json:"path"`
+			Version  int32  `json:"version"`
+			Sha      string `json:"sha256"`
+			Conflict bool   `json:"conflict"`
+		}
+		err = json.NewDecoder(res.Body).Decode(&out)
+		_ = res.Body.Close()
+		if err != nil || res.StatusCode != http.StatusOK {
+			r.d.log.Warn("project file upload", "run", r.id, "path", rel, "status", res.StatusCode)
+			return nil
+		}
+		if out.Conflict {
+			// Theirs stays at rel, ours is now out.Path on the broker: mirror that here at the next pull.
+			_ = os.Rename(path, filepath.Join(p.dir, filepath.FromSlash(out.Path)))
+			present[out.Path] = true
+			state[out.Path] = syncEntry{Version: out.Version, Sha: out.Sha}
+			delete(state, rel)
+			return nil
+		}
+		state[rel] = syncEntry{Version: out.Version, Sha: out.Sha}
+		return nil
+	})
+	for rel, st := range state {
+		if present[rel] {
+			continue
+		}
+		req, _ := http.NewRequestWithContext(ctx, http.MethodDelete, r.filesURL(base, rel)+"&base="+strconv.Itoa(int(st.Version)), nil)
+		if res, err := c.Do(req); err == nil {
+			_ = res.Body.Close()
+		}
+		delete(state, rel)
+	}
+	p.save(state)
+	return left
+}
+
+func insideDir(dir, p string) bool {
+	rel, err := filepath.Rel(dir, p)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// reportArgs: a file a thread reports goes into the project's files (outputs/ unless it is already there), so you
+// and other threads can open it; its url becomes project:<path>. It reaches the broker with the turn's other changes.
+func (r *run) reportArgs(raw json.RawMessage) json.RawMessage {
+	var a map[string]any
+	if r.files == nil || json.Unmarshal(raw, &a) != nil || a["kind"] != "file" {
+		return raw
+	}
+	u, _ := a["url"].(string)
+	if u == "" || strings.Contains(u, "://") || strings.HasPrefix(u, "project:") {
+		return raw
+	}
+	src := u
+	if !filepath.IsAbs(src) {
+		src = filepath.Join(r.cwd, src)
+	}
+	info, err := os.Stat(src)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > filesMax {
+		return raw
+	}
+	rel, err := filepath.Rel(r.files.dir, src)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		if r.scanner().File(src, filepath.Base(src)) {
+			return raw
+		}
+		rel = filepath.Join("outputs", filepath.Base(src))
+		if err := copyFile(src, filepath.Join(r.files.dir, rel)); err != nil {
+			return raw
+		}
+	}
+	a["url"] = "project:" + filepath.ToSlash(rel)
+	b, _ := json.Marshal(a)
+	return b
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = in.Close() }()
+	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
+		return err
+	}
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	return out.Close()
+}

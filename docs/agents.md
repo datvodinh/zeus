@@ -112,7 +112,7 @@ Subscriptions are the default and API keys the fallback (contract section 9). Wh
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
 - **Claude Code**: while no `claude_token` is stored, the first machine with Claude Code that connects runs
-  `claude setup-token` in a terminal (`daemon/claudesetup.go`, broker `logins/claudesetup.go`). Its sign-in page waits in
+  `claude setup-token` in a terminal (`daemon/logins/claudesetup.go`, broker `logins/claudesetup.go`). Its sign-in page waits in
   the Inbox as "Sign in to Claude for every machine" with Open and a field for the code that page shows (`LoginCode`);
   a wrong code brings a fresh page in the same item (3 tries), and a page unused for 30 minutes (`-setup-page`) is
   replaced by a fresh one, so the item waits until you come to it. The token it prints is stored
@@ -166,7 +166,7 @@ No model is named in this repo: every picker shows what the harness's own CLI li
 `cli_version`, `login`, `machine_name`, `error`). When the list is missing, older than an hour, or `refresh` is set,
 the broker pushes `ModelsProbe {harness, login, env}` to one online computer with that harness (env is the login's
 lease, as `LeaseGet` gives a run; OpenCode gets every stored provider key) and answers with `refreshing: true`. The
-daemon runs the adapter's `Lister` in the run's home (`daemon/models.go`) and sends `ModelsReport`. A changed list is
+daemon runs the adapter's `Lister` in the run's home (`daemon/logins/models.go`) and sends `ModelsReport`. A changed list is
 stored (setting `models:<harness>`) and announced on the fleet stream as `models.updated {harness}`; the apps ask
 again and update the picker in place. An unchanged list only moves `fetched_ms`. A failed probe keeps the last good
 list and records why; with no list, the picker shows the error with Retry (`refresh`). With no computer online the
@@ -179,7 +179,7 @@ has no model set. A thread whose model its CLI stopped listing keeps it, but its
 
 ## Worker sessions
 
-What the daemon gives every worker (`services/internal/daemon/run.go`):
+What the daemon gives every worker (`services/internal/daemon/runner/run.go`):
 
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
   folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
@@ -237,7 +237,7 @@ acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_
 ### Desktops and their lifecycle
 
 A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_SIDECAR`); it reports that as
-`Machine.screen.sandbox`. The daemon's desktop manager (`services/internal/daemon/desktops.go`) keeps one sidecar per
+`Machine.screen.sandbox`. The daemon's desktop manager (`services/internal/daemon/desktops/`) keeps one sidecar per
 **desktop**, by id:
 
 | Desktop | Id | Boots | Stops |
