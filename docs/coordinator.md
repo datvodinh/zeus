@@ -100,7 +100,9 @@ The broker holds every host to the brief (`budget` in `broker/chat/`), whichever
 ### Live output in the project chat
 
 While a wake runs, the coordinator service forwards the host's thinking, text and tool calls to the broker as they
-come (`live.go`, request `coord.events`, up to 200 events per call). The broker accepts them only from the coordinator
+come (`live.go`, request `coord.events`, up to 200 events per call). A tool call travels on its own request, so the
+service first waits (at most 2 seconds) until the events queued so far are sent: text written before `post_message`
+lands in the chat before the message it posts. The broker accepts them only from the coordinator
 connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/chat/`):
 
 | Host output | In the chat |
