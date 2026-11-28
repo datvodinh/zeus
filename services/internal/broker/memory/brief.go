@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/common/text"
 )
 
 // Brief is the text every run starts with: what is happening now, the person's rules, open commitments and
@@ -124,7 +125,7 @@ func (s *Service) StateBoard(ctx context.Context, project string, t *store.Threa
 		}
 		l := fmt.Sprintf("- %s %q · %s", th.ID, th.Title, state)
 		if th.Latest != "" {
-			l += " · " + oneLine(th.Latest, 100)
+			l += " · " + text.OneLine(th.Latest, 100)
 		}
 		l += "\n"
 		if sb.Len()+len(l) > briefNowBudget-300 {
@@ -155,12 +156,4 @@ func (s *Service) StateBoard(ctx context.Context, project string, t *store.Threa
 		}
 	}
 	return sb.String()
-}
-
-func oneLine(s string, n int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > n {
-		return string(r[:n-1]) + "…"
-	}
-	return s
 }

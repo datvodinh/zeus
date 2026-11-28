@@ -212,7 +212,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 ## Project files
 
 Each project's files (the folder every run gets, [agents.md](agents.md#worker-sessions)) are open to the apps too.
-Code: `services/internal/broker/files_app.go`.
+Code: `services/internal/broker/files` (`app.go`, `http.go`).
 
 | Request or route | What it does |
 | --- | --- |

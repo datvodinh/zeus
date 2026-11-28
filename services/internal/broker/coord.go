@@ -459,7 +459,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 			}
 		}
 		for _, p := range anyStrings(args["files"]) {
-			ref, err := s.fileRef(ctx, project, p)
+			ref, err := s.files.Ref(ctx, project, p)
 			if err != nil {
 				return "", err
 			}
@@ -574,7 +574,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 	case "memory_supersede":
 		return outErr(s.memory.Supersede(ctx, project, args))
 	case "files_list", "files_read", "files_write", "files_delete", "files_search":
-		return outErr(s.filesTool(ctx, project, call.Tool, args))
+		return outErr(s.files.Tool(ctx, project, call.Tool, args))
 	case "usage":
 		us, err := s.usages(ctx)
 		if err != nil {

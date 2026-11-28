@@ -2,7 +2,6 @@ package broker
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -49,14 +48,6 @@ func (s *Server) memoryTick(ctx context.Context) {
 	s.memory.Tick(ctx)
 	if time.Since(s.lastFilesUpkeep) > time.Hour {
 		s.lastFilesUpkeep = time.Now()
-		s.filesUpkeep(ctx)
+		s.files.Upkeep(ctx)
 	}
-}
-
-func oneLine(s string, n int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > n {
-		return string(r[:n-1]) + "…"
-	}
-	return s
 }

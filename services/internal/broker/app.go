@@ -132,39 +132,39 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{}, nil
 	case *pb.Request_FilesList:
-		fs, err := s.appFilesList(ctx, p.FilesList)
+		fs, err := s.files.AppList(ctx, p.FilesList)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Files{Files: fs}}, nil
 	case *pb.Request_FilesSearch:
-		r, err := s.filesSearch(ctx, p.FilesSearch)
+		r, err := s.files.Search(ctx, p.FilesSearch)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_FileSearch{FileSearch: r}}, nil
 	case *pb.Request_FileVersions:
-		r, err := s.fileVersions(ctx, p.FileVersions)
+		r, err := s.files.Versions(ctx, p.FileVersions)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_FileVersions{FileVersions: r}}, nil
 	case *pb.Request_FileMove:
-		e, err := s.fileMove(ctx, p.FileMove)
+		e, err := s.files.Move(ctx, p.FileMove)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
 	case *pb.Request_FileDelete:
-		return nil, s.fileDelete(ctx, p.FileDelete)
+		return nil, s.files.Delete(ctx, p.FileDelete)
 	case *pb.Request_FileRestore:
-		e, err := s.fileRestore(ctx, p.FileRestore)
+		e, err := s.files.Restore(ctx, p.FileRestore)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
 	case *pb.Request_ConflictResolve:
-		e, err := s.conflictResolve(ctx, p.ConflictResolve)
+		e, err := s.files.ConflictResolve(ctx, p.ConflictResolve)
 		if err != nil {
 			return nil, err
 		}
@@ -496,7 +496,7 @@ func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text,
 	if err != nil {
 		return "", wire.Errf("not_found", "no such project")
 	}
-	files, err := s.fileRefs(ctx, pr.ID, atts)
+	refs, err := s.files.Refs(ctx, pr.ID, atts)
 	if err != nil {
 		return "", err
 	}
@@ -508,7 +508,7 @@ func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text,
 			return "", err
 		}
 	}
-	msg := &pb.ChatMessage{Author: "human", AuthorName: who.Name, Text: text, Files: files}
+	msg := &pb.ChatMessage{Author: "human", AuthorName: who.Name, Text: text, Files: refs}
 	if reply != nil {
 		msg.Marks = &pb.MessageMarks{Reply: reply}
 	}
@@ -517,9 +517,9 @@ func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text,
 	if reply != nil {
 		wakeText = "(Replying to " + reply.AuthorName + ": \"" + reply.Excerpt + "\") " + text
 	}
-	if len(files) > 0 {
+	if len(refs) > 0 {
 		// Agents read them in the project's files ($PROJECT_FILES) from their next turn.
-		wakeText = strings.TrimSpace(wakeText + "\n\nAttached, in the project's files: " + refPaths(files))
+		wakeText = strings.TrimSpace(wakeText + "\n\nAttached, in the project's files: " + refPaths(refs))
 	}
 	// A reply to a thread's post goes to that thread, word for word, and is marked as forwarded.
 	if th := post.GetChatMessage().GetThread(); th != "" && post.GetChatMessage().GetAuthor() == "thread" {
