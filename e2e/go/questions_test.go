@@ -86,10 +86,11 @@ func TestQuestionsInChatThreadAndInbox(t *testing.T) {
 		q.Items[0].Header != "Currency" || q.Items[0].Recommended != 0 || len(q.Items[0].Options) != 3 || q.Items[0].Options[0].Detail != "What the contracts say." {
 		t.Fatalf("question %+v", q)
 	}
+	// The Inbox copy is emitted first; the chat and thread copies follow on their own streams.
 	for _, stream := range []string{chat, "thread:" + th.Id} {
-		if questionIn(app, stream, func(x *pb.Question) bool { return x.Id == q.Id }) == nil {
-			t.Fatalf("no copy in %s", stream)
-		}
+		stack.Eventually(t, 30*time.Second, "copy in "+stream, func() bool {
+			return questionIn(app, stream, func(x *pb.Question) bool { return x.Id == q.Id }) != nil
+		})
 	}
 	// A thread that waits on you is not working: the project's row shows no working dot.
 	for _, p := range app.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects() {
