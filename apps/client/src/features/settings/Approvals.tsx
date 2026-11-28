@@ -7,7 +7,7 @@ import { Popup } from "../../components/form/Popup.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { harnessName } from "../../lib/names.ts";
-import { type Save } from "./General.tsx";
+import type { Save } from "./General.tsx";
 import { envModes, hourLabel, hours, quiet, quietLabel, topicLabel, topicSets } from "./options.ts";
 
 export function Approvals({ s, save }: { s: Settings; save: Save }) {

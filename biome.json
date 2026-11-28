@@ -1,6 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "includes": [
       "packages/**",
@@ -12,8 +16,38 @@
       "!tools/structure/baseline.json"
     ]
   },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
-  "linter": { "rules": { "preset": "none" } },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 110
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "suspicious": {
+        "noAssignInExpressions": "off",
+        "noArrayIndexKey": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off"
+      },
+      "complexity": {
+        "noCommaOperator": "off",
+        "noImportantStyles": "off"
+      },
+      "a11y": {
+        "useSemanticElements": "off",
+        "noAutofocus": "off",
+        "useAriaPropsSupportedByRole": "off",
+        "useValidAnchor": "off",
+        "useKeyWithClickEvents": "off",
+        "noLabelWithoutControl": "off"
+      },
+      "correctness": {
+        "useExhaustiveDependencies": "off"
+      }
+    }
+  },
   "overrides": [
     {
       "includes": ["packages/ui/**"],
@@ -23,7 +57,74 @@
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "paths": { "@app/client": "@app/ui stays presentational; wire data in apps/client." }
+                "paths": {
+                  "@app/client": "@app/ui stays presentational; wire data in apps/client."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/client/src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../*/**", "!../../**", "**/app/**"],
+                    "message": "A feature never imports another feature or the app shell. Move what they share to components/, hooks/ or lib/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/client/src/components/**",
+        "apps/client/src/hooks/**",
+        "apps/client/src/lib/**",
+        "apps/client/src/feed/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/features/**", "**/app/**"],
+                    "message": "Shared code never imports a feature or the app shell."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/client/src/app/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/features/*/*", "!**/features/*/index.ts"],
+                    "message": "The app shell uses a feature only through its index.ts."
+                  }
+                ]
               }
             }
           }

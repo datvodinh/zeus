@@ -1,13 +1,12 @@
 import { Icon, Segmented, Sheet } from "@app/ui";
 import { useState } from "react";
-import { Back } from "../../components/chrome/Back.tsx";
-import { Field } from "../../components/form/Field.tsx";
-import { Grp } from "../../components/form/Grp.tsx";
-import { PickCell } from "../../components/form/PickCell.tsx";
-import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { toast } from "../../lib/toast.ts";
-import { type Scope, ScopeFields, types } from "./ScopeSheet.tsx";
+import { Field } from "../form/Field.tsx";
+import { Grp } from "../form/Grp.tsx";
+import { PickCell } from "../form/PickCell.tsx";
+import { SheetFoot } from "../form/SheetFoot.tsx";
+import { type Scope, ScopeFields, types } from "./ScopeFields.tsx";
 
 /** Add a Credential: type and environment, name and value, then who can lease it. */
 export function AddCredentialSheet({

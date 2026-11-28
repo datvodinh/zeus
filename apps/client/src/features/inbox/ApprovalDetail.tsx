@@ -10,7 +10,7 @@ import { age } from "../../lib/format.ts";
 import { envLong, envWord, harnessName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
-import { approveWithUndo, held, type Resolve } from "./held.ts";
+import { approveWithUndo, type Resolve } from "./held.ts";
 import { RuleSheet } from "./RuleSheet.tsx";
 import { actionText, amountOf, consequence, factLines } from "./words.ts";
 

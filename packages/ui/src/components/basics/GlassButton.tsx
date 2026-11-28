@@ -1,4 +1,4 @@
-import { type IconName } from "../../icons.ts";
+import type { IconName } from "../../icons.ts";
 import { cx } from "../../lib/cx.ts";
 import { Icon } from "./Icon.tsx";
 

@@ -12,7 +12,7 @@ import { useWide } from "../../hooks/useWide.ts";
 import { age } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { Detail } from "./ApprovalDetail.tsx";
-import { approveWithUndo, held, type Resolve, useHeld } from "./held.ts";
+import { approveWithUndo, type Resolve, useHeld } from "./held.ts";
 import { MessageDetail } from "./MessageDetail.tsx";
 import { PasteCode } from "./PasteCode.tsx";
 import { actionText, consequence, loginName, monoActions, threadWord } from "./words.ts";

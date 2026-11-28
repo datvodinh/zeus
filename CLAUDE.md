@@ -39,7 +39,8 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
   `packages/protocol/src/gen`, `packages/tokens/tokens.css`, `*.gen.ts`, `*.gen.swift`, `Tokens.swift` or `internal/broker/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Biome (ADR 0005). Only `lease` imports `vault`; harness adapters never
-  import broker or daemon code; `@app/ui` never imports `@app/client`.
+  import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/client` a feature never imports
+  another feature and the shell uses a feature only through its `index.ts`.
 - Structure (`docs/structure.md`, ADR 0006): group code by feature, one main thing per file, at most 500 lines a file
   and 15 source files a folder. New code goes where the target layout puts it, in a new file: a file on
   `tools/structure/baseline.json` may shrink but never grow. Never add to the baseline by hand.

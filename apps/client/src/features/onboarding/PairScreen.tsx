@@ -1,9 +1,9 @@
 import { Check } from "../../components/form/Check.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
+import { ApproveMachine } from "../../components/machines/ApproveMachine.tsx";
+import { PairCommand } from "../../components/machines/PairCommand.tsx";
 import { useView } from "../../hooks/useClient.ts";
-import { PairCommand } from "../machines/PairCommand.tsx";
-import { ApproveMachine } from "./ApproveMachine.tsx";
 import { Onb } from "./Onb.tsx";
 
 /** Pair a computer: OS, one command with its code, waiting, then approve it. */

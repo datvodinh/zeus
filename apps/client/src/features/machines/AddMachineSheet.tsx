@@ -1,8 +1,8 @@
 import { Sheet } from "@app/ui";
 import { useEffect, useMemo } from "react";
+import { ApproveMachine } from "../../components/machines/ApproveMachine.tsx";
+import { PairCommand } from "../../components/machines/PairCommand.tsx";
 import { useView } from "../../hooks/useClient.ts";
-import { ApproveMachine } from "../onboarding/ApproveMachine.tsx";
-import { PairCommand } from "./PairCommand.tsx";
 
 /** Add a Machine: command and code, installing, approve (environment and agents), done. */
 export function AddMachineSheet({ onClose }: { onClose: () => void }) {

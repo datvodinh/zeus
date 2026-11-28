@@ -2,7 +2,7 @@ import type { Settings } from "@app/protocol";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
-import { type Save } from "./General.tsx";
+import type { Save } from "./General.tsx";
 
 export function Advanced({ s, save }: { s: Settings; save: Save }) {
   return (

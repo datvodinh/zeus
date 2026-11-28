@@ -107,12 +107,12 @@ apps/client/src/
   main.tsx
   app/          App.tsx (gate, shell, routes, sidebar, tab bar), app.css and its parts in styles/
   features/
-    inbox/      InboxScreen.tsx, ApprovalDetail.tsx, MessageDetail.tsx, RuleSheet.tsx, held.ts, words.ts
+    inbox/      index.ts, InboxScreen.tsx, ApprovalDetail.tsx, MessageDetail.tsx, RuleSheet.tsx, held.ts, words.ts
     agents/  chat/  credentials/  library/  machines/  onboarding/  projects/
     schedules/  search/  settings/  thread/  threads/
   feed/         the transcript chat and thread share, and the question panel
-  components/   app-side parts that read data: chrome/, form/, thread/, mochi/
-  hooks/        useClient (useView, useLoad), useScreen, useModels, useAuth, useProjects, useNow, useWide
+  components/   app-side parts more than one feature uses: chrome/, form/, thread/, machines/, credentials/, mochi/
+  hooks/        useClient (useView, useLoad), useScreen, useModels, useAuth, useProjects, useNow, useWide, …
   lib/          router.ts, toast.ts, format.ts, names.ts
   assets/
 packages/ui/src/
@@ -127,10 +127,18 @@ option lists a feature shares go in a small `.ts` file beside them. A new `@app/
 group plus a line in `components/index.ts`; its classes go in the matching `styles/` part. `@app/ui` is
 presentational and never imports `@app/client` (Biome).
 
-Still to do: a few features import a piece from another feature (`AddCredentialSheet`, `ApproveMachine`,
-`PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`). Those move down to `components/` or `hooks/`, each
-feature gets an `index.ts`, and then Biome's recommended rules and restricted imports go on, so a feature can no
-longer import another feature.
+Import rules (Biome, `biome.json`):
+
+- A feature never imports another feature or `app/`. What two features share lives in `components/`, `hooks/` or
+  `lib/` (`AddCredentialSheet`, `ApproveMachine`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
+  moved there for that reason).
+- `components/`, `hooks/`, `lib/` and `feed/` never import a feature or `app/`.
+- `app/` uses a feature only through its `index.ts`, which lists what the shell may use.
+
+Biome's recommended rules are on. Twelve of them are switched off in `biome.json` because existing code breaks them
+and fixing that changes behavior (`noAssignInExpressions`, `noArrayIndexKey`, `noCommaOperator`,
+`noImportantStyles`, `noDescendingSpecificity`, `useExhaustiveDependencies` and six accessibility rules). Turn one
+back on in the pull request that fixes its findings; do not add to the list.
 
 ### Rust (`crates/`)
 
@@ -162,7 +170,7 @@ The standard `src/` layout with uv and ruff. No change.
 | Track | What | State |
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
-| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Layout done; cross-feature imports and the Biome rules not started |
+| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
 | B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done and stubs removed; feature packages not started |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
