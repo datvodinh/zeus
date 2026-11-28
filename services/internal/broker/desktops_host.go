@@ -30,11 +30,6 @@ func (h desktopsHost) Facts(m store.Machine) desktops.Facts {
 
 func (h desktopsHost) KeepCover(ctx context.Context, f *pb.ScreenFrame) { h.s.covers.Keep(ctx, f) }
 
-// An app session is a desktops.Viewer.
-func (a *appSess) ViewerID() string                             { return a.id }
-func (a *appSess) Who() auth.Identity                           { return a.who }
-func (a *appSess) Push(ctx context.Context, ev *pb.Event) error { return a.conn.Push(ctx, ev) }
-
 // setHostScreen flips a computer's two real-screen switches. Turning either on takes your passkey. Turning the
 // screen off also turns agents off, hands it back and closes it; turning agents off takes it from the one using it.
 func (s *Server) setHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error {

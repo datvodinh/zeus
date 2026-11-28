@@ -12,6 +12,7 @@ import (
 	"example.com/app/services/internal/broker/files"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/forge"
+	"example.com/app/services/internal/broker/gateway"
 	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/memory"
@@ -48,6 +49,7 @@ type features struct {
 	sessions    *sessions.Service
 	messages    *chat.Messages
 	coordinator *chat.Coordinator
+	gateway     *gateway.App
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, coordToken string) features {
@@ -81,5 +83,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, co
 	f.messages = chat.NewMessages(q, s.log, f.hub, hubHost{threadsHost{s}})
 	f.coordinator = chat.NewCoordinator(q, s.log, s.lease, s.logger, coordToken, chat.Parts{Hub: f.hub, Messages: f.messages, Sessions: f.sessions,
 		Memory: f.memory, Inbox: f.inbox, Files: f.files, Schedules: f.schedules, Logins: f.logins}, chatHost{hubHost{threadsHost{s}}})
+	f.gateway = gateway.New(q, s.log, cfg.PublicURL, gateway.Parts{Agents: f.agents, Credentials: f.credentials, Desktops: f.desktops, Files: f.files,
+		Hub: f.hub, Inbox: f.inbox, Logins: f.logins, Messages: f.messages, Models: f.models, Nodes: f.nodes, Projects: f.projects, Schedules: f.schedules,
+		Sessions: f.sessions, Steps: f.steps}, gatewayHost{chatHost{hubHost{threadsHost{s}}}})
 	return f
 }

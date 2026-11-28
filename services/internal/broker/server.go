@@ -278,7 +278,7 @@ func serve(_ *http.Server, f func() error) error {
 func (s *Server) appMux() http.Handler {
 	mux := http.NewServeMux()
 	s.auth.Routes(mux)
-	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.serveApp)))
+	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.gateway.Serve)))
 	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.covers.Serve)))
 	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.steps.Shot)))
 	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.files.Upload)))

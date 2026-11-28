@@ -13,10 +13,6 @@ type sessionsHost struct{ hubHost }
 
 func envOf(t store.Thread) string { return sessions.EnvOf(t) }
 
-func (s *Server) setThreadInbound(ctx context.Context, thread, inbound, by string) error {
-	return s.sessions.SetInbound(ctx, thread, inbound, by)
-}
-
 // threadSpawn is New Thread: the new thread's detail.
 func (s *Server) threadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error) {
 	id, err := s.sessions.Spawn(ctx, who, ts)

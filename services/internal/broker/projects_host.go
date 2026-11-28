@@ -4,7 +4,6 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/projects"
 )
 
 // projectsHost is what the projects package may use from the rest of the broker.
@@ -17,5 +16,3 @@ func (h projectsHost) Emit(ctx context.Context, stream string, ev *pb.StreamEven
 func (h projectsHost) Audit(ctx context.Context, actor, action string, detail any) {
 	h.s.audit(ctx, actor, action, detail)
 }
-
-const projectsStream = projects.Stream
