@@ -12,6 +12,9 @@ struct MacRoot: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @Environment(\.openSettings) private var openSettings
+    /// The window remembers whether its pane was open, and launch reopens the last project.
+    @SceneStorage("pane") private var paneOpen = false
+    @AppStorage("lastProject") private var lastProject = ""
     @State private var columns = NavigationSplitViewVisibility.all
     @State private var width: CGFloat = 1440
 
@@ -63,6 +66,12 @@ struct MacRoot: View {
             openSettings()
         }
         .onExitCommand { if pane { nav.closePane() } }
+        .onAppear {
+            if nav.lastProject == nil, !lastProject.isEmpty { nav.lastProject = lastProject }
+            if paneOpen { nav.pane = true }
+        }
+        .onChange(of: nav.lastProject) { _, p in lastProject = p ?? "" }
+        .onChange(of: nav.pane) { _, on in paneOpen = on }
         .holdLayer("chat")
         .modifier(RootSheets())
         .region("mac-window")
