@@ -144,7 +144,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ··· menu (Take Over and
   Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). An approval, New Thread and Details open
   as the thread sheet's one sheet (`ThreadSheet`); the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
-  plan panel (`PlanPanel`, one glass morph: done, now and to-do rows, closed with its X, a tap outside or a drag up);
+  plan panel (`PlanPanel`, one plain glass morph with the capsule, the X and ··· in one container: done, now and to-do rows, closed with its X, a tap outside or a drag up);
   the thread under it does not move. Under the header: the status line, which is the current step (`plan_step`;
   "Starting" before a plan; the reason when it needs you; "Failed · machine · model"), the live frame (`ThreadFrame`, radius 22:
   a 48 pt top bar with the app in a capsule ("Terminal", or the computer's name for a screen), the screen or the
@@ -153,9 +153,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   call showed) and a "Message thread" composer. The coordinator's notes in a thread fold into "2 messages from the
   coordinator ›".
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
-  (`Kit/Messages.swift`): the keyboard goes away, it lifts over one dim (black 50% over a light blur) that covers the
-  whole window for the chat (nav row and input bar too) or the whole thread sheet (`holdLayer`), and a menu opens
-  beside it with the five reactions, Reply, Forward, Copy, Edit (yours) and Delete. An agent's text lifts on a platter
+  (`Kit/Messages.swift`): the keyboard goes away, it lifts over one dim (black 45%, no blur) that covers the
+  whole window for the chat (nav row and input bar too) or the whole thread sheet (`holdLayer`), and a Liquid Glass
+  menu (no fill, tint or shadow of its own; the chat shows through) opens beside it with the five reactions, Reply, Forward, Copy, Edit (yours) and Delete. An agent's text lifts on a platter
   that hugs it with 12 around. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
   in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to <thread>"; the quote

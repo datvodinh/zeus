@@ -356,10 +356,7 @@ struct HoldLayer: ViewModifier {
 
     func body(content: Content) -> some View {
         let actions = MessageActions.shared
-        let held = actions.held != nil && actions.heldIn == layer
         content
-            .blur(radius: held ? 7 : 0, opaque: true)
-            .animation(.easeOut(duration: 0.2), value: held)
             .overlay {
                 if let m = actions.held, actions.heldIn == layer {
                     GeometryReader { g in
@@ -436,8 +433,7 @@ struct HoldMenu: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .glassEffect(.regular.tint(Theme.bg4.opacity(0.94)), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .shadow(color: .black.opacity(0.5), radius: 20, y: 18)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
         .transition(.scale(scale: 0.9, anchor: ref.mine ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
     }
 
@@ -451,7 +447,7 @@ struct HoldMenu: View {
                 } label: {
                     Text(verbatim: e).font(.system(size: 30))
                         .frame(width: 44, height: 44)
-                        .background { if given { Circle().fill(Theme.bg4).frame(width: 40, height: 40) } }
+                        .background { if given { Circle().fill(Color.white.opacity(0.16)).frame(width: 40, height: 40) } }
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
@@ -464,7 +460,7 @@ struct HoldMenu: View {
         #endif
         .padding(.horizontal, 8)
         .frame(height: 60)
-        .background(Color.black.opacity(0.16))
+        .background(Color.black.opacity(0.12))
     }
 
     @ViewBuilder
@@ -473,7 +469,7 @@ struct HoldMenu: View {
         let list = reversed ? Array(all.reversed()) : all
         ForEach(Array(list.enumerated()), id: \.offset) { _, r in
             if r.band {
-                Color.black.opacity(0.22).frame(height: 6)
+                Color.black.opacity(0.18).frame(height: 6)
             } else {
                 Button(role: r.destructive ? .destructive : nil) {
                     MessageActions.shared.release()
@@ -489,9 +485,15 @@ struct HoldMenu: View {
                     .frame(height: 52)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(RowPress())
                 .accessibilityIdentifier(r.id)
             }
+        }
+    }
+
+    private struct RowPress: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.background(configuration.isPressed ? Color.white.opacity(0.1) : Color.clear)
         }
     }
 
@@ -673,9 +675,9 @@ enum ThreadWords {
     }
 }
 
-/// The hold menu's dim: black 50% over the layer, which blurs by 7 pt under it, so the chat stays visible.
+/// The hold menu's dim: black 45% over everything, with no blur, so the chat shows through the glass.
 struct Dim: View {
     var body: some View {
-        Color.black.opacity(0.5)
+        Color.black.opacity(0.45)
     }
 }

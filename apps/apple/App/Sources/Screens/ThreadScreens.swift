@@ -238,7 +238,7 @@ struct ThreadScreen: View {
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Color.white.opacity(0.1)), in: .capsule)
+                    .glassEffect(.regular, in: .capsule)
                     .glassEffectID("plan", in: glass)
                     .animation(.easeOut(duration: 0.2), value: n)
                     .accessibilityElement(children: .combine)
@@ -584,9 +584,8 @@ struct PlanPanel: View {
             .frame(height: min(CGFloat(steps.count), 8) * 46 + 20)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .glassEffect(.regular.tint(Theme.bg4.opacity(0.96)), in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
         .glassEffectID("plan", in: glass)
-        .shadow(color: .black.opacity(0.45), radius: 20, y: 18)
         .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height < -30 { close() } })
         .accessibilityElement(children: .contain)
         .region("plan-panel")

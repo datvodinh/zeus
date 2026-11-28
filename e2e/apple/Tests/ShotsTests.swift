@@ -442,6 +442,7 @@ final class PlanShotsTests: ShotCase {
         see(mine)
         mine.press(forDuration: 0.9)
         see(el("hold-menu"))
+        shot("HoldOverAFullChat")
         tap("message-forward")
         see(el("forward-sheet"))
         let target = all("forward-thread").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch
