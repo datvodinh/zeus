@@ -50,7 +50,7 @@ func (h hubHost) Envelope(kind, id, from, trust, name, text string) string {
 }
 
 func (h hubHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
-	return h.s.machineView(ctx, m)
+	return h.s.machines.View(ctx, m)
 }
 
 func (h hubHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
