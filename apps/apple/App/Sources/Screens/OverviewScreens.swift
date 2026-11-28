@@ -284,7 +284,7 @@ struct OverviewThreadRow: View {
 
     private func glyph(_ t: ThreadVm) -> Mark {
         if ThreadWords.finished(t, plan: []) { return .done }
-        switch t.state {
+        return switch t.state {
         case "working": .running
         case "done", "review_ready": .done
         default: t.mark

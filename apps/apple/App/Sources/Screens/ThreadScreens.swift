@@ -419,7 +419,7 @@ struct LiveFrame: View {
                     TerminalFace(caption: "", lines: term.lines, radius: 0)
                         .onTapGesture { full = true }
                 } else {
-                    Shimmer().aspectRatio(16 / 10, contentMode: .fit)
+                    PictureShimmer().aspectRatio(16 / 10, contentMode: .fit)
                 }
             }
             .opacity(over ? 0.45 : 1)
@@ -541,7 +541,7 @@ struct ScreenStrip: View {
         } else if waiting || tv.thread?.state != "working" {
             Theme.bg3
         } else {
-            Shimmer()
+            PictureShimmer()
         }
     }
 
@@ -583,7 +583,7 @@ extension ThreadView {
 }
 
 /// The 1.6 s opacity shimmer on a #2f2f33 block, where a picture will be.
-struct Shimmer: View {
+struct PictureShimmer: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var dim = false
 
