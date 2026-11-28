@@ -42,7 +42,7 @@
     "apps/apple/App/Sources/Screens": 17,
     "e2e/go": 46,
     "e2e/web/tests": 19,
-    "services/internal/broker": 22,
+    "services/internal/broker": 21,
     "services/internal/daemon": 16
   },
   "stubs": []
