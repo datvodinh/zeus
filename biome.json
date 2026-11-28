@@ -8,7 +8,8 @@
       "tools/**",
       "!**/src/gen",
       "!**/*.gen.ts",
-      "!packages/tokens/tokens.css"
+      "!packages/tokens/tokens.css",
+      "!tools/structure/baseline.json"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },

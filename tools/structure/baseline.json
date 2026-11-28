@@ -1,5 +1,8 @@
 {
-  "warn_only": ["apps/apple/", "e2e/apple/"],
+  "warn_only": [
+    "apps/apple/",
+    "e2e/apple/"
+  ],
   "generated": [
     "services/internal/broker/store/",
     "apps/apple/Shared/Sources/CoreFFI/",
