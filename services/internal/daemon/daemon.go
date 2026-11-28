@@ -20,6 +20,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/daemon/update"
 	"example.com/app/services/internal/harness"
 )
 
@@ -71,10 +72,8 @@ type Daemon struct {
 	probing map[string]bool
 	// life ends when Run returns; sign-ins run under it.
 	life context.Context
-	// updMu guards updating; updates carries a checked release binary to Run.
-	updMu    sync.Mutex
-	updating bool
-	updates  chan update
+	// updater takes signed releases from the broker.
+	updater *update.Updater
 	// deskMu guards desks, the sandbox desktops by id.
 	deskMu sync.Mutex
 	desks  map[string]*desktop
@@ -100,7 +99,9 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	if cfg.HealthAfter == 0 {
 		cfg.HealthAfter = time.Minute
 	}
-	return &Daemon{st: st, cfg: cfg, log: log, runs: map[string]*run{}, connCh: make(chan struct{}), updates: make(chan update, 1)}, nil
+	d := &Daemon{st: st, cfg: cfg, log: log, runs: map[string]*run{}, connCh: make(chan struct{})}
+	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
+	return d, nil
 }
 
 // Facts describes this machine to the broker.
@@ -149,22 +150,20 @@ func (d *Daemon) Run(ctx context.Context) error {
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
-		var next *update
+		var next *update.Release
 		err := d.session(ctx, &next)
 		if ctx.Err() != nil {
 			break
 		}
 		if next != nil {
-			terr := d.trial(ctx, *next)
+			terr := d.updater.Trial(ctx, *next)
 			if errors.Is(terr, ErrUpdated) {
 				return ErrUpdated
 			}
 			if terr != nil {
 				d.log.Error("update", "err", terr)
 			}
-			d.updMu.Lock()
-			d.updating = false
-			d.updMu.Unlock()
+			d.updater.Reset()
 			continue
 		}
 		if time.Since(start) > time.Minute {
@@ -197,7 +196,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	return nil
 }
 
-func (d *Daemon) session(ctx context.Context, next **update) error {
+func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 	tc, err := d.st.tlsConfig()
 	if err != nil {
 		return err
@@ -211,10 +210,10 @@ func (d *Daemon) session(ctx context.Context, next **update) error {
 	conn := wire.New(ws)
 	sctx, stop := context.WithCancel(ctx)
 	defer stop()
-	got := make(chan update, 1)
+	got := make(chan update.Release, 1)
 	go func() {
 		select {
-		case u := <-d.updates:
+		case u := <-d.updater.Ready():
 			got <- u
 			stop()
 		case <-sctx.Done():
@@ -297,7 +296,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 			go r.pushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
 		}
 	case *pb.Event_DaemonUpdate:
-		go d.onUpdate(d.lifeCtx(), k.DaemonUpdate)
+		go d.updater.Offer(d.lifeCtx(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ClaudeSetup:
@@ -346,7 +345,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	d.connCh = make(chan struct{})
 	d.mu.Unlock()
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
-	d.markHealthy()
+	d.updater.MarkHealthy()
 	go d.offerCodexLogin()
 	go d.heartbeat(ctx, conn, every)
 }
@@ -403,4 +402,18 @@ func (d *Daemon) lifeCtx() context.Context {
 		return context.Background()
 	}
 	return d.life
+}
+
+// ErrUpdated is what Run returns once a new version took over.
+var ErrUpdated = update.ErrUpdated
+
+// updateHost is what the updater needs from the daemon.
+type updateHost struct{ d *Daemon }
+
+func (h updateHost) HTTPClient() (*http.Client, string, error) { return h.d.httpClient() }
+
+func (h updateHost) Busy() int {
+	h.d.mu.Lock()
+	defer h.d.mu.Unlock()
+	return len(h.d.runs)
 }
