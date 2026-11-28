@@ -332,7 +332,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_DeviceUnregister:
 		return nil, s.q.DeleteDevice(ctx, store.DeleteDeviceParams{Token: p.DeviceUnregister.Token, UserID: a.who.UserID})
 	case *pb.Request_NodeCalls:
-		l, err := s.nodeCalls(ctx, p.NodeCalls.Machine)
+		l, err := s.nodes.Calls(ctx, p.NodeCalls.Machine)
 		if err != nil {
 			return nil, err
 		}
