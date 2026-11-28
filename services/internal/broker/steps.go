@@ -62,10 +62,7 @@ func (s *Server) captionScreen(ctx context.Context, r store.Run, evs []*pb.Strea
 	if last == nil {
 		return
 	}
-	key := s.physKey("run:" + r.ID)
-	s.mu.Lock()
-	_, you := s.driving[key]
-	s.mu.Unlock()
+	you := s.desktops.Driving(s.desktops.PhysKey("run:" + r.ID))
 	driving := "agent"
 	if you {
 		driving = "you"

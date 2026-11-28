@@ -169,7 +169,7 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 		ProjectInstructions: pr.Instructions, Checkpoint: s.checkpointFor(ctx, t, run),
 	}
 	if run.Harness != "script" && needsFromJSON(t.Needs).GetKind() == "computer" {
-		ra.Desktop = s.lendHost(ctx, text(run.MachineID), run.ID)
+		ra.Desktop = s.desktops.LendHost(ctx, text(run.MachineID), run.ID)
 	}
 	if run.Harness == "script" {
 		sc := s.schedules.OfThread(ctx, t.ID)
