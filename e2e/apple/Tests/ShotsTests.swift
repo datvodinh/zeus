@@ -411,6 +411,7 @@ final class PlanShotsTests: ShotCase {
      {"match":["start: docs"],"steps":[
        {"mcp":"post_progress","args":{"checklist":[{"text":"Rewrite the refunds page","state":"done"},{"text":"Link the runbook","state":"done"}]}},
        {"tool":"Write","input":{"file_path":"docs/refunds.md","content":"# Refunds\n"}},
+       {"mcp":"message_coordinator","args":{"text":"The refunds page explains the export columns now."}},
        {"text":"The refunds page explains the export columns now."}]},
      {"match":[""],"steps":[{"text":"Okay."}]}
     ]}
@@ -449,6 +450,14 @@ final class PlanShotsTests: ShotCase {
         gone(el("forward-sheet"))
         see(all("message-marks").matching(NSPredicate(format: "label CONTAINS %@", "Forwarded to")).firstMatch, 20)
 
+        var docs = ""
+        try await eventually("the docs thread ends its turn", 60) {
+            let ts = ((try await self.broker.do(["threadList": ["project": pid]])["threads"] as? JSON)?["threads"] as? [JSON]) ?? []
+            let t = ts.first { $0["title"] as? String == "Update the docs" }
+            docs = t?["id"] as? String ?? ""
+            return t != nil && !(t?["active"] as? Bool ?? false) && !(t?["latest"] as? String ?? "").isEmpty
+        }
+        _ = try await broker.do(["threadAct": ["thread": docs, "action": "resolve"]])
         try await eventually("the docs thread is done", 60) {
             self.openPanelIfNeeded()
             return self.el("panel-done-thread").exists && self.el("panel-working").exists
