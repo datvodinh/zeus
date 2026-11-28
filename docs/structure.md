@@ -180,8 +180,8 @@ The standard `src/` layout with uv and ruff. No change.
 | Track | What | State |
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules` moved out; ten feature packages to go |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules` moved out; ten feature packages to go |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 
