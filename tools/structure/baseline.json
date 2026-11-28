@@ -33,7 +33,6 @@
   "folders": {
     "apps/apple/App/Sources/Kit": 16,
     "apps/apple/App/Sources/Screens": 17,
-    "e2e/web/tests": 19,
     "services/internal/broker": 20
   },
   "stubs": []

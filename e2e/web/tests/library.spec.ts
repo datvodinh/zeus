@@ -1,5 +1,5 @@
-import { coordinator, worker } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("Library: a thread's PR shows under All and PRs, search narrows it, a tap opens it", async ({ app, broker }) => {
   const p = await broker.project("Billing web");

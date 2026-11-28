@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
-import { coordinator, worker } from "./scenarios.ts";
-import { type Broker, expect, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { type Broker, expect, test } from "../support/stack.ts";
 
 async function newSchedule(app: Page, broker: Broker, project: string, name: string, script: string, env = "dev") {
   await app.goto(`${broker.url}/p/${project}/schedules`);

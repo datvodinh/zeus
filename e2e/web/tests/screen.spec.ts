@@ -1,5 +1,5 @@
-import { coordinator, screenWorker } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, screenWorker } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("live screen in the inspector; Take Over, drive, Hand Back", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
