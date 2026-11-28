@@ -114,10 +114,18 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the red failed glyph, with Retry. A question off screen shows the white jump
   capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
-  Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
-  (the chat's top-right `checklist` button, a 44 glass circle like Back, with a white dot when a thread asks) has three native tabs: Threads (asking
-  threads first, then working ones with a live thumbnail, then done ones with their clock time), Files (newest first,
-  one group, then a Folders row) and Schedules, each starting 14 under the header. The project's Settings open from
+  Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The chat's
+  top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
+  **Overview** (`Screens/OverviewScreens.swift`, design system 43), a full page with back, "Overview" and a glass plus
+  that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav
+  row. Threads lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
+  too), Recent files (the newest eight as 148 pt cards that scroll sideways) and Done (finished threads, the latest
+  five then "N more"), as rows on the page with no wells: the state glyph, the title and the time of the last
+  activity, the latest line, and for a working computer thread its live picture and the files it made, joined to the
+  glyph by the connector curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
+  the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the strip
+  waiting for a computer, the keyboard up) whose first message starts the thread in the project (`thread.spawn` with
+  `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
@@ -142,23 +150,31 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "<model> was retired".
-- **The thread (iPhone, design system v1.6 to v2.0):** a thread opens as a sheet over the page you were on
-  (`Nav.threadSheet`, with its own stack for Take Over), never a pushed page, and puts the chat's keyboard away. Its header row is the close circle, the
-  capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ··· menu (Take Over and
-  Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). An approval, New Thread and Details open
-  as the thread sheet's one sheet (`ThreadSheet`); the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
-  plan panel (`PlanPanel`, one plain glass morph with the capsule, the X and ··· in one container: done, now and to-do rows, closed with its X, a tap outside or a drag up);
-  the thread under it does not move. Under the header: the status line, which is the current step (`plan_step`;
-  "Starting" before a plan; the reason when it needs you; "Failed · machine · model"), the live frame (`ThreadFrame`, radius 22:
-  a 48 pt top bar with the app in a capsule ("Terminal", or the computer's name for a screen), the screen or the
-  terminal's last lines, and a 48 pt bottom bar with the pulse dot and what it does now, then picture in picture and
-  full screen), then the feed with one step row per tool call (design system 24: time, glyph, words, the running one with the pulse
-  dot; tap for what the call showed), fading out under a "Message thread" composer (the bar's height plus 56). A
-  message sent mid-step reads "Sends after this step" where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from the
-  coordinator ›".
+- **The thread (iPhone, design system v2.1):** a thread is a pushed full page (component 51), zooming out of its
+  Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
+  the back circle, the capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···
+  menu (Take Over and Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). New Thread and Details
+  open as sheets over the page; the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
+  plan panel (`PlanPanel`, one plain glass morph with the capsule, back and ··· in one container: done, now and to-do
+  rows, closed with its X, a tap outside or a drag up); the thread under it does not move. Under the nav row: the
+  status line, which is the current step (`plan_step`; "✓ Done · 10:48" once the thread has finished, which includes a
+  working thread whose plan is complete and whose turn has ended; "Waiting for a computer" before one is placed; the
+  reason when it needs you; "Failed · machine · model"), then the 72 pt screen strip (`ScreenStrip`, component 50):
+  the latest picture, the computer (or "Terminal · machine"), what it does now with the pulse dot, and an open circle.
+  It keeps its height from the first moment: "Waiting for a computer" on a plain block, "Starting the screen" on a
+  shimmering block, "Waiting" or "Stopped at step 2 of 4" over a 35% picture, the last call when done. Tapping it
+  opens the live frame (`LiveFrame`, component 18) over the conversation: a 48 pt top bar with the computer
+  ("Terminal" for a code thread) in a capsule, the screen, the terminal's last lines or a shimmer, and a 48 pt bottom
+  bar with what it does now, then picture in picture (while it works), full screen and close; a tap outside or a
+  scroll closes it. Leaving the page with the frame open while the thread works turns it into picture in picture.
+  The conversation is anchored at the bottom like the chat, with one step row per tool call (design system 24: time,
+  glyph, words, the running one with the pulse dot; tap for what the call showed), fading in under the strip and out
+  under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
+  where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from
+  the coordinator ›".
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
   (`Kit/Messages.swift`): the keyboard goes away, it lifts over one dim (black 45%, no blur) that covers the
-  whole window for the chat (nav row and input bar too) or the whole thread sheet (`holdLayer`), and a Liquid Glass
+  whole window (nav row and input bar too, `holdLayer`), and a Liquid Glass
   menu (no fill, tint or shadow of its own; the chat shows through) opens beside it with the five reactions, Reply, Forward, Copy, Edit (yours) and Delete. An agent's text lifts on a platter
   that hugs it with 12 around. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
@@ -166,8 +182,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
-- **Picture in picture:** floats a thread's screen over the app in a corner you drag it to; a tap opens the thread
-  again.
+- **Picture in picture:** floats a thread's screen over the app in a corner you drag it to, with what it does now and
+  the plan count; a tap opens the thread page again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
@@ -210,8 +226,8 @@ Every change is a `file.changed` event on `files:<project>` (`created`, `updated
 with `old_path`), id `file:<path>`, so the list folds like any stream. `chat.send` takes `attachments` (an
 `upload_id` or a path already in the folder) and may then have no text: the message shows them as `files`, and the
 coordinator's wake lists their paths. The coordinator attaches files to a message with `post_message` `files`, and a
-`report_output` with a `project:` url carries the file (`Output.file`). The iPhone's Files panel (the project's
-top-right panel) follows the approved design (`zeus/ux/files/` in the project files): Recent, the folders
+`report_output` with a `project:` url carries the file (`Output.file`). The iPhone's Files (All files on the project's
+Overview) follow the approved design (`zeus/ux/files/` in the project files): Recent, the folders
 (Outputs, Uploads, yours, Memory read only) and Recently Deleted (swipe to restore), each list live from
 `files:<project>` and cached for offline. A file opens full screen (Markdown, text and code, PDF, images; Versions,
 Rename, Move, Delete; conflict copies offer Delete Copy and Use This One); Ask in Chat puts it in the composer as a

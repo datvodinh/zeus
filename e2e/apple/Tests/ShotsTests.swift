@@ -88,18 +88,18 @@ final class ShotsTests: ShotCase {
         see(needsYou(), 60)
         hideKeyboard()
         shot("ProjectChat")
-        openPanel()
-        shot("PanelThreads")
+        openOverview()
+        shot("OverviewNeedsYou")
         panelTab("Files")
         _ = el("files-empty").waitForExistence(timeout: 10)
-        shot("PanelFiles")
+        shot("OverviewFilesEmpty")
         panelTab("Schedules")
-        see(el("panel-new-schedule"))
-        shot("PanelSchedules")
-        tap("panel-done")
-        gone(el("project-panel"))
-        openPanel("settings")
-        shot("PanelSettings")
+        see(el("overview-schedules"))
+        shot("OverviewSchedulesEmpty")
+        backFrom("Overview")
+        gone(el("overview"))
+        openOverview("settings")
+        shot("ProjectSettings")
         tap("settings-close")
         gone(el("project-settings"))
         hideKeyboard()
@@ -117,8 +117,8 @@ final class ShotsTests: ShotCase {
             }
         }
         if !wide {
-            tap("thread-close")
-            gone(el("thread-sheet"))
+            tap("thread-back")
+            gone(el("thread-capsule"))
         }
 
         try await broker.chat(prod, "start: push the branch")
@@ -376,8 +376,8 @@ final class ActivityShotsTests: ShotCase {
         if wide {
             openChat("Billing web")
         } else {
-            tap("thread-close")
-            gone(el("thread-sheet"))
+            tap("thread-back")
+            gone(el("thread-capsule"))
             see(el("composer"))
         }
     }
@@ -431,6 +431,18 @@ final class PlanShotsTests: ShotCase {
         see(text("is rewriting the refunds page"), 60)
         hideKeyboard()
         shot("Summary")
+
+        openOverview()
+        let docsRow = all("overview-working").matching(NSPredicate(format: "label CONTAINS %@", "Update the docs")).firstMatch
+        see(docsRow, 20)
+        docsRow.tap()
+        see(el("thread-capsule"))
+        see(el("open-screen"))
+        _ = el("strip-doing").waitForExistence(timeout: 8)
+        shot("ThreadBeforeTheScreen")
+        tap("thread-back")
+        backFrom("Overview")
+        see(el("composer"))
         send("Keep the old export for Safari")
         hideKeyboard()
         let kept = Date()
@@ -442,6 +454,17 @@ final class PlanShotsTests: ShotCase {
             docs = t?["id"] as? String ?? ""
             return t != nil && !(t?["active"] as? Bool ?? false) && !(t?["latest"] as? String ?? "").isEmpty
         }
+        openOverview()
+        let finished = all("overview-done-thread").matching(NSPredicate(format: "label CONTAINS %@", "Update the docs")).firstMatch
+        see(finished, 30)
+        finished.tap()
+        try await eventually("a finished thread says Done", 30) { self.el("thread-status").label.contains("Done") }
+        XCTAssertFalse(el("thread-status").label.contains("Starting"), el("thread-status").label)
+        hideKeyboard()
+        shot("ThreadFinished")
+        tap("thread-back")
+        backFrom("Overview")
+        see(el("composer"))
         _ = try await broker.do(["threadAct": ["thread": docs, "action": "resolve"]])
 
         let wait = 22 - Date().timeIntervalSince(kept)
@@ -468,16 +491,37 @@ final class PlanShotsTests: ShotCase {
         see(all("message-marks").matching(NSPredicate(format: "label CONTAINS %@", "Forwarded to")).firstMatch, 20)
 
         try await eventually("the docs thread is done", 60) {
-            self.openPanelIfNeeded()
-            return self.el("panel-done-thread").exists && self.el("panel-working").exists
+            self.openOverviewIfNeeded()
+            return self.el("overview-done-thread").exists && self.el("overview-working").exists
         }
-        shot("PanelThreadsWorking")
+        shot("OverviewThreads")
+        app.swipeUp()
+        try await Task.sleep(for: .seconds(1))
+        shot("OverviewDone")
+        panelTab("Files")
+        see(el("overview-file"), 20)
+        shot("OverviewFiles")
+        panelTab("Schedules")
+        see(el("overview-schedules"))
+        try await Task.sleep(for: .seconds(1))
+        shot("OverviewSchedules")
+        panelTab("Threads")
+        app.swipeDown()
 
-        all("panel-working").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch.tap()
+        let refunds = all("overview-working").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch
+        see(refunds)
+        refunds.tap()
         see(el("thread-feed"), 30)
         see(el("step-row"), 60)
         try await eventually("the capsule counts the plan", 30) { self.el("thread-capsule").label.contains("2/5") }
         shot("ThreadWorking")
+
+        tap("open-screen")
+        see(el("frame-close"))
+        try await Task.sleep(for: .seconds(1))
+        shot("ThreadScreenOpen")
+        tap("frame-close")
+        gone(el("frame-close"))
 
         tap("thread-capsule")
         see(el("plan-panel"))
@@ -495,7 +539,7 @@ final class PlanShotsTests: ShotCase {
         shot("ThreadMessages")
     }
 
-    private func openPanelIfNeeded() {
-        if !el("project-panel").exists { openPanel() }
+    private func openOverviewIfNeeded() {
+        if !el("overview").exists { openOverview() }
     }
 }

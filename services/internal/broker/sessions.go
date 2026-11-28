@@ -640,11 +640,14 @@ func (s *Server) sessionSpawn(ctx context.Context, parent store.Thread, args map
 // threadSpawn is New Thread in a thread's menu: an ordinary thread whose brief carries the source thread's goal and
 // latest summary. It has no parent, so nothing reports back and no limit applies.
 func (s *Server) threadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error) {
+	goal := strings.TrimSpace(ts.Goal)
+	if ts.FromThread == "" {
+		return s.threadStartIn(ctx, who, ts, goal)
+	}
 	from, err := s.q.GetThread(ctx, ts.FromThread)
 	if err != nil {
 		return nil, wire.Errf("not_found", "no such thread")
 	}
-	goal := strings.TrimSpace(ts.Goal)
 	if goal == "" {
 		return nil, bad("say what the new thread should do")
 	}
@@ -658,6 +661,28 @@ func (s *Server) threadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn
 	}
 	s.audit(ctx, who, "thread.spawn", map[string]string{"thread": th.Id, "from": from.ID})
 	s.wake(ctx, from.ProjectID, "thread.spawned", envelope("thread.spawned", th.Id, "thread", "relay", th.Title, "the person started this thread from "+from.Title))
+	return s.threadDetail(ctx, th.Id)
+}
+
+// threadStartIn starts a thread in a project from its first message (the Overview's New thread): placed like any other,
+// named after the goal, and the coordinator hears that you started it.
+func (s *Server) threadStartIn(ctx context.Context, who string, ts *pb.ThreadSpawn, goal string) (*pb.ThreadDetail, error) {
+	if _, err := s.q.GetProject(ctx, ts.Project); err != nil {
+		return nil, wire.Errf("not_found", "no such project")
+	}
+	if goal == "" {
+		return nil, bad("say what the new thread should do")
+	}
+	title := strings.TrimSpace(ts.Title)
+	if title == "" {
+		title = titleOf(goal)
+	}
+	th, err := s.startThread(ctx, startThreadArgs{Project: ts.Project, Title: title, Goal: goal, Needs: ts.Needs})
+	if err != nil {
+		return nil, err
+	}
+	s.audit(ctx, who, "thread.spawn", map[string]string{"thread": th.Id, "project": ts.Project})
+	s.wake(ctx, ts.Project, "thread.spawned", envelope("thread.spawned", th.Id, "thread", "relay", th.Title, "the person started this thread from the Overview"))
 	return s.threadDetail(ctx, th.Id)
 }
 

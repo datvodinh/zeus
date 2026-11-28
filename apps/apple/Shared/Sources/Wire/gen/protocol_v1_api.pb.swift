@@ -415,7 +415,8 @@ public nonisolated struct Protocol_V1_ThreadAct: Sendable {
 }
 
 /// ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
-/// thread's brief as context, and nothing else links the two. Title defaults to the goal's first sentence, needs to the
+/// thread's brief as context, and nothing else links the two. Without from_thread it starts one in project (the
+/// Overview's New thread, whose first message is the goal). Title defaults to the goal's first sentence, needs to the
 /// project's. Answered with ThreadDetail.
 public nonisolated struct Protocol_V1_ThreadSpawn: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -436,6 +437,8 @@ public nonisolated struct Protocol_V1_ThreadSpawn: Sendable {
   public var hasNeeds: Bool {self._needs != nil}
   /// Clears the value of `needs`. Subsequent reads from it will return its default value.
   public mutating func clearNeeds() {self._needs = nil}
+
+  public var project: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3726,7 +3729,7 @@ nonisolated extension Protocol_V1_ThreadAct: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ThreadSpawn"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}from_thread\0\u{1}goal\0\u{1}title\0\u{1}needs\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}from_thread\0\u{1}goal\0\u{1}title\0\u{1}needs\0\u{1}project\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3738,6 +3741,7 @@ nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProto
       case 2: try { try decoder.decodeSingularStringField(value: &self.goal) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.title) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._needs) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.project) }()
       default: break
       }
     }
@@ -3760,6 +3764,9 @@ nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProto
     try { if let v = self._needs {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3768,6 +3775,7 @@ nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProto
     if lhs.goal != rhs.goal {return false}
     if lhs.title != rhs.title {return false}
     if lhs._needs != rhs._needs {return false}
+    if lhs.project != rhs.project {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

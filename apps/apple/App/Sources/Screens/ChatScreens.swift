@@ -410,7 +410,7 @@ struct ChatScreen: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     let dot = !open.isEmpty || chat.threads.contains { $0.state == "needs_you" }
-                    Button { nav.openPanel(project, nil) } label: {
+                    Button { nav.openOverview(project, .threads) } label: {
                         Image(systemName: "checklist")
                             .font(.system(size: 20, weight: .regular))
                             .imageScale(.medium)
@@ -428,7 +428,7 @@ struct ChatScreen: View {
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .circle)
                     #if os(iOS)
-                    .sensoryFeedback(.impact(weight: .light), trigger: nav.panel)
+                    .sensoryFeedback(.impact(weight: .light), trigger: nav.top(.overview(project))) { _, now in now }
                     #endif
                     .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
                     .accessibilityIdentifier("open-threads")

@@ -13,6 +13,9 @@ enum Route: Hashable, Codable {
     case scheduleRun(String, String, String)
     case library(String?)
     case thread(String)
+    case overview(String)
+    case files(String, String)
+    case newThread(String)
     case takeover(String)
     case inbox
     case approval(String)
@@ -35,12 +38,6 @@ enum Route: Hashable, Codable {
 /// iPhone: four tabs, one per kind of thing.
 enum PhoneTab: Hashable {
     case projects, inbox, schedules, machines
-}
-
-/// The pages the project panel pushes over its threads.
-enum PanelPage: Hashable {
-    case files
-    case folder(String)
 }
 
 /// Words typed in the composer to answer a question.
@@ -67,20 +64,19 @@ final class Nav {
     var searching = false
     /// The search's project token (from Files); backspacing it searches every project.
     var searchProject: String?
-    /// Sheets: the account (from the avatar), a project's panel, an approval, a new schedule.
+    /// Sheets: the account (from the avatar), an approval, a new schedule.
     var account = false
-    var panel: String?
-    var panelPath: [PanelPage] = []
+    /// iPhone: the tab the next Overview opens on.
+    var overviewTab = OverviewTab.threads
     /// iPhone: a project's Settings, its own sheet from the chat's title capsule.
     var projectSettings: String?
     var approval: String?
-    /// iPhone: the thread open as a sheet over the page you were on, what it pushed (its plan, Take Over), and the
-    /// thread whose screen floats over the app in picture in picture.
-    var threadSheet: String?
-    var threadPath: [Route] = []
-    /// iPhone: the thread a New Thread sheet starts from, shown over the thread's sheet.
+    /// iPhone: the thread a New Thread sheet starts from, shown over the thread's page.
     var newThreadFrom: String?
+    /// The thread whose screen floats over the app in picture in picture.
     var pip: String?
+    /// iPhone: the thread an Overview row opened, so its page zooms out of that row.
+    var zoomThread: String?
     var newSchedule = false
     var newScheduleProject = ""
     var inspector = true
@@ -98,8 +94,8 @@ final class Nav {
             case .inbox: tab = .inbox; inboxPath = []
             case .approval(let id): approval = id
             case .library(let p):
-                if let p { openPanel(p, .files) } else { tab = .projects; projectsPath = [] }
-            case .threads(let p): openPanel(p, nil)
+                if let p { openOverview(p, .files) } else { tab = .projects; projectsPath = [] }
+            case .threads(let p): openOverview(p, .threads)
             case .search: tab = .projects; projectsPath = []; searching = true
             case .settings: account = true
             case .machines: tab = .machines; machinesPath = []
@@ -124,12 +120,10 @@ final class Nav {
         if compact {
             switch r {
             case .approval(let id): approval = id
-            case .threads(let p): openPanel(p, nil)
-            case .library(let p): if let p { openPanel(p, .files) } else { select(r) }
+            case .threads(let p): openOverview(p, .threads)
+            case .library(let p): if let p { openOverview(p, .files) } else { select(r) }
             case .settings, .search, .inbox, .machines, .schedules: select(r)
             case .thread(let id): openThread(id)
-            case .takeover, .control:
-                if threadSheet != nil { threadPath.append(r) } else { push(r) }
             default:
                 push(r)
             }
@@ -148,9 +142,9 @@ final class Nav {
 
     /// iPhone: pushes on the current tab, closing any sheet over it.
     private func push(_ r: Route) {
-        if panel != nil { panel = nil }
         if approval != nil { approval = nil }
-        if threadSheet != nil { threadSheet = nil }
+        if account { account = false }
+        if r != .thread(zoomThread ?? "") { zoomThread = nil }
         switch tab {
         case .projects: projectsPath.append(r)
         case .inbox: inboxPath.append(r)
@@ -159,29 +153,57 @@ final class Nav {
         }
     }
 
-    /// iPhone: a thread opens as a sheet over the page you are on. From the panel or an approval, that sheet closes
-    /// first and the thread's opens once it is gone.
+    /// iPhone: a thread is a pushed page on the tab you are on (design system 51). The page already on top stays.
     func openThread(_ id: String) {
-        threadPath = []
         if compact { inspector = false }
         if pip == id { pip = nil }
-        guard panel != nil || approval != nil || account else {
-            threadSheet = id
-            return
-        }
-        panel = nil
-        approval = nil
-        account = false
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
-            threadSheet = id
+        guard !top(.thread(id)) else { return }
+        push(.thread(id))
+    }
+
+    /// iPhone: a project's Overview, pushed from the chat's threads button, on the tab asked for.
+    func openOverview(_ project: String, _ tab: OverviewTab) {
+        overviewTab = tab
+        guard !top(.overview(project)) else { return }
+        push(.overview(project))
+    }
+
+    /// iPhone: back to the project's chat when it is under the current page, else the chat pushed fresh.
+    func returnToChat(_ project: String) {
+        if compact, let i = current.lastIndex(of: .chat(project)) {
+            current = Array(current.prefix(i + 1))
+        } else {
+            open(.chat(project))
         }
     }
 
-    /// The project's panel on its threads, or with Files or Settings pushed.
-    func openPanel(_ project: String, _ page: PanelPage?) {
-        panelPath = page.map { [$0] } ?? []
-        panel = project
+    /// iPhone: swaps the page on top of the current tab for another (a New thread page for its thread).
+    func replaceTop(with r: Route) {
+        guard compact, !current.isEmpty else { return open(r) }
+        current[current.count - 1] = r
+    }
+
+    /// iPhone: whether this page is the one on top of the current tab.
+    func top(_ r: Route) -> Bool { compact && current.last == r }
+
+    /// iPhone: the current tab's stack.
+    var current: [Route] {
+        get {
+            switch tab {
+            case .projects: projectsPath
+            case .inbox: inboxPath
+            case .schedules: schedulesPath
+            case .machines: machinesPath
+            }
+        }
+        set {
+            switch tab {
+            case .projects: projectsPath = newValue
+            case .inbox: inboxPath = newValue
+            case .schedules: schedulesPath = newValue
+            case .machines: machinesPath = newValue
+            }
+        }
     }
 
     func goChat() {
@@ -189,10 +211,6 @@ final class Nav {
     }
 
     func back() {
-        if compact, threadSheet != nil, !threadPath.isEmpty {
-            _ = threadPath.popLast()
-            return
-        }
         if compact {
             switch tab {
             case .projects: _ = projectsPath.popLast()
@@ -208,6 +226,7 @@ final class Nav {
 
 /// The view for a pushed route.
 struct RouteView: View {
+    @Environment(Nav.self) private var nav
     let route: Route
 
     var body: some View {
@@ -221,7 +240,7 @@ struct RouteView: View {
     /// Chat, thread and take-over screens own the whole iPhone screen, as on the boards.
     private var fullScreen: Bool {
         switch route {
-        case .chat, .thread, .takeover, .control, .approval: true
+        case .chat, .thread, .overview, .newThread, .takeover, .control, .approval: true
         default: false
         }
     }
@@ -235,7 +254,10 @@ struct RouteView: View {
         case .schedule(let p, let id): ScheduleDetailScreen(project: p, id: id)
         case .scheduleRun(let p, let id, let run): ScheduleRunScreen(project: p, schedule: id, run: run)
         case .library(let p): LibraryScreen(project: p)
-        case .thread(let id): ThreadScreen(id: id)
+        case .thread(let id): ThreadScreen(id: id).modifier(ZoomDestination(id: "thread-\(id)", on: nav.zoomThread == id))
+        case .newThread(let p): NewThreadPage(project: p)
+        case .overview(let p): OverviewScreen(project: p)
+        case .files(let p, let path): FolderPage(project: p, path: path)
         case .takeover(let id): TakeoverScreen(id: id)
         case .inbox: InboxScreen()
         case .approval(let id): ApprovalScreen(id: id)

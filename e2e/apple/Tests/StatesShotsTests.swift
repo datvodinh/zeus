@@ -83,10 +83,10 @@ final class StatesShotsTests: ShotCase {
         try await relaunch()
         openChat("Launch site")
         shot("FirstChat")
-        openPanel()
+        openOverview()
         see(el("empty"))
         shot("ThreadsEmpty")
-        tap("panel-done")
+        backFrom("Overview")
 
         tab("Projects")
         tab("Projects")

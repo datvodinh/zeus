@@ -32,7 +32,7 @@ coordinator disconnected is requeued; on broker start every running wake is requ
 | `thread.idle` | A thread's turn ended | `relay` |
 | `thread.failed` | A thread's turn ended in an error, or its run failed | `relay` |
 | `approval.requested` | A thread's request went to the Inbox | `relay` |
-| `thread.spawned` | A thread started another thread with `sessions_spawn`, or you did from a thread's menu | `relay` |
+| `thread.spawned` | A thread started another thread with `sessions_spawn`, or you did from a thread's menu or a project's Overview | `relay` |
 | `thread.message` (peer) | A thread sent the coordinator a session message | `peer` |
 | `message.edited` | You edited a chat message; the text is the correction | `principal` |
 | `message.deleted` | You deleted a chat message; disregard it | `principal` |

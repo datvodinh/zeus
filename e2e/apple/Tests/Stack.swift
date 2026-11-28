@@ -437,7 +437,7 @@ class AppCase: XCTestCase {
         var n = 0
         while !(b.exists && b.isHittable), n < 5 {
             let back = app.navigationBars.buttons.firstMatch
-            if back.exists { back.tap() }
+            if el("thread-back").exists { el("thread-back").tap() } else if back.exists { back.tap() }
             Thread.sleep(forTimeInterval: 0.6)
             n += 1
         }
@@ -468,20 +468,20 @@ class AppCase: XCTestCase {
         if page != "machines" { tap("open-\(page)") }
     }
 
-    /// iPhone: a project's panel from the chat's threads button, on Threads, Files or Schedules; Settings opens from
+    /// iPhone: a project's Overview from the chat's threads button, on Threads, Files or Schedules; Settings opens from
     /// the chat's title capsule.
-    func openPanel(_ page: String = "threads") {
+    func openOverview(_ page: String = "threads") {
         if page == "settings" {
             tap("project-name-capsule")
             see(el("project-settings"))
             return
         }
         tap("open-threads")
-        see(el("project-panel"))
+        see(el("overview"))
         if page != "threads" { panelTab(page.prefix(1).uppercased() + page.dropFirst()) }
     }
 
-    /// The panel's native tabs: Threads, Files, Schedules.
+    /// The Overview's segmented control: Threads, Files, Schedules.
     func panelTab(_ name: String) {
         let b = app.segmentedControls.buttons[name].firstMatch
         see(b)
@@ -503,7 +503,7 @@ class AppCase: XCTestCase {
         see(el("settings-phone"))
     }
 
-    /// Back from the screen with this title (the panel's own bar, not the chat's under the sheet).
+    /// Back from the screen with this title.
     func backFrom(_ title: String) {
         let b = app.navigationBars[title].buttons["BackButton"].firstMatch
         see(b)
