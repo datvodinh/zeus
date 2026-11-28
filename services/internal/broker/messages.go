@@ -184,14 +184,14 @@ func (s *Server) editMessage(ctx context.Context, who auth.Identity, req *pb.Mes
 	s.remark(ctx, req.Stream, ev)
 	note := "Correction: the person edited their message " + ev.Id + ". It now reads:\n" + text
 	if thread != nil {
-		s.deliver(ctx, thread.ID, note, "human", false)
+		s.hub.Deliver(ctx, thread.ID, note, "human", false)
 	} else {
 		s.wake(ctx, project, "message.edited", envelope("message.edited", ev.Id, "human", "principal", who.Name, note))
 	}
 	if f := mk.ForwardedTo; f != nil && f.Message != "" {
 		s.copyChanged(ctx, f, func(c *pb.StreamEvent) { setText(c, text); marksOf(c).EditedMs = mk.EditedMs })
 		if thread == nil {
-			s.deliver(ctx, f.Thread, note, "human", false)
+			s.hub.Deliver(ctx, f.Thread, note, "human", false)
 		}
 	}
 	return nil
@@ -218,7 +218,7 @@ func (s *Server) deleteMessage(ctx context.Context, who auth.Identity, req *pb.M
 	note := "The person deleted message " + ev.Id + ". Disregard it from now on; work already done stays done."
 	if thread != nil {
 		if author == "human" || author == "coordinator" {
-			s.deliver(ctx, thread.ID, note, "human", false)
+			s.hub.Deliver(ctx, thread.ID, note, "human", false)
 		}
 	} else {
 		s.wake(ctx, project, "message.deleted", envelope("message.deleted", ev.Id, "human", "principal", who.Name, note))
@@ -226,7 +226,7 @@ func (s *Server) deleteMessage(ctx context.Context, who auth.Identity, req *pb.M
 	if f := mk.ForwardedTo; f != nil && f.Message != "" {
 		s.copyChanged(ctx, f, func(c *pb.StreamEvent) { setText(c, ""); m := marksOf(c); m.Deleted, m.Reactions = true, nil })
 		if thread == nil {
-			s.deliver(ctx, f.Thread, note, "human", false)
+			s.hub.Deliver(ctx, f.Thread, note, "human", false)
 		}
 	}
 	return nil
@@ -273,7 +273,7 @@ func (s *Server) forwardMessage(ctx context.Context, name string, req *pb.Messag
 	}
 	var target store.Thread
 	if req.New {
-		t, err := s.startThread(ctx, startThreadArgs{Project: project, Goal: text})
+		t, err := s.hub.Start(ctx, startThreadArgs{Project: project, Goal: text})
 		if err != nil {
 			return "", err
 		}
@@ -292,7 +292,7 @@ func (s *Server) forwardMessage(ctx context.Context, name string, req *pb.Messag
 		c := s.emit(ctx, eventlog.ThreadStream(target.ID), &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{
 			Text: text, AuthorName: name, Author: "human", Marks: &pb.MessageMarks{ForwardedFrom: ev.Id, ForwardedFromTitle: where}}}})
 		copyID = c.Id
-		s.deliver(ctx, target.ID, text, "human", false)
+		s.hub.Deliver(ctx, target.ID, text, "human", false)
 	}
 	mk.ForwardedTo = &pb.ForwardRef{Thread: target.ID, ThreadTitle: target.Title, Message: copyID}
 	s.remark(ctx, req.Stream, ev)

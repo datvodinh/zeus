@@ -42,12 +42,13 @@ type features struct {
 	checkpoints *threads.Checkpoints
 	nodes       *nodes.Service
 	forge       *forge.Service
+	hub         *threads.Hub
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
 	online := fleet.NewOnline()
 	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
-	return features{
+	f := features{
 		online:    online,
 		installs:  fleet.NewInstalls(fleet.InstallConfig{PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir}, q, online, s.logger),
 		pairing:   pair,
@@ -68,4 +69,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		nodes:       nodes.New(q, online, nodesHost{s}),
 		forge:       forge.New(q, s.gh, s.lease, cfg.GitHubAPIURL, s.logger, forgeHost{threadsHost{s}}),
 	}
+	f.hub = threads.NewHub(q, pool, s.log, s.lease, online, s.logger, threads.Parts{Agents: f.agents, Checkpoints: f.checkpoints, Credentials: f.credentials,
+		Desktops: f.desktops, Forge: f.forge, Inbox: f.inbox, Logins: f.logins, Memory: f.memory, Models: f.models, Nodes: f.nodes, Schedules: f.schedules,
+		Steps: f.steps}, hubHost{threadsHost{s}})
+	return f
 }

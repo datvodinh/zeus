@@ -99,8 +99,8 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 		bg := context.WithoutCancel(ctx)
 		s.installs.OfferUpdate(bg, d, h.Version)
 		s.logins.OfferClaudeSetup(bg, d, f.Harnesses)
-		s.resumeRunsOn(bg, d)
-		s.replacePaused(bg)
+		s.hub.ResumeRunsOn(bg, d)
+		s.hub.ReplacePaused(bg)
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
@@ -119,7 +119,7 @@ func (s *Server) daemonGone(ctx context.Context, d *daemonSess) {
 	go func() {
 		time.Sleep(s.cfg.MoveAfter)
 		if !s.online.Is(d.ID) {
-			s.moveRunsOff(context.Background(), d.ID, "the computer went offline")
+			s.hub.MoveRunsOff(context.Background(), d.ID, "the computer went offline")
 		}
 	}()
 }
@@ -141,18 +141,18 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 	switch p := req.Params.(type) {
 	case *pb.Request_Heartbeat:
 		_ = s.q.SeenMachine(ctx, d.ID)
-		s.reconcileRuns(ctx, d, p.Heartbeat.Runs)
+		s.hub.ReconcileRuns(ctx, d, p.Heartbeat.Runs)
 		return nil, nil
 	case *pb.Request_RunAccept:
-		return nil, s.runAccepted(ctx, d, p.RunAccept)
+		return nil, s.hub.RunAccepted(ctx, d, p.RunAccept)
 	case *pb.Request_RunEvents:
-		upto, err := s.runEvents(ctx, d, p.RunEvents)
+		upto, err := s.hub.RunEvents(ctx, d, p.RunEvents)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_RunEventsAck{RunEventsAck: &pb.RunEventsAck{UptoDseq: upto}}}, nil
 	case *pb.Request_RunFinish:
-		return nil, s.runFinished(ctx, d, p.RunFinish)
+		return nil, s.hub.RunFinished(ctx, d, p.RunFinish)
 	case *pb.Request_ScreenFrame:
 		s.desktops.RelayFrame(ctx, p.ScreenFrame)
 		return nil, nil
@@ -160,7 +160,7 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		s.desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
 		return nil, nil
 	case *pb.Request_LeaseGet:
-		l, err := s.runLease(ctx, d, p.LeaseGet)
+		l, err := s.hub.RunLease(ctx, d, p.LeaseGet)
 		if err != nil {
 			return nil, err
 		}
@@ -172,7 +172,7 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		}
 		return &pb.Response{Result: &pb.Response_ApprovalDecision{ApprovalDecision: dec}}, nil
 	case *pb.Request_UsageReport:
-		s.usageReport(ctx, p.UsageReport)
+		s.hub.UsageReport(ctx, p.UsageReport)
 		return nil, nil
 	case *pb.Request_LoginReport:
 		if p.LoginReport.LoginId != "" {
@@ -193,7 +193,7 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		}
 		return &pb.Response{Result: &pb.Response_GitCredential{GitCredential: c}}, nil
 	case *pb.Request_AgentTool:
-		res, err := s.agentTool(ctx, d, p.AgentTool)
+		res, err := s.hub.AgentTool(ctx, d, p.AgentTool)
 		if err != nil {
 			return nil, err
 		}

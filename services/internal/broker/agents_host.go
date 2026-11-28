@@ -16,7 +16,7 @@ func (h agentsHost) Audit(ctx context.Context, actor, action string, detail any)
 	h.s.audit(ctx, actor, action, detail)
 }
 
-func (h agentsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
+func (h agentsHost) ReplacePaused(ctx context.Context) { h.s.hub.ReplacePaused(ctx) }
 
 type credentialsHost struct{ agentsHost }
 
@@ -27,14 +27,8 @@ func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
 	if d == nil {
 		return
 	}
-	h.s.mu.Lock()
-	h.s.release[r.ID] = true
-	h.s.mu.Unlock()
+	h.s.hub.ReleaseWhenStopped(r.ID)
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "credential revoked"}}})
 }
 
-func agentFor(as []*pb.Agent, harness string) *pb.Agent { return agents.For(as, harness) }
-
 func agentRules(as []*pb.Agent) []policy.Rule { return agents.Rules(as) }
-
-var knownHarnesses = agents.KnownHarnesses

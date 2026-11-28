@@ -98,29 +98,8 @@ func (s *Server) scopeMachine(ctx context.Context, who auth.Identity, id, env st
 	}
 	s.audit(ctx, who.UserID, "machine.scope", map[string]string{"machine": id, "env": env, "agents": strings.Join(allowed, ",")})
 	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
-	go s.replacePaused(context.WithoutCancel(ctx))
+	go s.hub.ReplacePaused(context.WithoutCancel(ctx))
 	return nil
-}
-
-// usableHarnesses is what placement may start on a machine: what it has, narrowed by what you allowed there and by
-// each agent's "Runs on" list.
-func usableHarnesses(m store.Machine, has []string, as []*pb.Agent) []string {
-	var out []string
-	for _, h := range has {
-		// Scripts are the daemon's own runner, not an agent you switch on.
-		if h == "script" {
-			out = append(out, h)
-			continue
-		}
-		if len(m.Allowed) > 0 && !slices.Contains(m.Allowed, h) {
-			continue
-		}
-		if a := agentFor(as, h); a != nil && len(a.Machines) > 0 && !slices.Contains(a.Machines, m.Name) {
-			continue
-		}
-		out = append(out, h)
-	}
-	return out
 }
 
 func plural(n int, w string) string {

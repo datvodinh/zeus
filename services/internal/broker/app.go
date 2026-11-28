@@ -163,7 +163,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
 	case *pb.Request_ThreadSend:
-		id, err := s.messageThread(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name, p.ThreadSend.Steer, p.ThreadSend.ReplyTo)
+		id, err := s.hub.Message(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name, p.ThreadSend.Steer, p.ThreadSend.ReplyTo)
 		if err != nil {
 			return nil, err
 		}
@@ -188,9 +188,9 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
 	case *pb.Request_ThreadAct:
-		return nil, s.threadAct(ctx, p.ThreadAct.Thread, p.ThreadAct.Action)
+		return nil, s.hub.Act(ctx, p.ThreadAct.Thread, p.ThreadAct.Action)
 	case *pb.Request_ThreadSetModel:
-		return nil, s.setThreadModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, a.who.Name)
+		return nil, s.hub.SetModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, a.who.Name)
 	case *pb.Request_ThreadList:
 		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: p.ThreadList.Project, Column2: p.ThreadList.State})
 		if err != nil {
@@ -585,7 +585,7 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 		}
 		s.pairing.Denied(id)
 		// A removed machine does not come back: its runs move now.
-		s.moveRunsOff(ctx, id, "the computer was removed")
+		s.hub.MoveRunsOff(ctx, id, "the computer was removed")
 	}
 	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
 	// An approved approval item for this pairing clears from the Inbox.

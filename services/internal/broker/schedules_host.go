@@ -21,11 +21,11 @@ func (h scheduleHost) Audit(ctx context.Context, actor, action string, detail an
 func (h scheduleHost) TimeZone(ctx context.Context) string { return h.s.settings(ctx).TimeZone }
 
 func (h scheduleHost) MachineName(ctx context.Context, id string) string {
-	return h.s.machineName(ctx, id)
+	return h.s.hub.MachineName(ctx, id)
 }
 
 func (h scheduleHost) StartThread(ctx context.Context, a schedules.StartArgs) (*pb.Thread, error) {
-	return h.s.startThread(ctx, startThreadArgs{Project: a.Project, Title: a.Title, Goal: a.Goal, Needs: a.Needs,
+	return h.s.hub.Start(ctx, startThreadArgs{Project: a.Project, Title: a.Title, Goal: a.Goal, Needs: a.Needs,
 		Harness: a.Harness, Label: a.Label, ScheduleRun: a.ScheduleRun, Hidden: a.Hidden})
 }
 
