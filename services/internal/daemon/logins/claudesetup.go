@@ -1,4 +1,4 @@
-package daemon
+package logins
 
 import (
 	"bytes"
@@ -39,19 +39,19 @@ type claudeSetup struct {
 
 func (c *claudeSetup) end() { c.once.Do(func() { close(c.stop) }) }
 
-// onClaudeSetup starts the setup, passes it a pasted code, or stops it.
-func (d *Daemon) onClaudeSetup(m *pb.ClaudeSetup) {
-	d.loginMu.Lock()
+// OnClaudeSetup starts the setup, passes it a pasted code, or stops it.
+func (d *Service) OnClaudeSetup(m *pb.ClaudeSetup) {
+	d.mu.Lock()
 	cur := d.setup
 	switch {
 	case m.Stop:
-		d.loginMu.Unlock()
+		d.mu.Unlock()
 		if cur != nil {
 			cur.end()
 		}
 		return
 	case m.Code != "":
-		d.loginMu.Unlock()
+		d.mu.Unlock()
 		if cur != nil {
 			select {
 			case cur.codes <- m.Code:
@@ -60,32 +60,32 @@ func (d *Daemon) onClaudeSetup(m *pb.ClaudeSetup) {
 		}
 		return
 	case cur != nil:
-		d.loginMu.Unlock()
+		d.mu.Unlock()
 		return
 	}
-	bin := d.harnessBin("claude-code")
+	bin := d.Bin("claude-code")
 	if bin == "" {
-		d.loginMu.Unlock()
-		go d.report(d.lifeCtx(), &pb.LoginReport{Harness: "claude-code", Paste: true, Done: true})
+		d.mu.Unlock()
+		go d.Report(d.Life(), &pb.LoginReport{Harness: "claude-code", Paste: true, Done: true})
 		return
 	}
 	c := &claudeSetup{codes: make(chan string, 1), stop: make(chan struct{})}
 	d.setup = c
-	d.loginMu.Unlock()
+	d.mu.Unlock()
 	go func() {
 		token := d.runClaudeSetup(bin, c)
-		d.loginMu.Lock()
+		d.mu.Lock()
 		if d.setup == c {
 			d.setup = nil
 		}
-		d.loginMu.Unlock()
-		d.report(d.lifeCtx(), &pb.LoginReport{Harness: "claude-code", Paste: true, Done: true, Ok: token != "", Token: token})
+		d.mu.Unlock()
+		d.Report(d.Life(), &pb.LoginReport{Harness: "claude-code", Paste: true, Done: true, Ok: token != "", Token: token})
 	}()
 }
 
 // runClaudeSetup returns the token, or "" when the setup could not finish here.
-func (d *Daemon) runClaudeSetup(bin string, c *claudeSetup) string {
-	life := d.lifeCtx()
+func (d *Service) runClaudeSetup(bin string, c *claudeSetup) string {
+	life := d.Life()
 	home, err := os.MkdirTemp("", "claude-setup-")
 	if err != nil {
 		return ""
@@ -110,8 +110,8 @@ func (d *Daemon) runClaudeSetup(bin string, c *claudeSetup) string {
 }
 
 // claudeSetupOnce runs `claude setup-token` once: asked says a code was pasted into it, so a fresh page can follow.
-func (d *Daemon) claudeSetupOnce(life context.Context, bin, home string, c *claudeSetup) (token string, asked bool, err error) {
-	ctx, cancel := context.WithTimeout(life, d.cfg.SetupPage)
+func (d *Service) claudeSetupOnce(life context.Context, bin, home string, c *claudeSetup) (token string, asked bool, err error) {
+	ctx, cancel := context.WithTimeout(life, d.setupPage)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, bin, "setup-token")
 	cmd.Env = append(os.Environ(), "CLAUDE_CONFIG_DIR="+home, "BROWSER=true", "TERM=xterm-256color")
@@ -153,7 +153,7 @@ func (d *Daemon) claudeSetupOnce(life context.Context, bin, home string, c *clau
 			if !shown {
 				if u := pageURL(seen.String(), plain); u != "" {
 					shown = true
-					d.report(ctx, &pb.LoginReport{Harness: "claude-code", Paste: true, Url: u, ExpiresMs: time.Now().Add(d.cfg.SetupPage).UnixMilli(), LoginId: c.login})
+					d.Report(ctx, &pb.LoginReport{Harness: "claude-code", Paste: true, Url: u, ExpiresMs: time.Now().Add(d.setupPage).UnixMilli(), LoginId: c.login})
 				}
 			}
 		case code := <-c.codes:

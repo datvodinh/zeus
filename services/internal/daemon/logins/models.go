@@ -1,4 +1,4 @@
-package daemon
+package logins
 
 import (
 	"context"
@@ -13,21 +13,21 @@ import (
 
 // onModelsProbe lists a harness's models with this machine's CLI, in the home and with the login a run would use,
 // and reports the list (or why there is none) to the broker. One probe per harness runs at a time.
-func (d *Daemon) onModelsProbe(ctx context.Context, m *pb.ModelsProbe) {
-	d.loginMu.Lock()
+func (d *Service) OnModelsProbe(ctx context.Context, m *pb.ModelsProbe) {
+	d.mu.Lock()
 	if d.probing == nil {
 		d.probing = map[string]bool{}
 	}
 	if d.probing[m.Harness] {
-		d.loginMu.Unlock()
+		d.mu.Unlock()
 		return
 	}
 	d.probing[m.Harness] = true
-	d.loginMu.Unlock()
+	d.mu.Unlock()
 	defer func() {
-		d.loginMu.Lock()
+		d.mu.Lock()
 		delete(d.probing, m.Harness)
-		d.loginMu.Unlock()
+		d.mu.Unlock()
 	}()
 	out := &pb.Models{Harness: m.Harness, Login: m.Login, FetchedMs: time.Now().UnixMilli()}
 	models, version, err := d.listModels(ctx, m)
@@ -38,7 +38,7 @@ func (d *Daemon) onModelsProbe(ctx context.Context, m *pb.ModelsProbe) {
 	out.Models, out.CliVersion = models, version
 	rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	if _, err := d.call(rctx, &pb.Request{Params: &pb.Request_ModelsReport{ModelsReport: &pb.ModelsReport{Models: out}}}); err != nil {
+	if _, err := d.host.Call(rctx, &pb.Request{Params: &pb.Request_ModelsReport{ModelsReport: &pb.ModelsReport{Models: out}}}); err != nil {
 		d.log.Warn("models report", "harness", m.Harness, "err", err)
 	}
 }
@@ -48,7 +48,7 @@ var (
 	errNoCLI  = errors.New("the CLI is not installed on this computer")
 )
 
-func (d *Daemon) listModels(ctx context.Context, m *pb.ModelsProbe) ([]*pb.ModelInfo, string, error) {
+func (d *Service) listModels(ctx context.Context, m *pb.ModelsProbe) ([]*pb.ModelInfo, string, error) {
 	a, err := harness.Get(m.Harness)
 	if err != nil {
 		return nil, "", err
@@ -57,7 +57,7 @@ func (d *Daemon) listModels(ctx context.Context, m *pb.ModelsProbe) ([]*pb.Model
 	if !ok {
 		return nil, "", errNoList
 	}
-	bin := d.harnessBin(m.Harness)
+	bin := d.Bin(m.Harness)
 	if bin == "" {
 		return nil, "", errNoCLI
 	}
@@ -69,15 +69,15 @@ func (d *Daemon) listModels(ctx context.Context, m *pb.ModelsProbe) ([]*pb.Model
 	switch m.Harness {
 	case "claude-code":
 		if env["CLAUDE_CODE_OAUTH_TOKEN"] != "" {
-			s.HomeDir = d.home("claude-code")
+			s.HomeDir = d.Home("claude-code")
 		}
 	case "codex":
-		s.HomeDir = d.codexHome()
+		s.HomeDir = d.CodexHome()
 		if env[codex.KeyEnv] != "" {
-			s.HomeDir = d.home("codex-key")
+			s.HomeDir = d.Home("codex-key")
 		}
 	case "gemini-cli", "grok-build", "opencode":
-		s.HomeDir = d.home(m.Harness)
+		s.HomeDir = d.Home(m.Harness)
 	}
 	if s.HomeDir != "" {
 		_ = os.MkdirAll(s.HomeDir, 0o700)
