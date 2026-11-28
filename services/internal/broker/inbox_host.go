@@ -25,7 +25,9 @@ func (h inboxHost) Audit(ctx context.Context, actor, action string, detail any) 
 
 func (h inboxHost) Settings(ctx context.Context) *pb.Settings { return h.s.settings(ctx) }
 
-func (h inboxHost) AgentRules(ctx context.Context) []policy.Rule { return agentRules(h.s.agents(ctx)) }
+func (h inboxHost) AgentRules(ctx context.Context) []policy.Rule {
+	return agentRules(h.s.agents.List(ctx))
+}
 
 func (h inboxHost) Wake(ctx context.Context, project, kind, env string) {
 	h.s.wake(ctx, project, kind, env)

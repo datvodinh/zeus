@@ -280,17 +280,17 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_ApprovalResolve:
 		return nil, s.inbox.Resolve(ctx, a.who, p.ApprovalResolve)
 	case *pb.Request_CredentialSet:
-		return nil, s.setCredential(ctx, a.who, p.CredentialSet)
+		return nil, s.credentials.Set(ctx, a.who, p.CredentialSet)
 	case *pb.Request_LoginCode:
 		return nil, s.logins.Code(ctx, a.who, p.LoginCode)
 	case *pb.Request_CredentialList:
-		out, err := s.credentialList(ctx)
+		out, err := s.credentials.List(ctx)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Credentials{Credentials: out}}, nil
 	case *pb.Request_CredentialRevoke:
-		return nil, s.revokeCredential(ctx, a.who, p.CredentialRevoke)
+		return nil, s.credentials.Revoke(ctx, a.who, p.CredentialRevoke)
 	case *pb.Request_RepoList:
 		rs, err := s.repoList(ctx)
 		if err != nil {
@@ -298,21 +298,21 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Repos{Repos: &pb.Repos{Repos: rs}}}, nil
 	case *pb.Request_RuleList:
-		return &pb.Response{Result: &pb.Response_Rules{Rules: &pb.Rules{Rules: s.ruleList(ctx)}}}, nil
+		return &pb.Response{Result: &pb.Response_Rules{Rules: &pb.Rules{Rules: s.inbox.RuleList(ctx)}}}, nil
 	case *pb.Request_RuleDelete:
-		return nil, s.deleteRule(ctx, a.who, p.RuleDelete.Id)
+		return nil, s.inbox.DeleteRule(ctx, a.who, p.RuleDelete.Id)
 	case *pb.Request_AgentList:
-		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents(ctx)}}}, nil
+		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents.List(ctx)}}}, nil
 	case *pb.Request_AgentSet:
-		if _, err := s.setAgent(ctx, a.who, p.AgentSet.Agent); err != nil {
+		if _, err := s.agents.Set(ctx, a.who, p.AgentSet.Agent); err != nil {
 			return nil, err
 		}
-		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents(ctx)}}}, nil
+		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents.List(ctx)}}}, nil
 	case *pb.Request_AgentDelete:
-		if err := s.deleteAgent(ctx, a.who, p.AgentDelete.Id); err != nil {
+		if err := s.agents.Delete(ctx, a.who, p.AgentDelete.Id); err != nil {
 			return nil, err
 		}
-		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents(ctx)}}}, nil
+		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents.List(ctx)}}}, nil
 	case *pb.Request_OutputList:
 		out, err := s.outputList(ctx, p.OutputList.Project)
 		if err != nil {
