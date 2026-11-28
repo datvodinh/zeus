@@ -9,7 +9,7 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/logins"
+	"example.com/app/services/internal/broker/models"
 )
 
 // loginsHost is what the logins package may use from the rest of the broker.
@@ -24,7 +24,7 @@ func (h loginsHost) Audit(ctx context.Context, actor, action string, detail any)
 }
 
 func (h loginsHost) MachineName(ctx context.Context, id string) string {
-	return h.s.machineName(ctx, id)
+	return h.s.hub.MachineName(ctx, id)
 }
 
 func (h loginsHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
@@ -32,12 +32,12 @@ func (h loginsHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (s
 }
 
 func (h loginsHost) SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return h.s.setThreadState(ctx, id, state, reason, fix)
+	return h.s.hub.SetState(ctx, id, state, reason, fix)
 }
 
-func (h loginsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.emitThreadState(ctx, t) }
+func (h loginsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.hub.EmitState(ctx, t) }
 
-func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
+func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.hub.ReplacePaused(ctx) }
 
 func (h loginsHost) SetCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
 	return h.s.credentials.Set(ctx, who, c)
@@ -48,8 +48,8 @@ func (h loginsHost) RevokeCredential(ctx context.Context, who auth.Identity, c *
 }
 
 func (h loginsHost) ModelsChanged(ctx context.Context, harness string) {
-	if slices.Contains(modelHarnesses, harness) {
-		h.s.probeModels(ctx, harness, "")
+	if slices.Contains(models.Harnesses, harness) {
+		h.s.models.Probe(ctx, harness, "")
 	}
 }
 
@@ -82,8 +82,3 @@ func (h loginsHost) BackOnPrimary(ctx context.Context) {
 		s.emit(ctx, eventlog.ChatStream(p), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "signed_in"}}})
 	}
 }
-
-const (
-	pausedSignedOut = logins.PausedSignedOut
-	loginKind       = logins.Kind
-)

@@ -16,7 +16,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -103,51 +102,8 @@ type Server struct {
 	lease                           *lease.Leaser
 	logger                          *slog.Logger
 	gh                              *github.App
-	sw                              sessionWaits
 	blobs                           *blob.Store
 	apns                            *push.APNs
-
-	coordToken string
-
-	mu           sync.Mutex
-	coords       map[*coordSess]struct{}
-	screens      map[string]bool   // run -> live screen announced
-	lastActivity map[string]string // machine -> activity last sent to the fleet
-	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
-	// modelProbes are the model-list probes running, by harness, since when.
-	modelProbes map[string]time.Time
-	// Threads whose work branch was pushed because the work outgrew a checkpoint.
-	workBranches map[string]bool
-	covers       coverStore
-	// steps numbers each thread's steps (thread -> the last index given).
-	steps   map[string]int32
-	stepsMu sync.Mutex
-	// releaseAt is when the signed release in the downloads folder last changed.
-	releaseAt time.Time
-	// capCalls are capability calls waiting on their node's answer.
-	capCalls map[string]chan *pb.CapabilityResult
-	wakeKick chan struct{}
-	inflight map[string]*coordSess // wake id -> coordinator running it
-	// replied holds a *wakeReply per running wake that posted its reply with post_message.
-	replied sync.Map
-	// wakes holds a *wakeTurn per running wake: its kind, start and the read calls it used.
-	wakes    sync.Map
-	runLogin sync.Map   // run id -> subscription | api_key (from its last lease)
-	placeMu  sync.Mutex // one re-placement pass at a time
-	turns    sync.Map   // run id -> *turnState
-}
-
-// turnState knows whether a run is mid-turn and how many of your messages are queued behind the current turn,
-// so a turn that ends with more queued does not report the thread done.
-type turnState struct {
-	mu     sync.Mutex
-	inTurn bool
-	queued int
-}
-
-func (s *Server) turnOf(run string) *turnState {
-	v, _ := s.turns.LoadOrStore(run, &turnState{inTurn: true})
-	return v.(*turnState)
 }
 
 //go:embed all:db/migrations
@@ -246,11 +202,8 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
-		coordToken: coordToken, coords: map[*coordSess]struct{}{},
-		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
-		capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
-	s.features = newFeatures(s, cfg, pool, q)
+	s.features = newFeatures(s, cfg, pool, q, coordToken)
 	s.projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
@@ -299,7 +252,7 @@ func (s *Server) Run(ctx context.Context) error {
 	errc := make(chan error, 2)
 	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
 	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
-	go s.wakeLoop(ctx)
+	go s.coordinator.Loop(ctx)
 	go s.housekeeping(ctx)
 	s.logger.Info("broker listening", "app", s.cfg.HTTPAddr, "daemon", s.cfg.DaemonAddr)
 	select {
@@ -325,17 +278,17 @@ func serve(_ *http.Server, f func() error) error {
 func (s *Server) appMux() http.Handler {
 	mux := http.NewServeMux()
 	s.auth.Routes(mux)
-	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.serveApp)))
-	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.threadCover)))
-	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.stepShot)))
+	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.gateway.Serve)))
+	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.covers.Serve)))
+	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.steps.Shot)))
 	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.files.Upload)))
 	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.files.Download)))
 	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.files.Thumb)))
-	mux.HandleFunc("GET /v1/coordinator", s.serveCoordinator)
+	mux.HandleFunc("GET /v1/coordinator", s.coordinator.Serve)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
-	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installScript))
-	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installPowerShell))
-	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.download))
+	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
+	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
+	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.installs.Download))
 	if s.cfg.WebDir != "" {
 		files := http.FileServer(http.Dir(s.cfg.WebDir))
 		mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -376,15 +329,15 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	}
 	leaf := tls.Certificate{Certificate: [][]byte{blk.Bytes, s.ca.Cert.Raw}, PrivateKey: key}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /v1/pair", s.servePair)
+	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
 	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
-	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpointPut)
-	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpointGet)
+	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpoints.Put)
+	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpoints.Get)
 	mux.HandleFunc("GET /v1/files/{run}", s.files.RunList)
 	mux.HandleFunc("GET /v1/files/{run}/raw", s.files.RunGet)
 	mux.HandleFunc("PUT /v1/files/{run}/raw", s.files.RunPut)
 	mux.HandleFunc("DELETE /v1/files/{run}/raw", s.files.RunDelete)
-	mux.HandleFunc("GET /v1/download/{file}", s.download)
+	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
 	return &http.Server{
 		Addr:              s.cfg.DaemonAddr,
 		Handler:           mux,
@@ -414,12 +367,12 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.checkHeartbeats(ctx)
 		s.inbox.Expire(ctx)
 		s.schedules.Tick(ctx)
-		s.briefTick(ctx)
+		s.coordinator.BriefTick(ctx)
 		s.memoryTick(ctx)
-		s.sweepCheckpoints(ctx)
+		s.checkpoints.Sweep(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
-			s.releaseTick(ctx)
+			s.installs.ReleaseTick(ctx)
 		}
 		if time.Since(lastRenew) >= renewCheck {
 			lastRenew = time.Now()

@@ -3,11 +3,9 @@ package broker
 import (
 	"context"
 	"crypto/ed25519"
-	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
@@ -21,154 +19,17 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/pairing"
-	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
 
 // daemonSess is one connected, approved machine.
 type daemonSess = fleet.Machine
 
-// certGrace lets a machine with a recently expired certificate reconnect; it still proves its key.
-const certGrace = 30 * 24 * time.Hour
-
-var pairWaiters sync.Map // machine id -> chan bool
-
 func tsz(t time.Time) pgtype.Timestamptz { return pgval.Tsz(t) }
 
-// servePair: join with a setup code, prove the key, wait for your approval in the Inbox, get a certificate.
-func (s *Server) servePair(w http.ResponseWriter, r *http.Request) {
-	ws, err := websocket.Accept(w, r, nil)
-	if err != nil {
-		return
-	}
-	conn := wire.New(ws)
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 15*time.Minute)
-	defer cancel()
-	var (
-		mu      sync.Mutex
-		nonce   = pairing.NewNonce()
-		pending store.Machine
-		pub     ed25519.PublicKey
-	)
-	conn.OnRequest = func(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-		switch p := req.Params.(type) {
-		case *pb.Request_PairJoin:
-			mu.Lock()
-			defer mu.Unlock()
-			key, err := pairing.DecodeKey(p.PairJoin.PublicKey)
-			if err != nil || len(key) != ed25519.PublicKeySize {
-				return nil, bad("bad public key")
-			}
-			code := p.PairJoin.Code
-			if i := strings.Index(code, "#"); i >= 0 {
-				code = code[:i]
-			}
-			sc, err := s.q.RedeemSetupCode(ctx, pairing.HashCode(code))
-			if err != nil {
-				return nil, wire.Errf("unauthorized", "that setup code is wrong, used or expired")
-			}
-			pub = key
-			f := p.PairJoin.Facts
-			if f == nil {
-				f = &pb.Machine{}
-			}
-			name := sc.Name
-			if name == "" {
-				name = f.Name
-			}
-			facts, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScreen: f.GetScreen().GetHost(), Commands: checkedCommands(sc.Role, f.Commands)})
-			m, err := s.q.CreateMachine(ctx, store.CreateMachineParams{
-				ID: ids.New("m"), Name: name, Role: sc.Role, Env: sc.Env, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
-			})
-			if err != nil {
-				return nil, wire.Errf("conflict", "this machine is already paired")
-			}
-			pending = m
-			go func() {
-				_ = conn.Push(ctx, &pb.Event{Kind: &pb.Event_Challenge{Challenge: &pb.Challenge{Nonce: nonce}}})
-			}()
-			return nil, nil
-		case *pb.Request_PairProve:
-			mu.Lock()
-			m := pending
-			mu.Unlock()
-			if m.ID == "" {
-				return nil, bad("join first")
-			}
-			if err := pairing.Verify(pub, nonce, p.PairProve.Signature); err != nil {
-				return nil, wire.Errf("unauthorized", "the signature does not match the key")
-			}
-			ch := make(chan bool, 1)
-			pairWaiters.Store(m.ID, ch)
-			defer pairWaiters.Delete(m.ID)
-			s.inbox.RequestPair(ctx, m)
-			select {
-			case ok := <-ch:
-				if !ok {
-					return nil, wire.Errf("forbidden", "pairing was denied")
-				}
-			case <-ctx.Done():
-				return nil, wire.Errf("unavailable", "no approval in time; ask for a new setup code")
-			}
-			cert, err := s.ca.ClientCert(m.ID, pub)
-			if err != nil {
-				return nil, err
-			}
-			return &pb.Response{Result: &pb.Response_PairResult{PairResult: &pb.PairResult{
-				MachineId: m.ID, CertPem: string(cert), CaPem: string(s.ca.CertPEM), DaemonUrl: s.cfg.DaemonURL,
-			}}}, nil
-		}
-		return nil, bad("pairing only")
-	}
-	_ = conn.Serve(ctx)
-}
-
-func (s *Server) notifyPairApproved(id string) {
-	if ch, ok := pairWaiters.Load(id); ok {
-		select {
-		case ch.(chan bool) <- true:
-		default:
-		}
-	}
-}
-
-func (s *Server) notifyPairDenied(id string) {
-	if ch, ok := pairWaiters.Load(id); ok {
-		select {
-		case ch.(chan bool) <- false:
-		default:
-		}
-	}
-}
-
 // serveDaemon: mutual TLS, then the nonce signed with the same key, then the session.
-// certMachine is the approved machine behind the request's client certificate (a lapsed one within the grace
-// period still counts, so a machine can come back and renew it).
-func (s *Server) certMachine(r *http.Request) (store.Machine, ed25519.PublicKey, int, string) {
-	if r.TLS == nil || len(r.TLS.PeerCertificates) == 0 {
-		return store.Machine{}, nil, http.StatusUnauthorized, "client certificate required"
-	}
-	leaf := r.TLS.PeerCertificates[0]
-	at := time.Now()
-	if at.After(leaf.NotAfter) && at.Sub(leaf.NotAfter) < certGrace {
-		at = leaf.NotAfter.Add(-time.Minute)
-	}
-	if _, err := leaf.Verify(x509.VerifyOptions{Roots: s.ca.Pool(), CurrentTime: at, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}); err != nil {
-		return store.Machine{}, nil, http.StatusUnauthorized, "certificate not from this broker"
-	}
-	pub, ok := leaf.PublicKey.(ed25519.PublicKey)
-	if !ok {
-		return store.Machine{}, nil, http.StatusUnauthorized, "machine keys are Ed25519"
-	}
-	m, err := s.q.GetMachineByKey(r.Context(), pub)
-	if err != nil || m.ID != leaf.Subject.CommonName || m.Status != "approved" {
-		return store.Machine{}, nil, http.StatusForbidden, "machine not approved"
-	}
-	return m, pub, 0, ""
-}
-
 func (s *Server) serveDaemon(w http.ResponseWriter, r *http.Request) {
-	m, pub, code, why := s.certMachine(r)
+	m, pub, code, why := s.pairing.CertMachine(r)
 	if code != 0 {
 		http.Error(w, why, code)
 		return
@@ -236,10 +97,10 @@ func (s *Server) daemonHello(ctx context.Context, d *daemonSess, pub ed25519.Pub
 	s.logger.Info("machine online", "machine", d.ID, "name", d.Name)
 	go func() {
 		bg := context.WithoutCancel(ctx)
-		s.offerUpdate(bg, d, h.Version)
+		s.installs.OfferUpdate(bg, d, h.Version)
 		s.logins.OfferClaudeSetup(bg, d, f.Harnesses)
-		s.resumeRunsOn(bg, d)
-		s.replacePaused(bg)
+		s.hub.ResumeRunsOn(bg, d)
+		s.hub.ReplacePaused(bg)
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
@@ -258,7 +119,7 @@ func (s *Server) daemonGone(ctx context.Context, d *daemonSess) {
 	go func() {
 		time.Sleep(s.cfg.MoveAfter)
 		if !s.online.Is(d.ID) {
-			s.moveRunsOff(context.Background(), d.ID, "the computer went offline")
+			s.hub.MoveRunsOff(context.Background(), d.ID, "the computer went offline")
 		}
 	}()
 }
@@ -280,18 +141,18 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 	switch p := req.Params.(type) {
 	case *pb.Request_Heartbeat:
 		_ = s.q.SeenMachine(ctx, d.ID)
-		s.reconcileRuns(ctx, d, p.Heartbeat.Runs)
+		s.hub.ReconcileRuns(ctx, d, p.Heartbeat.Runs)
 		return nil, nil
 	case *pb.Request_RunAccept:
-		return nil, s.runAccepted(ctx, d, p.RunAccept)
+		return nil, s.hub.RunAccepted(ctx, d, p.RunAccept)
 	case *pb.Request_RunEvents:
-		upto, err := s.runEvents(ctx, d, p.RunEvents)
+		upto, err := s.hub.RunEvents(ctx, d, p.RunEvents)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_RunEventsAck{RunEventsAck: &pb.RunEventsAck{UptoDseq: upto}}}, nil
 	case *pb.Request_RunFinish:
-		return nil, s.runFinished(ctx, d, p.RunFinish)
+		return nil, s.hub.RunFinished(ctx, d, p.RunFinish)
 	case *pb.Request_ScreenFrame:
 		s.desktops.RelayFrame(ctx, p.ScreenFrame)
 		return nil, nil
@@ -299,7 +160,7 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		s.desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
 		return nil, nil
 	case *pb.Request_LeaseGet:
-		l, err := s.runLease(ctx, d, p.LeaseGet)
+		l, err := s.hub.RunLease(ctx, d, p.LeaseGet)
 		if err != nil {
 			return nil, err
 		}
@@ -311,7 +172,7 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		}
 		return &pb.Response{Result: &pb.Response_ApprovalDecision{ApprovalDecision: dec}}, nil
 	case *pb.Request_UsageReport:
-		s.usageReport(ctx, p.UsageReport)
+		s.hub.UsageReport(ctx, p.UsageReport)
 		return nil, nil
 	case *pb.Request_LoginReport:
 		if p.LoginReport.LoginId != "" {
@@ -321,18 +182,18 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 	case *pb.Request_LoginFileChanged:
 		return nil, s.logins.FileChanged(ctx, d, p.LoginFileChanged)
 	case *pb.Request_ModelsReport:
-		return nil, s.modelsReport(ctx, d, p.ModelsReport)
+		return nil, s.models.Report(ctx, d, p.ModelsReport)
 	case *pb.Request_CapabilityResult:
-		s.capabilityResult(d, p.CapabilityResult)
+		s.nodes.Result(d, p.CapabilityResult)
 		return nil, nil
 	case *pb.Request_GitCredentialGet:
-		c, err := s.gitCredential(ctx, d, p.GitCredentialGet)
+		c, err := s.forge.GitCredential(ctx, d, p.GitCredentialGet)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_GitCredential{GitCredential: c}}, nil
 	case *pb.Request_AgentTool:
-		res, err := s.agentTool(ctx, d, p.AgentTool)
+		res, err := s.hub.AgentTool(ctx, d, p.AgentTool)
 		if err != nil {
 			return nil, err
 		}

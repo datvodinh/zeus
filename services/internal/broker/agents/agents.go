@@ -140,3 +140,24 @@ func Rules(as []*pb.Agent) []policy.Rule {
 	}
 	return out
 }
+
+// Usable is what placement may start on a machine: what it has, narrowed by what you allowed there and by
+// each agent's "Runs on" list.
+func Usable(m store.Machine, has []string, as []*pb.Agent) []string {
+	var out []string
+	for _, h := range has {
+		// Scripts are the daemon's own runner, not an agent you switch on.
+		if h == "script" {
+			out = append(out, h)
+			continue
+		}
+		if len(m.Allowed) > 0 && !slices.Contains(m.Allowed, h) {
+			continue
+		}
+		if a := For(as, h); a != nil && len(a.Machines) > 0 && !slices.Contains(a.Machines, m.Name) {
+			continue
+		}
+		out = append(out, h)
+	}
+	return out
+}

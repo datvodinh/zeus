@@ -1,4 +1,4 @@
-package broker
+package chat
 
 import (
 	"context"
@@ -17,8 +17,8 @@ import (
 
 var threadLink = regexp.MustCompile(`\[([^\]\n]*)\]\(thread:([A-Za-z0-9_\-]+)\)`)
 
-// threadTags checks a message's thread links: known ones get the thread's title, unknown ones become plain text.
-func (s *Server) threadTags(ctx context.Context, project, text string) (string, []string) {
+// ThreadTags checks a message's thread links: known ones get the thread's title, unknown ones become plain text.
+func (s *Messages) ThreadTags(ctx context.Context, project, text string) (string, []string) {
 	if !strings.Contains(text, "](thread:") {
 		return text, nil
 	}
@@ -38,9 +38,9 @@ func (s *Server) threadTags(ctx context.Context, project, text string) (string, 
 	return out, refs
 }
 
-// settleTags: when a wake ends, each message it streamed is put back whole with its thread links checked, since a
+// SettleTags: when a wake ends, each message it streamed is put back whole with its thread links checked, since a
 // link can arrive split across streamed pieces.
-func (s *Server) settleTags(ctx context.Context, project, wake string) {
+func (s *Messages) SettleTags(ctx context.Context, project, wake string) {
 	evs, err := s.log.Last(ctx, eventlog.ChatStream(project), []string{"chat.message"}, 400)
 	if err != nil {
 		return
@@ -67,11 +67,11 @@ func (s *Server) settleTags(ctx context.Context, project, wake string) {
 	}
 	for _, id := range order {
 		full := texts[id].String()
-		text, refs := s.threadTags(ctx, project, full)
+		text, refs := s.ThreadTags(ctx, project, full)
 		if len(refs) == 0 && text == full {
 			continue
 		}
-		s.emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Id: id, Turn: wake, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
+		s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Id: id, Turn: wake, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
 			Author: "coordinator", AuthorName: "Coordinator", Text: text, ThreadRefs: refs}}})
 	}
 }

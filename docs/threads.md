@@ -64,7 +64,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 ## Messages: reactions, replies, forwards, edits, deletes
 
 Every message in the project chat or a thread (`chat.message`, `user.message`, `agent_message`) can be changed after
-it is sent (contract 19). Code: `services/internal/broker/messages.go`.
+it is sent (contract 19). Code: `services/internal/broker/chat/`.
 
 - **One id, the whole body.** A change re-sends the message on its stream with the same event id, the same kind and its
   whole body, so every client's fold replaces it in place; the broker's own readers fold the same way
@@ -175,7 +175,7 @@ computer threads, the desktop.
 ## Sessions talking to each other
 
 Every thread is a **session** other threads in the project can find, message, spawn and wait on
-(`services/internal/broker/sessions.go`, agent tools `sessions_*`). A session card is the thread (id = thread id);
+(`services/internal/broker/sessions/`, agent tools `sessions_*`). A session card is the thread (id = thread id);
 capability nodes appear as `n_<machine>` cards.
 
 | Tool | Does |

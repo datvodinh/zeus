@@ -1,4 +1,4 @@
-package broker
+package chat
 
 import (
 	"context"
@@ -12,10 +12,10 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 )
 
-// briefTick posts each project's daily brief (Settings › Approvals › Daily brief) once a day, in the hour after its
+// BriefTick posts each project's daily brief (Settings › Approvals › Daily brief) once a day, in the hour after its
 // time in your time zone. It says what is working, what needs you, what finished, and the topics you picked.
-func (s *Server) briefTick(ctx context.Context) {
-	st := s.settings(ctx)
+func (s *Coordinator) BriefTick(ctx context.Context) {
+	st := s.host.Settings(ctx)
 	if st.BriefTime == "" {
 		return
 	}
@@ -40,11 +40,11 @@ func (s *Server) briefTick(ctx context.Context) {
 		}
 		_ = s.q.PutSetting(ctx, store.PutSettingParams{Key: key, Value: []byte(`"` + day + `"`)})
 		b := s.composeBrief(ctx, p.ID, st.BriefTopics, at.Add(-24*time.Hour))
-		s.emit(ctx, eventlog.ChatStream(p.ID), &pb.StreamEvent{Id: "brief:" + day, Kind: "brief.posted", Body: &pb.StreamEvent_BriefPosted{BriefPosted: b}})
+		s.host.Emit(ctx, eventlog.ChatStream(p.ID), &pb.StreamEvent{Id: "brief:" + day, Kind: "brief.posted", Body: &pb.StreamEvent_BriefPosted{BriefPosted: b}})
 	}
 }
 
-func (s *Server) composeBrief(ctx context.Context, project string, topics []string, since time.Time) *pb.BriefPosted {
+func (s *Coordinator) composeBrief(ctx context.Context, project string, topics []string, since time.Time) *pb.BriefPosted {
 	var items []*pb.ChecklistStep
 	add := func(state, format string, a ...any) {
 		items = append(items, &pb.ChecklistStep{Text: fmt.Sprintf(format, a...), State: state})
@@ -70,7 +70,7 @@ func (s *Server) composeBrief(ctx context.Context, project string, topics []stri
 	}
 	if slices.Contains(topics, "approvals") {
 		n := 0
-		if aps, err := s.inbox.Pending(ctx); err == nil {
+		if aps, err := s.Inbox.Pending(ctx); err == nil {
 			for _, a := range aps {
 				if a.Project == project {
 					n++
@@ -82,7 +82,7 @@ func (s *Server) composeBrief(ctx context.Context, project string, topics []stri
 		}
 	}
 	if slices.Contains(topics, "usage") {
-		if us, err := s.usages(ctx); err == nil {
+		if us, err := s.host.Usages(ctx); err == nil {
 			for _, u := range us {
 				if !strings.HasSuffix(u.Login, ":subscription") {
 					continue

@@ -4,13 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/http"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
-	"github.com/coder/websocket"
 	"github.com/jackc/pgx/v5"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -19,459 +16,10 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/policy"
-	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
 
-// appSess is one signed-in app socket.
-type appSess struct {
-	id   string
-	s    *Server
-	conn *wire.Conn
-	who  auth.Identity
-	mu   sync.Mutex
-	subs map[string]chan *pb.StreamEvent
-	stop map[string]context.CancelFunc
-}
-
-func (s *Server) serveApp(w http.ResponseWriter, r *http.Request) {
-	who, _ := auth.FromContext(r.Context())
-	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: originPatterns(s.cfg.PublicURL)})
-	if err != nil {
-		return
-	}
-	a := &appSess{id: ids.New("v"), s: s, conn: wire.New(ws), who: who, subs: map[string]chan *pb.StreamEvent{}, stop: map[string]context.CancelFunc{}}
-	a.conn.OnRequest = a.handle
-	ctx := context.WithoutCancel(r.Context())
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	_ = a.conn.Serve(ctx)
-	a.closeAll()
-}
-
-func originPatterns(public string) []string {
-	p := strings.TrimPrefix(strings.TrimPrefix(public, "https://"), "http://")
-	return []string{strings.TrimRight(p, "/")}
-}
-
-func (a *appSess) closeAll() {
-	a.mu.Lock()
-	for st, ch := range a.subs {
-		a.s.log.Unsubscribe(st, ch)
-		a.stop[st]()
-	}
-	a.subs = map[string]chan *pb.StreamEvent{}
-	a.mu.Unlock()
-	keys, drove := a.s.desktops.ViewerGone(a)
-	for _, key := range keys {
-		a.s.desktops.UpdateWatch(context.Background(), key)
-	}
-	// The app went quiet: what you drove goes back after the grace time unless you come back.
-	for _, key := range drove {
-		a.s.desktops.StartHandBack(key)
-	}
-}
-
-func loginRes(l *pb.Login, err error) (*pb.Response, error) {
-	if err != nil {
-		return nil, err
-	}
-	return &pb.Response{Result: &pb.Response_Login{Login: l}}, nil
-}
-
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
-
-func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-	s := a.s
-	switch p := req.Params.(type) {
-	case *pb.Request_Subscribe:
-		return nil, a.subscribe(ctx, p.Subscribe)
-	case *pb.Request_Unsubscribe:
-		a.unsubscribe(p.Unsubscribe.Streams)
-		return nil, nil
-	case *pb.Request_ProjectCreate:
-		pr, err := s.projects.Create(ctx, a.who, p.ProjectCreate)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
-	case *pb.Request_ProjectUpdate:
-		pr, err := s.projects.Update(ctx, a.who, p.ProjectUpdate)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
-	case *pb.Request_ProjectList:
-		out, err := s.projects.List(ctx, p.ProjectList.GetArchived())
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
-	case *pb.Request_ProjectFlags:
-		pr, err := s.projects.SetFlags(ctx, a.who, p.ProjectFlags)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
-	case *pb.Request_ProjectRead:
-		if err := s.projects.Read(ctx, p.ProjectRead); err != nil {
-			return nil, err
-		}
-		return &pb.Response{}, nil
-	case *pb.Request_FilesList:
-		fs, err := s.files.AppList(ctx, p.FilesList)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Files{Files: fs}}, nil
-	case *pb.Request_FilesSearch:
-		r, err := s.files.Search(ctx, p.FilesSearch)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_FileSearch{FileSearch: r}}, nil
-	case *pb.Request_FileVersions:
-		r, err := s.files.Versions(ctx, p.FileVersions)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_FileVersions{FileVersions: r}}, nil
-	case *pb.Request_FileMove:
-		e, err := s.files.Move(ctx, p.FileMove)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
-	case *pb.Request_FileDelete:
-		return nil, s.files.Delete(ctx, p.FileDelete)
-	case *pb.Request_FileRestore:
-		e, err := s.files.Restore(ctx, p.FileRestore)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
-	case *pb.Request_ConflictResolve:
-		e, err := s.files.ConflictResolve(ctx, p.ConflictResolve)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
-	case *pb.Request_ChatSend:
-		id, err := s.userChat(ctx, a.who, p.ChatSend.Project, p.ChatSend.Text, p.ChatSend.ReplyTo, p.ChatSend.Attachments...)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
-	case *pb.Request_ThreadSend:
-		id, err := s.messageThread(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name, p.ThreadSend.Steer, p.ThreadSend.ReplyTo)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
-	case *pb.Request_MessageReact:
-		r := p.MessageReact
-		return nil, s.react(ctx, r.Stream, r.Message, r.Emoji, r.On, "human", "", "")
-	case *pb.Request_MessageEdit:
-		return nil, s.editMessage(ctx, a.who, p.MessageEdit)
-	case *pb.Request_MessageDelete:
-		return nil, s.deleteMessage(ctx, a.who, p.MessageDelete)
-	case *pb.Request_MessageForward:
-		id, err := s.forwardMessage(ctx, a.who.Name, p.MessageForward)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
-	case *pb.Request_ThreadSpawn:
-		d, err := s.threadSpawn(ctx, a.who.UserID, p.ThreadSpawn)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
-	case *pb.Request_ThreadAct:
-		return nil, s.threadAct(ctx, p.ThreadAct.Thread, p.ThreadAct.Action)
-	case *pb.Request_ThreadSetModel:
-		return nil, s.setThreadModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, a.who.Name)
-	case *pb.Request_ThreadList:
-		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: p.ThreadList.Project, Column2: p.ThreadList.State})
-		if err != nil {
-			return nil, err
-		}
-		out := &pb.Threads{}
-		for _, t := range ts {
-			out.Threads = append(out.Threads, threadPB(t))
-		}
-		return &pb.Response{Result: &pb.Response_Threads{Threads: out}}, nil
-	case *pb.Request_ThreadGet:
-		d, err := s.threadDetail(ctx, p.ThreadGet.Thread)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
-	case *pb.Request_ThreadSteps:
-		st, err := s.threadSteps(ctx, p.ThreadSteps)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Steps{Steps: st}}, nil
-	case *pb.Request_DecisionAnswer:
-		return nil, s.answerDecision(ctx, a.who, p.DecisionAnswer)
-	case *pb.Request_QuestionAnswer:
-		return nil, s.inbox.AnswerQuestion(ctx, a.who, p.QuestionAnswer)
-	case *pb.Request_LoginList:
-		return &pb.Response{Result: &pb.Response_Logins{Logins: s.logins.List(ctx)}}, nil
-	case *pb.Request_LoginStart:
-		l, err := s.logins.Start(ctx, a.who, p.LoginStart)
-		return loginRes(l, err)
-	case *pb.Request_LoginAnswer:
-		l, err := s.logins.Answer(ctx, a.who, p.LoginAnswer)
-		return loginRes(l, err)
-	case *pb.Request_LoginCancel:
-		l, err := s.logins.Cancel(ctx, p.LoginCancel)
-		return loginRes(l, err)
-	case *pb.Request_LoginEnd:
-		l, err := s.logins.End(ctx, a.who, p.LoginEnd)
-		return loginRes(l, err)
-	case *pb.Request_ModelsList:
-		m, err := s.modelsList(ctx, p.ModelsList.Harness, p.ModelsList.Refresh)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Models{Models: m}}, nil
-	case *pb.Request_QuestionList:
-		qs, err := s.inbox.OpenQuestions(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Questions{Questions: &pb.Questions{Questions: qs}}}, nil
-	case *pb.Request_SetupCodeCreate:
-		sc, err := s.createSetupCode(ctx, p.SetupCodeCreate)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_SetupCode{SetupCode: sc}}, nil
-	case *pb.Request_MachineList:
-		ms, err := s.machines(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Machines{Machines: &pb.Machines{Machines: ms}}}, nil
-	case *pb.Request_MachineDecide:
-		md := p.MachineDecide
-		if md.Decision == "update" && (md.HostScreen != nil || md.AgentsOnHost != nil) {
-			if err := s.setHostScreen(ctx, a.who, md.Machine, md.HostScreen, md.AgentsOnHost); err != nil {
-				return nil, err
-			}
-		}
-		if md.Decision == "update" || (md.Decision == "approve" && (md.Env != "" || md.Harnesses != nil)) {
-			if err := s.scopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses, md.HostScripts); err != nil {
-				return nil, err
-			}
-			if md.Decision == "update" {
-				return nil, nil
-			}
-		}
-		return nil, s.decideMachine(ctx, a.who, md.Machine, md.Decision)
-	case *pb.Request_ApprovalList:
-		ap, err := s.inbox.Pending(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: ap}}}, nil
-	case *pb.Request_ApprovalResolve:
-		return nil, s.inbox.Resolve(ctx, a.who, p.ApprovalResolve)
-	case *pb.Request_CredentialSet:
-		return nil, s.credentials.Set(ctx, a.who, p.CredentialSet)
-	case *pb.Request_LoginCode:
-		return nil, s.logins.Code(ctx, a.who, p.LoginCode)
-	case *pb.Request_CredentialList:
-		out, err := s.credentials.List(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Credentials{Credentials: out}}, nil
-	case *pb.Request_CredentialRevoke:
-		return nil, s.credentials.Revoke(ctx, a.who, p.CredentialRevoke)
-	case *pb.Request_RepoList:
-		rs, err := s.repoList(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Repos{Repos: &pb.Repos{Repos: rs}}}, nil
-	case *pb.Request_RuleList:
-		return &pb.Response{Result: &pb.Response_Rules{Rules: &pb.Rules{Rules: s.inbox.RuleList(ctx)}}}, nil
-	case *pb.Request_RuleDelete:
-		return nil, s.inbox.DeleteRule(ctx, a.who, p.RuleDelete.Id)
-	case *pb.Request_AgentList:
-		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents.List(ctx)}}}, nil
-	case *pb.Request_AgentSet:
-		if _, err := s.agents.Set(ctx, a.who, p.AgentSet.Agent); err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents.List(ctx)}}}, nil
-	case *pb.Request_AgentDelete:
-		if err := s.agents.Delete(ctx, a.who, p.AgentDelete.Id); err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Agents{Agents: &pb.Agents{Agents: s.agents.List(ctx)}}}, nil
-	case *pb.Request_OutputList:
-		out, err := s.outputList(ctx, p.OutputList.Project)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Outputs{Outputs: out}}, nil
-	case *pb.Request_ScheduleList, *pb.Request_ScheduleSet, *pb.Request_ScheduleAct, *pb.Request_ScheduleRuns:
-		return s.schedules.Request(ctx, a.who.Name, req)
-	case *pb.Request_UsageList:
-		us, err := s.usages(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: us}}}, nil
-	case *pb.Request_DeviceRegister:
-		return nil, s.registerDevice(ctx, a.who, p.DeviceRegister)
-	case *pb.Request_DeviceUnregister:
-		return nil, s.q.DeleteDevice(ctx, store.DeleteDeviceParams{Token: p.DeviceUnregister.Token, UserID: a.who.UserID})
-	case *pb.Request_NodeCalls:
-		l, err := s.nodeCalls(ctx, p.NodeCalls.Machine)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_NodeCalls{NodeCalls: l}}, nil
-	case *pb.Request_ThreadSetInbound:
-		return nil, s.setThreadInbound(ctx, p.ThreadSetInbound.Thread, p.ThreadSetInbound.Inbound, a.who.UserID)
-	case *pb.Request_ScreenWatch:
-		return s.desktops.Watch(ctx, a, p.ScreenWatch)
-	case *pb.Request_ScreenControl:
-		return nil, s.desktops.Control(ctx, a, p.ScreenControl)
-	case *pb.Request_ScreenInput:
-		return nil, s.desktops.Input(ctx, a, p.ScreenInput)
-	case *pb.Request_DesktopList:
-		ds, err := s.desktops.List(ctx, p.DesktopList.Machine)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Desktops{Desktops: &pb.Desktops{Desktops: ds}}}, nil
-	case *pb.Request_DesktopOpen:
-		dk, err := s.desktops.Open(ctx, a.who, p.DesktopOpen.Machine, p.DesktopOpen.Kind)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Desktop{Desktop: dk}}, nil
-	case *pb.Request_DesktopClose:
-		return nil, s.desktops.Close(ctx, a.who, p.DesktopClose.Desktop)
-	case *pb.Request_SettingsGet:
-		st := s.settings(ctx)
-		for _, h := range st.CoordinatorHosts {
-			h.NoLogin = !s.hostHasLogin(ctx, h)
-		}
-		return &pb.Response{Result: &pb.Response_Settings{Settings: st}}, nil
-	case *pb.Request_SettingsSet:
-		if err := s.checkHosts(ctx, p.SettingsSet.CoordinatorHosts); err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Settings{Settings: p.SettingsSet}}, s.saveSettings(ctx, p.SettingsSet)
-	}
-	return nil, wire.Errf("forbidden", "%s is not an app method", req.Method)
-}
-
-// subscribe replays each stream from since_seq to its head, then forwards live events in order.
-func (a *appSess) subscribe(ctx context.Context, sub *pb.Subscribe) error {
-	for _, c := range sub.Streams {
-		if !validStream(c.Stream) {
-			return bad("unknown stream %q", c.Stream)
-		}
-	}
-	// The response follows each stream's replay, so a client knows when it has caught up.
-	var ready []chan struct{}
-	for _, c := range sub.Streams {
-		a.unsubscribe([]string{c.Stream})
-		ch := make(chan *pb.StreamEvent, 1024)
-		a.s.log.Subscribe(c.Stream, ch)
-		sctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
-		a.mu.Lock()
-		a.subs[c.Stream] = ch
-		a.stop[c.Stream] = cancel
-		a.mu.Unlock()
-		r := make(chan struct{})
-		ready = append(ready, r)
-		go a.pump(sctx, c.Stream, c.SinceSeq, ch, r)
-	}
-	for _, r := range ready {
-		select {
-		case <-r:
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(10 * time.Second):
-		}
-	}
-	return nil
-}
-
-func validStream(st string) bool {
-	return st == eventlog.InboxStream || st == eventlog.FleetStream || st == projectsStream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:") || strings.HasPrefix(st, "files:")
-}
-
-func (a *appSess) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent, ready chan struct{}) {
-	last := since
-	replay := func() bool {
-		for {
-			evs, err := a.s.log.Since(ctx, stream, last, 500)
-			if err != nil {
-				return false
-			}
-			for _, ev := range evs {
-				if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
-					return false
-				}
-				last = ev.Seq
-			}
-			if len(evs) < 500 {
-				return true
-			}
-		}
-	}
-	ok := replay()
-	close(ready)
-	if !ok {
-		return
-	}
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-a.conn.Closed():
-			return
-		case ev := <-live:
-			if ev.Seq <= last {
-				continue
-			}
-			if ev.Seq != last+1 {
-				// A gap (dropped while busy): read it from the log.
-				if !replay() {
-					return
-				}
-				continue
-			}
-			if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
-				return
-			}
-			last = ev.Seq
-		}
-	}
-}
-
-func (a *appSess) unsubscribe(streams []string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	for _, st := range streams {
-		if ch, ok := a.subs[st]; ok {
-			a.s.log.Unsubscribe(st, ch)
-			a.stop[st]()
-			delete(a.subs, st)
-			delete(a.stop, st)
-		}
-	}
-}
 
 // userChat posts your message in project chat and wakes the coordinator.
 func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text, replyTo string, atts ...*pb.ChatAttachment) (string, error) {
@@ -510,7 +58,7 @@ func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text,
 	}
 	// A reply to a thread's post goes to that thread, word for word, and is marked as forwarded.
 	if th := post.GetChatMessage().GetThread(); th != "" && post.GetChatMessage().GetAuthor() == "thread" {
-		if _, err := s.forwardMessage(ctx, who.Name, &pb.MessageForward{Stream: stream, Message: ev.Id, Thread: th}); err == nil {
+		if _, err := s.messages.Forward(ctx, who.Name, &pb.MessageForward{Stream: stream, Message: ev.Id, Thread: th}); err == nil {
 			wakeText += "\n\n(Delivered to that thread as a reply to its post: nothing to do unless it needs you.)"
 		}
 	}
@@ -539,7 +87,7 @@ func (s *Server) createSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (
 		return nil, err
 	}
 	full := code + "#" + s.ca.Fingerprint()
-	unix, win := s.pairCommands(full)
+	unix, win := s.installs.PairCommands(full)
 	return &pb.SetupCode{Code: full, Command: unix, WindowsCommand: win, ExpiresMs: exp.UnixMilli()}, nil
 }
 
@@ -578,14 +126,14 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 	}
 	s.audit(ctx, who.UserID, "machine."+decision, map[string]string{"machine": id, "name": m.Name})
 	if status == "approved" {
-		s.notifyPairApproved(id)
+		s.pairing.Approved(id)
 	} else {
 		if d := s.online.Get(id); d != nil {
 			d.Conn.Close("revoked")
 		}
-		s.notifyPairDenied(id)
+		s.pairing.Denied(id)
 		// A removed machine does not come back: its runs move now.
-		s.moveRunsOff(ctx, id, "the computer was removed")
+		s.hub.MoveRunsOff(ctx, id, "the computer was removed")
 	}
 	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
 	// An approved approval item for this pairing clears from the Inbox.
@@ -734,4 +282,61 @@ func harnessOfLogin(login string) string {
 func envelope(kind, id, from, trust, name, text string) string {
 	b, _ := json.Marshal(map[string]string{"kind": kind, "id": id, "from": from, "trust": trust, "name": name, "text": text})
 	return string(b)
+}
+
+// gatewayHost is what the app socket needs from the rest of the broker: the requests no feature owns yet.
+type gatewayHost struct{ chatHost }
+
+func (h gatewayHost) UserChat(ctx context.Context, who auth.Identity, project, text, replyTo string, atts ...*pb.ChatAttachment) (string, error) {
+	return h.s.userChat(ctx, who, project, text, replyTo, atts...)
+}
+
+func (h gatewayHost) ThreadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error) {
+	return h.s.threadSpawn(ctx, who, ts)
+}
+
+func (h gatewayHost) ThreadDetail(ctx context.Context, id string) (*pb.ThreadDetail, error) {
+	return h.s.threadDetail(ctx, id)
+}
+
+func (h gatewayHost) AnswerDecision(ctx context.Context, who auth.Identity, ans *pb.DecisionAnswer) error {
+	return h.s.answerDecision(ctx, who, ans)
+}
+
+func (h gatewayHost) CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error) {
+	return h.s.createSetupCode(ctx, req)
+}
+
+func (h gatewayHost) SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error {
+	return h.s.setHostScreen(ctx, who, id, screen, agents)
+}
+
+func (h gatewayHost) ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error {
+	return h.s.scopeMachine(ctx, who, id, env, harnesses, hostScripts)
+}
+
+func (h gatewayHost) DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error {
+	return h.s.decideMachine(ctx, who, id, decision)
+}
+
+func (h gatewayHost) RepoList(ctx context.Context) ([]string, error) { return h.s.repoList(ctx) }
+
+func (h gatewayHost) OutputList(ctx context.Context, project string) (*pb.Outputs, error) {
+	return h.s.outputList(ctx, project)
+}
+
+func (h gatewayHost) RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error {
+	return h.s.registerDevice(ctx, who, d)
+}
+
+func (h gatewayHost) HostHasLogin(ctx context.Context, c *pb.CoordinatorHost) bool {
+	return h.s.hostHasLogin(ctx, c)
+}
+
+func (h gatewayHost) CheckHosts(ctx context.Context, hosts []*pb.CoordinatorHost) error {
+	return h.s.checkHosts(ctx, hosts)
+}
+
+func (h gatewayHost) SaveSettings(ctx context.Context, st *pb.Settings) error {
+	return h.s.saveSettings(ctx, st)
 }

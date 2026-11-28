@@ -1,8 +1,9 @@
-package broker
+package fleet
 
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -11,7 +12,27 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/db/gen/store"
 )
+
+// InstallConfig is where the daemon is downloaded from and where it connects.
+type InstallConfig struct {
+	PublicURL, DaemonURL, DownloadDir string
+}
+
+// Installs serves the daemon install scripts and downloads, and offers the signed release to connected daemons.
+type Installs struct {
+	cfg    InstallConfig
+	q      *store.Queries
+	online *Online
+	logger *slog.Logger
+	// releaseAt is when the signed release in the downloads folder last changed (housekeeping goroutine only).
+	releaseAt time.Time
+}
+
+func NewInstalls(cfg InstallConfig, q *store.Queries, online *Online, logger *slog.Logger) *Installs {
+	return &Installs{cfg: cfg, q: q, online: online, logger: logger}
+}
 
 // The pairing screen shows one command per OS. It downloads the daemon from this broker (Config.DownloadDir holds
 // daemon-<os>-<arch>[.exe]), pairs with the setup code, then starts the daemon.
@@ -53,21 +74,21 @@ Write-Output 'Daemon running'
 
 var downloadName = regexp.MustCompile(`^daemon-[a-z]+-[a-z0-9]+(\.exe)?$`)
 
-func (s *Server) installText(t string) string {
+func (s *Installs) text(t string) string {
 	return strings.NewReplacer("{{PUBLIC}}", strings.TrimRight(s.cfg.PublicURL, "/"), "{{DAEMON}}", strings.TrimRight(s.cfg.DaemonURL, "/")).Replace(t)
 }
 
-func (s *Server) installScript(w http.ResponseWriter, _ *http.Request) {
+func (s *Installs) Script(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/x-shellscript")
-	_, _ = w.Write([]byte(s.installText(installSh)))
+	_, _ = w.Write([]byte(s.text(installSh)))
 }
 
-func (s *Server) installPowerShell(w http.ResponseWriter, _ *http.Request) {
+func (s *Installs) PowerShell(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = w.Write([]byte(s.installText(installPs1)))
+	_, _ = w.Write([]byte(s.text(installPs1)))
 }
 
-func (s *Server) download(w http.ResponseWriter, r *http.Request) {
+func (s *Installs) Download(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("file")
 	if s.cfg.DownloadDir == "" || !downloadName.MatchString(name) {
 		http.NotFound(w, r)
@@ -82,8 +103,8 @@ func (s *Server) download(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, p)
 }
 
-// pairCommands are the one-liners for a setup code, keyed by OS.
-func (s *Server) pairCommands(code string) (unix, windows string) {
+// PairCommands are the one-liners for a setup code, keyed by OS.
+func (s *Installs) PairCommands(code string) (unix, windows string) {
 	pub := strings.TrimRight(s.cfg.PublicURL, "/")
 	return "curl -fsSL " + pub + "/v1/install.sh | sh -s -- " + code,
 		"$env:SETUP_CODE='" + code + "'; irm " + pub + "/v1/install.ps1 | iex"
@@ -91,7 +112,7 @@ func (s *Server) pairCommands(code string) (unix, windows string) {
 
 // signedRelease reads the signed release in the downloads folder, as the release tool wrote it. The broker never checks
 // or makes signatures: daemons check them against the key they pinned at install.
-func (s *Server) signedRelease() (version string, manifest, sig []byte, at time.Time) {
+func (s *Installs) signedRelease() (version string, manifest, sig []byte, at time.Time) {
 	if s.cfg.DownloadDir == "" {
 		return
 	}
@@ -115,8 +136,8 @@ func (s *Server) signedRelease() (version string, manifest, sig []byte, at time.
 	return r.Version, manifest, sig, fi.ModTime()
 }
 
-// offerUpdate tells a daemon about the release when it runs another version; the daemon decides.
-func (s *Server) offerUpdate(ctx context.Context, d *daemonSess, running string) {
+// OfferUpdate tells a daemon about the release when it runs another version; the daemon decides.
+func (s *Installs) OfferUpdate(ctx context.Context, d *Machine, running string) {
 	v, manifest, sig, _ := s.signedRelease()
 	if v == "" || v == running {
 		return
@@ -125,8 +146,8 @@ func (s *Server) offerUpdate(ctx context.Context, d *daemonSess, running string)
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DaemonUpdate{DaemonUpdate: &pb.DaemonUpdate{Manifest: manifest, Signature: sig}}})
 }
 
-// releaseTick offers a newly placed release to every connected daemon.
-func (s *Server) releaseTick(ctx context.Context) {
+// ReleaseTick offers a newly placed release to every connected daemon.
+func (s *Installs) ReleaseTick(ctx context.Context) {
 	_, _, _, at := s.signedRelease()
 	if at.IsZero() || !at.After(s.releaseAt) {
 		return
@@ -138,7 +159,7 @@ func (s *Server) releaseTick(ctx context.Context) {
 	}
 	for _, d := range s.online.All() {
 		if m, err := s.q.GetMachine(ctx, d.ID); err == nil {
-			s.offerUpdate(ctx, d, m.Version)
+			s.OfferUpdate(ctx, d, m.Version)
 		}
 	}
 }

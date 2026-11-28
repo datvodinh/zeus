@@ -7,7 +7,6 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/policy"
 	"example.com/app/services/internal/broker/schedules"
 )
@@ -34,11 +33,11 @@ func (h inboxHost) Wake(ctx context.Context, project, kind, env string) {
 }
 
 func (h inboxHost) SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return h.s.setThreadState(ctx, id, state, reason, fix)
+	return h.s.hub.SetState(ctx, id, state, reason, fix)
 }
 
 func (h inboxHost) Deliver(ctx context.Context, thread, msg, trust string, steer bool) {
-	h.s.deliver(ctx, thread, msg, trust, steer)
+	h.s.hub.Deliver(ctx, thread, msg, trust, steer)
 }
 
 func (h inboxHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }
@@ -46,11 +45,11 @@ func (h inboxHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }
 func (h inboxHost) PushQuestion(q *pb.Question) { h.s.pushQuestion(q) }
 
 func (h inboxHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
-	h.s.pushDecided(ctx, ap, allowed)
+	h.s.checkpoints.PushDecided(ctx, ap, allowed)
 }
 
 func (h inboxHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string) {
-	h.s.peerDecided(ctx, ap, allowed, scope)
+	h.s.sessions.Decided(ctx, ap, allowed, scope)
 }
 
 func (h inboxHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {
@@ -80,5 +79,3 @@ func (h inboxHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine
 func (h inboxHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
 	return h.s.ownRun(ctx, d, run)
 }
-
-func questionItems(raw any) ([]*pb.QuestionItem, error) { return inbox.QuestionItems(raw) }
