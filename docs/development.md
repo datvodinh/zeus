@@ -54,7 +54,8 @@ do, against fake harnesses that speak the recorded protocols. A change ships wit
 Run **only what your change affects**, not the whole suite:
 
 ```sh
-cd e2e/go && go test -count=1 -run 'TestCapability|TestMoves' ./...          # some Go e2e tests
+cd e2e/go && go test -count=1 ./inbox                                          # one feature's Go e2e tests
+cd e2e/go && go test -count=1 -p 1 -run 'TestCapability|TestMoves' ./...     # some tests by name
 pnpm --filter e2e-web exec playwright test tests/inbox.spec.ts --project=phone  # one web spec
 gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         # one Apple test class
 ```

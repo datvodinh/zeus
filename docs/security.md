@@ -229,7 +229,7 @@ Identical pending requests collapse into one card with a count. Resolving is pos
 
 ## Network egress
 
-Code: `services/internal/daemon/egress`, `services/internal/daemon/sandbox.go`.
+Code: `services/internal/daemon/egress`, `services/internal/daemon/runner/sandbox.go`.
 
 - Every run gets its own HTTP proxy (CONNECT for TLS, absolute URIs for plain HTTP). The proxy resolves DNS itself
   and asks the broker once per host. Every host is reachable except the block list; the first time a thread reaches
@@ -289,7 +289,7 @@ secret, the work is flattened onto the base. The broker seals each archive with 
 3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; pushing a work
 branch instead is an Inbox item.
 
-Project files (`broker/files`, `daemon/files.go`) use the same checks and the same sealing: a run's changed files
+Project files (`broker/files`, `daemon/runner/files.go`) use the same checks and the same sealing: a run's changed files
 go up at turn end only if they pass the secret checks above, are regular files (no links) and are at most 25 MB;
 `.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a token.
 Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB.
