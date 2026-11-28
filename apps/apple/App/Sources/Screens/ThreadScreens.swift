@@ -207,16 +207,19 @@ struct ThreadScreen: View {
         let glyph: Mark = t.state == "working" ? .running : t.mark
         return GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
-                Button { nav.threadSheet = nil } label: {
-                    Image(systemName: "xmark").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+                if planOpen {
+                    Color.clear.frame(width: 44, height: 44)
+                } else {
+                    Button { nav.threadSheet = nil } label: {
+                        Image(systemName: "xmark").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("thread-close")
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular, in: .circle)
-                .opacity(planOpen ? 0 : 1)
-                .accessibilityLabel("Close")
-                .accessibilityIdentifier("thread-close")
                 if planOpen {
                     Color.clear.frame(maxWidth: .infinity).frame(height: 44)
                 } else {
@@ -247,8 +250,11 @@ struct ThreadScreen: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("thread-capsule")
                 }
-                phoneMenu(t, live: tv.screen?.live == true)
-                    .opacity(planOpen ? 0 : 1)
+                if planOpen {
+                    Color.clear.frame(width: 44, height: 44)
+                } else {
+                    phoneMenu(t, live: tv.screen?.live == true)
+                }
             }
             .overlay(alignment: .top) {
                 if planOpen {
