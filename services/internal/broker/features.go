@@ -18,6 +18,7 @@ import (
 	"example.com/app/services/internal/broker/nodes"
 	"example.com/app/services/internal/broker/projects"
 	"example.com/app/services/internal/broker/schedules"
+	"example.com/app/services/internal/broker/sessions"
 	"example.com/app/services/internal/broker/threads"
 )
 
@@ -43,6 +44,7 @@ type features struct {
 	nodes       *nodes.Service
 	forge       *forge.Service
 	hub         *threads.Hub
+	sessions    *sessions.Service
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
@@ -72,5 +74,6 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.hub = threads.NewHub(q, pool, s.log, s.lease, online, s.logger, threads.Parts{Agents: f.agents, Checkpoints: f.checkpoints, Credentials: f.credentials,
 		Desktops: f.desktops, Forge: f.forge, Inbox: f.inbox, Logins: f.logins, Memory: f.memory, Models: f.models, Nodes: f.nodes, Schedules: f.schedules,
 		Steps: f.steps}, hubHost{threadsHost{s}})
+	f.sessions = sessions.New(q, s.log, f.hub, f.nodes, f.inbox, sessionsHost{hubHost{threadsHost{s}}})
 	return f
 }

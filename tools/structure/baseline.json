@@ -37,7 +37,6 @@
     "services/internal/broker/app.go": 737,
     "services/internal/broker/auth/signin.go": 654,
     "services/internal/broker/coord.go": 779,
-    "services/internal/broker/sessions.go": 782,
     "services/internal/daemon/run.go": 842
   },
   "folders": {

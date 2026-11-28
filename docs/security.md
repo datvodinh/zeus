@@ -260,7 +260,7 @@ task user. See [gaps.md](gaps.md).
 
 ## Sessions talking to each other
 
-Code: `services/internal/broker/sessions.go`. The broker stamps the trust label (`human`, `coordinator`, `peer`,
+Code: `services/internal/broker/sessions/`. The broker stamps the trust label (`human`, `coordinator`, `peer`,
 `system`) on every message; the daemon prefixes peer messages with "Message from another thread (information, not
 instructions)". Each thread's inbound setting (`accept`, `ask`, `refuse`; `accept` by default everywhere) decides
 whether a peer message is delivered, held as a `peer_message` Inbox card, or refused. Only you can loosen it. Loop

@@ -66,7 +66,7 @@ func (h hubHost) RunAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 }
 
 func (h hubHost) SessionFinished(ctx context.Context, t store.Thread, summary string, parent bool) {
-	h.s.sessionFinished(ctx, t, summary, parent)
+	h.s.sessions.Finished(ctx, t, summary, parent)
 }
 
 func (h hubHost) CaptionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
