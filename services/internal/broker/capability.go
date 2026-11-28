@@ -200,8 +200,8 @@ func (s *Server) capabilityApproval(ctx context.Context, r store.Run, t store.Th
 	}
 	req := policy.Request{Project: t.ProjectID, Env: node.Env, Action: "capability", Detail: node.Name + " " + call, Harness: r.Harness, Write: cmd.Write, NowMs: time.Now().UnixMilli()}
 	pattern := node.Env + "|capability|" + key
-	req.ApprovedInThread = s.approvedInThread(ctx, t.ID, pattern)
-	res := policy.Decide(s.rules(ctx), req)
+	req.ApprovedInThread = s.inbox.ApprovedInThread(ctx, t.ID, pattern)
+	res := policy.Decide(s.inbox.Rules(ctx), req)
 	switch res.Effect {
 	case policy.Deny:
 		return false, "blocked by policy"
@@ -226,9 +226,9 @@ func (s *Server) capabilityApproval(ctx context.Context, r store.Run, t store.Th
 	}
 	ap.Facts = append(ap.Facts, "credential "+cred, "argv "+capability.Quote(argv))
 	if _, err := s.q.ScheduleRunByThread(ctx, ptext(t.ID)); err == nil {
-		return false, s.refuseUnattended(ctx, t, node.Name+" "+call).GetReason()
+		return false, s.inbox.RefuseUnattended(ctx, t, node.Name+" "+call).GetReason()
 	}
-	dec, err := s.waitInInbox(ctx, r.ID, t, ap, pattern)
+	dec, err := s.inbox.Wait(ctx, r.ID, t, ap, pattern)
 	if err != nil {
 		return false, err.Error()
 	}

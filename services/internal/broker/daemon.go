@@ -101,7 +101,7 @@ func (s *Server) servePair(w http.ResponseWriter, r *http.Request) {
 			ch := make(chan bool, 1)
 			pairWaiters.Store(m.ID, ch)
 			defer pairWaiters.Delete(m.ID)
-			s.requestPairApproval(ctx, m)
+			s.inbox.RequestPair(ctx, m)
 			select {
 			case ok := <-ch:
 				if !ok {
@@ -305,7 +305,7 @@ func (s *Server) handleDaemon(ctx context.Context, d *daemonSess, req *pb.Reques
 		}
 		return &pb.Response{Result: &pb.Response_Lease{Lease: l}}, nil
 	case *pb.Request_ApprovalAsk:
-		dec, err := s.askApproval(ctx, d, p.ApprovalAsk)
+		dec, err := s.inbox.Ask(ctx, d, p.ApprovalAsk)
 		if err != nil {
 			return nil, err
 		}

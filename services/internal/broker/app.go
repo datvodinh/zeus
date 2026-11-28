@@ -216,7 +216,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_DecisionAnswer:
 		return nil, s.answerDecision(ctx, a.who, p.DecisionAnswer)
 	case *pb.Request_QuestionAnswer:
-		return nil, s.answerQuestion(ctx, a.who, p.QuestionAnswer)
+		return nil, s.inbox.AnswerQuestion(ctx, a.who, p.QuestionAnswer)
 	case *pb.Request_LoginList:
 		return &pb.Response{Result: &pb.Response_Logins{Logins: s.logins.List(ctx)}}, nil
 	case *pb.Request_LoginStart:
@@ -238,7 +238,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Models{Models: m}}, nil
 	case *pb.Request_QuestionList:
-		qs, err := s.openQuestions(ctx)
+		qs, err := s.inbox.OpenQuestions(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -272,13 +272,13 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return nil, s.decideMachine(ctx, a.who, md.Machine, md.Decision)
 	case *pb.Request_ApprovalList:
-		ap, err := s.pendingApprovals(ctx)
+		ap, err := s.inbox.Pending(ctx)
 		if err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: ap}}}, nil
 	case *pb.Request_ApprovalResolve:
-		return nil, s.resolveApproval(ctx, a.who, p.ApprovalResolve)
+		return nil, s.inbox.Resolve(ctx, a.who, p.ApprovalResolve)
 	case *pb.Request_CredentialSet:
 		return nil, s.setCredential(ctx, a.who, p.CredentialSet)
 	case *pb.Request_LoginCode:
@@ -589,7 +589,7 @@ func (s *Server) decideMachine(ctx context.Context, who auth.Identity, id, decis
 	}
 	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
 	// An approved approval item for this pairing clears from the Inbox.
-	s.clearPairingApproval(ctx, id, status)
+	s.inbox.ClearPairing(ctx, id, status)
 	return nil
 }
 

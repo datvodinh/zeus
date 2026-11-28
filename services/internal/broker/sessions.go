@@ -551,7 +551,7 @@ func (s *Server) holdPeerMessage(ctx context.Context, from, to store.Thread, m s
 	}); err != nil {
 		return
 	}
-	s.publishApproval(ctx, ap, store.Thread{})
+	s.inbox.Publish(ctx, ap, store.Thread{})
 }
 
 // peerDecided: a held message you allowed is delivered (and, for "Allow this conversation", the rest of it too);

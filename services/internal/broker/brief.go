@@ -70,7 +70,7 @@ func (s *Server) composeBrief(ctx context.Context, project string, topics []stri
 	}
 	if slices.Contains(topics, "approvals") {
 		n := 0
-		if aps, err := s.pendingApprovals(ctx); err == nil {
+		if aps, err := s.inbox.Pending(ctx); err == nil {
 			for _, a := range aps {
 				if a.Project == project {
 					n++

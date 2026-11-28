@@ -1,4 +1,4 @@
-package broker
+package inbox
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
@@ -22,7 +23,7 @@ import (
 // the project chat, its thread and the Inbox; the first answer from any of them wins and folds every copy.
 
 // askQuestion stores a question and shows it everywhere.
-func (s *Server) askQuestion(ctx context.Context, q *pb.Question, runID, approvalID string) (*pb.Question, error) {
+func (s *Service) AskQuestion(ctx context.Context, q *pb.Question, runID, approvalID string) (*pb.Question, error) {
 	if q.Id == "" {
 		q.Id = ids.New("q")
 	}
@@ -42,29 +43,29 @@ func (s *Server) askQuestion(ctx context.Context, q *pb.Question, runID, approva
 	}
 	b, _ := jsonOut.Marshal(q)
 	if _, err := s.q.CreateQuestion(ctx, store.CreateQuestionParams{
-		ID: q.Id, ProjectID: q.Project, ThreadID: ptext(q.Thread), RunID: ptext(runID), Source: q.From, ApprovalID: ptext(approvalID), Body: b,
+		ID: q.Id, ProjectID: q.Project, ThreadID: pgval.PText(q.Thread), RunID: pgval.PText(runID), Source: q.From, ApprovalID: pgval.PText(approvalID), Body: b,
 	}); err != nil {
 		return nil, err
 	}
 	s.showQuestion(ctx, q, "question.asked")
 	if q.From != "policy" {
 		// A confirmation is pushed as its approval.
-		go s.pushQuestion(q)
+		go s.host.PushQuestion(q)
 	}
 	return q, nil
 }
 
 // showQuestion puts the question's current state on the Inbox, the project chat and its thread.
-func (s *Server) showQuestion(ctx context.Context, q *pb.Question, kind string) {
+func (s *Service) showQuestion(ctx context.Context, q *pb.Question, kind string) {
 	ev := func() *pb.StreamEvent {
 		return &pb.StreamEvent{Id: "q:" + q.Id, Kind: kind, Body: &pb.StreamEvent_Question{Question: q}}
 	}
-	s.emit(ctx, eventlog.InboxStream, ev())
+	s.host.Emit(ctx, eventlog.InboxStream, ev())
 	if q.Project != "" {
-		s.emit(ctx, eventlog.ChatStream(q.Project), ev())
+		s.host.Emit(ctx, eventlog.ChatStream(q.Project), ev())
 	}
 	if q.Thread != "" {
-		s.emit(ctx, eventlog.ThreadStream(q.Thread), ev())
+		s.host.Emit(ctx, eventlog.ThreadStream(q.Thread), ev())
 	}
 }
 
@@ -75,7 +76,7 @@ func questionOf(row store.Question) *pb.Question {
 	return q
 }
 
-func (s *Server) openQuestions(ctx context.Context) ([]*pb.Question, error) {
+func (s *Service) OpenQuestions(ctx context.Context) ([]*pb.Question, error) {
 	rows, err := s.q.OpenQuestions(ctx)
 	if err != nil {
 		return nil, err
@@ -88,7 +89,7 @@ func (s *Server) openQuestions(ctx context.Context) ([]*pb.Question, error) {
 }
 
 // answerQuestion takes your answer from the chat, a thread or the Inbox.
-func (s *Server) answerQuestion(ctx context.Context, who auth.Identity, ans *pb.QuestionAnswer) error {
+func (s *Service) AnswerQuestion(ctx context.Context, who auth.Identity, ans *pb.QuestionAnswer) error {
 	row, err := s.q.GetQuestion(ctx, ans.Id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return wire.Errf("not_found", "no such question")
@@ -122,11 +123,11 @@ func (s *Server) answerQuestion(ctx context.Context, who auth.Identity, ans *pb.
 		if allow {
 			decision = "allow"
 		}
-		if err := s.resolveApproval(ctx, who, &pb.ApprovalResolve{Id: row.ApprovalID.String, Decision: decision, Scope: "once"}); err != nil {
+		if err := s.Resolve(ctx, who, &pb.ApprovalResolve{Id: row.ApprovalID.String, Decision: decision, Scope: "once"}); err != nil {
 			s.logger.Warn("confirmation", "question", q.Id, "err", err)
 		}
 	}
-	s.audit(ctx, who.UserID, "question.answer", map[string]string{"id": q.Id, "from": from, "source": q.From})
+	s.host.Audit(ctx, who.UserID, "question.answer", map[string]string{"id": q.Id, "from": from, "source": q.From})
 	s.showQuestion(ctx, q, "question.answered")
 	s.deliverAnswer(ctx, q, who, row)
 	return nil
@@ -216,10 +217,10 @@ func answersJSON(q *pb.Question) []map[string]any {
 
 // deliverAnswer hands the answer to whoever asked: a waiting ask_user call, the thread as your message, or the
 // coordinator.
-func (s *Server) deliverAnswer(ctx context.Context, q *pb.Question, who auth.Identity, row store.Question) {
+func (s *Service) deliverAnswer(ctx context.Context, q *pb.Question, who auth.Identity, row store.Question) {
 	switch q.From {
 	case "coordinator":
-		s.wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "Answered: "+answerWords(q)))
+		s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "Answered: "+answerWords(q)))
 		return
 	case "policy":
 		// The approval carried the decision; your own words also reach the thread.
@@ -230,7 +231,7 @@ func (s *Server) deliverAnswer(ctx context.Context, q *pb.Question, who auth.Ide
 			}
 		}
 		if q.Thread != "" && len(words) > 0 {
-			s.deliver(ctx, q.Thread, "About "+q.Detail+": "+strings.Join(words, " "), "human", false)
+			s.host.Deliver(ctx, q.Thread, "About "+q.Detail+": "+strings.Join(words, " "), "human", false)
 		}
 		return
 	}
@@ -246,13 +247,13 @@ func (s *Server) deliverAnswer(ctx context.Context, q *pb.Question, who auth.Ide
 		}
 	}
 	if q.Thread != "" {
-		s.deliver(ctx, q.Thread, "The person answered your question:\n"+answerWords(q), "human", false)
+		s.host.Deliver(ctx, q.Thread, "The person answered your question:\n"+answerWords(q), "human", false)
 	}
 }
 
 // closeQuestions closes a thread's open questions (it was resolved); every copy folds.
-func (s *Server) closeQuestions(ctx context.Context, thread string) {
-	rows, err := s.q.OpenQuestionsForThread(ctx, ptext(thread))
+func (s *Service) CloseQuestions(ctx context.Context, thread string) {
+	rows, err := s.q.OpenQuestionsForThread(ctx, pgval.PText(thread))
 	if err != nil {
 		return
 	}
@@ -267,8 +268,8 @@ func (s *Server) closeQuestions(ctx context.Context, thread string) {
 }
 
 // foldPolicyQuestion: a confirmation's approval was decided (or expired) elsewhere; its question folds too.
-func (s *Server) foldPolicyQuestion(ctx context.Context, approvalID, status, by string) bool {
-	row, err := s.q.QuestionByApproval(ctx, ptext(approvalID))
+func (s *Service) foldPolicyQuestion(ctx context.Context, approvalID, status, by string) bool {
+	row, err := s.q.QuestionByApproval(ctx, pgval.PText(approvalID))
 	if err != nil {
 		return false
 	}
@@ -294,7 +295,7 @@ func (s *Server) foldPolicyQuestion(ctx context.Context, approvalID, status, by 
 }
 
 // confirmQuestion turns a step on the short list into a question from policy, linked to its approval.
-func (s *Server) confirmQuestion(ctx context.Context, ap *pb.Approval, runID string) {
+func (s *Service) confirmQuestion(ctx context.Context, ap *pb.Approval, runID string) {
 	prompt := ap.Why
 	if prompt == "" {
 		prompt = "Allow this step?"
@@ -306,7 +307,7 @@ func (s *Server) confirmQuestion(ctx context.Context, ap *pb.Approval, runID str
 			{Label: "Allow", Detail: "Run it once"}, {Label: "Don't allow", Detail: "The agent stops this step and says what it needs"},
 		}}},
 	}
-	if _, err := s.askQuestion(ctx, q, runID, ap.Id); err != nil {
+	if _, err := s.AskQuestion(ctx, q, runID, ap.Id); err != nil {
 		s.logger.Warn("confirmation question", "err", err)
 	}
 }
@@ -314,7 +315,7 @@ func (s *Server) confirmQuestion(ctx context.Context, ap *pb.Approval, runID str
 // ---------- ask_user, request_decision, message_coordinator ----------
 
 // questionItems reads 1 to 4 questions from a tool's arguments.
-func questionItems(raw any) ([]*pb.QuestionItem, error) {
+func QuestionItems(raw any) ([]*pb.QuestionItem, error) {
 	b, _ := json.Marshal(raw)
 	var in []struct {
 		Question    string `json:"question"`
@@ -373,8 +374,8 @@ func questionItems(raw any) ([]*pb.QuestionItem, error) {
 }
 
 // askUser is the agent tool: the question goes to you, and the call waits a little for a quick answer.
-func (s *Server) askUser(ctx context.Context, r store.Run, t store.Thread, args map[string]any) (string, error) {
-	items, err := questionItems(args["questions"])
+func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, args map[string]any) (string, error) {
+	items, err := QuestionItems(args["questions"])
 	if err != nil {
 		return "", err
 	}
@@ -390,10 +391,10 @@ func (s *Server) askUser(ctx context.Context, r store.Run, t store.Thread, args 
 	}
 	s.questionWaits[q.Id] = ch
 	s.mu.Unlock()
-	if _, err := s.askQuestion(ctx, q, r.ID, ""); err != nil {
+	if _, err := s.AskQuestion(ctx, q, r.ID, ""); err != nil {
 		return "", err
 	}
-	s.wake(ctx, t.ProjectID, "question", envelope("question", q.Id, "thread", "relay", t.Title, answerless(q)))
+	s.host.Wake(ctx, t.ProjectID, "question", envelope("question", q.Id, "thread", "relay", t.Title, answerless(q)))
 	timer := time.NewTimer(s.cfg.QuestionWait)
 	defer timer.Stop()
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }

@@ -234,7 +234,7 @@ func (s *Server) contextPack(ctx context.Context, project string) (string, error
 			fmt.Fprintf(&sb, "- %s %q [%s] %s\n", t.ID, t.Title, t.State, t.Latest)
 		}
 	}
-	if aps, err := s.pendingApprovals(ctx); err == nil {
+	if aps, err := s.inbox.Pending(ctx); err == nil {
 		for _, a := range aps {
 			if a.Project == project {
 				fmt.Fprintf(&sb, "Waiting on you in the Inbox: %s %s (%s)\n", a.Action, a.Detail, a.ThreadTitle)
@@ -532,7 +532,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		if err != nil {
 			return "", err
 		}
-		q, err := s.askQuestion(ctx, &pb.Question{Project: project, From: "coordinator", Items: items, AllowText: true, Thread: str("thread")}, "", "")
+		q, err := s.inbox.AskQuestion(ctx, &pb.Question{Project: project, From: "coordinator", Items: items, AllowText: true, Thread: str("thread")}, "", "")
 		if err != nil {
 			return "", err
 		}
@@ -689,14 +689,14 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 		if v, _ := args["question"].(bool); v {
 			// Kept for one release: a free-text question, answered in your own words.
 			kind = "question"
-			if _, err := s.askQuestion(ctx, &pb.Question{Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, From: "agent", Text: msg, AllowText: true}, r.ID, ""); err != nil {
+			if _, err := s.inbox.AskQuestion(ctx, &pb.Question{Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, From: "agent", Text: msg, AllowText: true}, r.ID, ""); err != nil {
 				return "", err
 			}
 		}
 		s.wake(ctx, t.ProjectID, kind, envelope(kind, t.ID, "thread", "relay", t.Title, msg))
 		return `{"ok":true}`, nil
 	case "ask_user":
-		return s.askUser(ctx, r, t, args)
+		return s.inbox.AskUser(ctx, r, t, args)
 	case "react":
 		stream := eventlog.ThreadStream(t.ID)
 		msg := str("message")

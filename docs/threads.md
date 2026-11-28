@@ -42,7 +42,7 @@ second line of its row in Threads (contract 19).
 ## Questions
 
 What reaches you from a thread is a question (contract 16), never a request to approve a routine step. Code:
-`services/internal/broker/questions.go`.
+`services/internal/broker/inbox/questions.go`.
 
 | Source | How | Shape |
 | --- | --- | --- |
