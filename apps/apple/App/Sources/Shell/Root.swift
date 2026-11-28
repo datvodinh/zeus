@@ -159,6 +159,7 @@ struct PhoneRoot: View {
             }
         }
         .tint(Theme.text)
+        .modifier(WarmTabs())
         .holdLayer("chat")
         .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }

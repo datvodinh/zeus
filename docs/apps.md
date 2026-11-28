@@ -92,6 +92,14 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   non-production approvals that need no step-up; production and secret approvals open the app.
 - **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
+- **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. The tab bar hides
+  while a page that owns the screen (chat, Overview, thread, New thread, take-over, control, approval) is anywhere in
+  the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
+  (`Nav.barHidden`, `Shell/Chrome.swift`), so a pop brings the bar back as it starts, not after the zoom has ended. The
+  thread pages draw their own back button and keep the edge swipe back. Every tab is built once behind the background
+  when the tabs first appear, so a tab's first visit draws at once. `TransitionTests` walks these moves with the DEBUG
+  chrome probe (`Support/ChromeProbe.swift`, which notes per frame whether the tab bar and a navigation bar are on
+  screen) and fails on a bar that ends wrong, blinks, or takes longer than the push or pop to settle.
 - **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Kit/ProjectRows.swift`):
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
   `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
