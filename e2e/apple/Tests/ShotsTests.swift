@@ -452,7 +452,10 @@ final class PlanShotsTests: ShotCase {
         let mine = app.descendants(matching: .any).matching(identifier: "you-message")
             .containing(NSPredicate(format: "label CONTAINS %@", "Keep the old export")).firstMatch
         see(mine)
-        mine.press(forDuration: 0.9)
+        for _ in 0..<3 {
+            mine.press(forDuration: 0.9)
+            if el("hold-menu").waitForExistence(timeout: 5) { break }
+        }
         see(el("hold-menu"))
         shot("HoldOverAFullChat")
         tap("message-forward")
@@ -486,8 +489,10 @@ final class PlanShotsTests: ShotCase {
         for _ in 0..<2 {
             origin.withOffset(CGVector(dx: 200, dy: 700)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 380)))
         }
-        see(text("Forwarded from"), 30)
+        try await Task.sleep(for: .seconds(1))
         shot("ThreadMessages")
+        print("THREAD-YOU: \(all("you-message").allElementsBoundByIndex.map { "\($0.label) @\($0.frame.minY)" }) MARKS: \(all("message-marks").allElementsBoundByIndex.map { "\($0.label) @\($0.frame.minY)" })")
+        see(text("Forwarded from"), 30)
     }
 
     private func openPanelIfNeeded() {
