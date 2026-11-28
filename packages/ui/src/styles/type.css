@@ -1,0 +1,59 @@
+/* type ramp (iOS) */
+.t-lt {
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: 0.37px;
+}
+.t-t1 {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: 0.36px;
+}
+.t-t2 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: -0.26px;
+}
+.t-t3 {
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.45px;
+}
+.t-hl {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.t-body {
+  font-size: 17px;
+  line-height: 22px;
+}
+.t-cal {
+  font-size: 16px;
+  line-height: 21px;
+  letter-spacing: -0.31px;
+}
+.t-sub {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.23px;
+}
+.t-fn {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: -0.08px;
+}
+.t-c1 {
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0;
+}
+.t-c2 {
+  font-size: 11px;
+  line-height: 13px;
+  letter-spacing: 0.06px;
+}

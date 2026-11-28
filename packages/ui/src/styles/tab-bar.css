@@ -1,0 +1,60 @@
+/* tab bar */
+.tabbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 25px;
+  display: flex;
+  gap: 10px;
+  padding: 0 21px;
+  z-index: 25;
+  align-items: center;
+}
+.tabs {
+  flex: 1;
+  height: 62px;
+  border-radius: 31px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+.tab {
+  flex: 1;
+  height: 54px;
+  border-radius: 27px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+  color: var(--l1);
+  position: relative;
+}
+.tab.on {
+  background: rgb(255 255 255 / 12%);
+}
+.tab .i {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.5;
+}
+.tab .badge {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 9px;
+}
+.tsearch {
+  width: 62px;
+  height: 62px;
+  border-radius: 31px;
+  display: grid;
+  place-items: center;
+}

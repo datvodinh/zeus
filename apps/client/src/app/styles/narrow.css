@@ -1,0 +1,114 @@
+/* ---------- narrow: iPhone layout ---------- */
+@media (max-width: 699px) {
+  .app {
+    font-size: 17px;
+    line-height: 22px;
+  }
+  .app .side {
+    display: none;
+  }
+  .app .mmain {
+    left: 0;
+    padding-bottom: 0;
+  }
+  .wide-only {
+    display: none !important;
+  }
+  .mob-only {
+    display: revert;
+  }
+  .tbar {
+    height: 54px;
+  }
+  .mcols {
+    flex-direction: column;
+  }
+  .mlist {
+    width: auto;
+    border: 0;
+    padding: 0 0 110px;
+  }
+  .mlist.hide-mob {
+    display: none;
+  }
+  .mdet.hide-mob {
+    display: none;
+  }
+  .insp {
+    width: auto;
+    border: 0;
+    background: transparent;
+  }
+  .insp.hide-mob {
+    display: none;
+  }
+  .mgridc {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 6px 16px 120px;
+  }
+  .mchat .feed {
+    padding: 0 16px 100px;
+  }
+  .mchat .ctext {
+    font-size: 17px;
+    line-height: 23px;
+  }
+  .composer {
+    left: 12px;
+    right: 12px;
+    bottom: 30px;
+  }
+  .tabsbar {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    gap: 10px;
+    padding: 0 21px;
+    z-index: 25;
+    align-items: center;
+  }
+  .tabsbar .tabs {
+    flex: 1;
+    height: 62px;
+    border-radius: 31px;
+    display: flex;
+    align-items: center;
+    padding: 4px;
+  }
+  .msheet {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    transform: none;
+    width: auto;
+    border-radius: 38px 38px 48px 48px;
+  }
+  .mdet .ihero {
+    padding: 26px 24px 30px;
+  }
+  .mdet .icode {
+    width: auto;
+    margin: 0 16px 22px;
+  }
+  .onb {
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 64px 16px 34px;
+    max-width: 100vw;
+  }
+  .onb .stack {
+    width: 100%;
+    margin-top: auto;
+  }
+  .onb .stack .mbtn,
+  .onb .stack input {
+    height: 52px;
+    border-radius: 26px;
+    font-size: 17px;
+  }
+}

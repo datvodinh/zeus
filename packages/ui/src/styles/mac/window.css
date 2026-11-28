@@ -1,0 +1,152 @@
+/* ---------- macOS ---------- */
+.desk {
+  width: 1440px;
+  height: 900px;
+  position: relative;
+  overflow: hidden;
+  background: #2a2a2d;
+}
+.mbar {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.08px;
+  color: rgb(255 255 255 / 88%);
+  position: relative;
+  z-index: 5;
+}
+.mbar b {
+  font-weight: 700;
+}
+.win {
+  position: absolute;
+  left: 40px;
+  top: 48px;
+  width: 1360px;
+  height: 820px;
+  border-radius: 26px;
+  background: #161618;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 14%),
+    0 40px 100px rgb(0 0 0 / 70%),
+    0 10px 30px rgb(0 0 0 / 50%);
+  display: flex;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: -0.08px;
+}
+.lights {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  display: flex;
+  gap: 8px;
+  z-index: 20;
+}
+.lights i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #3a3a3c;
+  display: block;
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 12%);
+}
+.side {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 236px;
+  border-radius: 20px;
+  padding: 52px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 10;
+  background: rgb(44 44 48 / 62%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 18%),
+    inset 0 0 0 0.5px rgb(255 255 255 / 8%),
+    0 6px 20px rgb(0 0 0 / 30%);
+}
+.side .h {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--l3);
+  padding: 12px 10px 4px;
+  letter-spacing: 0.06px;
+}
+.side a {
+  height: 30px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--l1);
+}
+.side a .i {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.6;
+  color: var(--l2);
+}
+.side a.on {
+  background: rgb(255 255 255 / 13%);
+}
+.side a.on .i {
+  color: #fff;
+}
+.side a .n {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--l2);
+}
+.side a .badge {
+  margin-left: auto;
+  height: 18px;
+  min-width: 18px;
+  font-size: 11px;
+  padding: 0 5px;
+}
+.mmain {
+  position: absolute;
+  left: 252px;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tbar {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 16px;
+  position: relative;
+  z-index: 8;
+}
+.tbar .tt {
+  display: flex;
+  flex-direction: column;
+  line-height: 16px;
+}
+.tbar .tt b {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.23px;
+}
+.tbar .tt small {
+  font-size: 11px;
+  color: var(--l2);
+}

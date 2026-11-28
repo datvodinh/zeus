@@ -104,24 +104,33 @@ collide with open work.
 
 ```
 apps/client/src/
-  app/        main, App, routes, shell/ (Sidebar, TabBar)
+  main.tsx
+  app/          App.tsx (gate, shell, routes, sidebar, tab bar), app.css and its parts in styles/
   features/
-    inbox/    InboxScreen.tsx, ApprovalCard.tsx, inbox.css, index.ts
-    chat/  thread/  threads/  projects/  machines/  agents/  credentials/
-    schedules/  settings/  onboarding/  library/  search/
-  feed/       the transcript chat and thread share
-  hooks/      useView, useLoad, useScreen, useNow, …
-  lib/        format.ts, names.ts, toast.ts, router.ts
+    inbox/      InboxScreen.tsx, ApprovalDetail.tsx, MessageDetail.tsx, RuleSheet.tsx, held.ts, words.ts
+    agents/  chat/  credentials/  library/  machines/  onboarding/  projects/
+    schedules/  search/  settings/  thread/  threads/
+  feed/         the transcript chat and thread share, and the question panel
+  components/   app-side parts that read data: chrome/, form/, thread/, mochi/
+  hooks/        useClient (useView, useLoad), useScreen, useModels, useAuth, useProjects, useNow, useWide
+  lib/          router.ts, toast.ts, format.ts, names.ts
   assets/
 packages/ui/src/
-  components/<Name>/   <Name>.tsx, <Name>.css, <Name>.stories.tsx
-  styles/base.css
+  components/<group>/<Name>.tsx   one component per file; groups: basics, lists, cards, chat, code,
+                                  inbox, screen, settings. index.ts lists what the package exports
+  styles/*.css, styles/mac/*.css  the board kit in parts; native.css imports them in cascade order
+  lib/cx.ts
 ```
 
-Today `apps/client/src` is flat (`App.tsx`, `kit.tsx`, `lib.tsx`, `feed.tsx`, `app.css`, `screens/*.tsx`) and
-`@app/ui` is one `components.tsx` and one `native.css`. A feature exports only through its `index.ts`. `@app/ui` is
-presentational and never imports `@app/client` (Biome). With the move, Biome's recommended rules go on and restricted
-imports stop a feature importing another feature or reaching past an `index.ts`.
+Both have this shape. A screen, a detail pane and a sheet are each their own file in the feature's folder; words and
+option lists a feature shares go in a small `.ts` file beside them. A new `@app/ui` component is a new file in its
+group plus a line in `components/index.ts`; its classes go in the matching `styles/` part. `@app/ui` is
+presentational and never imports `@app/client` (Biome).
+
+Still to do: a few features import a piece from another feature (`AddCredentialSheet`, `ApproveMachine`,
+`PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`). Those move down to `components/` or `hooks/`, each
+feature gets an `index.ts`, and then Biome's recommended rules and restricted imports go on, so a feature can no
+longer import another feature.
 
 ### Rust (`crates/`)
 
@@ -153,7 +162,7 @@ The standard `src/` layout with uv and ruff. No change.
 | Track | What | State |
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
-| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Not started |
+| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Layout done; cross-feature imports and the Biome rules not started |
 | B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done and stubs removed; feature packages not started |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |

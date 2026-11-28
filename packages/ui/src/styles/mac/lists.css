@@ -1,0 +1,204 @@
+.mcols {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.mlist {
+  width: 330px;
+  flex: none;
+  border-right: 0.5px solid rgb(255 255 255 / 8%);
+  overflow: hidden;
+  padding: 4px 8px;
+}
+.mrow {
+  display: flex;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  align-items: flex-start;
+  position: relative;
+}
+.mrow.on {
+  background: rgb(255 255 255 / 11%);
+}
+.mrow + .mrow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 0.5px;
+  background: rgb(255 255 255 / 7%);
+}
+.mrow.on::before,
+.mrow.on + .mrow::before {
+  display: none;
+}
+.mrow b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mrow small {
+  font-size: 12px;
+  color: var(--l2);
+  line-height: 16px;
+}
+.mdet {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+.insp {
+  width: 340px;
+  flex: none;
+  border-left: 0.5px solid rgb(255 255 255 / 8%);
+  background: #1d1d20;
+  overflow: hidden;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mgrp {
+  background: rgb(255 255 255 / 5%);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mcell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 12px;
+  position: relative;
+  font-size: 13px;
+}
+.mcell + .mcell::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  height: 0.5px;
+  background: rgb(255 255 255 / 8%);
+}
+.mcell .v {
+  margin-left: auto;
+  color: var(--l2);
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mcell .tg {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  margin-left: auto;
+}
+.mcell .tg::after {
+  width: 20px;
+  height: 18px;
+  border-radius: 9px;
+}
+.mcell .tg.on::after {
+  left: 16px;
+}
+.mh {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--l2);
+  padding: 0 4px 6px;
+}
+.msheet {
+  position: absolute;
+  left: 50%;
+  top: 70px;
+  transform: translateX(-50%);
+  width: 600px;
+  border-radius: 26px;
+  background: rgb(42 42 46 / 86%);
+  -webkit-backdrop-filter: blur(40px) saturate(170%);
+  backdrop-filter: blur(40px) saturate(170%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 20%),
+    0 0 0 0.5px rgb(255 255 255 / 10%),
+    0 30px 80px rgb(0 0 0 / 65%);
+  z-index: 50;
+  padding: 22px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mdim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 30%);
+  z-index: 45;
+}
+.popup {
+  height: 28px;
+  border-radius: 8px;
+  padding: 0 8px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--fill3);
+  font-size: 13px;
+}
+.mmenu {
+  position: absolute;
+  border-radius: 14px;
+  padding: 5px;
+  background: rgb(40 40 44 / 80%);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 18%),
+    0 0 0 0.5px rgb(255 255 255 / 10%),
+    0 16px 40px rgb(0 0 0 / 60%);
+  z-index: 70;
+  min-width: 240px;
+}
+.mmenu div {
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.mmenu div.on {
+  background: #fff;
+  color: #000;
+}
+.mmenu div.on small {
+  color: rgb(0 0 0 / 55%);
+}
+.mmenu small {
+  margin-left: auto;
+  color: var(--l2);
+  font-size: 12px;
+}
+.mmenu hr {
+  border: 0;
+  height: 0.5px;
+  background: rgb(255 255 255 / 12%);
+  margin: 4px 8px;
+}
+.mstep {
+  display: flex;
+  gap: 6px;
+}
+.mstep i {
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill);
+}
+.mstep i.on {
+  background: #fff;
+}

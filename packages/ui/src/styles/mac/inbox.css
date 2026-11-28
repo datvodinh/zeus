@@ -1,0 +1,123 @@
+/* Mac inbox */
+.mlist .irow {
+  padding: 10px 12px 11px;
+  gap: 2px;
+  border-radius: 12px;
+}
+.mlist .irow + .irow::before {
+  left: 12px;
+  right: 12px;
+  background: rgb(255 255 255 / 7%);
+}
+.mlist .irow.on {
+  background: rgb(255 255 255 / 11%);
+}
+.mlist .irow.on::before,
+.mlist .irow.on + .irow::before {
+  display: none;
+}
+.mlist .irow .m,
+.mlist .irow .c {
+  font-size: 12px;
+  line-height: 16px;
+}
+.mlist .irow .a {
+  font-size: 14px;
+  line-height: 19px;
+  letter-spacing: -0.15px;
+}
+.mlist .irow .a.mono {
+  font-size: 12.5px;
+}
+.mlist .ihd {
+  padding: 14px 12px 6px;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--l2);
+  font-weight: 600;
+}
+.mlist .ihd a {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--l1);
+  font-weight: 500;
+}
+.mdet .ihero {
+  padding: 64px 40px 34px;
+}
+.mdet .ihero .amt {
+  font-size: 64px;
+  line-height: 72px;
+}
+.mdet .ihero .cmd {
+  font-size: 28px;
+  line-height: 36px;
+}
+.mdet .ihero .what {
+  font-size: 17px;
+  line-height: 22px;
+}
+.mdet .ihero .meta {
+  font-size: 13px;
+}
+.mdet .icode {
+  margin: 0 auto 18px;
+  width: 520px;
+  background: rgb(255 255 255 / 5%);
+  border-radius: 14px;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+.irow .open {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 34px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mlist .irow .open {
+  right: 12px;
+  height: 26px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.grip {
+  width: 18px;
+  height: 11px;
+  flex: none;
+  background:
+    linear-gradient(var(--l3), var(--l3)) 0 0 / 100% 1.5px no-repeat,
+    linear-gradient(var(--l3), var(--l3)) 0 50% / 100% 1.5px no-repeat,
+    linear-gradient(var(--l3), var(--l3)) 0 100% / 100% 1.5px no-repeat;
+}
+.seg a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 100px;
+  color: var(--l1);
+}
+.seg a.on {
+  background: var(--bg4);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+.mrow .tg.sm {
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  flex: none;
+}
+.mrow .tg.sm::after {
+  width: 20px;
+  height: 18px;
+  border-radius: 9px;
+}
+.mrow .tg.sm.on::after {
+  left: 16px;
+}

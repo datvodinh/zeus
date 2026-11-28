@@ -1,0 +1,122 @@
+/* Inbox v1.0: Mail-style list, hero action detail */
+.irow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 18px 15px;
+  position: relative;
+}
+.irow + .irow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.irow .m {
+  display: flex;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--l2);
+  letter-spacing: -0.23px;
+}
+.irow .m span:first-child {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.irow .a {
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.irow .a.mono {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.2px;
+}
+.irow .c {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--l2);
+}
+.ihd {
+  display: flex;
+  align-items: baseline;
+  padding: 10px 20px 10px;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 700;
+  letter-spacing: -0.45px;
+}
+.ihd a {
+  margin-left: auto;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.4px;
+  color: var(--l2);
+}
+.ihero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 26px 24px 30px;
+}
+.ihero .lab {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--l2);
+}
+.ihero .amt {
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  margin-top: 4px;
+}
+.ihero .cmd {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  margin: 6px 0 2px;
+}
+.ihero .what {
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+.ihero .meta {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--l2);
+  margin-top: 6px;
+}
+.icode {
+  margin: 0 16px 22px;
+  background: var(--bg2);
+  border-radius: 22px;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--l2);
+  white-space: pre;
+}
+.icode b {
+  color: var(--l1);
+  font-weight: 500;
+}
