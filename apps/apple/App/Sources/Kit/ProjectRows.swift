@@ -54,13 +54,13 @@ struct CountBadge: View {
                     .contentTransition(.numericText())
                     .foregroundStyle(questions > 0 ? Theme.ink : Theme.text)
                     .padding(.horizontal, n > 9 ? 6 : 0)
-                    .frame(minWidth: 24, minHeight: 24)
+                    .frame(minWidth: CGFloat(24).kit, minHeight: CGFloat(24).kit)
                     .background(Capsule().fill(questions > 0 ? Theme.needsYou : Theme.bg4))
                     .accessibilityLabel(questions > 0 ? "\(n) question\(n == 1 ? "" : "s")" : "\(n) unread")
                     .accessibilityIdentifier(questions > 0 ? "question-count" : "unread-count")
             }
         }
-        .frame(width: 30, height: 24, alignment: .trailing)
+        .frame(width: CGFloat(30).kit, height: CGFloat(24).kit, alignment: .trailing)
         .animation(.snappy(duration: 0.2), value: n)
     }
 }
@@ -84,22 +84,24 @@ struct WorkingDot: View {
 }
 
 /// One row of Projects (design system 1): the Mochi, the name and time, then two lines of the last message and the
-/// count. 88 tall in every state.
+/// count. 88 tall in every state. In the Mac's sidebar (mac-spec, Sidebar 4) it is 76 tall with a 47 avatar, the name
+/// 16 and the preview 14 / 19, and the sidebar pads its sides.
 struct ProjectRowView: View {
     let project: Project
+    var side = false
 
     var body: some View {
         let last = project.hasLastMessage ? project.lastMessage : nil
         let asks = project.openQuestions > 0
-        HStack(alignment: .center, spacing: 14) {
-            MochiAvatar(project: project, size: 60)
+        HStack(alignment: .center, spacing: side ? 11 : 14) {
+            MochiAvatar(project: project, size: side ? 47 : 60)
                 .overlay(alignment: .bottomTrailing) {
-                    if project.activeThreads > 0 { WorkingDot().offset(x: 1, y: 1) }
+                    if project.activeThreads > 0 { WorkingDot().scaleEffect(side ? 0.9 : 1).offset(x: 1, y: 1) }
                 }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(project.name)
-                        .font(.scaled(size: 19, weight: .semibold))
+                        .font(.scaled(size: side ? 18 : 19, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                     if project.muted {
@@ -113,8 +115,8 @@ struct ProjectRowView: View {
                 }
                 HStack(alignment: .top, spacing: 8) {
                     preview(last, asks: asks)
-                        .font(.scaled(size: 17))
-                        .lineSpacing(3)
+                        .font(.scaled(size: side ? 16 : 17))
+                        .lineSpacing(side ? 2 : 3)
                         .lineLimit(2, reservesSpace: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     CountBadge(questions: Int(project.openQuestions), unread: Int(project.unread))
@@ -122,8 +124,8 @@ struct ProjectRowView: View {
                 }
             }
         }
-        .padding(.horizontal, Theme.S.edge)
-        .frame(minHeight: 88)
+        .padding(.horizontal, side ? 0 : Theme.S.edge)
+        .frame(minHeight: side ? 76 : 88)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("project-row")

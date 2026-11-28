@@ -25,6 +25,9 @@ struct MainApp: App {
                 .preferredColorScheme(.dark)
                 .modifier(TextSized())
                 .scrollEdgeEffectStyle(.soft, for: .all)
+                #if os(macOS)
+                .frame(minWidth: 960, minHeight: 600)
+                #endif
                 .task {
                     Push.shared.model = model
                     Push.shared.nav = nav
@@ -54,6 +57,11 @@ struct MainApp: App {
             }
         }
         .commands { AppCommands(nav: nav) }
+        #if os(macOS)
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 1440, height: 900)
+        #endif
         #if os(macOS)
         Settings {
             SettingsScreen()

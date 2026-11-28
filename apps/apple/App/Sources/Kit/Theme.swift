@@ -37,23 +37,11 @@ enum Theme {
     static let onTrack = Tokens.nativeColorSwitchOn
     static let offTrack = Tokens.nativeColorSwitchOff
 
-    /// A group's fill: bg2 on screens, bg3 inside sheets, white 5% on the Mac.
-    static var group: Color {
-        #if os(macOS)
-        macGroup
-        #else
-        bg2
-        #endif
-    }
+    /// A group's fill: bg2 on screens, bg3 inside sheets.
+    static let group = bg2
 
     /// A card's fill.
-    static var card: Color {
-        #if os(macOS)
-        Color.white.opacity(0.06)
-        #else
-        bg2
-        #endif
-    }
+    static let card = bg2
 
     enum R {
         static let group = Theme.mac ? Tokens.nativeRadiusMacGroup : Tokens.nativeRadiusGroup
@@ -157,13 +145,9 @@ enum Theme {
         return Text("\(out)\(Text(verbatim: String(rest)))")
     }
 
-    static let mac: Bool = {
-        #if os(macOS)
-        true
-        #else
-        false
-        #endif
-    }()
+    /// The first Mac boards' compact sizes. Retired: the Mac draws the iPhone kit at 0.9 (mac-spec v1.0, `TextScale`),
+    /// so this is off on every platform and each branch on it goes when its file is next edited.
+    static let mac = false
 }
 
 extension View {

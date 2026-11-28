@@ -85,8 +85,21 @@ final class Nav {
     var answering: QuestionVm?
     var answered: OwnAnswer?
     var newProject = false
-    var compact = false
+    /// The Mac's one window lays the iPhone's stacks side by side (mac-spec v1.0): `tab` is the main column (the open
+    /// project's chat, Inbox, Schedules or Machines), `projectsPath` is the pane beside the chat with the project's
+    /// Overview at its root, and `pane` says whether it is open.
+    let desk = Nav.onMac
+    var compact = Nav.onMac
+    var pane = false
     var lastProject: String?
+
+    private static let onMac: Bool = {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }()
 
     func select(_ r: Route) {
         if compact {
@@ -96,14 +109,22 @@ final class Nav {
             case .library(let p):
                 if let p { openOverview(p, .files) } else { tab = .projects; projectsPath = [] }
             case .threads(let p): openOverview(p, .threads)
+            case .search where desk: searching = true
             case .search: tab = .projects; projectsPath = []; searching = true
+            case .chat(let p) where desk:
+                tab = .projects
+                if lastProject != p { projectsPath = [] }
+                lastProject = p
             case .settings: account = true
             case .machines: tab = .machines; machinesPath = []
             case .agents, .credentials, .machine, .agent, .harness, .credential: tab = .machines; machinesPath = [r]
             case .schedules: tab = .schedules; schedulesPath = []
             case .allSchedules, .schedule, .scheduleRun: tab = .schedules; schedulesPath = [r]
             case .thread(let id): openThread(id)
-            default: tab = .projects; projectsPath = [r]
+            default:
+                tab = .projects
+                projectsPath = [r]
+                pane = desk
             }
             return
         }
@@ -123,6 +144,7 @@ final class Nav {
             case .threads(let p): openOverview(p, .threads)
             case .library(let p): if let p { openOverview(p, .files) } else { select(r) }
             case .settings, .search, .inbox, .machines, .schedules: select(r)
+            case .chat where desk: select(r)
             case .thread(let id): openThread(id)
             default:
                 push(r)
@@ -145,6 +167,7 @@ final class Nav {
         if approval != nil { approval = nil }
         if account { account = false }
         if r != .thread(zoomThread ?? "") { zoomThread = nil }
+        if desk, tab == .projects { pane = true }
         switch tab {
         case .projects: projectsPath.append(r)
         case .inbox: inboxPath.append(r)
@@ -164,6 +187,7 @@ final class Nav {
     /// iPhone: a project's Overview, pushed from the chat's threads button, on the tab asked for.
     func openOverview(_ project: String, _ tab: OverviewTab) {
         overviewTab = tab
+        if desk { return showPane(project) }
         guard !top(.overview(project)) else { return }
         push(.overview(project))
     }
@@ -204,6 +228,25 @@ final class Nav {
             case .machines: machinesPath = newValue
             }
         }
+    }
+
+    /// Mac: the pane on a project's Overview, beside that project's chat.
+    func showPane(_ project: String) {
+        tab = .projects
+        lastProject = project
+        projectsPath = []
+        pane = true
+    }
+
+    /// The chat's threads button: the Overview, pushed on iPhone; on the Mac it opens and closes the pane.
+    func threads(_ project: String) {
+        if desk, pane { closePane() } else { openOverview(project, .threads) }
+    }
+
+    /// Mac: the threads button and Escape. Closing leaves the Overview for the next time.
+    func closePane() {
+        pane = false
+        projectsPath = []
     }
 
     func goChat() {

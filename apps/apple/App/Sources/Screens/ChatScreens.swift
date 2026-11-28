@@ -397,25 +397,25 @@ struct ChatScreen: View {
                 ToolbarItem(placement: .principal) {
                     Button { nav.projectSettings = project } label: {
                         HStack(spacing: 9) {
-                            if let p { MochiAvatar(project: p, size: 30) }
+                            if let p { MochiAvatar(project: p, size: CGFloat(30).kit) }
                             Text(name).font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
                         }
-                        .padding(.leading, 7)
-                        .padding(.trailing, 16)
+                        .padding(EdgeInsets(top: 0, leading: 7, bottom: 0, trailing: 16))
                         .frame(height: 40)
                     }
                     .buttonStyle(.plain)
                     .glassEffect(.regular.interactive(), in: .capsule)
                     .accessibilityIdentifier("project-name-capsule")
                 }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .primaryAction) {
                     let dot = !open.isEmpty || chat.threads.contains { $0.state == "needs_you" }
-                    Button { nav.openOverview(project, .threads) } label: {
+                    Button { nav.threads(project) } label: {
                         Image(systemName: "checklist")
-                            .font(.system(size: 20, weight: .regular))
+                            .font(.system(size: CGFloat(20).kit, weight: .regular))
                             .imageScale(.medium)
                             .foregroundStyle(Theme.text)
-                            .frame(width: 44, height: 44)
+                            .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                             .overlay(alignment: .topTrailing) {
                                 if dot {
                                     Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
@@ -426,7 +426,7 @@ struct ChatScreen: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                    .glassEffect(nav.pane ? .regular.tint(Color.white.opacity(0.2)).interactive() : .regular.interactive(), in: .circle)
                     #if os(iOS)
                     .sensoryFeedback(.impact(weight: .light), trigger: nav.top(.overview(project))) { _, now in now }
                     #endif
@@ -616,7 +616,7 @@ struct ChatStatusLine: View {
         .font(.scaled(size: 16))
         .monospacedDigit()
         .frame(maxWidth: .infinity)
-        .frame(height: 24)
+        .frame(height: CGFloat(24).kit)
         .animation(.snappy(duration: 0.2), value: working)
         .animation(.snappy(duration: 0.2), value: needs)
         .accessibilityElement(children: .combine)

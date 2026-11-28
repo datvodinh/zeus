@@ -1,0 +1,124 @@
+#if os(macOS)
+import ClientKit
+import SwiftUI
+
+/// The Mac window (mac-spec v1.0, The window): the sidebar, the main column, and the pane as the trailing inspector.
+/// It lays the iPhone's stacks side by side. The main column is the open project's chat, Inbox, Schedules or Machines
+/// (`nav.tab`); what the iPhone pushes over the chat (the Overview, a thread, a folder) opens in the pane beside it
+/// (`nav.projectsPath`). Under 1100 wide with the pane open, the sidebar hides and its button shows by the traffic
+/// lights.
+struct MacRoot: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    @Environment(\.openSettings) private var openSettings
+    @State private var columns = NavigationSplitViewVisibility.all
+    @State private var width: CGFloat = 1440
+
+    /// The project in the main column: the last one opened, else the first.
+    private var project: String? {
+        if let p = nav.lastProject, model.project(p) != nil { return p }
+        return model.projects.first?.id
+    }
+
+    var body: some View {
+        let project = self.project
+        let chat = nav.tab == .projects ? project : nil
+        let pane = chat != nil && nav.pane
+        NavigationSplitView(columnVisibility: $columns) {
+            MacSidebar(project: chat)
+                .navigationSplitViewColumnWidth(MacMetrics.sidebar)
+                .toolbar(removing: .sidebarToggle)
+        } detail: {
+            NavigationStack(path: path) {
+                page(project)
+                    .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                    .toolbar {
+                        if columns == .detailOnly {
+                            ToolbarItem(placement: .navigation) {
+                                Button { columns = .all } label: { Image(systemName: "sidebar.left") }
+                                    .accessibilityLabel("Show Sidebar")
+                                    .accessibilityIdentifier("show-sidebar")
+                            }
+                        }
+                    }
+            }
+            .id(nav.tab)
+            .inspector(isPresented: Binding(get: { pane }, set: { if !$0 { nav.closePane() } })) {
+                if let chat {
+                    MacPane(project: chat).inspectorColumnWidth(MacMetrics.pane)
+                }
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .toolbar(removing: .title)
+        .background(Theme.bg.ignoresSafeArea())
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: pane && width < MacMetrics.tight, initial: true) { _, tight in
+            withAnimation(.snappy(duration: 0.3)) { columns = tight ? .detailOnly : .all }
+        }
+        .onChange(of: nav.account) { _, on in
+            guard on else { return }
+            nav.account = false
+            openSettings()
+        }
+        .onExitCommand { if pane { nav.closePane() } }
+        .holdLayer("chat")
+        .modifier(RootSheets())
+        .region("mac-window")
+        .task(id: "inbox") { await client.watching([Streams.inbox]) }
+    }
+
+    private static let product = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
+
+    /// The stack the main column pushes on. The project chat pushes nothing: its pages open in the pane.
+    private var path: Binding<[Route]> {
+        switch nav.tab {
+        case .projects: .constant([])
+        case .inbox: Binding(get: { nav.inboxPath }, set: { nav.inboxPath = $0 })
+        case .schedules: Binding(get: { nav.schedulesPath }, set: { nav.schedulesPath = $0 })
+        case .machines: Binding(get: { nav.machinesPath }, set: { nav.machinesPath = $0 })
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ project: String?) -> some View {
+        switch nav.tab {
+        case .projects:
+            if let project {
+                ChatScreen(project: project).modifier(MacColumn()).id(project)
+            } else if model.projectsLoaded {
+                StateView(scene: .projects, title: "Welcome to \(Self.product)", button: "New Project", buttonID: "new-project-zero") {
+                    nav.newProject = true
+                }
+                .background(Theme.bg.ignoresSafeArea())
+                .region("first-run")
+            } else {
+                Theme.bg.ignoresSafeArea()
+            }
+        case .inbox: InboxScreen().macPage("Inbox")
+        case .schedules: SchedulesHome().macPage("Schedules")
+        case .machines: MachinesScreen().macPage("Machines", limit: MacMetrics.wide)
+        }
+    }
+}
+
+/// The pane beside the chat (mac-spec, The pane): the project's Overview at its root, threads and folders pushed on
+/// it. It narrows the chat and never covers it.
+struct MacPane: View {
+    @Environment(Nav.self) private var nav
+    let project: String
+
+    var body: some View {
+        @Bindable var nav = nav
+        NavigationStack(path: $nav.projectsPath) {
+            OverviewScreen(project: project)
+                .fileHost()
+                .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+        .id(project)
+        .safeAreaPadding(.bottom, MacMetrics.inputBottom)
+        .region("pane")
+    }
+}
+#endif
