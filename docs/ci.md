@@ -33,7 +33,8 @@ No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` 
 
 ## Before you push
 
-Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). Decide from the change
+Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). The pre-push hook
+runs the structure check on every push (`mise run structure`, [structure.md](structure.md)). Decide from the change
 whether it needs an end-to-end run at all, then run only the affected tests.
 
 | Change | What to run |

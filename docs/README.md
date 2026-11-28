@@ -19,6 +19,7 @@ Start with the overview, then read the page for the part you are changing.
 | [run-a-broker.md](run-a-broker.md) | Deployment and operations: flags, environment, data folder, trial broker, backups |
 | [apps.md](apps.md) | Clients: the shared Rust core, web app, desktop shell, iPhone/iPad/Mac apps, push and widgets |
 | [development.md](development.md) | Working in the repo: tools, codegen, tests (end-to-end only), workflows and lanes |
+| [structure.md](structure.md) | Where code goes in every language, the size limits, and the check that enforces them |
 | [ci.md](ci.md) | What runs on GitHub (only release and deploy) and which tests to run before you push |
 | [apple-runner.md](apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
 | [gaps.md](gaps.md) | Every known difference between the design and the code, in one list |

@@ -16,8 +16,8 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
-| `tools/` | `affected` (CI lanes), `rename` (product.json), `gen-components` | |
-| `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, CI, gaps), `adr/` | |
+| `tools/` | `affected` (CI lanes), `structure` (structure check), `rename` (product.json), `gen-components` | |
+| `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, structure, CI, gaps), `adr/` | |
 
 ## Commands
 
@@ -29,6 +29,7 @@ mise run //services:check    # one lane
 mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/ci.md)
 mise run //deploy:up         # Postgres, object storage, LiveKit
 mise run affected            # lanes your diff touches
+mise run structure           # file and folder size, generated names (also the pre-push hook; docs/structure.md)
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 ```
 
@@ -39,6 +40,9 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Biome (ADR 0005). Only `lease` imports `vault`; harness adapters never
   import broker or daemon code; `@app/ui` never imports `@app/client`.
+- Structure (`docs/structure.md`, ADR 0006): group code by feature, one main thing per file, at most 500 lines a file
+  and 15 source files a folder. New code goes where the target layout puts it, in a new file: a file on
+  `tools/structure/baseline.json` may shrink but never grow. Never add to the baseline by hand.
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
 - Docs ship with the change: update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you open or close a gap.

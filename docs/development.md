@@ -64,6 +64,11 @@ own database.
 
 Decide from the change whether e2e is needed at all: docs, styling and non-functional changes do not need it.
 
+## Structure
+
+Where code goes and how big a file or folder may get is in [structure.md](structure.md). `mise run structure`
+checks it in under a second; `mise install` sets the pre-push hook that runs it (`mise run hooks` by hand).
+
 ## CI
 
 The owner's GitHub Actions minutes and the Mac are limited, so only release and deploy run on their own. Checks and

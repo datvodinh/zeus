@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a push that breaks the structure rules (docs/structure.md). Installed by `mise run hooks`.
+# It takes well under a second. Other checks stay with `mise run //<lane>:check`.
+exec node "$(git rev-parse --show-toplevel)/tools/structure/check.mjs"
