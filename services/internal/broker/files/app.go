@@ -1,25 +1,20 @@
-package broker
+package files
 
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"image"
 	_ "image/gif" // thumbnails
-	"image/jpeg"
 	_ "image/png" // thumbnails
 	"mime"
-	"net/http"
 	"path"
 	"sort"
-	"strconv"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
@@ -35,7 +30,7 @@ const (
 
 func filesStream(project string) string { return "files:" + project }
 
-func fileMime(p string) string {
+func Mime(p string) string {
 	switch strings.ToLower(path.Ext(p)) {
 	case ".md", ".markdown":
 		return "text/markdown"
@@ -51,7 +46,7 @@ func fileMime(p string) string {
 
 // titles caches thread titles for one listing.
 type titles struct {
-	s *Server
+	s *Service
 	m map[string]string
 }
 
@@ -72,26 +67,26 @@ func (t *titles) of(ctx context.Context, id string) string {
 	return t.m[id]
 }
 
-func (s *Server) fileEntry(ctx context.Context, f store.ProjectFile, tt *titles) *pb.FileEntry {
-	e := &pb.FileEntry{Path: f.Path, Name: path.Base(f.Path), Kind: "file", Size: f.Size, Version: f.Version, Mime: fileMime(f.Path),
-		By: &pb.FileBy{Kind: f.Actor, ThreadId: f.ThreadID}, ModifiedMs: ms(f.UpdatedAt), ConflictOf: f.ConflictOf}
+func (s *Service) fileEntry(ctx context.Context, f store.ProjectFile, tt *titles) *pb.FileEntry {
+	e := &pb.FileEntry{Path: f.Path, Name: path.Base(f.Path), Kind: "file", Size: f.Size, Version: f.Version, Mime: Mime(f.Path),
+		By: &pb.FileBy{Kind: f.Actor, ThreadId: f.ThreadID}, ModifiedMs: pgval.Ms(f.UpdatedAt), ConflictOf: f.ConflictOf}
 	if tt != nil {
 		e.By.ThreadTitle = tt.of(ctx, f.ThreadID)
 	}
 	if strings.HasPrefix(f.Path, trashDir) {
-		e.DeletedMs = ms(f.UpdatedAt)
+		e.DeletedMs = pgval.Ms(f.UpdatedAt)
 	}
 	return e
 }
 
-func (s *Server) fileChanged(ctx context.Context, f store.ProjectFile, change, old string) {
+func (s *Service) fileChanged(ctx context.Context, f store.ProjectFile, change, old string) {
 	e := s.fileEntry(ctx, f, &titles{s: s})
-	s.emit(ctx, filesStream(f.ProjectID), &pb.StreamEvent{Id: "file:" + f.Path, Kind: "file.changed",
+	s.host.Emit(ctx, filesStream(f.ProjectID), &pb.StreamEvent{Id: "file:" + f.Path, Kind: "file.changed",
 		Body: &pb.StreamEvent_FileChanged{FileChanged: &pb.FileChanged{File: e, Change: change, OldPath: old}}})
 }
 
 // allEntries: every file of the project as entries, the rendered ones included.
-func (s *Server) allEntries(ctx context.Context, project string) ([]*pb.FileEntry, error) {
+func (s *Service) allEntries(ctx context.Context, project string) ([]*pb.FileEntry, error) {
 	stored, err := s.q.ListFiles(ctx, project)
 	if err != nil {
 		return nil, err
@@ -102,13 +97,13 @@ func (s *Server) allEntries(ctx context.Context, project string) ([]*pb.FileEntr
 		out = append(out, s.fileEntry(ctx, f, tt))
 	}
 	for p, b := range s.generatedFiles(ctx, project, nil, stored) {
-		out = append(out, &pb.FileEntry{Path: p, Name: path.Base(p), Kind: "file", Size: int64(len(b)), Mime: fileMime(p), ReadOnly: true,
+		out = append(out, &pb.FileEntry{Path: p, Name: path.Base(p), Kind: "file", Size: int64(len(b)), Mime: Mime(p), ReadOnly: true,
 			By: &pb.FileBy{Kind: "coordinator"}})
 	}
 	return out, nil
 }
 
-func (s *Server) appFilesList(ctx context.Context, req *pb.FilesList) (*pb.Files, error) {
+func (s *Service) AppList(ctx context.Context, req *pb.FilesList) (*pb.Files, error) {
 	if _, err := s.q.GetProject(ctx, req.Project); err != nil {
 		return nil, wire.Errf("not_found", "no such project")
 	}
@@ -179,7 +174,7 @@ func (s *Server) appFilesList(ctx context.Context, req *pb.FilesList) (*pb.Files
 }
 
 // filesSearch: names holding every word, and up to 3 lines per text file holding every word, with the matches.
-func (s *Server) filesSearch(ctx context.Context, req *pb.FilesSearch) (*pb.FileSearchResult, error) {
+func (s *Service) Search(ctx context.Context, req *pb.FilesSearch) (*pb.FileSearchResult, error) {
 	words := strings.Fields(strings.ToLower(req.Query))
 	if len(words) == 0 {
 		return nil, bad("query is empty")
@@ -271,24 +266,24 @@ func (s *Server) filesSearch(ctx context.Context, req *pb.FilesSearch) (*pb.File
 	return out, nil
 }
 
-func (s *Server) fileVersions(ctx context.Context, req *pb.FileVersions) (*pb.FileVersionList, error) {
+func (s *Service) Versions(ctx context.Context, req *pb.FileVersions) (*pb.FileVersionList, error) {
 	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: req.Project, Path: req.Path})
 	if err != nil {
 		return nil, wire.Errf("not_found", "no such file")
 	}
 	tt := &titles{s: s}
-	out := &pb.FileVersionList{Versions: []*pb.FileVersion{{Version: cur.Version, Size: cur.Size, AtMs: ms(cur.UpdatedAt),
+	out := &pb.FileVersionList{Versions: []*pb.FileVersion{{Version: cur.Version, Size: cur.Size, AtMs: pgval.Ms(cur.UpdatedAt),
 		By: &pb.FileBy{Kind: cur.Actor, ThreadId: cur.ThreadID, ThreadTitle: tt.of(ctx, cur.ThreadID)}}}}
 	vs, _ := s.q.FileVersionsOf(ctx, store.FileVersionsOfParams{ProjectID: req.Project, Path: req.Path})
 	for _, v := range vs {
-		out.Versions = append(out.Versions, &pb.FileVersion{Version: v.Version, Size: v.Size, AtMs: ms(v.UpdatedAt),
+		out.Versions = append(out.Versions, &pb.FileVersion{Version: v.Version, Size: v.Size, AtMs: pgval.Ms(v.UpdatedAt),
 			By: &pb.FileBy{Kind: v.Actor, ThreadId: v.ThreadID, ThreadTitle: tt.of(ctx, v.ThreadID)}})
 	}
 	return out, nil
 }
 
 // under returns the stored files at p, or under p/ when p is a folder.
-func (s *Server) under(ctx context.Context, project, p string) []store.ProjectFile {
+func (s *Service) under(ctx context.Context, project, p string) []store.ProjectFile {
 	stored, _ := s.q.ListFiles(ctx, project)
 	var out []store.ProjectFile
 	for _, f := range stored {
@@ -299,14 +294,14 @@ func (s *Server) under(ctx context.Context, project, p string) []store.ProjectFi
 	return out
 }
 
-func (s *Server) entryAt(ctx context.Context, project, p string) *pb.FileEntry {
+func (s *Service) entryAt(ctx context.Context, project, p string) *pb.FileEntry {
 	if f, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p}); err == nil {
 		return s.fileEntry(ctx, f, &titles{s: s})
 	}
 	return &pb.FileEntry{Path: p, Name: path.Base(p), Kind: "dir", ChildCount: int32(len(s.under(ctx, project, p)))}
 }
 
-func (s *Server) renameFile(ctx context.Context, project, from, to, change string) error {
+func (s *Service) renameFile(ctx context.Context, project, from, to, change string) error {
 	f, err := s.q.RenameFile(ctx, store.RenameFileParams{ProjectID: project, Path: from, ToPath: to})
 	if err != nil {
 		return err
@@ -316,7 +311,7 @@ func (s *Server) renameFile(ctx context.Context, project, from, to, change strin
 	return nil
 }
 
-func (s *Server) fileMove(ctx context.Context, req *pb.FileMove) (*pb.FileEntry, error) {
+func (s *Service) Move(ctx context.Context, req *pb.FileMove) (*pb.FileEntry, error) {
 	from, err := cleanFilePath(req.From, true)
 	if err != nil {
 		return nil, err
@@ -345,7 +340,7 @@ func (s *Server) fileMove(ctx context.Context, req *pb.FileMove) (*pb.FileEntry,
 	return s.entryAt(ctx, req.Project, to), nil
 }
 
-func (s *Server) fileDelete(ctx context.Context, req *pb.FileDelete) error {
+func (s *Service) Delete(ctx context.Context, req *pb.FileDelete) error {
 	p, err := cleanFilePath(req.Path, true)
 	if err != nil {
 		return err
@@ -363,7 +358,7 @@ func (s *Server) fileDelete(ctx context.Context, req *pb.FileDelete) error {
 }
 
 // freeName is p, or "stem 2.ext", "stem 3.ext" … when p is taken.
-func (s *Server) freeName(ctx context.Context, project, p string) string {
+func (s *Service) freeName(ctx context.Context, project, p string) string {
 	ext := path.Ext(p)
 	stem := strings.TrimSuffix(p, ext)
 	for i := 1; i < 1000; i++ {
@@ -378,7 +373,7 @@ func (s *Server) freeName(ctx context.Context, project, p string) string {
 	return stem + " " + ids.New("x") + ext
 }
 
-func (s *Server) fileRestore(ctx context.Context, req *pb.FileRestore) (*pb.FileEntry, error) {
+func (s *Service) Restore(ctx context.Context, req *pb.FileRestore) (*pb.FileEntry, error) {
 	p := strings.TrimSuffix(req.Path, "/")
 	if !strings.HasPrefix(p, trashDir) {
 		p = trashDir + p
@@ -396,7 +391,7 @@ func (s *Server) fileRestore(ctx context.Context, req *pb.FileRestore) (*pb.File
 	return s.entryAt(ctx, req.Project, orig), nil
 }
 
-func (s *Server) conflictResolve(ctx context.Context, req *pb.ConflictResolve) (*pb.FileEntry, error) {
+func (s *Service) ConflictResolve(ctx context.Context, req *pb.ConflictResolve) (*pb.FileEntry, error) {
 	cp, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: req.Project, Path: req.CopyPath})
 	if err != nil || cp.ConflictOf == "" {
 		return nil, wire.Errf("not_found", "no such conflict copy")
@@ -421,7 +416,7 @@ func (s *Server) conflictResolve(ctx context.Context, req *pb.ConflictResolve) (
 }
 
 // fileRefs resolves a message's attachments to files in the project.
-func (s *Server) fileRefs(ctx context.Context, project string, atts []*pb.ChatAttachment) ([]*pb.FileRef, error) {
+func (s *Service) Refs(ctx context.Context, project string, atts []*pb.ChatAttachment) ([]*pb.FileRef, error) {
 	var out []*pb.FileRef
 	for _, a := range atts {
 		p := a.GetPath()
@@ -432,7 +427,7 @@ func (s *Server) fileRefs(ctx context.Context, project string, atts []*pb.ChatAt
 			}
 			p = u.Path
 		}
-		ref, err := s.fileRef(ctx, project, p)
+		ref, err := s.Ref(ctx, project, p)
 		if err != nil {
 			return nil, err
 		}
@@ -441,22 +436,22 @@ func (s *Server) fileRefs(ctx context.Context, project string, atts []*pb.ChatAt
 	return out, nil
 }
 
-func (s *Server) fileRef(ctx context.Context, project, p string) (*pb.FileRef, error) {
+func (s *Service) Ref(ctx context.Context, project, p string) (*pb.FileRef, error) {
 	p, err := cleanFilePath(p, false)
 	if err != nil {
 		return nil, err
 	}
 	if generatedPath(p) {
-		return &pb.FileRef{Path: p, Mime: fileMime(p)}, nil
+		return &pb.FileRef{Path: p, Mime: Mime(p)}, nil
 	}
 	f, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
 	if err != nil {
 		return nil, bad("no file %s in the project", p)
 	}
-	return &pb.FileRef{Path: f.Path, Size: f.Size, Mime: fileMime(f.Path)}, nil
+	return &pb.FileRef{Path: f.Path, Size: f.Size, Mime: Mime(f.Path)}, nil
 }
 
-func refPaths(refs []*pb.FileRef) string {
+func RefPaths(refs []*pb.FileRef) string {
 	var ps []string
 	for _, r := range refs {
 		ps = append(ps, r.Path)
@@ -465,7 +460,7 @@ func refPaths(refs []*pb.FileRef) string {
 }
 
 // filesUpkeep drops earlier versions past 10 or 30 days, and files deleted more than 30 days ago.
-func (s *Server) filesUpkeep(ctx context.Context) {
+func (s *Service) Upkeep(ctx context.Context) {
 	if vs, err := s.q.OldFileVersions(ctx); err == nil {
 		for _, v := range vs {
 			_ = s.blobs.Delete(v.Blob)
@@ -477,154 +472,4 @@ func (s *Server) filesUpkeep(ctx context.Context) {
 			s.dropFile(ctx, f)
 		}
 	}
-}
-
-// --- HTTP for the apps (session cookie): upload, download, thumbnail.
-
-func (s *Server) appFileProject(w http.ResponseWriter, r *http.Request) (string, bool) {
-	pr, err := s.q.GetProject(r.Context(), r.PathValue("project"))
-	if err != nil {
-		http.Error(w, "no such project", http.StatusNotFound)
-		return "", false
-	}
-	return pr.ID, true
-}
-
-// fileUpload: POST /v1/files/{project}/upload?name=, the body is the file. It lands in uploads/<date>/.
-func (s *Server) fileUpload(w http.ResponseWriter, r *http.Request) {
-	project, ok := s.appFileProject(w, r)
-	if !ok {
-		return
-	}
-	ctx := r.Context()
-	name := path.Base(strings.ReplaceAll(strings.TrimSpace(r.URL.Query().Get("name")), "\\", "/"))
-	if name == "" || name == "." || name == "/" || strings.HasPrefix(name, ".") {
-		http.Error(w, "name is the file's name", http.StatusBadRequest)
-		return
-	}
-	if r.ContentLength > fileMax {
-		http.Error(w, "Files are up to "+sizeWord(fileMax), http.StatusRequestEntityTooLarge)
-		return
-	}
-	day := time.Now().In(s.workspaceTZ(ctx)).Format("2006-01-02")
-	p := s.freeName(ctx, project, "uploads/"+day+"/"+name)
-	f, _, err := s.putFile(ctx, project, p, 0, http.MaxBytesReader(w, r.Body, fileMax+1), "human", "", "you")
-	if err != nil {
-		httpErr(w, err)
-		return
-	}
-	id := ids.New("up")
-	if err := s.q.AddUpload(ctx, store.AddUploadParams{ID: id, ProjectID: project, Path: f.Path}); err != nil {
-		httpErr(w, err)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"upload_id": id, "path": f.Path, "size": f.Size, "mime": fileMime(f.Path)})
-}
-
-// fileBytes reads path at version v (0: the current one).
-func (s *Server) fileBytes(ctx context.Context, project, p string, v int) ([]byte, time.Time, error) {
-	var buf bytes.Buffer
-	if v > 0 {
-		if cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p}); err == nil && int(cur.Version) != v {
-			old, err := s.q.GetFileVersion(ctx, store.GetFileVersionParams{ProjectID: project, Path: p, Version: int32(v)})
-			if err != nil {
-				return nil, time.Time{}, wire.Errf("not_found", "no such version")
-			}
-			err = s.blobs.Get(project, old.Blob, &buf)
-			return buf.Bytes(), old.UpdatedAt.Time, err
-		}
-	}
-	if err := s.readFile(ctx, project, nil, p, &buf); err != nil {
-		return nil, time.Time{}, err
-	}
-	mod := time.Now()
-	if f, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p}); err == nil {
-		mod = f.UpdatedAt.Time
-	}
-	return buf.Bytes(), mod, nil
-}
-
-// fileDownload: GET /v1/files/{project}/raw?path=&v=, with Range.
-func (s *Server) fileDownload(w http.ResponseWriter, r *http.Request) {
-	project, ok := s.appFileProject(w, r)
-	if !ok {
-		return
-	}
-	p := r.URL.Query().Get("path")
-	v, _ := strconv.Atoi(r.URL.Query().Get("v"))
-	b, mod, err := s.fileBytes(r.Context(), project, p, v)
-	if err != nil {
-		httpErr(w, err)
-		return
-	}
-	w.Header().Set("Content-Type", fileMime(p))
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	// A page or SVG someone wrote opens in a sandbox with no origin: it never runs as the app, with your session.
-	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'")
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": path.Base(p)}))
-	http.ServeContent(w, r, path.Base(p), mod, bytes.NewReader(b))
-}
-
-// fileThumb: GET /v1/files/{project}/thumb?path=&v=, a JPEG that fits 132 px, for images.
-func (s *Server) fileThumb(w http.ResponseWriter, r *http.Request) {
-	project, ok := s.appFileProject(w, r)
-	if !ok {
-		return
-	}
-	p := r.URL.Query().Get("path")
-	if !strings.HasPrefix(fileMime(p), "image/") {
-		http.Error(w, "no thumbnail for this kind of file", http.StatusNotFound)
-		return
-	}
-	v, _ := strconv.Atoi(r.URL.Query().Get("v"))
-	b, _, err := s.fileBytes(r.Context(), project, p, v)
-	if err != nil {
-		httpErr(w, err)
-		return
-	}
-	img, _, err := image.Decode(bytes.NewReader(b))
-	if err != nil {
-		http.Error(w, "not an image this broker can read", http.StatusUnsupportedMediaType)
-		return
-	}
-	var out bytes.Buffer
-	if err := jpeg.Encode(&out, shrink(img, thumbSide), &jpeg.Options{Quality: 80}); err != nil {
-		httpErr(w, err)
-		return
-	}
-	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
-	_, _ = w.Write(out.Bytes())
-}
-
-// shrink scales img to fit side×side by averaging the pixels each output pixel covers.
-func shrink(img image.Image, side int) image.Image {
-	b := img.Bounds()
-	w, h := b.Dx(), b.Dy()
-	if w == 0 || h == 0 {
-		return img
-	}
-	scale := float64(side) / float64(max(w, h))
-	if scale > 1 {
-		scale = 1
-	}
-	ow, oh := max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
-	out := image.NewRGBA(image.Rect(0, 0, ow, oh))
-	for y := 0; y < oh; y++ {
-		y0, y1 := b.Min.Y+y*h/oh, b.Min.Y+max((y+1)*h/oh, y*h/oh+1)
-		for x := 0; x < ow; x++ {
-			x0, x1 := b.Min.X+x*w/ow, b.Min.X+max((x+1)*w/ow, x*w/ow+1)
-			var r, g, bl, a, n uint64
-			for yy := y0; yy < y1; yy++ {
-				for xx := x0; xx < x1; xx++ {
-					cr, cg, cb, ca := img.At(xx, yy).RGBA()
-					r, g, bl, a, n = r+uint64(cr), g+uint64(cg), bl+uint64(cb), a+uint64(ca), n+1
-				}
-			}
-			i := out.PixOffset(x, y)
-			out.Pix[i], out.Pix[i+1], out.Pix[i+2], out.Pix[i+3] = uint8(r/n>>8), uint8(g/n>>8), uint8(bl/n>>8), uint8(a/n>>8)
-		}
-	}
-	return out
 }

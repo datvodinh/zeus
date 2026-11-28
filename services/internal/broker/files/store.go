@@ -1,28 +1,22 @@
-package broker
+package files
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"path"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
 	"example.com/app/services/internal/broker/blob"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
-	"example.com/app/services/internal/common/secrets"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -72,7 +66,7 @@ func generatedPath(p string) bool { return p == "README.md" || strings.HasPrefix
 func shaHex(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
 
 // generatedFiles renders memory/ (what the thread may see) and the README.md map of the folder.
-func (s *Server) generatedFiles(ctx context.Context, project string, t *store.Thread, stored []store.ProjectFile) map[string][]byte {
+func (s *Service) generatedFiles(ctx context.Context, project string, t *store.Thread, stored []store.ProjectFile) map[string][]byte {
 	out := map[string][]byte{}
 	all, _ := s.q.ListMemory(ctx, store.ListMemoryParams{Project: project, Lim: 2000})
 	byFile := map[string]*strings.Builder{}
@@ -85,7 +79,7 @@ func (s *Server) generatedFiles(ctx context.Context, project string, t *store.Th
 		b.WriteString(line)
 	}
 	for _, e := range all {
-		if e.Status != "active" || !s.memory.Visible(e, t) {
+		if e.Status != "active" || !s.host.MemoryVisible(e, t) {
 			continue
 		}
 		file := "memory/knowledge.md"
@@ -152,7 +146,7 @@ func sizeWord(n int64) string {
 }
 
 // listFiles is the folder as one reader sees it: stored files and the rendered ones.
-func (s *Server) listFiles(ctx context.Context, project string, t *store.Thread) ([]fileRef, map[string][]byte, error) {
+func (s *Service) listFiles(ctx context.Context, project string, t *store.Thread) ([]fileRef, map[string][]byte, error) {
 	stored, err := s.q.ListFiles(ctx, project)
 	if err != nil {
 		return nil, nil, err
@@ -170,7 +164,7 @@ func (s *Server) listFiles(ctx context.Context, project string, t *store.Thread)
 }
 
 // readFile writes one file of the folder to w.
-func (s *Server) readFile(ctx context.Context, project string, t *store.Thread, p string, w io.Writer) error {
+func (s *Service) readFile(ctx context.Context, project string, t *store.Thread, p string, w io.Writer) error {
 	p, err := cleanFilePath(p, false)
 	if err != nil {
 		return err
@@ -193,7 +187,7 @@ func (s *Server) readFile(ctx context.Context, project string, t *store.Thread, 
 
 // putFile stores a new version of p. base is the version the writer saw (0: it did not have the file; -1: no
 // check). On a conflict the content lands at a conflict copy beside it, and that path is returned.
-func (s *Server) putFile(ctx context.Context, project, p string, base int32, body io.Reader, actor, thread, who string) (store.ProjectFile, bool, error) {
+func (s *Service) putFile(ctx context.Context, project, p string, base int32, body io.Reader, actor, thread, who string) (store.ProjectFile, bool, error) {
 	p, err := cleanFilePath(p, true)
 	if err != nil {
 		return store.ProjectFile{}, false, err
@@ -272,7 +266,7 @@ func (s *Server) putFile(ctx context.Context, project, p string, base int32, bod
 }
 
 // trashFile moves p under .trash/, replacing an older deleted copy. base as in putFile.
-func (s *Server) trashFile(ctx context.Context, project, p string, base int32) error {
+func (s *Service) trashFile(ctx context.Context, project, p string, base int32) error {
 	p, err := cleanFilePath(p, true)
 	if err != nil {
 		return err
@@ -302,7 +296,7 @@ func (s *Server) trashFile(ctx context.Context, project, p string, base int32) e
 }
 
 // dropFile removes a file for good, with its earlier versions.
-func (s *Server) dropFile(ctx context.Context, f store.ProjectFile) {
+func (s *Service) dropFile(ctx context.Context, f store.ProjectFile) {
 	if vs, err := s.q.FileVersionsOf(ctx, store.FileVersionsOfParams{ProjectID: f.ProjectID, Path: f.Path}); err == nil {
 		for _, v := range vs {
 			_ = s.blobs.Delete(v.Blob)
@@ -311,227 +305,4 @@ func (s *Server) dropFile(ctx context.Context, f store.ProjectFile) {
 	}
 	_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: f.ProjectID, Path: f.Path})
 	_ = s.blobs.Delete(f.Blob)
-}
-
-// --- the daemon's side: a run syncs its copy over its machine's certificate.
-
-func (s *Server) fileRun(w http.ResponseWriter, r *http.Request) (store.Run, store.Thread, bool) {
-	m, _, code, why := s.certMachine(r)
-	if code != 0 {
-		http.Error(w, why, code)
-		return store.Run{}, store.Thread{}, false
-	}
-	run, err := s.q.GetRun(r.Context(), r.PathValue("run"))
-	if err != nil || text(run.MachineID) != m.ID || (run.State != "starting" && run.State != "running") {
-		http.Error(w, "no such live run on this machine", http.StatusNotFound)
-		return run, store.Thread{}, false
-	}
-	t, err := s.q.GetThread(r.Context(), run.ThreadID)
-	if err != nil {
-		http.Error(w, "no such thread", http.StatusNotFound)
-		return run, t, false
-	}
-	return run, t, true
-}
-
-func httpErr(w http.ResponseWriter, err error) {
-	var we *wire.Error
-	switch {
-	case errors.Is(err, errFileConflict):
-		http.Error(w, err.Error(), http.StatusConflict)
-	case errors.As(err, &we) && we.Code == "conflict":
-		http.Error(w, we.Message, http.StatusConflict)
-	case errors.As(err, &we) && we.Code == "not_found":
-		http.Error(w, we.Message, http.StatusNotFound)
-	case errors.As(err, &we) && we.Code == "too_big":
-		http.Error(w, we.Message, http.StatusRequestEntityTooLarge)
-	case errors.As(err, &we) && we.Code == "bad_request":
-		http.Error(w, we.Message, http.StatusBadRequest)
-	default:
-		http.Error(w, "could not do that", http.StatusInternalServerError)
-	}
-}
-
-// filesList: GET /v1/files/{run}, the folder's listing for the run's thread.
-func (s *Server) filesList(w http.ResponseWriter, r *http.Request) {
-	_, t, ok := s.fileRun(w, r)
-	if !ok {
-		return
-	}
-	refs, _, err := s.listFiles(r.Context(), t.ProjectID, &t)
-	if err != nil {
-		httpErr(w, err)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"files": refs})
-}
-
-// filesGet: GET /v1/files/{run}/raw?path=
-func (s *Server) filesGet(w http.ResponseWriter, r *http.Request) {
-	_, t, ok := s.fileRun(w, r)
-	if !ok {
-		return
-	}
-	var buf bytes.Buffer
-	if err := s.readFile(r.Context(), t.ProjectID, &t, r.URL.Query().Get("path"), &buf); err != nil {
-		httpErr(w, err)
-		return
-	}
-	w.Header().Set("Content-Type", "application/octet-stream")
-	_, _ = w.Write(buf.Bytes())
-}
-
-// filesPut: PUT /v1/files/{run}/raw?path=&base=, a changed file from the run's copy at turn end.
-func (s *Server) filesPut(w http.ResponseWriter, r *http.Request) {
-	run, t, ok := s.fileRun(w, r)
-	if !ok {
-		return
-	}
-	base, err := strconv.Atoi(r.URL.Query().Get("base"))
-	if err != nil || base < 0 {
-		http.Error(w, "base is the version the run had (0 for a new file)", http.StatusBadRequest)
-		return
-	}
-	f, conflict, err := s.putFile(r.Context(), t.ProjectID, r.URL.Query().Get("path"), int32(base), http.MaxBytesReader(w, r.Body, fileMax+1),
-		"thread", t.ID, oneLine(t.Title, 40))
-	if err != nil {
-		httpErr(w, err)
-		return
-	}
-	s.audit(r.Context(), text(run.MachineID), "file.put", map[string]any{"thread": t.ID, "path": f.Path, "bytes": f.Size, "conflict": conflict})
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"path": f.Path, "version": f.Version, "sha256": f.Sha256, "conflict": conflict})
-}
-
-// filesDelete: DELETE /v1/files/{run}/raw?path=&base=, a file the run removed from its copy.
-func (s *Server) filesDelete(w http.ResponseWriter, r *http.Request) {
-	run, t, ok := s.fileRun(w, r)
-	if !ok {
-		return
-	}
-	base, err := strconv.Atoi(r.URL.Query().Get("base"))
-	if err != nil || base < 1 {
-		http.Error(w, "base is the version the run had", http.StatusBadRequest)
-		return
-	}
-	p := r.URL.Query().Get("path")
-	if err := s.trashFile(r.Context(), t.ProjectID, p, int32(base)); err != nil {
-		httpErr(w, err)
-		return
-	}
-	s.audit(r.Context(), text(run.MachineID), "file.delete", map[string]any{"thread": t.ID, "path": p})
-	w.WriteHeader(http.StatusNoContent)
-}
-
-// --- the coordinator's tools.
-
-func (s *Server) filesTool(ctx context.Context, project, tool string, args map[string]any) (map[string]any, error) {
-	str := func(k string) string { v, _ := args[k].(string); return v }
-	switch tool {
-	case "files_list":
-		refs, _, err := s.listFiles(ctx, project, nil)
-		if err != nil {
-			return nil, err
-		}
-		prefix := strings.TrimPrefix(str("prefix"), "./")
-		var out []fileRef
-		for _, f := range refs {
-			if strings.HasPrefix(f.Path, prefix) && (!strings.HasPrefix(f.Path, trashDir) || strings.HasPrefix(prefix, trashDir)) {
-				out = append(out, f)
-			}
-		}
-		return map[string]any{"files": out, "count": len(out)}, nil
-	case "files_read":
-		var buf bytes.Buffer
-		if err := s.readFile(ctx, project, nil, str("path"), &buf); err != nil {
-			return nil, err
-		}
-		b := buf.Bytes()
-		if !utf8.Valid(b) {
-			return map[string]any{"path": str("path"), "binary": true, "size": len(b)}, nil
-		}
-		out := map[string]any{"path": str("path"), "size": len(b)}
-		if len(b) > readMax {
-			b, out["truncated"] = b[:readMax], true
-		}
-		out["text"] = string(b)
-		if f, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: str("path")}); err == nil {
-			out["version"] = f.Version
-		}
-		return out, nil
-	case "files_write":
-		body := str("text")
-		if secrets.Match([]byte(body)) {
-			return nil, bad("that looks like a secret; project files never hold credentials")
-		}
-		base := int32(-1)
-		if v, ok := args["if_version"].(float64); ok {
-			base = int32(v)
-		}
-		f, conflict, err := s.putFile(ctx, project, str("path"), base, strings.NewReader(body), "coordinator", "", "coordinator")
-		if err != nil {
-			return nil, err
-		}
-		return map[string]any{"path": f.Path, "version": f.Version, "conflict": conflict}, nil
-	case "files_delete":
-		if err := s.trashFile(ctx, project, str("path"), -1); err != nil {
-			return nil, err
-		}
-		return map[string]any{"ok": true, "moved_to": trashDir + str("path")}, nil
-	case "files_search":
-		return s.searchFiles(ctx, project, str("query"), str("prefix"))
-	}
-	return nil, wire.Errf("not_found", "unknown files tool %s", tool)
-}
-
-// searchFiles is grep over the folder's text files: lines holding every word, case-insensitive.
-func (s *Server) searchFiles(ctx context.Context, project, query, prefix string) (map[string]any, error) {
-	words := strings.Fields(strings.ToLower(query))
-	if len(words) == 0 {
-		return nil, bad("query is empty")
-	}
-	refs, gen, err := s.listFiles(ctx, project, nil)
-	if err != nil {
-		return nil, err
-	}
-	type hit struct {
-		Path string `json:"path"`
-		Line int    `json:"line"`
-		Text string `json:"text"`
-	}
-	var hits []hit
-	for _, f := range refs {
-		if !strings.HasPrefix(f.Path, prefix) || strings.HasPrefix(f.Path, trashDir) || f.Size > 1<<20 {
-			continue
-		}
-		b, ok := gen[f.Path]
-		if !ok {
-			var buf bytes.Buffer
-			if err := s.readFile(ctx, project, nil, f.Path, &buf); err != nil {
-				continue
-			}
-			b = buf.Bytes()
-		}
-		if !utf8.Valid(b) {
-			continue
-		}
-		for i, l := range strings.Split(string(b), "\n") {
-			low := strings.ToLower(l)
-			all := true
-			for _, w := range words {
-				if !strings.Contains(low, w) {
-					all = false
-					break
-				}
-			}
-			if all {
-				hits = append(hits, hit{Path: f.Path, Line: i + 1, Text: oneLine(l, 200)})
-				if len(hits) >= 50 {
-					return map[string]any{"hits": hits, "count": len(hits), "more": true}, nil
-				}
-			}
-		}
-	}
-	return map[string]any{"hits": hits, "count": len(hits)}, nil
 }
