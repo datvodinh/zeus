@@ -24,7 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
 )
 

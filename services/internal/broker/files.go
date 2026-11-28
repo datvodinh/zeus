@@ -20,7 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/app/services/internal/broker/blob"
-	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/secrets"
 	"example.com/app/services/internal/common/wire"

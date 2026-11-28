@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/broker/db/gen/store"
 )
 
 // Memory upkeep without a model: commitments wake the coordinator when they come due, and once a night the broker

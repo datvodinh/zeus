@@ -45,7 +45,7 @@ linters:
               desc: placement, policy and cronexpr are pure
             - pkg: database/sql
               desc: placement, policy and cronexpr are pure
-            - pkg: example.com/app/services/internal/broker/store
+            - pkg: example.com/app/services/internal/broker/db/gen/store
               desc: placement, policy and cronexpr are pure
 formatters:
   enable:

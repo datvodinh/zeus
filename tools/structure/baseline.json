@@ -4,7 +4,6 @@
     "e2e/apple/"
   ],
   "generated": [
-    "services/internal/broker/store/",
     "apps/apple/Shared/Sources/CoreFFI/",
     "apps/apple/Shared/Sources/Tokens/Tokens.swift",
     "packages/tokens/tokens.css"
@@ -57,12 +56,5 @@
     "services/internal/broker": 36,
     "services/internal/daemon": 16
   },
-  "stubs": [
-    "services/internal/broker/approvals",
-    "services/internal/broker/gateway",
-    "services/internal/broker/registry",
-    "services/internal/daemon/credhelper",
-    "services/internal/daemon/cu",
-    "services/internal/daemon/runscript"
-  ]
+  "stubs": []
 }

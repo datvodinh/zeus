@@ -15,7 +15,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/store"
+	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
 )
 

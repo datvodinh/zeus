@@ -8,8 +8,8 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/store"
 )
 
 // briefTick posts each project's daily brief (Settings › Approvals › Daily brief) once a day, in the hour after its

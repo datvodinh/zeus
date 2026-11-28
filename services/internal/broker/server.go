@@ -28,12 +28,12 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/blob"
+	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
-	"example.com/app/services/internal/broker/store"
 	"example.com/app/services/internal/common/ids"
 )
 
@@ -167,7 +167,7 @@ func (s *Server) turnOf(run string) *turnState {
 	return v.(*turnState)
 }
 
-//go:embed all:migrations
+//go:embed all:db/migrations
 var migrationsFS embed.FS
 
 // New opens the database, runs migrations and loads keys.
@@ -292,7 +292,7 @@ func migrate(dsn string) error {
 	}
 	db := stdlib.OpenDB(*cfg)
 	defer func() { _ = db.Close() }()
-	sub, err := fs.Sub(migrationsFS, "migrations")
+	sub, err := fs.Sub(migrationsFS, "db/migrations")
 	if err != nil {
 		return err
 	}
