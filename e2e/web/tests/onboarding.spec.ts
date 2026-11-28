@@ -1,5 +1,5 @@
 import { hostname } from "node:os";
-import { expect, test } from "./stack.ts";
+import { expect, test } from "../support/stack.ts";
 
 test("first run: claim with the setup link, email code, connect Claude, pair a computer, first project", async ({ page, newBroker }) => {
   const b = await newBroker();

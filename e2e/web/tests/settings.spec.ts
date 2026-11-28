@@ -1,5 +1,5 @@
-import { coordinator, worker } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("Defaults by environment: Ask every step on Dev asks even for work inside the thread's folder", async ({ app, broker }) => {
   const p = await broker.project("Billing web");

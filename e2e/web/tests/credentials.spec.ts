@@ -1,5 +1,5 @@
-import { coordinator, worker } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 async function addKey(app: import("@playwright/test").Page) {
   await app.getByTestId("add-credential").click();
