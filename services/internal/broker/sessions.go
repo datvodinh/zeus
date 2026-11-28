@@ -161,7 +161,7 @@ func (s *Server) sessionCard(ctx context.Context, t store.Thread) map[string]any
 		"status": s.sessionStatus(ctx, t), "updated_at": t.UpdatedAt.Time.UTC().Format(time.RFC3339),
 	}
 	if t.State == "paused" {
-		card["paused_reason"] = pauseReason(t)
+		card["paused_reason"] = threadPB(t).PauseReason
 	}
 	skills := []string{}
 	var r store.Run
@@ -260,7 +260,7 @@ func (s *Server) sessionTool(ctx context.Context, r store.Run, t store.Thread, t
 		if lr, err := s.q.LastRunForThread(ctx, o.ID); err == nil {
 			summary = lr.Summary
 			if summary == "" {
-				summary = s.lastAgentText(ctx, o.ID, lr.ID)
+				summary = s.hub.LastAgentText(ctx, o.ID, lr.ID)
 			}
 		}
 		c["summary"] = cut(summary)
@@ -530,7 +530,7 @@ func (s *Server) deliverPeerMessage(ctx context.Context, from, to store.Thread, 
 		head += " This answers your message " + m.ReplyTo.String + "."
 	}
 	env, _ := json.Marshal(map[string]string{"from": from.ID, "msg": m.ID, "mode": m.Mode, "conv": m.ConvID, "trust": m.Trust, "reply_to": text(m.ReplyTo)})
-	s.deliver(ctx, to.ID, head+"\n"+m.Text+"\n"+string(env), "peer", m.Mode == "steer")
+	s.hub.Deliver(ctx, to.ID, head+"\n"+m.Text+"\n"+string(env), "peer", m.Mode == "steer")
 }
 
 func (s *Server) holdPeerMessage(ctx context.Context, from, to store.Thread, m store.PeerMessage) {
@@ -627,7 +627,7 @@ func (s *Server) sessionSpawn(ctx context.Context, parent store.Thread, args map
 	if v, ok := args["visible"].(bool); ok {
 		visible = v
 	}
-	th, err := s.startThread(ctx, startThreadArgs{Project: parent.ProjectID, Parent: parent.ID, Title: title, Goal: full, Needs: needs,
+	th, err := s.hub.Start(ctx, startThreadArgs{Project: parent.ProjectID, Parent: parent.ID, Title: title, Goal: full, Needs: needs,
 		Harness: str("harness"), Model: str("model"), Hidden: !visible})
 	if err != nil {
 		return "", err
@@ -655,7 +655,7 @@ func (s *Server) threadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn
 	if title == "" {
 		title = titleOf(goal)
 	}
-	th, err := s.startThread(ctx, startThreadArgs{Project: from.ProjectID, Title: title, Goal: goal + s.contextFrom(ctx, from, "the thread this one was started from"), Needs: ts.Needs})
+	th, err := s.hub.Start(ctx, startThreadArgs{Project: from.ProjectID, Title: title, Goal: goal + s.contextFrom(ctx, from, "the thread this one was started from"), Needs: ts.Needs})
 	if err != nil {
 		return nil, err
 	}
@@ -677,7 +677,7 @@ func (s *Server) threadStartIn(ctx context.Context, who string, ts *pb.ThreadSpa
 	if title == "" {
 		title = titleOf(goal)
 	}
-	th, err := s.startThread(ctx, startThreadArgs{Project: ts.Project, Title: title, Goal: goal, Needs: ts.Needs})
+	th, err := s.hub.Start(ctx, startThreadArgs{Project: ts.Project, Title: title, Goal: goal, Needs: ts.Needs})
 	if err != nil {
 		return nil, err
 	}
@@ -690,7 +690,7 @@ func (s *Server) threadStartIn(ctx context.Context, who string, ts *pb.ThreadSpa
 func (s *Server) contextFrom(ctx context.Context, t store.Thread, what string) string {
 	out := "\n\nContext from " + what + " (" + t.Title + "). Its goal: " + cut(t.Goal)
 	if lr, err := s.q.LastRunForThread(ctx, t.ID); err == nil {
-		if sum := s.lastAgentText(ctx, t.ID, lr.ID); sum != "" {
+		if sum := s.hub.LastAgentText(ctx, t.ID, lr.ID); sum != "" {
 			out += "\nWhere it is: " + cut(sum)
 		}
 	}
@@ -721,7 +721,7 @@ func (s *Server) sessionWait(ctx context.Context, t store.Thread, args map[strin
 			return "", err
 		}
 		if st := s.sessionStatus(ctx, o); st == "done" || st == "failed" || (st == "idle" && o.State != "paused") {
-			b, _ := json.Marshal(map[string]string{"status": "finished", "id": o.ID, "state": st, "summary": cut(s.lastSummary(ctx, o.ID))})
+			b, _ := json.Marshal(map[string]string{"status": "finished", "id": o.ID, "state": st, "summary": cut(s.hub.LastSummary(ctx, o.ID))})
 			return string(b), nil
 		}
 	}
@@ -739,7 +739,7 @@ func (s *Server) sessionWait(ctx context.Context, t store.Thread, args map[strin
 		}
 		s.sw.mu.Unlock()
 		if cur == w {
-			s.deliver(context.Background(), tid, fmt.Sprintf("sessions_wait timed out after %s; still running: %s", timeout, strings.Join(want, ", ")), "system", false)
+			s.hub.Deliver(context.Background(), tid, fmt.Sprintf("sessions_wait timed out after %s; still running: %s", timeout, strings.Join(want, ", ")), "system", false)
 		}
 	})
 	s.sw.mu.Lock()
@@ -774,9 +774,9 @@ func (s *Server) sessionFinished(ctx context.Context, t store.Thread, summary st
 	note := fmt.Sprintf("Sub-thread %q (%s) finished: %s\n%s", t.Title, t.ID, summary, tail)
 	waiting := s.waitersFor(t.ID)
 	if parent && t.ParentID.Valid && !slices.Contains(waiting, t.ParentID.String) {
-		s.deliver(ctx, t.ParentID.String, note, "system", false)
+		s.hub.Deliver(ctx, t.ParentID.String, note, "system", false)
 	}
 	for _, w := range waiting {
-		s.deliver(ctx, w, fmt.Sprintf("sessions_wait: %q (%s) %s: %s\n%s", t.Title, t.ID, st, summary, tail), "system", false)
+		s.hub.Deliver(ctx, w, fmt.Sprintf("sessions_wait: %q (%s) %s: %s\n%s", t.Title, t.ID, st, summary, tail), "system", false)
 	}
 }

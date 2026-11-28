@@ -25,7 +25,7 @@ func (h loginsHost) Audit(ctx context.Context, actor, action string, detail any)
 }
 
 func (h loginsHost) MachineName(ctx context.Context, id string) string {
-	return h.s.machineName(ctx, id)
+	return h.s.hub.MachineName(ctx, id)
 }
 
 func (h loginsHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
@@ -33,12 +33,12 @@ func (h loginsHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (s
 }
 
 func (h loginsHost) SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return h.s.setThreadState(ctx, id, state, reason, fix)
+	return h.s.hub.SetState(ctx, id, state, reason, fix)
 }
 
-func (h loginsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.emitThreadState(ctx, t) }
+func (h loginsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.hub.EmitState(ctx, t) }
 
-func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
+func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.hub.ReplacePaused(ctx) }
 
 func (h loginsHost) SetCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
 	return h.s.credentials.Set(ctx, who, c)

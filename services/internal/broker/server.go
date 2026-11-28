@@ -109,33 +109,14 @@ type Server struct {
 
 	coordToken string
 
-	mu           sync.Mutex
-	coords       map[*coordSess]struct{}
-	screens      map[string]bool   // run -> live screen announced
-	lastActivity map[string]string // machine -> activity last sent to the fleet
-	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
-	wakeKick     chan struct{}
-	inflight     map[string]*coordSess // wake id -> coordinator running it
+	mu       sync.Mutex
+	coords   map[*coordSess]struct{}
+	wakeKick chan struct{}
+	inflight map[string]*coordSess // wake id -> coordinator running it
 	// replied holds a *wakeReply per running wake that posted its reply with post_message.
 	replied sync.Map
 	// wakes holds a *wakeTurn per running wake: its kind, start and the read calls it used.
-	wakes    sync.Map
-	runLogin sync.Map   // run id -> subscription | api_key (from its last lease)
-	placeMu  sync.Mutex // one re-placement pass at a time
-	turns    sync.Map   // run id -> *turnState
-}
-
-// turnState knows whether a run is mid-turn and how many of your messages are queued behind the current turn,
-// so a turn that ends with more queued does not report the thread done.
-type turnState struct {
-	mu     sync.Mutex
-	inTurn bool
-	queued int
-}
-
-func (s *Server) turnOf(run string) *turnState {
-	v, _ := s.turns.LoadOrStore(run, &turnState{inTurn: true})
-	return v.(*turnState)
+	wakes sync.Map
 }
 
 //go:embed all:db/migrations
@@ -235,7 +216,6 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 		coordToken: coordToken, coords: map[*coordSess]struct{}{},
-		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	s.features = newFeatures(s, cfg, pool, q)

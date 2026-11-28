@@ -20,7 +20,7 @@ func (h threadsHost) Audit(ctx context.Context, actor, action string, detail any
 }
 
 func (h threadsHost) MachineName(ctx context.Context, id string) string {
-	return h.s.machineName(ctx, id)
+	return h.s.hub.MachineName(ctx, id)
 }
 
 // forgeHost is what the forge package needs from the broker.
@@ -34,4 +34,41 @@ func (h forgeHost) Repo(t store.Thread) string { return needsFromJSON(t.Needs).G
 
 func (h forgeHost) Ask(ctx context.Context, d *fleet.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
 	return h.s.inbox.Ask(ctx, d, a)
+}
+
+// hubHost is what the threads hub needs from the broker: the chat and coordinator side, agent sessions and the apps.
+type hubHost struct{ threadsHost }
+
+func (h hubHost) Settings(ctx context.Context) *pb.Settings { return h.s.settings(ctx) }
+
+func (h hubHost) Wake(ctx context.Context, project, kind, env string) {
+	h.s.wake(ctx, project, kind, env)
+}
+
+func (h hubHost) Envelope(kind, id, from, trust, name, text string) string {
+	return envelope(kind, id, from, trust, name, text)
+}
+
+func (h hubHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
+	return h.s.machineView(ctx, m)
+}
+
+func (h hubHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
+	return h.s.ownRun(ctx, d, run)
+}
+
+func (h hubHost) ReplyRef(ctx context.Context, stream, id string) (*pb.ReplyRef, *pb.StreamEvent, error) {
+	return h.s.replyRef(ctx, stream, id)
+}
+
+func (h hubHost) RunAgentTool(ctx context.Context, r store.Run, t store.Thread, tool, argsJSON string) (string, error) {
+	return h.s.runAgentTool(ctx, r, t, tool, argsJSON)
+}
+
+func (h hubHost) SessionFinished(ctx context.Context, t store.Thread, summary string, parent bool) {
+	h.s.sessionFinished(ctx, t, summary, parent)
+}
+
+func (h hubHost) CaptionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
+	h.s.captionScreen(ctx, r, evs)
 }

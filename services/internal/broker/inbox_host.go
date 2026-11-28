@@ -34,11 +34,11 @@ func (h inboxHost) Wake(ctx context.Context, project, kind, env string) {
 }
 
 func (h inboxHost) SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return h.s.setThreadState(ctx, id, state, reason, fix)
+	return h.s.hub.SetState(ctx, id, state, reason, fix)
 }
 
 func (h inboxHost) Deliver(ctx context.Context, thread, msg, trust string, steer bool) {
-	h.s.deliver(ctx, thread, msg, trust, steer)
+	h.s.hub.Deliver(ctx, thread, msg, trust, steer)
 }
 
 func (h inboxHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }

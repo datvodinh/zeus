@@ -476,7 +476,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 			b, _ := json.Marshal(n)
 			_ = jsonIn.Unmarshal(b, needs)
 		}
-		t, err := s.startThread(ctx, startThreadArgs{Project: project, Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model")})
+		t, err := s.hub.Start(ctx, startThreadArgs{Project: project, Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model")})
 		if err != nil {
 			return "", err
 		}
@@ -501,7 +501,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		return out(map[string]bool{"ok": true})
 	case "message_thread":
-		id, err := s.messageThread(ctx, str("thread"), str("text"), "coordinator", "Coordinator", args["steer"] == true, "")
+		id, err := s.hub.Message(ctx, str("thread"), str("text"), "coordinator", "Coordinator", args["steer"] == true, "")
 		if err != nil {
 			return "", err
 		}
@@ -538,18 +538,18 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		return out(map[string]string{"decision": q.Id, "question": q.Id})
 	case "set_thread_model":
-		if err := s.setThreadModel(ctx, str("thread"), str("model"), "coordinator"); err != nil {
+		if err := s.hub.SetModel(ctx, str("thread"), str("model"), "coordinator"); err != nil {
 			return "", err
 		}
 		return out(map[string]bool{"ok": true})
 	case "resolve_thread":
-		t, err := s.resolveThread(ctx, str("thread"))
+		t, err := s.hub.Resolve(ctx, str("thread"))
 		if err != nil {
 			return "", err
 		}
 		return out(map[string]string{"state": t.State})
 	case "reopen_thread":
-		t, err := s.reopenThread(ctx, str("thread"))
+		t, err := s.hub.Reopen(ctx, str("thread"))
 		if err != nil {
 			return "", err
 		}
@@ -559,7 +559,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		if err != nil {
 			return "", wire.Errf("not_found", "no such thread")
 		}
-		s.place(ctx, t, nil, "")
+		s.hub.Place(ctx, t, nil, "")
 		return out(map[string]bool{"ok": true})
 	case "memory_read":
 		return outErr(s.memory.Read(ctx, project, str("path")))
@@ -736,7 +736,7 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 			}
 		}
 		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: r.ID + ":plan", Body: &pb.StreamEvent_Plan{Plan: &pb.PlanUpdate{Steps: steps}}})
-		s.keepPlan(ctx, t, steps)
+		s.hub.KeepPlan(ctx, t, steps)
 		return `{"ok":true}`, nil
 	case "report_output":
 		o := &pb.Output{Id: ids.New("out"), Kind: str("kind"), Name: str("name"), Url: str("url")}

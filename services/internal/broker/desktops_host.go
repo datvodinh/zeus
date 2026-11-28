@@ -25,7 +25,7 @@ func (h desktopsHost) Audit(ctx context.Context, actor, action string, detail an
 
 func (h desktopsHost) Facts(m store.Machine) desktops.Facts {
 	f := factsOf(m)
-	return desktops.Facts{Desktops: f.Desktops, HostScreen: f.HostScreen, HostOn: f.hostOn(), AgentsOnHost: f.agentsOnHost()}
+	return desktops.Facts{Desktops: f.Desktops, HostScreen: f.HostScreen, HostOn: f.HostShown(), AgentsOnHost: f.AgentsOnScreen()}
 }
 
 func (h desktopsHost) KeepCover(ctx context.Context, f *pb.ScreenFrame) { h.s.covers.Keep(ctx, f) }
@@ -46,7 +46,7 @@ func (s *Server) setHostScreen(ctx context.Context, who auth.Identity, id string
 	if !f.HostScreen && ((screen != nil && *screen) || (agents != nil && *agents)) {
 		return wire.Errf("unavailable", "%s cannot show its real screen: its daemon runs without -host-screen", m.Name)
 	}
-	on, ag := f.hostOn(), f.agentsOnHost()
+	on, ag := f.HostShown(), f.AgentsOnScreen()
 	wasOn, wasAg := on, ag
 	if screen != nil {
 		on = *screen
