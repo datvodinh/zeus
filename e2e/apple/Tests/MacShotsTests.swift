@@ -42,7 +42,7 @@ final class MacShotsTests: MacCase {
         try await broker.chat(prod, "start: push the branch")
         try await eventually("two approvals wait", 60) { try await self.broker.approvals().count >= 2 }
         shot("chat")
-        tap("open-threads")
+        if !el("overview").exists { tap("open-threads") }
         wait("overview")
         shot("ov")
         if app.segmentedControls.buttons["Files"].firstMatch.exists {
