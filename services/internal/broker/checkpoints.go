@@ -22,7 +22,7 @@ const keepCheckpoints = 3
 
 // checkpointPut takes a thread's work at a turn end from the machine running it, sealed with the project's key.
 func (s *Server) checkpointPut(w http.ResponseWriter, r *http.Request) {
-	m, _, code, why := s.certMachine(r)
+	m, _, code, why := s.pairing.CertMachine(r)
 	if code != 0 {
 		http.Error(w, why, code)
 		return
@@ -79,7 +79,7 @@ func (s *Server) checkpointPut(w http.ResponseWriter, r *http.Request) {
 
 // checkpointGet hands the run's machine the thread's latest checkpoint, for a run that starts on another computer.
 func (s *Server) checkpointGet(w http.ResponseWriter, r *http.Request) {
-	m, _, code, why := s.certMachine(r)
+	m, _, code, why := s.pairing.CertMachine(r)
 	if code != 0 {
 		http.Error(w, why, code)
 		return

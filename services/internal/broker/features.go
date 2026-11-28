@@ -22,6 +22,8 @@ import (
 // through its Host, implemented in <feature>_host.go.
 type features struct {
 	online      *fleet.Online
+	installs    *fleet.Installs
+	pairing     *fleet.Pairing
 	schedules   *schedules.Service
 	memory      *memory.Service
 	files       *files.Service
@@ -38,6 +40,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	online := fleet.NewOnline()
 	return features{
 		online:    online,
+		installs:  fleet.NewInstalls(fleet.InstallConfig{PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir}, q, online, s.logger),
+		pairing:   fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s}),
 		schedules: schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s}),
 		memory:    memory.New(q, s.log, memoryHost{s}),
 		files:     files.New(q, s.blobs, filesHost{s}),

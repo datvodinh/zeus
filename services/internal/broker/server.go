@@ -120,8 +120,6 @@ type Server struct {
 	// steps numbers each thread's steps (thread -> the last index given).
 	steps   map[string]int32
 	stepsMu sync.Mutex
-	// releaseAt is when the signed release in the downloads folder last changed.
-	releaseAt time.Time
 	// capCalls are capability calls waiting on their node's answer.
 	capCalls map[string]chan *pb.CapabilityResult
 	wakeKick chan struct{}
@@ -331,9 +329,9 @@ func (s *Server) appMux() http.Handler {
 	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.files.Thumb)))
 	mux.HandleFunc("GET /v1/coordinator", s.serveCoordinator)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
-	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installScript))
-	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installPowerShell))
-	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.download))
+	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
+	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
+	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.installs.Download))
 	if s.cfg.WebDir != "" {
 		files := http.FileServer(http.Dir(s.cfg.WebDir))
 		mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -374,7 +372,7 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	}
 	leaf := tls.Certificate{Certificate: [][]byte{blk.Bytes, s.ca.Cert.Raw}, PrivateKey: key}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /v1/pair", s.servePair)
+	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
 	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
 	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpointPut)
 	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpointGet)
@@ -382,7 +380,7 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	mux.HandleFunc("GET /v1/files/{run}/raw", s.files.RunGet)
 	mux.HandleFunc("PUT /v1/files/{run}/raw", s.files.RunPut)
 	mux.HandleFunc("DELETE /v1/files/{run}/raw", s.files.RunDelete)
-	mux.HandleFunc("GET /v1/download/{file}", s.download)
+	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
 	return &http.Server{
 		Addr:              s.cfg.DaemonAddr,
 		Handler:           mux,
@@ -417,7 +415,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.sweepCheckpoints(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
-			s.releaseTick(ctx)
+			s.installs.ReleaseTick(ctx)
 		}
 		if time.Since(lastRenew) >= renewCheck {
 			lastRenew = time.Now()

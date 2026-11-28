@@ -82,7 +82,7 @@ Code: `services/internal/broker/auth`.
 
 ## Machine identity
 
-Code: `services/internal/broker/pairing`, `services/internal/broker/daemon.go`, `services/internal/daemon/{pair,state}.go`.
+Code: `services/internal/broker/pairing`, `services/internal/broker/fleet/pair.go`, `services/internal/broker/daemon.go`, `services/internal/daemon/{pair,state}.go`.
 
 ```mermaid
 sequenceDiagram
@@ -118,7 +118,7 @@ sequenceDiagram
 - You approve a new machine either on its Inbox card or from Machines. On the Inbox card a production machine needs
   the passkey step-up like any production approval. **Approving from Machines (`machine.decide approve`), or moving an
   approved machine to `prod` (`machine.decide update`), does not check step-up today** ([gaps.md](gaps.md)).
-- Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `certMachine` refuse
+- Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` refuse
   it on every later connect.
 - Not built yet: the OS keystore backends (macOS Keychain, Windows DPAPI). The key file is used on every OS today.
 
