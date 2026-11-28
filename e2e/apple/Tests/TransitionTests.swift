@@ -34,7 +34,7 @@ final class TransitionTests: ShotCase {
         let prior = before.last { $0.text.hasPrefix("tab=") }?.text ?? want
         let final = states.last?.text ?? prior
         let t0 = mark?.ms ?? (after.first?.ms ?? last)
-        let settle = (states.last?.ms ?? t0) - t0
+        let settle = max(0, (states.last?.ms ?? t0) - t0)
         let line = after.map { "+\($0.ms - t0) \($0.text)" }.joined(separator: ", ")
         print("TRANSITION \(name): settle \(settle) ms, ends \(final) [\(line)]")
         if final != want { failures.append("\(name): ends \(final), want \(want) [\(line)]") }
@@ -92,14 +92,16 @@ final class TransitionTests: ShotCase {
         }
         step("chat back to projects, after all", tab: true, nav: true) { backFrom("Billing web"); see(row) }
 
-        for t in ["Inbox", "Schedules", "Machines", "Projects"] {
-            step("tab to \(t)", tab: true, nav: true) { app.tabBars.buttons[t].firstMatch.tap() }
+        for round in ["first", "again"] {
+            for t in ["Inbox", "Schedules", "Machines", "Projects"] {
+                step("tab to \(t), \(round)", tab: true, nav: true) { app.tabBars.buttons[t].firstMatch.tap() }
+            }
         }
         step("account sheet", tab: true, nav: true) {
             tap("open-account"); see(el("settings-phone")); dismissSheet(); gone(el("settings-phone"))
         }
         app.tabBars.buttons["Machines"].firstMatch.tap()
-        let machine = el("machine-row")
+        let machine = el("machine-card")
         step("machines to a machine", tab: true, nav: true) { see(machine); machine.tap() }
         step("machine back to machines", tab: true, nav: true) { back(); see(machine) }
         app.tabBars.buttons["Projects"].firstMatch.tap()
