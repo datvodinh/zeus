@@ -51,6 +51,8 @@ test("phone: Settings list leads to Machines, Agents and Credentials; Face ID fo
   const faceId = app.getByRole("switch", { name: "Face ID for Production" });
   await expect(faceId).toHaveAttribute("aria-checked", "true");
   await faceId.click();
+  // The switch shows the saved value, so this waits for the save before the reload could cut it off.
+  await expect(faceId).toHaveAttribute("aria-checked", "false");
   await app.reload();
   await expect(app.getByRole("switch", { name: "Face ID for Production" })).toHaveAttribute("aria-checked", "false");
   await app.getByTestId("profile").click();
