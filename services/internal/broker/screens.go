@@ -350,7 +350,7 @@ func (s *Server) setCredential(ctx context.Context, who auth.Identity, c *pb.Cre
 	}
 	s.audit(ctx, who.UserID, "credential.set", map[string]string{"kind": c.Kind, "name": name, "env": c.Env})
 	if c.Kind == "claude_token" && value != "" {
-		s.stopClaudeSetup(ctx)
+		s.logins.StopClaudeSetup(ctx)
 	}
 	// New login: paused threads waiting on a login may fit now.
 	go s.replacePaused(context.WithoutCancel(ctx))

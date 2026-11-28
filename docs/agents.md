@@ -112,7 +112,7 @@ Subscriptions are the default and API keys the fallback (contract section 9). Wh
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
 - **Claude Code**: while no `claude_token` is stored, the first machine with Claude Code that connects runs
-  `claude setup-token` in a terminal (`daemon/claudesetup.go`, broker `claudesetup.go`). Its sign-in page waits in
+  `claude setup-token` in a terminal (`daemon/claudesetup.go`, broker `logins/claudesetup.go`). Its sign-in page waits in
   the Inbox as "Sign in to Claude for every machine" with Open and a field for the code that page shows (`LoginCode`);
   a wrong code brings a fresh page in the same item (3 tries), and a page unused for 30 minutes (`-setup-page`) is
   replaced by a fresh one, so the item waits until you come to it. The token it prints is stored

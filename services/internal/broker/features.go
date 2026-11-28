@@ -6,6 +6,7 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/files"
 	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/memory"
 	"example.com/app/services/internal/broker/schedules"
 )
@@ -17,13 +18,16 @@ type features struct {
 	schedules *schedules.Service
 	memory    *memory.Service
 	files     *files.Service
+	logins    *logins.Service
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
+	online := fleet.NewOnline()
 	return features{
-		online:    fleet.NewOnline(),
+		online:    online,
 		schedules: schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s}),
 		memory:    memory.New(q, s.log, memoryHost{s}),
 		files:     files.New(q, s.blobs, filesHost{s}),
+		logins:    logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery}, q, s.lease, online, s.logger, loginsHost{s}),
 	}
 }
