@@ -114,11 +114,11 @@ struct OverviewScreen: View {
 /// A section label on the Overview: "Needs you · 2", 17 medium in text2 with the count in text3.
 private struct OverviewLabel: View {
     let title: String
-    let count: Int
+    var count: Int?
     var top: CGFloat = 28
 
     var body: some View {
-        Text("\(title) \(Text(verbatim: "\u{00B7} \(count)").foregroundStyle(Theme.text3))")
+        Text("\(title)\(Text(verbatim: count.map { " \u{00B7} \($0)" } ?? "").foregroundStyle(Theme.text3))")
             .font(.scaled(size: 17, weight: .medium))
             .foregroundStyle(Theme.text2)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -153,17 +153,14 @@ struct OverviewThreads: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if !asking.isEmpty {
                             OverviewLabel(title: "Needs you", count: asking.count, top: 22)
-                            rows(asking) { t in
-                                let q = questions.first { $0.thread == t.id }?.items.first?.prompt ?? ""
-                                return (q.isEmpty ? t.stateLine : q, Theme.text)
-                            }
+                            rows(asking) { t in (Self.asks(t, questions.first { $0.thread == t.id }), Theme.text) }
                         }
                         if !working.isEmpty {
                             OverviewLabel(title: "Working", count: working.count, top: asking.isEmpty ? 22 : 28)
                             rows(working) { (ThreadWords.sub($0), Theme.text2) }
                         }
                         if !files.isEmpty {
-                            OverviewLabel(title: "Recent files", count: min(files.count, 8), top: asking.isEmpty && working.isEmpty ? 22 : 28)
+                            OverviewLabel(title: "Recent files", top: asking.isEmpty && working.isEmpty ? 22 : 28)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 12) {
                                     ForEach(files.prefix(8), id: \.path) { FileCard(project: project, file: $0).frame(width: 148) }
@@ -203,6 +200,13 @@ struct OverviewThreads: View {
         }
         .region("threads-grid")
         .task(id: project) { await client.watching([Streams.chat(project)]) }
+    }
+
+    /// What a Needs you row says: the question as asked (a confirmation with what it runs), else why it stopped.
+    static func asks(_ t: ThreadVm, _ q: QuestionVm?) -> String {
+        guard let q, let prompt = q.items.first?.prompt, !prompt.isEmpty else { return t.stateLine }
+        guard q.from == "policy" else { return prompt }
+        return "Allow \(q.detail.isEmpty ? prompt : q.detail)?"
     }
 
     private func rows(_ list: [ThreadVm], line: @escaping (ThreadVm) -> (String, Color)) -> some View {
@@ -246,7 +250,7 @@ struct OverviewThreadRow: View {
                 }
                 .frame(minHeight: 24)
                 if !line.isEmpty {
-                    Theme.timed(line, 17)
+                    lineText(line)
                         .font(.scaled(size: 17))
                         .foregroundStyle(lineColor)
                         .lineSpacing(2)
@@ -275,6 +279,12 @@ struct OverviewThreadRow: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { open() }
         .accessibilityIdentifier(id(t))
+    }
+
+    /// The latest line, with a leading plan count ("2/5") and clock times in Geist Mono.
+    private func lineText(_ s: String) -> Text {
+        guard let r = s.range(of: #"^\d+/\d+"#, options: .regularExpression) else { return Theme.timed(s, 17) }
+        return Text("\(Text(verbatim: String(s[r])).font(Theme.mono(16)))\(Theme.timed(String(s[r.upperBound...]), 17))")
     }
 
     private func open() {

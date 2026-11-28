@@ -318,7 +318,7 @@ final class ActivityShotsTests: ShotCase {
     """#
 
     func openThread(_ title: String) {
-        let chip = all("thread-chip").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        let chip = app.buttons.matching(NSPredicate(format: "(identifier == 'thread-chip' OR identifier == 'connector') AND label CONTAINS %@", title)).firstMatch
         see(chip, 60)
         chip.tap()
         see(el("thread-feed"))
@@ -338,7 +338,7 @@ final class ActivityShotsTests: ShotCase {
         }
 
         openThread("Reconcile invoices")
-        see(el("activity-line"), 30)
+        see(el(wide ? "activity-line" : "open-screen"), 30)
         shot("ThreadThinking")
         if !wide {
             print("RECORD:ThreadThinking")
@@ -368,7 +368,11 @@ final class ActivityShotsTests: ShotCase {
         backToChat()
 
         openThread("Fix Safari checkout")
-        see(el("done-line"), 60)
+        if wide {
+            see(el("done-line"), 60)
+        } else {
+            try await eventually("the thread says Done", 60) { self.el("thread-status").label.contains("Done") }
+        }
         shot("ThreadDone")
     }
 
@@ -393,6 +397,7 @@ final class PlanShotsTests: ShotCase {
        {"mcp":"message_thread","args":{"thread":"{{var.thread1}}","text":"Use the EU account for these refunds."}},
        {"mcp":"message_thread","args":{"thread":"{{var.thread1}}","text":"Skip the ones already credited in October."}},
        {"mcp":"start_thread","args":{"title":"Update the docs","goal":"start: docs","needs":{"kind":"code"}}},
+       {"mcp":"start_thread","args":{"title":"Check the receipts","goal":"start: receipts","needs":{"kind":"code"}}},
        {"mcp":"post_message","args":{"text":"[Prepare refunds](thread:{{var.thread1}}) is checking which customers were charged twice.\n[Update the docs](thread:{{var.thread2}}) is rewriting the refunds page."}}]},
      {"match":["chat.message","report"],"steps":[{"mcp":"post_message","args":{"text":"Here is where the refunds stand.\nThree customers were charged twice on the 14th, all through the EU account.\nTwo of them already got a credit note in October, so they are skipped.\nThe third, Northwind, is owed $2,140.18 and is ready to refund.\nThe refund export now lists the charge, the credit note and the refund on one line.\nThe docs page explains the export columns and links to the runbook.\nNothing else is waiting on you until the refund is confirmed.\nI'll post again when it has gone out."}}]},
      {"match":[""],"steps":[]}
@@ -403,6 +408,10 @@ final class PlanShotsTests: ShotCase {
     {"rules":[
      {"match":["start: refunds"],"steps":[
        {"mcp":"post_progress","args":{"checklist":[{"text":"Find the double charges","state":"done"},{"text":"Check the credit notes","state":"now"},{"text":"Prepare refunds","state":"todo"},{"text":"Update the export","state":"todo"},{"text":"Report back","state":"todo"}]}},
+       {"tool":"Bash","input":{"command":"echo 'eu: 1204 charges'","description":"Pull the EU charges"}},
+       {"tool":"Bash","input":{"command":"echo 'us: 877 charges'","description":"Pull the US charges"}},
+       {"tool":"Bash","input":{"command":"echo '14 credit notes'","description":"List the credit notes"}},
+       {"tool":"Bash","input":{"command":"echo 'limit ok'","description":"Check the refund limits"}},
        {"text":"Found three customers charged twice on the 14th."},
        {"tool":"Bash","input":{"command":"echo '3 double charges'","description":"Query the double charges"}},
        {"tool":"Bash","input":{"command":"echo '2 credited'","description":"Match the credit notes"}},
@@ -412,9 +421,13 @@ final class PlanShotsTests: ShotCase {
      {"match":["start: docs"],"steps":[
        {"sleep_ms":45000},
        {"mcp":"post_progress","args":{"checklist":[{"text":"Rewrite the refunds page","state":"done"},{"text":"Link the runbook","state":"done"}]}},
-       {"tool":"Write","input":{"file_path":"docs/refunds.md","content":"# Refunds\n"}},
+       {"tool":"Bash","input":{"command":"mkdir -p \"$PROJECT_FILES/docs\" && cd \"$PROJECT_FILES/docs\" && printf '# Refunds\\n' > refunds.md && printf '# Export columns\\n' > export-columns.md && printf '# Runbook links\\n' > runbook-links.md && printf 'charge,credit,refund\\n' > refunds-export.csv","description":"Write the refunds page"}},
        {"mcp":"message_coordinator","args":{"text":"The refunds page explains the export columns now."}},
        {"text":"The refunds page explains the export columns now."}]},
+     {"match":["start: receipts"],"steps":[
+       {"mcp":"post_progress","args":{"checklist":[{"text":"Download the receipts","state":"done"},{"text":"Match them to charges","state":"now"},{"text":"Report back","state":"todo"}]}},
+       {"tool":"Bash","input":{"command":"echo '41 receipts'","description":"Download the receipts"}},
+       {"fail":"The receipts export timed out"}]},
      {"match":[""],"steps":[{"text":"Okay."}]}
     ]}
     """#
@@ -509,6 +522,23 @@ final class PlanShotsTests: ShotCase {
         shot("OverviewSchedules")
         panelTab("Threads")
         app.swipeDown()
+        try await Task.sleep(for: .seconds(1))
+
+        tap("overview-plus")
+        see(el("new-thread-page"))
+        try await Task.sleep(for: .seconds(1))
+        shot("NewThread")
+        tap("thread-back")
+        see(el("overview"))
+
+        let failed = all("overview-asking").matching(NSPredicate(format: "label CONTAINS %@", "Check the receipts")).firstMatch
+        see(failed, 30)
+        failed.tap()
+        see(el("failure"), 30)
+        try await Task.sleep(for: .seconds(1))
+        shot("ThreadFailed")
+        tap("thread-back")
+        see(el("overview"))
 
         let refunds = all("overview-working").matching(NSPredicate(format: "label CONTAINS %@", "Prepare refunds")).firstMatch
         see(refunds)
@@ -539,6 +569,9 @@ final class PlanShotsTests: ShotCase {
         see(el("sends-after-step"), 30)
         try await Task.sleep(for: .seconds(1))
         shot("ThreadMessages")
+        origin.withOffset(CGVector(dx: 200, dy: 420)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 560)))
+        try await Task.sleep(for: .seconds(1))
+        shot("ThreadBottomFade")
     }
 
     private func openOverviewIfNeeded() {

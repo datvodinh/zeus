@@ -27,6 +27,8 @@ struct ScreenView: View {
     var frozen = false
     var radius: CGFloat = Theme.R.screen
     var captionInset: CGFloat = 0
+    /// Fills its frame (the screen strip's picture); a portrait screen stays letterboxed on the matte.
+    var fill = false
     var onInput: ((ScreenInputEvent) -> Void)?
     @State private var frame: ScreenFrame?
     @State private var image: PlatformImage?
@@ -56,7 +58,7 @@ struct ScreenView: View {
         .overlay(alignment: .bottomLeading) {
             if !caption.isEmpty { ScreenTag(text: caption).padding(8).padding(.trailing, captionInset) }
         }
-        .aspectRatio(aspect(video), contentMode: .fit)
+        .aspectRatio(aspect(video), contentMode: fill && aspect(video) >= 1 ? .fill : .fit)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay {
             if driving {

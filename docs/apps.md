@@ -119,9 +119,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   **Overview** (`Screens/OverviewScreens.swift`, design system 43), a full page with back, "Overview" and a glass plus
   that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav
   row. Threads lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
-  too), Recent files (the newest eight as 148 pt cards that scroll sideways) and Done (finished threads, the latest
+  too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways) and Done (finished threads, the latest
   five then "N more"), as rows on the page with no wells: the state glyph, the title and the time of the last
-  activity, the latest line, and for a working computer thread its live picture and the files it made, joined to the
+  activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow <command>?" for a confirmation), and for a working computer thread its live picture and the files it made, joined to the
   glyph by the connector curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
   the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the strip
   waiting for a computer, the keyboard up) whose first message starts the thread in the project (`thread.spawn` with
@@ -171,7 +171,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   glyph, words, the running one with the pulse dot; tap for what the call showed), fading in under the strip and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
   where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from
-  the coordinator ›".
+  the coordinator ›". The iPhone conversation has no Thinking row and no "Done in" line: the status line and the strip
+  already say both. A done or failed strip names the last tool call as written ("Write refunds.md").
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
   (`Kit/Messages.swift`): the keyboard goes away, it lifts over one dim (black 45%, no blur) that covers the
   whole window (nav row and input bar too, `holdLayer`), and a Liquid Glass

@@ -493,6 +493,7 @@ struct ScreenStrip: View {
                         .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .accessibilityIdentifier("strip-where")
                     if !waiting {
                         HStack(spacing: 7) {
@@ -529,15 +530,20 @@ struct ScreenStrip: View {
     @ViewBuilder
     private func picture(term: (caption: String, lines: [String]), waiting: Bool) -> some View {
         if let sc = tv.screen {
-            ScreenView(run: sc.run, on: sc.live, radius: 0)
+            ScreenView(run: sc.run, on: sc.live, radius: 0, fill: true)
+                .frame(width: 90, height: 56)
                 .background(Theme.bg3)
                 .allowsHitTesting(false)
         } else if !term.caption.isEmpty {
-            TerminalFace(caption: "", lines: term.lines, radius: 0)
-                .frame(width: 270, height: 168)
-                .scaleEffect(1 / 3)
-                .frame(width: 90, height: 56)
-                .allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 1) {
+                ForEach(Array(term.lines.suffix(6).enumerated()), id: \.offset) { _, l in
+                    Text(verbatim: l).font(.system(size: 5, design: .monospaced)).foregroundStyle(Theme.text2).lineLimit(1)
+                }
+            }
+            .padding(6)
+            .frame(width: 90, height: 56, alignment: .topLeading)
+            .background(Theme.bg3)
+            .accessibilityHidden(true)
         } else if waiting || tv.thread?.state != "working" {
             Theme.bg3
         } else {
@@ -553,8 +559,12 @@ struct ScreenStrip: View {
             let now = tv.plan.firstIndex(where: PlanCard.isNow).map { $0 + 1 } ?? Int(t.planNow)
             let total = tv.plan.isEmpty ? Int(t.planTotal) : tv.plan.count
             return total > 0 ? "Stopped at step \(max(now, 1)) of \(total)" : "Stopped"
+        case "working", "paused":
+            if tv.screen == nil, term.isEmpty, ScreenStrip.lastTool(tv) == nil { return "Starting the screen" }
+            if ThreadWords.finished(t, plan: tv.plan), let last = ScreenStrip.lastTool(tv) { return Act.step(last) }
+            return Self.doing(tv, terminal: term)
         default:
-            if t.state == "working", tv.screen == nil, term.isEmpty, ScreenStrip.lastTool(tv) == nil { return "Starting the screen" }
+            if let last = ScreenStrip.lastTool(tv) { return Act.step(last) }
             return Self.doing(tv, terminal: term)
         }
     }

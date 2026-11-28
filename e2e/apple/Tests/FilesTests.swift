@@ -1,6 +1,6 @@
 import XCTest
 
-/// iPhone Files: the coordinator's file cards open the viewer; the Overview's Files shows cards and All files, a conflict
+/// iPhone Files: the Overview's file cards open the viewer and All files lists Recent and folders, a conflict
 /// copy resolves, a file moves to Recently Deleted and comes back; search finds a line inside a file and Ask in Chat
 /// sends the file with a message; the composer's + adds a project file.
 final class FilesTests: AppCase {
@@ -21,16 +21,15 @@ final class FilesTests: AppCase {
         try await launch()
         openChat("Billing web")
 
-        see(el("file-card"), 30)
-        el("file-card").tap()
+        openOverview("files")
+        let plan = all("overview-file").matching(NSPredicate(format: "label CONTAINS %@", "currency-fix-plan.md")).firstMatch
+        see(plan, 30)
+        plan.tap()
         see(el("file-viewer"))
         see(el("file-markdown"))
         see(text("Currency fix plan"))
         tap("file-close")
         gone(el("file-viewer"))
-
-        openOverview("files")
-        see(el("overview-file"))
         tap("overview-all-files")
         see(el("files-root"))
         see(text("Recent"))
@@ -129,7 +128,7 @@ final class FilesShotsTests: ShotCase {
         try await broker.do(["fileDelete": ["project": p, "path": up?["path"] as? String ?? ""]])
         try await launch()
         openChat("Billing web")
-        see(el("file-card"), 30)
+        see(el("file-chip"), 30)
         hideKeyboard()
         shot("FilesInChat")
 
