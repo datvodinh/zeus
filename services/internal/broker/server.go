@@ -116,10 +116,6 @@ type Server struct {
 	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
 	// modelProbes are the model-list probes running, by harness, since when.
 	modelProbes map[string]time.Time
-	approvals   map[string]chan *pb.ApprovalDecision
-	hostsSeen   map[string]bool
-	// ask_user calls waiting for a quick answer, by question id.
-	questionWaits map[string]chan *pb.Question
 	// Threads whose work branch was pushed because the work outgrew a checkpoint.
 	workBranches map[string]bool
 	// rows paces project.changed on the projects stream.
@@ -254,7 +250,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 		coordToken: coordToken, coords: map[*coordSess]struct{}{},
 		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
-		approvals: map[string]chan *pb.ApprovalDecision{}, capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
+		capCalls: map[string]chan *pb.CapabilityResult{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.assignAvatars(ctx)
@@ -418,7 +414,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		case <-t.C:
 		}
 		s.checkHeartbeats(ctx)
-		s.expireApprovals(ctx)
+		s.inbox.Expire(ctx)
 		s.schedules.Tick(ctx)
 		s.briefTick(ctx)
 		s.memoryTick(ctx)

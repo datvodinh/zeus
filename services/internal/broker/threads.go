@@ -326,7 +326,7 @@ func (s *Server) resolveThread(ctx context.Context, id string) (store.Thread, er
 		return t, nil
 	}
 	t = s.setThreadState(ctx, t.ID, "done", "", "")
-	s.closeQuestions(ctx, t.ID)
+	s.inbox.CloseQuestions(ctx, t.ID)
 	s.closeRun(ctx, t, "resolved")
 	s.sessionFinished(ctx, t, s.lastSummary(ctx, t.ID), false)
 	go s.replacePaused(context.WithoutCancel(ctx))

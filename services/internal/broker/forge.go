@@ -105,7 +105,7 @@ func (s *Server) openPullRequest(ctx context.Context, d *daemonSess, c *pb.Agent
 	if base == "" {
 		base = "the default branch"
 	}
-	dec, err := s.askApproval(ctx, d, &pb.ApprovalAsk{Run: r.ID, Approval: &pb.Approval{
+	dec, err := s.inbox.Ask(ctx, d, &pb.ApprovalAsk{Run: r.ID, Approval: &pb.Approval{
 		Action: "push", Detail: fmt.Sprintf("Open a pull request on %s: %s into %s", repo, a.Head, base), Why: a.Title,
 	}})
 	if err != nil {

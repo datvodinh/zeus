@@ -1,4 +1,4 @@
-package broker
+package inbox
 
 import (
 	"context"
@@ -14,7 +14,9 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
 	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/policy"
 	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/common/ids"
@@ -22,8 +24,8 @@ import (
 )
 
 // rules returns the defaults plus saved "always allow" rules.
-func (s *Server) rules(ctx context.Context) []policy.Rule {
-	st := s.settings(ctx)
+func (s *Service) Rules(ctx context.Context) []policy.Rule {
+	st := s.host.Settings(ctx)
 	rules := policy.ForModes(st.EnvDefaults, networkOf(st))
 	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
 		var saved []policy.Rule
@@ -36,10 +38,10 @@ func (s *Server) rules(ctx context.Context) []policy.Rule {
 	if policy.Mode(st.EnvDefaults, "dev") == "ask_every" {
 		return rules
 	}
-	return append(rules, agentRules(s.agents(ctx))...)
+	return append(rules, s.host.AgentRules(ctx)...)
 }
 
-func (s *Server) saveRule(ctx context.Context, r policy.Rule) {
+func (s *Service) saveRule(ctx context.Context, r policy.Rule) {
 	var saved []policy.Rule
 	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
 		_ = json.Unmarshal(b, &saved)
@@ -50,8 +52,8 @@ func (s *Server) saveRule(ctx context.Context, r policy.Rule) {
 }
 
 // askApproval: policy first (milliseconds); anything left waits in the Inbox until you decide or it expires (deny).
-func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
-	r, err := s.ownRun(ctx, d, ask.Run)
+func (s *Service) Ask(ctx context.Context, d *fleet.Machine, ask *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
+	r, err := s.host.OwnRun(ctx, d, ask.Run)
 	if err != nil {
 		return nil, err
 	}
@@ -85,38 +87,38 @@ func (s *Server) askApproval(ctx context.Context, d *daemonSess, ask *pb.Approva
 		req.Detail, req.Host = ap.Detail, ap.Detail
 		req.EgressAllowlist = s.egressAllowlist(ctx, t)
 	}
-	_, serr := s.q.ScheduleRunByThread(ctx, ptext(t.ID))
+	_, serr := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID))
 	unattended := serr == nil
 	pattern := policy.Pattern(req)
-	req.ApprovedInThread = s.approvedInThread(ctx, t.ID, pattern)
-	res := policy.Decide(s.rules(ctx), req)
+	req.ApprovedInThread = s.ApprovedInThread(ctx, t.ID, pattern)
+	res := policy.Decide(s.Rules(ctx), req)
 	ap.Risk = res.Risk
 	switch res.Effect {
 	case policy.Allow:
-		s.audit(ctx, "policy", "approval.allow", map[string]string{"run": r.ID, "detail": ap.Detail})
+		s.host.Audit(ctx, "policy", "approval.allow", map[string]string{"run": r.ID, "detail": ap.Detail})
 		if ap.Action == "network" {
 			s.reachedHost(ctx, t, ap.Detail)
 		}
 		return &pb.ApprovalDecision{Decision: "allow"}, nil
 	case policy.Deny:
-		s.audit(ctx, "policy", "approval.deny", map[string]string{"run": r.ID, "detail": ap.Detail})
+		s.host.Audit(ctx, "policy", "approval.deny", map[string]string{"run": r.ID, "detail": ap.Detail})
 		if ap.Action == "network" {
 			return &pb.ApprovalDecision{Decision: "deny", Reason: ap.Detail + " is blocked in Settings > Network"}, nil
 		}
 		return &pb.ApprovalDecision{Decision: "deny", Reason: "Blocked by policy: this action is never allowed"}, nil
 	}
 	if unattended {
-		return s.refuseUnattended(ctx, t, ap.Detail), nil
+		return s.RefuseUnattended(ctx, t, ap.Detail), nil
 	}
-	return s.waitInInbox(ctx, r.ID, t, ap, pattern)
+	return s.Wait(ctx, r.ID, t, ap, pattern)
 }
 
 // refuseUnattended: nobody is watching a scheduled run, so a step that would confirm with you is refused, with a
 // line in its run log and no card.
-func (s *Server) refuseUnattended(ctx context.Context, t store.Thread, detail string) *pb.ApprovalDecision {
+func (s *Service) RefuseUnattended(ctx context.Context, t store.Thread, detail string) *pb.ApprovalDecision {
 	reason := detail + " needs your confirmation, and a scheduled run does not ask; run it from a thread instead"
-	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Refused: " + reason}}})
-	s.audit(ctx, "policy", "approval.unattended", map[string]string{"thread": t.ID, "detail": detail})
+	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Refused: " + reason}}})
+	s.host.Audit(ctx, "policy", "approval.unattended", map[string]string{"thread": t.ID, "detail": detail})
 	return &pb.ApprovalDecision{Decision: "deny", Reason: reason}
 }
 
@@ -130,7 +132,7 @@ func hostOnly(h string) string {
 }
 
 // reachedHost: the first time a thread reaches a host is a quiet line in its Details and an audit row.
-func (s *Server) reachedHost(ctx context.Context, t store.Thread, host string) {
+func (s *Service) reachedHost(ctx context.Context, t store.Thread, host string) {
 	if host == "" || strings.HasPrefix(host, "search: ") || slices.Contains(defaultEgress, host) {
 		return
 	}
@@ -145,8 +147,8 @@ func (s *Server) reachedHost(ctx context.Context, t store.Thread, host string) {
 	if seen {
 		return
 	}
-	s.audit(ctx, "thread:"+t.ID, "network.first_contact", map[string]string{"thread": t.ID, "host": host})
-	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "host:" + t.ID + ":" + host, Visibility: "details", Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Reached " + host}}})
+	s.host.Audit(ctx, "thread:"+t.ID, "network.first_contact", map[string]string{"thread": t.ID, "host": host})
+	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "host:" + t.ID + ":" + host, Visibility: "details", Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Reached " + host}}})
 }
 
 // networkOf is Settings > Network for the policy.
@@ -172,9 +174,9 @@ var defaultEgress = []string{
 }
 
 // egressAllowlist is the default list plus what a scheduled run's grant names.
-func (s *Server) egressAllowlist(ctx context.Context, t store.Thread) []string {
+func (s *Service) egressAllowlist(ctx context.Context, t store.Thread) []string {
 	out := slices.Clone(defaultEgress)
-	if sr, err := s.q.ScheduleRunByThread(ctx, ptext(t.ID)); err == nil {
+	if sr, err := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID)); err == nil {
 		if row, err := s.q.GetSchedule(ctx, sr.ScheduleID); err == nil {
 			out = append(out, schedules.Of(row).Egress...)
 		}
@@ -191,13 +193,13 @@ func worktreeOf(cwd, thread string) string {
 	return ""
 }
 
-func (s *Server) approvedInThread(ctx context.Context, thread, pattern string) bool {
+func (s *Service) ApprovedInThread(ctx context.Context, thread, pattern string) bool {
 	var n int
 	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM approvals WHERE thread_id = $1 AND pattern = $2 AND status = 'allowed'`, thread, pattern).Scan(&n)
 	return n > 0
 }
 
-func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, ap *pb.Approval, pattern string) (*pb.ApprovalDecision, error) {
+func (s *Service) Wait(ctx context.Context, runID string, t store.Thread, ap *pb.Approval, pattern string) (*pb.ApprovalDecision, error) {
 	// Identical pending requests collapse into one card with a count.
 	if same, err := s.q.PendingByPattern(ctx, pattern); err == nil && len(same) > 0 {
 		head := same[0]
@@ -207,11 +209,11 @@ func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, 
 		body.Count = int32(len(same) + 1)
 		b, _ := jsonOut.Marshal(&body)
 		_, _ = s.pool.Exec(ctx, `UPDATE approvals SET body = $2 WHERE id = $1`, head.ID, b)
-		s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
+		s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
 		// This thread waits on the same card: point to it from the thread and chat too.
 		if t.ID != "" && t.ID != body.Thread {
-			s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
-			s.setThreadState(ctx, t.ID, "needs_you", "", "")
+			s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: &body}}})
+			s.host.SetThreadState(ctx, t.ID, "needs_you", "", "")
 		}
 		d, err := s.await(ctx, runID, head.ID, ch)
 		if t.ID != "" && t.ID != body.Thread {
@@ -219,10 +221,10 @@ func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, 
 				var done pb.Approval
 				_ = jsonIn.Unmarshal(row.Body, &done)
 				done.Status = row.Status
-				s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: &done}}})
+				s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + head.ID, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: &done}}})
 			}
 			if cur, gerr := s.q.GetThread(ctx, t.ID); gerr == nil && cur.State == "needs_you" {
-				s.setThreadState(ctx, t.ID, "working", "", "")
+				s.host.SetThreadState(ctx, t.ID, "working", "", "")
 			}
 		}
 		return d, err
@@ -238,32 +240,32 @@ func (s *Server) waitInInbox(ctx context.Context, runID string, t store.Thread, 
 	b, _ := jsonOut.Marshal(ap)
 	ch := s.waiter(ap.Id)
 	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{
-		ID: ap.Id, RunID: ptext(runID), ThreadID: ptext(t.ID), ProjectID: ptext(t.ProjectID), Pattern: pattern, Body: b,
-		ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs)),
+		ID: ap.Id, RunID: pgval.PText(runID), ThreadID: pgval.PText(t.ID), ProjectID: pgval.PText(t.ProjectID), Pattern: pattern, Body: b,
+		ExpiresAt: pgval.Tsz(time.UnixMilli(ap.ExpiresMs)),
 	}); err != nil {
 		return nil, err
 	}
-	s.publishApproval(ctx, ap, t)
+	s.Publish(ctx, ap, t)
 	if ap.Question != "" {
 		s.confirmQuestion(ctx, ap, runID)
 	}
 	return s.await(ctx, runID, ap.Id, ch)
 }
 
-func (s *Server) publishApproval(ctx context.Context, ap *pb.Approval, t store.Thread) {
-	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
-	go s.pushApproval(ap)
+func (s *Service) Publish(ctx context.Context, ap *pb.Approval, t store.Thread) {
+	s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
+	go s.host.PushApproval(ap)
 	if t.ID == "" {
 		return
 	}
 	// Read-only pointers in the thread and in chat; approving happens only in the Inbox.
-	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
-	s.emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
-	s.setThreadState(ctx, t.ID, "needs_you", "", "")
-	s.wake(ctx, t.ProjectID, "approval.requested", envelope("approval.requested", ap.Id, "thread", "relay", t.Title, ap.Action+": "+ap.Detail))
+	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
+	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.requested", Body: &pb.StreamEvent_ApprovalRequested{ApprovalRequested: &pb.ApprovalRequested{Approval: ap}}})
+	s.host.SetThreadState(ctx, t.ID, "needs_you", "", "")
+	s.host.Wake(ctx, t.ProjectID, "approval.requested", envelope("approval.requested", ap.Id, "thread", "relay", t.Title, ap.Action+": "+ap.Detail))
 }
 
-func (s *Server) waiter(id string) chan *pb.ApprovalDecision {
+func (s *Service) waiter(id string) chan *pb.ApprovalDecision {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	ch := s.approvals[id]
@@ -274,7 +276,7 @@ func (s *Server) waiter(id string) chan *pb.ApprovalDecision {
 	return ch
 }
 
-func (s *Server) await(ctx context.Context, runID, id string, ch chan *pb.ApprovalDecision) (*pb.ApprovalDecision, error) {
+func (s *Service) await(ctx context.Context, runID, id string, ch chan *pb.ApprovalDecision) (*pb.ApprovalDecision, error) {
 	select {
 	case d := <-ch:
 		// Re-broadcast for other waiters on the same collapsed card.
@@ -288,7 +290,7 @@ func (s *Server) await(ctx context.Context, runID, id string, ch chan *pb.Approv
 	}
 }
 
-func (s *Server) pendingApprovals(ctx context.Context) ([]*pb.Approval, error) {
+func (s *Service) Pending(ctx context.Context) ([]*pb.Approval, error) {
 	rows, err := s.q.PendingApprovals(ctx)
 	if err != nil {
 		return nil, err
@@ -303,7 +305,7 @@ func (s *Server) pendingApprovals(ctx context.Context) ([]*pb.Approval, error) {
 }
 
 // resolveApproval: only a member, only from the Inbox. A session can never call this.
-func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb.ApprovalResolve) error {
+func (s *Service) Resolve(ctx context.Context, who auth.Identity, res *pb.ApprovalResolve) error {
 	status := map[string]string{"allow": "allowed", "deny": "denied"}[res.Decision]
 	if status == "" {
 		return bad("decision is allow or deny")
@@ -320,7 +322,7 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	}
 	// A production write always needs the passkey, whatever the hold setting.
 	prodWrite := ap.Action == "capability" && ap.Write
-	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && (prodWrite || s.settings(ctx).ApproveProdWith != "hold") && !s.auth.SteppedUp(ctx, who) {
+	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && (prodWrite || s.host.Settings(ctx).ApproveProdWith != "hold") && !s.auth.SteppedUp(ctx, who) {
 		return wire.Errf("forbidden", "confirm with your passkey to approve production")
 	}
 	if status == "allowed" && (ap.Action == "shell" || ap.Action == "push") {
@@ -328,18 +330,18 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 			return wire.Errf("forbidden", "this action is always blocked, even when approved")
 		}
 	}
-	row, err = s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: res.Id, Status: status, DecidedBy: ptext(who.UserID)})
+	row, err = s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: res.Id, Status: status, DecidedBy: pgval.PText(who.UserID)})
 	if err != nil {
 		return wire.Errf("conflict", "already decided")
 	}
 	ap.Status = status
 	ap.DecidedBy = who.Name
-	s.audit(ctx, who.UserID, "approval."+res.Decision, map[string]string{"id": res.Id, "scope": res.Scope, "detail": ap.Detail})
+	s.host.Audit(ctx, who.UserID, "approval."+res.Decision, map[string]string{"id": res.Id, "scope": res.Scope, "detail": ap.Detail})
 	if ap.Action == "peer_message" {
-		s.peerDecided(ctx, ap, status == "allowed", res.Scope)
+		s.host.PeerDecided(ctx, ap, status == "allowed", res.Scope)
 	}
 	if ap.Action == "push_branch" {
-		s.pushDecided(ctx, ap, status == "allowed")
+		s.host.PushDecided(ctx, ap, status == "allowed")
 	}
 	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" && ap.Action != "peer_message" && ap.Action != "push_branch" {
 		parts := strings.SplitN(row.Pattern, "|", 3)
@@ -368,26 +370,26 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	}
 	s.finishApproval(ctx, ap, status, "Denied in the Inbox")
 	if strings.HasPrefix(row.Pattern, "schedule:") {
-		s.schedules.Decided(ctx, row.Pattern, status, who.Name)
+		s.host.ScheduleDecided(ctx, row.Pattern, status, who.Name)
 	}
 	// Pairing approvals approve the machine itself.
 	if ap.Action == "pair" {
-		_ = s.decideMachine(ctx, who, ap.Machine, map[string]string{"allowed": "approve", "denied": "revoke"}[status])
+		_ = s.host.DecideMachine(ctx, who, ap.Machine, map[string]string{"allowed": "approve", "denied": "revoke"}[status])
 	}
 	return nil
 }
 
-func (s *Server) finishApproval(ctx context.Context, ap *pb.Approval, status, denyReason string) {
+func (s *Service) finishApproval(ctx context.Context, ap *pb.Approval, status, denyReason string) {
 	s.logger.Info("approval decided", "id", ap.Id, "status", status, "action", ap.Action)
 	if ap.Question != "" {
 		s.foldPolicyQuestion(ctx, ap.Id, status, ap.DecidedBy)
 	}
-	s.emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
+	s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 	if ap.Thread != "" {
-		s.emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
-		s.emit(ctx, eventlog.ChatStream(ap.Project), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
+		s.host.Emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
+		s.host.Emit(ctx, eventlog.ChatStream(ap.Project), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" && ap.Action != "peer_message" && ap.Action != "push_branch" {
-			s.setThreadState(ctx, t.ID, "working", "", "")
+			s.host.SetThreadState(ctx, t.ID, "working", "", "")
 		}
 	}
 	dec := &pb.ApprovalDecision{Decision: "allow"}
@@ -403,7 +405,7 @@ func (s *Server) finishApproval(ctx context.Context, ap *pb.Approval, status, de
 	}
 }
 
-func (s *Server) expireApprovals(ctx context.Context) {
+func (s *Service) Expire(ctx context.Context) {
 	rows, err := s.q.ExpireApprovals(ctx)
 	if err != nil {
 		return
@@ -417,23 +419,23 @@ func (s *Server) expireApprovals(ctx context.Context) {
 }
 
 // requestPairApproval puts "approve this new machine" in the Inbox.
-func (s *Server) requestPairApproval(ctx context.Context, m store.Machine) {
+func (s *Service) RequestPair(ctx context.Context, m store.Machine) {
 	ap := &pb.Approval{
 		Id: ids.New("ap"), Machine: m.ID, Env: m.Env, Action: "pair", Detail: m.Name + " (" + m.Os + ", " + m.Role + ")",
 		Risk: "medium", Why: "A new computer asked to join with a setup code", Status: "pending", Count: 1,
 		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(15 * time.Minute).UnixMilli(),
 	}
 	b, _ := jsonOut.Marshal(ap)
-	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{ID: ap.Id, Pattern: "pair|" + m.ID, Body: b, ExpiresAt: tsz(time.UnixMilli(ap.ExpiresMs))}); err != nil {
+	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{ID: ap.Id, Pattern: "pair|" + m.ID, Body: b, ExpiresAt: pgval.Tsz(time.UnixMilli(ap.ExpiresMs))}); err != nil {
 		s.logger.Error("pair approval", "err", err)
 		return
 	}
-	s.publishApproval(ctx, ap, store.Thread{})
-	s.emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + m.ID, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.machineView(ctx, m)}}})
+	s.Publish(ctx, ap, store.Thread{})
+	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + m.ID, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.host.MachineView(ctx, m)}}})
 }
 
 // clearPairingApproval resolves the pairing card when the machine was decided from Machines instead.
-func (s *Server) clearPairingApproval(ctx context.Context, machine, status string) {
+func (s *Service) ClearPairing(ctx context.Context, machine, status string) {
 	rows, err := s.q.PendingByPattern(ctx, "pair|"+machine)
 	if err != nil {
 		return

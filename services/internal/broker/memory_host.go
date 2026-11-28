@@ -24,7 +24,7 @@ func (h memoryHost) VisibleTo(ctx context.Context, from, to store.Thread) bool {
 }
 
 func (h memoryHost) PendingApprovals(ctx context.Context) ([]*pb.Approval, error) {
-	return h.s.pendingApprovals(ctx)
+	return h.s.inbox.Pending(ctx)
 }
 
 func (h memoryHost) Schedules(ctx context.Context, project string) ([]*pb.Schedule, error) {

@@ -183,7 +183,7 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
 Agents work on their own (contract 16, 2026-11-27). Policy allows by default, the network is open except for a block
 list, and only a short list still confirms with you, as a question ([threads.md](threads.md#questions)).
 
-Code: `services/internal/broker/policy` (pure), `services/internal/broker/approvals.go`, `services/internal/daemon/hook`.
+Code: `services/internal/broker/policy` (pure), `services/internal/broker/inbox/approvals.go`, `services/internal/daemon/hook`.
 
 How a request reaches the broker:
 
