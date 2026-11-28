@@ -318,7 +318,7 @@ final class ActivityShotsTests: ShotCase {
     """#
 
     func openThread(_ title: String) {
-        let chip = all("thread-chip").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        let chip = app.buttons.matching(NSPredicate(format: "(identifier == 'thread-chip' OR identifier == 'connector') AND label CONTAINS %@", title)).firstMatch
         see(chip, 60)
         chip.tap()
         see(el("thread-feed"))
