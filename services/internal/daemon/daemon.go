@@ -20,6 +20,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/daemon/desktops"
 	"example.com/app/services/internal/daemon/logins"
 	"example.com/app/services/internal/daemon/update"
 	"example.com/app/services/internal/harness"
@@ -64,9 +65,8 @@ type Daemon struct {
 	logins *logins.Service
 	// updater takes signed releases from the broker.
 	updater *update.Updater
-	// deskMu guards desks, the sandbox desktops by id.
-	deskMu sync.Mutex
-	desks  map[string]*desktop
+	// desks are the screens this computer runs.
+	desks *desktops.Set
 }
 
 // New prepares a paired daemon.
@@ -91,6 +91,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	}
 	d := &Daemon{st: st, cfg: cfg, log: log, runs: map[string]*run{}, connCh: make(chan struct{})}
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, cfg.SetupPage, log, loginsHost{d})
+	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, desktopsHost{d})
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
 }
@@ -263,16 +264,16 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 			go r.setModel(k.RunSetModel.Model)
 		}
 	case *pb.Event_ScreenWatch:
-		if k2 := d.findDesktop(deskKey(k.ScreenWatch.Desktop, k.ScreenWatch.Run)); k2 != nil {
-			k2.setWatch(k.ScreenWatch)
+		if k2 := d.desks.Find(desktops.Key(k.ScreenWatch.Desktop, k.ScreenWatch.Run)); k2 != nil {
+			k2.SetWatch(k.ScreenWatch)
 		}
 	case *pb.Event_DesktopOpen:
 		if strings.HasPrefix(k.DesktopOpen.Desktop, "sandbox:") || strings.HasPrefix(k.DesktopOpen.Desktop, "host:") {
-			d.desktop(k.DesktopOpen.Desktop, "").boot()
+			d.desks.Get(k.DesktopOpen.Desktop, "").Boot()
 		}
 	case *pb.Event_DesktopClose:
-		if k2 := d.findDesktop(k.DesktopClose.Desktop); k2 != nil {
-			go k2.close()
+		if k2 := d.desks.Find(k.DesktopClose.Desktop); k2 != nil {
+			go k2.Close()
 		}
 	case *pb.Event_RunPushBranch:
 		if r := d.run(k.RunPushBranch.Run); r != nil {
@@ -293,8 +294,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_ModelsProbe:
 		go d.logins.OnModelsProbe(d.lifeCtx(), k.ModelsProbe)
 	case *pb.Event_ScreenInput:
-		if k2 := d.findDesktop(deskKey(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
-			go k2.input(k.ScreenInput)
+		if k2 := d.desks.Find(desktops.Key(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
+			go k2.Input(k.ScreenInput)
 		}
 	}
 }
@@ -391,3 +392,12 @@ func (h updateHost) Busy() int {
 	defer h.d.mu.Unlock()
 	return len(h.d.runs)
 }
+
+// desktopsHost is what desktops need from the daemon.
+type desktopsHost struct{ d *Daemon }
+
+func (h desktopsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	return h.d.call(ctx, req)
+}
+
+func (h desktopsHost) Life() context.Context { return h.d.lifeCtx() }

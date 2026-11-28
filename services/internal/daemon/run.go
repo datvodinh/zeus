@@ -8,6 +8,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/toolsock"
+	"example.com/app/services/internal/daemon/desktops"
 	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/spool"
 	"example.com/app/services/internal/harness"
@@ -47,7 +48,7 @@ type run struct {
 	// desk is the run's own sandbox desktop (nil where the computer runs none); a computer thread boots it at the
 	// start, any other agent at its first computer_* call. host: desk is the computer's real screen, lent to this run
 	// because you let agents use it.
-	desk *desktop
+	desk *desktops.Desktop
 	host bool
 	// stepped are the tool calls already made into steps.
 	stepped map[string]bool
@@ -66,10 +67,10 @@ func newRun(d *Daemon, a *pb.RunAssigned) *run {
 	switch {
 	case a.Run.Harness == "script":
 	case strings.HasPrefix(a.Desktop, "host:") && len(d.cfg.HostScreenCmd) > 0:
-		r.desk, r.host = d.desktop(a.Desktop, ""), true
-		r.desk.lend(r.id)
+		r.desk, r.host = d.desks.Get(a.Desktop, ""), true
+		r.desk.Lend(r.id)
 	case len(d.cfg.SidecarCmd) > 0:
-		r.desk = d.desktop("run:"+r.id, r.id)
+		r.desk = d.desks.Get("run:"+r.id, r.id)
 	}
 	return r
 }
@@ -161,9 +162,9 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 		r.sock.Close()
 	}
 	if r.host {
-		r.desk.release(r.id)
+		r.desk.Release(r.id)
 	} else if r.desk != nil {
-		r.d.dropDesktop(r.desk)
+		r.d.desks.Drop(r.desk)
 	}
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
