@@ -46,7 +46,7 @@ func (h inboxHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }
 func (h inboxHost) PushQuestion(q *pb.Question) { h.s.pushQuestion(q) }
 
 func (h inboxHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
-	h.s.pushDecided(ctx, ap, allowed)
+	h.s.checkpoints.PushDecided(ctx, ap, allowed)
 }
 
 func (h inboxHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string) {

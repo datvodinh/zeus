@@ -1,14 +1,18 @@
-package broker
+// Package threads is the work: for now a thread's cover still and its numbered steps (the hub follows).
+package threads
 
 import (
 	"bytes"
 	"context"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"sync"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/blob"
+	"example.com/app/services/internal/broker/db/gen/store"
 )
 
 // A thread's cover is the latest still of its run's screen: computer runs send one every 30 seconds whether or not
@@ -20,15 +24,24 @@ type cover struct {
 	at   time.Time
 }
 
-type coverStore struct {
+// Covers keeps each thread's latest still.
+type Covers struct {
+	q      *store.Queries
+	blobs  *blob.Store
+	logger *slog.Logger
+
 	mu sync.Mutex
 	m  map[string]cover
 }
 
+func NewCovers(q *store.Queries, blobs *blob.Store, logger *slog.Logger) *Covers {
+	return &Covers{q: q, blobs: blobs, logger: logger, m: map[string]cover{}}
+}
+
 func coverBlob(thread string) string { return "cover-" + thread }
 
-// keepCover stores a run's still as its thread's cover.
-func (s *Server) keepCover(ctx context.Context, f *pb.ScreenFrame) {
+// Keep stores a run's still as its thread's cover.
+func (s *Covers) Keep(ctx context.Context, f *pb.ScreenFrame) {
 	if len(f.Jpeg) == 0 || len(f.Jpeg) > 2<<20 {
 		return
 	}
@@ -40,28 +53,25 @@ func (s *Server) keepCover(ctx context.Context, f *pb.ScreenFrame) {
 	if err != nil {
 		return
 	}
-	s.covers.mu.Lock()
-	if s.covers.m == nil {
-		s.covers.m = map[string]cover{}
-	}
-	s.covers.m[t.ID] = cover{jpeg: f.Jpeg, at: time.Now()}
-	s.covers.mu.Unlock()
+	s.mu.Lock()
+	s.m[t.ID] = cover{jpeg: f.Jpeg, at: time.Now()}
+	s.mu.Unlock()
 	if _, err := s.blobs.Put(t.ProjectID, coverBlob(t.ID), bytes.NewReader(f.Jpeg), 4<<20); err != nil {
 		s.logger.Warn("keep cover", "thread", t.ID, "err", err)
 	}
 }
 
-// threadCover serves a thread's latest cover still (404 until its run has sent one).
-func (s *Server) threadCover(w http.ResponseWriter, r *http.Request) {
+// Serve serves a thread's latest cover still (404 until its run has sent one).
+func (s *Covers) Serve(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	t, err := s.q.GetThread(ctx, r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "no such thread", http.StatusNotFound)
 		return
 	}
-	s.covers.mu.Lock()
-	c, ok := s.covers.m[t.ID]
-	s.covers.mu.Unlock()
+	s.mu.Lock()
+	c, ok := s.m[t.ID]
+	s.mu.Unlock()
 	if !ok {
 		var buf bytes.Buffer
 		if err := s.blobs.Get(t.ProjectID, coverBlob(t.ID), &buf); err != nil || buf.Len() == 0 {
@@ -69,14 +79,11 @@ func (s *Server) threadCover(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		c = cover{jpeg: buf.Bytes(), at: t.UpdatedAt.Time.Truncate(time.Second)}
-		s.covers.mu.Lock()
-		if s.covers.m == nil {
-			s.covers.m = map[string]cover{}
+		s.mu.Lock()
+		if _, raced := s.m[t.ID]; !raced {
+			s.m[t.ID] = c
 		}
-		if _, raced := s.covers.m[t.ID]; !raced {
-			s.covers.m[t.ID] = c
-		}
-		s.covers.mu.Unlock()
+		s.mu.Unlock()
 	}
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "private, no-cache")

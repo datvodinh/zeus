@@ -270,7 +270,7 @@ coordinator's as file cards.
 
 A computer run sends a small still of its screen (640 wide) every 30 seconds, the first as soon as the screen is up,
 whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the broker keeps instead of relaying
-(`services/internal/broker/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
+(`services/internal/broker/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
 store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
 `Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
 machine tiles (`Kit/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no

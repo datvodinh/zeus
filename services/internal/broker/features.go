@@ -16,6 +16,7 @@ import (
 	"example.com/app/services/internal/broker/models"
 	"example.com/app/services/internal/broker/projects"
 	"example.com/app/services/internal/broker/schedules"
+	"example.com/app/services/internal/broker/threads"
 )
 
 // features are the broker's feature packages (docs/structure.md). Each one reaches the rest of the broker only
@@ -34,14 +35,18 @@ type features struct {
 	agents      *agents.Service
 	credentials *credentials.Service
 	models      *models.Service
+	covers      *threads.Covers
+	steps       *threads.Steps
+	checkpoints *threads.Checkpoints
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
 	online := fleet.NewOnline()
+	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
 	return features{
 		online:    online,
 		installs:  fleet.NewInstalls(fleet.InstallConfig{PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir}, q, online, s.logger),
-		pairing:   fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s}),
+		pairing:   pair,
 		schedules: schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s}),
 		memory:    memory.New(q, s.log, memoryHost{s}),
 		files:     files.New(q, s.blobs, filesHost{s}),
@@ -53,5 +58,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		agents:      agents.New(q, agentsHost{s}),
 		credentials: credentials.New(q, s.lease, credentialsHost{agentsHost{s}}),
 		models:      models.New(q, s.lease, s.logger, modelsHost{s}),
+		covers:      threads.NewCovers(q, s.blobs, s.logger),
+		steps:       threads.NewSteps(q, s.log, s.blobs, s.logger),
+		checkpoints: threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, s.log, s.blobs, pair, online, s.logger, threadsHost{s}),
 	}
 }
