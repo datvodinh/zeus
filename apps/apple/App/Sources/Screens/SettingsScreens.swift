@@ -18,8 +18,8 @@ private func topicLabel(_ k: String) -> String {
 
 private let envModes = [("auto", "Work on their own"), ("ask_installs", "Ask for installs and deploys"), ("ask_every", "Ask every step")]
 
-/// Settings: General, Accounts, Approvals (brief, how you approve, defaults by environment, standing rules), Advanced.
-/// A Settings window with tabs on the Mac, a list on iPhone and iPad.
+/// Settings: your accounts, text size, questions, notifications and the daily brief, General and Advanced, Sign Out.
+/// The Account sheet on iPhone and iPad; the same groups in the Settings window on the Mac (mac-spec, Settings).
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -43,14 +43,7 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var content: some View {
         #if os(macOS)
-        TabView {
-            Tab("General", systemImage: "gearshape") { Form { GeneralSettings() }.boardForm() }
-            Tab("Accounts", systemImage: "person.2") { Form { AccountsSettings() }.boardForm() }
-            Tab("Approvals", systemImage: "checkmark.shield") { Form { ApprovalSettings() }.boardForm() }
-                .accessibilityIdentifier("tab-approvals")
-            Tab("Advanced", systemImage: "slider.horizontal.3") { Form { AdvancedSettings() }.boardForm() }
-        }
-        .region("settings")
+        NavigationStack { PhoneSettings() }.region("settings")
         #else
         PhoneSettings()
         #endif
@@ -107,6 +100,12 @@ struct PhoneSettings: View {
     @Environment(Nav.self) private var nav
     @Environment(\.openURL) private var openURL
     @State private var creds: [Protocol_V1_CredentialInfo] = []
+    #if os(macOS)
+    @AppStorage("menuBar") private var menuBar = true
+    private static let title = "Settings", unlock = "Touch ID for production", updates = "Updates"
+    #else
+    private static let title = "Account", unlock = "Face ID for production", updates = "Notifications"
+    #endif
 
     var body: some View {
         let st = model.authState
@@ -137,11 +136,19 @@ struct PhoneSettings: View {
             Group2 { TextSizeRow() }
             if let s = model.settings {
                 Group2(head: "Questions") {
-                    ToggleCell(label: "Face ID for production", isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
+                    #if os(macOS)
+                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Agents Ask Before") } label: {
+                        Cell("Agents Ask Before", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("ask-before")
+                    Sep()
+                    #endif
+                    ToggleCell(label: Self.unlock, isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
                         save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
                     }), id: "face-id-prod")
                 }
-                Group2(head: "Notifications") {
+                Group2(head: Self.updates) {
                     NavigationLink {
                         ScrollView {
                             Group2 {
@@ -174,6 +181,10 @@ struct PhoneSettings: View {
                     PickCell(label: "Brief Topics", selection: Binding(get: { topics }, set: { v in
                         save(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
                     }), options: Array(Set([topics] + topicSets)).sorted().map { ($0, topicLabel($0)) })
+                    #if os(macOS)
+                    Sep()
+                    ToggleCell(label: "Show in menu bar", isOn: $menuBar, id: "show-menu-bar")
+                    #endif
                 }
                 Group2 {
                     NavigationLink { Form { GeneralSettings() }.boardForm().navigationTitle("General") } label: {
@@ -200,7 +211,7 @@ struct PhoneSettings: View {
                 .accessibilityIdentifier("sign-out")
             }
         }
-        .navigationTitle("Account")
+        .navigationTitle(Self.title)
         .inlineTitle()
         .region("settings-phone")
         .task {

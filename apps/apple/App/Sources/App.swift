@@ -18,7 +18,7 @@ struct MainApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             Root()
                 .environment(model)
                 .environment(nav)
@@ -64,13 +64,6 @@ struct MainApp: App {
         #endif
         #if os(macOS)
         MacScenes(model: model, nav: nav)
-        Settings {
-            SettingsScreen()
-                .environment(model)
-                .environment(nav)
-                .preferredColorScheme(.dark)
-                .frame(minWidth: 560, minHeight: 480)
-        }
         #endif
     }
 }
