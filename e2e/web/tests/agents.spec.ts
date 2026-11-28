@@ -42,8 +42,8 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
   await expect(app.getByTestId("agent-row").first()).toContainText("Opus");
   await startThread(app, broker, p, "start: push one");
   await expect(app.getByTestId("model")).toHaveValue("opus");
-  const calls = await broker.calls("linux-02");
-  expect(JSON.stringify(calls)).toContain('"opus"');
+  // The run starts after the thread opens, and the model probe's own CLI start is recorded first: wait for the run's.
+  await expect.poll(async () => JSON.stringify(await broker.calls("linux-02")), { timeout: 30_000 }).toContain('"opus"');
 });
 
 test("coordinator hosts: add one, reorder with the keyboard, remove, and it stays after a reload", async ({ app, broker }) => {

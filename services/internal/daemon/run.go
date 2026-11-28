@@ -591,7 +591,7 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		if req.Tool == "report_output" {
 			req.Args = r.reportArgs(req.Args)
 		}
-		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: r.id, Tool: req.Tool, ArgsJson: string(req.Args)}}})
+		res, err := r.agentTool(ctx, req.Tool, req.Args)
 		if err != nil {
 			return toolsock.Response{Error: err.Error()}
 		}

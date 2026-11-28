@@ -2,6 +2,7 @@ package spool
 
 import (
 	"sync"
+	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 )
@@ -62,4 +63,17 @@ func (s *Spool) Empty() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.evs) == 0
+}
+
+// Drain waits until everything added so far was acknowledged, or the wait ran out. A direct call that must not
+// overtake the run's events waits here first.
+func (s *Spool) Drain(wait time.Duration) {
+	end := time.Now().Add(wait)
+	for !s.Empty() && time.Now().Before(end) {
+		select {
+		case s.kick <- struct{}{}:
+		default:
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
