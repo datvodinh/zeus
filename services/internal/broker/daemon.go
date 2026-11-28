@@ -17,6 +17,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/common/ids"
@@ -39,7 +40,7 @@ const certGrace = 30 * 24 * time.Hour
 
 var pairWaiters sync.Map // machine id -> chan bool
 
-func tsz(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
+func tsz(t time.Time) pgtype.Timestamptz { return pgval.Tsz(t) }
 
 // servePair: join with a setup code, prove the key, wait for your approval in the Inbox, get a certificate.
 func (s *Server) servePair(w http.ResponseWriter, r *http.Request) {

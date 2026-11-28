@@ -8,23 +8,14 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
 )
 
-func ms(t pgtype.Timestamptz) int64 {
-	if !t.Valid {
-		return 0
-	}
-	return t.Time.UnixMilli()
-}
+func ms(t pgtype.Timestamptz) int64 { return pgval.Ms(t) }
 
-func text(t pgtype.Text) string {
-	if !t.Valid {
-		return ""
-	}
-	return t.String
-}
+func text(t pgtype.Text) string { return pgval.Text(t) }
 
-func ptext(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+func ptext(s string) pgtype.Text { return pgval.PText(s) }
 
 func needsFromJSON(b []byte) *pb.Needs {
 	n := &pb.Needs{}

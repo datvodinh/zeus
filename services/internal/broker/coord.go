@@ -592,48 +592,8 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 			list = append(list, map[string]any{"name": m.Name, "role": m.Role, "env": m.Env, "os": m.Os, "online": m.Online, "activity": m.Activity, "apps": m.Apps})
 		}
 		return out(map[string]any{"machines": list})
-	case "schedule_create", "schedule_update":
-		sc := scheduleArg(project, args)
-		if call.Tool == "schedule_create" {
-			sc.Id = ""
-		} else if sc.Id == "" {
-			return "", bad("id is required")
-		}
-		if sc.Id != "" {
-			row, err := s.q.GetSchedule(ctx, sc.Id)
-			if err != nil || row.ProjectID != project {
-				return "", wire.Errf("not_found", "no such schedule in this project")
-			}
-		}
-		saved, err := s.setSchedule(ctx, "coordinator", sc)
-		if err != nil {
-			return "", err
-		}
-		return out(map[string]any{"id": saved.Id, "state": saved.State, "label": saved.Label})
-	case "schedule_list":
-		scs, err := s.listSchedules(ctx, project)
-		if err != nil {
-			return "", err
-		}
-		b, _ := jsonOut.Marshal(&pb.Schedules{Schedules: scs})
-		return string(b), nil
-	case "schedule_runs":
-		runs, err := s.scheduleRuns(ctx, str("id"))
-		if err != nil {
-			return "", err
-		}
-		b, _ := jsonOut.Marshal(&pb.ScheduleHistory{Runs: runs})
-		return string(b), nil
-	case "schedule_run_now", "schedule_pause":
-		row, err := s.q.GetSchedule(ctx, str("id"))
-		if err != nil || row.ProjectID != project {
-			return "", wire.Errf("not_found", "no such schedule in this project")
-		}
-		act := map[string]string{"schedule_run_now": "run_now", "schedule_pause": "pause"}[call.Tool]
-		if _, err := s.actSchedule(ctx, "coordinator", row.ID, act, false); err != nil {
-			return "", err
-		}
-		return out(map[string]string{"ok": act})
+	case "schedule_create", "schedule_update", "schedule_list", "schedule_runs", "schedule_run_now", "schedule_pause":
+		return s.schedules.Tool(ctx, project, call.Tool, args)
 	}
 	return "", wire.Errf("not_found", "unknown tool %s", call.Tool)
 }

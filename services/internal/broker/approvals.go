@@ -16,6 +16,7 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/policy"
+	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
 )
@@ -175,7 +176,7 @@ func (s *Server) egressAllowlist(ctx context.Context, t store.Thread) []string {
 	out := slices.Clone(defaultEgress)
 	if sr, err := s.q.ScheduleRunByThread(ctx, ptext(t.ID)); err == nil {
 		if row, err := s.q.GetSchedule(ctx, sr.ScheduleID); err == nil {
-			out = append(out, scheduleOf(row).Egress...)
+			out = append(out, schedules.Of(row).Egress...)
 		}
 	}
 	return out
@@ -367,7 +368,7 @@ func (s *Server) resolveApproval(ctx context.Context, who auth.Identity, res *pb
 	}
 	s.finishApproval(ctx, ap, status, "Denied in the Inbox")
 	if strings.HasPrefix(row.Pattern, "schedule:") {
-		s.scheduleDecided(ctx, row.Pattern, status, who.Name)
+		s.schedules.Decided(ctx, row.Pattern, status, who.Name)
 	}
 	// Pairing approvals approve the machine itself.
 	if ap.Action == "pair" {

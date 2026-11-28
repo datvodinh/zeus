@@ -172,7 +172,7 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 		ra.Desktop = s.lendHost(ctx, text(run.MachineID), run.ID)
 	}
 	if run.Harness == "script" {
-		sc := s.scheduleOfThread(ctx, t.ID)
+		sc := s.schedules.OfThread(ctx, t.ID)
 		ra.Prompt, ra.ResumeSession, ra.TimeoutS = t.Goal, "", sc.TimeoutS
 		if m, err := s.q.GetMachine(ctx, text(run.MachineID)); err == nil {
 			f := factsOf(m)
@@ -621,7 +621,7 @@ func (s *Server) turnDone(ctx context.Context, r store.Run, t store.Thread, reas
 	}
 	s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: summary}}})
 	s.sessionFinished(ctx, t, summary, true)
-	s.threadEndedForSchedule(ctx, t, state == "failed", false)
+	s.schedules.ThreadEnded(ctx, t, state == "failed", false)
 	if t.Harness != "script" {
 		env := envelope(kind, t.ID, "thread", "relay", t.Title, summary)
 		if len(proposals) > 0 {
@@ -702,7 +702,7 @@ func (s *Server) runFinished(ctx context.Context, d *daemonSess, f *pb.RunFinish
 	if state == "failed" && t.State == "working" {
 		t = s.setThreadState(ctx, t.ID, "failed", f.Error, "")
 		s.emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: "thread.failed", Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: threadPB(t), Summary: f.Error}}})
-		s.threadEndedForSchedule(ctx, t, true, true)
+		s.schedules.ThreadEnded(ctx, t, true, true)
 		if t.Harness != "script" {
 			s.wake(ctx, t.ProjectID, "thread.failed", envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
 		}
