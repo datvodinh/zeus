@@ -154,7 +154,21 @@ struct PhoneRoot: View {
         .holdLayer("chat")
         .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
+        #if DEBUG && os(iOS)
+        .overlay(alignment: .topLeading) { if ChromeProbe.on { ChromeProbeMark() } }
+        .onChange(of: nav.tab) { _, t in ChromeProbe.shared.mark("tab \(t)") }
+        .onChange(of: nav.projectsPath) { _, p in ChromeProbe.shared.mark("projects \(Self.top(p))") }
+        .onChange(of: nav.inboxPath) { _, p in ChromeProbe.shared.mark("inbox \(Self.top(p))") }
+        .onChange(of: nav.schedulesPath) { _, p in ChromeProbe.shared.mark("schedules \(Self.top(p))") }
+        .onChange(of: nav.machinesPath) { _, p in ChromeProbe.shared.mark("machines \(Self.top(p))") }
+        #endif
     }
+
+    #if DEBUG && os(iOS)
+    private static func top(_ p: [Route]) -> String {
+        "\(p.count) " + (p.last.map { String(String(describing: $0).prefix { $0 != "(" }) } ?? "root")
+    }
+    #endif
 }
 
 /// The sheets and the picture in picture that open over the phone's tabs.

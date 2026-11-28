@@ -1,0 +1,109 @@
+import XCTest
+
+/// iPhone: every move between screens settles its bars at once. The app's chrome probe (DEBUG) notes on each frame
+/// whether the tab bar and a navigation bar are on screen; each step here reads what the bars did after the move and
+/// fails when they end wrong or take longer than a push or pop to settle.
+final class TransitionTests: ShotCase {
+    private struct Entry {
+        let ms: Int
+        let text: String
+    }
+
+    private var failures: [String] = []
+
+    private func log() -> [Entry] {
+        let raw = el("chrome-log").label
+        return raw.split(separator: ";").compactMap { part in
+            let s = part.trimmingCharacters(in: .whitespaces)
+            guard let sp = s.firstIndex(of: " "), let ms = Int(s[..<sp]) else { return nil }
+            return Entry(ms: ms, text: String(s[s.index(after: sp)...]))
+        }
+    }
+
+    /// Runs a move and checks the bars after it: they end as `tab` and `nav` say, within `limit` ms of the
+    /// navigation change, and bars that should stay never blink.
+    private func step(_ name: String, tab: Bool, nav: Bool, limit: Int = 700, _ move: () -> Void) {
+        let before = log()
+        let last = before.last?.ms ?? 0
+        move()
+        Thread.sleep(forTimeInterval: 3)
+        let after = log().filter { $0.ms > last }
+        let mark = after.first { $0.text.hasPrefix("mark") }
+        let states = after.filter { $0.text.hasPrefix("tab=") }
+        let want = "tab=\(tab ? 1 : 0) nav=\(nav ? 1 : 0)"
+        let prior = before.last { $0.text.hasPrefix("tab=") }?.text ?? want
+        let final = states.last?.text ?? prior
+        let t0 = mark?.ms ?? (after.first?.ms ?? last)
+        let settle = (states.last?.ms ?? t0) - t0
+        let line = after.map { "+\($0.ms - t0) \($0.text)" }.joined(separator: ", ")
+        print("TRANSITION \(name): settle \(settle) ms, ends \(final) [\(line)]")
+        if final != want { failures.append("\(name): ends \(final), want \(want) [\(line)]") }
+        if settle > limit { failures.append("\(name): bars settle after \(settle) ms [\(line)]") }
+        if prior == want, !states.isEmpty { failures.append("\(name): bars blink [\(line)]") }
+    }
+
+    private func swipeBack() {
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)))
+    }
+
+    func testBarsSettleOnEveryMove() async throws {
+        try XCTSkipIf(wide)
+        try await seed()
+        try await launch()
+        see(el("chrome-log"))
+        let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
+        see(row)
+
+        step("projects to chat", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        send("start: push the branch")
+        see(needsYou(), 60)
+        hideKeyboard()
+        step("chat back to projects", tab: true, nav: true) { backFrom("Billing web"); see(row) }
+        step("projects to chat again", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        hideKeyboard()
+        step("chat swipe back to projects", tab: true, nav: true) { swipeBack(); see(row) }
+        step("projects to chat, third", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        hideKeyboard()
+
+        step("chat to overview", tab: false, nav: true) { tap("open-threads"); see(el("overview")) }
+        step("overview back to chat", tab: false, nav: true) { backFrom("Overview"); see(el("composer")) }
+        step("chat to overview again", tab: false, nav: true) { tap("open-threads"); see(el("overview")) }
+        let asking = el("overview-asking")
+        step("overview to thread", tab: false, nav: false) { see(asking); asking.tap(); see(el("thread-feed")) }
+        step("thread back to overview", tab: false, nav: true) { tap("thread-back"); see(el("overview")) }
+        step("overview to all files", tab: false, nav: true) { panelTab("Files"); tap("overview-all-files"); see(el("files-root")) }
+        step("all files back to overview", tab: false, nav: true) { backFrom("Files"); see(el("overview")) }
+        panelTab("Threads")
+        step("overview back to chat, second", tab: false, nav: true) { backFrom("Overview"); see(el("composer")) }
+
+        let chip = threadLink()
+        step("chat to thread", tab: false, nav: false) { see(chip); press(chip); see(el("thread-feed")) }
+        step("thread back to chat", tab: false, nav: true) { tap("thread-back"); see(el("composer")) }
+        step("chat to thread again", tab: false, nav: false) { press(chip); see(el("thread-feed")) }
+        step("thread swipe back to chat", tab: false, nav: true) { swipeBack(); see(el("composer")) }
+        hideKeyboard()
+
+        step("settings sheet over chat", tab: false, nav: true) {
+            tap("project-name-capsule"); see(el("project-settings")); tap("settings-close"); gone(el("project-settings"))
+        }
+        step("chat back to projects, after all", tab: true, nav: true) { backFrom("Billing web"); see(row) }
+
+        for t in ["Inbox", "Schedules", "Machines", "Projects"] {
+            step("tab to \(t)", tab: true, nav: true) { app.tabBars.buttons[t].firstMatch.tap() }
+        }
+        step("account sheet", tab: true, nav: true) {
+            tap("open-account"); see(el("settings-phone")); dismissSheet(); gone(el("settings-phone"))
+        }
+        app.tabBars.buttons["Machines"].firstMatch.tap()
+        let machine = el("machine-row")
+        step("machines to a machine", tab: true, nav: true) { see(machine); machine.tap() }
+        step("machine back to machines", tab: true, nav: true) { back(); see(machine) }
+        app.tabBars.buttons["Projects"].firstMatch.tap()
+        step("projects to chat, last", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        hideKeyboard()
+        step("chat back to projects, last", tab: true, nav: true) { backFrom("Billing web"); see(row) }
+
+        if !failures.isEmpty { XCTFail(failures.joined(separator: "\n")) }
+    }
+}
