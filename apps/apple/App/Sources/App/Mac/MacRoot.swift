@@ -56,6 +56,9 @@ struct MacRoot: View {
         .navigationSplitViewStyle(.balanced)
         .toolbar(removing: .title)
         .background(Theme.bg.ignoresSafeArea())
+        .overlay { if nav.searching { MacPalette().transition(.opacity) } }
+        .animation(.easeOut(duration: 0.15), value: nav.searching)
+        .fileHost()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onChange(of: pane && width < MacMetrics.tight, initial: true) { _, tight in
             withAnimation(.snappy(duration: 0.3)) { columns = tight ? .detailOnly : .all }
@@ -65,7 +68,7 @@ struct MacRoot: View {
             nav.account = false
             openSettings()
         }
-        .onExitCommand { if pane { nav.closePane() } }
+        .onExitCommand { if pane, !nav.searching { nav.closePane() } }
         .onAppear {
             if nav.lastProject == nil, !lastProject.isEmpty { nav.lastProject = lastProject }
             if paneOpen { nav.pane = true }
@@ -77,8 +80,6 @@ struct MacRoot: View {
         .region("mac-window")
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
     }
-
-    private static let product = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
 
     /// The stack the main column pushes on. The project chat pushes nothing: its pages open in the pane.
     private var path: Binding<[Route]> {
@@ -97,11 +98,7 @@ struct MacRoot: View {
             if let project {
                 ChatScreen(project: project).modifier(MacColumn()).id(project)
             } else if model.projectsLoaded {
-                StateView(scene: .projects, title: "Welcome to \(Self.product)", button: "New Project", buttonID: "new-project-zero") {
-                    nav.newProject = true
-                }
-                .background(Theme.bg.ignoresSafeArea())
-                .region("first-run")
+                MacFirstRun()
             } else {
                 Theme.bg.ignoresSafeArea()
             }

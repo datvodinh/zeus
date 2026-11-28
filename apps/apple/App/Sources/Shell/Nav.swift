@@ -238,6 +238,12 @@ final class Nav {
         pane = true
     }
 
+    /// Mac: a thread in the pane, beside its own project's chat (from search, a notification or the menu bar).
+    func showThread(_ project: String, _ id: String) {
+        showPane(project)
+        projectsPath = [.thread(id)]
+    }
+
     /// The chat's threads button: the Overview, pushed on iPhone; on the Mac it opens and closes the pane.
     func threads(_ project: String) {
         if desk, pane { closePane() } else { openOverview(project, .threads) }

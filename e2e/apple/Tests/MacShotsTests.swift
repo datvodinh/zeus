@@ -58,6 +58,13 @@ final class MacShotsTests: MacCase {
             tap("thread-capsule")
             if wait("plan-panel", 5) { shot("plan") }
         }
+        app.typeKey("k", modifierFlags: .command)
+        if wait("palette-field", 5) {
+            el("palette-field").typeText("start")
+            wait("palette-message", 5)
+            shot("search")
+            app.typeKey(.escape, modifierFlags: [])
+        }
         tap("side-inbox")
         wait("inbox-list")
         shot("inbox")
