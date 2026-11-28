@@ -115,7 +115,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The project panel
-  (the chat's top-right `checklist` button, with a white dot when a thread asks) has three native tabs: Threads (asking
+  (the chat's top-right `checklist` button, a 44 glass circle like Back, with a white dot when a thread asks) has three native tabs: Threads (asking
   threads first, then working ones with a live thumbnail, then done ones with their clock time), Files (newest first,
   one group, then a Folders row) and Schedules, each starting 14 under the header. The project's Settings open from
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
@@ -152,8 +152,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   "Starting" before a plan; the reason when it needs you; "Failed · machine · model"), the live frame (`ThreadFrame`, radius 22:
   a 48 pt top bar with the app in a capsule ("Terminal", or the computer's name for a screen), the screen or the
   terminal's last lines, and a 48 pt bottom bar with the pulse dot and what it does now, then picture in picture and
-  full screen), then the feed with one step row per tool call (design system 24: time, glyph, words; tap for what the
-  call showed) and a "Message thread" composer. The coordinator's notes in a thread fold into "2 messages from the
+  full screen), then the feed with one step row per tool call (design system 24: time, glyph, words, the running one with the pulse
+  dot; tap for what the call showed), fading out under a "Message thread" composer (the bar's height plus 56). A
+  message sent mid-step reads "Sends after this step" where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from the
   coordinator ›".
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
   (`Kit/Messages.swift`): the keyboard goes away, it lifts over one dim (black 45%, no blur) that covers the

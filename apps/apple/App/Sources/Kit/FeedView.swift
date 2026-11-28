@@ -285,13 +285,7 @@ struct FeedRowView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("coordinator-note")
             } else if marks.queued.contains(id) {
-                VStack(alignment: .trailing, spacing: 6) {
-                    QueuedBubble(text: text)
-                    if mk.hasLine {
-                        MarkLine(marks: mk, ref: MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                QueuedBubble(text: text)
             } else {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {

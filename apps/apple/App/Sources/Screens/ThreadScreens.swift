@@ -94,6 +94,7 @@ struct ThreadScreen: View {
                     } header: { _ in
                         EmptyView()
                     }
+                    .modifier(BottomFade(on: nav.compact))
                     .region("thread-feed")
                 } skeleton: {
                     ThreadSkeleton()

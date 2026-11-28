@@ -272,6 +272,30 @@ extension FeedScroll {
     static var fadeHeight: CGFloat { 24 }
 }
 
+/// Content fading out under a bottom bar: the bar's height plus 56 (design system, scroll edge effect).
+struct BottomFade: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if on {
+                GeometryReader { g in
+                    let h = g.safeAreaInsets.bottom + 56
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 56 / h))],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: h)
+                    }
+                    .ignoresSafeArea(edges: .bottom)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
 /// Content fading out over its top edge, for a feed pinned under something that isn't a bar.
 private struct TopFade: ViewModifier {
     let on: Bool
@@ -399,13 +423,17 @@ struct ChatScreen: View {
                                         .accessibilityIdentifier("needs-you-dot")
                                 }
                             }
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
                     #if os(iOS)
                     .sensoryFeedback(.impact(weight: .light), trigger: nav.panel)
                     #endif
                     .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
                     .accessibilityIdentifier("open-threads")
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {

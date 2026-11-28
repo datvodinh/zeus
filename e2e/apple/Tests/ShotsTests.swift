@@ -347,7 +347,7 @@ final class ActivityShotsTests: ShotCase {
         backToChat()
 
         openThread("Patch pay.ts")
-        see(el("output-peek"), 60)
+        see(el(wide ? "output-peek" : "step-row"), 60)
         shot("ThreadLive")
         if !wide {
             print("RECORD:ThreadLive")
@@ -490,10 +490,9 @@ final class PlanShotsTests: ShotCase {
         for _ in 0..<2 {
             origin.withOffset(CGVector(dx: 200, dy: 700)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 380)))
         }
+        see(el("sends-after-step"), 30)
         try await Task.sleep(for: .seconds(1))
         shot("ThreadMessages")
-        print("THREAD-YOU: \(all("you-message").allElementsBoundByIndex.map { "\($0.label) @\($0.frame.minY)" }) MARKS: \(all("message-marks").allElementsBoundByIndex.map { "\($0.label) @\($0.frame.minY)" })")
-        see(text("Forwarded from"), 30)
     }
 
     private func openPanelIfNeeded() {
