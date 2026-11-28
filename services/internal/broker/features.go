@@ -5,6 +5,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/services/internal/broker/agents"
+	"example.com/app/services/internal/broker/chat"
 	"example.com/app/services/internal/broker/credentials"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/desktops"
@@ -45,6 +46,7 @@ type features struct {
 	forge       *forge.Service
 	hub         *threads.Hub
 	sessions    *sessions.Service
+	messages    *chat.Messages
 }
 
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
@@ -75,5 +77,6 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		Desktops: f.desktops, Forge: f.forge, Inbox: f.inbox, Logins: f.logins, Memory: f.memory, Models: f.models, Nodes: f.nodes, Schedules: f.schedules,
 		Steps: f.steps}, hubHost{threadsHost{s}})
 	f.sessions = sessions.New(q, s.log, f.hub, f.nodes, f.inbox, sessionsHost{hubHost{threadsHost{s}}})
+	f.messages = chat.NewMessages(q, s.log, f.hub, hubHost{threadsHost{s}})
 	return f
 }
