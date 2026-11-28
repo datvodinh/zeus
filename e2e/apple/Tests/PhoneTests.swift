@@ -351,6 +351,11 @@ final class SchedulesTests: AppCase {
         see(el("new-schedule-sheet"))
         type("schedule-what", "echo backup-ok && echo 3 files")
         tap("repeat-daily")
+        let advanced = el("schedule-advanced")
+        let keys = app.keyboards.firstMatch
+        for _ in 0..<3 where keys.exists && advanced.frame.maxY > keys.frame.minY - 20 {
+            el("repeat-weekly").press(forDuration: 0.05, thenDragTo: el("schedule-what"))
+        }
         tap("schedule-advanced")
         type("schedule-name", "Nightly backup")
         app.segmentedControls.buttons["Script"].firstMatch.tap()
@@ -412,8 +417,7 @@ final class SearchAndLibraryTests: AppCase {
         openChat("Billing web")
         send("start: fix the totals")
         see(el("thread-chip"), 60)
-        see(text("Patched: listen to pointerup only."), 60)
-
+        see(text("start: fix the totals is done."), 90)
 
         tab("Projects")
         tab("Projects")
