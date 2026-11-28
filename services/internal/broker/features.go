@@ -30,6 +30,7 @@ type features struct {
 	online      *fleet.Online
 	installs    *fleet.Installs
 	pairing     *fleet.Pairing
+	machines    *fleet.Machines
 	schedules   *schedules.Service
 	memory      *memory.Service
 	files       *files.Service
@@ -77,6 +78,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, co
 		nodes:       nodes.New(q, online, nodesHost{s}),
 		forge:       forge.New(q, s.gh, s.lease, cfg.GitHubAPIURL, s.logger, forgeHost{threadsHost{s}}),
 	}
+	f.machines = fleet.NewMachines(q, pool, s.ca, online, pair, f.installs, machinesHost{s})
 	f.hub = threads.NewHub(q, pool, s.log, s.lease, online, s.logger, threads.Parts{Agents: f.agents, Checkpoints: f.checkpoints, Credentials: f.credentials,
 		Desktops: f.desktops, Forge: f.forge, Inbox: f.inbox, Logins: f.logins, Memory: f.memory, Models: f.models, Nodes: f.nodes, Schedules: f.schedules,
 		Steps: f.steps}, hubHost{threadsHost{s}})

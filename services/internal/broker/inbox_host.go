@@ -69,11 +69,11 @@ func (h inboxHost) ScheduleEgress(ctx context.Context, thread string) []string {
 }
 
 func (h inboxHost) DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error {
-	return h.s.decideMachine(ctx, who, id, decision)
+	return h.s.machines.Decide(ctx, who.UserID, id, decision)
 }
 
 func (h inboxHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
-	return h.s.machineView(ctx, m)
+	return h.s.machines.View(ctx, m)
 }
 
 func (h inboxHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {

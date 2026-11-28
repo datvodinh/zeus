@@ -1,0 +1,209 @@
+package fleet
+
+import (
+	"context"
+	"encoding/json"
+	"slices"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
+	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/pairing"
+	txt "example.com/app/services/internal/common/text"
+	"example.com/app/services/internal/common/wire"
+)
+
+// Machines are your computers as the apps see and manage them: the list, a setup code for a new one, approving or
+// removing one, and where and with which agents it may work.
+type Machines struct {
+	q        *store.Queries
+	pool     *pgxpool.Pool
+	ca       *pairing.CA
+	online   *Online
+	pairing  *Pairing
+	installs *Installs
+	host     MachinesHost
+}
+
+// MachinesHost is what managing computers needs from the rest of the broker.
+type MachinesHost interface {
+	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+	Audit(ctx context.Context, actor, action string, detail any)
+	// MoveRunsOff moves a computer's runs elsewhere; ReplacePaused places threads that were waiting for a computer.
+	MoveRunsOff(ctx context.Context, machine, why string)
+	ReplacePaused(ctx context.Context)
+	// ClearPairing clears the Inbox item for a pairing that was decided.
+	ClearPairing(ctx context.Context, machine, status string)
+}
+
+func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
+	return &Machines{q: q, pool: pool, ca: ca, online: online, pairing: pair, installs: installs, host: host}
+}
+
+// allowedHarnesses is what a computer has, narrowed by what you allowed there (scripts are the daemon's own runner).
+func allowedHarnesses(m store.Machine, has []string) []string {
+	var out []string
+	for _, h := range has {
+		if h == "script" || len(m.Allowed) == 0 || slices.Contains(m.Allowed, h) {
+			out = append(out, h)
+		}
+	}
+	return out
+}
+
+func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error) {
+	role := req.Role
+	if role == "" {
+		role = "computer"
+	}
+	if role != "computer" && role != "code" && role != "capability" {
+		return nil, wire.Errf("bad_request", "role is computer, code or capability")
+	}
+	env := req.Env
+	if env == "" {
+		env = "dev"
+	}
+	name := strings.TrimSpace(req.Name)
+	code := pairing.NewCode()
+	exp := time.Now().Add(10 * time.Minute)
+	if err := s.q.CreateSetupCode(ctx, store.CreateSetupCodeParams{
+		CodeHash: pairing.HashCode(code), Name: name, Role: role, Env: env, ExpiresAt: pgval.Tsz(exp),
+	}); err != nil {
+		return nil, err
+	}
+	full := code + "#" + s.ca.Fingerprint()
+	unix, win := s.installs.PairCommands(full)
+	return &pb.SetupCode{Code: full, Command: unix, WindowsCommand: win, ExpiresMs: exp.UnixMilli()}, nil
+}
+
+func (s *Machines) List(ctx context.Context) ([]*pb.Machine, error) {
+	rows, err := s.q.ListMachines(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*pb.Machine, 0, len(rows))
+	for _, m := range rows {
+		out = append(out, s.View(ctx, m))
+	}
+	return out, nil
+}
+
+func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
+	online := s.online.Is(m.ID)
+	runs, _ := s.q.ActiveRunsOnMachine(ctx, pgval.PText(m.ID))
+	last, _ := s.q.LastRunAtOnMachine(ctx, pgval.PText(m.ID))
+	return machinePB(m, online, len(runs), last)
+}
+
+func (s *Machines) Decide(ctx context.Context, who string, id, decision string) error {
+	var status string
+	switch decision {
+	case "approve":
+		status = "approved"
+	case "revoke":
+		status = "revoked"
+	default:
+		return wire.Errf("bad_request", "decision is approve or revoke")
+	}
+	m, err := s.q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: id, Status: status})
+	if err != nil {
+		return wire.Errf("not_found", "no such machine")
+	}
+	s.host.Audit(ctx, who, "machine."+decision, map[string]string{"machine": id, "name": m.Name})
+	if status == "approved" {
+		s.pairing.Approved(id)
+	} else {
+		if d := s.online.Get(id); d != nil {
+			d.Conn.Close("revoked")
+		}
+		s.pairing.Denied(id)
+		// A removed machine does not come back: its runs move now.
+		s.host.MoveRunsOff(ctx, id, "the computer was removed")
+	}
+	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
+	// An approved approval item for this pairing clears from the Inbox.
+	s.host.ClearPairing(ctx, id, status)
+	return nil
+}
+
+// Repos is every repository a paired machine reported.
+func (s *Machines) Repos(ctx context.Context) ([]string, error) {
+	rows, err := s.q.ListMachines(ctx)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, m := range rows {
+		if m.Status != "approved" {
+			continue
+		}
+		for _, r := range FactsOf(m).Repos {
+			if !seen[r] {
+				seen[r] = true
+				out = append(out, r)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// Scope sets a machine's environment and allowed agents (from Add a Machine or the machine's page).
+func (s *Machines) Scope(ctx context.Context, who string, id, env string, harnesses []string, hostScripts *bool) error {
+	m, err := s.q.GetMachine(ctx, id)
+	if err != nil {
+		return wire.Errf("not_found", "no such machine")
+	}
+	if env == "" {
+		env = m.Env
+	}
+	if !slices.Contains([]string{"dev", "staging", "prod"}, env) {
+		return wire.Errf("bad_request", "environment is dev, staging or prod")
+	}
+	allowed := m.Allowed
+	if harnesses != nil {
+		allowed = harnesses
+	}
+	if hostScripts != nil {
+		f := FactsOf(m)
+		f.HostScripts = *hostScripts
+		b, _ := json.Marshal(f)
+		if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, id, b); err != nil {
+			return err
+		}
+		s.host.Audit(ctx, who, "machine.host_scripts", map[string]any{"machine": id, "on": *hostScripts})
+	}
+	m, err = s.q.SetMachineScope(ctx, store.SetMachineScopeParams{ID: id, Env: env, Allowed: txt.NonNil(allowed)})
+	if err != nil {
+		return err
+	}
+	s.host.Audit(ctx, who, "machine.scope", map[string]string{"machine": id, "env": env, "agents": strings.Join(allowed, ",")})
+	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
+	go s.host.ReplacePaused(context.WithoutCancel(ctx))
+	return nil
+}
+
+func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timestamptz) *pb.Machine {
+	f := FactsOf(m)
+	activity := "off"
+	if online {
+		activity = "idle"
+		if running > 0 {
+			activity = "work"
+		}
+	}
+	return &pb.Machine{
+		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: allowedHarnesses(m, f.Harnesses),
+		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: pgval.Ms(m.LastSeen), Version: m.Version,
+		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: pgval.Ms(lastRun),
+		Screen: &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.HostShown(), AgentsOnHost: f.AgentsOnScreen()},
+	}
+}

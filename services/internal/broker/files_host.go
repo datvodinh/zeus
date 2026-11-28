@@ -7,7 +7,6 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/files"
 )
 
 // filesHost is what the files package may use from the rest of the broker.
@@ -31,5 +30,3 @@ func (h filesHost) CertMachine(r *http.Request) (string, int, string) {
 	m, _, code, why := h.s.pairing.CertMachine(r)
 	return m.ID, code, why
 }
-
-func refPaths(refs []*pb.FileRef) string { return files.RefPaths(refs) }
