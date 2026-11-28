@@ -1,11 +1,11 @@
 import { Toggle } from "@app/ui";
 import { useState } from "react";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
-import { PickCell } from "../../components/form/PickCell.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { harnessName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
+import { Grp } from "../form/Grp.tsx";
+import { MCell } from "../form/MCell.tsx";
+import { PickCell } from "../form/PickCell.tsx";
 
 const envs = [
   { value: "dev", label: "Development" },

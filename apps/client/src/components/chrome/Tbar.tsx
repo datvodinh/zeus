@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useWide } from "../../hooks/useWide.ts";
 
 /** The toolbar. On a phone: a nav row of round glass buttons with the title centered, or (large) the iOS large title below it. */

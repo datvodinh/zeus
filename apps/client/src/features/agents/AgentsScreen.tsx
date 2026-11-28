@@ -1,4 +1,3 @@
-import type { Agent, Settings } from "@app/protocol";
 import { useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";

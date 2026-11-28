@@ -1,17 +1,17 @@
-// Threads: card grid with live faces and state, filtered All / Working / Done.
 import { useState } from "react";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
+import { PhoneTabs } from "../../components/chrome/PhoneTabs.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
-import { Seg } from "../../components/chrome/Seg.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { ThreadMiniCard } from "../../components/thread/ThreadMiniCard.tsx";
 import { useView } from "../../hooks/useClient.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
-import { ThreadMiniCard } from "../chat/ChatScreen.tsx";
 
 const filters = ["All", "Working", "Done"] as const;
 
+// Threads: card grid with live faces and state, filtered All / Working / Done.
 export function ThreadsScreen({ project }: { project: string }) {
   const wide = useWide();
   const threads = useView([`chat:${project}`], (c) => c.core.threads(project));
@@ -60,18 +60,5 @@ export function ThreadsScreen({ project }: { project: string }) {
         ))}
       </div>
     </>
-  );
-}
-
-/** Phone: Threads and Schedules are two tabs of one sheet over the chat (iPhone board). */
-export function PhoneTabs({ project, on }: { project: string; on: "Threads" | "Schedules" }) {
-  return (
-    <span style={{ display: "inline-block", width: 210 }}>
-      <Seg
-        options={["Threads", "Schedules"] as const}
-        value={on}
-        onChange={(v) => navigate(`/p/${project}/${v.toLowerCase()}`, true)}
-      />
-    </span>
   );
 }

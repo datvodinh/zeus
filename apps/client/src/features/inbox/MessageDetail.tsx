@@ -8,7 +8,6 @@ import { useNow } from "../../hooks/useNow.ts";
 import { age } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
-import { held } from "./held.ts";
 import { actionText, consequence } from "./words.ts";
 
 /** A message from another thread: the full text, then plain Allow, Allow This Conversation or Deny. */

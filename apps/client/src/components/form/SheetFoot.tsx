@@ -1,5 +1,4 @@
-import { type ReactNode } from "react";
-import { Back } from "../chrome/Back.tsx";
+import type { ReactNode } from "react";
 
 /** Footer row of a sheet: optional left extra, then Back/Cancel and the primary button. */
 export function SheetFoot({
