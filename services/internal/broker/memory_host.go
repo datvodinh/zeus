@@ -20,7 +20,7 @@ func (h memoryHost) TimeZone(ctx context.Context) *time.Location { return h.s.wo
 func (h memoryHost) Env(t store.Thread) string { return envOf(t) }
 
 func (h memoryHost) VisibleTo(ctx context.Context, from, to store.Thread) bool {
-	return h.s.visibleTo(ctx, from, to)
+	return h.s.sessions.VisibleTo(ctx, from, to)
 }
 
 func (h memoryHost) PendingApprovals(ctx context.Context) ([]*pb.Approval, error) {

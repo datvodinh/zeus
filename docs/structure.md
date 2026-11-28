@@ -57,7 +57,8 @@ services/internal/broker/
   server/      config, wiring, HTTP mux, housekeeping
   gateway/     the app socket, request routing, stream subscriptions
   fleet/       machine sessions, devices, install, pairing/
-  threads/     threads, sessions, steps, checkpoints
+  threads/     threads, steps, checkpoints
+  sessions/    agent sessions: list, send, spawn, wait
   chat/        messages, the coordinator wake, project rows
   inbox/       approvals, questions, policy/
   schedules/   scheduler, cronexpr/
@@ -185,7 +186,7 @@ The standard `src/` layout with uv and ruff. No change.
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models`, `nodes` (capability nodes) and `forge` (git credentials, pull requests) moved out, `fleet` holds connected computers, pairing and installs (the daemon connection itself, hello, heartbeats and its dispatch, moves with `gateway`). `threads` holds covers, steps, checkpoints and the hub (`threads.Hub`: start, placement, runs, turns, moves, leases; it holds the feature services directly and reaches chat, sessions and the apps through its Host). Next, in this order: `sessions`, `chat` (messages and the coordinator's side), then `gateway`; the root keeps only the wiring |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models`, `nodes` (capability nodes) and `forge` (git credentials, pull requests) moved out, `fleet` holds connected computers, pairing and installs (the daemon connection itself, hello, heartbeats and its dispatch, moves with `gateway`). `threads` holds covers, steps, checkpoints and the hub (`threads.Hub`: start, placement, runs, turns, moves, leases; it holds the feature services directly and reaches chat, sessions and the apps through its Host). `sessions` holds the session protocol (agent tools `sessions_*`, messages between threads, New Thread); like `threads` it sits above the features and uses the hub directly. Next, in this order: `chat` (messages and the coordinator's side), then `gateway`; the root keeps only the wiring |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 

@@ -175,7 +175,7 @@ computer threads, the desktop.
 ## Sessions talking to each other
 
 Every thread is a **session** other threads in the project can find, message, spawn and wait on
-(`services/internal/broker/sessions.go`, agent tools `sessions_*`). A session card is the thread (id = thread id);
+(`services/internal/broker/sessions/`, agent tools `sessions_*`). A session card is the thread (id = thread id);
 capability nodes appear as `n_<machine>` cards.
 
 | Tool | Does |

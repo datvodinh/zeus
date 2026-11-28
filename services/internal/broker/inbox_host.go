@@ -50,7 +50,7 @@ func (h inboxHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed boo
 }
 
 func (h inboxHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string) {
-	h.s.peerDecided(ctx, ap, allowed, scope)
+	h.s.sessions.Decided(ctx, ap, allowed, scope)
 }
 
 func (h inboxHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {
