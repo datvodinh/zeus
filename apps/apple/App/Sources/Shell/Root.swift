@@ -152,27 +152,38 @@ struct PhoneRoot: View {
         }
         .tint(Theme.text)
         .holdLayer("chat")
-        .sheet(isPresented: $nav.account) { AccountSheet() }
-        .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
-            ProjectPanel(project: k.id)
-        }
-        .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
-            ProjectSettingsSheet(project: k.id)
-        }
-        .sheet(item: Binding(get: { nav.threadSheet == nil ? nav.approval.map(SheetKey.init) : nil }, set: { nav.approval = $0?.id })) { k in
-            ApprovalSheet(id: k.id)
-        }
-        .sheet(item: Binding(get: { nav.threadSheet.map(SheetKey.init) }, set: { nav.threadSheet = $0?.id })) { k in
-            ThreadSheet(id: k.id)
-        }
-        .overlay { if let id = nav.pip, nav.threadSheet != id { PipScreen(id: id) } }
-        .sheet(isPresented: $nav.newSchedule) {
-            NewScheduleSheet(project: nav.newScheduleProject) { s in
-                nav.newSchedule = false
-                nav.select(.schedule(s.project, s.id))
-            }
-        }
+        .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
+    }
+}
+
+/// The sheets and the picture in picture that open over the phone's tabs.
+struct RootSheets: ViewModifier {
+    @Environment(Nav.self) private var nav
+
+    func body(content: Content) -> some View {
+        @Bindable var nav = nav
+        content
+            .sheet(isPresented: $nav.account) { AccountSheet() }
+            .sheet(item: Binding(get: { nav.panel.map(SheetKey.init) }, set: { nav.panel = $0?.id })) { k in
+                ProjectPanel(project: k.id)
+            }
+            .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
+                ProjectSettingsSheet(project: k.id)
+            }
+            .sheet(item: Binding(get: { nav.threadSheet == nil ? nav.approval.map(SheetKey.init) : nil }, set: { nav.approval = $0?.id })) { k in
+                ApprovalSheet(id: k.id)
+            }
+            .sheet(item: Binding(get: { nav.threadSheet.map(SheetKey.init) }, set: { nav.threadSheet = $0?.id })) { k in
+                ThreadSheet(id: k.id)
+            }
+            .overlay { if let id = nav.pip, nav.threadSheet != id { PipScreen(id: id) } }
+            .sheet(isPresented: $nav.newSchedule) {
+                NewScheduleSheet(project: nav.newScheduleProject) { s in
+                    nav.newSchedule = false
+                    nav.select(.schedule(s.project, s.id))
+                }
+            }
     }
 }
 
