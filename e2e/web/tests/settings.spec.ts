@@ -41,7 +41,10 @@ test("Threads at once per subscription: the next thread waits until one stops", 
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/advanced`);
-  await app.getByRole("combobox", { name: "Threads at once" }).selectOption("1");
+  // The control shows the saved value, so this waits for the save before the next step.
+  const atOnce = app.getByRole("combobox", { name: "Threads at once" });
+  await atOnce.selectOption("1");
+  await expect(atOnce).toHaveValue("1");
   await startThread(app, broker, p, "start: slow one");
   await startThread(app, broker, p, "start: slow two");
   await expect(app.getByTestId("thread-feed")).not.toContainText("Working on it.");
@@ -61,14 +64,20 @@ test("Model for new threads, and the daily brief posts in the chat at its time",
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/general`);
-  await app.getByRole("combobox", { name: "Model for new threads" }).selectOption("haiku");
+  const model = app.getByRole("combobox", { name: "Model for new threads" });
+  await model.selectOption("haiku");
+  await expect(model).toHaveValue("haiku");
   await startThread(app, broker, p, "start: slow one");
   await expect(app.getByTestId("model")).toHaveValue("haiku");
 
   await app.goto(`${broker.url}/settings/approvals`);
-  await app.getByRole("combobox", { name: "Brief topics" }).selectOption("threads,approvals,usage,schedules");
+  // Each save is waited for: leaving the page at once could drop the last one, and the brief would never post.
+  const topics = app.getByRole("combobox", { name: "Brief topics" });
+  await topics.selectOption("threads,approvals,usage,schedules");
+  await expect(topics).toHaveValue("threads,approvals,usage,schedules");
   const hour = `${String(new Date().getUTCHours()).padStart(2, "0")}:00`;
   await app.getByTestId("brief-time").selectOption(hour);
+  await expect(app.getByTestId("brief-time")).toHaveValue(hour);
   await app.goto(`${broker.url}/p/${p}`);
   const brief = app.getByTestId("brief");
   await expect(brief).toContainText("Morning brief", { timeout: 10_000 });
