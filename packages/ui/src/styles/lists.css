@@ -1,0 +1,266 @@
+/* lists */
+.sec {
+  margin: 0 16px 22px;
+}
+.sh {
+  padding: 0 16px 7px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+  font-weight: 400;
+  text-transform: none;
+}
+.sh.b {
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  color: var(--l1);
+  padding: 0 4px 8px;
+  letter-spacing: -0.45px;
+}
+.sf {
+  padding: 7px 16px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--l2);
+}
+.grp {
+  background: var(--bg2);
+  border-radius: 26px;
+  overflow: hidden;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 16px;
+  position: relative;
+}
+.cell + .cell::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--inset, 58px);
+  height: 0.5px;
+  background: var(--sep);
+}
+.cell.ni {
+  --inset: 16px;
+}
+.cell .tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 11px 0;
+}
+.cell .tx b {
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell .tx b.s {
+  font-weight: 600;
+}
+.cell .tx small {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--l2);
+  letter-spacing: -0.23px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell .val {
+  color: var(--l2);
+  font-size: 17px;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.cell .chev {
+  color: var(--l3);
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+}
+.ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--bg4);
+  color: #fff;
+}
+.ico .i {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+.ico.w {
+  background: #fff;
+  color: #000;
+}
+.ico.lg {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+.ico.lg .i {
+  width: 22px;
+  height: 22px;
+}
+.tg {
+  width: 63px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--fill);
+  position: relative;
+  flex: none;
+}
+.tg::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 37px;
+  height: 24px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+}
+.tg.on {
+  background: #fff;
+}
+.tg.on::after {
+  left: 24px;
+  background: #000;
+}
+.radio {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: #fff;
+}
+.badge {
+  min-width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--red);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 6px;
+  letter-spacing: 0;
+}
+.pillx {
+  height: 22px;
+  border-radius: 11px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--fill3);
+  color: var(--l2);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.pillx.inv {
+  background: #fff;
+  color: #000;
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  flex: none;
+  display: inline-block;
+}
+.dot.idle {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--l2);
+}
+.dot.off {
+  background: var(--l3);
+}
+.dot.err {
+  background: var(--red);
+}
+.dot.live {
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 18%);
+}
+.seg {
+  display: flex;
+  background: var(--fill4);
+  border-radius: 100px;
+  padding: 2px;
+  height: 36px;
+}
+.seg span {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 100px;
+  color: var(--l1);
+}
+.seg span.on {
+  background: var(--bg4);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+}
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 16px;
+  font-size: 17px;
+}
+.btnl {
+  height: 52px;
+  border-radius: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.btnl.pri {
+  background: #fff;
+  color: #000;
+}
+.btnl.sec {
+  background: var(--fill3);
+  color: #fff;
+  margin: 0;
+}
+.btnl.dest {
+  background: var(--fill3);
+  color: var(--red);
+}
+.hold {
+  position: relative;
+  overflow: hidden;
+}
+.hold .f {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgb(0 0 0 / 14%);
+}

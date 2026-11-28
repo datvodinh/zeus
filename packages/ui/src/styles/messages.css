@@ -1,0 +1,124 @@
+/* messages */
+.me {
+  align-self: flex-end;
+  max-width: 80%;
+  background: var(--bg3);
+  border-radius: 20px;
+  padding: 9px 14px;
+  font-size: 16px;
+  line-height: 21px;
+  letter-spacing: -0.31px;
+}
+.ai {
+  font-size: 16px;
+  line-height: 23px;
+  letter-spacing: -0.31px;
+}
+.who {
+  font-size: 13px;
+  color: var(--l2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.who b {
+  color: var(--l1);
+  font-weight: 600;
+}
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg2);
+  font-size: 14px;
+  letter-spacing: -0.15px;
+}
+.tool .mono {
+  font-size: 13px;
+}
+.code {
+  background: #1e1e21;
+  border-radius: 14px;
+  overflow: hidden;
+  font: 12.5px / 19px var(--mono);
+  letter-spacing: 0;
+}
+.code .hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg2);
+  font: 600 12px var(--font);
+  color: var(--l2);
+}
+.code .ln {
+  padding: 0 12px;
+  white-space: pre;
+  color: var(--l2);
+}
+.code .ln.add {
+  background: rgb(255 255 255 / 9%);
+  color: #fff;
+}
+.code .ln.del {
+  color: var(--l3);
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 25%);
+}
+.inl {
+  font: 500 14px var(--mono);
+  background: var(--fill3);
+  border-radius: 6px;
+  padding: 0 5px;
+  letter-spacing: 0;
+}
+.hud {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 48px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 18px;
+  font-size: 15px;
+  font-weight: 500;
+  z-index: 28;
+  white-space: nowrap;
+}
+.spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--fill);
+  border-top-color: #fff;
+  flex: none;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 0 36px;
+}
+.appicon {
+  border-radius: 24%;
+  background: #2f2f33;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 10px 30px rgb(0 0 0 / 50%);
+}
+.kbdk {
+  height: 42px;
+  border-radius: 8px;
+  background: var(--bg4);
+  flex: 1;
+}

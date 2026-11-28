@@ -114,12 +114,15 @@ apps/client/src/
   lib/        format.ts, names.ts, toast.ts, router.ts
   assets/
 packages/ui/src/
-  components/<Name>/   <Name>.tsx, <Name>.css, <Name>.stories.tsx
-  styles/base.css
+  components/<group>/<Name>.tsx   one component per file; groups: basics, lists, cards, chat, code,
+                                  inbox, screen, settings. index.ts lists what the package exports
+  styles/*.css, styles/mac/*.css  the board kit in parts; native.css imports them in cascade order
+  lib/cx.ts
 ```
 
-Today `apps/client/src` is flat (`App.tsx`, `kit.tsx`, `lib.tsx`, `feed.tsx`, `app.css`, `screens/*.tsx`) and
-`@app/ui` is one `components.tsx` and one `native.css`. A feature exports only through its `index.ts`. `@app/ui` is
+`@app/ui` has this shape. Today `apps/client/src` is still flat (`App.tsx`, `kit.tsx`, `lib.tsx`, `feed.tsx`,
+`app.css`, `screens/*.tsx`). A new `@app/ui` component is a new file in its group plus a line in
+`components/index.ts`; its classes go in the matching `styles/` part. A feature exports only through its `index.ts`. `@app/ui` is
 presentational and never imports `@app/client` (Biome). With the move, Biome's recommended rules go on and restricted
 imports stop a feature importing another feature or reaching past an `index.ts`.
 
@@ -152,7 +155,7 @@ The standard `src/` layout with uv and ruff. No change.
 | Track | What | State |
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
-| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Not started |
+| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | `@app/ui` done; `apps/client` not started |
 | B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | Not started |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
