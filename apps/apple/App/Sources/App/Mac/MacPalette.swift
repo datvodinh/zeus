@@ -4,7 +4,8 @@ import CoreFFI
 import SwiftUI
 
 /// Search (mac-spec, Search): Command K from anywhere. One glass panel over the dimmed window, 684 wide and 135 from
-/// the top: the field, then what matches by kind. The arrows move the selection, Return opens it, Escape closes.
+/// the top: the field, then what matches by kind, growing down to eight rows before it scrolls. There is one
+/// highlight: the arrows move it and so does the pointer. Return opens it, Escape closes.
 struct MacPalette: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -41,7 +42,15 @@ struct MacPalette: View {
                 .frame(height: 54)
                 if !k.isEmpty {
                     if all.isEmpty {
-                        StateView(scene: .search, title: "No results for \u{201C}\(k)\u{201D}").frame(height: 320)
+                        VStack(spacing: 14) {
+                            StateScene(kind: .search).scaleEffect(0.6).frame(width: 144, height: 96)
+                            Text("No results for \u{201C}\(k)\u{201D}").font(.mac(size: 16)).foregroundStyle(Theme.text2)
+                                .lineLimit(1)
+                                .accessibilityIdentifier("palette-empty")
+                        }
+                        .padding(.horizontal, 22)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 300 - 54 - 18)
                     } else {
                         results(groups, all)
                     }
@@ -80,13 +89,15 @@ struct MacPalette: View {
                             .foregroundStyle(Theme.text2)
                             .padding(EdgeInsets(top: 13, leading: 14, bottom: 5, trailing: 14))
                         ForEach(g.hits) { h in
-                            MacPaletteRow(hit: h, selected: h.id == on) { open(h) }.id(h.id)
+                            MacPaletteRow(hit: h, selected: h.id == on) { open(h) }
+                                .onHover { over in if over, let i = all.firstIndex(where: { $0.id == h.id }) { picked = i } }
+                                .id(h.id)
                         }
                     }
                 }
             }
             .scrollIndicators(.never)
-            .frame(maxHeight: 460)
+            .frame(maxHeight: 8 * 56 + 38)
             .fixedSize(horizontal: false, vertical: true)
             .onChange(of: picked) { _, _ in proxy.scrollTo(on) }
         }

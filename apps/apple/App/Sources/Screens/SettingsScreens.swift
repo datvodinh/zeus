@@ -174,6 +174,15 @@ struct PhoneSettings: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("notifications")
                     Sep()
+                    #if os(macOS)
+                    NavigationLink { Form { BriefPickers(s: s) }.boardForm().navigationTitle("Daily brief") } label: {
+                        Cell("Daily brief") { Text(verbatim: s.briefTime.isEmpty ? "Off" : s.briefTime).font(Theme.mono(15)) }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("brief-time")
+                    Sep()
+                    ToggleCell(label: "Show in menu bar", isOn: $menuBar, id: "show-menu-bar")
+                    #else
                     PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
                              options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
                     Sep()
@@ -181,11 +190,9 @@ struct PhoneSettings: View {
                     PickCell(label: "Brief Topics", selection: Binding(get: { topics }, set: { v in
                         save(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
                     }), options: Array(Set([topics] + topicSets)).sorted().map { ($0, topicLabel($0)) })
-                    #if os(macOS)
-                    Sep()
-                    ToggleCell(label: "Show in menu bar", isOn: $menuBar, id: "show-menu-bar")
                     #endif
                 }
+                #if os(iOS)
                 Group2 {
                     NavigationLink { Form { GeneralSettings() }.boardForm().navigationTitle("General") } label: {
                         Cell("General", chevron: true) { EmptyView() }
@@ -197,6 +204,7 @@ struct PhoneSettings: View {
                     }
                     .buttonStyle(.plain)
                 }
+                #endif
             }
             Group2 {
                 Button { Task { await model.signOut() } } label: {

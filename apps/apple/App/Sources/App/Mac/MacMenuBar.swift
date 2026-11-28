@@ -121,45 +121,18 @@ struct MacMenuBar: View {
     }
 }
 
-/// The menu bar icon: Mochi's shape as a template image, with a dot while something needs you. It also keeps the Dock
-/// icon's badge on the same count, and the Inbox subscribed while no window is open.
+/// The menu bar icon: Mochi's template glyph, and the same glyph with a dot while something needs you (both on one
+/// 21 x 18 canvas, so the item never changes width). It also keeps the Dock icon's badge on the same count, and the
+/// Inbox subscribed while no window is open.
 struct MacMenuBarLabel: View {
     let model: AppModel
 
     var body: some View {
         let count = model.client?.inbox().needsYou ?? 0
-        Image(nsImage: count > 0 ? Self.dotted : Self.plain)
+        Image(count > 0 ? "mochi-menubar-dot" : "mochi-menubar")
             .accessibilityLabel(count > 0 ? "\(MacMenuBar.product), \(count) need you" : MacMenuBar.product)
             .task(id: model.client != nil) { await model.client?.watching([Streams.inbox]) }
             .onChange(of: count, initial: true) { _, n in NSApp.dockTile.badgeLabel = n > 0 ? "\(n)" : nil }
-    }
-
-    private static let plain = icon(dot: false)
-    private static let dotted = icon(dot: true)
-
-    /// Mochi's idle poster cropped to its figure and drawn 18 tall; the dot sits in a cleared ring at the top right.
-    private static func icon(dot: Bool) -> NSImage {
-        let source = Bundle.main.url(forResource: "mochi-idle", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
-        let image = NSImage(size: NSSize(width: 22, height: 18), flipped: false) { _ in
-            let figure = NSRect(x: 2, y: 0, width: 18, height: 18)
-            if let source {
-                let s = source.size
-                let crop = NSRect(x: s.width * 0.17, y: s.height * 0.09, width: s.width * 0.67, height: s.width * 0.67)
-                source.draw(in: figure, from: crop, operation: .sourceOver, fraction: 1)
-            } else {
-                NSImage(systemSymbolName: "cat.fill", accessibilityDescription: nil)?.draw(in: figure)
-            }
-            if dot {
-                NSGraphicsContext.current?.compositingOperation = .destinationOut
-                NSBezierPath(ovalIn: NSRect(x: 14, y: 10, width: 9, height: 9)).fill()
-                NSGraphicsContext.current?.compositingOperation = .sourceOver
-                NSColor.black.setFill()
-                NSBezierPath(ovalIn: NSRect(x: 15.5, y: 11.5, width: 6, height: 6)).fill()
-            }
-            return true
-        }
-        image.isTemplate = true
-        return image
     }
 }
 #endif

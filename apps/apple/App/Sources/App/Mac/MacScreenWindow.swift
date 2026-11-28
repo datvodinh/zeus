@@ -46,8 +46,8 @@ struct MacScreenWindow: View {
 }
 
 /// Picture in picture (mac-spec, The live screen): the screen window made small. A 306 tile, the screen and one
-/// caption row, floating over every app. Drag it anywhere; a double click brings the full window back, and the
-/// pointer over it shows the two buttons the system's own picture in picture has: full size and close.
+/// caption row, floating over every app. Drag it and it settles in the nearest corner of the display; a double
+/// click brings the full window back, and the pointer over it fades in two glass circles: close and full size.
 struct MacPipTile: View {
     @Environment(Client.self) private var client
     @Environment(\.openWindow) private var openWindow
@@ -65,7 +65,7 @@ struct MacPipTile: View {
                         Spacer()
                         control("arrow.up.left.and.arrow.down.right", "Open Screen", "pip-open", expand)
                     }
-                    .padding(7)
+                    .padding(8)
                     .opacity(hover ? 1 : 0)
                 }
             MacScreenStep(tv: tv, size: 14, strong: true)
@@ -83,6 +83,7 @@ struct MacPipTile: View {
             Button("Close", systemImage: "xmark") { dismissWindow(id: MacScenes.pip, value: id) }
         }
         .region("pip")
+        .background(MacCornerSettle())
         .task(id: id) { await client.watching([Streams.thread(id), Streams.fleet]) }
     }
 
@@ -94,7 +95,7 @@ struct MacPipTile: View {
     private func control(_ symbol: String, _ label: String, _ id: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol).font(.mac(size: 12, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: 27, height: 27)
+                .frame(width: 30, height: 30)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

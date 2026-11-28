@@ -27,18 +27,21 @@ second set of screens:
   Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
   right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.
 - Search is the Command K palette (`MacPalette`, shown while `nav.searching`): one glass panel over the dimmed
-  window listing projects, threads, messages and files by kind. Arrows move the selection, Return opens it, Escape
-  closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
+  window listing projects, threads, messages and files by kind, up to eight rows before it scrolls. It has one
+  highlight, moved by the arrows and by the pointer; Return opens it, Escape closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
 - The live screen leaves the window (`MacScenes`, `MacScreenWindow`): Full Screen on the live frame opens the thread's
   screen in a window of its own (title, screen, current step, x/y, the picture in picture button). Picture in picture
-  is a 306 tile in a plain window at floating level, so it stays over every app; drag it anywhere, double click it for
-  the full window, and the pointer over it shows full size and close. Both only watch.
+  is a 306 tile in a plain window at floating level, so it stays over every app; a drag settles it in the nearest
+  corner of the display (`MacCornerSettle`), a double click opens the full window, and the pointer over it fades in
+  close and full size. Both only watch.
 - Mochi sits in the menu bar (`MacMenuBar`, a `MenuBarExtra` in window style): the open questions, answerable there,
-  then the working threads with their x/y and step, and Open. The icon is Mochi's shape as a template image, with a
-  dot while something needs you, and the Dock icon's badge carries the same count. Settings > Show in menu bar hides
+  then the working threads with their x/y and step, and Open. The icon is Mochi's template glyph (`MenuBar` in the
+  asset catalog, drawn in `zeus/design-system/mac/menubar`), swapped for the one with a dot while something needs
+  you, and the Dock icon's badge carries the same count. Settings > Show in menu bar hides
   it.
 - Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
-  the Mac's rows: Agents Ask Before, Touch ID for production and Show in menu bar.
+  the Mac's rows: Agents Ask Before, Touch ID for production, Daily brief (a page with the time and the topics) and
+  Show in menu bar. It leaves out General and Advanced.
 - With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.
 - Pages keep to the reading column, `min(720, width - 86)` (`MacColumn`), and input bars end 20 above the window's
