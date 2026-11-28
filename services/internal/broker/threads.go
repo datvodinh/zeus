@@ -166,7 +166,7 @@ func (s *Server) assign(ctx context.Context, run store.Run, t store.Thread, resu
 	}
 	ra := &pb.RunAssigned{
 		Run: runPB(run, d.Name), Thread: threadPB(t), Prompt: prompt, ResumeSession: resume,
-		ProjectInstructions: pr.Instructions, Checkpoint: s.checkpointFor(ctx, t, run),
+		ProjectInstructions: pr.Instructions, Checkpoint: s.checkpoints.For(ctx, t, run),
 	}
 	if run.Harness != "script" && needsFromJSON(t.Needs).GetKind() == "computer" {
 		ra.Desktop = s.desktops.LendHost(ctx, text(run.MachineID), run.ID)
@@ -426,7 +426,7 @@ func (s *Server) runEvents(ctx context.Context, d *daemonSess, b *pb.RunEvents) 
 	for _, ev := range evs {
 		ev.Stream, ev.Seq = "", 0
 		if st := ev.GetStep(); st != nil {
-			s.numberStep(ctx, r, ev, st)
+			s.steps.Number(ctx, r, ev, st)
 			continue
 		}
 		if ev.Id == "" {
@@ -781,7 +781,7 @@ func (s *Server) deliver(ctx context.Context, threadID, msg, trust string, steer
 	prompt := msg
 	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
 		prompt = "Earlier in this thread: " + prev.Summary
-		if cl := s.checklistText(ctx, t.ID); cl != "" {
+		if cl := s.checkpoints.ChecklistText(ctx, t.ID); cl != "" {
 			prompt += "\n\nYour checklist so far:\n" + cl
 		}
 		prompt += "\n\nNew message: " + msg
@@ -978,7 +978,7 @@ func (s *Server) moveRun(ctx context.Context, r store.Run, reason string) {
 	if summary != "" {
 		prompt += " Where the last one stopped: " + summary
 	}
-	if cl := s.checklistText(ctx, t.ID); cl != "" {
+	if cl := s.checkpoints.ChecklistText(ctx, t.ID); cl != "" {
 		prompt += "\n\nYour checklist so far:\n" + cl
 	}
 	fromM, _ := s.q.GetMachine(ctx, text(r.MachineID))

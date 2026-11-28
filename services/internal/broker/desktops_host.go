@@ -8,6 +8,7 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/desktops"
+	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -27,7 +28,7 @@ func (h desktopsHost) Facts(m store.Machine) desktops.Facts {
 	return desktops.Facts{Desktops: f.Desktops, HostScreen: f.HostScreen, HostOn: f.hostOn(), AgentsOnHost: f.agentsOnHost()}
 }
 
-func (h desktopsHost) KeepCover(ctx context.Context, f *pb.ScreenFrame) { h.s.keepCover(ctx, f) }
+func (h desktopsHost) KeepCover(ctx context.Context, f *pb.ScreenFrame) { h.s.covers.Keep(ctx, f) }
 
 // An app session is a desktops.Viewer.
 func (a *appSess) ViewerID() string                             { return a.id }
@@ -70,4 +71,24 @@ func (s *Server) setHostScreen(ctx context.Context, who auth.Identity, id string
 	s.audit(ctx, who.UserID, "machine.host_screen", map[string]any{"machine": m.Name, "screen": on, "agents": ag})
 	s.desktops.HostSwitched(ctx, id, wasOn && !on, wasAg && !ag)
 	return nil
+}
+
+// captionScreen puts the latest computer step on the run's live screen.
+func (s *Server) captionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
+	var last *pb.Step
+	for _, ev := range evs {
+		if st := ev.GetStep(); st != nil && st.Kind == "computer" {
+			last = st
+		}
+	}
+	if last == nil {
+		return
+	}
+	you := s.desktops.Driving(s.desktops.PhysKey("run:" + r.ID))
+	driving := "agent"
+	if you {
+		driving = "you"
+	}
+	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: r.ID + ":screen", Body: &pb.StreamEvent_Screen{Screen: &pb.ScreenInfo{
+		Run: r.ID, Live: true, Driving: driving, StepLabel: last.Label, StepIndex: last.Index}}})
 }

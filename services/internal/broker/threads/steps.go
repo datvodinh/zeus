@@ -1,14 +1,17 @@
-package broker
+package threads
 
 import (
 	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/blob"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/common/wire"
@@ -17,23 +20,35 @@ import (
 // Steps (contract section 15): one ordered list per thread of everything its agents did, every computer action and
 // every tool call, numbered across runs. A computer step keeps the screen as it was after the action.
 
+// Steps numbers a thread's steps across runs and keeps their screenshots.
+type Steps struct {
+	q      *store.Queries
+	log    *eventlog.Log
+	blobs  *blob.Store
+	logger *slog.Logger
+
+	mu sync.Mutex
+	n  map[string]int32 // thread -> last step number
+}
+
+func NewSteps(q *store.Queries, log *eventlog.Log, blobs *blob.Store, logger *slog.Logger) *Steps {
+	return &Steps{q: q, log: log, blobs: blobs, logger: logger, n: map[string]int32{}}
+}
+
 func stepBlob(thread string, index int32) string { return fmt.Sprintf("step-%s-%d", thread, index) }
 
-// numberStep gives a daemon's step its place in the thread and keeps its screenshot.
-func (s *Server) numberStep(ctx context.Context, r store.Run, ev *pb.StreamEvent, st *pb.Step) {
-	s.stepsMu.Lock()
-	n, ok := s.steps[r.ThreadID]
+// Number gives a daemon's step its place in the thread and keeps its screenshot.
+func (s *Steps) Number(ctx context.Context, r store.Run, ev *pb.StreamEvent, st *pb.Step) {
+	s.mu.Lock()
+	n, ok := s.n[r.ThreadID]
 	if !ok {
 		if last, err := s.log.Last(ctx, eventlog.ThreadStream(r.ThreadID), []string{"step"}, 1); err == nil && len(last) == 1 {
 			n = last[0].GetStep().GetIndex()
 		}
 	}
 	n++
-	if s.steps == nil {
-		s.steps = map[string]int32{}
-	}
-	s.steps[r.ThreadID] = n
-	s.stepsMu.Unlock()
+	s.n[r.ThreadID] = n
+	s.mu.Unlock()
 	st.Index = n
 	ev.Id = fmt.Sprintf("step:%d", n)
 	if st.AtMs == 0 {
@@ -51,28 +66,8 @@ func (s *Server) numberStep(ctx context.Context, r store.Run, ev *pb.StreamEvent
 	st.Screenshot = nil
 }
 
-// captionScreen puts the latest computer step on the run's live screen.
-func (s *Server) captionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
-	var last *pb.Step
-	for _, ev := range evs {
-		if st := ev.GetStep(); st != nil && st.Kind == "computer" {
-			last = st
-		}
-	}
-	if last == nil {
-		return
-	}
-	you := s.desktops.Driving(s.desktops.PhysKey("run:" + r.ID))
-	driving := "agent"
-	if you {
-		driving = "you"
-	}
-	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: r.ID + ":screen", Body: &pb.StreamEvent_Screen{Screen: &pb.ScreenInfo{
-		Run: r.ID, Live: true, Driving: driving, StepLabel: last.Label, StepIndex: last.Index}}})
-}
-
-// threadSteps pages a thread's steps, oldest first.
-func (s *Server) threadSteps(ctx context.Context, q *pb.ThreadSteps) (*pb.Steps, error) {
+// Page pages a thread's steps, oldest first.
+func (s *Steps) Page(ctx context.Context, q *pb.ThreadSteps) (*pb.Steps, error) {
 	if _, err := s.q.GetThread(ctx, q.Thread); err != nil {
 		return nil, wire.Errf("not_found", "no such thread")
 	}
@@ -94,8 +89,8 @@ func (s *Server) threadSteps(ctx context.Context, q *pb.ThreadSteps) (*pb.Steps,
 	return out, nil
 }
 
-// stepShot serves a computer step's screenshot to a signed-in app.
-func (s *Server) stepShot(w http.ResponseWriter, r *http.Request) {
+// Shot serves a computer step's screenshot to a signed-in app.
+func (s *Steps) Shot(w http.ResponseWriter, r *http.Request) {
 	t, err := s.q.GetThread(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "no such thread", http.StatusNotFound)

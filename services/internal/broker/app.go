@@ -208,7 +208,7 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
 	case *pb.Request_ThreadSteps:
-		st, err := s.threadSteps(ctx, p.ThreadSteps)
+		st, err := s.steps.Page(ctx, p.ThreadSteps)
 		if err != nil {
 			return nil, err
 		}

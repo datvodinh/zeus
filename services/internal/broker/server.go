@@ -114,12 +114,6 @@ type Server struct {
 	screens      map[string]bool   // run -> live screen announced
 	lastActivity map[string]string // machine -> activity last sent to the fleet
 	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
-	// Threads whose work branch was pushed because the work outgrew a checkpoint.
-	workBranches map[string]bool
-	covers       coverStore
-	// steps numbers each thread's steps (thread -> the last index given).
-	steps   map[string]int32
-	stepsMu sync.Mutex
 	// capCalls are capability calls waiting on their node's answer.
 	capCalls map[string]chan *pb.CapabilityResult
 	wakeKick chan struct{}
@@ -322,8 +316,8 @@ func (s *Server) appMux() http.Handler {
 	mux := http.NewServeMux()
 	s.auth.Routes(mux)
 	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.serveApp)))
-	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.threadCover)))
-	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.stepShot)))
+	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.covers.Serve)))
+	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.steps.Shot)))
 	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.files.Upload)))
 	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.files.Download)))
 	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.files.Thumb)))
@@ -374,8 +368,8 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
 	mux.HandleFunc("GET /v1/daemon", s.serveDaemon)
-	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpointPut)
-	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpointGet)
+	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpoints.Put)
+	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpoints.Get)
 	mux.HandleFunc("GET /v1/files/{run}", s.files.RunList)
 	mux.HandleFunc("GET /v1/files/{run}/raw", s.files.RunGet)
 	mux.HandleFunc("PUT /v1/files/{run}/raw", s.files.RunPut)
@@ -412,7 +406,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.schedules.Tick(ctx)
 		s.briefTick(ctx)
 		s.memoryTick(ctx)
-		s.sweepCheckpoints(ctx)
+		s.checkpoints.Sweep(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)

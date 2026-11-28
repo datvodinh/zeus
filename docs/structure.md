@@ -185,7 +185,7 @@ The standard `src/` layout with uv and ruff. No change.
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models` moved out, `fleet` holds connected computers, pairing and installs (the daemon connection itself, hello, heartbeats and its dispatch, moves with `gateway`). Next, in this order: `threads` (the hub, with checkpoints, steps and capabilities), `sessions`, `chat` (messages and the coordinator's side), then `gateway`; the root keeps only the wiring |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models` moved out, `fleet` holds connected computers, pairing and installs (the daemon connection itself, hello, heartbeats and its dispatch, moves with `gateway`). `threads` started (covers, steps, checkpoints). Next, in this order: the rest of `threads` (the hub: placement, runs, turns, with capabilities, forge and tags), `sessions`, `chat` (messages and the coordinator's side), then `gateway`; the root keeps only the wiring |
 | C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 
