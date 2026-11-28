@@ -371,7 +371,7 @@ func (s *Server) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
 	if err != nil {
 		return
 	}
-	s.settleTags(ctx, w.ProjectID, w.ID)
+	s.messages.SettleTags(ctx, w.ProjectID, w.ID)
 	s.coordWorking(ctx, w.ProjectID, w.ID, false)
 	cs, _ := s.q.GetCoordinatorState(ctx, w.ProjectID)
 	switch d.Outcome {
@@ -452,7 +452,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		cm.ThreadRefs = append(cm.ThreadRefs, anyStrings(args["thread_refs"])...)
 		pointsAtThreads := len(cm.ThreadRefs) > 0
 		var inline []string
-		cm.Text, inline = s.threadTags(ctx, project, cm.Text)
+		cm.Text, inline = s.messages.ThreadTags(ctx, project, cm.Text)
 		for _, id := range inline {
 			if !slices.Contains(cm.ThreadRefs, id) {
 				cm.ThreadRefs = append(cm.ThreadRefs, id)
@@ -482,7 +482,7 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		}
 		return out(map[string]string{"thread": t.Id, "state": t.State, "reason": t.Reason, "fix": t.Fix})
 	case "forward_message":
-		id, err := s.forwardMessage(ctx, "", &pb.MessageForward{Stream: eventlog.ChatStream(project), Message: str("message"), Thread: str("thread")})
+		id, err := s.messages.Forward(ctx, "", &pb.MessageForward{Stream: eventlog.ChatStream(project), Message: str("message"), Thread: str("thread")})
 		if err != nil {
 			return "", err
 		}
@@ -491,12 +491,12 @@ func (s *Server) coordTool(ctx context.Context, call *pb.CoordToolCall) (string,
 		stream := eventlog.ChatStream(project)
 		msg := str("message")
 		if msg == "" {
-			msg = s.latestFrom(ctx, stream, "human")
+			msg = s.messages.LatestFrom(ctx, stream, "human")
 		}
 		if msg == "" {
 			return "", bad("no message to react to")
 		}
-		if err := s.react(ctx, stream, msg, str("emoji"), true, "coordinator", "", ""); err != nil {
+		if err := s.messages.React(ctx, stream, msg, str("emoji"), true, "coordinator", "", ""); err != nil {
 			return "", err
 		}
 		return out(map[string]bool{"ok": true})
@@ -701,13 +701,13 @@ func (s *Server) runAgentTool(ctx context.Context, r store.Run, t store.Thread, 
 		stream := eventlog.ThreadStream(t.ID)
 		msg := str("message")
 		if msg == "" {
-			msg = s.latestFrom(ctx, stream, "human", "coordinator")
+			msg = s.messages.LatestFrom(ctx, stream, "human", "coordinator")
 		}
 		if msg == "" {
 			return "", bad("no message to react to")
 		}
-		if err := s.react(ctx, stream, msg, str("emoji"), true, "thread", t.ID, t.Title); err != nil {
-			if err2 := s.react(ctx, eventlog.ChatStream(t.ProjectID), msg, str("emoji"), true, "thread", t.ID, t.Title); err2 != nil {
+		if err := s.messages.React(ctx, stream, msg, str("emoji"), true, "thread", t.ID, t.Title); err != nil {
+			if err2 := s.messages.React(ctx, eventlog.ChatStream(t.ProjectID), msg, str("emoji"), true, "thread", t.ID, t.Title); err2 != nil {
 				return "", err
 			}
 		}

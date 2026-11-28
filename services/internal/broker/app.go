@@ -170,13 +170,13 @@ func (a *appSess) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
 	case *pb.Request_MessageReact:
 		r := p.MessageReact
-		return nil, s.react(ctx, r.Stream, r.Message, r.Emoji, r.On, "human", "", "")
+		return nil, s.messages.React(ctx, r.Stream, r.Message, r.Emoji, r.On, "human", "", "")
 	case *pb.Request_MessageEdit:
-		return nil, s.editMessage(ctx, a.who, p.MessageEdit)
+		return nil, s.messages.Edit(ctx, a.who.Name, p.MessageEdit)
 	case *pb.Request_MessageDelete:
-		return nil, s.deleteMessage(ctx, a.who, p.MessageDelete)
+		return nil, s.messages.Delete(ctx, a.who.Name, p.MessageDelete)
 	case *pb.Request_MessageForward:
-		id, err := s.forwardMessage(ctx, a.who.Name, p.MessageForward)
+		id, err := s.messages.Forward(ctx, a.who.Name, p.MessageForward)
 		if err != nil {
 			return nil, err
 		}
@@ -510,7 +510,7 @@ func (s *Server) userChat(ctx context.Context, who auth.Identity, project, text,
 	}
 	// A reply to a thread's post goes to that thread, word for word, and is marked as forwarded.
 	if th := post.GetChatMessage().GetThread(); th != "" && post.GetChatMessage().GetAuthor() == "thread" {
-		if _, err := s.forwardMessage(ctx, who.Name, &pb.MessageForward{Stream: stream, Message: ev.Id, Thread: th}); err == nil {
+		if _, err := s.messages.Forward(ctx, who.Name, &pb.MessageForward{Stream: stream, Message: ev.Id, Thread: th}); err == nil {
 			wakeText += "\n\n(Delivered to that thread as a reply to its post: nothing to do unless it needs you.)"
 		}
 	}
