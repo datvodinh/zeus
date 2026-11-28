@@ -228,7 +228,7 @@ enum Scenarios {
     static let streaming = #"""
     {"rules":[
      {"match":["chat.message","Plan the launch"],"steps":[
-       {"think":"The person wants a launch plan. I should look at the threads first and then answer with three steps.","chunk_ms":400},
+       {"think":"The person wants a launch plan. I should look at the threads first and then answer with three steps.","chunk_ms":800},
        {"mcp":"list_threads","args":{}},
        {"text":"Here is the plan: ship the site on Monday, then send the email on Tuesday, then watch the numbers all week.","chunk_ms":500}]},
      {"match":["New event"],"steps":[{"sleep_ms":1}]}
