@@ -26,6 +26,21 @@ second set of screens:
 - The sidebar (`MacSidebar`): New Project by the traffic lights, the search field, Inbox (with the needs-you count),
   Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
   right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.
+- Search is the Command K palette (`MacPalette`, shown while `nav.searching`): one glass panel over the dimmed
+  window listing projects, threads, messages and files by kind. Arrows move the selection, Return opens it, Escape
+  closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
+- The live screen leaves the window (`MacScenes`, `MacScreenWindow`): Full Screen on the live frame opens the thread's
+  screen in a window of its own (title, screen, current step, x/y, the picture in picture button). Picture in picture
+  is a 306 tile in a plain window at floating level, so it stays over every app; drag it anywhere, double click it for
+  the full window, and the pointer over it shows full size and close. Both only watch.
+- Mochi sits in the menu bar (`MacMenuBar`, a `MenuBarExtra` in window style): the open questions, answerable there,
+  then the working threads with their x/y and step, and Open. The icon is Mochi's shape as a template image, with a
+  dot while something needs you, and the Dock icon's badge carries the same count. Settings > Show in menu bar hides
+  it.
+- Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
+  the Mac's rows: Agents Ask Before, Touch ID for production and Show in menu bar.
+- With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
+  Project. The sidebar keeps its three places.
 - Pages keep to the reading column, `min(720, width - 86)` (`MacColumn`), and input bars end 20 above the window's
   bottom edge in both columns. Under 1100 wide with the pane open, the sidebar hides and its button shows by the
   traffic lights.
@@ -34,8 +49,8 @@ second set of screens:
   `MacMetrics`).
 - The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
 
-Not built yet on the Mac: the screen's own window and picture in picture, the Command K search palette, the menu bar
-item, the right-click message menu, and the Mac layouts of Machines and Settings ([gaps.md](gaps.md)).
+Not built yet on the Mac: the right-click message menu, the Mac layouts of Machines and the sheets, and the keyboard
+and drag extras ([gaps.md](gaps.md)).
 
 ## Client core
 

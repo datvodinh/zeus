@@ -113,9 +113,10 @@ in the pull request that closes it.
 | Area | Designed | Built |
 | --- | --- | --- |
 | Window lines | Toolbar controls centered 36 from the top, the pane an inset panel on #1C1C1F with its header on that line | The system's unified toolbar and inspector place the toolbar line and draw the pane; pane pages keep the iPhone's own header rows under it |
-| Live screen | The screen in its own window; picture in picture is that window made small and floating | The iPhone's live frame and in-app picture in picture, inside the pane |
-| Search | Command K palette over the window | The sidebar's field and Command K do nothing yet |
+| Live screen | The screen in its own window; picture in picture is that window made small and floating; Escape closes the live frame before the pane | Built as two windows (the screen, and a floating tile); Escape closes the pane first, and the thread's menu has no Open in New Window |
+| Search | Command K palette over the window: Threads, Messages, Files | Built; it also lists matching projects, and a file opens in the viewer sheet |
 | Right-click menu | The system menu with reactions, Reply, Forward, Copy, Edit, Delete | Press and hold opens the iPhone's hold menu |
-| Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Not built |
-| Machines, Settings, sheets | Machines / Agents / Credentials as a toolbar segmented control with tiles four across; Settings as its own 558 scene; sheets centered at 468 and 576 | The iPhone's pages and sheets at 0.9 in the reading column |
+| Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Built; the icon is Mochi's silhouette cut from the idle poster until design draws a template glyph |
+| Machines, sheets | Machines / Agents / Credentials as a toolbar segmented control with tiles four across; sheets centered at 468 and 576 | The iPhone's pages and sheets at 0.9 in the reading column |
+| Settings | A 558 scene with the account, Text size, Questions, Updates, Sign Out | Built from the Account sheet's page; it keeps the iPhone's General and Advanced rows and Brief Topics, which the board does not draw |
 | Keyboard and drag | Command N new thread, Command F find in chat, number keys answer, Up edits; files drag in and out | Return sends, Shift Return adds a line, Escape closes the pane |

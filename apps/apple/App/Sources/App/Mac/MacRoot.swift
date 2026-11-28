@@ -126,7 +126,10 @@ struct MacPane: View {
         NavigationStack(path: $nav.projectsPath) {
             OverviewScreen(project: project)
                 .fileHost()
-                .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                .navigationDestination(for: Route.self) { route in
+                    // A thread draws its own back button beside its capsule (mac-spec, The pane).
+                    if case .thread = route { RouteView(route: route).navigationBarBackButtonHidden() } else { RouteView(route: route) }
+                }
         }
         .id(project)
         .safeAreaPadding(.bottom, MacMetrics.inputBottom)
