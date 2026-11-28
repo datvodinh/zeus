@@ -302,7 +302,7 @@ moved, deleted or written over.
 
 ## Daemon updates
 
-Code: `services/cmd/release`, `services/internal/daemon/update.go`. Releases are signed offline with an Ed25519 key
+Code: `services/cmd/release`, `services/internal/daemon/update/`. Releases are signed offline with an Ed25519 key
 (`release keygen`, keep it off the server). The daemon pins the release public key at install and never replaces it.
 It accepts only a manifest signed by that key, only newer versions, checks each binary's SHA-256, swaps when no work
 runs, keeps the previous binary as `daemon.old`, and rolls back if the new one has not connected within a minute;

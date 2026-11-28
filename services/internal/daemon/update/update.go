@@ -1,4 +1,5 @@
-package daemon
+// Package update is the daemon updating itself from a signed release.
+package update
 
 import (
 	"context"
@@ -10,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/exec"
@@ -18,12 +20,50 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/harness/procgroup"
 )
+
+// Updater takes a signed release the broker offers, swaps it in when the computer is idle, and rolls back if the
+// new version does not connect.
+type Updater struct {
+	dir, self   string
+	healthAfter time.Duration
+	log         *slog.Logger
+	host        Host
+
+	// mu guards updating; ready carries a checked release binary to the daemon's run loop.
+	mu       sync.Mutex
+	updating bool
+	ready    chan Release
+}
+
+// Host is what the updater needs from the daemon.
+type Host interface {
+	// HTTPClient reaches the broker with the computer's certificate; the string is the base URL.
+	HTTPClient() (*http.Client, string, error)
+	// Busy is how many runs are going: an update waits for none.
+	Busy() int
+}
+
+// New makes an updater for the daemon binary at self, with its state in dir.
+func New(dir, self string, healthAfter time.Duration, log *slog.Logger, host Host) *Updater {
+	return &Updater{dir: dir, self: self, healthAfter: healthAfter, log: log, host: host, ready: make(chan Release, 1)}
+}
+
+// Ready delivers a downloaded, checked release to try.
+func (d *Updater) Ready() <-chan Release { return d.ready }
+
+// Reset lets the next offer through after a trial that did not take.
+func (d *Updater) Reset() {
+	d.mu.Lock()
+	d.updating = false
+	d.mu.Unlock()
+}
 
 // ErrUpdated ends Run after a new version took over this machine.
 var ErrUpdated = errors.New("updated")
@@ -36,21 +76,21 @@ type release struct {
 }
 
 // PinReleaseKey keeps the release public key from install time. Later keys never replace it.
-func (s *State) PinReleaseKey(key string) error {
+func PinReleaseKey(dir, key string) error {
 	key = strings.TrimSpace(key)
-	if key == "" || s.ReleaseKey() != nil {
+	if key == "" || ReleaseKey(dir) != nil {
 		return nil
 	}
 	b, err := base64.StdEncoding.DecodeString(key)
 	if err != nil || len(b) != ed25519.PublicKeySize {
 		return errors.New("the release key is not an ed25519 public key")
 	}
-	return os.WriteFile(filepath.Join(s.Dir, "release.pub"), []byte(key+"\n"), 0o600)
+	return os.WriteFile(filepath.Join(dir, "release.pub"), []byte(key+"\n"), 0o600)
 }
 
 // ReleaseKey is the pinned release key, or nil when self-update is off.
-func (s *State) ReleaseKey() ed25519.PublicKey {
-	b, err := os.ReadFile(filepath.Join(s.Dir, "release.pub"))
+func ReleaseKey(dir string) ed25519.PublicKey {
+	b, err := os.ReadFile(filepath.Join(dir, "release.pub"))
 	if err != nil {
 		return nil
 	}
@@ -95,19 +135,19 @@ func binaryName() string {
 	return n
 }
 
-func (s *State) refused() []string {
-	b, _ := os.ReadFile(filepath.Join(s.Dir, "update-refused"))
+func refused(dir string) []string {
+	b, _ := os.ReadFile(filepath.Join(dir, "update-refused"))
 	return strings.Fields(string(b))
 }
 
-func (s *State) refuse(version string) {
-	_ = os.WriteFile(filepath.Join(s.Dir, "update-refused"), []byte(strings.Join(append(s.refused(), version), "\n")+"\n"), 0o600)
+func refuse(dir, version string) {
+	_ = os.WriteFile(filepath.Join(dir, "update-refused"), []byte(strings.Join(append(refused(dir), version), "\n")+"\n"), 0o600)
 }
 
-// onUpdate checks an offered release: signed by the pinned key, newer than this daemon, not one that failed here
+// Offer checks an offered release: signed by the pinned key, newer than this daemon, not one that failed here
 // before, with a binary for this machine. It downloads and checks that binary, then hands it to Run once no work runs.
-func (d *Daemon) onUpdate(ctx context.Context, u *pb.DaemonUpdate) {
-	key := d.st.ReleaseKey()
+func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
+	key := ReleaseKey(d.dir)
 	if key == nil {
 		d.log.Info("update offered, but self-update is off: no release key was pinned at install")
 		return
@@ -133,7 +173,7 @@ func (d *Daemon) onUpdate(ctx context.Context, u *pb.DaemonUpdate) {
 	case !newer(to, from):
 		d.log.Warn("update refused: refusing to downgrade", "from", common.Version, "to", rel.Version)
 		return
-	case slices.Contains(d.st.refused(), rel.Version):
+	case slices.Contains(refused(d.dir), rel.Version):
 		d.log.Info("update skipped: this version failed here before", "version", rel.Version)
 		return
 	}
@@ -142,25 +182,23 @@ func (d *Daemon) onUpdate(ctx context.Context, u *pb.DaemonUpdate) {
 		d.log.Warn("update refused: no binary for this machine", "version", rel.Version, "want", binaryName())
 		return
 	}
-	d.updMu.Lock()
+	d.mu.Lock()
 	if d.updating {
-		d.updMu.Unlock()
+		d.mu.Unlock()
 		return
 	}
 	d.updating = true
-	d.updMu.Unlock()
+	d.mu.Unlock()
 	path, err := d.fetchBinary(ctx, binaryName(), sum)
 	if err != nil {
 		d.log.Warn("update refused", "version", rel.Version, "err", err)
-		d.updMu.Lock()
+		d.mu.Lock()
 		d.updating = false
-		d.updMu.Unlock()
+		d.mu.Unlock()
 		return
 	}
 	for {
-		d.mu.Lock()
-		busy := len(d.runs)
-		d.mu.Unlock()
+		busy := d.host.Busy()
 		if busy == 0 {
 			break
 		}
@@ -168,21 +206,21 @@ func (d *Daemon) onUpdate(ctx context.Context, u *pb.DaemonUpdate) {
 		case <-time.After(5 * time.Second):
 		case <-ctx.Done():
 			_ = os.Remove(path)
-			d.updMu.Lock()
+			d.mu.Lock()
 			d.updating = false
-			d.updMu.Unlock()
+			d.mu.Unlock()
 			return
 		}
 	}
 	d.log.Info("update ready", "from", common.Version, "to", rel.Version)
 	select {
-	case d.updates <- update{path: path, version: rel.Version}:
+	case d.ready <- Release{path: path, version: rel.Version}:
 	default:
 	}
 }
 
-func (d *Daemon) fetchBinary(ctx context.Context, name, sum string) (string, error) {
-	c, base, err := d.httpClient()
+func (d *Updater) fetchBinary(ctx context.Context, name, sum string) (string, error) {
+	c, base, err := d.host.HTTPClient()
 	if err != nil {
 		return "", err
 	}
@@ -198,7 +236,7 @@ func (d *Daemon) fetchBinary(ctx context.Context, name, sum string) (string, err
 	if res.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("download %s: %s", name, res.Status)
 	}
-	path := d.cfg.Self + ".new"
+	path := d.self + ".new"
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
 	if err != nil {
 		return "", err
@@ -219,16 +257,16 @@ func (d *Daemon) fetchBinary(ctx context.Context, name, sum string) (string, err
 	return path, nil
 }
 
-type update struct {
+type Release struct {
 	path, version string
 }
 
-// trial swaps in the new binary (keeping this one as .old), starts it and waits for its first good hello. If none
+// Trial swaps in the new binary (keeping this one as .old), starts it and waits for its first good hello. If none
 // comes within HealthAfter, it stops the new one, puts this binary back and keeps running; that version is never
 // tried again here.
-func (d *Daemon) trial(ctx context.Context, u update) error {
-	self, old := d.cfg.Self, d.cfg.Self+".old"
-	healthy := filepath.Join(d.st.Dir, "update-healthy")
+func (d *Updater) Trial(ctx context.Context, u Release) error {
+	self, old := d.self, d.self+".old"
+	healthy := filepath.Join(d.dir, "update-healthy")
 	_ = os.Remove(healthy)
 	_ = os.Remove(old)
 	if err := os.Rename(self, old); err != nil {
@@ -248,7 +286,7 @@ func (d *Daemon) trial(ctx context.Context, u update) error {
 		if err := os.Rename(old, self); err != nil {
 			return fmt.Errorf("roll back: %w", err)
 		}
-		d.st.refuse(u.version)
+		refuse(d.dir, u.version)
 		d.log.Warn("update rolled back", "version", u.version, "why", why)
 		return nil
 	}
@@ -257,7 +295,7 @@ func (d *Daemon) trial(ctx context.Context, u update) error {
 	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
-	deadline := time.After(d.cfg.HealthAfter)
+	deadline := time.After(d.healthAfter)
 	tick := time.NewTicker(200 * time.Millisecond)
 	defer tick.Stop()
 	for {
@@ -270,16 +308,16 @@ func (d *Daemon) trial(ctx context.Context, u update) error {
 		case err := <-exited:
 			return rollback(fmt.Sprintf("the new version exited: %v", err))
 		case <-deadline:
-			return rollback("no healthy connection within " + d.cfg.HealthAfter.String())
+			return rollback("no healthy connection within " + d.healthAfter.String())
 		case <-ctx.Done():
 			return rollback("stopped")
 		}
 	}
 }
 
-// markHealthy tells the daemon that started this one as a trial that it connected.
-func (d *Daemon) markHealthy() {
+// MarkHealthy tells the daemon that started this one as a trial that it connected.
+func (d *Updater) MarkHealthy() {
 	if v := os.Getenv(trialEnv); v != "" && v == common.Version {
-		_ = os.WriteFile(filepath.Join(d.st.Dir, "update-healthy"), []byte(v+"\n"), 0o600)
+		_ = os.WriteFile(filepath.Join(d.dir, "update-healthy"), []byte(v+"\n"), 0o600)
 	}
 }
