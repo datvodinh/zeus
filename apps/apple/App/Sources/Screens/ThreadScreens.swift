@@ -211,7 +211,7 @@ struct ThreadScreen: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(.regular, in: .circle)
                 .accessibilityLabel("Close")
                 .accessibilityIdentifier("thread-close")
                 if planOpen {
@@ -237,7 +237,7 @@ struct ThreadScreen: View {
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(Color.white.opacity(0.1)).interactive(), in: .capsule)
+                    .glassEffect(.regular.tint(Color.white.opacity(0.1)), in: .capsule)
                     .glassEffectID("plan", in: glass)
                     .animation(.easeOut(duration: 0.2), value: n)
                     .accessibilityElement(children: .combine)
@@ -315,7 +315,7 @@ struct ThreadScreen: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .glassEffect(.regular, in: .circle)
         .accessibilityLabel("More")
         .accessibilityIdentifier("thread-more")
     }
