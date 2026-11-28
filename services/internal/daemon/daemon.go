@@ -20,6 +20,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/daemon/logins"
 	"example.com/app/services/internal/daemon/update"
 	"example.com/app/services/internal/harness"
 )
@@ -59,19 +60,8 @@ type Daemon struct {
 	conn   *wire.Conn
 	runs   map[string]*run
 	connCh chan struct{} // closed and replaced on each new connection
-	// loginMu guards logins, the device-code sign-ins in flight per harness.
-	loginMu sync.Mutex
-	logins  map[string]*signIn
-	// setup is the one-time Claude token setup running here, if any (guarded by loginMu).
-	setup *claudeSetup
-	// appSignins are the sign-ins the app started that run here, by login id (guarded by signinMu).
-	appSignins map[string]*appSignin
-	// loginWatch wakes runs waiting for a shared sign-in when it changes (guarded by signinMu).
-	loginWatch map[string]chan struct{}
-	// probing marks harnesses whose model list is being read (guarded by loginMu).
-	probing map[string]bool
-	// life ends when Run returns; sign-ins run under it.
-	life context.Context
+	// logins are the sign-ins on this computer; they also hold the context that ends when Run returns.
+	logins *logins.Service
 	// updater takes signed releases from the broker.
 	updater *update.Updater
 	// deskMu guards desks, the sandbox desktops by id.
@@ -100,6 +90,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		cfg.HealthAfter = time.Minute
 	}
 	d := &Daemon{st: st, cfg: cfg, log: log, runs: map[string]*run{}, connCh: make(chan struct{})}
+	d.logins = logins.New(st.Dir, cfg.HarnessBins, cfg.SetupPage, log, loginsHost{d})
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
 }
@@ -144,9 +135,7 @@ func osName() string {
 
 // Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over.
 func (d *Daemon) Run(ctx context.Context) error {
-	d.loginMu.Lock()
-	d.life = ctx
-	d.loginMu.Unlock()
+	d.logins.SetLife(ctx)
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -181,15 +170,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 		r.stop("daemon stopped")
 	}
 	d.mu.Unlock()
-	d.loginMu.Lock()
-	var flights []*signIn
-	for _, f := range d.logins {
-		flights = append(flights, f)
-	}
-	d.loginMu.Unlock()
-	for _, f := range flights {
+	for _, f := range d.logins.Flights() {
 		select {
-		case <-f.done:
+		case <-f.Done():
 		case <-time.After(5 * time.Second):
 		}
 	}
@@ -300,15 +283,15 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_CapabilityRun:
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ClaudeSetup:
-		d.onClaudeSetup(k.ClaudeSetup)
+		d.logins.OnClaudeSetup(k.ClaudeSetup)
 	case *pb.Event_LoginRun:
-		d.onLoginRun(k.LoginRun)
+		d.logins.OnRun(k.LoginRun)
 	case *pb.Event_LoginRenew:
-		d.onLoginRenew(k.LoginRenew)
+		d.logins.OnRenew(k.LoginRenew)
 	case *pb.Event_LoginUpdated:
-		d.onLoginUpdated(k.LoginUpdated)
+		d.logins.OnUpdated(k.LoginUpdated)
 	case *pb.Event_ModelsProbe:
-		go d.onModelsProbe(d.lifeCtx(), k.ModelsProbe)
+		go d.logins.OnModelsProbe(d.lifeCtx(), k.ModelsProbe)
 	case *pb.Event_ScreenInput:
 		if k2 := d.findDesktop(deskKey(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
 			go k2.input(k.ScreenInput)
@@ -346,7 +329,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	d.mu.Unlock()
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	d.updater.MarkHealthy()
-	go d.offerCodexLogin()
+	go d.logins.OfferCodex()
 	go d.heartbeat(ctx, conn, every)
 }
 
@@ -393,15 +376,6 @@ func (d *Daemon) forget(id string) {
 	d.mu.Lock()
 	delete(d.runs, id)
 	d.mu.Unlock()
-}
-
-func (d *Daemon) lifeCtx() context.Context {
-	d.loginMu.Lock()
-	defer d.loginMu.Unlock()
-	if d.life == nil {
-		return context.Background()
-	}
-	return d.life
 }
 
 // ErrUpdated is what Run returns once a new version took over.
