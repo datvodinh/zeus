@@ -213,6 +213,7 @@ struct ThreadScreen: View {
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular, in: .circle)
+                .opacity(planOpen ? 0 : 1)
                 .accessibilityLabel("Close")
                 .accessibilityIdentifier("thread-close")
                 if planOpen {
@@ -246,6 +247,7 @@ struct ThreadScreen: View {
                     .accessibilityIdentifier("thread-capsule")
                 }
                 phoneMenu(t, live: tv.screen?.live == true)
+                    .opacity(planOpen ? 0 : 1)
             }
             .overlay(alignment: .top) {
                 if planOpen {
