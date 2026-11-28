@@ -235,12 +235,13 @@ func (s *Service) ThreadEnded(ctx context.Context, t store.Thread, failed bool, 
 }
 
 func (s *Service) finishScheduleRun(ctx context.Context, id, state string, exit int32, log string) {
-	_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: id, State: state, ExitCode: exit, Log: log})
+	// The machine first: whoever sees the run finished also sees where it ran.
 	if sr, err := s.q.GetScheduleRun(ctx, id); err == nil && sr.ThreadID.Valid {
 		if r, err := s.q.LastRunForThread(ctx, sr.ThreadID.String); err == nil && r.MachineID.Valid {
 			_, _ = s.pool.Exec(ctx, `UPDATE schedule_runs SET machine_id = $2 WHERE id = $1`, id, r.MachineID.String)
 		}
 	}
+	_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: id, State: state, ExitCode: exit, Log: log})
 	s.scheduleRunChanged(ctx, id, finishedKind(state))
 }
 
