@@ -22,6 +22,10 @@ on:
         description: "Also run the iPad tests (or iPad screenshots with shots)"
         type: boolean
         default: false
+      build_only:
+        description: "Only compile the apps and their tests: no simulator run, no tests, and no app is opened"
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -103,10 +107,12 @@ jobs:
           [ $ios = 0 ] && [ $mac = 0 ]
       - uses: actions/cache@v4
         id: lk
+        if: github.event.inputs.build_only != 'true'
         with:
           path: ~/.local/livekit/bin
           key: livekit-server-1.13.11-${{ runner.os }}-${{ runner.arch }}
       - name: LiveKit server for the live-screen tests (no macOS release binary, so built from its tag)
+        if: github.event.inputs.build_only != 'true'
         run: |
           if [ "${{ steps.lk.outputs.cache-hit }}" != "true" ]; then
             git clone -q --depth 1 --branch v1.13.11 https://github.com/livekit/livekit "$RUNNER_TEMP/livekit"
@@ -114,6 +120,7 @@ jobs:
           fi
           echo ~/.local/livekit/bin >> "$GITHUB_PATH"
       - name: Postgres
+        if: github.event.inputs.build_only != 'true'
         run: |
           brew install postgresql@17 >/dev/null
           pg="$(brew --prefix postgresql@17)/bin"
@@ -124,6 +131,7 @@ jobs:
           "$pg/psql" -h 127.0.0.1 -p 54329 -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
       - name: Start the web stack (real brokers for the UI tests)
         id: stack
+        if: github.event.inputs.build_only != 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
           cd e2e/go
@@ -133,7 +141,7 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
-        if: env.PHONE != ''
+        if: env.PHONE != '' && github.event.inputs.build_only != 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -181,7 +189,7 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests -only-testing:MacUITests/LiveScreenTests \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-mac.log" | grep --line-buffered -E "$SHOW"
       - name: Stop the web stack
-        if: always()
+        if: always() && github.event.inputs.build_only != 'true'
         run: |
           [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
           "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true

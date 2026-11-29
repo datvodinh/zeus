@@ -17,7 +17,7 @@ Everything else is manual only (`workflow_dispatch`) and never runs on a pull re
 | --- | --- |
 | `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
 | `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
-| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches |
+| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check) |
 | `desktop.yml` | Tauri builds for Windows and Linux; `release.yml` also calls it when a desktop release is cut |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
