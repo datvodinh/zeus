@@ -9,17 +9,11 @@
     "packages/tokens/tokens.css"
   ],
   "files": {
-    "apps/apple/App/Sources/Kit/Activity.swift": 789,
-    "apps/apple/App/Sources/Kit/FeedView.swift": 846,
-    "apps/apple/App/Sources/Kit/Messages.swift": 694,
-    "apps/apple/App/Sources/Kit/Questions.swift": 528,
-    "apps/apple/App/Sources/Kit/Theme.swift": 865,
     "apps/apple/Shared/Sources/ClientKit/Client.swift": 656,
     "e2e/apple/Tests/ShotsTests.swift": 580,
     "e2e/apple/Tests/Stack.swift": 531
   },
   "folders": {
-    "apps/apple/App/Sources/Kit": 16,
     "services/internal/broker": 20
   },
   "stubs": []
