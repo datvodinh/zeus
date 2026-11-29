@@ -15,6 +15,9 @@ tool() { if command -v mise >/dev/null; then mise exec -- "$@"; else "$@"; fi; }
 python3 e2e/apple/mac_pictures.py --check
 
 [ -d apps/apple/Shared/CoreFFI.xcframework ] || mise run //apps/apple:core
+# The pictures' build has its own bundle ID, so its container is its own: a run never reads or writes the server,
+# session or cache of the app in Applications (apps/apple/mac-install.sh), and that app can stay open during a run.
+export TUIST_MAC_BUNDLE_SUFFIX=.e2e
 (
   cd apps/apple
   tool tuist install

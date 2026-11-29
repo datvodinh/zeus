@@ -68,11 +68,21 @@ struct MainApp: App {
     }
 }
 
-/// Launch values the end-to-end tests pass: which broker, and a signed-in session cookie. Debug builds only.
+/// Launch values the end-to-end tests pass: which broker and a signed-in session cookie, or `E2E_RESET=1` to clear
+/// what a run left behind. Debug builds only.
 enum TestHooks {
     static func apply() {
         #if DEBUG
         let env = ProcessInfo.processInfo.environment
+        if env["E2E_RESET"] == "1" {
+            // What a test run left in this app's own storage goes (the saved server, the session, the cache, every
+            // saved setting), and the launch ends before a window opens. The app then starts like a fresh install.
+            DiskCache.wipeAll()
+            for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
+            if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+            UserDefaults.standard.synchronize()
+            exit(0)
+        }
         guard let s = env["E2E_BROKER_URL"], let url = URL(string: s) else { return }
         if env["E2E_KEEP_CACHE"] != "1" { DiskCache.wipeAll() }
         for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }

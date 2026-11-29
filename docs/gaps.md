@@ -28,7 +28,7 @@ in the pull request that closes it.
 | Moves to a better machine | A thread can move when a better computer frees up | Moves happen only when a machine goes offline past `-move-after`, is revoked, or a held credential is revoked |
 | Object storage | Blobs in object storage (MinIO in compose) | Local disk under `<data>/blobs`; MinIO is started but unused |
 | Compose broker | `deploy/compose.yaml` runs the broker | The `app` profile's broker binds loopback inside the container and only the daemon port is published; use the binaries |
-| Release images and installers | ko + distroless images to GHCR with cosign and SBOM; GoReleaser installers; notarized DMG | TODO steps in `release.yml` |
+| Release images and installers | ko + distroless images to GHCR with cosign and SBOM; GoReleaser installers; notarized DMG | TODO steps in `release.yml`. The Mac app has only a local install: `apps/apple/mac-install.sh` builds it on the Mac and copies it to Applications, signed for that Mac alone |
 | Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
 | Several brokers | Replicas (the scheduler claims with `SKIP LOCKED`) | Socket routing and approval waiters are in memory: one broker per database |
 
