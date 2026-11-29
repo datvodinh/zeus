@@ -8,7 +8,8 @@ Wire types live in `proto/protocol/v1` (package `protocol.v1`). `buf generate` w
 Every plugin runs locally at a pinned version (go.mod tool, mise, pnpm), so codegen works offline.
 
 ## Rules
-- `buf lint` and `buf breaking` against main on every pull request. A breaking change is a new `protocol.v2` side by side.
+- `buf lint` and `buf breaking` against main on every pull request, checked per package
+  (a message may move between files of one package). A breaking change is a new `protocol.v2` side by side.
 - Swift gets no protobuf types; it reads view models from client-core.
 
 ## Update (2026-11-25)

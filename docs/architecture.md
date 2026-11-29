@@ -142,7 +142,8 @@ Every role's handler refuses the others' methods (`forbidden`). A daemon can onl
 
 Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
 
-Compatibility rules (ADR 0002): `buf lint` and `buf breaking` against `main` on every pull request; a breaking change
+Compatibility rules (ADR 0002): `buf lint` and `buf breaking` against `main` on every pull request, checked per package
+(`PACKAGE` in `proto/buf.yaml`), so a message may move between files of `protocol.v1`; a breaking change
 is a new `protocol.v2` beside v1; event bodies are a `oneof`, and clients render unknown kinds as `other`. Event
 `Other { harness, raw_json }` keeps any native event an adapter does not map, so nothing is dropped.
 
