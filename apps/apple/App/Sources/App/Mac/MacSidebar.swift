@@ -20,7 +20,7 @@ struct MacSidebar: View {
             VStack(spacing: 0) {
                 MacSideRow(icon: "tray", label: "Inbox", selected: nav.tab == .inbox, count: inbox.needsYou) { nav.select(.inbox) }
                     .accessibilityIdentifier("side-inbox")
-                MacSideRow(icon: "calendar", label: "Schedules", selected: nav.tab == .schedules) { nav.select(.schedules) }
+                MacSideRow(icon: "calendar", label: "Schedules", selected: nav.tab == .schedules) { nav.select(.schedules("")) }
                     .accessibilityIdentifier("side-schedules")
                 MacSideRow(icon: "desktopcomputer", label: "Machines", selected: nav.tab == .machines) { nav.select(.machines) }
                     .accessibilityIdentifier("side-machines")
