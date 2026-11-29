@@ -1,0 +1,77 @@
+import ClientKit
+import SwiftUI
+
+/// The project chat's bar (design system 40): the project capsule in the center and the threads button on the right,
+/// with the 9 white dot while a question is open. On the Mac the threads button is the window's last item, and left
+/// of it, apart, sits the pane's one action while it applies: plus while the pane shows the Overview, ··· while it
+/// shows a thread (mac-spec v1.1, System window chrome). It is all one toolbar so that the order holds.
+struct ChatBar: ToolbarContent {
+    let nav: Nav
+    let project: String
+    let vm: Project?
+    /// A question is open in this project.
+    let dot: Bool
+    /// The Mac's pane: whether it is open, and the page on top of it.
+    let pane: Bool
+    let top: Route?
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Button { nav.projectSettings = project } label: {
+                HStack(spacing: 9) {
+                    if let vm { MochiAvatar(project: vm, size: CGFloat(30).kit) }
+                    Text(vm?.name ?? "").font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
+                }
+                .padding(EdgeInsets(top: 0, leading: 7, bottom: 0, trailing: 16))
+                .frame(height: 40)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .accessibilityIdentifier("project-name-capsule")
+        }
+        .sharedBackgroundVisibility(.hidden)
+        if nav.desk, pane {
+            ToolbarItem(placement: .primaryAction) {
+                if case .thread(let id) = top {
+                    ThreadMore(id: id)
+                } else if top == nil {
+                    Button { nav.overviewPlus += 1 } label: {
+                        Image(systemName: "plus").font(.system(size: CGFloat(20).kit, weight: .regular)).foregroundStyle(Theme.text)
+                            .frame(width: CGFloat(44).kit, height: CGFloat(44).kit).contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel("Add")
+                    .accessibilityIdentifier("overview-plus")
+                }
+            }
+            .sharedBackgroundVisibility(.hidden)
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { nav.threads(project) } label: {
+                Image(systemName: "checklist")
+                    .font(.system(size: CGFloat(20).kit, weight: .regular))
+                    .imageScale(.medium)
+                    .foregroundStyle(Theme.text)
+                    .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
+                    .overlay(alignment: .topTrailing) {
+                        if dot {
+                            Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
+                                .offset(x: -9, y: 8)
+                                .accessibilityIdentifier("needs-you-dot")
+                        }
+                    }
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .glassEffect(pane ? .regular.tint(Color.white.opacity(0.2)).interactive() : .regular.interactive(), in: .circle)
+            #if os(iOS)
+            .sensoryFeedback(.impact(weight: .light), trigger: nav.top(.overview(project))) { _, now in now }
+            #endif
+            .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
+            .accessibilityIdentifier("open-threads")
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+}

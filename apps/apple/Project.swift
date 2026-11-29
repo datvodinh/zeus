@@ -107,6 +107,8 @@ let project = Project(
             infoPlist: info(appInfo.merging([
                 "PasskeyHosts": .array([]),
                 "LSApplicationCategoryType": "public.app-category.developer-tools",
+                // Geist Mono on the Mac: the fonts sit at the top of the bundle's Resources.
+                "ATSApplicationFontsPath": ".",
             ]) { _, new in new }),
             sources: sources,
             resources: resources,
@@ -114,6 +116,8 @@ let project = Project(
                 "com.apple.security.app-sandbox": true,
                 "com.apple.security.network.client": true,
                 "com.apple.security.files.user-selected.read-write": true,
+                // Dictation in the input bar; the system asks the first time the mic is pressed.
+                "com.apple.security.device.audio-input": true,
             ]),
             dependencies: [.package(product: "Shared"), .package(product: "LiveKit")]
         ),

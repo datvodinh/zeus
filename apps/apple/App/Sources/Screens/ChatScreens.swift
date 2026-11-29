@@ -394,46 +394,8 @@ struct ChatScreen: View {
         .inlineTitle()
         .toolbar {
             if nav.compact {
-                ToolbarItem(placement: .principal) {
-                    Button { nav.projectSettings = project } label: {
-                        HStack(spacing: 9) {
-                            if let p { MochiAvatar(project: p, size: CGFloat(30).kit) }
-                            Text(name).font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
-                        }
-                        .padding(EdgeInsets(top: 0, leading: 7, bottom: 0, trailing: 16))
-                        .frame(height: 40)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .accessibilityIdentifier("project-name-capsule")
-                }
-                .sharedBackgroundVisibility(.hidden)
-                ToolbarItem(placement: .primaryAction) {
-                    let dot = !open.isEmpty || chat.threads.contains { $0.state == "needs_you" }
-                    Button { nav.threads(project) } label: {
-                        Image(systemName: "checklist")
-                            .font(.system(size: CGFloat(20).kit, weight: .regular))
-                            .imageScale(.medium)
-                            .foregroundStyle(Theme.text)
-                            .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                            .overlay(alignment: .topTrailing) {
-                                if dot {
-                                    Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
-                                        .offset(x: -9, y: 8)
-                                        .accessibilityIdentifier("needs-you-dot")
-                                }
-                            }
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(nav.pane ? .regular.tint(Color.white.opacity(0.2)).interactive() : .regular.interactive(), in: .circle)
-                    #if os(iOS)
-                    .sensoryFeedback(.impact(weight: .light), trigger: nav.top(.overview(project))) { _, now in now }
-                    #endif
-                    .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
-                    .accessibilityIdentifier("open-threads")
-                }
-                .sharedBackgroundVisibility(.hidden)
+                ChatBar(nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
+                        pane: nav.pane, top: nav.projectsPath.last)
             }
         }
         .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {

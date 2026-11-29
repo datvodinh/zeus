@@ -111,7 +111,7 @@ struct MacRoot: View {
             }
         case .inbox: InboxScreen().macPage("Inbox")
         case .schedules: SchedulesHome().macPage("Schedules")
-        case .machines: MachinesScreen().macPage("Machines", limit: MacMetrics.wide)
+        case .machines: MacMachines()
         }
     }
 }
@@ -141,8 +141,9 @@ struct MacPane: View {
         .animation(.snappy(duration: 0.28), value: nav.projectsPath)
         .clipped()
         .id(project)
-        .safeAreaPadding(.bottom, MacMetrics.inputBottom)
         .background(Theme.bg.ignoresSafeArea())
+        // One step lighter than the window (mac-spec v1.1: #1C1C1F on #161618), surfaces and all.
+        .overlay { Color.white.opacity(0.025).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
         .region("pane")
     }
 }

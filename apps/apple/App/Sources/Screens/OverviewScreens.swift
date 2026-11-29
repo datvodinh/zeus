@@ -36,17 +36,16 @@ struct OverviewScreen: View {
             Picker("Show", selection: $tab) {
                 ForEach(OverviewTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented).labelsHidden()
+            .pickerStyle(.segmented).labelsHidden().wideSegments()
             .accessibilityIdentifier("overview-tabs")
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, nav.desk ? 14 : 16).padding(.top, 8)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Overview")
         .inlineTitle()
         .toolbar {
-            // On the Mac the Overview stays under a page of the pane; its plus leaves the toolbar meanwhile.
-            if !nav.desk || nav.projectsPath.isEmpty {
+            // The Mac's plus is in the chat's toolbar, beside the threads button (ChatBar).
+            if !nav.desk {
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: plus) {
                         Image(systemName: "plus").font(.system(size: CGFloat(20).kit, weight: .regular)).foregroundStyle(Theme.text)
@@ -64,6 +63,7 @@ struct OverviewScreen: View {
             if case .success(let urls) = r { Task { await add(urls) } }
         }
         .region("overview")
+        .onChange(of: nav.overviewPlus) { _, _ in plus() }
         .onAppear {
             guard !opened else { return }
             opened = true

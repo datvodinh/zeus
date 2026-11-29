@@ -14,8 +14,9 @@ component contracts in `design/components.json`.
 
 ## The Mac window
 
-One window (`App/Mac/MacRoot.swift`, design in `zeus/design-system/mac/mac-spec.md`): a `NavigationSplitView` with the
-sidebar and the main column, and the pane as its trailing inspector. It is the iPhone app laid side by side, not a
+One window (`App/Mac/MacRoot.swift`, design in `zeus/design-system/mac/mac-spec.md` v1.1): a `NavigationSplitView` with the
+sidebar and the main column, and the pane as its trailing inspector, all as the system draws them (the spec's
+"System window chrome": no hand-built panels). It is the iPhone app laid side by side, not a
 second set of screens:
 
 - `Nav` runs in the iPhone's mode on the Mac (`compact`, with `desk` true). `nav.tab` picks the main column: the open
@@ -26,6 +27,13 @@ second set of screens:
 - The pane (`MacPane`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
   with a thread's own back button calling `nav.back()`. It has no navigation stack of its own, because a stack
   inside the inspector pushes over the whole main column on macOS 27 and the chat disappears.
+- The chat's toolbar is one block (`Features/Chat/ChatBar.swift`) so that its order holds: the project capsule in the
+  center, and on the right the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
+  `Features/Thread/ThreadMore.swift`, while it shows a thread), a fixed space, then the threads button as the
+  window's last item. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
+  painted one step lighter than the window by a faint white wash over all of it.
+- Machines (`MacMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
+  tiles four across in a column up to 1062 wide, Agents and Credentials as the iPhone's lists in the reading column.
 - Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
   split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
   wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`macPage`), since the
@@ -51,8 +59,8 @@ second set of screens:
   Show in menu bar. It leaves out General and Advanced.
 - With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.
-- Pages keep to the reading column, `min(720, width - 86)` (`MacColumn`), and input bars end 20 above the window's
-  bottom edge in both columns. Under 1100 wide with the pane open, the sidebar hides and its button shows by the
+- Pages keep to the reading column, `min(720, width - 86)` (`MacColumn`). The input bar is the iPhone's (plus, field,
+  mic, send) at 50 tall, and the composer itself keeps its bottom edge 20 above the window's in both columns. Under 1100 wide with the pane open, the sidebar hides and its button shows by the
   traffic lights.
 - Sizes are the iPhone's at 0.9: `TextScale` multiplies text, `.grown` metrics and `.kit` sizes by 0.9 on macOS, and
   the Text size setting steps from there. Sizes that only the Mac has are written in Mac points (`Font.mac`,

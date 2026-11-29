@@ -378,6 +378,11 @@ def schedules():
                 app.click("side-machines")
                 app.see("machine-card")
                 app.shot("mach")
+                app.tree("mach")
+                app.click("Agents", 10, name="Agents", role="radiobutton")
+                app.shot("agents", settle=3)
+                app.click("Credentials", 10, name="Credentials", role="radiobutton")
+                app.shot("creds", settle=3)
 
             board("sched", sched)
             board("mach", mach)
@@ -397,6 +402,10 @@ def main():
         return 0
     OUT.mkdir(parents=True, exist_ok=True)
     try:
+        # What the system draws depends on these: the macOS version and the Reduce Transparency setting (read only).
+        for what in (["sw_vers", "-productVersion"], ["defaults", "read", "com.apple.universalaccess", "reduceTransparency"]):
+            got = subprocess.run(what, capture_output=True, text=True, check=False)
+            note(f"{' '.join(what[:2])}: {(got.stdout or got.stderr).strip()[:120]}")
         if not STACK or not APP.is_dir():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.

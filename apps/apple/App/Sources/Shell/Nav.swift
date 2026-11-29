@@ -92,6 +92,8 @@ final class Nav {
     var compact = Nav.onMac
     var pane = false
     var lastProject: String?
+    /// Mac: counts presses of the toolbar's plus while the pane shows the Overview, which acts on its open tab.
+    var overviewPlus = 0
 
     private static let onMac: Bool = {
         #if os(macOS)

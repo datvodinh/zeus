@@ -1,8 +1,8 @@
 #if os(macOS)
 import SwiftUI
 
-/// The sizes of the Mac window (mac-spec v1.0, The window). The sidebar, the main column and the pane share the
-/// system's toolbar line, then one status line and one input bar line.
+/// The sizes of the Mac window (mac-spec v1.1, The window). The sidebar, the main column and the pane share the
+/// system's toolbar line and one input bar line (the composer keeps its bars 20 above the window's bottom edge).
 enum MacMetrics {
     static let sidebar: CGFloat = 306
     static let pane: CGFloat = 450
@@ -12,8 +12,6 @@ enum MacMetrics {
     static let columnMargin: CGFloat = 86
     /// With the pane open, a window narrower than this hides the sidebar.
     static let tight: CGFloat = 1100
-    /// An input bar's bottom edge sits 20 from the bottom of the window; the bar pads 8 of that itself.
-    static let inputBottom: CGFloat = 12
     /// A toolbar control.
     static let control: CGFloat = 40
 }
@@ -25,7 +23,6 @@ struct MacColumn: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .safeAreaPadding(.bottom, MacMetrics.inputBottom)
             .frame(maxWidth: limit + 2 * Theme.S.edge)
             .padding(.horizontal, MacMetrics.columnMargin / 2 - Theme.S.edge)
             .frame(maxWidth: .infinity)

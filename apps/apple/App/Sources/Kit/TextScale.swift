@@ -103,6 +103,18 @@ extension CGFloat {
     var kit: CGFloat { (self * TextScale.platform).rounded() }
 }
 
+extension View {
+    /// A segmented control that heads a pane on the Mac: the largest system size, as wide as its row. Itself on iPhone.
+    @ViewBuilder
+    func wideSegments() -> some View {
+        #if os(macOS)
+        controlSize(.extraLarge).buttonSizing(.flexible).frame(maxWidth: .infinity)
+        #else
+        self
+        #endif
+    }
+}
+
 /// Puts the whole app on the chosen text size, whatever the system setting is.
 struct TextSized: ViewModifier {
     func body(content: Content) -> some View {
