@@ -27,7 +27,7 @@ public struct ScreenFrame: Sendable, Equatable {
 }
 
 /// One watcher of a desktop's pictures: a thumbnail tile (1 per second, 320 px) or the full view.
-private struct FrameWatch {
+struct FrameWatch {
     var thumb: Bool
     var send: (ScreenFrame) -> Void
 }
