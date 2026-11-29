@@ -36,7 +36,6 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 90
     env:
-      E2E_DATABASE_URL: postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
@@ -75,8 +74,11 @@ jobs:
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
           newest='[.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | {v: (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)") | (.a|tonumber)*100 + (.b|tonumber)), d: .value[]}] | sort_by(-.v)'
-          phone=$(jq -r "$newest | map(select(.d.name | test(\"^iPhone\")))[0].d.udid // empty" "$RUNNER_TEMP/sims.json")
-          pad=$(jq -r "$newest | map(select(.d.name | test(\"^iPad\")))[0].d.udid // empty" "$RUNNER_TEMP/sims.json")
+          # Two runners on one Mac: the second one ("...-2") takes the next simulator of the same iOS.
+          case "$RUNNER_NAME" in *-2) n=1 ;; *) n=0 ;; esac
+          sim() { jq -r "$newest | map(select(.d.name | test(\"^$1\"))) | (first.v) as \$v | map(select(.v == \$v)) | (.[$n] // .[0]).d.udid // empty" "$RUNNER_TEMP/sims.json"; }
+          phone=$(sim iPhone)
+          pad=$(sim iPad)
           [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this Mac: building and testing the Mac app only"
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           echo "PAD=$pad" >> "$GITHUB_ENV"
@@ -115,13 +117,16 @@ jobs:
           echo ~/.local/livekit/bin >> "$GITHUB_PATH"
       - name: Postgres
         run: |
-          brew install postgresql@17 >/dev/null
           pg="$(brew --prefix postgresql@17)/bin"
+          [ -x "$pg/initdb" ] || brew install postgresql@17 >/dev/null
           rm -rf "$RUNNER_TEMP/pg"
           "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
-          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 54329 -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start \
-            || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:54329 -sTCP:LISTEN || true; exit 1; }
-          "$pg/psql" -h 127.0.0.1 -p 54329 -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
+          # A free port, so two runs on this Mac don't share one.
+          port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p $port -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start \
+            || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:$port -sTCP:LISTEN || true; exit 1; }
+          "$pg/psql" -h 127.0.0.1 -p "$port" -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
+          echo "E2E_DATABASE_URL=postgres://app:app-dev@127.0.0.1:$port/app?sslmode=disable" >> "$GITHUB_ENV"
       - name: Start the web stack (real brokers for the UI tests)
         id: stack
         run: |
