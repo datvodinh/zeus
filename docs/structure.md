@@ -164,8 +164,8 @@ per screen (`chat.rs`, `thread.rs`, `inbox.rs`, `fleet.rs`). It keeps no UI, Tau
 ### Proto (`proto/`)
 
 One package, `protocol.v1`, one file per feature (`threads.proto`, `inbox.proto`, …) beside `common.proto`,
-`events.proto` and `frames.proto`. Today the requests of every feature are in `api.proto`. Splitting a file moves no
-message out of the package, so nothing on the wire changes.
+`events.proto` and `frames.proto`. Moving a message between files keeps it in the package, so nothing on the wire
+changes; `packages/protocol/src/index.ts` exports every generated file.
 
 ### Python (`sidecars/sandbox/`)
 

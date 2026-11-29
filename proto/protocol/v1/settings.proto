@@ -1,0 +1,74 @@
+// Settings and agents (harness and model presets).
+
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// AgentList lists configured agents.
+message AgentList {}
+
+// AgentSet adds or updates an agent (empty id adds).
+message AgentSet {
+  Agent agent = 1;
+}
+
+// AgentDelete removes an agent.
+message AgentDelete {
+  string id = 1;
+}
+
+// Agents returns configured agents.
+message Agents {
+  repeated Agent agents = 1;
+}
+
+// SettingsGet returns workspace settings.
+message SettingsGet {}
+
+// Settings are workspace and coordinator settings.
+message Settings {
+  repeated CoordinatorHost coordinator_hosts = 1;
+  int32 max_parallel_per_subscription = 2;
+  double daily_spend_cap_usd = 3;
+  string time_zone = 4;
+  string default_worker_model = 5;
+  // Coordinator failover.
+  bool switch_on_limit = 6;
+  bool switch_back_after_reset = 7;
+  // Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
+  string brief_time = 8;
+  repeated string brief_topics = 9;
+  // hold_passkey | hold
+  string approve_prod_with = 10;
+  bool approvals_on_phone = 11;
+  // "22:00-07:00" or empty.
+  string quiet_hours = 12;
+  // Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
+  map<string, string> env_defaults = 13;
+  // Set once onboarding is finished.
+  bool onboarded = 14;
+  // Per environment: messages from other threads accept | ask | refuse (accept by default).
+  map<string, string> env_inbound = 15;
+  // Settings > Network.
+  NetworkSettings network = 16;
+}
+
+// NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
+message NetworkSettings {
+  repeated string blocked = 1;
+  // Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+  map<string, bool> listed_only = 2;
+}
+
+// CoordinatorHost is one entry in the coordinator's ordered host list.
+message CoordinatorHost {
+  string harness = 1;
+  string model = 2;
+  string login = 3;
+  // Set by the broker when no stored login or key can run this model; never saved.
+  bool no_login = 4;
+}

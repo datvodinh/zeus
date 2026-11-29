@@ -1,0 +1,63 @@
+// The coordinator service: wakes and its tools.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+import "protocol/v1/events.proto";
+import "protocol/v1/settings.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// CoordHello opens the coordinator service's session.
+message CoordHello {
+  string token = 1;
+  string version = 2;
+}
+
+// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
+message Wake {
+  string id = 1;
+  string project = 2;
+  // chat.message | thread.done | thread.failed | question | approval.requested | brief | schedule.fired | ...
+  string kind = 3;
+  // The envelope text the host reads.
+  string envelope = 4;
+  // Context pack for a new host: instructions, memory, open threads, last chat messages.
+  string context_pack = 5;
+  // Host session to resume while the same host stays in use.
+  string resume_session = 6;
+  CoordinatorHost host = 7;
+  // How long the turn may run: 3 minutes for a wake from your message, 5 for others.
+  int64 timeout_ms = 8;
+}
+
+// WakeDone ends a wake.
+message WakeDone {
+  string wake = 1;
+  string host_session = 2;
+  // ok | limit | error | no_login | timed_out
+  string outcome = 3;
+  string error = 4;
+  Usage usage = 5;
+}
+
+// CoordToolCall is one coordinator MCP tool call, executed by the broker.
+message CoordToolCall {
+  string wake = 1;
+  string project = 2;
+  string tool = 3;
+  string args_json = 4;
+}
+
+// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
+message CoordEvents {
+  string wake = 1;
+  repeated StreamEvent events = 2;
+}
+
+// CoordToolResult answers CoordToolCall.
+message CoordToolResult {
+  string result_json = 1;
+}

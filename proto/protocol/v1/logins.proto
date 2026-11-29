@@ -1,0 +1,301 @@
+// Sign-ins, models, credentials and the leases runs get.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
+message ModelInfo {
+  // What the CLI takes as its model (--model, model/list id, ACP modelId).
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  // The model's maker, for harnesses that take any provider (OpenCode groups by it).
+  string provider = 4;
+  // The CLI's own default for this sign-in.
+  bool is_default = 5;
+  // The CLI keeps it out of its own picker.
+  bool hidden = 6;
+  // Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
+  repeated string efforts = 7;
+  string default_effort = 8;
+}
+
+// Models is a harness's model catalog as its CLI last listed it on a machine.
+message Models {
+  string harness = 1;
+  // The sign-in the list was read with: subscription | api_key.
+  string login = 2;
+  repeated ModelInfo models = 3;
+  int64 fetched_ms = 4;
+  string cli_version = 5;
+  // A new probe is running; the list is shown as it is and updated in place.
+  bool refreshing = 6;
+  // Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
+  string error = 7;
+  // The machine whose CLI answered.
+  string machine_name = 8;
+}
+
+// Login is one harness's sign-in, kept in the broker and shared by every computer (contract section 17).
+message Login {
+  // login:<harness>
+  string id = 1;
+  string harness = 2;
+  // subscription | api_key; empty when signed out.
+  string kind = 3;
+  // Who is signed in (the account's email or name) and on which plan, as the sign-in says.
+  string account = 4;
+  string plan = 5;
+  // ok | signing_in | expired | refused; empty when signed out.
+  string state = 6;
+  // How runs get it: token (only the short-lived part, in memory) | file (the login file in the run's home) |
+  // per_machine (each computer's own sign-in, the fallback).
+  string delivery = 7;
+  int64 expires_ms = 8;
+  int64 renewed_ms = 9;
+  // One line for the harness row (why it is refused, which computer holds a per_machine sign-in).
+  string hint = 10;
+  // What Sign In offers for this harness, in order.
+  repeated LoginMethod methods = 11;
+}
+
+// LoginMethod is one way to sign in to a harness, the way its CLI offers it.
+message LoginMethod {
+  string id = 1;
+  string label = 2;
+  // subscription (the CLI's own sign-in on a computer) | token (paste a token) | api_key (paste a key)
+  string kind = 3;
+  // The terminal command the sign-in is, shown under the sheet's title.
+  string command = 4;
+  // For api_key: the provider the key is for.
+  string provider = 5;
+}
+
+// LoginToken is the short-lived part of a shared sign-in, for a run whose CLI takes a token in memory.
+message LoginToken {
+  string access_token = 1;
+  string account_id = 2;
+  string plan = 3;
+  int64 expires_ms = 4;
+}
+
+// ModelsList returns a harness's model catalog. refresh asks a computer's CLI again even when the list is new.
+message ModelsList {
+  string harness = 1;
+  bool refresh = 2;
+}
+
+// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as runs are, and answer with
+// ModelsReport. env is the login's lease, as LeaseGet gives a run.
+message ModelsProbe {
+  string harness = 1;
+  string login = 2;
+  map<string, string> env = 3;
+}
+
+// ModelsReport answers ModelsProbe: the CLI's list, or why it could not list.
+message ModelsReport {
+  Models models = 1;
+}
+
+// CredentialSet stores a secret or login token. Values are write-only.
+message CredentialSet {
+  // claude_token | api_key | env_var | ssh_key | login | github_token
+  string kind = 1;
+  string name = 2;
+  string env = 3;
+  string provider = 4;
+  // Empty keeps the stored value (scope changes only).
+  string value = 5;
+  int64 expires_ms = 6;
+  // Who can use it: machine names and harnesses; empty = any.
+  repeated string machines = 7;
+  repeated string agents = 8;
+  int32 lease_s = 9;
+  bool ask_each_time = 10;
+}
+
+// CredentialRevoke ends every live lease of a credential; with delete, removes it too.
+message CredentialRevoke {
+  string kind = 1;
+  string name = 2;
+  string env = 3;
+  bool delete = 4;
+}
+
+// CredentialList returns names only.
+message CredentialList {}
+
+// LeaseGet asks for a run's short-lived credentials.
+message LeaseGet {
+  string run = 1;
+  // model (the run's login and secrets) | api_key (only the key, for the key helper)
+  repeated string kinds = 2;
+  // The coordinator host's model, for a harness that takes any provider.
+  string model = 3;
+}
+
+// Lease is environment variables for one process, plus when they expire.
+message Lease {
+  map<string, string> env = 1;
+  int64 expires_ms = 2;
+  // subscription | api_key
+  string login = 3;
+  // The API key is not in env: the harness reads it through the daemon's key helper (Claude Code apiKeyHelper),
+  // which asks the broker each time, so the key stays out of the process environment and stops with the run.
+  bool key_helper = 4;
+  // A shared sign-in (contract section 17): the short-lived token, or the login file for the run's home.
+  LoginToken token = 5;
+  string file = 6;
+  string login_id = 7;
+}
+
+// UsageReport is a harness rate-limit sample.
+// LoginReport is a device-code sign-in on this machine (login.required in the Inbox), or its end.
+message LoginReport {
+  string harness = 1;
+  string code = 2;
+  string url = 3;
+  int64 expires_ms = 4;
+  // done ends the sign-in: ok when it worked.
+  bool done = 5;
+  bool ok = 6;
+  // run is the run waiting on it, if any.
+  string run = 7;
+  // paste: the sign-in page shows a code you paste back (LoginCode), as Claude's setup-token does.
+  bool paste = 8;
+  // token: the long-lived Claude token the setup produced, with done and ok. The broker stores it as claude_token.
+  string token = 9;
+  // login_id: this report belongs to a sign-in the app started (LoginRun) or a renewal (LoginRenew).
+  string login_id = 10;
+  // file: the login file the CLI wrote, with done and ok; it is not kept on the computer.
+  string file = 11;
+  // Why it failed, in the CLI's words.
+  string error = 12;
+  // renewed: the report answers LoginRenew.
+  bool renewed = 13;
+}
+
+// LoginList lists every harness's sign-in and what Sign In offers for it.
+message LoginList {}
+
+message Logins {
+  repeated Login logins = 1;
+}
+
+// LoginStart signs a harness in with one of its methods. A subscription method runs the CLI's own sign-in on one
+// connected computer; its steps come as login.step on the fleet stream.
+message LoginStart {
+  string harness = 1;
+  string method = 2;
+}
+
+// LoginAnswer answers the step shown: the code the page showed, a pasted token or key, or a picked option.
+message LoginAnswer {
+  string id = 1;
+  string code = 2;
+  string choice = 3;
+  string method = 4;
+}
+
+// LoginCancel stops a sign-in in progress (closing the sheet).
+message LoginCancel {
+  string id = 1;
+}
+
+// LoginEnd signs out: the broker's copy is deleted and runs on it pause.
+message LoginEnd {
+  string id = 1;
+}
+
+// LoginRun, broker to daemon: run the harness's own sign-in in a private folder and report its steps and the result
+// with LoginReport (login_id). code passes a pasted code on; stop ends it.
+message LoginRun {
+  string id = 1;
+  string harness = 2;
+  string method = 3;
+  string code = 4;
+  bool stop = 5;
+}
+
+// LoginRenew, broker to daemon (the keeper): make the CLI renew this login file in a private folder and send the
+// new file back with LoginReport (login_id, renewed).
+message LoginRenew {
+  string id = 1;
+  string harness = 2;
+  string file = 3;
+}
+
+// LoginFileChanged, daemon to broker: in file mode the CLI renewed the login file itself; this is now the only valid
+// copy.
+message LoginFileChanged {
+  string id = 1;
+  string harness = 2;
+  string file = 3;
+}
+
+// LoginUpdated, broker to daemon: the shared sign-in changed or ended; drop what was written from it.
+message LoginUpdated {
+  string id = 1;
+  string harness = 2;
+  bool ended = 3;
+}
+
+// LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
+message LoginCode {
+  // The Inbox item id, login:<harness>:<machine>.
+  string id = 1;
+  string code = 2;
+}
+
+// ClaudeSetup, broker to daemon: start `claude setup-token` here (no code), or pass it the pasted code.
+message ClaudeSetup {
+  string code = 1;
+  // stop ends the setup: a token was stored another way.
+  bool stop = 2;
+}
+
+// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
+// GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
+// only for the forge it holds an app for and only for the run's task repositories.
+message GitCredentialGet {
+  string run = 1;
+  string protocol = 2;
+  string host = 3;
+  // owner/name(.git) when credential.useHttpPath is on.
+  string path = 4;
+}
+
+// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
+message GitCredential {
+  string username = 1;
+  string password = 2;
+  int64 expires_ms = 3;
+}
+
+// CredentialInfo is a credential name without its value.
+message CredentialInfo {
+  string kind = 1;
+  string name = 2;
+  string env = 3;
+  string provider = 4;
+  int64 expires_ms = 5;
+  int64 updated_ms = 6;
+  repeated string machines = 7;
+  repeated string agents = 8;
+  int32 lease_s = 9;
+  bool ask_each_time = 10;
+  repeated LeaseInfo leases = 11;
+  // Last characters of the value, for recognition (never the value).
+  string hint = 12;
+}
+
+// Credentials returns names only.
+message Credentials {
+  repeated CredentialInfo credentials = 1;
+}

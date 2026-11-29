@@ -1,0 +1,115 @@
+// Threads: start, steer, detail, steps, outputs, usage.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+import "protocol/v1/events.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// ThreadSend talks to a thread directly.
+message ThreadSend {
+  string thread = 1;
+  string text = 2;
+  // Into the running turn now instead of after it (Claude Code is interrupted first).
+  bool steer = 3;
+  // The message this one replies to (an event id in this thread).
+  string reply_to = 4;
+}
+
+// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
+message ThreadSetModel {
+  string thread = 1;
+  string model = 2;
+}
+
+// ThreadList lists a project's threads.
+// ThreadAct pauses a thread (its run stops; it waits until you resume) or resumes it.
+message ThreadAct {
+  string thread = 1;
+  string action = 2; // pause | resume | retry | stop | resolve | reopen
+}
+
+// ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
+// thread's brief as context, and nothing else links the two. Without from_thread it starts one in project (the
+// Overview's New thread, whose first message is the goal). Title defaults to the goal's first sentence, needs to the
+// project's. Answered with ThreadDetail.
+message ThreadSpawn {
+  string from_thread = 1;
+  string goal = 2;
+  string title = 3;
+  Needs needs = 4;
+  string project = 5;
+}
+
+// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
+message ThreadSetInbound {
+  string thread = 1;
+  string inbound = 2;
+}
+
+message ThreadList {
+  string project = 1;
+  string state = 2;
+}
+
+// ThreadGet returns a thread with its runs (Details).
+message ThreadGet {
+  string thread = 1;
+}
+
+// ThreadSteps pages a thread's steps, oldest first: those after index after, at most limit (default 200, max 500).
+message ThreadSteps {
+  string thread = 1;
+  int32 after = 2;
+  int32 limit = 3;
+}
+
+// Steps is a page of a thread's steps.
+message Steps {
+  repeated Step steps = 1;
+}
+
+// UsageList returns one meter per login.
+message UsageList {}
+
+// OutputList lists a project's outputs for the Library.
+message OutputList {
+  string project = 1;
+}
+
+// OutputItem is one Library tile.
+message OutputItem {
+  Output output = 1;
+  string thread = 2;
+  string thread_title = 3;
+  int64 created_ms = 4;
+}
+
+// Outputs returns Library tiles, newest first.
+message Outputs {
+  repeated OutputItem outputs = 1;
+}
+
+message UsageReport {
+  string run = 1;
+  Usage usage = 2;
+}
+
+// Threads returns many.
+message Threads {
+  repeated Thread threads = 1;
+}
+
+// ThreadDetail returns a thread and its runs.
+message ThreadDetail {
+  Thread thread = 1;
+  repeated Run runs = 2;
+}
+
+// Usages returns meters.
+message Usages {
+  repeated Usage usages = 1;
+}
