@@ -38,7 +38,7 @@ struct OverviewScreen: View {
             }
             .pickerStyle(.segmented).labelsHidden().wideSegments()
             .accessibilityIdentifier("overview-tabs")
-            .padding(.horizontal, nav.desk ? 14 : 16).padding(.top, 8)
+            .padding(.horizontal, 16).padding(.top, 8)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Overview")

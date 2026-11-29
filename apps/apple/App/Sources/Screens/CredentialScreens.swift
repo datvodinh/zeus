@@ -84,6 +84,8 @@ struct CredentialsScreen: View {
         Loading(ready: loaded, failed: loaded ? nil : failure) {
             if creds.isEmpty {
                 StateView(scene: .credentials, title: "No credentials yet", button: "Add Credential", buttonID: "add-credential") { add = true }
+            } else if nav.desk {
+                CredentialGroups(groups: groups) { await reload() }
             } else {
                 content(groups: groups, list: list, wide: wide)
             }
@@ -115,7 +117,7 @@ struct CredentialsScreen: View {
 
     private func content(groups: [(String, [Credential])], list: [Credential], wide: Bool) -> some View {
         HStack(spacing: 0) {
-            GroupedRows(selection: wide ? $selection : .constant(nil)) {
+            List(selection: wide ? $selection : .constant(nil)) {
                 ForEach(groups, id: \.0) { g in
                     Sec(g.0) {
                         ForEach(g.1, id: \.key) { c in

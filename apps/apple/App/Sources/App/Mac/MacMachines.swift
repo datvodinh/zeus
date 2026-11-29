@@ -27,7 +27,7 @@ struct MacMachines: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .controlSize(.large)
+                .controlSize(.extraLarge)
                 .buttonSizing(.flexible)
                 .frame(width: 414)
                 .accessibilityIdentifier("machines-tabs")

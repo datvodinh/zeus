@@ -163,6 +163,8 @@ private struct MacPanePage: View {
             }
             RouteView(route: route)
         }
+        // A page's first row (back and capsule) is centered 78 from the window's top, like the Overview's tabs.
+        .padding(.top, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg.ignoresSafeArea())
     }

@@ -41,6 +41,7 @@ struct SchedulesHome: View {
                     .accessibilityLabel("All Schedules")
                     .accessibilityIdentifier("all-schedules")
             }
+            if nav.desk { ToolbarSpacer(.fixed, placement: .primaryAction) }
             ToolbarItem(placement: .primaryAction) {
                 Button { newSchedule() } label: { Image(systemName: "plus") }
                     .accessibilityLabel("New Schedule")

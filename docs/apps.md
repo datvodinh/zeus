@@ -31,9 +31,17 @@ second set of screens:
   center, and on the right the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
   `Features/Thread/ThreadMore.swift`, while it shows a thread), a fixed space, then the threads button as the
   window's last item. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
-  painted one step lighter than the window by a faint white wash over all of it.
+  painted one step lighter than the window by a faint white wash over all of it. Its content is inset 16, and its
+  first row (the Overview's tabs, or a page's back button and capsule) is centered 78 from the window's top.
+- Every toolbar button on the Mac is a plain button the system draws (New Project, plus, the thread's menu, threads,
+  the Schedules and Machines buttons), so they share one look and dim together in an inactive window. Two actions
+  side by side are two circles with a fixed toolbar spacer between them. The threads button is the system's
+  prominent button in white 20% while the pane is open.
+- A thread's last item rests clear of the fade above the input bar (`BottomFade`, shared with the iPhone): the fade
+  starts under it and is solid by the bar's top edge, so content dims only while it scrolls under.
 - Machines (`MacMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
-  tiles four across in a column up to 1062 wide, Agents and Credentials as the iPhone's lists in the reading column.
+  tiles four across in a column up to 1062 wide, Agents and Credentials as the same grouped list in the reading
+  column (`Features/Machines/CredentialGroups.swift` gives Credentials the Agents page's groups on the Mac).
 - Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
   split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
   wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`macPage`), since the
@@ -42,8 +50,9 @@ second set of screens:
   Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
   right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.
 - Search is the Command K palette (`MacPalette`, shown while `nav.searching`): one glass panel over the dimmed
-  window listing projects, threads, messages and files by kind, up to eight rows before it scrolls. It has one
-  highlight, moved by the arrows and by the pointer; Return opens it, Escape closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
+  window listing projects, threads, messages and files by kind, up to eight rows with their labels before it
+  scrolls (it never ends on a label). It has one highlight, on the first row until the arrows or a moving pointer
+  take it; Return opens it, Escape closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
 - The live screen leaves the window (`MacScenes`, `MacScreenWindow`): Full Screen on the live frame opens the thread's
   screen in a window of its own (title, screen, current step, x/y, the picture in picture button). Picture in picture
   is a 306 tile in a plain window at floating level, so it stays over every app; a drag settles it in the nearest

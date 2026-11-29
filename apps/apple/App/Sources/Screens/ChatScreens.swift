@@ -272,7 +272,7 @@ extension FeedScroll {
     static var fadeHeight: CGFloat { 24 }
 }
 
-/// Content fading out under a bottom bar: the bar's height plus 56 (design system, scroll edge effect).
+/// Content fading out under a bottom bar. It starts 12 above the bar's area, under the last item at rest, and is solid by the bar's top edge.
 struct BottomFade: ViewModifier {
     let on: Bool
 
@@ -280,10 +280,10 @@ struct BottomFade: ViewModifier {
         content.overlay {
             if on {
                 GeometryReader { g in
-                    let h = g.safeAreaInsets.bottom + 56
+                    let h = g.safeAreaInsets.bottom + 12
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
-                        LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 56 / h))],
+                        LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 20 / h))],
                                        startPoint: .top, endPoint: .bottom)
                             .frame(height: h)
                     }

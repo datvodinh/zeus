@@ -30,24 +30,36 @@ struct ChatBar: ToolbarContent {
             .accessibilityIdentifier("project-name-capsule")
         }
         .sharedBackgroundVisibility(.hidden)
-        if nav.desk, pane {
+        #if os(macOS)
+        // The system draws these (mac-spec v1.1.1): one look for every toolbar button, dimmed together in an inactive window.
+        if pane {
             ToolbarItem(placement: .primaryAction) {
                 if case .thread(let id) = top {
                     ThreadMore(id: id)
                 } else if top == nil {
-                    Button { nav.overviewPlus += 1 } label: {
-                        Image(systemName: "plus").font(.system(size: CGFloat(20).kit, weight: .regular)).foregroundStyle(Theme.text)
-                            .frame(width: CGFloat(44).kit, height: CGFloat(44).kit).contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .accessibilityLabel("Add")
-                    .accessibilityIdentifier("overview-plus")
+                    Button { nav.overviewPlus += 1 } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Add")
+                        .accessibilityIdentifier("overview-plus")
                 }
             }
-            .sharedBackgroundVisibility(.hidden)
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
+        ToolbarItem(placement: .primaryAction) {
+            Button { nav.threads(project) } label: {
+                Image(systemName: "checklist")
+                    .overlay(alignment: .topTrailing) {
+                        if dot {
+                            Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
+                                .offset(x: 6, y: -5)
+                                .accessibilityIdentifier("needs-you-dot")
+                        }
+                    }
+            }
+            .modifier(PaneOpen(on: pane))
+            .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
+            .accessibilityIdentifier("open-threads")
+        }
+        #else
         ToolbarItem(placement: .primaryAction) {
             Button { nav.threads(project) } label: {
                 Image(systemName: "checklist")
@@ -65,13 +77,27 @@ struct ChatBar: ToolbarContent {
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .glassEffect(pane ? .regular.tint(Color.white.opacity(0.2)).interactive() : .regular.interactive(), in: .circle)
-            #if os(iOS)
+            .glassEffect(.regular.interactive(), in: .circle)
             .sensoryFeedback(.impact(weight: .light), trigger: nav.top(.overview(project))) { _, now in now }
-            #endif
             .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
             .accessibilityIdentifier("open-threads")
         }
         .sharedBackgroundVisibility(.hidden)
+        #endif
     }
 }
+
+#if os(macOS)
+/// The threads button while the pane is open: the system's prominent button, white 20%.
+private struct PaneOpen: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content.buttonStyle(.borderedProminent).tint(Color.white.opacity(0.2))
+        } else {
+            content
+        }
+    }
+}
+#endif

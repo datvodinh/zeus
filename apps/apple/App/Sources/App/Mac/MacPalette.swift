@@ -4,8 +4,9 @@ import CoreFFI
 import SwiftUI
 
 /// Search (mac-spec, Search): Command K from anywhere. One glass panel over the dimmed window, 684 wide and 135 from
-/// the top: the field, then what matches by kind, growing down to eight rows before it scrolls. There is one
-/// highlight: the arrows move it and so does the pointer. Return opens it, Escape closes.
+/// the top: the field, then what matches by kind, growing down to eight rows with the labels above them before it
+/// scrolls, so it never ends on a label. There is one highlight, on the first row until the arrows or a moving
+/// pointer take it (a pointer that only rests there does not). Return opens it, Escape closes.
 struct MacPalette: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -14,6 +15,7 @@ struct MacPalette: View {
     @FocusState private var typing: Bool
     @State private var files = Protocol_V1_FileSearchResult()
     @State private var picked = 0
+    @State private var pointer: CGPoint?
 
     var body: some View {
         @Bindable var nav = nav
@@ -80,6 +82,12 @@ struct MacPalette: View {
 
     private func results(_ groups: [MacPaletteHits.Group], _ all: [MacPaletteHits.Hit]) -> some View {
         let on = all.indices.contains(picked) ? all[picked].id : ""
+        // The labels that stand above the first eight rows.
+        var before = 0
+        let labels = groups.reduce(0) { n, g in
+            defer { before += g.hits.count }
+            return before < 8 ? n + 1 : n
+        }
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -87,17 +95,22 @@ struct MacPalette: View {
                         Text(g.head)
                             .font(Theme.F.header)
                             .foregroundStyle(Theme.text2)
+                            .frame(height: 18)
                             .padding(EdgeInsets(top: 13, leading: 14, bottom: 5, trailing: 14))
                         ForEach(g.hits) { h in
                             MacPaletteRow(hit: h, selected: h.id == on) { open(h) }
-                                .onHover { over in if over, let i = all.firstIndex(where: { $0.id == h.id }) { picked = i } }
+                                .onContinuousHover(coordinateSpace: .global) { phase in
+                                    guard case .active(let at) = phase else { return }
+                                    if let pointer, pointer != at, let i = all.firstIndex(where: { $0.id == h.id }) { picked = i }
+                                    pointer = at
+                                }
                                 .id(h.id)
                         }
                     }
                 }
             }
             .scrollIndicators(.never)
-            .frame(maxHeight: 8 * 56 + 38)
+            .frame(maxHeight: CGFloat(8 * 56 + labels * 36))
             .fixedSize(horizontal: false, vertical: true)
             .onChange(of: picked) { _, _ in proxy.scrollTo(on) }
         }
