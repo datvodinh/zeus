@@ -115,7 +115,7 @@ struct CredentialsScreen: View {
 
     private func content(groups: [(String, [Credential])], list: [Credential], wide: Bool) -> some View {
         HStack(spacing: 0) {
-            List(selection: wide ? $selection : .constant(nil)) {
+            GroupedRows(selection: wide ? $selection : .constant(nil)) {
                 ForEach(groups, id: \.0) { g in
                     Sec(g.0) {
                         ForEach(g.1, id: \.key) { c in

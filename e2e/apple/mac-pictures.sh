@@ -49,5 +49,7 @@ for _ in $(seq 1 600); do [ -s "$work/stack-addr" ] && break; sleep 1; done
 [ -s "$work/stack-addr" ] || { tail -n 50 "$work/stack.log"; exit 1; }
 stack="$(cat "$work/stack-addr")"
 
-E2E_WEB_STACK="$stack" MAC_APP="$work/dd/Build/Products/Debug/App.app" MAC_PICTURES_OUT="$out" python3 e2e/apple/mac_pictures.py
+# caffeinate -i: the Mac does not fall asleep in the middle of the run (it does not wake the display or touch the screen).
+E2E_WEB_STACK="$stack" MAC_APP="$work/dd/Build/Products/Debug/App.app" MAC_PICTURES_OUT="$out" \
+  caffeinate -i python3 e2e/apple/mac_pictures.py
 echo "pictures: $out"

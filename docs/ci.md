@@ -53,6 +53,11 @@ moves the pointer, sends keys or records the screen.
   and stops what it started.
 - The `mac-pictures` artifact holds only the named PNGs of the app's window (`M<board>.png`), the accessibility
   trees of that window, and the run's notes. Never upload a recording or a capture of the whole screen from this Mac.
+- A window is only offered through accessibility while the Mac is awake. `mac-pictures.sh` runs the script under
+  `caffeinate -i` so the Mac does not fall asleep halfway (it does not wake the display), and `notes.txt` times every
+  line and says whether the display slept or the screen was locked at the start and at each skipped board. When the
+  window does not answer within 20 s of the app starting, the notes say so and a two-second `sample` of the app's
+  process (text, `slow-<seconds>.txt`) is kept beside the pictures; the step then waits up to 160 s more.
 
 ## Where runs go
 

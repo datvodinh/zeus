@@ -11,6 +11,8 @@ for the PNGs and notes). Only pictures of this app's own windows are written, no
 `--check` only reads whether agent-desktop may read and capture (it never prompts) and opens nothing.
 """
 
+import ctypes
+import ctypes.util
 import json
 import os
 import pathlib
@@ -29,6 +31,7 @@ OUT = pathlib.Path(os.environ.get("MAC_PICTURES_OUT", "mac-pictures"))
 # The only agent-desktop commands this run may use: reads, semantic ref actions and the window capture.
 ALLOWED = {"version", "permissions", "list-windows", "find", "snapshot", "click", "set-value", "screenshot"}
 notes = []
+START = time.time()
 
 
 class Skip(Exception):
@@ -36,8 +39,26 @@ class Skip(Exception):
 
 
 def note(line):
+    line = f"{int(time.time() - START):4d}s {line}"
     print(line, flush=True)
     notes.append(line)
+
+
+def screen():
+    """Whether the display sleeps or the screen is locked (read only). A run that started on a sleeping Mac skipped
+    its boards: the window was listed but not offered through accessibility."""
+    try:
+        cg = ctypes.CDLL(ctypes.util.find_library("CoreGraphics"))
+        cg.CGMainDisplayID.restype = ctypes.c_uint32
+        asleep = bool(cg.CGDisplayIsAsleep(cg.CGMainDisplayID()))
+    except (OSError, AttributeError, TypeError):
+        asleep = None
+    try:
+        io = subprocess.run(["ioreg", "-n", "Root", "-d1"], capture_output=True, text=True, check=False).stdout
+        locked = bool(re.search(r'"CGSSessionScreenIsLocked"\s*=\s*Yes', io))
+    except OSError:
+        locked = None
+    return f"display asleep: {asleep}, screen locked: {locked}"
 
 
 def tool():
@@ -162,6 +183,23 @@ class App:
         subprocess.run(cmd, check=True)
         self.pid = until("the app to start", 30, self.running)
         self.window = until("the app's window", 40, lambda: next(iter(self.windows()), None))
+        self.ready()
+
+    def ready(self):
+        """Waits until the window answers through accessibility. A slow start leaves what the app was doing
+        (`sample`, read only) and the screen's state beside the pictures."""
+        began = time.time()
+        answers = lambda: ad("snapshot", *self.scope(self.window), "-i", "--compact", "--timeout-ms", "20000", check=False).get("ok")
+        try:
+            until("the window to answer", 20, answers)
+        except Skip:
+            cpu = subprocess.run(["ps", "-o", "%cpu=,etime=", "-p", str(self.pid)], capture_output=True, text=True, check=False)
+            note(f"slow window: {screen()}; cpu and age: {cpu.stdout.strip()}")
+            subprocess.run(["sample", str(self.pid), "2", "-file", str(OUT / f"slow-{int(began - START)}.txt")],
+                           capture_output=True, check=False, timeout=60)
+            self.tree(f"slow-{int(began - START)}")
+            until("the window to answer", 160, answers)
+        note(f"window answers after {int(time.time() - began)} s")
 
     def running(self):
         run = subprocess.run(["pgrep", "-n", "-f", f"{APP}/Contents/MacOS/"], capture_output=True, text=True)
@@ -243,7 +281,7 @@ def board(name, step):
     try:
         step()
     except Skip as e:
-        note(f"skipped {name}: {e}")
+        note(f"skipped {name}: {e} ({screen()})")
     except Exception as e:  # noqa: BLE001 - one board's failure must not lose the others
         note(f"failed {name}: {type(e).__name__}: {e}")
 
@@ -406,6 +444,7 @@ def main():
         for what in (["sw_vers", "-productVersion"], ["defaults", "read", "com.apple.universalaccess", "reduceTransparency"]):
             got = subprocess.run(what, capture_output=True, text=True, check=False)
             note(f"{' '.join(what[:2])}: {(got.stdout or got.stderr).strip()[:120]}")
+        note(screen())
         if not STACK or not APP.is_dir():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.
