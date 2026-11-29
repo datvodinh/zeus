@@ -33,7 +33,7 @@ struct ThreadScreen: View {
                 .padding(.horizontal, Theme.S.edge)
                 .zIndex(1)
             } else if nav.compact {
-                HStack { BackCircle { dismiss() }; Spacer() }.padding(.horizontal, Theme.S.edge)
+                HStack { BackCircle { nav.desk ? nav.back() : dismiss() }; Spacer() }.padding(.horizontal, Theme.S.edge)
             }
             ZStack(alignment: .top) {
                 VStack(spacing: 0) {
@@ -192,12 +192,12 @@ struct ThreadScreen: View {
         return GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 if planOpen {
-                    Color.clear.frame(width: 44, height: 44)
+                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 } else {
-                    BackCircle { dismiss() }
+                    BackCircle { nav.desk ? nav.back() : dismiss() }
                 }
                 if planOpen {
-                    Color.clear.frame(maxWidth: .infinity).frame(height: 44)
+                    Color.clear.frame(maxWidth: .infinity).frame(height: CGFloat(44).kit)
                 } else {
                     Button {
                         guard !tv.plan.isEmpty else { return }
@@ -215,7 +215,7 @@ struct ThreadScreen: View {
                         }
                         .padding(.leading, 15)
                         .padding(.trailing, 14)
-                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit)
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -227,7 +227,7 @@ struct ThreadScreen: View {
                     .accessibilityIdentifier("thread-capsule")
                 }
                 if planOpen {
-                    Color.clear.frame(width: 44, height: 44)
+                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 } else {
                     phoneMenu(t, live: tv.screen?.live == true)
                 }
@@ -306,7 +306,7 @@ struct ThreadScreen: View {
             }
         } label: {
             Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
+                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -635,7 +635,7 @@ struct BackCircle: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
+                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -658,13 +658,13 @@ struct NewThreadPage: View {
         VStack(spacing: 0) {
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
-                    BackCircle { dismiss() }
+                    BackCircle { nav.desk ? nav.back() : dismiss() }
                     Text("New thread").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                         .padding(.horizontal, 15)
-                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit, alignment: .leading)
                         .glassEffect(.regular, in: .capsule)
                         .accessibilityIdentifier("thread-capsule")
-                    Color.clear.frame(width: 44, height: 44)
+                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 }
                 Color.clear.frame(height: 24)
             }

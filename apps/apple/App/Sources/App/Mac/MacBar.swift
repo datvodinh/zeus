@@ -43,12 +43,31 @@ struct MacTitle: View {
     }
 }
 
+/// The soft edge under the toolbar line (mac-spec, Main column): the window's gray behind the toolbar, gone by 86
+/// from the top. It stands in for the system's scroll edge, which draws a lighter band as wide as the column.
+private struct MacTopFade: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(stops: [.init(color: Theme.bg, location: 0), .init(color: Theme.bg, location: 0.6), .init(color: Theme.bg.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 86)
+            Spacer(minLength: 0)
+        }
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 extension View {
     /// A root page of the main column: its title centered on the toolbar line, the page kept to the reading column.
     func macPage(_ title: String, limit: CGFloat = MacMetrics.column) -> some View {
-        modifier(MacColumn(limit: limit))
+        scrollEdgeEffectHidden(true, for: .top)
+            .overlay { MacTopFade() }
+            .modifier(MacColumn(limit: limit))
             .toolbar {
                 ToolbarItem(placement: .principal) { MacTitle(text: title) }
+                    .sharedBackgroundVisibility(.hidden)
             }
     }
 }

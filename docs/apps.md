@@ -8,7 +8,7 @@ component contracts in `design/components.json`.
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
-| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); never built or run on a Mac of ours |
+| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/ci.md`, The Mac app's pictures) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
 
@@ -23,6 +23,13 @@ second set of screens:
   folder) goes on `nav.projectsPath`, which the Mac shows in the pane beside the chat, with the project's Overview at
   its root. `nav.pane` says whether the pane is open; the chat's threads button opens and closes it, a thread tag in
   the chat opens it on that thread, and Escape closes it.
+- The pane (`MacPane`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
+  with a thread's own back button calling `nav.back()`. It has no navigation stack of its own, because a stack
+  inside the inspector pushes over the whole main column on macOS 27 and the chat disappears.
+- Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
+  split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
+  wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`macPage`), since the
+  system's scroll edge is a lighter band as wide as the reading column.
 - The sidebar (`MacSidebar`): New Project by the traffic lights, the search field, Inbox (with the needs-you count),
   Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
   right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.

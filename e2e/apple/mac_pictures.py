@@ -139,7 +139,7 @@ class Broker:
 
     def seed(self):
         billing = self.project("Billing web")
-        self.project("Docs site")
+        self.docs = self.project("Docs site")
         call(f"/broker/{self.id}/coordinator", {"scenario": scenario("coordinator")})
         self.machine("linux-02", repos=["acme/billing-web", "acme/docs"])
         return billing
@@ -154,10 +154,8 @@ class Broker:
 class App:
     """The built app, running in the background against one broker."""
 
-    def __init__(self, broker, layout=""):
+    def __init__(self, broker):
         env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie}
-        if layout:
-            env["E2E_MAC_LAYOUT"] = layout
         cmd = ["open", "-g", "-n", "-a", str(APP)]
         for k, v in env.items():
             cmd += ["--env", f"{k}={v}"]
@@ -221,11 +219,13 @@ class App:
         (OUT / f"{name}-tree.json").write_text(json.dumps(env, indent=1))
 
     def shot(self, board, settle=1.5):
+        """The main window, then any other window of the app (a sheet). A small window that closes meanwhile is let go."""
         time.sleep(settle)
         for i, w in enumerate(self.windows()):
             path = OUT / (f"M{board}.png" if i == 0 else f"M{board}-{i + 1}.png")
-            ad("screenshot", *self.scope(w), str(path))
-        note(f"picture: M{board} {(self.windows() or [{}])[0].get('bounds')}")
+            env = ad("screenshot", *self.scope(w), str(path), check=i == 0)
+            if env.get("ok"):
+                note(f"picture: {path.name} {w.get('bounds')}")
 
     def quit(self):
         try:
@@ -249,34 +249,31 @@ def board(name, step):
 
 
 def first_run():
-    """An empty workspace: the welcome, then each layout trial of the same window, then the New Project sheet."""
+    """An empty workspace: the welcome, then the New Project sheet."""
     broker = Broker()
     try:
-        for layout in ("", "plain", "bare"):
-            app = App(broker, layout)
-            try:
-                app.see("first-run")
-                app.shot("first" + ("-" + layout if layout else ""), settle=3)
-                if not layout:
-                    app.tree("first")
-                    app.click("new-project")
-                    app.shot("newproj", settle=3)
-            except Skip as e:
-                note(f"skipped first run ({layout or 'default'}): {e}")
-            finally:
-                app.quit()
+        app = App(broker)
+        try:
+            app.see("first-run")
+            app.shot("first", settle=3)
+            app.click("new-project")
+            app.shot("newproj", settle=3)
+        finally:
+            app.quit()
     finally:
         broker.stop()
 
 
 def chat():
-    """A project with a working thread: the chat, the pane's Overview and Files, a thread and its plan, Inbox, search."""
+    """Three projects: the chat, the pane's Overview and Files, a thread that asks, a finished thread and its plan,
+    then Inbox and search."""
     broker = Broker()
     try:
         billing = broker.seed()
         prod = broker.project("Payments", env="prod")
         broker.machine("prod-01", env="prod")
-        # Billing web gets the later message, so it is the first project and its chat is the one that opens.
+        # Billing web gets the latest message, so it is the first project and its chat is the one that opens.
+        broker.do({"chatSend": {"project": broker.docs, "text": "start: fix the double submit"}})
         broker.do({"chatSend": {"project": prod, "text": "start: push the branch"}})
         time.sleep(2)
         broker.do({"chatSend": {"project": billing, "text": "start: push the branch"}})
@@ -305,19 +302,31 @@ def chat():
                 app.shot("ovfiles")
                 app.click("Threads", 10, name="Threads")
 
-            def thread():
+            def open_thread():
                 refs = lambda: [m for m in app.matches(id="thread-chip") + app.matches(id="connector") if m.get("ref_id")]
                 ad("click", until("a thread to open", 20, refs)[0]["ref_id"])
                 app.see("thread-feed")
-                app.shot("thread", settle=3)
+
+            def asking():
+                open_thread()
+                app.shot("tneeds", settle=3)
+                app.tree("tneeds")
+
+            def finished():
+                rows = [m["ref_id"] for m in app.matches(id="project-row") if "Docs site" in (m.get("name") or "") and m.get("ref_id")]
+                ad("click", rows[0])
+                until("the Docs site chat", 20, lambda: any("Docs site" in (m.get("name") or "") for m in app.matches(id="project-name-capsule")))
+                open_thread()
+                app.shot("thread", settle=4)
                 app.tree("thread")
                 app.click("thread-capsule", 5)
-                app.see("plan-panel", 5)
+                app.see("plan-panel", 8)
                 app.shot("plan")
 
             board("ov", overview)
             board("ovfiles", files)
-            board("thread", thread)
+            board("tneeds", asking)
+            board("thread", finished)
         finally:
             app.quit()
         app = App(broker)
@@ -394,12 +403,6 @@ def main():
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
         for name, flow in (("first run", first_run), ("chat", chat), ("schedules", schedules)):
             board(name, flow)
-        try:
-            log = subprocess.run(["log", "show", "--last", "20m", "--style", "compact", "--predicate", 'subsystem == "mac-layout"'],
-                                 capture_output=True, text=True, timeout=120)
-            (OUT / "layout.log").write_text(log.stdout[-200000:])
-        except (OSError, subprocess.TimeoutExpired) as e:
-            note(f"no layout log: {e}")
         return 0 if any(OUT.glob("M*.png")) else 1
     finally:
         (OUT / "notes.txt").write_text("\n".join(notes) + "\n")

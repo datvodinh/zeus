@@ -1,11 +1,11 @@
 #if os(macOS)
 import AppKit
-import os
 import SwiftUI
 
-/// Holds the sidebar at its width (mac-spec, The window). On macOS 27 a split view that also has an inspector can
-/// lay its sidebar out at its smallest width, whatever `navigationSplitViewColumnWidth` says, so this sets the width
-/// on the split view's own item and puts the divider back when it strays. `on` is false while the sidebar is hidden.
+/// Holds the sidebar at its width (mac-spec, The window). On macOS 27 `navigationSplitViewColumnWidth` does not reach
+/// the split view's own item (it keeps a smallest width of 140 and no largest), and the window opens with the
+/// divider wherever it was last saved, 144 on a first launch. So this sets the width on the item and puts the
+/// divider back when it strays. `on` is false while the sidebar is hidden.
 struct MacSidebarPin: NSViewRepresentable {
     let width: CGFloat
     let on: Bool
@@ -69,8 +69,6 @@ struct MacSidebarPin: NSViewRepresentable {
             let item = controller.splitViewItems[index]
             let now = Date.timeIntervalSinceReferenceDate
             if now - second > 1 { second = now; spent = 0 }
-            MacTrial.note("sidebar item \(index) of \(controller.splitViewItems.count): \(item.viewController.view.frame.width) wide, "
-                + "min \(item.minimumThickness) max \(item.maximumThickness), collapsed \(item.isCollapsed), on \(on), spent \(spent)")
             guard on, !item.isCollapsed, spent < 6 else { return }
             if item.minimumThickness != width || item.maximumThickness != width {
                 spent += 1
@@ -82,27 +80,6 @@ struct MacSidebarPin: NSViewRepresentable {
                 split.setPosition(width, ofDividerAt: 0)
             }
         }
-    }
-}
-
-/// Layout trials for the picture run, debug builds only (`E2E_MAC_LAYOUT`): "plain" leaves the sidebar's width to
-/// SwiftUI, "bare" also drops the inspector. Under a test broker, what the window measures goes to the system log
-/// (subsystem `mac-layout`).
-@MainActor
-enum MacTrial {
-    #if DEBUG
-    static let name = ProcessInfo.processInfo.environment["E2E_MAC_LAYOUT"] ?? ""
-    private static let log = ProcessInfo.processInfo.environment["E2E_BROKER_URL"] == nil ? nil : Logger(subsystem: "mac-layout", category: "trial")
-    #else
-    static let name = ""
-    #endif
-
-    static func note(_ line: @autoclosure () -> String) {
-        #if DEBUG
-        guard let log else { return }
-        let text = line()
-        log.notice("\(text, privacy: .public)")
-        #endif
     }
 }
 #endif

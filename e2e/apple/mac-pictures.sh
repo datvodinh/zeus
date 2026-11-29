@@ -4,6 +4,8 @@
 # started. Nothing takes the screen: the app opens in the background and only its own window is captured.
 # Usage: e2e/apple/mac-pictures.sh [folder for the pictures]
 set -euo pipefail
+# Postgres refuses to start in a shell without a UTF-8 locale.
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 cd "$(dirname "$0")/../.."
 out="${1:-$PWD/mac-pictures}"
 work="$(mktemp -d)"

@@ -112,11 +112,11 @@ in the pull request that closes it.
 
 | Area | Designed | Built |
 | --- | --- | --- |
-| Window lines | Toolbar controls centered 36 from the top, the pane an inset panel on #1C1C1F with its header on that line | The system's unified toolbar and inspector place the toolbar line and draw the pane; pane pages keep the iPhone's own header rows under it |
+| Window lines | The sidebar and the pane as panels inset 9 with radius 18, the pane on #1C1C1F; toolbar controls centered 36 from the top; the threads button at the right of the main column; "Overview" as the pane's title | The system's split view, unified toolbar and inspector draw them: on macOS 27 the sidebar and the pane sit flush with a hairline, the pane is the window's gray, the threads button and the Overview's plus sit at the window's right edge over the pane, the pane has no title, and pane pages keep the iPhone's own header rows under the toolbar |
 | Live screen | The screen in its own window; picture in picture is that window made small and floating; Escape closes the live frame before the pane | Built as two windows (the screen, and a floating tile); Escape closes the pane first, and the thread's menu has no Open in New Window |
 | Search | Command K palette over the window: Projects, Threads, Messages, Files; a message opens its chat scrolled to it | Built; a message opens its project's chat, not scrolled to the message |
 | Right-click menu | The system menu with reactions, Reply, Forward, Copy, Edit, Delete | Press and hold opens the iPhone's hold menu |
-| Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Built, not yet compiled or seen on a Mac |
+| Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Built and compiled; not yet seen in a picture (the picture run opens no menus) |
 | Machines, sheets | Machines / Agents / Credentials as a toolbar segmented control with tiles four across; sheets centered at 468 and 576 | The iPhone's pages and sheets at 0.9 in the reading column |
 | Settings | A 558 scene with the account, Text size, Questions, Updates, Sign Out | Built from the Account sheet's page with only the board's rows; Brief Topics sits under the time on the Daily brief page. General and Advanced have no place on the Mac yet |
 | Keyboard and drag | Command N new thread, Command F find in chat, number keys answer, Up edits; files drag in and out | Return sends, Shift Return adds a line, Escape closes the pane |

@@ -6,7 +6,7 @@ import SwiftUI
 /// It lays the iPhone's stacks side by side. The main column is the open project's chat, Inbox, Schedules or Machines
 /// (`nav.tab`); what the iPhone pushes over the chat (the Overview, a thread, a folder) opens in the pane beside it
 /// (`nav.projectsPath`). Under 1100 wide with the pane open, the sidebar hides and its button shows by the traffic
-/// lights.
+/// lights. The toolbar draws no band of its own: the window is one gray from top to bottom.
 struct MacRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -31,7 +31,7 @@ struct MacRoot: View {
         let pane = chat != nil && nav.pane
         NavigationSplitView(columnVisibility: $columns) {
             MacSidebar(project: chat)
-                .background(MacSidebarPin(width: MacMetrics.sidebar, on: columns != .detailOnly && MacTrial.name.isEmpty))
+                .background(MacSidebarPin(width: MacMetrics.sidebar, on: columns != .detailOnly))
                 .navigationSplitViewColumnWidth(MacMetrics.sidebar)
                 .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -49,10 +49,14 @@ struct MacRoot: View {
                     }
             }
             .id(nav.tab)
-            .modifier(MacPaneColumn(open: pane, project: chat))
+            .inspector(isPresented: Binding(get: { pane }, set: { if !$0 { nav.closePane() } })) {
+                if let chat { MacPane(project: chat).inspectorColumnWidth(MacMetrics.pane) }
+            }
         }
         .navigationSplitViewStyle(.balanced)
         .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .containerBackground(Theme.bg, for: .window)
         .background(Theme.bg.ignoresSafeArea())
         .overlay { if nav.searching { MacPalette().transition(.opacity) } }
         .animation(.easeOut(duration: 0.15), value: nav.searching)
@@ -112,44 +116,61 @@ struct MacRoot: View {
     }
 }
 
-/// Puts the pane on the main column's trailing edge, as the system's inspector.
-private struct MacPaneColumn: ViewModifier {
-    @Environment(Nav.self) private var nav
-    let open: Bool
-    let project: String?
-
-    func body(content: Content) -> some View {
-        if MacTrial.name == "bare" {
-            content
-        } else {
-            content.inspector(isPresented: Binding(get: { open }, set: { if !$0 { nav.closePane() } })) {
-                if let project {
-                    MacPane(project: project).inspectorColumnWidth(MacMetrics.pane)
-                }
-            }
-        }
-    }
-}
-
-/// The pane beside the chat (mac-spec, The pane): the project's Overview at its root, threads and folders pushed on
-/// it. It narrows the chat and never covers it.
+/// The pane beside the chat (mac-spec, The pane): the project's Overview at its root, and over it the page on top of
+/// `nav.projectsPath` (a thread, New thread, a folder). It narrows the chat and never covers it. The pages are laid
+/// out here, not in a navigation stack of the pane's own: a stack inside the inspector pushes over the whole main
+/// column on macOS 27, chat and all.
 struct MacPane: View {
     @Environment(Nav.self) private var nav
     let project: String
 
     var body: some View {
-        @Bindable var nav = nav
-        NavigationStack(path: $nav.projectsPath) {
+        let top = nav.projectsPath.last
+        ZStack {
             OverviewScreen(project: project)
                 .fileHost()
-                .navigationDestination(for: Route.self) { route in
-                    // A thread draws its own back button beside its capsule (mac-spec, The pane).
-                    if case .thread = route { RouteView(route: route).navigationBarBackButtonHidden() } else { RouteView(route: route) }
-                }
+                .opacity(top == nil ? 1 : 0)
+                .allowsHitTesting(top == nil)
+                .accessibilityHidden(top != nil)
+            if let top {
+                MacPanePage(route: top)
+                    .id(top)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
+        .animation(.snappy(duration: 0.28), value: nav.projectsPath)
+        .clipped()
         .id(project)
         .safeAreaPadding(.bottom, MacMetrics.inputBottom)
+        .background(Theme.bg.ignoresSafeArea())
         .region("pane")
+    }
+}
+
+/// A page over the pane's Overview. A thread and New thread draw their own back button beside their capsule; any
+/// other page gets a back row above it.
+private struct MacPanePage: View {
+    @Environment(Nav.self) private var nav
+    let route: Route
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !ownsBack {
+                HStack { BackCircle { nav.back() }; Spacer() }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.bottom, 6)
+            }
+            RouteView(route: route)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg.ignoresSafeArea())
+    }
+
+    private var ownsBack: Bool {
+        switch route {
+        case .thread, .newThread: true
+        default: false
+        }
     }
 }
 #endif
