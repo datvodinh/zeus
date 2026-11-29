@@ -160,8 +160,13 @@ jobs:
         run: |
           set -o pipefail
           # The simulator outlives runs: drop the last run's app and its data so the first test starts clean.
+          # Uninstalling needs a booted simulator: boot it without a window and wait, then say what happened.
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null || echo "::warning::The iPhone simulator did not boot before the tests"
           xcrun simctl terminate "$PHONE" com.datvodinh.zeus 2>/dev/null || true
-          xcrun simctl uninstall "$PHONE" com.datvodinh.zeus 2>/dev/null || true
+          xcrun simctl uninstall "$PHONE" com.datvodinh.zeus || echo "::warning::Could not uninstall the last run's app"
+          if xcrun simctl get_app_container "$PHONE" com.datvodinh.zeus data > /dev/null 2>&1; then
+            echo "::warning::The last run's app data is still on the simulator"
+          fi
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
           limits="$LIMITS"
           if [ "${{ github.event.inputs.shots }}" = "true" ]; then

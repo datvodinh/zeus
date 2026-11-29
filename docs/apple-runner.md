@@ -27,7 +27,9 @@ the second runner.
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
 3. Starts Postgres on a free port, a LiveKit server (built from its tag, cached) and the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker; the Mac's 18 GB of memory doesn't fit parallel clones), then, when
-   asked with `pad`, `WideTests` and `LiveScreenTests` on the iPad simulator.
+   asked with `pad`, `WideTests` and `LiveScreenTests` on the iPad simulator. The simulator outlives runs, so the step first boots it
+   without a window (`simctl bootstatus -b`), then removes the last run's app and its data. A run warns when the app
+   could not be removed or its data is still there: the first test would then start on the last run's chat.
 5. Uploads result bundles and logs as the `xcresults` artifact for five days.
 
 ## Inputs (manual runs)
