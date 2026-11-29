@@ -29,7 +29,7 @@ final class DesktopTests: AppCase {
         see(text("You\u{2019}re in control \u{00B7} \u{2318} held"))
         app.typeText("a")
         gone(text("You\u{2019}re in control \u{00B7} \u{2318} held"))
-        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
         edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         try await Task.sleep(for: .seconds(1))
         see(el("hand-back"))

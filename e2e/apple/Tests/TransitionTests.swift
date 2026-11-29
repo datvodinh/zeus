@@ -45,7 +45,7 @@ final class TransitionTests: ShotCase {
     /// A swipe back let go a third of the way: the page stays and the tab bar never shows.
     private func cancelled(_ name: String, nav: Bool, page: XCUIElement) {
         let last = log().last?.ms ?? 0
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.55))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.55)),
                    withVelocity: .slow, thenHoldForDuration: 0.3)
         Thread.sleep(forTimeInterval: 2)
@@ -74,8 +74,9 @@ final class TransitionTests: ShotCase {
         if l.contains(where: { $0.text.hasPrefix("scene ") }) { failures.append("launch: a page's entrance played") }
     }
 
+    /// Starts at the very edge: the simulator takes an edge swipe only from x 0.
     private func swipeBack() {
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.55))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)))
     }
 
