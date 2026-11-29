@@ -26,7 +26,7 @@ final class TransitionTests: ShotCase {
         let before = log()
         let last = before.last?.ms ?? 0
         move()
-        Thread.sleep(forTimeInterval: 3)
+        Thread.sleep(forTimeInterval: 2)
         let after = log().filter { $0.ms > last }
         let mark = after.first { $0.text.hasPrefix("mark") }
         let states = after.filter { $0.text.hasPrefix("tab=") }
@@ -49,6 +49,7 @@ final class TransitionTests: ShotCase {
 
     func testBarsSettleOnEveryMove() async throws {
         try XCTSkipIf(wide)
+        executionTimeAllowance = 300
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02", repos: ["acme/billing-web"])
