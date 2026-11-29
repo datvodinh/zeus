@@ -26,6 +26,10 @@ on:
         description: "Only compile the apps and their tests: no simulator run, no tests, and no app is opened"
         type: boolean
         default: false
+      mac_shots:
+        description: "Only the Mac window pictures (MacShotsTests): the Mac app opens and the tests hold the Mac's mouse and keyboard for about 10 minutes"
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -45,7 +49,7 @@ jobs:
       LC_ALL: en_US.UTF-8
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
-      SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
+      SHOTS_ON: ${{ (github.event.inputs.shots == 'true' || github.event.inputs.mac_shots == 'true') && '1' || '' }}
       SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/FilesShotsTests
     steps:
       - uses: actions/checkout@v5
@@ -142,7 +146,7 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
-        if: env.PHONE != '' && github.event.inputs.build_only != 'true'
+        if: env.PHONE != '' && github.event.inputs.build_only != 'true' && github.event.inputs.mac_shots != 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -170,7 +174,7 @@ jobs:
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true'
+        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_shots != 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -181,14 +185,20 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on the Mac
-        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac == 'true' && github.event.inputs.shots != 'true'
+        if: always() && steps.stack.outcome == 'success' && (github.event.inputs.mac_shots == 'true' || (github.event.inputs.mac == 'true' && github.event.inputs.shots != 'true'))
         working-directory: apps/apple
         run: |
           set -o pipefail
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
-            -scheme AppMac -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests -only-testing:MacUITests/LiveScreenTests \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-mac.log" | grep --line-buffered -E "$SHOW"
+          only="-only-testing:MacUITests/WideTests -only-testing:MacUITests/LiveScreenTests"
+          limits="$LIMITS"
+          if [ "${{ github.event.inputs.mac_shots }}" = "true" ]; then
+            only="-only-testing:MacUITests/MacShotsTests"
+            limits="-parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 480"
+          fi
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
+            -workspace App.xcworkspace -scheme AppMac -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
+            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" $only \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= $limits 2>&1 | tee "$RUNNER_TEMP/test-mac.log" | grep --line-buffered -E "$SHOW"
       - name: Stop the web stack
         if: always() && github.event.inputs.build_only != 'true'
         run: |
@@ -196,15 +206,15 @@ jobs:
           "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
           tail -n 80 "$RUNNER_TEMP/stack.log" || true
       - name: Export the screenshots
-        if: always() && github.event.inputs.shots == 'true'
+        if: always() && (github.event.inputs.shots == 'true' || github.event.inputs.mac_shots == 'true')
         run: |
-          for d in phone pad; do
+          for d in phone pad mac; do
             [ -d "$RUNNER_TEMP/$d.xcresult" ] || continue
             mkdir -p "$RUNNER_TEMP/shots/$d"
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true
           done
       - uses: actions/upload-artifact@v4
-        if: always() && github.event.inputs.shots == 'true'
+        if: always() && (github.event.inputs.shots == 'true' || github.event.inputs.mac_shots == 'true')
         with:
           name: shots
           path: ${{ runner.temp }}/shots
