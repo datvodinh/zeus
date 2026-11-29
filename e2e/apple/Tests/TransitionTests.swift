@@ -79,9 +79,9 @@ final class TransitionTests: ShotCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)))
     }
 
-    func testBarsSettleOnEveryMove() async throws {
+    func testBarsSettleInAProject() async throws {
         try XCTSkipIf(wide)
-        executionTimeAllowance = 420
+        executionTimeAllowance = 300
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02", repos: ["acme/billing-web"])
@@ -90,7 +90,6 @@ final class TransitionTests: ShotCase {
         see(el("chrome-log"))
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
         see(row)
-        launchIsStill()
 
         step("projects to chat", tab: false, nav: true) { row.tap(); see(el("composer")) }
         send("start: push the branch")
@@ -129,6 +128,21 @@ final class TransitionTests: ShotCase {
             tap("project-name-capsule"); see(el("project-settings")); tap("settings-close"); gone(el("project-settings"))
         }
         step("chat back to projects, after all", tab: true, nav: true) { backFrom("Billing web"); see(row) }
+
+        if !failures.isEmpty { XCTFail(failures.joined(separator: "\n")) }
+    }
+
+    func testBarsSettleOnTabsAndSheets() async throws {
+        try XCTSkipIf(wide)
+        executionTimeAllowance = 300
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.machine("linux-02", repos: ["acme/billing-web"])
+        try await launch()
+        see(el("chrome-log"))
+        let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
+        see(row)
+        launchIsStill()
 
         for round in ["first", "again"] {
             for t in ["Inbox", "Schedules", "Machines", "Projects"] {

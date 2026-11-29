@@ -97,7 +97,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
   (`Nav.barHidden`, `Shell/Chrome.swift`), so a pop brings the bar back as it starts, not after the zoom has ended. The
   thread pages draw their own back button and keep the edge swipe back; only the control page has none, since a drag
-  there belongs to the screen you drive (`NoEdgeSwipe`). Every tab is built once behind a cover in the launch screen's
+  there belongs to the screen you drive (`EdgeSwipe`). Every tab is built once behind a cover in the launch screen's
   color when the tabs first appear, so a tab's first visit draws at once (`Shell/Warm.swift`). The cover lifts when the
   tab bar is still, and a page's entrance waits for its first real visit (`OnVisit`). `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Support/ChromeProbe.swift`, which notes per frame whether the tab bar and a

@@ -44,6 +44,14 @@ extension Route {
         default: false
         }
     }
+
+    /// The control page, where you drive a remote screen.
+    var drivesScreen: Bool {
+        switch self {
+        case .takeover, .control: true
+        default: false
+        }
+    }
 }
 
 /// iPhone: four tabs, one per kind of thing.
@@ -261,7 +269,7 @@ struct RouteView: View {
 
     var body: some View {
         #if os(iOS)
-        screen.modifier(TabBarShown())
+        screen.modifier(TabBarShown()).modifier(EdgeSwipe(on: !route.drivesScreen))
         #else
         screen
         #endif
@@ -280,7 +288,7 @@ struct RouteView: View {
         case .newThread(let p): NewThreadPage(project: p)
         case .overview(let p): OverviewScreen(project: p).fileHost()
         case .files(let p, let path): FolderPage(project: p, path: path).fileHost()
-        case .takeover(let id): TakeoverScreen(id: id).modifier(NoEdgeSwipe())
+        case .takeover(let id): TakeoverScreen(id: id)
         case .inbox: InboxScreen()
         case .approval(let id): ApprovalScreen(id: id)
         case .machines: MachinesScreen()
@@ -289,7 +297,7 @@ struct RouteView: View {
         case .machineThreads(let id): MachineThreadsScreen(machine: id)
         case .desktops(let id): DesktopsScreen(machine: id)
         case .desktop(let id): DesktopScreen(id: id)
-        case .control(let id): ControlScreen(desktop: id).modifier(NoEdgeSwipe())
+        case .control(let id): ControlScreen(desktop: id)
         case .agents: AgentsScreen()
         case .agent(let id): AgentDetailScreen(id: id)
         case .harness(let h): HarnessScreen(harness: h)
