@@ -47,10 +47,12 @@ struct ChatBar: ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button { nav.threads(project) } label: {
                 Image(systemName: "checklist")
-                    .overlay(alignment: .topTrailing) {
+                    // From the glyph's center, which is the circle's: the system clips the label to its 36 circle, and
+                    // the dot has to sit whole inside it, where the iPhone's sits in its own.
+                    .overlay {
                         if dot {
                             Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
-                                .offset(x: 6, y: -5)
+                                .offset(x: 6.5, y: -7.5)
                                 .accessibilityIdentifier("needs-you-dot")
                         }
                     }

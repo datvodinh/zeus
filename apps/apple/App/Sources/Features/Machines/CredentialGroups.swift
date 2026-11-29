@@ -36,7 +36,11 @@ struct CredentialGroups: View {
         return Button { nav.open(.credential(c.key)) } label: {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(c.name).font(Theme.mono(17)).foregroundStyle(Theme.text).lineLimit(1)
+                    HStack(spacing: 0) {
+                        // Nothing to see: it gives the mono name the body line's height, so a row is as tall as an Agents row.
+                        Text(verbatim: "\u{200B}").font(Theme.F.body).accessibilityHidden(true)
+                        Text(c.name).font(Theme.mono(17)).foregroundStyle(Theme.text).lineLimit(1)
+                    }
                     Text("\(kindName[c.kind] ?? c.kind) \u{00B7} \(use)").font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
                 }
                 .padding(.vertical, 10)

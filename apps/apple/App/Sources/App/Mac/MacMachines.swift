@@ -32,6 +32,15 @@ struct MacMachines: View {
                 .frame(width: 414)
                 .accessibilityIdentifier("machines-tabs")
             }
+            if tab == .agents {
+                // Agents has no plus. This holds its place, so the tabs stay where they are on all three pages.
+                ToolbarItem(placement: .primaryAction) {
+                    Button {} label: { Image(systemName: "plus") }
+                        .hidden()
+                        .accessibilityHidden(true)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
         }
     }
 }

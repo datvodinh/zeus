@@ -36,12 +36,14 @@ second set of screens:
 - Every toolbar button on the Mac is a plain button the system draws (New Project, plus, the thread's menu, threads,
   the Schedules and Machines buttons), so they share one look and dim together in an inactive window. Two actions
   side by side are two circles with a fixed toolbar spacer between them. The threads button is the system's
-  prominent button in white 20% while the pane is open.
+  prominent button in white 20% while the pane is open. The system clips a button's label to its 36 circle, so the
+  threads button's needs-you dot is placed from the glyph's center and sits whole inside the circle.
 - A thread's last item rests clear of the fade above the input bar (`BottomFade`, shared with the iPhone): the fade
   starts under it and is solid by the bar's top edge, so content dims only while it scrolls under.
 - Machines (`MacMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
   tiles four across in a column up to 1062 wide, Agents and Credentials as the same grouped list in the reading
-  column (`Features/Machines/CredentialGroups.swift` gives Credentials the Agents page's groups on the Mac).
+  column (`Features/Machines/CredentialGroups.swift` gives Credentials the Agents page's groups on the Mac). Agents
+  has no plus, so a hidden one holds its place in the toolbar and the tabs do not move between the three pages.
 - Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
   split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
   wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`macPage`), since the
