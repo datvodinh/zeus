@@ -43,14 +43,15 @@ struct MacTitle: View {
     }
 }
 
-/// The soft edge under the toolbar line (mac-spec, Main column): the window's gray behind the toolbar, gone by 86
-/// from the top. It stands in for the system's scroll edge, which draws a lighter band as wide as the column.
+/// The soft edge under the toolbar line (mac-spec, Main column): the window's gray behind the toolbar, gone by 56
+/// from the top, where a page's first row rests (a longer fade grayed the top of the white failed-run card). It
+/// stands in for the system's scroll edge, which draws a lighter band as wide as the column.
 struct MacTopFade: View {
     var body: some View {
         VStack(spacing: 0) {
-            LinearGradient(stops: [.init(color: Theme.bg, location: 0), .init(color: Theme.bg, location: 0.6), .init(color: Theme.bg.opacity(0), location: 1)],
+            LinearGradient(stops: [.init(color: Theme.bg, location: 0), .init(color: Theme.bg, location: 0.7), .init(color: Theme.bg.opacity(0), location: 1)],
                            startPoint: .top, endPoint: .bottom)
-                .frame(height: 86)
+                .frame(height: 56)
             Spacer(minLength: 0)
         }
         .ignoresSafeArea(edges: .top)
