@@ -7,33 +7,6 @@ import Wire
 import FoundationNetworking
 #endif
 
-public typealias Request = Protocol_V1_Request
-public typealias Response = Protocol_V1_Response
-public typealias Params = Protocol_V1_Request.OneOf_Params
-public typealias Result = Protocol_V1_Response.OneOf_Result
-
-/// A screen picture: a JPEG frame from the socket. Video (LiveKit) arrives through `LiveScreens`.
-public struct ScreenFrame: Sendable, Equatable {
-    public var run: String
-    public var jpeg: Data
-    public var width: Int
-    public var height: Int
-    public var frame: UInt64
-    public var desktop: String = ""
-    public var thumb: Bool = false
-}
-
-/// One watcher of a desktop's pictures: a thumbnail tile (1 per second, 320 px) or the full view.
-private struct FrameWatch {
-    var thumb: Bool
-    var send: (ScreenFrame) -> Void
-}
-
-@Observable
-final class StreamRev {
-    var n = 0
-}
-
 /// The socket owner: one WebSocket to /v1/ws, requests with ids, refcounted stream subscriptions, reconnect with
 /// backoff and replay from the core's cursors. Every stream event goes through the Rust core; screens read views.
 @MainActor
@@ -82,19 +55,19 @@ public final class Client {
     @ObservationIgnored private var paused = false
     /// Watchers by desktop id ("run:<run>" for an agent's); the broker keeps one watch per app and desktop, so the
     /// app asks for full frames when any watcher wants them and feeds thumbnail tiles from those too.
-    @ObservationIgnored private var frameWatchers: [String: [UUID: FrameWatch]] = [:]
-    @ObservationIgnored private var sentModes: [String: Int] = [:]
-    @ObservationIgnored private var lastFrames: [String: ScreenFrame] = [:]
-    @ObservationIgnored private var lastDesktopFrames: [String: ScreenFrame] = [:]
+    @ObservationIgnored var frameWatchers: [String: [UUID: FrameWatch]] = [:]
+    @ObservationIgnored var sentModes: [String: Int] = [:]
+    @ObservationIgnored var lastFrames: [String: ScreenFrame] = [:]
+    @ObservationIgnored var lastDesktopFrames: [String: ScreenFrame] = [:]
     @ObservationIgnored private var changeListeners: [UUID: (String) -> Void] = [:]
     @ObservationIgnored public var onScreenLive: ((String, Protocol_V1_ScreenLive) -> Void)?
     /// Called when nothing watches a run's screen any more, so its video room can be left.
     @ObservationIgnored public var onScreenStop: ((String) -> Void)?
 
     /// Each harness's shared sign-in (contract 17), as `login.list` and `login.changed` last said, by harness.
-    public private(set) var logins: [String: Protocol_V1_Login] = [:]
+    public internal(set) var logins: [String: Protocol_V1_Login] = [:]
     /// The step a sign-in the app started is on (`login.step`), by login id.
-    public private(set) var loginSteps: [String: Protocol_V1_LoginStep] = [:]
+    public internal(set) var loginSteps: [String: Protocol_V1_LoginStep] = [:]
     /// Bumped when a harness's model list changed (`models.updated`), so an open picker asks again.
     public private(set) var modelRevs: [String: Int] = [:]
 
@@ -325,67 +298,6 @@ public final class Client {
         }
     }
 
-    // MARK: sign-ins and model lists
-
-    /// Every harness's shared sign-in, with the methods its CLI has.
-    @discardableResult
-    public func loadLogins() async throws -> [Protocol_V1_Login] {
-        let r = try await send(.loginList(Protocol_V1_LoginList()))
-        guard case .logins(let ls)? = r.result else { return [] }
-        for l in ls.logins { logins[l.harness] = l }
-        return ls.logins
-    }
-
-    /// Runs the harness's own sign-in on a computer; its steps arrive as `loginSteps[id]`.
-    public func startLogin(_ harness: String, method: String) async throws -> Protocol_V1_Login {
-        loginSteps["login:\(harness)"] = nil
-        var m = Protocol_V1_LoginStart()
-        m.harness = harness
-        m.method = method
-        let r = try await send(.loginStart(m))
-        guard case .login(let l)? = r.result else { throw BrokerError("No sign-in", code: "internal") }
-        logins[l.harness] = l
-        return l
-    }
-
-    /// A pasted code or key for a sign-in (`method` picks a key method).
-    public func answerLogin(_ id: String, code: String, method: String = "") async throws -> Protocol_V1_Login {
-        var m = Protocol_V1_LoginAnswer()
-        m.id = id
-        m.code = code
-        m.method = method
-        let r = try await send(.loginAnswer(m))
-        guard case .login(let l)? = r.result else { throw BrokerError("No sign-in", code: "internal") }
-        logins[l.harness] = l
-        return l
-    }
-
-    public func cancelLogin(_ id: String) async {
-        var m = Protocol_V1_LoginCancel()
-        m.id = id
-        loginSteps[id] = nil
-        _ = try? await send(.loginCancel(m))
-    }
-
-    /// Sign out: the stored sign-in is deleted and runs on it pause.
-    public func endLogin(_ id: String) async throws {
-        var m = Protocol_V1_LoginEnd()
-        m.id = id
-        let r = try await send(.loginEnd(m))
-        if case .login(let l)? = r.result { logins[l.harness] = l }
-    }
-
-    /// The harness's models as its CLI lists them; `refresh` asks the CLI again.
-    public func models(_ harness: String, refresh: Bool = false) async throws -> Protocol_V1_Models {
-        var m = Protocol_V1_ModelsList()
-        m.harness = harness
-        m.refresh = refresh
-        let r = try await send(.modelsList(m))
-        guard case .models(let ms)? = r.result else { return Protocol_V1_Models() }
-        for x in ms.models where !x.name.isEmpty { Fmt.modelNames[x.id] = x.name }
-        return ms
-    }
-
     // MARK: change tracking
 
     private func markDirty(_ stream: String) {
@@ -527,130 +439,4 @@ public final class Client {
             }
         }
     }
-
-    // MARK: views
-
-    public func chat(_ project: String) -> ChatView {
-        track(Streams.chat(project))
-        return core.chat(project: project)
-    }
-
-    public func thread(_ id: String) -> ThreadView {
-        track(Streams.thread(id))
-        return core.thread(id: id)
-    }
-
-    public func threads(_ project: String) -> [ThreadVm] {
-        track(Streams.chat(project))
-        return core.threads(project: project)
-    }
-
-    public func inbox() -> InboxView {
-        track(Streams.inbox)
-        return core.inbox()
-    }
-
-    public func fleet() -> FleetView {
-        track(Streams.fleet)
-        return core.fleet()
-    }
-
-    // MARK: live screens (JPEG frames over the socket)
-
-    /// The last picture of a run, kept after its screen stops so a card shows its final frame.
-    public func lastFrame(_ run: String) -> ScreenFrame? { lastFrames[run] }
-
-    /// Frames of a run until the calling task is cancelled.
-    public func screenFrames(_ run: String) -> AsyncStream<ScreenFrame> {
-        watchFrames(Self.runKey(run), thumb: false, last: lastFrames[run])
-    }
-
-    /// A desktop's pictures until the calling task is cancelled: thumbnails for a tile, or the full view (JPEG frames;
-    /// an agent's desktop also has video through `screenFrames` by its run).
-    public func desktopFrames(_ desktop: String, thumb: Bool) -> AsyncStream<ScreenFrame> {
-        watchFrames(desktop, thumb: thumb, last: lastDesktopFrames[desktop])
-    }
-
-    /// The last picture of a desktop, full or thumbnail.
-    public func lastDesktopFrame(_ desktop: String) -> ScreenFrame? { lastDesktopFrames[desktop] }
-
-    public static func runKey(_ run: String) -> String { "run:\(run)" }
-
-    private func watchFrames(_ key: String, thumb: Bool, last: ScreenFrame?) -> AsyncStream<ScreenFrame> {
-        AsyncStream { cont in
-            let id = UUID()
-            frameWatchers[key, default: [:]][id] = FrameWatch(thumb: thumb, send: { cont.yield($0) })
-            if let last { cont.yield(last) }
-            syncWatch(key)
-            cont.onTermination = { [weak self] _ in
-                Task { @MainActor in self?.unwatch(key, id) }
-            }
-        }
-    }
-
-    /// 0 nothing, 1 thumbnails, 2 the full view.
-    private func wantedMode(_ key: String) -> Int {
-        guard let ws = frameWatchers[key], !ws.isEmpty else { return 0 }
-        return ws.values.contains { !$0.thumb } ? 2 : 1
-    }
-
-    /// Tells the broker what this app wants of a desktop now; asking for less waits a second, so a view that is
-    /// rebuilt does not drop and rejoin the video.
-    private func syncWatch(_ key: String, frames: Bool = false) {
-        let want = wantedMode(key)
-        let sent = sentModes[key] ?? 0
-        if want < sent {
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(1))
-                guard let self, self.wantedMode(key) < (self.sentModes[key] ?? 0) else { return }
-                self.apply(key, self.wantedMode(key), frames: false)
-            }
-            return
-        }
-        if want == sent && !frames { return }
-        apply(key, want, frames: frames)
-    }
-
-    private func apply(_ key: String, _ mode: Int, frames: Bool) {
-        let before = sentModes[key] ?? 0
-        sentModes[key] = mode
-        let run = key.hasPrefix("run:") ? String(key.dropFirst(4)) : ""
-        if before == 2, mode < 2, !run.isEmpty { onScreenStop?(run) }
-        var w = Protocol_V1_ScreenWatch()
-        if run.isEmpty { w.desktop = key } else { w.run = run }
-        w.on = mode > 0
-        w.thumb = mode == 1
-        w.frames = mode == 2 && (frames || run.isEmpty || onScreenLive == nil)
-        Task {
-            guard let r = try? await send(.screenWatch(w)) else { return }
-            if case .screenLive(let live)? = r.result, mode == 2, wantedMode(key) == 2, let f = onScreenLive {
-                f(run, live)
-            }
-        }
-    }
-
-    /// Whether anything still watches a run's screen.
-    public func isWatching(_ run: String) -> Bool { wantedMode(Self.runKey(run)) == 2 }
-
-    /// Asks for JPEG frames for a run whose video could not be shown.
-    public func fallbackToFrames(_ run: String) {
-        guard isWatching(run) else { return }
-        syncWatch(Self.runKey(run), frames: true)
-    }
-
-    private func unwatch(_ key: String, _ id: UUID) {
-        frameWatchers[key]?[id] = nil
-        if frameWatchers[key]?.isEmpty ?? false { frameWatchers[key] = nil }
-        syncWatch(key)
-    }
-}
-
-public enum Streams {
-    public static func chat(_ project: String) -> String { "chat:\(project)" }
-    public static func thread(_ id: String) -> String { "thread:\(id)" }
-    public static let inbox = "inbox"
-    public static let fleet = "fleet"
-    /// Project rows (contract 18): project.changed whenever a row's last message, counts or flags change.
-    public static let projects = "projects"
-    public static func schedules(_ project: String) -> String { "schedules:\(project)" }
 }

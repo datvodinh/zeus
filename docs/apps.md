@@ -142,7 +142,8 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 
 Structure, look and navigation are in `apps/apple/README.md`. How they talk to the broker:
 
-- **Transport:** `Shared/Sources/ClientKit/Client.swift` owns one `URLSessionWebSocketTask` to `/v1/ws`. Frames are
+- **Transport:** `Shared/Sources/ClientKit/Client.swift` (with `Client*.swift` beside it for sign-ins, view models
+  and live screens) owns one `URLSessionWebSocketTask` to `/v1/ws`. Frames are
   encoded and decoded with SwiftProtobuf types generated from `proto/` (`Shared/Sources/Wire/gen`,
   `mise run //apps/apple:gen`); every stream event is passed to the Rust core as JSON, and screens read the core's
   views. On returning to the foreground the app reconnects and resubscribes from the cursors.

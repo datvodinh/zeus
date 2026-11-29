@@ -8,11 +8,7 @@
     "apps/apple/Shared/Sources/Tokens/Tokens.swift",
     "packages/tokens/tokens.css"
   ],
-  "files": {
-    "apps/apple/Shared/Sources/ClientKit/Client.swift": 656,
-    "e2e/apple/Tests/ShotsTests.swift": 580,
-    "e2e/apple/Tests/Stack.swift": 531
-  },
+  "files": {},
   "folders": {
     "services/internal/broker": 20
   },
