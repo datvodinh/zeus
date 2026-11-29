@@ -646,9 +646,7 @@ struct Composer: View {
                     }
                     #endif
                     .accessibilityIdentifier("composer")
-                #if os(iOS)
                 mic
-                #endif
                 sendSlot(ready: ready)
             }
             if !dictation.error.isEmpty {
@@ -656,13 +654,14 @@ struct Composer: View {
                     .padding(.horizontal, 8).padding(.bottom, 4)
             }
         }
-        .padding(8)
-        .frame(minHeight: 56)
+        .padding(nav.desk ? 5 : 8)
+        .frame(minHeight: CGFloat(56).kit)
         .glassEffect(.regular, in: .rect(cornerRadius: 28))
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
         .padding(.horizontal, Theme.mac ? 20 : 16)
         .padding(.top, 8)
-        .padding(.bottom, 8)
+        // The Mac's input bars all end 20 above the window's bottom edge (mac-spec, Main column).
+        .padding(.bottom, nav.desk ? 20 : 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
         .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
@@ -743,7 +742,7 @@ struct Composer: View {
                 }
                 .accessibilityIdentifier("composer-new-schedule")
             } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
-                .menuIndicator(.hidden)
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("composer-plus")
         }

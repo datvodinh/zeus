@@ -36,34 +36,34 @@ struct OverviewScreen: View {
             Picker("Show", selection: $tab) {
                 ForEach(OverviewTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.segmented).labelsHidden().wideSegments()
             .accessibilityIdentifier("overview-tabs")
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, 16).padding(.top, 8)
         }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Overview")
         .inlineTitle()
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: plus) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 20, weight: .regular))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
+            // The Mac's plus is in the chat's toolbar, beside the threads button (ChatBar).
+            if !nav.desk {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: plus) {
+                        Image(systemName: "plus").font(.system(size: CGFloat(20).kit, weight: .regular)).foregroundStyle(Theme.text)
+                            .frame(width: CGFloat(44).kit, height: CGFloat(44).kit).contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel(tab == .threads ? "New thread" : tab == .files ? "Add file" : "New schedule")
+                    .accessibilityIdentifier("overview-plus")
                 }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .accessibilityLabel(tab == .threads ? "New thread" : tab == .files ? "Add file" : "New schedule")
-                .accessibilityIdentifier("overview-plus")
+                .sharedBackgroundVisibility(.hidden)
             }
-            .sharedBackgroundVisibility(.hidden)
         }
         .fileImporter(isPresented: $adding, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
             if case .success(let urls) = r { Task { await add(urls) } }
         }
         .region("overview")
+        .onChange(of: nav.overviewPlus) { _, _ in plus() }
         .onAppear {
             guard !opened else { return }
             opened = true

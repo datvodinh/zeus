@@ -272,7 +272,7 @@ extension FeedScroll {
     static var fadeHeight: CGFloat { 24 }
 }
 
-/// Content fading out under a bottom bar: the bar's height plus 56 (design system, scroll edge effect).
+/// Content fading out under a bottom bar. It starts 12 above the bar's area, under the last item at rest, and is solid by the bar's top edge.
 struct BottomFade: ViewModifier {
     let on: Bool
 
@@ -280,10 +280,10 @@ struct BottomFade: ViewModifier {
         content.overlay {
             if on {
                 GeometryReader { g in
-                    let h = g.safeAreaInsets.bottom + 56
+                    let h = g.safeAreaInsets.bottom + 12
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
-                        LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 56 / h))],
+                        LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 20 / h))],
                                        startPoint: .top, endPoint: .bottom)
                             .frame(height: h)
                     }
@@ -394,46 +394,8 @@ struct ChatScreen: View {
         .inlineTitle()
         .toolbar {
             if nav.compact {
-                ToolbarItem(placement: .principal) {
-                    Button { nav.projectSettings = project } label: {
-                        HStack(spacing: 9) {
-                            if let p { MochiAvatar(project: p, size: 30) }
-                            Text(name).font(.scaled(size: 17, weight: .semibold)).lineLimit(1)
-                        }
-                        .padding(.leading, 7)
-                        .padding(.trailing, 16)
-                        .frame(height: 40)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                    .accessibilityIdentifier("project-name-capsule")
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    let dot = !open.isEmpty || chat.threads.contains { $0.state == "needs_you" }
-                    Button { nav.openOverview(project, .threads) } label: {
-                        Image(systemName: "checklist")
-                            .font(.system(size: 20, weight: .regular))
-                            .imageScale(.medium)
-                            .foregroundStyle(Theme.text)
-                            .frame(width: 44, height: 44)
-                            .overlay(alignment: .topTrailing) {
-                                if dot {
-                                    Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
-                                        .offset(x: -9, y: 8)
-                                        .accessibilityIdentifier("needs-you-dot")
-                                }
-                            }
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    #if os(iOS)
-                    .sensoryFeedback(.impact(weight: .light), trigger: nav.top(.overview(project))) { _, now in now }
-                    #endif
-                    .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
-                    .accessibilityIdentifier("open-threads")
-                }
-                .sharedBackgroundVisibility(.hidden)
+                ChatBar(nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
+                        pane: nav.pane, top: nav.projectsPath.last)
             }
         }
         .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {
@@ -616,7 +578,7 @@ struct ChatStatusLine: View {
         .font(.scaled(size: 16))
         .monospacedDigit()
         .frame(maxWidth: .infinity)
-        .frame(height: 24)
+        .frame(height: CGFloat(24).kit)
         .animation(.snappy(duration: 0.2), value: working)
         .animation(.snappy(duration: 0.2), value: needs)
         .accessibilityElement(children: .combine)

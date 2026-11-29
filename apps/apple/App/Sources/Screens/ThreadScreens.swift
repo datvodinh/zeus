@@ -33,7 +33,7 @@ struct ThreadScreen: View {
                 .padding(.horizontal, Theme.S.edge)
                 .zIndex(1)
             } else if nav.compact {
-                HStack { BackCircle { dismiss() }; Spacer() }.padding(.horizontal, Theme.S.edge)
+                HStack { BackCircle { nav.desk ? nav.back() : dismiss() }; Spacer() }.padding(.horizontal, Theme.S.edge)
             }
             ZStack(alignment: .top) {
                 VStack(spacing: 0) {
@@ -64,7 +64,7 @@ struct ThreadScreen: View {
                     LiveFrame(tv: tv, close: closeFrame, pip: {
                         nav.pip = id
                         frameOpen = false
-                        dismiss()
+                        if !nav.desk { dismiss() }
                     })
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
@@ -79,7 +79,7 @@ struct ThreadScreen: View {
             }
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 0) {
-                    if nav.compact { ConnectionCapsule().padding(.bottom, 8) }
+                    if nav.compact { ConnectionCapsule().padding(.bottom, nav.desk ? 0 : 8) }
                     if let t, t.state == "needs_you", let h = SignIn.shared(t.signIn) {
                         SignInPanel(harness: h).padding(.horizontal, Theme.S.edge).padding(.bottom, 8)
                     } else if let t, t.state == "needs_you", !t.signIn.isEmpty {
@@ -153,7 +153,7 @@ struct ThreadScreen: View {
                 .presentationDetents([.medium, .large])
         }
         .onDisappear {
-            guard nav.compact, frameOpen, !nav.current.contains(.thread(id)) else { return }
+            guard nav.compact, !nav.desk, frameOpen, !nav.current.contains(.thread(id)) else { return }
             frameOpen = false
             if client.thread(id).thread?.state == "working" { nav.pip = id }
         }
@@ -192,12 +192,12 @@ struct ThreadScreen: View {
         return GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 if planOpen {
-                    Color.clear.frame(width: 44, height: 44)
+                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 } else {
-                    BackCircle { dismiss() }
+                    BackCircle { nav.desk ? nav.back() : dismiss() }
                 }
                 if planOpen {
-                    Color.clear.frame(maxWidth: .infinity).frame(height: 44)
+                    Color.clear.frame(maxWidth: .infinity).frame(height: CGFloat(44).kit)
                 } else {
                     Button {
                         guard !tv.plan.isEmpty else { return }
@@ -215,7 +215,7 @@ struct ThreadScreen: View {
                         }
                         .padding(.leading, 15)
                         .padding(.trailing, 14)
-                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit)
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
@@ -227,9 +227,9 @@ struct ThreadScreen: View {
                     .accessibilityIdentifier("thread-capsule")
                 }
                 if planOpen {
-                    Color.clear.frame(width: 44, height: 44)
-                } else {
-                    phoneMenu(t, live: tv.screen?.live == true)
+                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
+                } else if !nav.desk {
+                    ThreadMore(id: id)
                 }
             }
             .overlay(alignment: .top) {
@@ -238,14 +238,6 @@ struct ThreadScreen: View {
                         .padding(.horizontal, 8 - Theme.S.edge)
                 }
             }
-        }
-    }
-
-    /// A sheet opened from the ··· menu waits for the menu to finish closing; presenting during it shows nothing.
-    private func afterMenu(_ open: @escaping @MainActor () -> Void) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(350))
-            open()
         }
     }
 
@@ -262,69 +254,8 @@ struct ThreadScreen: View {
         withAnimation(.easeOut(duration: 0.25)) { frameOpen = false }
     }
 
-    /// iPhone: Take Over and Pause, then New Thread and Details, then Resolve and Stop.
-    private func phoneMenu(_ t: ThreadVm, live: Bool) -> some View {
-        let pausable = t.state == "paused" || (t.state == "working" && t.active)
-        return Menu {
-            if live || pausable {
-                Section {
-                    if live {
-                        Button("Take Over", systemImage: "cursorarrow") { nav.open(.takeover(id)) }
-                            .accessibilityIdentifier("take-over")
-                    }
-                    if t.state == "paused" {
-                        Button("Resume", systemImage: "play") { Task { await act("resume", undo: false) } }
-                            .accessibilityIdentifier("resume")
-                    } else if t.state == "working", t.active {
-                        Button("Pause", systemImage: "pause") { Task { await act("pause", undo: false) } }
-                            .accessibilityIdentifier("pause-thread")
-                    }
-                }
-            }
-            Section {
-                Button("New Thread", systemImage: "plus") { afterMenu { nav.newThreadFrom = id } }
-                    .accessibilityIdentifier("new-thread")
-                Button("Details", systemImage: "info.circle") { afterMenu { nav.inspector = true } }
-                    .accessibilityIdentifier("toggle-details")
-                #if os(iOS)
-                Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen", systemImage: "lock") {
-                    Follows.shared.toggle(id)
-                }
-                .accessibilityIdentifier("follow")
-                #endif
-            }
-            Section {
-                if t.state == "done" {
-                    Button("Reopen", systemImage: "arrow.uturn.backward") { Task { await act("reopen") } }.accessibilityIdentifier("reopen")
-                } else {
-                    Button("Resolve", systemImage: "checkmark") { Task { await act("resolve") } }.accessibilityIdentifier("resolve")
-                }
-                if ["working", "needs_you", "paused", "review_ready"].contains(t.state) {
-                    Button("Stop", systemImage: "stop", role: .destructive) { Task { await act("stop", undo: false) } }
-                        .accessibilityIdentifier("stop-thread")
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular, in: .circle)
-        .accessibilityLabel("More")
-        .accessibilityIdentifier("thread-more")
-    }
-
     private func act(_ action: String, undo: Bool = true) async {
-        guard await model.run(.threadAct(.with {
-            $0.thread = id
-            $0.action = action
-        })) != nil else { return }
-        if undo {
-            model.show(action == "resolve" ? "Resolved" : "Reopened", action: "Undo") {
-                Task { await act(action == "resolve" ? "reopen" : "resolve", undo: false) }
-            }
-        }
+        await ThreadMore.act(id, action, model: model, undo: undo)
     }
 }
 
@@ -438,7 +369,7 @@ struct LiveFrame: View {
                     circle("pip.enter", label: "Picture in Picture", id: "frame-pip", action: pip)
                 }
                 circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
-                    .coverScreen(isPresented: $full) {
+                    .coverScreen(isPresented: $full, thread: t?.id ?? "") {
                         if let sc = tv.screen {
                             FullScreen(run: sc.run, live: sc.live, caption: ScreenStrip.doing(tv, terminal: term.caption))
                         } else {
@@ -635,7 +566,7 @@ struct BackCircle: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: 44, height: 44)
+                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -658,13 +589,13 @@ struct NewThreadPage: View {
         VStack(spacing: 0) {
             VStack(spacing: 6) {
                 HStack(spacing: 8) {
-                    BackCircle { dismiss() }
+                    BackCircle { nav.desk ? nav.back() : dismiss() }
                     Text("New thread").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                         .padding(.horizontal, 15)
-                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit, alignment: .leading)
                         .glassEffect(.regular, in: .capsule)
                         .accessibilityIdentifier("thread-capsule")
-                    Color.clear.frame(width: 44, height: 44)
+                    Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 }
                 Color.clear.frame(height: 24)
             }
@@ -708,13 +639,13 @@ struct WideInspector<Inspector: View>: ViewModifier {
 }
 
 extension View {
-    /// A full-screen cover on iPhone; a sheet where there is none (Mac).
+    /// A full-screen cover on iPhone; on the Mac the thread's screen opens in its own window.
     @ViewBuilder
-    func coverScreen(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> some View) -> some View {
+    func coverScreen(isPresented: Binding<Bool>, thread: String = "", @ViewBuilder content: @escaping () -> some View) -> some View {
         #if os(iOS)
         fullScreenCover(isPresented: isPresented, content: content)
         #else
-        sheet(isPresented: isPresented, content: content)
+        modifier(MacScreenOpener(isPresented: isPresented, thread: thread))
         #endif
     }
 }

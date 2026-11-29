@@ -1,16 +1,17 @@
 name: apple
 
 # Runs only on Dat's own Mac, registered as a self-hosted runner (hosted macOS minutes are not used).
-# Builds the iPhone, iPad and Mac apps, then runs the end-to-end UI tests (e2e/apple) against real brokers
-# started by the e2e/go web stack. Dispatch only, never on pull requests: pass `only` for the tests a change
+# Builds the iPhone, iPad and Mac apps, then runs the iPhone and iPad end-to-end UI tests (e2e/apple) against real
+# brokers started by the e2e/go web stack. Dispatch only, never on pull requests: pass `only` for the tests a change
 # touches (docs/ci.md).
+#
+# The Mac's own screen is never taken: XCUITest drives the simulator only. The Mac app's UI tests (MacUITests) hold
+# the mouse and keyboard and record the screen, so they run on Xcode Cloud, never here. `mac_pictures` takes the Mac
+# app's design-review pictures with agent-desktop instead: the app stays in the background and only its own window
+# is captured (e2e/apple/mac_pictures.py).
 on:
   workflow_dispatch:
     inputs:
-      mac:
-        description: "Also run the Mac app UI tests (they take over the Mac's mouse and keyboard while they run)"
-        type: boolean
-        default: false
       only:
         description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
         required: false
@@ -20,6 +21,14 @@ on:
         default: false
       pad:
         description: "Also run the iPad tests (or iPad screenshots with shots)"
+        type: boolean
+        default: false
+      build_only:
+        description: "Only compile the apps and their tests: no simulator run, no tests, and no app is opened"
+        type: boolean
+        default: false
+      mac_pictures:
+        description: "Only the Mac app's pictures, taken with agent-desktop: the app opens in the background, nothing takes the mouse, the keyboard or the focus"
         type: boolean
         default: false
   workflow_call:
@@ -44,6 +53,9 @@ jobs:
       SHOTS_ONLY: -only-testing:AppUITests/ShotsTests -only-testing:AppUITests/OnboardingShotsTests -only-testing:AppUITests/ActivityShotsTests -only-testing:AppUITests/StatesShotsTests -only-testing:AppUITests/FilesShotsTests
     steps:
       - uses: actions/checkout@v5
+      - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
+        if: github.event.inputs.mac_pictures == 'true'
+        run: python3 e2e/apple/mac_pictures.py --check
       - uses: jdx/mise-action@v3
       - uses: actions/cache/restore@v4
         id: core
@@ -51,6 +63,7 @@ jobs:
           path: apps/apple/Shared/CoreFFI.xcframework
           key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
       - uses: actions/cache@v4
+        if: github.event.inputs.build_only != 'true'
         with:
           path: |
             ~/.cache/go-build
@@ -89,7 +102,7 @@ jobs:
         run: |
           ios=0; mac=0
           : > "$RUNNER_TEMP/build-ios.log"
-          if [ -n "$PHONE" ]; then
+          if [ -n "$PHONE" ] && [ "${{ github.event.inputs.mac_pictures }}" != "true" ]; then
             xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
               -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
               > "$RUNNER_TEMP/build-ios.log" 2>&1 || ios=1
@@ -105,10 +118,12 @@ jobs:
           [ $ios = 0 ] && [ $mac = 0 ]
       - uses: actions/cache@v4
         id: lk
+        if: github.event.inputs.build_only != 'true'
         with:
           path: ~/.local/livekit/bin
           key: livekit-server-1.13.11-${{ runner.os }}-${{ runner.arch }}
       - name: LiveKit server for the live-screen tests (no macOS release binary, so built from its tag)
+        if: github.event.inputs.build_only != 'true'
         run: |
           if [ "${{ steps.lk.outputs.cache-hit }}" != "true" ]; then
             git clone -q --depth 1 --branch v1.13.11 https://github.com/livekit/livekit "$RUNNER_TEMP/livekit"
@@ -116,6 +131,7 @@ jobs:
           fi
           echo ~/.local/livekit/bin >> "$GITHUB_PATH"
       - name: Postgres
+        if: github.event.inputs.build_only != 'true'
         run: |
           pg="$(brew --prefix postgresql@17)/bin"
           [ -x "$pg/initdb" ] || brew install postgresql@17 >/dev/null
@@ -129,6 +145,7 @@ jobs:
           echo "E2E_DATABASE_URL=postgres://app:app-dev@127.0.0.1:$port/app?sslmode=disable" >> "$GITHUB_ENV"
       - name: Start the web stack (real brokers for the UI tests)
         id: stack
+        if: github.event.inputs.build_only != 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
           cd e2e/go
@@ -138,13 +155,18 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
-        if: env.PHONE != ''
+        if: env.PHONE != '' && github.event.inputs.build_only != 'true' && github.event.inputs.mac_pictures != 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
           # The simulator outlives runs: drop the last run's app and its data so the first test starts clean.
+          # Uninstalling needs a booted simulator: boot it without a window and wait, then say what happened.
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null || echo "::warning::The iPhone simulator did not boot before the tests"
           xcrun simctl terminate "$PHONE" com.datvodinh.zeus 2>/dev/null || true
-          xcrun simctl uninstall "$PHONE" com.datvodinh.zeus 2>/dev/null || true
+          xcrun simctl uninstall "$PHONE" com.datvodinh.zeus || echo "::warning::Could not uninstall the last run's app"
+          if xcrun simctl get_app_container "$PHONE" com.datvodinh.zeus data > /dev/null 2>&1; then
+            echo "::warning::The last run's app data is still on the simulator"
+          fi
           only=""; for o in ${{ github.event.inputs.only }}; do only="$only -only-testing:$o"; done
           limits="$LIMITS"
           if [ "${{ github.event.inputs.shots }}" = "true" ]; then
@@ -166,7 +188,7 @@ jobs:
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true'
+        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -176,17 +198,13 @@ jobs:
             -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
             -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
-      - name: UI tests on the Mac
-        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac == 'true' && github.event.inputs.shots != 'true'
-        working-directory: apps/apple
+      - name: Mac pictures (agent-desktop in the background; XCUITest never runs on this Mac)
+        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
-          set -o pipefail
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 xcodebuild test-without-building -workspace App.xcworkspace \
-            -scheme AppMac -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" -only-testing:MacUITests/WideTests -only-testing:MacUITests/LiveScreenTests \
-            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= $LIMITS 2>&1 | tee "$RUNNER_TEMP/test-mac.log" | grep --line-buffered -E "$SHOW"
+          E2E_WEB_STACK="$STACK" MAC_APP="$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" \
+            MAC_PICTURES_OUT="$RUNNER_TEMP/mac-pictures" python3 e2e/apple/mac_pictures.py
       - name: Stop the web stack
-        if: always()
+        if: always() && github.event.inputs.build_only != 'true'
         run: |
           [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
           "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
@@ -204,6 +222,12 @@ jobs:
         with:
           name: shots
           path: ${{ runner.temp }}/shots
+          retention-days: 5
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.inputs.mac_pictures == 'true'
+        with:
+          name: mac-pictures
+          path: ${{ runner.temp }}/mac-pictures
           retention-days: 5
       - uses: actions/upload-artifact@v4
         if: always()

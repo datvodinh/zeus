@@ -140,7 +140,6 @@ struct InboxScreen: View {
         let ordered = prod + staging + messages + dev
         Group {
             if nav.compact {
-                #if os(iOS)
                 let questions = inbox.questions.filter { matches($0) }
                 let setup = ordered.filter { $0.question.isEmpty }
                 let signIns = inbox.logins.filter { SignIn.shared($0.id) != nil }
@@ -157,7 +156,6 @@ struct InboxScreen: View {
                     InboxSkeleton()
                 }
                 .screen()
-                #endif
             } else {
                 HStack(spacing: 0) {
                     ScrollView {
@@ -208,7 +206,6 @@ struct InboxScreen: View {
         }
     }
 
-    #if os(iOS)
     /// The Inbox on iPhone (design system 3): question panels under "Needs you", each with its project and thread
     /// above it, then setup tasks (pairing a computer, a sign-in) as grouped rows.
     private func phoneList(questions: [QuestionVm], signIns: [LoginVm], own: [LoginVm], setup: [ApprovalVm]) -> some View {
@@ -276,7 +273,6 @@ struct InboxScreen: View {
         .region("inbox-list")
         .refreshable { await client.refresh([Streams.inbox, Streams.fleet]) }
     }
-    #endif
 
     private func head(_ title: String, approveAll ids: [String]? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {

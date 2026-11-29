@@ -8,9 +8,79 @@ component contracts in `design/components.json`.
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
-| Mac | `apps/apple`, the same `App` sources for macOS 26 | Builds on the self-hosted runner; its UI tests run only when asked (`-f mac=true`) because they take over the Mac's mouse and keyboard |
+| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/ci.md`, The Mac app's pictures) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
+
+## The Mac window
+
+One window (`App/Mac/MacRoot.swift`, design in `zeus/design-system/mac/mac-spec.md` v1.1): a `NavigationSplitView` with the
+sidebar and the main column, and the pane as its trailing inspector, all as the system draws them (the spec's
+"System window chrome": no hand-built panels). It is the iPhone app laid side by side, not a
+second set of screens:
+
+- `Nav` runs in the iPhone's mode on the Mac (`compact`, with `desk` true). `nav.tab` picks the main column: the open
+  project's chat, Inbox, Schedules or Machines. What the iPhone pushes over the chat (the Overview, a thread, a
+  folder) goes on `nav.projectsPath`, which the Mac shows in the pane beside the chat, with the project's Overview at
+  its root. `nav.pane` says whether the pane is open; the chat's threads button opens and closes it, a thread tag in
+  the chat opens it on that thread, and Escape closes it.
+- The pane (`MacPane`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
+  with a thread's own back button calling `nav.back()`. It has no navigation stack of its own, because a stack
+  inside the inspector pushes over the whole main column on macOS 27 and the chat disappears.
+- The chat's toolbar is one block (`Features/Chat/ChatBar.swift`) so that its order holds: the project capsule in the
+  center, and on the right the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
+  `Features/Thread/ThreadMore.swift`, while it shows a thread), a fixed space, then the threads button as the
+  window's last item. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
+  painted one step lighter than the window by a faint white wash over all of it. Its content is inset 16, and its
+  first row (the Overview's tabs, or a page's back button and capsule) is centered 78 from the window's top.
+- Every toolbar button on the Mac is a plain button the system draws (New Project, plus, the thread's menu, threads,
+  the Schedules and Machines buttons), so they share one look and dim together in an inactive window. Two actions
+  side by side are two circles with a fixed toolbar spacer between them. The threads button is the system's
+  prominent button in white 20% while the pane is open. The system clips a button's label to its 36 circle, so the
+  threads button's needs-you dot is placed from the glyph's center (+8, -10.5) and sits whole inside the circle,
+  clear of the glyph.
+- A thread's last item rests clear of the fade above the input bar (`BottomFade`, shared with the iPhone): the fade
+  starts under it and is solid by the bar's top edge, so content dims only while it scrolls under.
+- Machines (`MacMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
+  tiles four across in a column up to 1062 wide, Agents and Credentials as the same grouped list in the reading
+  column (`Features/Machines/CredentialGroups.swift` gives Credentials the Agents page's groups on the Mac). Agents
+  has no plus, so a hidden one holds its place in the toolbar and the tabs do not move between the three pages.
+- Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
+  split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
+  wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`macPage`), since the
+  system's scroll edge is a lighter band as wide as the reading column.
+- The sidebar (`MacSidebar`): New Project by the traffic lights, the search field, Inbox (with the needs-you count),
+  Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
+  right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.
+- Search is the Command K palette (`MacPalette`, shown while `nav.searching`): one glass panel over the dimmed
+  window listing projects, threads, messages and files by kind, up to eight rows with their labels before it
+  scrolls (it never ends on a label). It has one highlight, on the first row until the arrows or a moving pointer
+  take it; Return opens it, Escape closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
+- The live screen leaves the window (`MacScenes`, `MacScreenWindow`): Full Screen on the live frame opens the thread's
+  screen in a window of its own (title, screen, current step, x/y, the picture in picture button). Picture in picture
+  is a 306 tile in a plain window at floating level, so it stays over every app; a drag settles it in the nearest
+  corner of the display (`MacCornerSettle`), a double click opens the full window, and the pointer over it fades in
+  close and full size. Both only watch.
+- Mochi sits in the menu bar (`MacMenuBar`, a `MenuBarExtra` in window style): the open questions, answerable there,
+  then the working threads with their x/y and step, and Open. The icon is Mochi's template glyph (`MenuBar` in the
+  asset catalog, drawn in `zeus/design-system/mac/menubar`), swapped for the one with a dot while something needs
+  you, and the Dock icon's badge carries the same count. Settings > Show in menu bar hides
+  it.
+- Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
+  the Mac's rows: Agents Ask Before, Touch ID for production, Daily brief (a page with the time and the topics) and
+  Show in menu bar. It leaves out General and Advanced.
+- With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
+  Project. The sidebar keeps its three places.
+- Pages keep to the reading column, `min(720, width - 86)` (`MacColumn`). The input bar is the iPhone's (plus, field,
+  mic, send) at 50 tall, and the composer itself keeps its bottom edge 20 above the window's in both columns. Under 1100 wide with the pane open, the sidebar hides and its button shows by the
+  traffic lights.
+- Sizes are the iPhone's at 0.9: `TextScale` multiplies text, `.grown` metrics and `.kit` sizes by 0.9 on macOS, and
+  the Text size setting steps from there. Sizes that only the Mac has are written in Mac points (`Font.mac`,
+  `MacMetrics`).
+- The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
+
+Not built yet on the Mac: the right-click message menu, the Mac layouts of Machines and the sheets, and the keyboard
+and drag extras ([gaps.md](gaps.md)).
 
 ## Client core
 

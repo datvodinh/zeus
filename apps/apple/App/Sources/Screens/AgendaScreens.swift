@@ -36,11 +36,12 @@ struct SchedulesHome: View {
         .inlineTitle()
         .connectionCapsule()
         .toolbar {
-            ToolbarItem(placement: .navigation) {
+            ToolbarItem(placement: nav.desk ? .primaryAction : .navigation) {
                 Button { nav.open(.allSchedules) } label: { Image(systemName: "list.bullet") }
                     .accessibilityLabel("All Schedules")
                     .accessibilityIdentifier("all-schedules")
             }
+            if nav.desk { ToolbarSpacer(.fixed, placement: .primaryAction) }
             ToolbarItem(placement: .primaryAction) {
                 Button { newSchedule() } label: { Image(systemName: "plus") }
                     .accessibilityLabel("New Schedule")

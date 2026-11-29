@@ -84,6 +84,8 @@ struct CredentialsScreen: View {
         Loading(ready: loaded, failed: loaded ? nil : failure) {
             if creds.isEmpty {
                 StateView(scene: .credentials, title: "No credentials yet", button: "Add Credential", buttonID: "add-credential") { add = true }
+            } else if nav.desk {
+                CredentialGroups(groups: groups) { await reload() }
             } else {
                 content(groups: groups, list: list, wide: wide)
             }

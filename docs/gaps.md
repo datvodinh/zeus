@@ -107,3 +107,16 @@ in the pull request that closes it.
 | iPhone design system: ETAs | Running covers and the plan show when work lands ("2 running · 10:11"), with ETAs per step | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
 | iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
 
+
+## The Mac app (mac-spec v1.0, designed 2026-11-28)
+
+| Area | Designed | Built |
+| --- | --- | --- |
+| Window chrome | The system's split view, unified toolbar and inspector as drawn (mac-spec v1.1, System window chrome); the boards still show inset panels until they are redrawn | Built that way; whether the system's sidebar is an inset glass panel or flush on macOS 27 is still being checked in pictures |
+| Live screen | The screen in its own window; picture in picture is that window made small and floating; Escape closes the live frame before the pane | Built as two windows (the screen, and a floating tile); Escape closes the pane first, and the thread's menu has no Open in New Window |
+| Search | Command K palette over the window: Projects, Threads, Messages, Files; a message opens its chat scrolled to it | Built; a message opens its project's chat, not scrolled to the message |
+| Right-click menu | The system menu with reactions, Reply, Forward, Copy, Edit, Delete | Press and hold opens the iPhone's hold menu |
+| Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Built and compiled; not yet seen in a picture (the picture run opens no menus) |
+| Sheets | Sign in 468 wide and New Project 576 wide, centered, radius 32 | The iPhone's sheets at 0.9 with the system's sheet size and buttons |
+| Settings | A 558 scene with the account, Text size, Questions, Updates, Sign Out | Built from the Account sheet's page with only the board's rows; Brief Topics sits under the time on the Daily brief page. General and Advanced have no place on the Mac yet |
+| Keyboard and drag | Command N new thread, Command F find in chat, number keys answer, Up edits; files drag in and out | Return sends, Shift Return adds a line, Escape closes the pane |

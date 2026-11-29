@@ -18,13 +18,16 @@ struct MainApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             Root()
                 .environment(model)
                 .environment(nav)
                 .preferredColorScheme(.dark)
                 .modifier(TextSized())
                 .scrollEdgeEffectStyle(.soft, for: .all)
+                #if os(macOS)
+                .frame(minWidth: 960, minHeight: 600)
+                #endif
                 .task {
                     Push.shared.model = model
                     Push.shared.nav = nav
@@ -55,13 +58,12 @@ struct MainApp: App {
         }
         .commands { AppCommands(nav: nav) }
         #if os(macOS)
-        Settings {
-            SettingsScreen()
-                .environment(model)
-                .environment(nav)
-                .preferredColorScheme(.dark)
-                .frame(minWidth: 560, minHeight: 480)
-        }
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: 1440, height: 900)
+        #endif
+        #if os(macOS)
+        MacScenes(model: model, nav: nav)
         #endif
     }
 }
@@ -110,7 +112,7 @@ struct AppCommands: Commands {
             Button("Inbox") { nav.select(.inbox) }
             Button("Machines") { nav.select(.machines) }
             Divider()
-            Button("Show Inspector") { nav.inspector.toggle() }.keyboardShortcut("i", modifiers: [.command, .option])
+            Button("Threads") { if let p = nav.lastProject { nav.threads(p) } }.keyboardShortcut("i", modifiers: [.command, .option])
         }
     }
 }

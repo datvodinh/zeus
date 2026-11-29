@@ -110,8 +110,9 @@ Shared/Sources/
   ClientKit/  Wire/  CoreFFI/  Tokens/  Glance/
 ```
 
-Today the app is `Shell/`, `Screens/` (one file per feature, up to 1,159 lines), `Kit/` (design system, feed and
-feature pieces together) and `Support/`. The design system moves into the `Shared` package, where the package
+Today the app is `Shell/`, `Screens/` (one file per feature, up to 1,090 lines), `Kit/` (design system, feed and
+feature pieces together) and `Support/`. `Features/` has begun with pieces moved out of those files
+(`Chat/ChatBar.swift`, `Thread/ThreadMore.swift`). The design system moves into the `Shared` package, where the package
 manifest stops it importing `ClientKit`. SwiftLint and `swift format` arrive with the move, so formatting does not
 collide with open work.
 

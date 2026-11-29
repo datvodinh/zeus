@@ -17,8 +17,8 @@ dispatched (Xcode Cloud uploads merges to `main`).
 
 A second runner on the same Mac lets the iPhone and the desktop runs go side by side. It is a second copy of the runner
 in its own folder (`~/actions-runner-2`), with the same labels and a name ending in `-2`. Each runner has its own work
-folder and `RUNNER_TEMP`, Postgres takes a free port, and the `-2` runner takes the next simulator. Runs with `mac` still
-take the mouse and keyboard, so only one of those at a time. The Mac has 18 GB of memory: if it starts swapping, stop
+folder and `RUNNER_TEMP`, Postgres takes a free port, and the `-2` runner takes the next simulator. No run takes the
+mouse, the keyboard or the screen ([ci.md](ci.md), The Mac app's pictures). The Mac has 18 GB of memory: if it starts swapping, stop
 the second runner.
 
 ## What a run does
@@ -27,7 +27,9 @@ the second runner.
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
 3. Starts Postgres on a free port, a LiveKit server (built from its tag, cached) and the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker; the Mac's 18 GB of memory doesn't fit parallel clones), then, when
-   asked with `pad`, `WideTests` and `LiveScreenTests` on the iPad simulator.
+   asked with `pad`, `WideTests` and `LiveScreenTests` on the iPad simulator. The simulator outlives runs, so the step first boots it
+   without a window (`simctl bootstatus -b`), then removes the last run's app and its data. A run warns when the app
+   could not be removed or its data is still there: the first test would then start on the last run's chat.
 5. Uploads result bundles and logs as the `xcresults` artifact for five days.
 
 ## Inputs (manual runs)
@@ -37,7 +39,8 @@ the second runner.
 | `only` | `-only-testing` filter for the iPhone run, e.g. `AppUITests/InboxTests` |
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator |
 | `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
-| `mac` | Also runs the Mac app's UI tests. They take over the Mac's mouse and keyboard, so leave it off on a Mac someone is using |
+| `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests, nothing opens |
+| `mac_pictures` | Only the Mac app's pictures, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The Mac app's UI tests never run here: they would take the mouse and keyboard |
 
 Simulator runs are headless and leave the Mac's screen alone. Dispatch a run about ten seconds after pushing, or it
 can start on the previous commit.

@@ -55,13 +55,16 @@ struct SignedIn: View {
         #if os(iOS)
         size == .compact
         #else
-        false
+        true
         #endif
     }
 
     var body: some View {
         @Bindable var nav = nav
         Group {
+            #if os(macOS)
+            MacRoot()
+            #else
             if model.settings.map({ !$0.onboarded }) ?? false, model.projects.isEmpty {
                 OnboardingFlow()
             } else if compact {
@@ -69,6 +72,7 @@ struct SignedIn: View {
             } else {
                 SplitRoot()
             }
+            #endif
         }
         .onAppear { nav.compact = compact }
         .onChange(of: compact) { _, c in nav.compact = c }
@@ -180,14 +184,17 @@ struct PhoneRoot: View {
     #endif
 }
 
-/// The sheets and the picture in picture that open over the phone's tabs.
+/// The sheets and the picture in picture that open over the phone's tabs and the Mac's window. The Mac's account is its
+/// Settings window.
 struct RootSheets: ViewModifier {
     @Environment(Nav.self) private var nav
 
     func body(content: Content) -> some View {
         @Bindable var nav = nav
         content
+            #if os(iOS)
             .sheet(isPresented: $nav.account) { AccountSheet() }
+            #endif
             .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
                 ProjectSettingsSheet(project: k.id)
             }
@@ -212,7 +219,7 @@ struct SheetKey: Identifiable, Hashable {
     let id: String
 }
 
-/// Mac and iPad: the sidebar, then the section with its own stack.
+/// iPad: the sidebar, then the section with its own stack.
 struct SplitRoot: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav

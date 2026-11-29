@@ -1,0 +1,460 @@
+#!/usr/bin/env python3
+"""Pictures of the Mac app's window for design review, without taking the Mac from its owner.
+
+The app is started in the background (`open -g`) against brokers from the e2e/go web stack, driven only through
+the accessibility tree with `agent-desktop` ref actions, and its window is captured where it sits. Nothing here
+brings the app forward, moves the pointer or sends a key: no `--headed`, no `--activate`, no `press`, no menus.
+XCUITest is never used on this Mac (docs/ci.md, The Mac app's pictures).
+
+Environment: E2E_WEB_STACK (the stack's control address), MAC_APP (the built App.app), MAC_PICTURES_OUT (a folder
+for the PNGs and notes). Only pictures of this app's own windows are written, no recordings of the screen.
+`--check` only reads whether agent-desktop may read and capture (it never prompts) and opens nothing.
+"""
+
+import ctypes
+import ctypes.util
+import json
+import os
+import pathlib
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+STACK = os.environ.get("E2E_WEB_STACK", "")
+APP = pathlib.Path(os.environ.get("MAC_APP", ""))
+OUT = pathlib.Path(os.environ.get("MAC_PICTURES_OUT", "mac-pictures"))
+# The only agent-desktop commands this run may use: reads, semantic ref actions and the window capture.
+ALLOWED = {"version", "permissions", "list-windows", "find", "snapshot", "click", "set-value", "screenshot"}
+notes = []
+START = time.time()
+
+
+class Skip(Exception):
+    """A board that could not be reached; the run goes on to the next one."""
+
+
+def note(line):
+    line = f"{int(time.time() - START):4d}s {line}"
+    print(line, flush=True)
+    notes.append(line)
+
+
+def screen():
+    """Whether the display sleeps or the screen is locked (read only). A run that started on a sleeping Mac skipped
+    its boards: the window was listed but not offered through accessibility."""
+    try:
+        cg = ctypes.CDLL(ctypes.util.find_library("CoreGraphics"))
+        cg.CGMainDisplayID.restype = ctypes.c_uint32
+        asleep = bool(cg.CGDisplayIsAsleep(cg.CGMainDisplayID()))
+    except (OSError, AttributeError, TypeError):
+        asleep = None
+    try:
+        io = subprocess.run(["ioreg", "-n", "Root", "-d1"], capture_output=True, text=True, check=False).stdout
+        locked = bool(re.search(r'"CGSSessionScreenIsLocked"\s*=\s*Yes', io))
+    except OSError:
+        locked = None
+    return f"display asleep: {asleep}, screen locked: {locked}"
+
+
+def tool():
+    found = shutil.which("agent-desktop")
+    if found:
+        return found
+    home = pathlib.Path.home()
+    spots = [pathlib.Path("/opt/homebrew/bin"), pathlib.Path("/usr/local/bin"), home / ".npm-global/bin", home / ".local/bin"]
+    spots += sorted((home / ".local/share/mise/installs/node").glob("*/bin"), reverse=True)
+    spots += sorted((home / ".nvm/versions/node").glob("*/bin"), reverse=True)
+    for spot in spots:
+        if (spot / "agent-desktop").exists():
+            return str(spot / "agent-desktop")
+    sys.exit("agent-desktop is not installed on this Mac (npm install -g agent-desktop)")
+
+
+AD = None
+
+
+def ad(*args, check=True, timeout=120):
+    """One agent-desktop call; returns its JSON envelope."""
+    if args[0] not in ALLOWED or "--headed" in args or "--activate" in args or "--request" in args or "--guide" in args:
+        raise RuntimeError(f"not allowed here: agent-desktop {' '.join(args)}")
+    try:
+        run = subprocess.run([AD, *args], capture_output=True, text=True, timeout=timeout)
+        env = json.loads(run.stdout)
+    except (ValueError, subprocess.TimeoutExpired) as e:
+        env = {"ok": False, "error": {"code": "NO_ANSWER", "message": str(e)[:300]}}
+    if check and not env.get("ok"):
+        raise Skip(f"agent-desktop {' '.join(args[:4])}: {json.dumps(env.get('error'))[:500]}")
+    return env
+
+
+def permitted():
+    """Accessibility and Screen Recording, read without prompting. Missing either, nothing is opened."""
+    env = ad("permissions", check=False)
+    data = env.get("data") or {}
+    states = {k: (data.get(k) or {}).get("state") if isinstance(data.get(k), dict) else data.get(k) for k in ("accessibility", "screen_recording")}
+    note(f"agent-desktop {(ad('version', check=False).get('data') or {}).get('version')}: {json.dumps(data or env.get('error'))[:400]}")
+    return all(s == "granted" for s in states.values())
+
+
+def call(path, body=None, method="POST"):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(STACK + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as res:
+        return json.loads(res.read() or b"{}")
+
+
+def scenario(name):
+    """A fake-harness script, read from the UI tests so the two never drift."""
+    text = (ROOT / "e2e/apple/Tests/Stack.swift").read_text()
+    return re.search(r'static let %s = #"""\n(.*?)\n\s*"""#' % name, text, re.S).group(1)
+
+
+def until(what, seconds, check):
+    end = time.time() + seconds
+    while time.time() < end:
+        got = check()
+        if got:
+            return got
+        time.sleep(0.4)
+    raise Skip(f"waited {seconds} s for {what}")
+
+
+class Broker:
+    """A fresh broker from the stack, as e2e/apple/Tests/Stack.swift makes them."""
+
+    def __init__(self):
+        r = call("/broker", {"github": False, "livekit": False, "livekitDown": False, "args": []})
+        self.id, self.url = r["id"], r["url"]
+        self.cookie = call(f"/broker/{self.id}/owner")["cookie"]
+
+    def do(self, req):
+        return call(f"/broker/{self.id}/do", req)
+
+    def stop(self):
+        try:
+            call(f"/broker/{self.id}/stop")
+        except OSError:
+            pass
+
+    def project(self, name, env="dev"):
+        return self.do({"projectCreate": {"name": name, "env": env}})["project"]["project"]["id"]
+
+    def machines(self):
+        return (self.do({"machineList": {}}).get("machines") or {}).get("machines") or []
+
+    def machine(self, name, env="dev", host_scripts=False, repos=()):
+        code = self.do({"setupCodeCreate": {"name": name, "role": "computer", "env": env}})["setupCode"]["code"]
+        call(f"/broker/{self.id}/pair", {"code": code, "name": name, "scenario": scenario("worker"), "apps": [], "env": [],
+                                          "commands": "", "repos": list(repos), "hostScreen": False})
+        mine = lambda: next((m for m in self.machines() if m.get("name") == name), None)
+        mid = until(f"{name} to pair", 20, mine)["id"]
+        self.do({"machineDecide": {"machine": mid, "decision": "approve", "env": env, "harnesses": ["claude-code", "computer-use"]}})
+        until(f"{name} to come online", 30, lambda: (mine() or {}).get("online"))
+        if host_scripts:
+            self.do({"machineDecide": {"machine": mid, "decision": "update", "env": env, "hostScripts": True}})
+
+    def seed(self):
+        billing = self.project("Billing web")
+        self.docs = self.project("Docs site")
+        call(f"/broker/{self.id}/coordinator", {"scenario": scenario("coordinator")})
+        self.machine("linux-02", repos=["acme/billing-web", "acme/docs"])
+        return billing
+
+    def schedule(self, project, name, run, cron="0 8 * * *"):
+        zone = os.path.realpath("/etc/localtime").split("zoneinfo/")[-1]
+        r = self.do({"scheduleSet": {"schedule": {"project": project, "name": name, "kind": "script", "run": run, "cron": cron,
+                                                  "tz": zone, "env": "dev"}}})
+        return r["schedule"]["id"]
+
+
+class App:
+    """The built app, running in the background against one broker."""
+
+    def __init__(self, broker):
+        env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie}
+        cmd = ["open", "-g", "-n", "-a", str(APP)]
+        for k, v in env.items():
+            cmd += ["--env", f"{k}={v}"]
+        subprocess.run(cmd, check=True)
+        self.pid = until("the app to start", 30, self.running)
+        self.window = until("the app's window", 40, lambda: next(iter(self.windows()), None))
+        self.ready()
+
+    def ready(self):
+        """Waits until the window answers through accessibility. A slow start leaves what the app was doing
+        (`sample`, read only) and the screen's state beside the pictures."""
+        began = time.time()
+        answers = lambda: ad("snapshot", *self.scope(self.window), "-i", "--compact", "--timeout-ms", "20000", check=False).get("ok")
+        try:
+            until("the window to answer", 20, answers)
+        except Skip:
+            cpu = subprocess.run(["ps", "-o", "%cpu=,etime=", "-p", str(self.pid)], capture_output=True, text=True, check=False)
+            note(f"slow window: {screen()}; cpu and age: {cpu.stdout.strip()}")
+            subprocess.run(["sample", str(self.pid), "2", "-file", str(OUT / f"slow-{int(began - START)}.txt")],
+                           capture_output=True, check=False, timeout=60)
+            self.tree(f"slow-{int(began - START)}")
+            until("the window to answer", 160, answers)
+        note(f"window answers after {int(time.time() - began)} s")
+
+    def running(self):
+        run = subprocess.run(["pgrep", "-n", "-f", f"{APP}/Contents/MacOS/"], capture_output=True, text=True)
+        return int(run.stdout.strip() or 0)
+
+    def windows(self):
+        """This instance's windows, the largest first (a sheet is a smaller window of its own)."""
+        found = []
+
+        def walk(x):
+            if isinstance(x, dict):
+                if x.get("pid") == self.pid and "id" in x:
+                    found.append(x)
+                for v in x.values():
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+
+        walk(ad("list-windows", check=False).get("data"))
+        area = lambda w: (w.get("bounds") or {}).get("width", 0) * (w.get("bounds") or {}).get("height", 0)
+        return sorted(found, key=area, reverse=True)
+
+    def matches(self, window=None, **how):
+        args = ["find", *self.scope(window or self.window)]
+        if "id" in how:
+            args += ["--native-id", how["id"]]
+        if "name" in how:
+            args += ["--name", how["name"]]
+        if "role" in how:
+            args += ["--role", how["role"]]
+        return (ad(*args, "--limit", "20", check=False).get("data") or {}).get("matches") or []
+
+    def scope(self, window):
+        return ["--window-id", window["id"]] + (["--app", window["app_name"]] if window.get("app_name") else [])
+
+    def see(self, what, seconds=30, **how):
+        how = how or {"id": what}
+        return until(what, seconds, lambda: self.matches(**how))
+
+    def click(self, what, seconds=20, **how):
+        """Presses the first match that takes an action (its accessibility press: no pointer, no focus)."""
+        how = how or {"id": what}
+        refs = lambda: [m["ref_id"] for m in self.matches(**how) if m.get("ref_id")]
+        try:
+            ref = until(f"{what} to press", seconds, refs)[0]
+        except Skip:
+            self.tree(what)
+            raise
+        ad("click", ref)
+
+    def tree(self, name):
+        """What the window offers, kept beside the pictures when a step finds nothing."""
+        env = ad("snapshot", *self.scope(self.window), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000", check=False)
+        (OUT / f"{name}-tree.json").write_text(json.dumps(env, indent=1))
+
+    def shot(self, board, settle=1.5):
+        """The main window, then any other window of the app (a sheet). A small window that closes meanwhile is let go."""
+        time.sleep(settle)
+        for i, w in enumerate(self.windows()):
+            path = OUT / (f"M{board}.png" if i == 0 else f"M{board}-{i + 1}.png")
+            env = ad("screenshot", *self.scope(w), str(path), check=i == 0)
+            if env.get("ok"):
+                note(f"picture: {path.name} {w.get('bounds')}")
+
+    def quit(self):
+        try:
+            os.kill(self.pid, signal.SIGTERM)
+        except OSError:
+            pass
+        try:
+            until("the app to quit", 15, lambda: self.running() != self.pid)
+        except Skip:
+            os.kill(self.pid, signal.SIGKILL)
+            time.sleep(1)
+
+
+def board(name, step):
+    try:
+        step()
+    except Skip as e:
+        note(f"skipped {name}: {e} ({screen()})")
+    except Exception as e:  # noqa: BLE001 - one board's failure must not lose the others
+        note(f"failed {name}: {type(e).__name__}: {e}")
+
+
+def first_run():
+    """An empty workspace: the welcome, then the New Project sheet."""
+    broker = Broker()
+    try:
+        app = App(broker)
+        try:
+            app.see("first-run")
+            app.shot("first", settle=3)
+            app.click("new-project")
+            app.shot("newproj", settle=3)
+        finally:
+            app.quit()
+    finally:
+        broker.stop()
+
+
+def chat():
+    """Three projects: the chat, the pane's Overview and Files, a thread that asks, a finished thread and its plan,
+    then Inbox and search."""
+    broker = Broker()
+    try:
+        billing = broker.seed()
+        prod = broker.project("Payments", env="prod")
+        broker.machine("prod-01", env="prod")
+        # Billing web gets the latest message, so it is the first project and its chat is the one that opens.
+        broker.do({"chatSend": {"project": broker.docs, "text": "start: fix the double submit"}})
+        broker.do({"chatSend": {"project": prod, "text": "start: push the branch"}})
+        time.sleep(2)
+        broker.do({"chatSend": {"project": billing, "text": "start: push the branch"}})
+        waiting = lambda: len((broker.do({"approvalList": {}}).get("approvals") or {}).get("approvals") or []) >= 2
+        board("approvals", lambda: until("two approvals", 60, waiting))
+        app = App(broker)
+        try:
+            rows = app.see("project-row", 40)
+            mine = [m["ref_id"] for m in rows if "Billing web" in (m.get("name") or "") and m.get("ref_id")]
+            if mine:
+                ad("click", mine[0])
+            app.see("composer")
+            app.shot("chat", settle=3)
+            app.tree("chat")
+
+            def overview():
+                if not app.matches(id="overview"):
+                    app.click("open-threads")
+                app.see("overview")
+                app.shot("ov")
+                app.tree("ov")
+
+            def files():
+                app.click("Files", 10, name="Files")
+                board("files-empty", lambda: app.see("files-empty", 10))
+                app.shot("ovfiles")
+                app.click("Threads", 10, name="Threads")
+
+            def open_thread():
+                refs = lambda: [m for m in app.matches(id="thread-chip") + app.matches(id="connector") if m.get("ref_id")]
+                ad("click", until("a thread to open", 20, refs)[0]["ref_id"])
+                app.see("thread-feed")
+
+            def asking():
+                open_thread()
+                app.shot("tneeds", settle=3)
+                app.tree("tneeds")
+
+            def finished():
+                rows = [m["ref_id"] for m in app.matches(id="project-row") if "Docs site" in (m.get("name") or "") and m.get("ref_id")]
+                ad("click", rows[0])
+                until("the Docs site chat", 20, lambda: any("Docs site" in (m.get("name") or "") for m in app.matches(id="project-name-capsule")))
+                open_thread()
+                app.shot("thread", settle=4)
+                app.tree("thread")
+                app.click("thread-capsule", 5)
+                app.see("plan-panel", 8)
+                app.shot("plan")
+
+            board("ov", overview)
+            board("ovfiles", files)
+            board("tneeds", asking)
+            board("thread", finished)
+        finally:
+            app.quit()
+        app = App(broker)
+        try:
+            def inbox():
+                app.click("side-inbox", 40)
+                app.see("inbox-list")
+                app.shot("inbox")
+
+            def search():
+                app.click("side-search")
+                field = app.see("palette-field", 10)[0]
+                ad("set-value", field["ref_id"], "start")
+                board("palette-message", lambda: app.see("palette-message", 8))
+                app.shot("search")
+                app.tree("search")
+
+            board("inbox", inbox)
+            board("search", search)
+        finally:
+            app.quit()
+    finally:
+        broker.stop()
+
+
+def schedules():
+    """Schedules with a failed run, and Machines."""
+    broker = Broker()
+    try:
+        broker.seed()
+        ops = broker.project("Ops")
+        broker.machine("build-01", host_scripts=True)
+        ok = broker.schedule(ops, "Nightly backup", "echo backup-ok")
+        bad = broker.schedule(ops, "Refresh the cache", "echo warming && exit 3", cron="0 * * * *")
+        for s in (ok, bad):
+            broker.do({"scheduleAct": {"id": s, "action": "run_now"}})
+        broker.do({"agentSet": {"agent": {"harness": "claude-code", "machines": ["linux-02"]}}})
+        broker.do({"credentialSet": {"kind": "env_var", "name": "STRIPE_KEY", "env": "dev", "value": "e2e-not-a-secret-0001",
+                                     "askEachTime": False}})
+        app = App(broker)
+        try:
+            def sched():
+                app.click("side-schedules", 40)
+                board("agenda-failed", lambda: app.see("agenda-failed", 90))
+                app.shot("sched")
+                app.tree("sched")
+
+            def mach():
+                app.click("side-machines")
+                app.see("machine-card")
+                app.shot("mach")
+                app.tree("mach")
+                app.click("Agents", 10, name="Agents", role="radiobutton")
+                app.shot("agents", settle=3)
+                app.click("Credentials", 10, name="Credentials", role="radiobutton")
+                app.shot("creds", settle=3)
+
+            board("sched", sched)
+            board("mach", mach)
+        finally:
+            app.quit()
+    finally:
+        broker.stop()
+
+
+def main():
+    global AD
+    AD = tool()
+    if not permitted():
+        print("Accessibility or Screen Recording is not granted to this process: nothing was opened.")
+        return 3
+    if "--check" in sys.argv:
+        return 0
+    OUT.mkdir(parents=True, exist_ok=True)
+    try:
+        # What the system draws depends on these: the macOS version and the Reduce Transparency setting (read only).
+        for what in (["sw_vers", "-productVersion"], ["defaults", "read", "com.apple.universalaccess", "reduceTransparency"]):
+            got = subprocess.run(what, capture_output=True, text=True, check=False)
+            note(f"{' '.join(what[:2])}: {(got.stdout or got.stderr).strip()[:120]}")
+        note(screen())
+        if not STACK or not APP.is_dir():
+            sys.exit("E2E_WEB_STACK and MAC_APP are required")
+        # A leftover instance of this same test build, never another app.
+        subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
+        for name, flow in (("first run", first_run), ("chat", chat), ("schedules", schedules)):
+            board(name, flow)
+        return 0 if any(OUT.glob("M*.png")) else 1
+    finally:
+        (OUT / "notes.txt").write_text("\n".join(notes) + "\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -44,11 +44,9 @@ private struct MochiFace: View {
                 poster.resizable().interpolation(.high).scaledToFit()
                     .opacity(movie == nil || (!ready && intro == nil) ? 1 : 0)
             }
-            #if os(iOS)
             if let movie {
                 MochiLoop(url: movie, intro: intro, ready: $ready)
             }
-            #endif
         }
     }
 }
@@ -125,6 +123,60 @@ private struct MochiLoop: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
+            window == nil ? player.pause() : player.play()
+        }
+    }
+}
+#endif
+
+#if os(macOS)
+/// The Mac's player: the same loop on a layer-hosting view. It plays while its window is open, active or not.
+private struct MochiLoop: NSViewRepresentable {
+    let url: URL
+    var intro: URL?
+    @Binding var ready: Bool
+
+    func makeNSView(context: Context) -> LoopView {
+        let v = LoopView(url: url, intro: intro)
+        v.onReady = { ready = true }
+        return v
+    }
+
+    func updateNSView(_ v: LoopView, context: Context) {}
+
+    static func dismantleNSView(_ v: LoopView, coordinator: ()) {
+        v.player.pause()
+    }
+
+    final class LoopView: NSView {
+        let player = AVQueuePlayer()
+        var onReady: (() -> Void)?
+        private var looper: AVPlayerLooper?
+        private var watch: NSKeyValueObservation?
+
+        init(url: URL, intro: URL?) {
+            super.init(frame: .zero)
+            let video = AVPlayerLayer()
+            layer = video
+            wantsLayer = true
+            player.isMuted = true
+            player.preventsDisplaySleepDuringVideoPlayback = false
+            if let intro { player.insert(AVPlayerItem(url: intro), after: nil) }
+            looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url), timeRange: .invalid,
+                                    existingItemsOrdering: .loopingItemsFollowExistingItems)
+            video.player = player
+            video.videoGravity = .resizeAspect
+            video.pixelBufferAttributes = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+            watch = video.observe(\.isReadyForDisplay, options: [.new]) { [weak self] l, _ in
+                guard l.isReadyForDisplay else { return }
+                Task { @MainActor in self?.onReady?() }
+            }
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
             window == nil ? player.pause() : player.play()
         }
     }
