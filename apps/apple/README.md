@@ -171,7 +171,8 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
 - `apps/apple/mac-install.sh` puts the Mac app in Applications without opening it: it builds the Release app from the
-  checkout, signed to run on that Mac only (no team, no notarization), and copies it to `/Applications/<name>.app`.
+  checkout for Apple silicon (the Rust core has no x86_64 Mac slice), signed to run on that Mac only (no team, no
+  notarization), and copies it to `/Applications/<name>.app`.
   It replaces only this same app and stops when the app is open. `--forget` first clears what the app saved on that
   Mac (server, session, cache, settings): a Debug build starts once in the background with `E2E_RESET=1`, clears its
   own storage and quits before a window opens. A notarized download is still a gap (`docs/gaps.md`).

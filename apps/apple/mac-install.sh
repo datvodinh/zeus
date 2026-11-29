@@ -22,6 +22,9 @@ id="$(field bundleIdPrefix)"
 dest="/Applications/$name.app"
 [ -w /Applications ] || { mkdir -p "$HOME/Applications"; dest="$HOME/Applications/$name.app"; }
 
+# The Rust core (CoreFFI.xcframework) has one Mac slice, arm64, so the app is built for Apple silicon only.
+[ "$(uname -m)" = "arm64" ] || { echo "The Mac app builds for Apple silicon only (the core has no x86_64 slice). Nothing changed."; exit 1; }
+
 # Look before building: only this same app is ever replaced, and never while it is open.
 if [ -e "$dest" ] && [ "$(plist "$dest" CFBundleIdentifier)" != "$id" ]; then
   echo "$dest is another app ($(plist "$dest" CFBundleIdentifier)). Nothing changed."
@@ -43,7 +46,9 @@ unset TUIST_MAC_BUNDLE_SUFFIX
 build() {
   (
     cd apps/apple
-    xcodebuild build -workspace App.xcworkspace -scheme AppMac -configuration "$1" -destination "platform=macOS" \
+    # arm64 only: a Release build is universal by default, and its x86_64 half cannot link the core.
+    xcodebuild build -workspace App.xcworkspace -scheme AppMac -configuration "$1" -destination "platform=macOS,arch=arm64" \
+      ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
       -derivedDataPath "$work/dd" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
       > "$work/build-$1.log" 2>&1
   ) || { grep -E 'error: ' "$work/build-$1.log" | sort -u | head -n 60; tail -n 15 "$work/build-$1.log"; exit 1; }
