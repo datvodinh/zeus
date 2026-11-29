@@ -1,6 +1,6 @@
 // iPhone layout (below 700 px): Projects home, tab bar on the top screens only, Settings list, Search, Inbox on a phone.
-import { coordinator, worker } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("phone: Projects home, a project's chat without the tab bar, Threads and Schedules tabs", async ({ app, broker }) => {
   const p = await broker.project("Billing web");

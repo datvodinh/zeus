@@ -1,4 +1,4 @@
-import { expect, test, virtualPasskey } from "./stack.ts";
+import { expect, test, virtualPasskey } from "../support/stack.ts";
 
 test("GitHub claims the account; after a passkey is added, GitHub sign-in asks for it, and a recovery code works once", async ({ page, context, newBroker }) => {
   const b = await newBroker({ github: true });
