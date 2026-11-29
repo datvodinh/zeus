@@ -125,7 +125,7 @@ in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
   `api-key` helper serves the key to Claude Code's `apiKeyHelper` (TTL 5 minutes), so it is never in the environment.
 - **Codex**: no long-lived token. A machine whose Codex is already signed in (`auth.json` in `$CODEX_HOME` or
   `~/.codex`) runs Codex there and is never asked. Otherwise, the first time a machine with Codex connects, the daemon starts a ChatGPT
-  device-code sign-in and the Inbox shows "Sign in to ChatGPT on <machine>: code ABCD-EFGH". A Codex thread on a
+  device-code sign-in and the Inbox shows "Sign in to ChatGPT on \<machine\>: code ABCD-EFGH". A Codex thread on a
   machine that is not signed in goes `needs_you` and continues by itself once you finish; an expired code is replaced
   in the same Inbox row. On an API key, Codex is signed in over the protocol in a separate home and the sign-in file
   is removed at exit.
@@ -175,7 +175,7 @@ answer is `error: "offline"` and the web picker asks again when the fleet change
 **Defaults.** An empty model is the CLI's own default (no `--model`). A new thread takes its agent's model, else the
 workspace's "Model for new threads" when its harness lists it, else the CLI's default. The coordinator's first host
 has no model set. A thread whose model its CLI stopped listing keeps it, but its next run starts on the default, with
-"<model> is no longer listed; running on the default" in Details.
+"\<model\> is no longer listed; running on the default" in Details.
 
 ## Worker sessions
 
@@ -251,6 +251,10 @@ home and the sign-ins in it stay. Agents never use it; it is yours. Every deskto
 to the broker (`desktop.report`, in order), which keeps `Desktop` rows (with who drives each: `none`, `agent`, `you`)
 and posts `desktop.changed` on `fleet`.
 
+![A desktop goes Booting, Ready, Driven while you take over, and TornDown when the run ends](diagrams/desktop-lifecycle.png)
+
+<details><summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 stateDiagram-v2
   [*] --> Booting: a computer thread starts, an agent's first computer_* call, or desktop.open
@@ -260,13 +264,9 @@ stateDiagram-v2
   Driven --> Ready: you hand back
   Ready --> TornDown: run ends
   TornDown --> [*]
-  note right of TornDown
-    run ends = resolve, stop, pause, a move,
-    a failure, or 10 min idle after the last turn.
-    Only the thread's work folder survives
-    (and moves as a checkpoint).
-  end note
 ```
+
+</details>
 
 - **One desktop per run.** When a computer run starts (or another agent first calls a computer tool), the daemon starts the sandbox sidecar
   (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project sidecars/sandbox python -m sandbox cua`) in the background.

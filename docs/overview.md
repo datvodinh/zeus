@@ -11,6 +11,10 @@ Every risky step any agent wants to take lands in one **Inbox** for the whole wo
 else. You can watch a computer-use run live and take over its screen. Threads can message each other, start
 more threads on other computers, and move to another computer between turns without losing work.
 
+![You use the apps, the apps talk to the broker, and the broker talks to the coordinator service and to a daemon on every computer](diagrams/system.png)
+
+<details><summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
   you([You]) -->|chat, Inbox, live screen| apps[Apps<br/>iPhone · iPad · Mac · web]
@@ -22,6 +26,8 @@ flowchart LR
   d1 --> h1[Claude Code / Codex / ACP agents]
   d2 --> h2[Computer-use desktop<br/>Cua sandbox]
 ```
+
+</details>
 
 ## The objects
 

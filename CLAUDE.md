@@ -16,7 +16,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
-| `tools/` | `affected` (CI lanes), `structure` (structure check), `rename` (product.json), `gen-components` | |
+| `tools/` | `affected` (CI lanes), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `gen-components` | |
 | `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, structure, CI, gaps), `adr/` | |
 
 ## Commands
@@ -30,6 +30,7 @@ mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broa
 mise run //deploy:up         # Postgres, object storage, LiveKit
 mise run affected            # lanes your diff touches
 mise run structure           # file and folder size, generated names (also the pre-push hook; docs/structure.md)
+mise run docs                # docs check: links, text GitHub drops, diagram pictures (docs:diagrams redraws them)
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 ```
 

@@ -90,7 +90,7 @@ Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands a
   sits at the bottom.
 - The approval sheet fits its content: the label line ("Production · Billing web", "Expires" and the time in mono),
   the amount or the action at 28, what it does, the code block, Thread and Machine, then Deny and Approve. Only Dev
-  adds the quiet "Always Allow in <project>".
+  adds the quiet "Always Allow in \<project\>".
 - Approve turns into the "Approved · Undo" capsule for 5 s before it is sent; decided rows keep their full height in
   text3 with the result line where the buttons were, and collapse together once 5 s pass without a touch. The lock-screen notification has Approve and Deny for approvals
   that need no step-up.
@@ -109,7 +109,7 @@ item moves, new items append at the bottom without shifting anything, and red ma
   how long each thought took, which message is still streaming, which of your messages waits for the next step, and
   how long each turn took.
 - Thinking (`ActivityLine`) appears 400 ms into a turn with nothing streamed, shows the elapsed time from 3 s and turns
-  into "No output for 40s · waiting on <machine>" after 30 s. Agent text streams with a breathing dot.
+  into "No output for 40s · waiting on \<machine\>" after 30 s. Agent text streams with a breathing dot.
 - Consecutive tool calls fold into a `ToolGroup` ("Ran 1 command, edited 1 file"), open while a call runs and closing
   600 ms after the last one ends. Each `ToolRow` has a glyph, a verb from the call's category, the object and the
   result; a running command shows its last lines in a fixed `OutputPeek`. While the thread waits on you, a call in
@@ -136,7 +136,7 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
   cross-fades (200 ms) to the content. Skeletons are bars and blocks with one shared sweep (`SkeletonScreen`), and
   thumbnails show ghost window chrome (`GhostWindow`). Chat and thread skeletons sit at the bottom like the feed.
 - **Mochi.** The cat mascot appears only at moments with feeling (`Kit/Mochi.swift`, design v1.4): Welcome (hello,
-  280 pt, "Welcome to <name>", Get Started), Projects first run (hello), Inbox all clear (idle), a cold start with
+  280 pt, "Welcome to \<name\>", Get Started), Projects first run (hello), Inbox all clear (idle), a cold start with
   nothing cached (working, "Connecting to your machines"), Offline (offline) and Load error (error), all 200 pt, and
   the needs-you Live Activity (ask, 44 pt; Mochi's head at 24 pt in the compact and minimal Dynamic Island). The app
   icon is Mochi's head over flat #232326. Each state is a seamless 3 s loop `Resources/Mochi/mochi-<state>.mov` (HEVC

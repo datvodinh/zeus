@@ -4,6 +4,10 @@ One broker serves the apps and the machines for one owner (single-tenant: see [o
 deployment is the `broker` and `coordinator` binaries, Postgres, the built web app, daemon downloads, and optionally
 LiveKit for live screens.
 
+![Deployment: apps reach the broker through a TLS proxy, machines connect straight to the daemon listener, the coordinator uses HTTP with a bearer token](diagrams/deployment.png)
+
+<details><summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
   phone([Apps]) -- HTTPS --> tls[TLS proxy<br/>tailscale serve, Caddy, nginx]
@@ -15,6 +19,8 @@ flowchart LR
   http -.-> lk[LiveKit]
   m -.-> lk
 ```
+
+</details>
 
 ## Build
 
