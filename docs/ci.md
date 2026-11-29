@@ -48,6 +48,9 @@ moves the pointer, sends keys or records the screen.
 - agent-desktop needs Accessibility and Screen Recording for the process that starts it. The run reads both with
   `agent-desktop permissions` (which never prompts) before it builds, and stops without opening anything when one is
   missing. Never ask for them from a run (`permissions --request` and `--guide` put a dialog on the owner's screen).
+  The Actions runner does not have them (2026-11-29), so today the pictures are taken from a shell on the Mac that
+  does: `e2e/apple/mac-pictures.sh <folder>` builds the Mac app, starts Postgres and the stack, runs the same script
+  and stops what it started.
 - The `mac-pictures` artifact holds only the named PNGs of the app's window (`M<board>.png`), the accessibility
   trees of that window, and the run's notes. Never upload a recording or a capture of the whole screen from this Mac.
 
