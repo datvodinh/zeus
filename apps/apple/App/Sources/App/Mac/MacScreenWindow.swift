@@ -1,6 +1,7 @@
 #if os(macOS)
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// The live screen in its own window (mac-spec, The live screen): the thread's name as the title, the screen, and a

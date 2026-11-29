@@ -1,6 +1,7 @@
 import ClientKit
 import CoreFFI
 import Observation
+import DesignSystem
 import SwiftUI
 
 /// A message you can act on (design system 45): its stream and id, its text, whether you wrote it, and who a reply to it

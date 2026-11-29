@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 typealias Agent = Protocol_V1_Agent

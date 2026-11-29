@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// Input on a desktop's picture, in the desktop's own pixels. Touch: tap clicks, double tap double-clicks, a long

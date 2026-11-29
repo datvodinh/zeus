@@ -1,6 +1,7 @@
 import ClientKit
 import CoreFFI
 import Observation
+import DesignSystem
 import SwiftUI
 
 /// Lets a message be held for the hold menu: measures where it sits and lifts it on a long press.

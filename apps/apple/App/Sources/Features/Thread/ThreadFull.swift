@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// Mac and iPad: Details as the inspector column. iPhone shows them as a sheet over the thread page.

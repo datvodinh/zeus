@@ -1,6 +1,7 @@
 #if os(macOS)
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// The Mac's sidebar (mac-spec, Sidebar), in the system's glass panel: New Project beside the traffic lights, the

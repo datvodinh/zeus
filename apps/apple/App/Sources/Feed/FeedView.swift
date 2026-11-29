@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// What a thread feed needs beyond its items to draw the agent's activity.

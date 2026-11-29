@@ -1,5 +1,6 @@
 import ClientKit
 import PDFKit
+import DesignSystem
 import SwiftUI
 
 /// A file full screen: close on the left, its name, More on the right, and "who · version · time · size" under the

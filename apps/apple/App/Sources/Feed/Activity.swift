@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// Agent activity (design spec "Agent activity v1"): only the newest item moves, nothing shifts the layout, and

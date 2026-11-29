@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// New Thread from a thread's menu: a goal, a title filled from it, and where it runs. The new thread is an ordinary

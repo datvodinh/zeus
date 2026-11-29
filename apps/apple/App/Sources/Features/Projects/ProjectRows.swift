@@ -1,6 +1,7 @@
 import ClientKit
 import Components
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// A project's Mochi (design system 31): the bust on one of three gray circles, static at every size.

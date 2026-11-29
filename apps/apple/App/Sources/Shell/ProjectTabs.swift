@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// A project's own pages on the Mac and iPad: Chat · Threads · Schedules · Library, a segmented control centered in

@@ -1,5 +1,6 @@
 import ClientKit
 import PDFKit
+import DesignSystem
 import SwiftUI
 
 /// Markdown in blocks (headings, lists, code, paragraphs) at chat size; scrolls to the block holding `line`.

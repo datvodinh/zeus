@@ -1,4 +1,5 @@
 #if os(macOS)
+import DesignSystem
 import SwiftUI
 
 /// The sizes of the Mac window (mac-spec v1.1, The window). The sidebar, the main column and the pane share the

@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// Project chat with the coordinator (design system v1.8): the status line, then prose with inline thread tags,

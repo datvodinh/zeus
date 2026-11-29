@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// One ask from an agent, the coordinator or policy (design system 29): the same dark panel in the chat, the thread

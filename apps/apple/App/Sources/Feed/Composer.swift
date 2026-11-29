@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// The composer (design system 11): one glass row, 56 tall. + on the left, the text, then the mic and Send, which

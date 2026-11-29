@@ -1,14 +1,19 @@
-import ClientKit
 import SwiftUI
 import Tokens
 
 /// A section label: 13 pt semibold secondary, sentence case, 8 pt above its group; an optional action on the right.
-struct Header: View {
-    let text: String
-    var action: String?
-    var perform: (() -> Void)?
+public struct Header: View {
+    public let text: String
+    public var action: String?
+    public var perform: (() -> Void)?
 
-    var body: some View {
+    public init(text: String, action: String? = nil, perform: (() -> Void)? = nil) {
+        self.text = text
+        self.action = action
+        self.perform = perform
+    }
+
+    public var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(text)
                 .font(Theme.F.header)
@@ -28,14 +33,26 @@ struct Header: View {
 }
 
 /// A grouped section like the boards': a flat gray rounded block, rows split by hairlines, no borders.
-struct Group2<Content: View>: View {
-    var head: String?
-    var action: String?
-    var perform: (() -> Void)?
+public struct Group2<Content: View>: View {
+    public var head: String?
+    public var action: String?
+    public var perform: (() -> Void)?
     @Environment(\.groupFill) private var fill
-    @ViewBuilder var content: Content
+    @ViewBuilder public var content: Content
 
-    var body: some View {
+    public init(
+        head: String? = nil,
+        action: String? = nil,
+        perform: (() -> Void)? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.head = head
+        self.action = action
+        self.perform = perform
+        self.content = content()
+    }
+
+    public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let head { Header(text: head, action: action, perform: perform) }
             VStack(spacing: 0) {
@@ -49,16 +66,34 @@ struct Group2<Content: View>: View {
 }
 
 /// One row of a group: a title (and a line under it), then a value or control, and a chevron when it opens something.
-struct Cell<Right: View>: View {
-    var label: String
-    var sub = ""
-    var mono = false
-    var bold = false
-    var chevron = false
-    var action: (() -> Void)?
-    @ViewBuilder var right: Right
+public struct Cell<Right: View>: View {
+    public var label: String
+    public var sub = ""
+    public var mono = false
+    public var bold = false
+    public var chevron = false
+    public var action: (() -> Void)?
+    @ViewBuilder public var right: Right
 
-    var body: some View {
+    public init(
+        label: String,
+        sub: String = "",
+        mono: Bool = false,
+        bold: Bool = false,
+        chevron: Bool = false,
+        action: (() -> Void)? = nil,
+        @ViewBuilder right: () -> Right
+    ) {
+        self.label = label
+        self.sub = sub
+        self.mono = mono
+        self.bold = bold
+        self.chevron = chevron
+        self.action = action
+        self.right = right()
+    }
+
+    public var body: some View {
         let row = HStack(spacing: Theme.mac ? 10 : 14) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
@@ -97,7 +132,7 @@ struct Cell<Right: View>: View {
 }
 
 extension Cell {
-    init(_ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, chevron: Bool = false,
+    public init(_ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, chevron: Bool = false,
          action: (() -> Void)? = nil, @ViewBuilder right: () -> Right) {
         self.label = label
         self.sub = sub
@@ -110,7 +145,7 @@ extension Cell {
 }
 
 extension Cell where Right == Text {
-    init(_ label: String, sub: String = "", value: String, mono: Bool = false, action: (() -> Void)? = nil) {
+    public init(_ label: String, sub: String = "", value: String, mono: Bool = false, action: (() -> Void)? = nil) {
         self.label = label
         self.sub = sub
         self.mono = mono
@@ -120,7 +155,7 @@ extension Cell where Right == Text {
 }
 
 extension Cell where Right == EmptyView {
-    init(_ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, action: (() -> Void)? = nil) {
+    public init(_ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, action: (() -> Void)? = nil) {
         self.label = label
         self.sub = sub
         self.mono = mono
@@ -131,13 +166,20 @@ extension Cell where Right == EmptyView {
 }
 
 /// A row that picks one value from a menu, the value on the right.
-struct PickCell<V: Hashable>: View {
-    let label: String
-    let selection: Binding<V>
-    let options: [(V, String)]
-    var id = ""
+public struct PickCell<V: Hashable>: View {
+    public let label: String
+    public let selection: Binding<V>
+    public let options: [(V, String)]
+    public var id = ""
 
-    var body: some View {
+    public init(label: String, selection: Binding<V>, options: [(V, String)], id: String = "") {
+        self.label = label
+        self.selection = selection
+        self.options = options
+        self.id = id
+    }
+
+    public var body: some View {
         Cell(label) {
             Picker(label, selection: selection) {
                 ForEach(Array(options.enumerated()), id: \.offset) { _, o in Text(o.1).tag(o.0) }
@@ -152,13 +194,20 @@ struct PickCell<V: Hashable>: View {
 }
 
 /// A row with a switch.
-struct ToggleCell: View {
-    let label: String
-    var sub = ""
-    let isOn: Binding<Bool>
-    var id = ""
+public struct ToggleCell: View {
+    public let label: String
+    public var sub = ""
+    public let isOn: Binding<Bool>
+    public var id = ""
 
-    var body: some View {
+    public init(label: String, sub: String = "", isOn: Binding<Bool>, id: String = "") {
+        self.label = label
+        self.sub = sub
+        self.isOn = isOn
+        self.id = id
+    }
+
+    public var body: some View {
         Cell(label, sub: sub) {
             BoardSwitch(isOn: isOn)
                 .accessibilityRepresentation { Toggle(label, isOn: isOn) }
@@ -167,8 +216,10 @@ struct ToggleCell: View {
     }
 }
 
-struct Sep: View {
-    var body: some View {
+public struct Sep: View {
+
+    public init() {}
+    public var body: some View {
         Rectangle()
             .fill(Theme.mac ? Theme.macLine : Theme.sep)
             .frame(height: 0.5)
@@ -178,17 +229,17 @@ struct Sep: View {
 }
 
 /// A Form or List section drawn like the boards' groups: flat gray rows, hairlines, a sentence-case header.
-struct Sec<Content: View>: View {
-    var head: String?
+public struct Sec<Content: View>: View {
+    public var head: String?
     @Environment(\.groupFill) private var fill
-    @ViewBuilder var content: Content
+    @ViewBuilder public var content: Content
 
-    init(_ head: String? = nil, @ViewBuilder content: () -> Content) {
+    public init(_ head: String? = nil, @ViewBuilder content: () -> Content) {
         self.head = head
         self.content = content()
     }
 
-    var body: some View {
+    public var body: some View {
         Section {
             content
         } header: {

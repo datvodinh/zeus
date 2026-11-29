@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// Credentials on the Mac (mac-spec v1.1.1, Machines): the same grouped list as Agents, in the reading column. One

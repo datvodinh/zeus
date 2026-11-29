@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// First run after sign-in: Connect AI, Pair a Computer, then New Project.

@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 import UserNotifications
 #if os(iOS)

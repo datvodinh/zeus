@@ -1,4 +1,5 @@
 #if os(macOS)
+import DesignSystem
 import SwiftUI
 
 /// A 40 round glass button on the toolbar line (mac-spec, Scale). `on` tints it white 20% (the threads button while

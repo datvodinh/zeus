@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// A thread: its screen, the plan, its steps and messages, Take Over and Pause, and Details. iPhone: a pushed full page

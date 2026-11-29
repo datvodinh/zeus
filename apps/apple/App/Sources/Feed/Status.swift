@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// The plan as an itinerary: a 10 pt dot on a hairline per step. Done steps in text2, the current one a white dot

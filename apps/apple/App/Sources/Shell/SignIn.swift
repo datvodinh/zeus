@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// A first-run page as on the boards. iPhone: back and skip on the glass, a large title, groups, then full-width

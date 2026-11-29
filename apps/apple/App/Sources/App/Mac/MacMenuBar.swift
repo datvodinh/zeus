@@ -2,6 +2,7 @@
 import AppKit
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// In the menu bar (mac-spec, Menu bar and Dock): what needs you, answerable right there, then what is working with

@@ -1,12 +1,15 @@
-import ClientKit
 import SwiftUI
 import Tokens
 
 /// The switch: system size, a light track with a dark knob when on, a gray track with a white knob when off.
-struct BoardSwitch: View {
-    @Binding var isOn: Bool
+public struct BoardSwitch: View {
+    @Binding public var isOn: Bool
 
-    var body: some View {
+    public init(isOn: Binding<Bool>) {
+        self._isOn = isOn
+    }
+
+    public var body: some View {
         let w: CGFloat = Theme.mac ? 38 : 51
         let h: CGFloat = Theme.mac ? 22 : 31
         let kw: CGFloat = Theme.mac ? 20 : 27
@@ -26,8 +29,10 @@ struct BoardSwitch: View {
 }
 
 /// Every Toggle in the app: its label on the leading side, the board switch trailing.
-struct BoardToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
+public struct BoardToggleStyle: ToggleStyle {
+
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
             configuration.label.font(Theme.F.body).foregroundStyle(Theme.text)
             Spacer(minLength: 8)
@@ -40,33 +45,33 @@ struct BoardToggleStyle: ToggleStyle {
 }
 
 extension ToggleStyle where Self == BoardToggleStyle {
-    static var board: BoardToggleStyle { BoardToggleStyle() }
+    public static var board: BoardToggleStyle { BoardToggleStyle() }
 }
 
 /// Capsule buttons. Glass for secondary actions and Deny; tinted glass for primary actions that are not approvals (Run
 /// Now, Create, New Project, Open); white Approve on dark, black Approve inside a white needs-you block. Large ones are
 /// 50 pt and fill the width on iPhone and iPad; small ones are 36 pt. The Mac keeps 36 and 28 pt and its own fills.
-struct PillButtonStyle: ButtonStyle {
-    enum Kind { case glass, tinted, approve, approveInk, onWhite, destructive }
-    var kind = Kind.glass
-    var large = false
+public struct PillButtonStyle: ButtonStyle {
+    public enum Kind: Sendable { case glass, tinted, approve, approveInk, onWhite, destructive }
+    public var kind = Kind.glass
+    public var large = false
     /// Small buttons that share a row equally (Deny and Approve in an Inbox row or a needs-you block).
-    var fill = false
+    public var fill = false
     @Environment(\.isEnabled) private var enabled
 
-    init(kind: Kind = .glass, large: Bool = false, fill: Bool = false) {
+    public init(kind: Kind = .glass, large: Bool = false, fill: Bool = false) {
         self.kind = kind
         self.large = large
         self.fill = fill
     }
 
     /// The older names: primary is tinted glass, destructive is glass with red text.
-    init(primary: Bool, destructive: Bool = false, large: Bool = false) {
+    public init(primary: Bool, destructive: Bool = false, large: Bool = false) {
         kind = primary ? .tinted : destructive ? .destructive : .glass
         self.large = large
     }
 
-    func makeBody(configuration: Configuration) -> some View {
+    public func makeBody(configuration: Configuration) -> some View {
         let h: CGFloat = large ? (Theme.mac ? Theme.S.button : CGFloat(50).grown) : (Theme.mac ? 28 : CGFloat(40).grown)
         let label = configuration.label
             .font(large ? Theme.F.button : .scaled(size: Theme.mac ? 13 : 15, weight: .semibold))
@@ -106,26 +111,32 @@ struct PillButtonStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == PillButtonStyle {
-    static var pill: PillButtonStyle { PillButtonStyle() }
-    static var pillPrimary: PillButtonStyle { PillButtonStyle(kind: .tinted) }
-    static var pillDestructive: PillButtonStyle { PillButtonStyle(kind: .destructive) }
-    static var pillLarge: PillButtonStyle { PillButtonStyle(large: true) }
-    static var pillPrimaryLarge: PillButtonStyle { PillButtonStyle(kind: .tinted, large: true) }
-    static var pillDestructiveLarge: PillButtonStyle { PillButtonStyle(kind: .destructive, large: true) }
-    static var approve: PillButtonStyle { PillButtonStyle(kind: .approve) }
-    static var approveLarge: PillButtonStyle { PillButtonStyle(kind: .approve, large: true) }
-    static var approveInk: PillButtonStyle { PillButtonStyle(kind: .approveInk) }
-    static var onWhite: PillButtonStyle { PillButtonStyle(kind: .onWhite) }
+    public static var pill: PillButtonStyle { PillButtonStyle() }
+    public static var pillPrimary: PillButtonStyle { PillButtonStyle(kind: .tinted) }
+    public static var pillDestructive: PillButtonStyle { PillButtonStyle(kind: .destructive) }
+    public static var pillLarge: PillButtonStyle { PillButtonStyle(large: true) }
+    public static var pillPrimaryLarge: PillButtonStyle { PillButtonStyle(kind: .tinted, large: true) }
+    public static var pillDestructiveLarge: PillButtonStyle { PillButtonStyle(kind: .destructive, large: true) }
+    public static var approve: PillButtonStyle { PillButtonStyle(kind: .approve) }
+    public static var approveLarge: PillButtonStyle { PillButtonStyle(kind: .approve, large: true) }
+    public static var approveInk: PillButtonStyle { PillButtonStyle(kind: .approveInk) }
+    public static var onWhite: PillButtonStyle { PillButtonStyle(kind: .onWhite) }
 }
 
 /// A round 44 pt glass button for the navigation bar's own controls (avatar, +, panel, back) where the system bar
 /// does not draw one.
-struct RoundGlass<Label: View>: View {
-    var dot = false
-    let action: () -> Void
-    @ViewBuilder var label: Label
+public struct RoundGlass<Label: View>: View {
+    public var dot = false
+    public let action: () -> Void
+    @ViewBuilder public var label: Label
 
-    var body: some View {
+    public init(dot: Bool = false, action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
+        self.dot = dot
+        self.action = action
+        self.label = label()
+    }
+
+    public var body: some View {
         Button(action: action) {
             label
                 .font(.scaled(size: 17, weight: .semibold))
@@ -147,10 +158,14 @@ struct RoundGlass<Label: View>: View {
 }
 
 /// The bottom of a full-screen flow: full-width buttons, 20 pt from the sides, 50 pt above the screen's bottom edge.
-struct BottomBar<Content: View>: View {
-    @ViewBuilder var content: Content
+public struct BottomBar<Content: View>: View {
+    @ViewBuilder public var content: Content
 
-    var body: some View {
+    public init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    public var body: some View {
         Group {
             if Theme.mac {
                 HStack(spacing: 10) { content }
@@ -166,11 +181,16 @@ struct BottomBar<Content: View>: View {
 }
 
 /// Mac and iPad: a page's filter, a toolbar menu with the choices inline; the icon fills while a filter is on.
-struct FilterMenu<T: Hashable & CaseIterable & RawRepresentable>: View where T.RawValue == String, T.AllCases: RandomAccessCollection {
-    @Binding var value: T
-    let all: T
+public struct FilterMenu<T: Hashable & CaseIterable & RawRepresentable>: View where T.RawValue == String, T.AllCases: RandomAccessCollection {
+    @Binding public var value: T
+    public let all: T
 
-    var body: some View {
+    public init(value: Binding<T>, all: T) {
+        self._value = value
+        self.all = all
+    }
+
+    public var body: some View {
         Menu {
             Picker("Show", selection: $value) {
                 ForEach(T.allCases, id: \.self) { Text($0.rawValue).tag($0) }

@@ -1,5 +1,6 @@
 #if os(macOS)
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// The Mac's other scenes: Mochi in the menu bar, the Settings window, a thread's screen at full size, and the same
