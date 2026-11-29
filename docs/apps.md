@@ -142,7 +142,8 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 
 Structure, look and navigation are in `apps/apple/README.md`. How they talk to the broker:
 
-- **Transport:** `Shared/Sources/ClientKit/Client.swift` owns one `URLSessionWebSocketTask` to `/v1/ws`. Frames are
+- **Transport:** `Shared/Sources/ClientKit/Client.swift` (with `Client*.swift` beside it for sign-ins, view models
+  and live screens) owns one `URLSessionWebSocketTask` to `/v1/ws`. Frames are
   encoded and decoded with SwiftProtobuf types generated from `proto/` (`Shared/Sources/Wire/gen`,
   `mise run //apps/apple:gen`); every stream event is passed to the Rust core as JSON, and screens read the core's
   views. On returning to the foreground the app reconnects and resubscribes from the cursors.
@@ -173,7 +174,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   moves with the DEBUG chrome probe (`Support/ChromeProbe.swift`, which notes per frame whether the tab bar and a
   navigation bar are on screen) and fails on a bar that ends wrong, blinks, takes longer than the push or pop to
   settle, shows during a swipe that is let go, or moves after launch.
-- **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Kit/ProjectRows.swift`):
+- **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Features/Projects/ProjectRows.swift`):
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
   `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
@@ -183,12 +184,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
   the line's bottom edge),
   coordinator prose at 21 pt where
-  `[title](thread:<id>)` links are drawn as thread tags (`Kit/Prose.swift`: a `TextRenderer` paints the capsule behind
+  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints the capsule behind
   the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
   connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
   shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
-  Questions are `QuestionPanel`s (`Kit/Questions.swift`): one tap answers, the footer holds "Answer in your own
+  Questions are `QuestionPanel`s (`Feed/QuestionPanel.swift`): one tap answers, the footer holds "Answer in your own
   words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
   `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
   row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
@@ -197,7 +198,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
-  **Overview** (`Screens/OverviewScreens.swift`, design system 43), a full page with back, "Overview" and a glass plus
+  **Overview** (`Features/Overview/`, design system 43), a full page with back, "Overview" and a glass plus
   that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav
   row. Threads lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
   too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways; on a card the time never truncates, the thread name gives way) and Done (finished threads, the latest
@@ -210,7 +211,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
-  its plan and use, the key in use, "Not signed in", or "Sign in again" (`Screens/SignInScreens.swift`), then the
+  its plan and use, the key in use, "Not signed in", or "Sign in again" (`Features/SignIn/Harnesses.swift`), then the
   Coordinator; the list is fixed, so there is no Add button. Agents and a harness's page are grouped lists like
   Machines (component 13). A harness's page has the sign-in ("✓ Signed in", the plan's Used meter with its reset
   time, or "\<vendor\> signed you out" with the threads waiting on it), Model and API key, and Sign Out. Sign In opens
@@ -257,7 +258,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   reason card, which starts with the reason (no "Failed" header: the capsule and status line say it), then Open Log and
   Run Again. A done or failed strip names the last tool call as written ("Write refunds.md").
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
-  (`Kit/Messages.swift`): the keyboard goes away, it lifts over one dim (black 45%, no blur) that covers the
+  (`Feed/HoldMenu.swift`): the keyboard goes away, it lifts over one dim (black 45%, no blur) that covers the
   whole window (nav row and input bar too, `holdLayer`), and a Liquid Glass
   menu (no fill, tint or shadow of its own; the chat shows through) opens beside it with the five reactions, Reply, Forward, Copy, Edit (yours) and Delete. An agent's text lifts on a platter
   that hugs it with 12 around. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
@@ -268,7 +269,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
 - **Picture in picture:** floats a thread's screen over the app in a corner you drag it to, with what it does now and
   the plan count; a tap opens the thread page again.
-- **Dictation:** the composer's mic runs on-device speech recognition (`Kit/Dictation.swift`); the microphone is on
+- **Dictation:** the composer's mic runs on-device speech recognition (`Support/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
   `group.<bundle prefix>.shared` (`Support/GlanceWriter.swift`, `Shared/Sources/Glance`). The Live Activity shows a
@@ -335,7 +336,7 @@ coordinator's as file cards.
    socket, never over LiveKit. A desktop is named by `desktop` (`run:<run>` for an agent's, `sandbox:<machine>` for
    the standing one, `host:<machine>` for the real screen); `run` alone still works, and names the real screen while
    it is lent to that run.
-5. **Control view (iPhone, `Screens/DesktopScreens.swift`):** a glass bar with Hand Back, the input mode (Touch or
+5. **Control view (iPhone, `Features/Desktops/ControlScreen.swift`):** a glass bar with Hand Back, the input mode (Touch or
    Trackpad, remembered per computer), the keyboard and More (Paste from iPhone, Right Click). Touch: tap clicks, double
    tap double-clicks, a long press right-clicks, one finger drags, two fingers scroll. Trackpad: one finger moves a
    cursor, tap clicks there. The key bar has esc, tab, ctrl, option, cmd (Super on Linux), arrows and Paste; a
@@ -354,7 +355,7 @@ whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the bro
 (`services/internal/broker/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
 store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
 `Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
-machine tiles (`Kit/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no
+machine tiles (`DesignSystem/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no
 screen; its cover is its last terminal lines once it has three, and anything without a picture shows its generated art: one of six
 monochrome compositions, picked and placed by FNV-1a of the project (or thread, or machine) id, so it never changes.
 

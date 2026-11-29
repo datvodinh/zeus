@@ -1,0 +1,263 @@
+import ClientKit
+import CoreFFI
+import SwiftUI
+
+/// The composer (design system 11): one glass row, 56 tall. + on the left, the text, then the mic and Send, which
+/// always keep their slots. It grows upward to six lines. Dictation fills the same message; while you answer a
+/// question in your own words, a chip names it above the text.
+struct Composer: View {
+    @Environment(Nav.self) private var nav
+    @Environment(Client.self) private var client
+    @Environment(AppModel.self) private var model
+    var placeholder = "Message"
+    var project: String?
+    /// The stream this bar writes to: an edit or a reply of a message there shows its chip here.
+    var stream = ""
+    /// A turn is running: an empty field offers Stop in the send slot.
+    var active = false
+    var stop: (() async -> Void)?
+    /// Sends the text, replying to the message id when it is not empty.
+    let send: (String, String) async -> Bool
+    @State private var text = ""
+    @State private var busy = false
+    @State private var dictation = Dictation()
+    @State private var attaching = false
+    @FocusState private var focused: Bool
+
+    /// Files wait in the tray for the next message (the project chat on iPhone).
+    private var hasFiles: Bool { project.map { !client.attachments.tray($0).isEmpty } ?? false }
+
+    private var editing: MessageRef? { MessageActions.shared.editing.flatMap { $0.stream == stream ? $0 : nil } }
+    private var replying: MessageRef? { MessageActions.shared.replying.flatMap { $0.stream == stream ? $0 : nil } }
+
+    var body: some View {
+        let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
+        VStack(alignment: .leading, spacing: 6) {
+            if let q = nav.answering {
+                answeringChip(q)
+            } else if editing != nil {
+                chip("Editing", id: "editing-chip") { cancelEdit() }
+            } else if let m = replying {
+                chip(m.author.isEmpty ? "Reply" : "Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
+            }
+            if let project, nav.answering == nil { ComposerTray(project: project) }
+            HStack(alignment: .bottom, spacing: 8) {
+                plus
+                TextField(placeholder, text: dictation.on ? .constant(joined) : $text,
+                          prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical)
+                    .font(.scaled(size: Theme.mac ? 14 : 19))
+                    .lineSpacing(4)
+                    .lineLimit(1...6)
+                    .focused($focused)
+                    .disabled(dictation.on)
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 40)
+                    .onSubmit(submit)
+                    #if os(macOS)
+                    .textFieldStyle(.plain)
+                    .onKeyPress(.return, phases: .down) { press in
+                        if press.modifiers.contains(.shift) { return .ignored }
+                        submit()
+                        return .handled
+                    }
+                    #endif
+                    .accessibilityIdentifier("composer")
+                mic
+                sendSlot(ready: ready)
+            }
+            if !dictation.error.isEmpty {
+                Text(dictation.error).font(Theme.F.footnote).foregroundStyle(Theme.text2)
+                    .padding(.horizontal, 8).padding(.bottom, 4)
+            }
+        }
+        .padding(nav.desk ? 5 : 8)
+        .frame(minHeight: CGFloat(56).kit)
+        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .frame(maxWidth: Theme.mac ? 640 : .infinity)
+        .padding(.horizontal, Theme.mac ? 20 : 16)
+        .padding(.top, 8)
+        // The Mac's input bars all end 20 above the window's bottom edge (mac-spec, Main column).
+        .padding(.bottom, nav.desk ? 20 : 8)
+        .frame(maxWidth: .infinity)
+        .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
+        .onChange(of: nav.current.count) { was, now in if now > was { focused = false } }
+        .onChange(of: editing?.id) { _, now in
+            if now != nil, let m = editing { text = m.text }
+        }
+        .onChange(of: text) { _, now in
+            if editing != nil, now.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { cancelEdit() }
+        }
+        #if os(iOS)
+        .sheet(isPresented: $attaching) { if let project { AttachSheet(project: project) } }
+        #endif
+        .onDisappear {
+            focused = false
+            if dictation.on { dictation.cancel() }
+            nav.answering = nil
+            if editing != nil { MessageActions.shared.editing = nil }
+            if replying != nil { MessageActions.shared.replying = nil }
+        }
+        #if os(iOS)
+        .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
+        #endif
+    }
+
+    /// Typed words, then the spoken ones as they come.
+    private var joined: String {
+        [text, dictation.text].filter { !$0.isEmpty }.joined(separator: text.isEmpty || text.hasSuffix(" ") ? "" : " ")
+    }
+
+    private func answeringChip(_ q: QuestionVm) -> some View {
+        chip("Answering \(q.threadTitle.isEmpty ? "the question" : q.threadTitle)", id: "answering-chip", cancelID: "answering-cancel") {
+            nav.answering = nil
+        }
+    }
+
+    /// The chip row above the text (design system 11 and 47): Answering, Editing or Reply to, with an ×.
+    private func chip(_ words: String, id: String, cancelID: String = "chip-cancel", cancel: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Text(words)
+                .font(.scaled(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+            Button(action: cancel) {
+                Image(systemName: "xmark").font(.scaled(size: 12, weight: .bold)).foregroundStyle(Theme.text2)
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cancel")
+            .accessibilityIdentifier(cancelID)
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 6)
+        .frame(height: 32)
+        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .accessibilityIdentifier(id)
+    }
+
+    private func cancelEdit() {
+        MessageActions.shared.editing = nil
+        text = ""
+    }
+
+    @ViewBuilder
+    private var plus: some View {
+        #if os(iOS)
+        Button { attaching = true } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
+            .buttonStyle(.plain)
+            .disabled(project == nil)
+            .opacity(project == nil ? 0.4 : 1)
+            .accessibilityLabel("Add")
+            .accessibilityIdentifier("composer-plus")
+        #else
+        if let project {
+            Menu {
+                Button { nav.newScheduleProject = project; nav.newSchedule = true } label: {
+                    Label("New Schedule", systemImage: "calendar.badge.plus")
+                }
+                .accessibilityIdentifier("composer-new-schedule")
+            } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+                .accessibilityLabel("Add")
+                .accessibilityIdentifier("composer-plus")
+        }
+        #endif
+    }
+
+    /// The mic never hides. Dictating, it is a tinted circle with the live waveform; a tap keeps the words.
+    @ViewBuilder
+    private var mic: some View {
+        Button {
+            if dictation.on {
+                text = joinedAfterStop()
+            } else {
+                Task { await dictation.start() }
+            }
+        } label: {
+            if dictation.on {
+                Waveform(levels: Array(dictation.levels.suffix(5)))
+                    .frame(width: 22, height: 18)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.white.opacity(0.18)))
+            } else {
+                circle("mic", fill: .clear, ink: Theme.text)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(dictation.on ? "Stop dictating" : "Dictate")
+        .accessibilityIdentifier(dictation.on ? "dictation-stop" : "dictate")
+    }
+
+    private func joinedAfterStop() -> String {
+        let spoken = dictation.stop()
+        return [text, spoken].filter { !$0.isEmpty }.joined(separator: text.isEmpty || text.hasSuffix(" ") ? "" : " ")
+    }
+
+    @ViewBuilder
+    private func sendSlot(ready: Bool) -> some View {
+        if !ready, active, let stop, nav.answering == nil {
+            Button { Task { await stop() } } label: {
+                RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.text)
+                    .frame(width: 11, height: 11)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.white.opacity(0.18)))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop")
+            .accessibilityIdentifier("stop")
+        } else {
+            Button(action: submit) {
+                circle(editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
+                       ink: ready || dictation.on ? Theme.ink : Theme.text3, weight: .bold)
+            }
+            .buttonStyle(.plain)
+            .disabled(!(ready || dictation.on) || busy)
+            .accessibilityLabel(editing != nil ? "Save" : "Send")
+            .accessibilityIdentifier("send")
+            .keyboardShortcut(.return, modifiers: .command)
+        }
+    }
+
+    private func circle(_ symbol: String, fill: Color, ink: Color, weight: Font.Weight = .regular) -> some View {
+        Image(systemName: symbol)
+            .font(.scaled(size: symbol == "arrow.up" || symbol == "checkmark" ? 16 : 19, weight: weight))
+            .foregroundStyle(ink)
+            .frame(width: 40, height: 40)
+            .background(Circle().fill(fill))
+            .contentShape(Circle())
+            .animation(.easeOut(duration: 0.15), value: fill)
+    }
+
+    private func submit() {
+        if dictation.on { text = joinedAfterStop() }
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let q = nav.answering {
+            guard !t.isEmpty else { return }
+            nav.answered = OwnAnswer(id: q.id, text: t)
+            nav.answering = nil
+            text = ""
+            return
+        }
+        if editing != nil {
+            guard !t.isEmpty, !busy else { return }
+            busy = true
+            Task {
+                if await MessageActions.shared.save(t, model: model) { text = "" }
+                busy = false
+            }
+            return
+        }
+        guard !t.isEmpty || hasFiles, !busy else { return }
+        busy = true
+        let reply = replying?.id ?? ""
+        Task {
+            if await send(t, reply) {
+                text = ""
+                if !reply.isEmpty { MessageActions.shared.replying = nil }
+            }
+            busy = false
+        }
+    }
+}

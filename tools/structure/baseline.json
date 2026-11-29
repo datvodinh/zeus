@@ -8,29 +8,8 @@
     "apps/apple/Shared/Sources/Tokens/Tokens.swift",
     "packages/tokens/tokens.css"
   ],
-  "files": {
-    "apps/apple/App/Sources/Kit/Activity.swift": 789,
-    "apps/apple/App/Sources/Kit/FeedView.swift": 846,
-    "apps/apple/App/Sources/Kit/Messages.swift": 694,
-    "apps/apple/App/Sources/Kit/Questions.swift": 528,
-    "apps/apple/App/Sources/Kit/Theme.swift": 865,
-    "apps/apple/App/Sources/Screens/AgentScreens.swift": 505,
-    "apps/apple/App/Sources/Screens/ChatScreens.swift": 627,
-    "apps/apple/App/Sources/Screens/DesktopScreens.swift": 990,
-    "apps/apple/App/Sources/Screens/FileViewer.swift": 710,
-    "apps/apple/App/Sources/Screens/InboxScreens.swift": 950,
-    "apps/apple/App/Sources/Screens/MachineScreens.swift": 718,
-    "apps/apple/App/Sources/Screens/OverviewScreens.swift": 550,
-    "apps/apple/App/Sources/Screens/ScheduleScreens.swift": 649,
-    "apps/apple/App/Sources/Screens/SignInScreens.swift": 1028,
-    "apps/apple/App/Sources/Screens/ThreadScreens.swift": 1090,
-    "apps/apple/Shared/Sources/ClientKit/Client.swift": 656,
-    "e2e/apple/Tests/ShotsTests.swift": 580,
-    "e2e/apple/Tests/Stack.swift": 531
-  },
+  "files": {},
   "folders": {
-    "apps/apple/App/Sources/Kit": 16,
-    "apps/apple/App/Sources/Screens": 17,
     "services/internal/broker": 20
   },
   "stubs": []
