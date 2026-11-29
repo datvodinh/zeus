@@ -1,0 +1,11 @@
+{
+  "docs/diagrams/broker-inside.png": "f1e676d55eccedb1c7b474ad0958e2b3fc0644f85023361d4d1d187ba1610dcf",
+  "docs/diagrams/deployment.png": "0ba40659e8d9c917febf4c6bf242bdf6c35703de28ff854d3ff0ce2708fa5be7",
+  "docs/diagrams/desktop-lifecycle.png": "f4b791475a5641cfc95bbc82c0ee635d0976189ecd19344fd158b2a4964868ed",
+  "docs/diagrams/message-to-work.png": "e037ed5338057c5add9dccf2978f316da906d0e6de9746c32a74c2517a9de8e5",
+  "docs/diagrams/pairing.png": "30da540e55cd12b8d064df5e6d2c2c2d78c4c2b76f8a6aa0a24e01d3bbf901f0",
+  "docs/diagrams/system.png": "43c888f5797d2d9911d529abd3a33e731682958f34cbfcda48fa23028441bfab",
+  "docs/diagrams/thread-states.png": "5fbd8209191c38417df25df93dce96b547b0b80ae62d9df6767e2537f511f93d",
+  "docs/diagrams/trust-boundaries.png": "1a36fbc09fe7a688f7287d70ee997bba985bee786462faa60b57b7233596438c",
+  "docs/diagrams/wake-steps.png": "fc74aff3ccc857793a02c1ddf9ed0be1373fdea7665d9de8330a1af9c0ce2f8e"
+}

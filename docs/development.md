@@ -70,6 +70,22 @@ Decide from the change whether e2e is needed at all: docs, styling and non-funct
 Where code goes and how big a file or folder may get is in [structure.md](structure.md). `mise run structure`
 checks it in under a second; `mise install` sets the pre-push hook that runs it (`mise run hooks` by hand).
 
+## Docs
+
+Every page has to read correctly wherever it is opened: GitHub on the web, the GitHub app on a phone, an editor, a
+file viewer. `mise run docs` (`tools/docs/docs.mjs`, part of `mise run check` and the pre-push hook) fails on:
+
+- a link to a file or heading that does not exist;
+- a placeholder in angle brackets outside code, such as a machine name in a quoted label: GitHub treats it as HTML
+  and drops it, so the sentence loses a word. Write `\<machine\>` or put it in backticks;
+- a Mermaid block without its picture, or a picture older than its block.
+
+Diagrams are written as Mermaid and shown as pictures, because not every reader draws Mermaid. The block sits in a
+`<details>` under the picture drawn from it (copy the shape from any page). After you change a block, run
+`mise run docs:diagrams` and commit the PNG and `docs/diagrams/diagrams.json`. It runs the Mermaid CLI through `npx`
+and needs Chrome: set `PUPPETEER_EXECUTABLE_PATH` to use one that is already installed. Run it on the Linux server,
+never in a workflow.
+
 ## CI
 
 The owner's GitHub Actions minutes and the Mac are limited, so only release and deploy run on their own. Checks and

@@ -17,6 +17,10 @@ collected in [gaps.md](gaps.md).
 
 ## Trust boundaries
 
+![Trust boundaries: owner devices, the broker host, each paired machine, and outside APIs reached only through the egress proxy](diagrams/trust-boundaries.png)
+
+<details><summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 flowchart LR
   subgraph owner["Owner devices"]
@@ -43,6 +47,8 @@ flowchart LR
   broker --> pg
   broker --> data
 ```
+
+</details>
 
 | Actor | Can | Cannot |
 | --- | --- | --- |
@@ -84,6 +90,10 @@ Code: `services/internal/broker/auth`.
 
 Code: `services/internal/broker/pairing`, `services/internal/broker/fleet/pair.go`, `services/internal/broker/gateway/daemon.go`, `services/internal/daemon/{pair,state}.go`.
 
+![Pairing a machine and every later connect, between the app, the broker and the daemon](diagrams/pairing.png)
+
+<details><summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 sequenceDiagram
   participant You as App
@@ -104,6 +114,8 @@ sequenceDiagram
   D->>B: DaemonHello {signature, version, facts}
   B-->>D: HelloResult {machine, renewed cert}
 ```
+
+</details>
 
 - The broker runs its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert and every
   machine's client cert are signed by it.
@@ -140,7 +152,7 @@ it wipes after; Codex runs get the access token alone, held in memory. Grok Buil
 (refresh part included) in a separate 0600 home, removed on sign out ([gaps.md](gaps.md)).
 
 Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/credentials`
-(`leaseSecrets`), `services/internal/broker/threads.go` (`runLease`).
+(`LeaseSecrets`), `services/internal/broker/threads/leases.go` (`RunLease`).
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
   with a random nonce and the credential's `kind/name/env` as additional data, so a sealed value cannot be moved to
@@ -269,7 +281,7 @@ Steering a running turn is allowed only for the coordinator, the thread that sta
 
 ## Capability nodes
 
-Code: `services/internal/broker/capability.go`, `services/internal/daemon/capability.go`, `services/internal/common/capability`.
+Code: `services/internal/broker/nodes/nodes.go`, `services/internal/daemon/capability.go`, `services/internal/common/capability`.
 
 A capability node (for example a production database host) answers only the typed commands in its commands file.
 The broker checks the node, the project, the arguments (types, ranges, enums, whole-string patterns) and a per-thread
