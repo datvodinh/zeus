@@ -74,7 +74,7 @@ let project = Project(
             bundleId: bundlePrefix,
             deploymentTargets: .iOS("26.0"),
             infoPlist: info(appInfo.merging([
-                "UILaunchScreen": [:],
+                "UILaunchScreen": ["UIColorName": "LaunchBackground"],
                 // Geist Mono for times, amounts, counts and commands (SIL Open Font License, App/Resources/Fonts).
                 "UIAppFonts": ["GeistMono-Regular.ttf", "GeistMono-Medium.ttf", "GeistMono-SemiBold.ttf"],
                 "PasskeyHosts": .array(brokerHosts.map { .string($0) }),

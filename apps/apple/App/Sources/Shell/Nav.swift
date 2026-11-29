@@ -35,9 +35,33 @@ enum Route: Hashable, Codable {
     case search
 }
 
+extension Route {
+    /// iPhone: chat, Overview, thread and take-over pages own the whole screen, as on the boards; the tab bar hides
+    /// while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
+    var ownsScreen: Bool {
+        switch self {
+        case .chat, .thread, .overview, .newThread, .takeover, .control, .approval: true
+        default: false
+        }
+    }
+
+    /// The control page, where you drive a remote screen.
+    var drivesScreen: Bool {
+        switch self {
+        case .takeover, .control: true
+        default: false
+        }
+    }
+}
+
 /// iPhone: four tabs, one per kind of thing.
 enum PhoneTab: Hashable {
     case projects, inbox, schedules, machines
+}
+
+extension EnvironmentValues {
+    /// iPhone: the tab whose stack a screen is in.
+    @Entry var phoneTab: PhoneTab? = nil
 }
 
 /// Words typed in the composer to answer a question.
@@ -212,6 +236,20 @@ final class Nav {
     /// iPhone: whether this page is the one on top of the current tab.
     func top(_ r: Route) -> Bool { compact && current.last == r }
 
+    /// iPhone: a tab's stack.
+    func stack(_ t: PhoneTab) -> [Route] {
+        switch t {
+        case .projects: projectsPath
+        case .inbox: inboxPath
+        case .schedules: schedulesPath
+        case .machines: machinesPath
+        }
+    }
+
+    /// iPhone: whether a tab's bar is hidden, read by every screen in its stack from this one state, so the bar comes
+    /// back as the pop starts rather than after the page has gone.
+    func barHidden(_ t: PhoneTab) -> Bool { stack(t).contains(where: \.ownsScreen) }
+
     /// iPhone: the current tab's stack.
     var current: [Route] {
         get {
@@ -282,18 +320,10 @@ struct RouteView: View {
 
     var body: some View {
         #if os(iOS)
-        screen.toolbar(fullScreen ? .hidden : .automatic, for: .tabBar)
+        screen.modifier(TabBarShown()).modifier(EdgeSwipe(on: !route.drivesScreen))
         #else
         screen
         #endif
-    }
-
-    /// Chat, thread and take-over screens own the whole iPhone screen, as on the boards.
-    private var fullScreen: Bool {
-        switch route {
-        case .chat, .thread, .overview, .newThread, .takeover, .control, .approval: true
-        default: false
-        }
     }
 
     @ViewBuilder private var screen: some View {

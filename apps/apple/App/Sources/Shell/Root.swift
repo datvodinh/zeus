@@ -130,35 +130,58 @@ struct PhoneRoot: View {
             Tab("Projects", systemImage: "square.grid.2x2", value: PhoneTab.projects) {
                 NavigationStack(path: $nav.projectsPath) {
                     ProjectsScreen()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .projects)
                 .environment(\.coverZoom, zoom)
             }
             Tab("Inbox", systemImage: "tray", value: PhoneTab.inbox) {
                 NavigationStack(path: $nav.inboxPath) {
                     InboxScreen()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .inbox)
             }
             .badge(inbox.needsYou)
             Tab("Schedules", systemImage: "calendar", value: PhoneTab.schedules) {
                 NavigationStack(path: $nav.schedulesPath) {
                     SchedulesHome()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .schedules)
             }
             Tab("Machines", systemImage: "desktopcomputer", value: PhoneTab.machines) {
                 NavigationStack(path: $nav.machinesPath) {
                     MachinesScreen()
+                        .modifier(TabBarShown())
                         .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 }
+                .environment(\.phoneTab, .machines)
             }
         }
         .tint(Theme.text)
+        .modifier(WarmTabs())
         .holdLayer("chat")
         .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
+        #if DEBUG && os(iOS)
+        .overlay(alignment: .topLeading) { if ChromeProbe.on { ChromeProbeMark() } }
+        .onChange(of: nav.tab) { _, t in ChromeProbe.shared.mark("tab \(t)") }
+        .onChange(of: nav.projectsPath) { _, p in ChromeProbe.shared.mark("projects \(Self.top(p))") }
+        .onChange(of: nav.inboxPath) { _, p in ChromeProbe.shared.mark("inbox \(Self.top(p))") }
+        .onChange(of: nav.schedulesPath) { _, p in ChromeProbe.shared.mark("schedules \(Self.top(p))") }
+        .onChange(of: nav.machinesPath) { _, p in ChromeProbe.shared.mark("machines \(Self.top(p))") }
+        #endif
     }
+
+    #if DEBUG && os(iOS)
+    private static func top(_ p: [Route]) -> String {
+        "\(p.count) " + (p.last.map { String(String(describing: $0).prefix { $0 != "(" }) } ?? "root")
+    }
+    #endif
 }
 
 /// The sheets and the picture in picture that open over the phone's tabs and the Mac's window. The Mac's account is its
