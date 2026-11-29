@@ -412,7 +412,8 @@ final class SearchAndLibraryTests: AppCase {
         openChat("Billing web")
         send("start: fix the totals")
         see(el("thread-chip"), 60)
-        see(text("Patched: listen to pointerup only."), 60)
+        // The chat shows the thread's tag and the coordinator's note, not the thread's own words.
+        see(text("start: fix the totals is done."), 60)
 
 
         tab("Projects")
