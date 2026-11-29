@@ -1,0 +1,134 @@
+// Project files.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// FileRef points at a file in a project's files, for file cards.
+message FileRef {
+  string path = 1;
+  int64 size = 2;
+  string mime = 3;
+}
+
+// FileBy says who wrote a file's version.
+message FileBy {
+  // human | coordinator | thread
+  string kind = 1;
+  string thread_id = 2;
+  string thread_title = 3;
+}
+
+// FileEntry is one row of a project's Files: a folder or a file.
+message FileEntry {
+  string path = 1;
+  string name = 2;
+  // dir | file
+  string kind = 3;
+  int64 size = 4;
+  int32 version = 5;
+  string mime = 6;
+  FileBy by = 7;
+  int64 modified_ms = 8;
+  // Folders: files under it (recursive).
+  int32 child_count = 9;
+  // memory/ and README.md are rendered by the broker.
+  bool read_only = 10;
+  // A conflict copy: the original's path.
+  string conflict_of = 11;
+  // In .trash/: when it was deleted; it is removed for good 30 days later.
+  int64 deleted_ms = 12;
+  // Set in results that span projects (search without a project).
+  string project = 13;
+}
+
+// FilesList lists a project's files under prefix: one level, or every file with recursive. order: name (default,
+// folders first) | modified_desc. .trash/ is listed only when prefix is under it.
+message FilesList {
+  string project = 1;
+  string prefix = 2;
+  bool recursive = 3;
+  string order = 4;
+  int32 limit = 5;
+}
+
+// Files answers FilesList.
+message Files {
+  repeated FileEntry files = 1;
+}
+
+// FilesSearch matches file names and text lines holding every word. No project searches every project.
+message FilesSearch {
+  string project = 1;
+  string query = 2;
+  int32 limit = 3;
+}
+
+// FileRange is a match inside a snippet, in characters.
+message FileRange {
+  int32 start = 1;
+  int32 end = 2;
+}
+
+// FileLine is one matching line, at most 3 per file.
+message FileLine {
+  string project = 1;
+  string path = 2;
+  int32 line = 3;
+  string snippet = 4;
+  repeated FileRange ranges = 5;
+}
+
+// FileSearchResult answers FilesSearch.
+message FileSearchResult {
+  repeated FileEntry names = 1;
+  repeated FileLine lines = 2;
+}
+
+// FileVersions lists a file's earlier versions (the last 10, for 30 days); downloads take ?v=.
+message FileVersions {
+  string project = 1;
+  string path = 2;
+}
+
+// FileVersion is one version of a file.
+message FileVersion {
+  int32 version = 1;
+  FileBy by = 2;
+  int64 at_ms = 3;
+  int64 size = 4;
+}
+
+// FileVersionList answers FileVersions, newest first.
+message FileVersionList {
+  repeated FileVersion versions = 1;
+}
+
+// FileMove renames or moves a file or a folder.
+message FileMove {
+  string project = 1;
+  string from = 2;
+  string to = 3;
+}
+
+// FileDelete moves a file or folder to .trash/.
+message FileDelete {
+  string project = 1;
+  string path = 2;
+}
+
+// FileRestore brings a file back from .trash/ (path is its .trash/ path); a taken name gets " 2".
+message FileRestore {
+  string project = 1;
+  string path = 2;
+}
+
+// ConflictResolve settles a conflict copy: keep copy makes it the original's next version; keep original deletes it.
+message ConflictResolve {
+  string project = 1;
+  string copy_path = 2;
+  // copy | original
+  string keep = 3;
+}

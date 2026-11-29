@@ -4,9 +4,20 @@ syntax = "proto3";
 
 package protocol.v1;
 
-import "protocol/v1/api.proto";
+import "protocol/v1/chat.proto";
 import "protocol/v1/common.proto";
+import "protocol/v1/coordinator.proto";
+import "protocol/v1/desktops.proto";
 import "protocol/v1/events.proto";
+import "protocol/v1/files.proto";
+import "protocol/v1/inbox.proto";
+import "protocol/v1/logins.proto";
+import "protocol/v1/machines.proto";
+import "protocol/v1/projects.proto";
+import "protocol/v1/runs.proto";
+import "protocol/v1/schedules.proto";
+import "protocol/v1/settings.proto";
+import "protocol/v1/threads.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
 
@@ -207,4 +218,37 @@ message ErrorInfo {
   string reason = 3;
   // The numbers behind the refusal, e.g. {open: 8, limit: 8}.
   map<string, int32> counts = 4;
+}
+
+// Subscribing to streams, and the plain results.
+
+// StreamCursor resumes one stream after since_seq (0 = from the start or the last snapshot).
+message StreamCursor {
+  string stream = 1;
+  uint64 since_seq = 2;
+}
+
+// Subscribe replays each stream to its head, then streams live.
+message Subscribe {
+  repeated StreamCursor streams = 1;
+  // full | summary
+  string detail = 2;
+}
+
+// Unsubscribe stops streams.
+message Unsubscribe {
+  repeated string streams = 1;
+}
+
+// Ok is an empty success.
+message Ok {}
+
+// Accepted acknowledges a message with its event id.
+message Accepted {
+  string id = 1;
+}
+
+// StreamEvents is a replay or history page.
+message StreamEvents {
+  repeated StreamEvent events = 1;
 }

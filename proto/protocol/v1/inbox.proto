@@ -1,0 +1,77 @@
+// The Inbox: questions, approvals and approval rules.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+import "protocol/v1/events.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// DecisionAnswer answers a decision card.
+// QuestionAnswer answers a question from the chat, a thread or the Inbox; the first answer wins everywhere.
+message QuestionAnswer {
+  string id = 1;
+  repeated QuestionAnswerItem answers = 2;
+  // chat | inbox | thread
+  string from = 3;
+}
+
+// QuestionList lists open questions across projects (the Inbox).
+message QuestionList {}
+
+message Questions {
+  repeated Question questions = 1;
+}
+
+message DecisionAnswer {
+  string stream = 1;
+  string id = 2;
+  int32 chosen = 3;
+}
+
+// ApprovalList lists pending Inbox items.
+message ApprovalList {}
+
+// ApprovalResolve answers an Inbox item. Only members can; never a session.
+message ApprovalResolve {
+  string id = 1;
+  // allow | deny
+  string decision = 2;
+  // once | always | conversation (peer_message: allow the rest of this conversation)
+  string scope = 3;
+  // For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+  RuleInfo rule = 4;
+}
+
+// RuleList lists standing rules.
+message RuleList {}
+
+// RuleDelete removes a standing rule.
+message RuleDelete {
+  string id = 1;
+}
+
+// Rules returns standing rules.
+message Rules {
+  repeated RuleInfo rules = 1;
+}
+
+// ApprovalAsk blocks until the policy or you decide.
+message ApprovalAsk {
+  string run = 1;
+  Approval approval = 2;
+}
+
+// ApprovalDecision answers ApprovalAsk.
+message ApprovalDecision {
+  // allow | deny
+  string decision = 1;
+  string reason = 2;
+}
+
+// Approvals returns Inbox items.
+message Approvals {
+  repeated Approval approvals = 1;
+}

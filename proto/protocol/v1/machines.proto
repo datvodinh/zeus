@@ -1,0 +1,145 @@
+// Computers: pairing, hello, heartbeats, updates, capability commands, phone devices.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+import "protocol/v1/common.proto";
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// SetupCodeCreate starts pairing a machine.
+message SetupCodeCreate {
+  string name = 1;
+  // computer | code | capability
+  string role = 2;
+  string env = 3;
+}
+
+// MachineList lists the fleet.
+message MachineList {}
+
+// MachineDecide approves or revokes a machine.
+message MachineDecide {
+  string machine = 1;
+  // approve | revoke | update
+  string decision = 2;
+  // dev | staging | prod (approve and update)
+  string env = 3;
+  // Agents to install and allow on it (harness names); empty keeps what it has.
+  repeated string harnesses = 4;
+  // update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
+  optional bool host_scripts = 5;
+  // update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
+  // off and hands its screen back. Unset keeps it.
+  optional bool host_screen = 6;
+  // update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
+  optional bool agents_on_host = 7;
+}
+
+// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
+message Challenge {
+  string nonce = 1;
+}
+
+// PairJoin redeems a setup code.
+message PairJoin {
+  string code = 1;
+  // Ed25519 public key, base64.
+  string public_key = 2;
+  Machine facts = 3;
+}
+
+// PairProve answers the challenge during pairing.
+message PairProve {
+  string signature = 1;
+}
+
+// PairResult is returned once you approve the machine.
+message PairResult {
+  string machine_id = 1;
+  string cert_pem = 2;
+  string ca_pem = 3;
+  string daemon_url = 4;
+}
+
+// DaemonHello opens an approved machine's session.
+message DaemonHello {
+  string signature = 1;
+  string version = 2;
+  Machine facts = 3;
+}
+
+// HelloResult carries the machine record and a renewed client certificate.
+message HelloResult {
+  Machine machine = 1;
+  string cert_pem = 2;
+  int32 heartbeat_s = 3;
+}
+
+// Heartbeat every 15 s; two missed = offline.
+message Heartbeat {
+  repeated string runs = 1;
+}
+
+// SetupCode is shown once on the pairing screen.
+message SetupCode {
+  string code = 1;
+  string command = 2;
+  int64 expires_ms = 3;
+  // The one-liner for Windows (PowerShell); command is for macOS and Linux.
+  string windows_command = 4;
+}
+
+// Machines returns the fleet.
+message Machines {
+  repeated Machine machines = 1;
+}
+
+// CapabilityRun asks a capability node to run one of its commands with checked arguments.
+message CapabilityRun {
+  string call = 1;
+  string command = 2;
+  map<string, string> args = 3;
+}
+
+// CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
+message CapabilityResult {
+  string call = 1;
+  int32 exit = 2;
+  repeated string rows = 3;
+  bool truncated = 4;
+  string error = 5;
+}
+
+// NodeCalls lists the recent calls a capability node answered.
+message NodeCalls {
+  string machine = 1;
+}
+
+// DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
+message DeviceRegister {
+  string token = 1;
+  // ios | macos
+  string platform = 2;
+  // The app's bundle id (the APNs topic).
+  string topic = 3;
+  // Development builds push through the APNs sandbox.
+  bool sandbox = 4;
+}
+
+message DeviceUnregister {
+  string token = 1;
+}
+
+// NodeCallList answers NodeCalls, newest first.
+message NodeCallList {
+  repeated CapabilityCallInfo calls = 1;
+}
+
+// DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
+// checks it against the release key it pinned at install; the broker only relays it.
+message DaemonUpdate {
+  bytes manifest = 1;
+  bytes signature = 2;
+}

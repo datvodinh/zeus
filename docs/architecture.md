@@ -125,8 +125,8 @@ carries **protojson** text frames.
 | File | Contents |
 | --- | --- |
 | `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, idem, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
-| `api.proto` | Request, result and push bodies for the three socket roles: app, daemon, coordinator |
-| `common.proto` | Shared records: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Schedule`, `Usage`, capability commands |
+| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
+| `common.proto` | Records several features share: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Usage`, capability commands |
 | `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
 
 Three socket roles, each with its own endpoint and authentication:
@@ -142,7 +142,8 @@ Every role's handler refuses the others' methods (`forbidden`). A daemon can onl
 
 Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
 
-Compatibility rules (ADR 0002): `buf lint` and `buf breaking` against `main` on every pull request; a breaking change
+Compatibility rules (ADR 0002): `buf lint` and `buf breaking` against `main` on every pull request, checked per package
+(`PACKAGE` in `proto/buf.yaml`), so a message may move between files of `protocol.v1`; a breaking change
 is a new `protocol.v2` beside v1; event bodies are a `oneof`, and clients render unknown kinds as `other`. Event
 `Other { harness, raw_json }` keeps any native event an adapter does not map, so nothing is dropped.
 

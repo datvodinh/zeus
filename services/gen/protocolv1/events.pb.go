@@ -3813,7 +3813,7 @@ var File_protocol_v1_events_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xc1\x13\n" +
+	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x17protocol/v1/files.proto\x1a\x18protocol/v1/logins.proto\x1a\x1bprotocol/v1/schedules.proto\"\xc1\x13\n" +
 	"\vStreamEvent\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x0e\n" +
@@ -4266,6 +4266,9 @@ func file_protocol_v1_events_proto_init() {
 		return
 	}
 	file_protocol_v1_common_proto_init()
+	file_protocol_v1_files_proto_init()
+	file_protocol_v1_logins_proto_init()
+	file_protocol_v1_schedules_proto_init()
 	file_protocol_v1_events_proto_msgTypes[0].OneofWrappers = []any{
 		(*StreamEvent_ChatMessage)(nil),
 		(*StreamEvent_ThreadStarted)(nil),

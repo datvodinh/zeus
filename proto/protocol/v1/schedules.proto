@@ -1,0 +1,103 @@
+// Schedules.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// Schedule runs an agent thread or a script on a trigger.
+message Schedule {
+  string id = 1;
+  string project = 2;
+  string name = 3;
+  // cron expression, "every 15m" or an RFC 3339 time for once.
+  string cron = 4;
+  string every = 5;
+  int64 at_ms = 6;
+  string tz = 7;
+  // script | agent
+  string kind = 8;
+  // Script path or agent goal.
+  string run = 9;
+  string goal = 10;
+  int32 timeout_s = 11;
+  // Placement: env and machine.
+  string env = 12;
+  string machine = 13;
+  repeated string secrets = 14;
+  repeated string egress = 15;
+  repeated string commands = 16;
+  // skip | queue | replace | allow
+  string overlap = 17;
+  // none | latest:1h | all:1h
+  string catchup = 18;
+  int32 retries = 19;
+  // always | on_failure | never | digest
+  string notify = 20;
+  // pending_approval | active | paused
+  string state = 21;
+  string created_by = 22;
+  string approved_by = 23;
+  int64 next_run_ms = 24;
+  // Last run, for the list.
+  string last_state = 25;
+  int64 last_run_ms = 26;
+  string label = 27;
+  // Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
+  string runtime = 28;
+  // List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
+  repeated ScheduleRun recent = 29;
+  // List only: when it fires next over the coming two days, at most four times (the agenda).
+  repeated int64 upcoming_ms = 30;
+  // When it was paused; 0 unless paused.
+  int64 paused_ms = 31;
+}
+
+// ScheduleRun is one firing.
+message ScheduleRun {
+  string id = 1;
+  string schedule = 2;
+  int64 for_ms = 3;
+  int64 started_ms = 4;
+  int64 ended_ms = 5;
+  string machine_name = 6;
+  // queued | running | succeeded | failed | timed_out | missed | skipped
+  string state = 7;
+  int32 exit_code = 8;
+  string log = 9;
+  int32 attempt = 10;
+  string thread = 11;
+}
+
+// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
+message ScheduleList {
+  string project = 1;
+}
+
+// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
+message ScheduleSet {
+  Schedule schedule = 1;
+}
+
+// ScheduleAct runs, pauses, resumes or deletes a schedule.
+message ScheduleAct {
+  string id = 1;
+  // run_now | pause | resume | delete
+  string action = 2;
+}
+
+// ScheduleRuns lists a schedule's history.
+message ScheduleRuns {
+  string id = 1;
+}
+
+// Schedules returns schedules.
+message Schedules {
+  repeated Schedule schedules = 1;
+}
+
+// ScheduleHistory returns runs, newest first.
+message ScheduleHistory {
+  repeated ScheduleRun runs = 1;
+}
