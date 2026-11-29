@@ -743,7 +743,7 @@ struct Composer: View {
                 }
                 .accessibilityIdentifier("composer-new-schedule")
             } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
-                .menuIndicator(.hidden)
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("composer-plus")
         }

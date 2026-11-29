@@ -17,7 +17,7 @@ Everything else is manual only (`workflow_dispatch`) and never runs on a pull re
 | --- | --- |
 | `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
 | `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
-| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_shots=true` runs only the Mac window pictures (`MacUITests/MacShotsTests`): the Mac app opens on that Mac and the tests hold its mouse and keyboard for about 10 minutes, so run it only when its owner said so; the pictures are in the `shots` artifact under `mac/` |
+| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_pictures=true` takes only the Mac app's pictures, with agent-desktop in the background (see below); they are in the `mac-pictures` artifact |
 | `desktop.yml` | Tauri builds for Windows and Linux; `release.yml` also calls it when a desktop release is cut |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
@@ -30,6 +30,26 @@ and reaches TestFlight in about ten minutes. Never dispatch `testflight.yml` for
 of one merge only produce duplicate builds.
 
 No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
+
+## The Mac app's pictures
+
+The self-hosted Mac is its owner's own computer, so nothing may take its screen: no run there brings an app forward,
+moves the pointer, sends keys or records the screen.
+
+- Never run the Mac app's XCUITests (`MacUITests`, which includes `MacShotsTests`) on the self-hosted Mac. XCUITest
+  on macOS holds the real mouse and keyboard for the whole run and saves a recording of the whole screen in its
+  result bundle. They run on Xcode Cloud only. `apple.yml` has no input that starts them.
+- Pictures of the Mac app come from `gh workflow run apple.yml --ref <branch> -f mac_pictures=true`. It builds the
+  Mac app, starts it with `open -g` (in the background, never activated) against brokers from the `e2e/go` stack, and
+  runs `e2e/apple/mac_pictures.py`: every step is an [agent-desktop](https://github.com/vercel-labs/agent-desktop)
+  accessibility action on a ref (`find`, `click`, `set-value`), and each picture is `agent-desktop screenshot` of the
+  app's own window. The script refuses `--headed`, `--activate`, `press` and anything else that would take focus or
+  input, opens no menus, and quits the app when it is done.
+- agent-desktop needs Accessibility and Screen Recording for the process that starts it. The run reads both with
+  `agent-desktop permissions` (which never prompts) before it builds, and stops without opening anything when one is
+  missing. Never ask for them from a run (`permissions --request` and `--guide` put a dialog on the owner's screen).
+- The `mac-pictures` artifact holds only the named PNGs of the app's window (`M<board>.png`), the accessibility
+  trees of that window, and the run's notes. Never upload a recording or a capture of the whole screen from this Mac.
 
 ## Where runs go
 
@@ -52,7 +72,8 @@ whether it needs an end-to-end run at all, then run only the affected tests.
 | `apps/apple/`, `crates/client-core`, `crates/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
 | `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
 
-- The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` or `-f mac=true` only when
-  the change touches the iPad or the Mac app.
+- The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` only when the change
+  touches the iPad. A change to the Mac app is checked with `-f build_only=true` (it compiles, nothing opens) and
+  `-f mac_pictures=true`; its UI tests run on Xcode Cloud.
 - After a failure, re-run only the failing tests.
 - Say in the pull request which tests ran.

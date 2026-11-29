@@ -172,8 +172,9 @@ Every screen follows the native states spec (`Kit/States.swift`, `Kit/Scenes.swi
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
 - Tests are the end-to-end UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
   self-hosted Mac runner (see `docs/apple-runner.md`). The iPhone suite is the default and runs on one simulator (the
-  runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), and `-f mac=true`
-  the Mac.
+  runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`). The Mac app's UI tests
+  (`MacUITests`) run on Xcode Cloud only, never on the self-hosted Mac: they would take its mouse and keyboard
+  (`docs/ci.md`, The Mac app's pictures).
 - Accessibility identifiers go on the control itself. An identifier on a container renames every control inside it,
   so screens mark themselves with `.region(id)`.
 
@@ -189,6 +190,10 @@ repositories, and Claude and GitHub connected during onboarding. `ShotsTests` ca
 name (Projects, Search, ProjectChat, PanelThreads, Thread, Inbox, ProductionApproval, DevApproval, Approved, Agenda,
 SchedulesAll, Schedule, SchedulePaused, NewSchedule, Machines, Agents, Credentials, Account); `StatesShotsTests` the
 loading, empty, offline and failure states.
+
+The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead: `e2e/apple/mac_pictures.py` starts the built
+app in the background and drives it with agent-desktop accessibility actions only, then captures the app's own window
+(`mac-pictures` artifact). `MacShotsTests` takes the same boards on Xcode Cloud.
 
 ## Signing and TestFlight
 

@@ -31,6 +31,7 @@ struct MacRoot: View {
         let pane = chat != nil && nav.pane
         NavigationSplitView(columnVisibility: $columns) {
             MacSidebar(project: chat)
+                .background(MacSidebarPin(width: MacMetrics.sidebar, on: columns != .detailOnly && MacTrial.name.isEmpty))
                 .navigationSplitViewColumnWidth(MacMetrics.sidebar)
                 .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -48,11 +49,7 @@ struct MacRoot: View {
                     }
             }
             .id(nav.tab)
-            .inspector(isPresented: Binding(get: { pane }, set: { if !$0 { nav.closePane() } })) {
-                if let chat {
-                    MacPane(project: chat).inspectorColumnWidth(MacMetrics.pane)
-                }
-            }
+            .modifier(MacPaneColumn(open: pane, project: chat))
         }
         .navigationSplitViewStyle(.balanced)
         .toolbar(removing: .title)
@@ -111,6 +108,25 @@ struct MacRoot: View {
         case .inbox: InboxScreen().macPage("Inbox")
         case .schedules: SchedulesHome().macPage("Schedules")
         case .machines: MachinesScreen().macPage("Machines", limit: MacMetrics.wide)
+        }
+    }
+}
+
+/// Puts the pane on the main column's trailing edge, as the system's inspector.
+private struct MacPaneColumn: ViewModifier {
+    @Environment(Nav.self) private var nav
+    let open: Bool
+    let project: String?
+
+    func body(content: Content) -> some View {
+        if MacTrial.name == "bare" {
+            content
+        } else {
+            content.inspector(isPresented: Binding(get: { open }, set: { if !$0 { nav.closePane() } })) {
+                if let project {
+                    MacPane(project: project).inspectorColumnWidth(MacMetrics.pane)
+                }
+            }
         }
     }
 }

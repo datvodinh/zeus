@@ -18,20 +18,18 @@ enum MacMetrics {
     static let control: CGFloat = 40
 }
 
-/// Keeps a page to the reading column, centered in the main column. Scroll views still run the full width, so the
-/// pointer scrolls them from the margins; bars and rows stay inside the column.
+/// Keeps a page to the reading column, centered in the main column: `min(limit, width - 86)` of text. Pages pad 16
+/// themselves, so the column is that much wider on each side and their text starts on its edge.
 struct MacColumn: ViewModifier {
     var limit = MacMetrics.column
-    /// The 16 that pages pad themselves is taken off, so their text starts on the column's edge.
-    var padded = true
-    @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
-        let column = max(0, min(limit, width - MacMetrics.columnMargin)) + (padded ? 2 * Theme.S.edge : 0)
         content
-            .safeAreaPadding(.horizontal, max(0, (width - column) / 2))
             .safeAreaPadding(.bottom, MacMetrics.inputBottom)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .frame(maxWidth: limit + 2 * Theme.S.edge)
+            .padding(.horizontal, MacMetrics.columnMargin / 2 - Theme.S.edge)
+            .frame(maxWidth: .infinity)
+            .background(Theme.bg.ignoresSafeArea())
     }
 }
 #endif
