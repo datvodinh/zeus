@@ -177,7 +177,9 @@ chunks, earlier states of the same id) are deleted hourly. The latest event of e
 - Daemon to broker: each run's events carry a `dseq` from 1. The daemon keeps them in an in-memory spool until
   `RunEventsAck { upto_dseq }`, resends from the first unacknowledged event after a gap or reconnect, and the broker
   skips anything at or below the run's `last_dseq`. A daemon restart loses the spool, but it also ends the harness
-  process, so there is nothing after it to lose.
+  process, so there is nothing after it to lose. An agent's own tool call (an output, a checklist) is a direct request,
+  so the daemon first waits up to two seconds for the spool to be acknowledged: what the tool posts lands after the
+  steps before it, not between them.
 - Broker to apps: at-least-once through replay by cursor; folding by `id` makes duplicates harmless.
 - `Request.idem` exists on the wire for idempotent side effects but the broker does not yet read it
   ([gaps.md](gaps.md)). Retried app requests can repeat a side effect.
