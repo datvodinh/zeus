@@ -1,4 +1,5 @@
 #!/bin/sh
-# Refuses a push that breaks the structure rules (docs/structure.md). Installed by `mise run hooks`.
-# It takes well under a second. Other checks stay with `mise run //<lane>:check`.
-exec node "$(git rev-parse --show-toplevel)/tools/structure/check.mjs"
+# Refuses a push that breaks the structure rules (docs/structure.md) or the docs check (docs/development.md, Docs).
+# Both take well under a second. Other checks stay with `mise run //<lane>:check`.
+root="$(git rev-parse --show-toplevel)"
+node "$root/tools/structure/check.mjs" && exec node "$root/tools/docs/docs.mjs"

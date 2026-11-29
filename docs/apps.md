@@ -129,7 +129,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
-- Questions ([threads.md](threads.md#questions)): `question.tsx` draws one panel for the chat, the thread and the
+- Questions ([threads.md](threads.md#questions)): `feed/QuestionPanel.tsx` draws one panel for the chat, the thread and the
   Inbox (the core's `Item::Question` and `InboxView.questions`): the prompt, options with their detail and
   "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then
   "Answered" with Undo for 5 s before `question.answer` is sent (a production confirmation asks for the passkey
@@ -214,12 +214,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   its plan and use, the key in use, "Not signed in", or "Sign in again" (`Features/SignIn/Harnesses.swift`), then the
   Coordinator; the list is fixed, so there is no Add button. Agents and a harness's page are grouped lists like
   Machines (component 13). A harness's page has the sign-in ("✓ Signed in", the plan's Used meter with its reset
-  time, or "<vendor> signed you out" with the threads waiting on it), Model and API key, and Sign Out. Sign In opens
+  time, or "\<vendor\> signed you out" with the threads waiting on it), Model and API key, and Sign Out. Sign In opens
   one 548 pt sheet driven by `login.step` (`Client.loginSteps`): how to sign in (the methods from `login.list`;
   OpenCode as one row per provider, OpenAI's ChatGPT sign-in and key behind one row that asks which), then the code
   to confirm or the page to open and the code to paste, or a key field; Signed in, or No computer is online with Try
   Again. The CLI's command sits under the title at every step ("codex login" while you pick), the status line stays
-  empty until "Waiting for <vendor>", and closing the sheet mid-sign-in sends `login.cancel`. Connect AI in
+  empty until "Waiting for \<vendor\>", and closing the sheet mid-sign-in sends `login.cancel`. Connect AI in
   onboarding uses the same sheet, with Skip as plain words, GitHub in its own group with Connect, and Continue at 40%
   until one sign-in works. Sign In, Pair a Computer and Connect AI carry their title inline (17 semibold, centred
   between back and Skip), with the list starting just under it as on Agents. Paste is always at full strength (only
@@ -231,7 +231,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
-  failed probe. A thread whose model left the list shows the fallback with "<model> was retired".
+  failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
 - **The thread (iPhone, design system v2.1):** a thread is a pushed full page (component 51), zooming out of its
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
   the back circle, the capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···
@@ -263,7 +263,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   menu (no fill, tint or shadow of its own; the chat shows through) opens beside it with the five reactions, Reply, Forward, Copy, Edit (yours) and Delete. An agent's text lifts on a platter
   that hugs it with 12 around. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
-  in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to <thread>"; the quote
+  in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to \<thread\>"; the quote
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
@@ -342,7 +342,7 @@ coordinator's as file cards.
    cursor, tap clicks there. The key bar has esc, tab, ctrl, option, cmd (Super on Linux), arrows and Paste; a
    modifier tapped once holds for the next key, tapped twice stays on (a dot) until tapped again. Going to the
    background sends `ScreenControl { background: true }`: the broker hands back after 2 minutes unless the app takes
-   it again, and the app then says "Handed back after 2 min away". A lost computer shows "Lost <computer>" with Try
+   it again, and the app then says "Handed back after 2 min away". A lost computer shows "Lost \<computer\>" with Try
    Again. While you drive an agent's desktop its thread reads "Waiting for you to hand back". In landscape the
    picture fills the screen with Hand Back top left and the bar on the right.
 6. The app keeps one watch per desktop on the broker: full frames when any view wants them (thumbnail tiles are fed

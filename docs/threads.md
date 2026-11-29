@@ -2,6 +2,10 @@
 
 ## States
 
+![Thread states: working, needs_you, review_ready, paused, failed and done, with what moves a thread between them](diagrams/thread-states.png)
+
+<details><summary>Diagram source (Mermaid)</summary>
+
 ```mermaid
 stateDiagram-v2
   [*] --> working: start_thread (placed)
@@ -18,6 +22,8 @@ stateDiagram-v2
   failed --> working: retry / reopen / a new message
   done --> working: reopen / a new message
 ```
+
+</details>
 
 - `working` covers both "in a turn" and "idle between turns". `Thread.active` (`threads.in_turn`) is true only during
   a turn, which is what the live dot and spinner show. A turn ending raises the `thread.idle` wake.
@@ -58,7 +64,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
   `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
   message (trust `human`). A thread is `needs_you` only when its turn ended with a question open. Resolving a thread
   closes its open questions (`state: closed`).
-- **Pushed** to the native apps as "Question · <thread>", category `question`, never with the question's text.
+- **Pushed** to the native apps as "Question · \<thread\>", category `question`, never with the question's text.
 - `message_coordinator {question: true}` still works for one release: a one-line question answered in your own words.
 
 ## Messages: reactions, replies, forwards, edits, deletes
@@ -153,7 +159,7 @@ A run mid-turn is marked `failed` and the thread is placed again (avoiding that 
 another computer", the last summary and the checklist. A run between turns just closes; the next message starts on
 another computer. Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
-**Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/broker/checkpoints.go`):
+**Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/broker/threads/checkpoints.go`):
 
 1. At every turn end the daemon archives the thread's folder: a git worktree becomes a work-in-progress commit of
    tracked and untracked, non-ignored files, carried as a git bundle against the base commit; a plain folder is a tar.

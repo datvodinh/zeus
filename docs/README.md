@@ -34,3 +34,7 @@ end-to-end tests work), and each top folder's `CLAUDE.md` (its commands).
 Docs are part of every change. A pull request that changes behavior updates the page that describes it, and a pull
 request that closes a gap removes it from `gaps.md`. File and identifier names in these pages are real: search for
 them before you trust a page that has drifted.
+
+`mise run docs` checks every page: links, headings, text GitHub would drop, and that each diagram's picture in
+`diagrams/` is drawn from its current Mermaid source (`mise run docs:diagrams` redraws them). See
+[development.md](development.md#docs).
