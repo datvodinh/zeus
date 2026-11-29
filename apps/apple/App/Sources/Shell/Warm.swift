@@ -37,9 +37,9 @@ struct WarmTabs: ViewModifier {
                 if nav.tab == set { select(start) }
                 try? await Task.sleep(for: .milliseconds(30))
                 #if os(iOS)
-                await TabBarLook.still()
+                let frames = await TabBarLook.still()
                 #if DEBUG
-                ChromeProbe.shared.uncovered()
+                ChromeProbe.shared.uncovered(frames)
                 #endif
                 #endif
                 warm = true
@@ -75,17 +75,21 @@ struct OnVisit: ViewModifier {
 /// What the tab bar looks like on screen in this frame: the place and opacity of every layer in it.
 @MainActor
 enum TabBarLook {
-    /// Returns once the bar has not moved for 4 frames, or after 0.7 s.
-    static func still() async {
+    /// Returns once the bar has not moved for 4 frames, or after 0.7 s, with how many frames it looked at.
+    @discardableResult
+    static func still() async -> Int {
         let start = CACurrentMediaTime()
         var last = now()
         var same = 0
+        var frames = 0
         while same < 4, CACurrentMediaTime() - start < 0.7 {
             try? await Task.sleep(for: .milliseconds(16))
             let look = now()
+            frames += 1
             same = look == last ? same + 1 : 0
             last = look
         }
+        return frames
     }
 
     static func now() -> [Int] {

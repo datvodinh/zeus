@@ -31,9 +31,9 @@ final class ChromeProbe {
     }
 
     /// The launch cover lifts: for the next 2 s every frame the tab bar moves in is noted.
-    func uncovered() {
+    func uncovered(_ frames: Int) {
         guard Self.on else { return }
-        append("uncovered")
+        append("uncovered after \(frames) frames")
         look = TabBarLook.now()
         watchUntil = CACurrentMediaTime() + 2
     }

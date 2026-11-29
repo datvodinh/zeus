@@ -66,7 +66,7 @@ final class TransitionTests: ShotCase {
         Thread.sleep(forTimeInterval: 2.5)
         let l = log()
         print("TRANSITION launch: [\(l.map { "\($0.ms) \($0.text)" }.joined(separator: ", "))]")
-        guard let up = l.firstIndex(where: { $0.text == "uncovered" }) else { return failures.append("launch: the cover never lifted") }
+        guard let up = l.firstIndex(where: { $0.text.hasPrefix("uncovered") }) else { return failures.append("launch: the cover never lifted") }
         let moved = l[up...].filter { $0.text == "bar moved" }
         if let first = moved.first, let last = moved.last {
             failures.append("launch: the tab bar moves from +\(first.ms - l[up].ms) to +\(last.ms - l[up].ms) ms")
@@ -119,8 +119,10 @@ final class TransitionTests: ShotCase {
         step("chat to thread", tab: false, nav: false) { see(chip); press(chip); see(el("thread-feed")) }
         step("thread back to chat", tab: false, nav: true) { tap("thread-back"); see(el("composer")) }
         step("chat to thread again", tab: false, nav: false) { press(chip); see(el("thread-feed")) }
+        step("thread swipe back to chat", tab: false, nav: true) { swipeBack(); see(el("project-name-capsule")) }
+        step("chat to thread, third", tab: false, nav: false) { press(chip); see(el("thread-feed")) }
         cancelled("thread swipe let go", nav: false, page: el("thread-feed"))
-        step("thread swipe back to chat", tab: false, nav: true) { swipeBack(); see(el("composer")) }
+        step("thread swipe back to chat, after letting go", tab: false, nav: true) { swipeBack(); see(el("project-name-capsule")) }
         hideKeyboard()
 
         step("settings sheet over chat", tab: false, nav: true) {
@@ -130,8 +132,9 @@ final class TransitionTests: ShotCase {
 
         for round in ["first", "again"] {
             for t in ["Inbox", "Schedules", "Machines", "Projects"] {
+                let seen = log().last?.ms ?? 0
                 step("tab to \(t), \(round)", tab: true, nav: true) { app.tabBars.buttons[t].firstMatch.tap() }
-                if t == "Schedules", round == "first", !log().contains(where: { $0.text == "scene schedules" }) {
+                if t == "Schedules", round == "first", !log().contains(where: { $0.ms > seen && $0.text == "scene schedules" }) {
                     failures.append("Schedules, first visit: its entrance did not play")
                 }
             }

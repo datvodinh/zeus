@@ -45,7 +45,12 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
     }
 
     public func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-        g !== interactivePopGestureRecognizer || (viewControllers.count > 1 && EdgeSwipe.off.isEmpty)
+        guard g === interactivePopGestureRecognizer else { return true }
+        let begins = viewControllers.count > 1 && EdgeSwipe.off.isEmpty
+        #if DEBUG
+        ChromeProbe.shared.note("swipe \(begins ? "begins" : "refused")")
+        #endif
+        return begins
     }
 }
 #endif
