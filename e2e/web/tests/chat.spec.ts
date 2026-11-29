@@ -72,11 +72,11 @@ test("sidebar: projects, sections, new project, and counts", async ({ app, broke
   const side = app.getByTestId("sidebar");
   await expect(side).toContainText("Billing web");
   await expect(side).toContainText("Data reports");
-  // Home opens the first project's chat; its sections are listed under it.
-  await expect(app.getByTestId("title")).toHaveText("Billing web");
-  for (const s of ["Chat", "Threads", "Schedules", "Library"]) await expect(side.getByRole("link", { name: s, exact: true })).toBeVisible();
-  await side.getByRole("link", { name: "Data reports" }).click();
+  // Home opens the chat of the project at the top of the list, the latest one; its sections are listed under it.
   await expect(app.getByTestId("title")).toHaveText("Data reports");
+  for (const s of ["Chat", "Threads", "Schedules", "Library"]) await expect(side.getByRole("link", { name: s, exact: true })).toBeVisible();
+  await side.getByRole("link", { name: "Billing web" }).click();
+  await expect(app.getByTestId("title")).toHaveText("Billing web");
 
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");
