@@ -37,7 +37,8 @@ second set of screens:
   the Schedules and Machines buttons), so they share one look and dim together in an inactive window. Two actions
   side by side are two circles with a fixed toolbar spacer between them. The threads button is the system's
   prominent button in white 20% while the pane is open. The system clips a button's label to its 36 circle, so the
-  threads button's needs-you dot is placed from the glyph's center and sits whole inside the circle.
+  threads button's needs-you dot is placed from the glyph's center (+8, -10.5) and sits whole inside the circle,
+  clear of the glyph.
 - A thread's last item rests clear of the fade above the input bar (`BottomFade`, shared with the iPhone): the fade
   starts under it and is solid by the bar's top edge, so content dims only while it scrolls under.
 - Machines (`MacMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
