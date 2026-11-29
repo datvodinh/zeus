@@ -82,7 +82,20 @@ private final class EdgeSwipeGate: NSObject, UIGestureRecognizerDelegate {
         nav?.interactiveContentPopGestureRecognizer?.isEnabled = on
         #if DEBUG
         ChromeProbe.shared.note("swipe \(on ? "on" : "off")")
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(1200))
+            guard let nav = self?.nav, let e = nav.interactivePopGestureRecognizer else { return }
+            let c = nav.interactiveContentPopGestureRecognizer
+            ChromeProbe.shared.note("diag \(type(of: e)) on=\(e.isEnabled) gate=\(e.delegate === self) view=\(e.view == nil ? "nil" : String(describing: type(of: e.view!))) win=\(e.view?.window != nil) | content on=\(c?.isEnabled ?? false) d=\(c?.delegate.map { String(describing: type(of: $0)) } ?? "nil") same=\(c === e) bar=\(nav.isNavigationBarHidden) tc=\(nav.transitionCoordinator != nil)")
+        }
         #endif
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        #if DEBUG
+        ChromeProbe.shared.note("diag touch x=\(Int(touch.location(in: nil).x))")
+        #endif
+        return true
     }
 
     func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {

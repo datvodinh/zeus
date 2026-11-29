@@ -79,6 +79,39 @@ final class TransitionTests: ShotCase {
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)))
     }
 
+    func testSwipeDiag() async throws {
+        executionTimeAllowance = 300
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.machine("linux-02", repos: ["acme/billing-web"])
+        try await launch()
+        let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
+        see(row)
+        row.tap()
+        see(el("composer"))
+        send("start: push the branch")
+        see(needsYou(), 60)
+        hideKeyboard()
+        let chip = threadLink()
+        func go(_ name: String, x: CGFloat, y: CGFloat, hold: TimeInterval, v: XCUIGestureVelocity, wait: TimeInterval) {
+            if !el("thread-back").exists { press(chip); see(el("thread-back")) }
+            Thread.sleep(forTimeInterval: wait)
+            let last = log().last?.ms ?? 0
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+                .press(forDuration: hold, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y)), withVelocity: v, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 1.5)
+            print("DIAG \(name): popped=\(!el("thread-back").exists) [\(log().filter { $0.ms > last }.map(\.text).joined(separator: ", "))]")
+        }
+        go("x0.01 wait2", x: 0.01, y: 0.55, hold: 0.05, v: .default, wait: 2)
+        print("DIAG log \(log().suffix(12).map { "\($0.ms) \($0.text)" }.joined(separator: "; "))")
+        go("x0.01 wait4", x: 0.01, y: 0.55, hold: 0.05, v: .default, wait: 4)
+        go("x0 wait2", x: 0, y: 0.55, hold: 0.05, v: .default, wait: 2)
+        go("x0 hold0", x: 0, y: 0.55, hold: 0, v: .fast, wait: 2)
+        go("x0.01 y0.3", x: 0.01, y: 0.3, hold: 0.05, v: .default, wait: 2)
+        go("x0.03", x: 0.03, y: 0.3, hold: 0.05, v: .default, wait: 2)
+        go("x0.3 content", x: 0.3, y: 0.3, hold: 0.05, v: .default, wait: 2)
+    }
+
     func testBarsSettleInAProject() async throws {
         try XCTSkipIf(wide)
         executionTimeAllowance = 300
