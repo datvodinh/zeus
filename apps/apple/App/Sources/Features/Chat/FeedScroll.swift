@@ -1,0 +1,141 @@
+import ClientKit
+import CoreFFI
+import SwiftUI
+
+/// A feed that keeps to the bottom while you're at the bottom.
+struct FeedScroll<Content: View, Top: View>: View {
+    let last: String
+    /// A thread starts at the top when it is short (live screen, Plan, transcript) and fades out under the pinned
+    /// live screen; chat sits at the bottom.
+    var top = false
+    var fade = false
+    /// A question off screen: the white capsule above the composer scrolls to it.
+    var jump: (id: String, title: String)?
+    @ViewBuilder var content: Content
+    @ViewBuilder var header: (ScrollViewProxy) -> Top
+    @State private var nearBottom = true
+    @State private var fresh = false
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.mac ? 10 : 12) {
+                    content
+                    Color.clear.frame(height: 1).id("bottom")
+                }
+                .padding(.horizontal, Theme.mac ? 28 : Theme.S.edge)
+                .padding(.top, fade ? FeedScroll.fadeHeight : 8)
+                .frame(maxWidth: Theme.mac ? 720 : .infinity)
+                .frame(maxWidth: .infinity)
+            }
+            .screen()
+            .modifier(TopFade(on: fade, height: FeedScroll.fadeHeight))
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(.bottom, for: .sizeChanges)
+            .defaultScrollAnchor(top ? .top : .bottom, for: .alignment)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self) { g in
+                g.visibleRect.maxY >= g.contentSize.height - 80
+            } action: { _, near in
+                nearBottom = near
+                if near { fresh = false }
+            }
+            .onChange(of: last) { _, _ in
+                if nearBottom {
+                    withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                } else {
+                    withAnimation(.easeOut(duration: 0.2)) { fresh = true }
+                }
+            }
+            .overlay(alignment: .top) { header(proxy).padding(.top, 8) }
+            .overlay(alignment: .bottom) {
+                if let jump {
+                    Button {
+                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo(jump.id, anchor: .center) }
+                    } label: {
+                        HStack(spacing: 8) {
+                            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.ink).frame(width: 9, height: 9)
+                            Text(jump.title).font(.scaled(size: 16, weight: .semibold)).lineLimit(1)
+                            Image(systemName: "arrow.down").font(.scaled(size: 14, weight: .semibold))
+                        }
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 16)
+                        .frame(height: 40)
+                        .background(Capsule().fill(Theme.needsYou))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .accessibilityIdentifier("jump-to-question")
+                } else if fresh {
+                    Button {
+                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        fresh = false
+                    } label: {
+                        ActivityCapsule(text: "New activity", spinning: false, icon: "arrow.down")
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                    .accessibilityIdentifier("new-activity")
+                }
+            }
+        }
+    }
+}
+
+extension FeedScroll {
+    static var fadeHeight: CGFloat { 24 }
+}
+
+/// Content fading out under a bottom bar. It starts 12 above the bar's area, under the last item at rest, and is solid by the bar's top edge.
+struct BottomFade: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if on {
+                GeometryReader { g in
+                    let h = g.safeAreaInsets.bottom + 12
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 20 / h))],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: h)
+                    }
+                    .ignoresSafeArea(edges: .bottom)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+/// Content fading out over its top edge, for a feed pinned under something that isn't a bar.
+private struct TopFade: ViewModifier {
+    let on: Bool
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        if on {
+            content.mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: height)
+                    Color.black.ignoresSafeArea(edges: [.horizontal, .bottom])
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension FeedScroll where Top == EmptyView {
+    init(last: String, jump: (id: String, title: String)? = nil, @ViewBuilder content: () -> Content) {
+        self.last = last
+        self.jump = jump
+        self.content = content()
+        header = { _ in EmptyView() }
+    }
+}

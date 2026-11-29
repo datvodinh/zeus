@@ -41,7 +41,7 @@ in the pull request that closes it.
 | Machines > Screen in the apps | The Screen list under each computer (live thumbnails, who drives), opening the standing desktop, the control view | Built on iPhone (computer page, Screen grid, watch, Control view); the web app still has only Take Over on a thread | `apps/client` |
 | Real screens (host) | Off until you turn it on (passkey); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Built for Linux X11 (`-host-screen`, the two switches with the passkey, control with the passkey, agents on it, iPhone Real screen group); not on macOS, Windows or Wayland, and the web app has no switches | `daemon`, `apps/client` |
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/fleet/install.go`), Finish setup |
-| Touch control on iPhone | Tap, drag, two-finger scroll, trackpad mode, key bar, paste; hand back after 2 minutes in the background | Take over sends click, type, key and scroll | `ThreadScreens.swift` `TakeoverScreen` |
+| Touch control on iPhone | Tap, drag, two-finger scroll, trackpad mode, key bar, paste; hand back after 2 minutes in the background | Take over sends click, type, key and scroll | `Features/Desktops/ControlScreen.swift` `TakeoverScreen` |
 
 ## Live thread cards and steps (contract 15, designed 2026-11-27)
 

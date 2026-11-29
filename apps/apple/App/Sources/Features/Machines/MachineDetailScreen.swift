@@ -1,0 +1,248 @@
+import ClientKit
+import CoreFFI
+import SwiftUI
+
+struct MachineDetailScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    let id: String
+    var details = false
+    @State private var leases: [(String, Protocol_V1_LeaseInfo)] = []
+    @State private var calls: [Protocol_V1_CapabilityCallInfo] = []
+    @State private var confirm = false
+
+    var body: some View {
+        let fleet = client.fleet()
+        Group {
+            if let m = fleet.machines.first(where: { $0.id == id }) {
+                ScrollView {
+                    Group {
+                        if m.status == "pending" {
+                            ApproveMachine(machine: m)
+                        } else if m.role == "capability" {
+                            node(m)
+                        } else if details || !nav.compact {
+                            computer(m, working: workByMachine(model, client)[m.id] ?? [])
+                        } else {
+                            overview(m, working: workByMachine(model, client)[m.id] ?? [], desktops: DesktopWords.sorted(fleet.desktops.filter { $0.machine == m.id }))
+                        }
+                    }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: 720)
+                    .frame(maxWidth: .infinity)
+                }
+                .screen()
+                .navigationTitle(Theme.mac ? m.name : details ? "Details" : m.name)
+                .inlineTitle()
+                .navigationSubtitle(Theme.mac ? (m.role == "capability" ? "Node · \(Fmt.env(m.env))" : "\(Fmt.env(m.env)) · \(m.stateWord.lowercased())") : "")
+            } else {
+                EmptyState(title: "")
+            }
+        }
+        .task(id: "fleet") { await client.watching([Streams.fleet]) }
+        .task(id: id) { await load() }
+    }
+
+    private func load() async {
+        if let c = try? await client.call(.credentialList(.init()), { if case .credentials(let x) = $0 { x } else { nil } }) {
+            let name = client.fleet().machines.first { $0.id == id }?.name ?? ""
+            leases = c.credentials.flatMap { cr in
+                cr.leases.filter { $0.machineName == name && $0.expiresMs > Fmt.nowMs() }.map { (cr.name, $0) }
+            }
+        }
+        while !Task.isCancelled {
+            if let r = try? await client.call(.nodeCalls(.with { $0.machine = id }), { if case .nodeCalls(let x) = $0 { x } else { nil } }) {
+                calls = r.calls
+            }
+            try? await Task.sleep(for: .seconds(15))
+        }
+    }
+
+    private func decide(_ m: MachineVm, env: String, harnesses: [String], hostScripts: Bool? = nil) {
+        Task {
+            await model.run(.machineDecide(.with {
+                $0.machine = m.id
+                $0.decision = "update"
+                $0.env = env
+                $0.harnesses = harnesses
+                if let hostScripts { $0.hostScripts = hostScripts }
+            }))
+        }
+    }
+
+    private func envPicker(_ m: MachineVm) -> some View {
+        PickCell(label: "Environment", selection: Binding(get: { m.env }, set: { decide(m, env: $0, harnesses: m.harnesses) }),
+                 options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")], id: "machine-env")
+    }
+
+    /// iPhone: the busiest desktop live on top, then Screen, Threads here, Agents and Details.
+    @ViewBuilder
+    private func overview(_ m: MachineVm, working: [ThreadVm], desktops: [DesktopVm]) -> some View {
+        let top = desktops.first { $0.state == "ready" && $0.driver != "none" }
+        let agents = m.harnesses.filter { $0 != "script" }.map(Fmt.harness)
+        VStack(alignment: .leading, spacing: Theme.S.section) {
+            StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", osName(m.os), Fmt.env(m.env)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+                .frame(maxWidth: .infinity)
+            if let top {
+                Button { nav.open(.desktop(top.id)) } label: {
+                    VStack(alignment: .leading, spacing: 10) {
+                        DesktopPicture(desktop: top, radius: Theme.R.card)
+                        StatusWords(.running, "\(top.title) \u{00B7} \(DesktopWords.driver(top))")
+                            .padding(.horizontal, 4)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("machine-live")
+            }
+            Group2 {
+                if m.desktops || m.host {
+                    let driving = desktops.filter { $0.state == "ready" && $0.driver == "agent" }
+                    Cell("Screen", sub: screenLine(desktops.count, driving), action: { nav.open(.desktops(m.id)) })
+                        .accessibilityIdentifier("machine-screen")
+                    Sep()
+                }
+                Cell("Threads here", sub: working.isEmpty ? "None now" : working.map(\.title).joined(separator: " \u{00B7} "),
+                     action: { nav.open(.machineThreads(m.id)) })
+                    .accessibilityIdentifier("machine-threads")
+                Sep()
+                Cell("Agents", sub: agents.isEmpty ? "None" : agents.joined(separator: " \u{00B7} "), action: { nav.open(.agents) })
+            }
+            Group2 {
+                Cell("Details", sub: [osName(m.os), m.arch, m.version].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+                     action: { nav.open(.machineDetails(m.id)) })
+                    .accessibilityIdentifier("machine-details")
+            }
+        }
+        .region("machine-detail")
+    }
+
+    private func osName(_ os: String) -> String {
+        ["darwin": "macOS", "macos": "macOS", "linux": "Linux", "windows": "Windows"][os] ?? os
+    }
+
+    private func screenLine(_ n: Int, _ driving: [DesktopVm]) -> String {
+        let count = n == 1 ? "1 desktop" : "\(n) desktops"
+        guard let d = driving.first else { return count }
+        return "\(count) \u{00B7} \(DesktopWords.agent(d)) driving \(driving.count == 1 ? "one" : "\(driving.count)")"
+    }
+
+    @ViewBuilder
+    private func computer(_ m: MachineVm, working: [ThreadVm]) -> some View {
+        let screens = m.desktops || m.host
+        let desktops = client.fleet().desktops.filter { $0.machine == m.id }
+        VStack(alignment: .leading, spacing: Theme.S.section) {
+            Button { if screens { nav.open(.desktops(m.id)) } } label: {
+                Group {
+                    if let t = working.first {
+                        ThreadFace(thread: t, radius: 12)
+                    } else {
+                        Text(m.stateWord).font(Theme.F.caption).foregroundStyle(Theme.text3)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .aspectRatio(16 / 10, contentMode: .fit)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg3))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(8)
+                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
+            }
+            .buttonStyle(.plain)
+            .disabled(!screens)
+            Text(m.name).font(Theme.F.title2).frame(maxWidth: .infinity)
+            if screens {
+                Group2 {
+                    Cell("Screen", sub: screenLine(desktops.count, desktops.filter { $0.state == "ready" && $0.driver == "agent" }),
+                         action: { nav.open(.desktops(m.id)) })
+                        .accessibilityIdentifier("details-screen")
+                }
+            }
+            if !working.isEmpty {
+                Group2(head: "Working on") {
+                    ForEach(Array(working.enumerated()), id: \.element.id) { i, w in
+                        if i > 0 { Sep() }
+                        Cell(w.title, sub: model.project(w.project)?.name ?? "", action: { nav.open(.thread(w.id)) })
+                    }
+                }
+            }
+            Group2 {
+                envPicker(m)
+                Sep()
+                Cell("Agents", value: m.harnesses.filter { $0 != "script" }.map(Fmt.harness).joined(separator: ", "))
+            }
+            if !leases.isEmpty {
+                Group2(head: "Leased now") {
+                    ForEach(Array(leases.enumerated()), id: \.offset) { i, l in
+                        if i > 0 { Sep() }
+                        Cell(l.0, value: Fmt.minutesLeft(l.1.expiresMs), mono: true)
+                    }
+                }
+            }
+            Group2(head: "Scripts") {
+                Cell("Sandbox", value: m.sandbox ? "Available" : "Not on this computer").accessibilityIdentifier("machine-sandbox")
+                Sep()
+                ToggleCell(label: "Run Outside the Sandbox", isOn: Binding(get: { m.hostScripts }, set: {
+                    decide(m, env: m.env, harnesses: [], hostScripts: $0)
+                }))
+            }
+            remove(m)
+        }
+        .region("machine-detail")
+    }
+
+    @ViewBuilder
+    private func node(_ m: MachineVm) -> some View {
+        let allowed = model.projects.filter { $0.machines.isEmpty || $0.machines.contains(m.name) }
+        VStack(alignment: .leading, spacing: Theme.S.section) {
+            Group2(head: "Commands") {
+                ForEach(Array(m.commands.enumerated()), id: \.offset) { i, c in
+                    if i > 0 { Sep() }
+                    Cell(c.signature, value: c.write ? "Write" : "Read", mono: true).accessibilityIdentifier("node-command")
+                }
+            }
+            if !calls.isEmpty {
+                Group2(head: "Recent calls") {
+                    ForEach(Array(calls.enumerated()), id: \.offset) { i, r in
+                        if i > 0 { Sep() }
+                        let today = Calendar.current.isDateInToday(Fmt.date(r.atMs))
+                        Cell("\(today ? Fmt.clock(r.atMs) : Fmt.dayTime(r.atMs)) · \(r.threadTitle)", value: callResult(r),
+                             action: r.thread.isEmpty ? nil : { nav.open(.thread(r.thread)) })
+                            .accessibilityIdentifier("node-call")
+                    }
+                }
+            }
+            Group2(head: "Access") {
+                envPicker(m)
+                Sep()
+                Cell("Projects", value: allowed.count == model.projects.count ? "All projects"
+                     : allowed.isEmpty ? "None" : allowed.map(\.name).joined(separator: ", "))
+            }
+            remove(m)
+        }
+        .region("node-detail")
+    }
+
+    private func callResult(_ r: Protocol_V1_CapabilityCallInfo) -> String {
+        switch r.status {
+        case "ok": return "Succeeded · \(r.rows) \(r.rows == 1 ? "row" : "rows")"
+        case "denied": return "Denied"
+        case "running": return "Running"
+        default: return "Failed"
+        }
+    }
+
+    private func remove(_ m: MachineVm) -> some View {
+        Button("Unpair \(m.name)", role: .destructive) { confirm = true }
+            .buttonStyle(PillButtonStyle.pillDestructiveLarge)
+            .accessibilityIdentifier("remove")
+            .confirmationDialog("Remove \(m.name)?", isPresented: $confirm) {
+                Button("Remove \(m.name)", role: .destructive) {
+                    Task {
+                        if await model.run(.machineDecide(.with { $0.machine = m.id; $0.decision = "revoke" })) != nil { nav.back() }
+                    }
+                }
+                .accessibilityIdentifier("remove-confirm")
+            }
+    }
+}

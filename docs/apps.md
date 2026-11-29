@@ -197,7 +197,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
-  **Overview** (`Screens/OverviewScreens.swift`, design system 43), a full page with back, "Overview" and a glass plus
+  **Overview** (`Features/Overview/`, design system 43), a full page with back, "Overview" and a glass plus
   that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav
   row. Threads lists Needs you (asking, waiting on a sign-in or failed), Working (queued and waiting for a computer
   too), Recent files (no count; the newest eight as 148 pt cards that scroll sideways; on a card the time never truncates, the thread name gives way) and Done (finished threads, the latest
@@ -210,7 +210,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
-  its plan and use, the key in use, "Not signed in", or "Sign in again" (`Screens/SignInScreens.swift`), then the
+  its plan and use, the key in use, "Not signed in", or "Sign in again" (`Features/SignIn/Harnesses.swift`), then the
   Coordinator; the list is fixed, so there is no Add button. Agents and a harness's page are grouped lists like
   Machines (component 13). A harness's page has the sign-in ("✓ Signed in", the plan's Used meter with its reset
   time, or "<vendor> signed you out" with the threads waiting on it), Model and API key, and Sign Out. Sign In opens
@@ -335,7 +335,7 @@ coordinator's as file cards.
    socket, never over LiveKit. A desktop is named by `desktop` (`run:<run>` for an agent's, `sandbox:<machine>` for
    the standing one, `host:<machine>` for the real screen); `run` alone still works, and names the real screen while
    it is lent to that run.
-5. **Control view (iPhone, `Screens/DesktopScreens.swift`):** a glass bar with Hand Back, the input mode (Touch or
+5. **Control view (iPhone, `Features/Desktops/ControlScreen.swift`):** a glass bar with Hand Back, the input mode (Touch or
    Trackpad, remembered per computer), the keyboard and More (Paste from iPhone, Right Click). Touch: tap clicks, double
    tap double-clicks, a long press right-clicks, one finger drags, two fingers scroll. Trackpad: one finger moves a
    cursor, tap clicks there. The key bar has esc, tab, ctrl, option, cmd (Super on Linux), arrows and Paste; a
