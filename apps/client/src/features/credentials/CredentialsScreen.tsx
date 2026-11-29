@@ -5,11 +5,11 @@ import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { AddCredentialSheet } from "../../components/credentials/AddCredentialSheet.tsx";
 import { useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
-import { AddCredentialSheet } from "./AddCredentialSheet.tsx";
 import { CredentialDetail } from "./CredentialDetail.tsx";
 import { keyOf, kindName } from "./credentials.ts";
 

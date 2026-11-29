@@ -31,6 +31,13 @@ of one merge only produce duplicate builds.
 
 No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
+## Where runs go
+
+Only what needs a Mac or an iPhone runs on Apple's side (Xcode Cloud, or the self-hosted Mac). Everything that runs
+on Linux runs on the Linux server: lint, type checks, builds, `mise run e2e:go`, `mise run e2e:web`, and above all
+the long ones (a full suite, a long build). An agent in a cloud session sends those to the server too, in its own
+`git worktree` so the checkout there is untouched; the cloud session is the fallback when the server is unreachable.
+
 ## Before you push
 
 Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). The pre-push hook
@@ -40,7 +47,7 @@ whether it needs an end-to-end run at all, then run only the affected tests.
 | Change | What to run |
 | --- | --- |
 | Docs, comments, copy, CI config | Nothing |
-| `services/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 -run 'TestA\|TestB' .` |
+| `services/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 ./inbox ./threads` (one folder per feature), or some of them with `-run 'TestA\|TestB'` |
 | `packages/`, `apps/client/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
 | `apps/apple/`, `crates/client-core`, `crates/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
 | `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |

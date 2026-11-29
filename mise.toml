@@ -65,7 +65,7 @@ run = "git config core.hooksPath .githooks"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date (CI)"
-run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src packages/protocol/src packages/tokens packages/ui/src apps/apple/Shared/Sources/Components services/internal/broker/icons.gen.go"]
+run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src packages/protocol/src packages/tokens packages/ui/src apps/apple/Shared/Sources/Components services/internal/broker/projects/icons.gen.go"]
 
 [tasks.e2e]
 description = "Every end-to-end lane that runs on Linux (the only tests in this repo)"
@@ -74,7 +74,7 @@ run = ["mise run e2e:go", "mise run e2e:web"]
 [tasks."e2e:go"]
 description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
 dir = "e2e/go"
-run = "go test -count=1 -timeout 20m ./..."
+run = "go test -count=1 -p 1 -timeout 20m ./..."
 
 [tasks."e2e:web"]
 description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"

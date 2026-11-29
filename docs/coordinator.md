@@ -2,7 +2,7 @@
 
 One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. It is
 **not** an agent session that lives on a machine. It is a Zeus service (`services/cmd/coordinator`,
-`services/internal/coordinator`) plus broker logic (`services/internal/broker/coord.go`) that runs each coordinator
+`services/internal/coordinator`) plus broker logic (`services/internal/broker/chat/`) that runs each coordinator
 turn on whichever harness you set as its host. Its state (memory, host session, which host is active) lives in the
 broker, so no harness is locked in.
 
@@ -86,7 +86,7 @@ sequenceDiagram
 
 ### Answer or delegate
 
-The broker holds every host to the brief (`budget` in `broker/coord.go`), whichever harness it is:
+The broker holds every host to the brief (`budget` in `broker/chat/`), whichever harness it is:
 
 - **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
   `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `schedule_list`,
@@ -101,7 +101,7 @@ The broker holds every host to the brief (`budget` in `broker/coord.go`), whiche
 
 While a wake runs, the coordinator service forwards the host's thinking, text and tool calls to the broker as they
 come (`live.go`, request `coord.events`, up to 200 events per call). The broker accepts them only from the coordinator
-connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/coord.go`):
+connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/chat/`):
 
 | Host output | In the chat |
 | --- | --- |
@@ -168,7 +168,7 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 
 ## Project memory
 
-Memory is entries, not files (`memory_entries`, `services/internal/broker/memory.go`). Each has a kind (`fact`,
+Memory is entries, not files (`memory_entries`, `services/internal/broker/memory`). Each has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who
 wrote it (you, the coordinator or a thread), a version, and a status: `proposed`, `active`, `rejected` or `superseded`.
 Every edit keeps the earlier text in `memory_versions`, and nothing is overwritten: a newer fact supersedes the old one.
@@ -192,7 +192,7 @@ the next schedules, within 2,000 characters; derived, never written), **Rules** 
 commitments**, **Knowledge** (pinned first, then newest) and proposals waiting for review. What does not fit is a
 `memory_search` away. Workers see the project's and the workspace's entries for their environment.
 
-**Commitments and upkeep** (`memory_upkeep.go`). A commitment can carry `due` (RFC 3339, or `2026-11-27 09:00` or a
+**Commitments and upkeep** (`memory/upkeep.go`). A commitment can carry `due` (RFC 3339, or `2026-11-27 09:00` or a
 date in your time zone). When it comes due the broker wakes the coordinator once with `commitment.due`; the
 coordinator keeps it, moves it (a new `due`) or marks it `done`, which takes it out of the brief and keeps it in
 history. Each night at 03:00 in your time zone the broker, without a model, rejects proposals nobody reviewed in 7

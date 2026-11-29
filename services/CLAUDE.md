@@ -5,7 +5,7 @@ One Go module, three binaries (`cmd/broker`, `cmd/coordinator`, `cmd/daemon`). E
 `internal/broker/db/migrations/` or `internal/broker/db/queries/` (the broker applies migrations on start). `gen/protocolv1` and `internal/broker/db/gen/store` are generated.
 
 New code: a broker feature goes in its own package under `internal/broker/<feature>/` with its own `Service` type, not
-as more methods on `Server` (layout and feature names in `docs/structure.md`). No package that holds only `doc.go`.
+as more methods on `Server` (layout and feature names in `docs/structure.md`; `internal/broker/schedules` is the model). No package that holds only `doc.go`.
 
 Daemon releases: `go run ./cmd/release keygen -out release.key` once (keep the key offline; it prints the public key).
 Build each daemon with `-ldflags "-X …/internal/common.Version=1.2.0 -X …/internal/common.ReleaseKey=<public key>"`,

@@ -1,72 +1,19 @@
-// Project chat with the coordinator; the inspector shows threads that are working and ones that need you.
-import type { ThreadVm } from "@app/client";
 import { Composer } from "@app/ui";
-import { useEffect, useLayoutEffect, useRef } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
-import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
-import { stateLine } from "../../components/thread/stateLine.ts";
-import { ThreadFace } from "../../components/thread/ThreadFace.tsx";
+import { ThreadMiniCard } from "../../components/thread/ThreadMiniCard.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
+import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 
+// Project chat with the coordinator; the inspector shows threads that are working and ones that need you.
 /** Keeps a feed pinned to the bottom while you're at the bottom. */
-export function useStickToBottom(dep: unknown) {
-  const ref = useRef<HTMLDivElement>(null);
-  const atBottom = useRef(true);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const f = () => {
-      atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    };
-    el.addEventListener("scroll", f, { passive: true });
-    return () => el.removeEventListener("scroll", f);
-  }, []);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el && atBottom.current) el.scrollTop = el.scrollHeight;
-  }, [dep]);
-  return ref;
-}
-
-export function ThreadMiniCard({ t }: { t: ThreadVm }) {
-  const card = (
-    <button
-      type="button"
-      className="mcard"
-      style={{ textAlign: "left" }}
-      onClick={() => navigate(`/t/${t.id}`)}
-      data-testid="thread-card"
-    >
-      <span className="face">
-        <ThreadFace thread={t} />
-      </span>
-      <span className="t">
-        <b style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.title}</b>
-      </span>
-      <small style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        {stateLine(t)}
-      </small>
-    </button>
-  );
-  if (!(t.state === "needs_you" && t.signIn)) return card;
-  return (
-    <div className="col" style={{ gap: 8 }}>
-      {card}
-      <div className="chips">
-        <OpenSignIn t={t} />
-      </div>
-    </div>
-  );
-}
-
 export function ChatScreen({ project }: { project: string }) {
   const c = useClient();
   const wide = useWide();

@@ -32,6 +32,58 @@ linters:
           deny:
             - pkg: example.com/app/services/internal/broker
               desc: the daemon must not import broker packages
+        # A broker feature package reaches the rest of the broker through its Host interface, never by importing
+        # another feature. Add each new feature package to files and to deny. fleet is the layer below: features may import it.
+        features-stand-alone:
+          files:
+            - "**/internal/broker/schedules/**"
+            - "**/internal/broker/memory/**"
+            - "**/internal/broker/files/**"
+            - "**/internal/broker/fleet/**"
+            - "**/internal/broker/logins/**"
+            - "**/internal/broker/desktops/**"
+            - "**/internal/broker/inbox/**"
+            - "**/internal/broker/projects/**"
+            - "**/internal/broker/agents/**"
+            - "**/internal/broker/credentials/**"
+            - "**/internal/broker/models/**"
+            - "**/internal/broker/nodes/**"
+            - "**/internal/broker/forge/**"
+          deny:
+            - pkg: example.com/app/services/internal/broker/server
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/gateway
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/threads
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/chat
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/inbox
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/desktops
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/files
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/memory
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/projects
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/agents
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/credentials
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/models
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/nodes
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/forge
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/sessions
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/schedules
+              desc: a broker feature package never imports another feature; use its Host interface
+            - pkg: example.com/app/services/internal/broker/logins
+              desc: a broker feature package never imports another feature; use its Host interface
         # Pure packages: no I/O, no database, no network.
         pure-packages:
           files:

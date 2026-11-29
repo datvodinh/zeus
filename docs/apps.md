@@ -16,7 +16,7 @@ component contracts in `design/components.json`.
 
 `crates/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
 `Core::ingest`, which folds it into per-stream state (by `seq`, merged by `id`, `fold.rs`) and returns which stream
-changed (or nothing for a duplicate). Views (`view.rs`) are plain structs per screen: chat, thread, inbox, fleet.
+changed (or nothing for a duplicate). Views (`view/`, one file per screen; `screens.rs` builds them) are plain structs per screen: chat, thread, inbox, fleet.
 Questions are `QuestionVm` (an `Item::Question` in chat and thread feeds, open ones in `InboxView.questions`); an
 approval that has a question (`ApprovalVm.question`) is not a feed item. The
 chat view carries the coordinator's live output like a thread carries an agent's: `working` and `working_since_ms`
@@ -37,7 +37,7 @@ Golden streams in `proto/testdata` exercise the fold.
 The Projects list is a list of chats (contract 18). `project.list` answers whole rows, pinned first and then by the
 latest message (`project.list {archived: true}` lists the archived ones), and the `projects` stream carries
 `project.changed` with the whole row (`p:<id>`) whenever it changes, at most once a second per project
-(`broker/projectrows.go`; any event on a project's chat stream schedules it). A row is:
+(`broker/projects/rows.go`; any event on a project's chat stream schedules it). A row is:
 
 - `avatar`: `<look>-<tone>` from `design/avatars.json` (twelve Mochi busts, three circle tones). The broker picks the
   first look no other project uses, starting at FNV-1a of the project id, and gives older projects theirs on start.
@@ -220,7 +220,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 ## Project files
 
 Each project's files (the folder every run gets, [agents.md](agents.md#worker-sessions)) are open to the apps too.
-Code: `services/internal/broker/files_app.go`.
+Code: `services/internal/broker/files` (`app.go`, `http.go`).
 
 | Request or route | What it does |
 | --- | --- |
@@ -278,7 +278,7 @@ coordinator's as file cards.
 
 A computer run sends a small still of its screen (640 wide) every 30 seconds, the first as soon as the screen is up,
 whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the broker keeps instead of relaying
-(`services/internal/broker/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
+(`services/internal/broker/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
 store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
 `Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
 machine tiles (`Kit/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no

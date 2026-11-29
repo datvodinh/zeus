@@ -1,135 +1,56 @@
 package broker
 
 import (
-	"encoding/json"
-	"strings"
+	"context"
+	"errors"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/agents"
 	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/broker/db/pgval"
+	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/broker/threads"
+	"example.com/app/services/internal/common/wire"
 )
 
-func ms(t pgtype.Timestamptz) int64 {
-	if !t.Valid {
-		return 0
+func ms(t pgtype.Timestamptz) int64 { return pgval.Ms(t) }
+
+func text(t pgtype.Text) string { return pgval.Text(t) }
+
+func ptext(s string) pgtype.Text { return pgval.PText(s) }
+
+// The thread and machine converters live with their packages; these keep the short names the broker uses.
+type machineFacts = fleet.Facts
+
+type startThreadArgs = threads.StartArgs
+
+func factsOf(m store.Machine) machineFacts    { return fleet.FactsOf(m) }
+func needsFromJSON(b []byte) *pb.Needs        { return threads.NeedsFromJSON(b) }
+func providerOf(harness, model string) string { return threads.ProviderOf(harness, model) }
+func usableHarnesses(m store.Machine, has []string, as []*pb.Agent) []string {
+	return agents.Usable(m, has, as)
+}
+
+// daemonSess is one connected, approved machine.
+type daemonSess = fleet.Machine
+
+// ownRun checks a run belongs to this machine.
+func (s *Server) ownRun(ctx context.Context, d *daemonSess, runID string) (store.Run, error) {
+	r, err := s.q.GetRun(ctx, runID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return r, wire.Errf("not_found", "no such run")
+	} else if err != nil {
+		return r, err
 	}
-	return t.Time.UnixMilli()
-}
-
-func text(t pgtype.Text) string {
-	if !t.Valid {
-		return ""
+	if text(r.MachineID) != d.ID {
+		return r, wire.Errf("forbidden", "not your run")
 	}
-	return t.String
+	return r, nil
 }
 
-func ptext(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
-
-func needsFromJSON(b []byte) *pb.Needs {
-	n := &pb.Needs{}
-	_ = jsonIn.Unmarshal(b, n)
-	return n
-}
-
-func threadPB(t store.Thread) *pb.Thread {
-	return &pb.Thread{
-		Id: t.ID, Project: t.ProjectID, Title: t.Title, Goal: t.Goal, State: t.State,
-		Reason: t.Reason, Fix: t.Fix, Latest: t.Latest, Needs: needsFromJSON(t.Needs), Harness: t.Harness,
-		Provider: t.Provider, Model: t.Model, CreatedMs: ms(t.CreatedAt), UpdatedMs: ms(t.UpdatedAt),
-		ScheduleLabel: t.ScheduleLabel, PauseReason: pauseReason(t), Inbound: t.Inbound, Active: t.InTurn, SignIn: t.SignIn,
-		PlanNow: t.PlanNow, PlanTotal: t.PlanTotal, PlanStep: t.PlanStep,
-	}
-}
-
-// pauseReason: user when you paused it, no_computer when nothing fits (no machine, or no login headroom).
-func pauseReason(t store.Thread) string {
-	switch {
-	case t.State != "paused":
-		return ""
-	case t.Reason == pausedByYou:
-		return "user"
-	default:
-		return "no_computer"
-	}
-}
-
-func runPB(r store.Run, machineName string) *pb.Run {
-	return &pb.Run{
-		Id: r.ID, Thread: r.ThreadID, Machine: text(r.MachineID), MachineName: machineName, State: r.State,
-		Harness: r.Harness, Model: r.Model, StartedMs: ms(r.StartedAt), EndedMs: ms(r.EndedAt),
-	}
-}
-
-// machineFacts is what a daemon reports about its host.
-type machineFacts struct {
-	Apps      []string `json:"apps"`
-	Harnesses []string `json:"harnesses"`
-	Repos     []string `json:"repos"`
-	Secrets   []string `json:"secrets"`
-	Capacity  int      `json:"capacity"`
-	// Sandbox: the daemon can sandbox scripts. HostScripts: you allowed scripts on the host.
-	Sandbox bool `json:"sandbox"`
-	// Desktops: the daemon runs sandbox desktops (Docker or Podman and the sidecar).
-	Desktops    bool `json:"desktops"`
-	HostScripts bool `json:"hostScripts"`
-	// HostScreen: the daemon can show the computer's real screen. HostOn and AgentsOnHost are your two switches for it.
-	HostScreen   bool `json:"hostScreen"`
-	HostOn       bool `json:"hostOn"`
-	AgentsOnHost bool `json:"agentsOnHost"`
-	// Commands a capability node answers.
-	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
-}
-
-func (f machineFacts) hostOn() bool       { return f.HostScreen && f.HostOn }
-func (f machineFacts) agentsOnHost() bool { return f.hostOn() && f.AgentsOnHost }
-
-func factsOf(m store.Machine) machineFacts {
-	var f machineFacts
-	_ = json.Unmarshal(m.Facts, &f)
-	return f
-}
-
-func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timestamptz) *pb.Machine {
-	f := factsOf(m)
-	activity := "off"
-	if online {
-		activity = "idle"
-		if running > 0 {
-			activity = "work"
-		}
-	}
-	return &pb.Machine{
-		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: usableHarnesses(m, f.Harnesses, nil),
-		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: ms(m.LastSeen), Version: m.Version,
-		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: ms(lastRun),
-		Screen: &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.hostOn(), AgentsOnHost: f.agentsOnHost()},
-	}
-}
-
-func usagePB(u store.UsageMeter, running, maxParallel int32, capUSD float64) *pb.Usage {
-	return &pb.Usage{
-		Login: u.Login, Provider: u.Provider, Utilization: u.Utilization, Window: u.WindowName, ResetsMs: ms(u.ResetsAt),
-		Status: u.Status, Running: running, MaxParallel: maxParallel, SpendTodayUsd: u.SpendTodayUsd, SpendCapUsd: capUSD,
-	}
-}
-
-// providerOf maps a harness (and model) to its provider. A thread's provider is fixed at start.
-func providerOf(harness, model string) string {
-	switch harness {
-	case "claude-code", "computer-use":
-		return "anthropic"
-	case "codex":
-		return "openai"
-	case "gemini-cli":
-		return "google"
-	case "grok-build":
-		return "xai"
-	case "opencode":
-		if i := strings.Index(model, "/"); i > 0 {
-			return model[:i]
-		}
-		return "opencode"
-	}
-	return harness
+func (s *Server) daemonFor(machine string) *daemonSess {
+	return s.online.Get(machine)
 }

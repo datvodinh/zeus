@@ -1,6 +1,7 @@
 import type { CredentialInfo } from "@app/protocol";
 import { Toggle } from "@app/ui";
 import { useState } from "react";
+import { lengthLabel } from "../../components/credentials/lease.ts";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
@@ -8,7 +9,7 @@ import { useClient } from "../../hooks/useClient.ts";
 import { minutesLeft } from "../../lib/format.ts";
 import { envWord, harnessName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
-import { kindName, lengthLabel } from "./credentials.ts";
+import { kindName } from "./credentials.ts";
 import { ScopeSheet } from "./ScopeSheet.tsx";
 
 export function CredentialDetail({

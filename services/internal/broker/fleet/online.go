@@ -1,0 +1,92 @@
+// Package fleet is the computers: the ones connected right now, how one pairs, and how the daemon is installed and
+// updated.
+package fleet
+
+import (
+	"sync"
+	"time"
+
+	"example.com/app/services/internal/common/wire"
+)
+
+// Machine is one connected computer's daemon session.
+type Machine struct {
+	ID   string
+	Name string
+	Conn *wire.Conn
+	// Connected is when this session said hello.
+	Connected time.Time
+
+	mu       sync.Mutex
+	lastSeen time.Time
+}
+
+func NewMachine(id, name string, conn *wire.Conn) *Machine {
+	now := time.Now()
+	return &Machine{ID: id, Name: name, Conn: conn, Connected: now, lastSeen: now}
+}
+
+// Seen records that the computer just spoke.
+func (m *Machine) Seen() {
+	m.mu.Lock()
+	m.lastSeen = time.Now()
+	m.mu.Unlock()
+}
+
+// LastSeen is when the computer last spoke.
+func (m *Machine) LastSeen() time.Time {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.lastSeen
+}
+
+// Online is the set of connected computers, by machine id. Safe for concurrent use.
+type Online struct {
+	mu sync.Mutex
+	m  map[string]*Machine
+}
+
+func NewOnline() *Online { return &Online{m: map[string]*Machine{}} }
+
+// Add records a session and returns the one it replaces, if any.
+func (o *Online) Add(d *Machine) (prev *Machine) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if p := o.m[d.ID]; p != nil && p != d {
+		prev = p
+	}
+	o.m[d.ID] = d
+	return prev
+}
+
+// Remove forgets a session. It reports false when a newer session already took its place.
+func (o *Online) Remove(d *Machine) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.m[d.ID] != d {
+		return false
+	}
+	delete(o.m, d.ID)
+	return true
+}
+
+// Get is the session of a machine, or nil when it is offline.
+func (o *Online) Get(id string) *Machine {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.m[id]
+}
+
+// Is reports whether a machine is connected.
+func (o *Online) Is(id string) bool { return o.Get(id) != nil }
+
+// All is every connected session, in no order.
+func (o *Online) All() []*Machine {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	out := make([]*Machine, 0, len(o.m))
+	for _, d := range o.m {
+		out = append(out, d)
+	}
+	return out
+}

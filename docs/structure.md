@@ -57,7 +57,8 @@ services/internal/broker/
   server/      config, wiring, HTTP mux, housekeeping
   gateway/     the app socket, request routing, stream subscriptions
   fleet/       machine sessions, devices, install, pairing/
-  threads/     threads, sessions, steps, checkpoints
+  threads/     threads, steps, checkpoints
+  sessions/    agent sessions: list, send, spawn, wait
   chat/        messages, the coordinator wake, project rows
   inbox/       approvals, questions, policy/
   schedules/   scheduler, cronexpr/
@@ -71,13 +72,27 @@ services/internal/daemon/
   runner/  desktops/  logins/  update/  files/  checkpoint/  egress/  hook/  mcp/  …
 ```
 
-Today `db/` is in place; the rest of the broker is still one package (`internal/broker/*.go`, every handler a method
-on `Server`) and the daemon root holds 16 files. `e2e/go` becomes one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
-so the tests for a feature are a folder.
+Today every broker feature is its own package and the broker root (`internal/broker/*.go`) holds only the wiring:
+config, HTTP, housekeeping, settings, phone pushes and the host adapters. In the daemon, `update/`, `logins/`, `desktops/` and `runner/` are out of the root, which keeps the broker connection,
+pairing, state and the capability commands.
+
+How a feature package is cut out (`schedules` is the model):
+
+- `schedules.Service` holds the store, the pool, the event log and its own config. Its exported methods are what the
+  broker calls: `Request`, `Tick`, `List`, `Set`, `Act`, `Runs`, `Decided`, `ThreadEnded`, `OfThread`, `Tool`.
+- `schedules.Host` is the short list of things it needs from the rest of the broker (emit an event, start a thread,
+  cancel a run, …). `schedules_host.go` in the broker implements it over `Server`. As more features move out, a
+  host method ends up pointing at another feature's service instead of at `Server`.
+- The services are built in one place, `features.go`, and embedded in `Server` (`s.schedules`, `s.memory`, `s.files`).
+- A feature keeps its own state under its own lock (`logins` holds the running sign-ins, `desktops` who watches and drives each screen; they left `Server`). It may
+  import `fleet` for the connected computers, never another feature.
+- Column helpers shared by every feature are in `db/pgval`. `e2e/go` is one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
+so the tests for a feature are a folder; helpers more than one feature uses are in `e2e/go/kit`, and `webstack/` serves the web suite.
 
 Boundaries (`depguard` in `services/.golangci.yml`, ADR 0005): only `lease` imports `vault`; `harness` never imports
-broker or daemon code; the daemon never imports broker code; `placement`, `policy` and `cronexpr` are pure. As
-feature packages appear: a feature package never imports another feature package, and only `server` imports them all.
+broker or daemon code; the daemon never imports broker code; `placement`, `policy` and `cronexpr` are pure. A
+feature package never imports another feature package (`features-stand-alone`: add each new package to its `files`
+and `deny` lists), and only the broker root, later `server`, imports them all.
 
 ### Apple (`apps/apple/`)
 
@@ -107,12 +122,12 @@ apps/client/src/
   main.tsx
   app/          App.tsx (gate, shell, routes, sidebar, tab bar), app.css and its parts in styles/
   features/
-    inbox/      InboxScreen.tsx, ApprovalDetail.tsx, MessageDetail.tsx, RuleSheet.tsx, held.ts, words.ts
+    inbox/      index.ts, InboxScreen.tsx, ApprovalDetail.tsx, MessageDetail.tsx, RuleSheet.tsx, held.ts, words.ts
     agents/  chat/  credentials/  library/  machines/  onboarding/  projects/
     schedules/  search/  settings/  thread/  threads/
   feed/         the transcript chat and thread share, and the question panel
-  components/   app-side parts that read data: chrome/, form/, thread/, mochi/
-  hooks/        useClient (useView, useLoad), useScreen, useModels, useAuth, useProjects, useNow, useWide
+  components/   app-side parts more than one feature uses: chrome/, form/, thread/, machines/, credentials/, mochi/
+  hooks/        useClient (useView, useLoad), useScreen, useModels, useAuth, useProjects, useNow, useWide, …
   lib/          router.ts, toast.ts, format.ts, names.ts
   assets/
 packages/ui/src/
@@ -127,16 +142,24 @@ option lists a feature shares go in a small `.ts` file beside them. A new `@app/
 group plus a line in `components/index.ts`; its classes go in the matching `styles/` part. `@app/ui` is
 presentational and never imports `@app/client` (Biome).
 
-Still to do: a few features import a piece from another feature (`AddCredentialSheet`, `ApproveMachine`,
-`PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`). Those move down to `components/` or `hooks/`, each
-feature gets an `index.ts`, and then Biome's recommended rules and restricted imports go on, so a feature can no
-longer import another feature.
+Import rules (Biome, `biome.json`):
+
+- A feature never imports another feature or `app/`. What two features share lives in `components/`, `hooks/` or
+  `lib/` (`AddCredentialSheet`, `ApproveMachine`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
+  moved there for that reason).
+- `components/`, `hooks/`, `lib/` and `feed/` never import a feature or `app/`.
+- `app/` uses a feature only through its `index.ts`, which lists what the shell may use.
+
+Biome's recommended rules are on. Twelve of them are switched off in `biome.json` because existing code breaks them
+and fixing that changes behavior (`noAssignInExpressions`, `noArrayIndexKey`, `noCommaOperator`,
+`noImportantStyles`, `noDescendingSpecificity`, `useExhaustiveDependencies` and six accessibility rules). Turn one
+back on in the pull request that fixes its findings; do not add to the list.
 
 ### Rust (`crates/`)
 
 Flat `crates/`, one folder per crate, no nesting. A crate's `lib.rs` only declares modules and exports.
-`client-core` is going to `core.rs`, `streams.rs`, `error.rs`, `fold.rs` and `view/` with one file per screen
-(`chat.rs`, `thread.rs`, `inbox.rs`, `fleet.rs`). It keeps no UI, Tauri or platform dependencies (ADR 0004).
+`client-core` is `core.rs`, `streams.rs`, `error.rs`, `fold.rs`, `screens.rs` (builds the views) and `view/` with one file
+per screen (`chat.rs`, `thread.rs`, `inbox.rs`, `fleet.rs`). It keeps no UI, Tauri or platform dependencies (ADR 0004).
 
 ### Proto (`proto/`)
 
@@ -162,9 +185,9 @@ The standard `src/` layout with uv and ruff. No change.
 | Track | What | State |
 | --- | --- | --- |
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
-| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Layout done; cross-feature imports and the Biome rules not started |
-| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done and stubs removed; feature packages not started |
-| C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | Not started |
+| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
+| B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models`, `nodes` (capability nodes) and `forge` (git credentials, pull requests) moved out, `fleet` holds connected computers, pairing and installs. `threads` holds covers, steps, checkpoints and the hub (`threads.Hub`: start, placement, runs, turns, moves, leases; it holds the feature services directly and reaches chat, sessions and the apps through its Host). `sessions` holds the session protocol (agent tools `sessions_*`, messages between threads, New Thread); like `threads` it sits above the features and uses the hub directly. `chat` holds messages (`chat.Messages`: reactions, edits, deletes, forwards, replies, thread tags) and the coordinator's side (`chat.Coordinator`: socket, wake queue, its tools, the agents' tools that reach the chat, the daily brief). `gateway` holds the app socket (`gateway.App`: sessions, request routing, stream subscriptions) and the daemon socket (`gateway.Daemons`: hello, heartbeats, request routing); `fleet.Machines` manages computers for the apps (list, setup code, approve or remove, scope), your chat message and decision answers are in `chat`, thread detail and usage in `threads`. The root (`broker`, about 1,700 lines in 20 files) is the wiring: config, HTTP, housekeeping, settings, phone pushes and the host adapters. In the daemon, `update` (self-update from a signed release) and `logins` (sign-ins run on the computer, shared sign-in files, model lists) and `desktops` (`desktops.Set`: the sandbox desktops and the real screen, live frames, your input) are their own packages with a Host; `runner` (`runner.Runner`) holds the agent runs: lifecycle (`run.go`), start and working folder (`start.go`), tool socket, asks and computer use (`tools.go`), holding a run for its sign-in (`login.go`), project files, checkpoints and the sandbox. No Go file is over the size limit any more: the broker's sign-in is split by provider (`auth/email.go`, `github.go`, `apple.go`, `stepup.go`) and each fake harness into `scenario.go`, `signin.go`, `turn.go` and `mcp.go`; the daemon root keeps only the wiring. `e2e/go` is one test package per feature with shared helpers in `kit/`; the packages run one after another (`-p 1`), as the single package did |
+| C | Generated names to one rule, `api.proto` per feature, `client-core` per screen | `client-core` done: `view/` has one file per screen (`chat`, `thread`, `inbox`, `fleet`) and `screens.rs` builds them, `core.rs` holds the folded streams, `lib.rs` only declares and exports. The web tests keep their support code in `e2e/web/support/` and the screenshot specs in `tests/shots/`. Still open: generated names, and the `api.proto` split, which goes with track D because the Swift wire types can only be regenerated with a Swift toolchain (on the Mac) |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | Not started; needs a moment with no open iPhone pull request |
 
 A move is its own pull request: `git mv` and splits only, no behavior change, with the docs for the paths it moves and

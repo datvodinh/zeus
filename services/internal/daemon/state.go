@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"example.com/app/services/internal/daemon/keystore"
+	"example.com/app/services/internal/daemon/update"
 )
 
 // State is what a paired machine keeps on disk (all files 0600 in a 0700 directory).
@@ -114,3 +115,6 @@ func fingerprint(der []byte) string {
 	sum := sha256.Sum256(der)
 	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(sum[:]))[:16]
 }
+
+// PinReleaseKey stores the release public key at install; later releases must be signed by it.
+func (s *State) PinReleaseKey(key string) error { return update.PinReleaseKey(s.Dir, key) }

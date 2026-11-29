@@ -42,7 +42,7 @@ second line of its row in Threads (contract 19).
 ## Questions
 
 What reaches you from a thread is a question (contract 16), never a request to approve a routine step. Code:
-`services/internal/broker/questions.go`.
+`services/internal/broker/inbox/questions.go`.
 
 | Source | How | Shape |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 ## Messages: reactions, replies, forwards, edits, deletes
 
 Every message in the project chat or a thread (`chat.message`, `user.message`, `agent_message`) can be changed after
-it is sent (contract 19). Code: `services/internal/broker/messages.go`.
+it is sent (contract 19). Code: `services/internal/broker/chat/`.
 
 - **One id, the whole body.** A change re-sends the message on its stream with the same event id, the same kind and its
   whole body, so every client's fold replaces it in place; the broker's own readers fold the same way
@@ -104,7 +104,7 @@ every computer action and every finished tool call, numbered by the broker from 
 | `screenshot_blob` | The screen after the action | Empty |
 | `status` | `done` or `failed` | `done` or `failed` |
 
-The daemon makes the steps (`daemon/run.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
+The daemon makes the steps (`daemon/runner/tools.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
 inside; the broker numbers it, stores the screenshot in the project's blobs (`step-<thread>-<index>`) and clears it
 from the event. Steps are never compacted (each has its own id), so they and their screenshots last as long as the
 thread. `thread.steps {thread, after, limit}` pages them oldest first (default 200, at most 500);
@@ -175,7 +175,7 @@ computer threads, the desktop.
 ## Sessions talking to each other
 
 Every thread is a **session** other threads in the project can find, message, spawn and wait on
-(`services/internal/broker/sessions.go`, agent tools `sessions_*`). A session card is the thread (id = thread id);
+(`services/internal/broker/sessions/`, agent tools `sessions_*`). A session card is the thread (id = thread id);
 capability nodes appear as `n_<machine>` cards.
 
 | Tool | Does |
@@ -209,7 +209,8 @@ thread started another (`Thread` has no parent on the wire).
 
 ## Schedules
 
-`services/internal/broker/scheduler.go`, `services/internal/broker/cronexpr`. A schedule is a trigger, an action, where
+`services/internal/broker/schedules` (the service; it reaches the rest of the broker through its `Host` interface),
+`services/internal/broker/cronexpr`. A schedule is a trigger, an action, where
 it runs, a grant and a policy:
 
 | Part | Fields |

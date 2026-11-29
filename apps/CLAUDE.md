@@ -5,4 +5,6 @@
 navigation stays native per platform.
 
 New code: one screen or view per file, in the feature's folder (`apple/App/Sources/Features/<Name>/`,
-`client/src/features/<name>/`), not appended to a `*Screens.swift`, `kit.tsx` or `lib.tsx` (`docs/structure.md`).
+`client/src/features/<name>/`), not appended to a `*Screens.swift` (`docs/structure.md`). In `client`, a feature never
+imports another feature: what two share goes in `components/`, `hooks/` or `lib/`, and `app/` uses a feature only
+through its `index.ts` (Biome enforces it).

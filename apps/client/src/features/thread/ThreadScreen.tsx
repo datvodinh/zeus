@@ -16,12 +16,12 @@ import { Feed } from "../../feed/Feed.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { modelName } from "../../hooks/useModels.ts";
 import { useScreen } from "../../hooks/useScreen.ts";
+import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { clock } from "../../lib/format.ts";
 import { envWord, harnessName, listedHarnesses } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
-import { useStickToBottom } from "../chat/ChatScreen.tsx";
 
 function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
   const sc = tv.screen;
