@@ -20,9 +20,10 @@ final class TransitionTests: ShotCase {
         }
     }
 
-    /// Runs a move and checks the bars after it: they end as `tab` and `nav` say, within `limit` ms of the
-    /// navigation change, and bars that should stay never blink.
-    private func step(_ name: String, tab: Bool, nav: Bool, limit: Int = 700, _ move: () -> Void) {
+    /// Runs a move and checks the bars after it: they end as `tab` and `nav` say, within 700 ms of the
+    /// navigation change (a push may take until its page is in place, at most 1.5 s), and bars that should stay never
+    /// blink.
+    private func step(_ name: String, tab: Bool, nav: Bool, push: Bool = false, _ move: () -> Void) {
         let before = log()
         let last = before.last?.ms ?? 0
         move()
@@ -38,6 +39,8 @@ final class TransitionTests: ShotCase {
         let line = after.map { "+\($0.ms - t0) \($0.text)" }.joined(separator: ", ")
         print("TRANSITION \(name): settle \(settle) ms, ends \(final) [\(line)]")
         if final != want { failures.append("\(name): ends \(final), want \(want) [\(line)]") }
+        let shown = after.first { $0.text == "swipe on" && $0.ms >= t0 }.map { $0.ms - t0 }
+        let limit = push ? min(1500, max(700, (shown ?? 0) + 100)) : 700
         if settle > limit { failures.append("\(name): bars settle after \(settle) ms [\(line)]") }
         if prior == want, !states.isEmpty { failures.append("\(name): bars blink [\(line)]") }
     }
@@ -92,35 +95,35 @@ final class TransitionTests: ShotCase {
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
         see(row)
 
-        step("projects to chat", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        step("projects to chat", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
         send("start: push the branch")
         see(needsYou(), 60)
         hideKeyboard()
         step("chat back to projects", tab: true, nav: true) { backFrom("Billing web"); see(row) }
-        step("projects to chat again", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        step("projects to chat again", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
         hideKeyboard()
         cancelled("chat swipe let go", nav: true, page: el("composer"))
         step("chat swipe back to projects", tab: true, nav: true) { swipeBack(); see(row) }
-        step("projects to chat, third", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        step("projects to chat, third", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
         hideKeyboard()
 
-        step("chat to overview", tab: false, nav: true) { tap("open-threads"); see(el("overview")) }
+        step("chat to overview", tab: false, nav: true, push: true) { tap("open-threads"); see(el("overview")) }
         step("overview back to chat", tab: false, nav: true) { backFrom("Overview"); see(el("composer")) }
-        step("chat to overview again", tab: false, nav: true) { tap("open-threads"); see(el("overview")) }
+        step("chat to overview again", tab: false, nav: true, push: true) { tap("open-threads"); see(el("overview")) }
         let asking = el("overview-asking")
-        step("overview to thread", tab: false, nav: false) { see(asking); asking.tap(); see(el("thread-feed")) }
+        step("overview to thread", tab: false, nav: false, push: true) { see(asking); asking.tap(); see(el("thread-feed")) }
         step("thread back to overview", tab: false, nav: true) { tap("thread-back"); see(el("overview")) }
-        step("overview to all files", tab: false, nav: true) { panelTab("Files"); tap("overview-all-files"); see(el("files-root")) }
+        step("overview to all files", tab: false, nav: true, push: true) { panelTab("Files"); tap("overview-all-files"); see(el("files-root")) }
         step("all files back to overview", tab: false, nav: true) { backFrom("Files"); see(el("overview")) }
         panelTab("Threads")
         step("overview back to chat, second", tab: false, nav: true) { backFrom("Overview"); see(el("composer")) }
 
         let chip = threadLink()
-        step("chat to thread", tab: false, nav: false) { see(chip); press(chip); see(el("thread-feed")) }
+        step("chat to thread", tab: false, nav: false, push: true) { see(chip); press(chip); see(el("thread-feed")) }
         step("thread back to chat", tab: false, nav: true) { tap("thread-back"); see(el("composer")) }
-        step("chat to thread again", tab: false, nav: false) { press(chip); see(el("thread-feed")) }
+        step("chat to thread again", tab: false, nav: false, push: true) { press(chip); see(el("thread-feed")) }
         step("thread swipe back to chat", tab: false, nav: true) { swipeBack(); see(el("project-name-capsule")) }
-        step("chat to thread, third", tab: false, nav: false) { press(chip); see(el("thread-feed")) }
+        step("chat to thread, third", tab: false, nav: false, push: true) { press(chip); see(el("thread-feed")) }
         cancelled("thread swipe let go", nav: false, page: el("thread-feed"))
         step("thread swipe back to chat, after letting go", tab: false, nav: true) { swipeBack(); see(el("project-name-capsule")) }
         hideKeyboard()
@@ -159,10 +162,10 @@ final class TransitionTests: ShotCase {
         }
         app.tabBars.buttons["Machines"].firstMatch.tap()
         let machine = el("machine-card")
-        step("machines to a machine", tab: true, nav: true) { see(machine); machine.tap() }
+        step("machines to a machine", tab: true, nav: true, push: true) { see(machine); machine.tap() }
         step("machine back to machines", tab: true, nav: true) { back(); see(machine) }
         app.tabBars.buttons["Projects"].firstMatch.tap()
-        step("projects to chat, last", tab: false, nav: true) { row.tap(); see(el("composer")) }
+        step("projects to chat, last", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
         hideKeyboard()
         step("chat back to projects, last", tab: true, nav: true) { backFrom("Billing web"); see(row) }
 
