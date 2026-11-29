@@ -13,6 +13,8 @@ final class ChromeProbe {
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private let start = CACurrentMediaTime()
     @ObservationIgnored private var last = ""
+    @ObservationIgnored private var watchUntil = 0.0
+    @ObservationIgnored private var look: [Int] = []
 
     func begin() {
         guard Self.on, link == nil else { return }
@@ -21,9 +23,19 @@ final class ChromeProbe {
         link = l
     }
 
-    func mark(_ what: String) {
+    func mark(_ what: String) { note("mark \(what)") }
+
+    func note(_ what: String) {
         guard Self.on else { return }
-        append("mark \(what)")
+        append(what)
+    }
+
+    /// The launch cover lifts: for the next 2 s every frame the tab bar moves in is noted.
+    func uncovered() {
+        guard Self.on else { return }
+        append("uncovered")
+        look = TabBarLook.now()
+        watchUntil = CACurrentMediaTime() + 2
     }
 
     private func append(_ s: String) {
@@ -40,6 +52,12 @@ final class ChromeProbe {
         if s != last {
             last = s
             append(s)
+        }
+        guard CACurrentMediaTime() < watchUntil else { return }
+        let now = TabBarLook.now()
+        if now != look {
+            look = now
+            append("bar moved")
         }
     }
 

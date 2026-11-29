@@ -42,6 +42,38 @@ final class TransitionTests: ShotCase {
         if prior == want, !states.isEmpty { failures.append("\(name): bars blink [\(line)]") }
     }
 
+    /// A swipe back let go a third of the way: the page stays and the tab bar never shows.
+    private func cancelled(_ name: String, nav: Bool, page: XCUIElement) {
+        let last = log().last?.ms ?? 0
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.55)),
+                   withVelocity: .slow, thenHoldForDuration: 0.3)
+        Thread.sleep(forTimeInterval: 2)
+        see(page)
+        let after = log().filter { $0.ms > last }
+        let line = after.map(\.text).joined(separator: ", ")
+        print("TRANSITION \(name): [\(line)]")
+        if after.contains(where: { $0.text.hasPrefix("tab=1") }) { failures.append("\(name): the tab bar shows [\(line)]") }
+        if after.contains(where: { $0.text.hasPrefix("mark") }) { failures.append("\(name): the page went back [\(line)]") }
+        let want = "tab=0 nav=\(nav ? 1 : 0)"
+        if let end = log().last(where: { $0.text.hasPrefix("tab=") })?.text, end != want {
+            failures.append("\(name): ends \(end), want \(want) [\(line)]")
+        }
+    }
+
+    /// Launch: the cover lifts onto a still tab bar, and building the tabs behind it plays no page's entrance.
+    private func launchIsStill() {
+        Thread.sleep(forTimeInterval: 2.5)
+        let l = log()
+        print("TRANSITION launch: [\(l.map { "\($0.ms) \($0.text)" }.joined(separator: ", "))]")
+        guard let up = l.firstIndex(where: { $0.text == "uncovered" }) else { return failures.append("launch: the cover never lifted") }
+        let moved = l[up...].filter { $0.text == "bar moved" }
+        if let first = moved.first, let last = moved.last {
+            failures.append("launch: the tab bar moves from +\(first.ms - l[up].ms) to +\(last.ms - l[up].ms) ms")
+        }
+        if l.contains(where: { $0.text.hasPrefix("scene ") }) { failures.append("launch: a page's entrance played") }
+    }
+
     private func swipeBack() {
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
         from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55)))
@@ -49,7 +81,7 @@ final class TransitionTests: ShotCase {
 
     func testBarsSettleOnEveryMove() async throws {
         try XCTSkipIf(wide)
-        executionTimeAllowance = 300
+        executionTimeAllowance = 420
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02", repos: ["acme/billing-web"])
@@ -58,6 +90,7 @@ final class TransitionTests: ShotCase {
         see(el("chrome-log"))
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
         see(row)
+        launchIsStill()
 
         step("projects to chat", tab: false, nav: true) { row.tap(); see(el("composer")) }
         send("start: push the branch")
@@ -66,6 +99,7 @@ final class TransitionTests: ShotCase {
         step("chat back to projects", tab: true, nav: true) { backFrom("Billing web"); see(row) }
         step("projects to chat again", tab: false, nav: true) { row.tap(); see(el("composer")) }
         hideKeyboard()
+        cancelled("chat swipe let go", nav: true, page: el("composer"))
         step("chat swipe back to projects", tab: true, nav: true) { swipeBack(); see(row) }
         step("projects to chat, third", tab: false, nav: true) { row.tap(); see(el("composer")) }
         hideKeyboard()
@@ -85,6 +119,7 @@ final class TransitionTests: ShotCase {
         step("chat to thread", tab: false, nav: false) { see(chip); press(chip); see(el("thread-feed")) }
         step("thread back to chat", tab: false, nav: true) { tap("thread-back"); see(el("composer")) }
         step("chat to thread again", tab: false, nav: false) { press(chip); see(el("thread-feed")) }
+        cancelled("thread swipe let go", nav: false, page: el("thread-feed"))
         step("thread swipe back to chat", tab: false, nav: true) { swipeBack(); see(el("composer")) }
         hideKeyboard()
 
@@ -96,6 +131,9 @@ final class TransitionTests: ShotCase {
         for round in ["first", "again"] {
             for t in ["Inbox", "Schedules", "Machines", "Projects"] {
                 step("tab to \(t), \(round)", tab: true, nav: true) { app.tabBars.buttons[t].firstMatch.tap() }
+                if t == "Schedules", round == "first", !log().contains(where: { $0.text == "scene schedules" }) {
+                    failures.append("Schedules, first visit: its entrance did not play")
+                }
             }
         }
         step("account sheet", tab: true, nav: true) {

@@ -36,11 +36,11 @@ struct StateScene: View {
         .shadow(color: .black.opacity(0.35), radius: 15, y: 18)
         .scaleEffect(shown ? 1 : 0.96)
         .opacity(shown ? 1 : 0)
-        .onAppear {
+        .modifier(OnVisit {
             start = Date()
             visible = true
             withAnimation(.spring(duration: 0.35)) { shown = true }
-        }
+        })
         .onDisappear { visible = false }
         .accessibilityHidden(true)
         .accessibilityIdentifier("scene-\(kind.rawValue)")
@@ -333,7 +333,12 @@ struct StateView: View {
             .frame(width: g.size.width)
             .position(x: g.size.width / 2, y: g.size.height / 2)
         }
-        .onAppear { withAnimation(.easeOut(duration: 0.25).delay(0.08)) { titleShown = true } }
+        .modifier(OnVisit {
+            #if DEBUG && os(iOS)
+            ChromeProbe.shared.note("scene \(scene.rawValue)")
+            #endif
+            withAnimation(.easeOut(duration: 0.25).delay(0.08)) { titleShown = true }
+        })
     }
 }
 
