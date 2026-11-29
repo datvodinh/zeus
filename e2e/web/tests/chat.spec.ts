@@ -1,5 +1,5 @@
-import { coordinator, worker } from "./scenarios.ts";
-import { expect, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { expect, test } from "../support/stack.ts";
 
 test("project chat: you write, the coordinator answers and starts a thread with a live card", async ({ app, broker }) => {
   const p = await broker.project("Billing web");

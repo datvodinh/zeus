@@ -1,6 +1,6 @@
 // Phone screenshots of every iPhone board's screen. Runs only with SHOTS=<dir>.
-import { coordinator, screenWorker, worker } from "./scenarios.ts";
-import { expect, test } from "./stack.ts";
+import { coordinator, screenWorker, worker } from "../../support/scenarios.ts";
+import { expect, test } from "../../support/stack.ts";
 
 const dir = process.env.SHOTS;
 test.skip(!dir, "set SHOTS to a folder");

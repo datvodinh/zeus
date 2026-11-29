@@ -1,5 +1,5 @@
-import { coordinator, talkers } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, talkers } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("a thread set to Ask holds messages from other threads in the Inbox's Messages group", async ({ app, broker }) => {
   const p = await broker.project("Billing web");

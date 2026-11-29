@@ -1,5 +1,5 @@
-import { coordinator, worker } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("Add an Agent limited to one computer: threads run there", async ({ app, broker }) => {
   const p = await broker.project("Billing web");

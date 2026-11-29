@@ -1,5 +1,5 @@
-import { coordinator, worker } from "./scenarios.ts";
-import { expect, startThread, test } from "./stack.ts";
+import { coordinator, worker } from "../support/scenarios.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("thread: checklist, collapsed tools that open to output and diff, outputs, details", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
