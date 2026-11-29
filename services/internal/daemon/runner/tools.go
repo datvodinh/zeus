@@ -56,7 +56,7 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		if req.Tool == "report_output" {
 			req.Args = r.reportArgs(req.Args)
 		}
-		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: r.id, Tool: req.Tool, ArgsJson: string(req.Args)}}})
+		res, err := r.agentTool(ctx, req.Tool, req.Args)
 		if err != nil {
 			return toolsock.Response{Error: err.Error()}
 		}
@@ -301,4 +301,12 @@ func repoOfRemote(u string) string {
 		return ""
 	}
 	return parts[len(parts)-2] + "/" + parts[len(parts)-1]
+}
+
+// agentTool sends one of the agent's own tool calls to the broker. The run's events ship in batches on their own
+// loop, so the call first waits for the ones already spooled: what the tool posts (an output, a checklist) then
+// lands after the steps that came before it, not in the middle of them.
+func (r *run) agentTool(ctx context.Context, tool string, args []byte) (*pb.Response, error) {
+	r.spool.Drain(2 * time.Second)
+	return r.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: r.id, Tool: tool, ArgsJson: string(args)}}})
 }
