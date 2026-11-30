@@ -42,6 +42,12 @@ const (
 	// KindOwns asks whether the records hold a thing: body is "kind:id" (project, thread, run, wake, approval,
 	// question or schedule), the answer "yes" or "no".
 	KindOwns = "owns"
+	// KindRunInfo asks for a run the records hold (body is its id): the answer is a RunInfo as JSON. The broker
+	// shows a run's screen itself and needs to know which computer and thread the run is on.
+	KindRunInfo = "run.info"
+	// KindAppend has the project side append an event (body, a StreamEvent) to stream, as the broker would to its
+	// own log: who drives a run's screen is the thread's news, and the thread is kept there. Nothing answers it.
+	KindAppend = "stream.append"
 )
 
 // Tables is where each kind of thing a request can name is kept, for KindOwns.

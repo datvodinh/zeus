@@ -1,6 +1,12 @@
 package broker
 
-import "net/http"
+import (
+	"context"
+	"net/http"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/db/gen/store"
+)
 
 // onItsComputer answers an HTTP request about a project, a thread or a run: from the broker's own records, or, when
 // a computer holds them (ADR 0007), by passing the request to that computer. A request from one of your computers
@@ -30,4 +36,16 @@ func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Hand
 		}
 		s.homes.Pass(w, r, home, machine)
 	})
+}
+
+// elsewhere reaches the records your computers hold, for the screens the broker shows (side.Elsewhere).
+type elsewhere struct{ s *Server }
+
+func (e elsewhere) Run(ctx context.Context, id string) (store.Run, store.Thread, error) {
+	info, err := e.s.homes.Run(ctx, id)
+	return info.Run, info.Thread, err
+}
+
+func (e elsewhere) Append(ctx context.Context, stream string, ev *pb.StreamEvent) bool {
+	return e.s.homes.Append(ctx, stream, ev)
 }
