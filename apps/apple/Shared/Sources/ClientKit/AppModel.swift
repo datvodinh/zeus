@@ -56,7 +56,7 @@ public final class AppModel {
         /// An action that failed: the HUD leads with a red "!".
         public var failed = false
 
-        public static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
+        public static func == (a: Self, b: Self) -> Bool { a.id == b.id }
     }
 
     public init() {

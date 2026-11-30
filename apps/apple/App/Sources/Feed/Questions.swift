@@ -20,7 +20,7 @@ final class HeldAnswers {
         tasks[q.id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled else { return }
-            await HeldAnswers.send(q, answers, from: from, model: model)
+            await Self.send(q, answers, from: from, model: model)
             self?.tasks[q.id] = nil
         }
     }
@@ -29,7 +29,7 @@ final class HeldAnswers {
         guard let answers = failed[q.id] else { return }
         failed[q.id] = nil
         held[q.id] = answers
-        Task { await HeldAnswers.send(q, answers, from: from, model: model) }
+        Task { await Self.send(q, answers, from: from, model: model) }
     }
 
     func undo(_ id: String) {

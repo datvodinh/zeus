@@ -3,9 +3,12 @@ import XCTest
 
 /// One test: a fresh broker, the app launched against it (signed in as the owner unless asked not to).
 @MainActor
+// swiftlint:disable:next final_test_case - the base class of every test case
 class AppCase: XCTestCase {
+    // swiftlint:disable implicitly_unwrapped_optional - XCTest fills these in setUp, before any test reads them
     var broker: Broker!
     var app: XCUIApplication!
+    // swiftlint:enable implicitly_unwrapped_optional
 
     /// iPad and Mac runs (sidebar, inspector); iPhone otherwise.
     var wide: Bool { ProcessInfo.processInfo.environment["E2E_WIDE"] == "1" }

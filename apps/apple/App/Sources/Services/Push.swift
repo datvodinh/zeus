@@ -19,7 +19,7 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
     private var token: String?
     private var sentFor: ObjectIdentifier?
 
-    private override init() {
+    override private init() {
         super.init()
         let c = UNUserNotificationCenter.current()
         c.delegate = self
@@ -84,7 +84,7 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         let info = response.notification.request.content.userInfo
         guard let id = info["approval"] as? String else { return }
         let action = response.actionIdentifier
-        await MainActor.run { Push.shared.handle(id: id, action: action) }
+        await MainActor.run { Self.shared.handle(id: id, action: action) }
     }
 
     private func handle(id: String, action: String) {

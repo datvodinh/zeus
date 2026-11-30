@@ -214,7 +214,7 @@ struct FilePreview: View {
             do {
                 let (tmp, res) = try await URLSession.shared.download(from: url)
                 guard (res as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { throw BrokerError("Not found") }
-                let name = (res.suggestedFilename?.isEmpty == false ? res.suggestedFilename! : url.lastPathComponent)
+                let name = res.suggestedFilename.flatMap { $0.isEmpty ? nil : $0 } ?? url.lastPathComponent
                 let dest = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent(name)
                 try FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try FileManager.default.moveItem(at: tmp, to: dest)

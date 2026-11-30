@@ -14,7 +14,7 @@ struct PlanCard: View {
     @State private var pulse = false
 
     var body: some View {
-        let now = steps.firstIndex { PlanCard.isNow($0) }
+        let now = steps.firstIndex { Self.isNow($0) }
         VStack(alignment: .leading, spacing: 0) {
             Header(text: "Plan")
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in

@@ -21,6 +21,7 @@ enum Stack {
     }
 
     static func call(_ path: String, _ body: Any? = nil, method: String = "POST") async throws -> JSON {
+        // swiftlint:disable:next force_unwrapping - a test fails loudly on a bad control URL
         var req = URLRequest(url: URL(string: control + path)!)
         req.httpMethod = method
         req.timeoutInterval = 300

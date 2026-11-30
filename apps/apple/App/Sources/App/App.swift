@@ -94,8 +94,8 @@ enum TestHooks {
             UserDefaults.standard.removeObject(forKey: "followed")
             UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)
             UserDefaults.standard.set(s, forKey: "broker")
-            for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") where kv.contains("=") {
-                let i = kv.firstIndex(of: "=")!
+            for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") {
+                guard let i = kv.firstIndex(of: "=") else { continue }
                 let props: [HTTPCookiePropertyKey: Any] = [
                     .name: String(kv[..<i]), .value: String(kv[kv.index(after: i)...]),
                     .domain: url.host() ?? "127.0.0.1", .path: "/"

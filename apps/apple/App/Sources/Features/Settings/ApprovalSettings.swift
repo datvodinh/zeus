@@ -51,7 +51,7 @@ struct ApprovalSettings: View {
                     Picker(
                         Fmt.env(e),
                         selection: Binding(
-                            get: { (s.envInbound[e] ?? "").isEmpty ? "accept" : s.envInbound[e]! },
+                            get: { s.envInbound[e].flatMap { $0.isEmpty ? nil : $0 } ?? "accept" },
                             set: { v in saveSetting(model, s) { $0.envInbound[e] = v } })
                     ) {
                         Text("Accept").tag("accept")

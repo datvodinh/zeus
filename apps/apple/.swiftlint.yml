@@ -1,5 +1,5 @@
 # SwiftLint for the app, the widgets, the Shared package and the Apple tests. Run: mise run //apps/apple:lint
-# The defaults, minus what fights the house style (docs/structure.md): short names are fine, SwiftUI bodies are long,
+# The defaults plus the opt-in rules below, minus what fights the house style (docs/structure.md): short names are fine, SwiftUI bodies are long,
 # and the structure check already limits a file to 500 lines.
 included:
   - App/Sources
@@ -45,3 +45,75 @@ opening_brace:
 large_tuple:
   warning: 4
   error: 5
+
+# Opt-in rules: correctness, performance (first_where, reduce_into, contains_over_*, sorted_first_last) and
+# idiom. Left off: layout rules (swift format owns layout), pattern_matching_keywords (swift format's
+# UseLetInEveryBoundCaseVariable asks for the opposite), unused_parameter and async_without_await (they flag
+# the delegate and protocol methods whose shape Apple sets), empty_count (XCUIElementQuery has no isEmpty),
+# legacy_objc_type (NSString and NSURL are what the system APIs take) and discouraged_optional_boolean /
+# discouraged_optional_collection (nil means "not set" in the wire types).
+opt_in_rules:
+  - accessibility_label_for_image
+  - accessibility_trait_for_button
+  - array_init
+  - closure_spacing
+  - comma_inheritance
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - convenience_type
+  - direct_return
+  - discouraged_assert
+  - discouraged_object_literal
+  - empty_collection_literal
+  - empty_string
+  - empty_xctest_method
+  - enum_case_associated_values_count
+  - explicit_init
+  - fallthrough
+  - fatal_error_message
+  - final_test_case
+  - first_where
+  - flatmap_over_map_reduce
+  - force_unwrapping
+  - identical_operands
+  - implicitly_unwrapped_optional
+  - incompatible_concurrency_annotation
+  - joined_default_parameter
+  - last_where
+  - legacy_multiple
+  - local_doc_comment
+  - lower_acl_than_parent
+  - modifier_order
+  - non_overridable_class_declaration
+  - optional_enum_case_matching
+  - overridden_super_call
+  - override_in_extension
+  - period_spacing
+  - prefer_self_in_static_references
+  - prefer_self_type_over_type_of_self
+  - prefer_zero_over_explicit_init
+  - private_subject
+  - private_swiftui_state
+  - prohibited_super_call
+  - raw_value_for_camel_cased_codable_enum
+  - reduce_into
+  - redundant_nil_coalescing
+  - redundant_self
+  - redundant_type_annotation
+  - return_value_from_void_function
+  - self_binding
+  - shorthand_optional_binding
+  - sorted_first_last
+  - static_operator
+  - superfluous_else
+  - toggle_bool
+  - unavailable_function
+  - unhandled_throwing_task
+  - unneeded_parentheses_in_closure_argument
+  - unowned_variable_capture
+  - untyped_error_in_catch
+  - weak_delegate
+  - xct_specific_matcher
+  - yoda_condition
