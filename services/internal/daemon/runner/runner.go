@@ -69,21 +69,32 @@ func (d *Runner) run(id string) *run {
 	return d.runs[id]
 }
 
-// Start runs an assigned session; a run already here is left alone.
+// Start runs an assigned session; a run already here is left alone. The run is known here when Start returns, so a
+// message that comes right after the assignment finds it and waits for the harness (run.early); the harness itself
+// starts beside.
 func (d *Runner) Start(ctx context.Context, a *pb.RunAssigned) {
-	d.mu.Lock()
-	if _, ok := d.runs[a.Run.Id]; ok {
-		d.mu.Unlock()
+	r := d.take(a)
+	if r == nil {
 		return
+	}
+	go func() {
+		if err := r.start(ctx); err != nil {
+			d.log.Error("run failed to start", "run", a.Run.Id, "err", err)
+			r.finish(ctx, "failed", fmt.Sprintf("could not start %s: %v", a.Run.Harness, err))
+		}
+	}()
+}
+
+// take makes the run for an assigned session and keeps it by id; nil when it is here already.
+func (d *Runner) take(a *pb.RunAssigned) *run {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if _, ok := d.runs[a.Run.Id]; ok {
+		return nil
 	}
 	r := newRun(d, a)
 	d.runs[a.Run.Id] = r
-	d.mu.Unlock()
-	err := r.start(ctx)
-	if err != nil {
-		d.log.Error("run failed to start", "run", a.Run.Id, "err", err)
-		r.finish(ctx, "failed", fmt.Sprintf("could not start %s: %v", a.Run.Harness, err))
-	}
+	return r
 }
 
 func (d *Runner) forget(id string) {

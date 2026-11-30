@@ -64,6 +64,14 @@ func (p *passing) Write(b []byte) (int, error) {
 	}
 }
 
+// next takes up to n bytes of the answer that wait for the broker, as a copy of its own: what the buffer hands out
+// is only good until the handler writes again, and the handler writes while the piece is on its way.
+func (p *passing) next(n int) []byte {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return bytes.Clone(p.out.Next(n))
+}
+
 func wake(ch chan struct{}) {
 	select {
 	case ch <- struct{}{}:
@@ -175,12 +183,9 @@ func (s *Service) httpStep(ctx context.Context, f *pb.HostFrame) ([]byte, error)
 		return json.Marshal(head)
 	case tunnel.KindHTTPRead:
 		for {
-			p.mu.Lock()
-			piece := p.out.Next(tunnel.HTTPPiece)
-			p.mu.Unlock()
-			if len(piece) > 0 {
+			if piece := p.next(tunnel.HTTPPiece); len(piece) > 0 {
 				wake(p.room)
-				return bytes.Clone(piece), nil
+				return piece, nil
 			}
 			select {
 			case <-p.done:
