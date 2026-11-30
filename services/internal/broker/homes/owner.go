@@ -93,6 +93,45 @@ func (s *Service) SetProjectHome(ctx context.Context, project, machine string) e
 	return nil
 }
 
+// SaveProject keeps a project's row as its computer last sent it.
+func (s *Service) SaveProject(ctx context.Context, pr *pb.Project) {
+	if pr.GetId() == "" {
+		return
+	}
+	body, err := proto.Marshal(pr)
+	if err != nil {
+		return
+	}
+	if _, err := s.pool.Exec(ctx, `UPDATE project_homes SET project = $2 WHERE project_id = $1`, pr.Id, body); err != nil {
+		s.logger.Error("save a project's row", "project", pr.Id, "err", err)
+	}
+}
+
+// AwayProjects are the rows of the projects whose computer cannot be asked now, as each computer last sent them,
+// marked away.
+func (s *Service) AwayProjects(ctx context.Context) []*pb.Project {
+	rows, err := s.pool.Query(ctx, `SELECT machine_id, project FROM project_homes WHERE project IS NOT NULL`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []*pb.Project
+	for rows.Next() {
+		var machine string
+		var body []byte
+		if rows.Scan(&machine, &body) != nil || s.Running(machine) {
+			continue
+		}
+		pr := &pb.Project{}
+		if proto.Unmarshal(body, pr) != nil {
+			continue
+		}
+		pr.CoordinatorState = "away"
+		out = append(out, pr)
+	}
+	return out
+}
+
 // ProjectHomes is the computer each project's records are on, for the projects that are not in the broker.
 func (s *Service) ProjectHomes(ctx context.Context) (map[string]string, error) {
 	rows, err := s.pool.Query(ctx, `SELECT project_id, machine_id FROM project_homes`)

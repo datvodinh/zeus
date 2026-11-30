@@ -129,7 +129,8 @@ flowchart LR
 ```
 
 - **When it opens.** With the first coordinator turn or relayed call the computer gets, and at start on a computer
-  that has a `records/` folder from before. It opens in the background: a turn never waits for it.
+  that has a `records/` folder from before (the folder is made also when the database is one it was given, as the
+  mark that this computer keeps records). It opens in the background: a turn never waits for it.
 - **Its own Postgres.** Without `-records-url` the daemon runs PostgreSQL 17 itself. The build comes from the
   embedded-postgres-binaries releases on Maven Central (Linux and macOS on x86-64 and arm64, Windows on x86-64), is
   checked against a SHA-256 pinned in the daemon and unpacked once into `<user cache dir>/app-daemon`. `-records-bin`

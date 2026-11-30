@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"time"
 
@@ -131,9 +132,7 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 			return r.create(ctx, who, machine, req)
 		}
 	case *pb.Request_ProjectList:
-		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
-			all.GetProjects().Projects = append(all.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
-		})
+		return r.projects(ctx, who, viewer, req, p.ProjectList.GetArchived())
 	case *pb.Request_ApprovalList:
 		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
 			all.GetApprovals().Approvals = append(all.GetApprovals().Approvals, theirs.GetApprovals().GetApprovals()...)
@@ -190,6 +189,41 @@ func (r *Routed) create(ctx context.Context, who auth.Identity, machine string, 
 	if err := r.Homes.SetProjectHome(ctx, pr.GetId(), machine); err != nil {
 		return nil, true, err
 	}
+	r.Homes.SaveProject(ctx, pr)
+	return res, true, nil
+}
+
+// projects is the list of projects: the broker's own, those each computer holds, and for a computer that is away
+// the rows it last sent, marked away. Pinned first, then the latest message first, as each place orders its own.
+func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, archived bool) (*pb.Response, bool, error) {
+	res, ok, err := r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+		all.GetProjects().Projects = append(all.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
+	})
+	if err != nil || !ok {
+		return res, ok, err
+	}
+	have := map[string]bool{}
+	for _, p := range res.GetProjects().GetProjects() {
+		have[p.Id] = true
+	}
+	for _, p := range r.Homes.AwayProjects(ctx) {
+		if p.Archived == archived && !have[p.Id] {
+			res.GetProjects().Projects = append(res.GetProjects().Projects, p)
+		}
+	}
+	latest := func(p *pb.Project) int64 {
+		if p.GetLastMessage().GetAtMs() > 0 {
+			return p.GetLastMessage().GetAtMs()
+		}
+		return p.GetCreatedMs()
+	}
+	sort.SliceStable(res.GetProjects().Projects, func(i, j int) bool {
+		a, b := res.GetProjects().Projects[i], res.GetProjects().Projects[j]
+		if a.Pinned != b.Pinned {
+			return a.Pinned
+		}
+		return latest(a) > latest(b)
+	})
 	return res, true, nil
 }
 

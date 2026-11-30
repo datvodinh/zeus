@@ -151,7 +151,7 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	s.Logins.EndClaudeSetup(ctx, d.ID)
 	s.Logins.MachineGone(ctx, d.ID)
 	s.Project.MachineGone(ctx, d.ID)
-	s.Homes.MachineGone(d)
+	s.Homes.MachineGone(ctx, d)
 	go s.Homes.Sync(context.WithoutCancel(ctx))
 	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
 	// meanwhile is waited for from its latest leaving, by that leaving's own timer.

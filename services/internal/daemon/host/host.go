@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,6 +32,9 @@ type Service struct {
 	tun       *tunnel.Tunnel
 	online    *computers.Online
 	mirroring sync.Mutex
+	// announce is set by a hello: after the mirror that answers it, every project's row is sent again, so the apps
+	// see the projects of a computer that came back.
+	announce atomic.Bool
 	// emits are the stored events on their way to the broker.
 	emits chan *pb.StreamEvent
 

@@ -63,6 +63,14 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	// A computer you removed goes, unless the records still name it (its runs keep their row).
 	_, _ = pool.Exec(ctx, `DELETE FROM machines WHERE id <> ALL($1)`, ids)
 	s.connected(ctx, snap.Fields["online"].GetListValue().GetValues())
+	if s.announce.CompareAndSwap(true, false) {
+		if rows, err := pool.Query(ctx, `SELECT id FROM projects`); err == nil {
+			ids, _ := pgx.CollectRows(rows, pgx.RowTo[string])
+			for _, id := range ids {
+				sd.Projects.Changed(context.WithoutCancel(ctx), id, true)
+			}
+		}
+	}
 	return nil
 }
 

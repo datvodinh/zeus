@@ -246,6 +246,7 @@ type ProjectFileVersion struct {
 type ProjectHome struct {
 	ProjectID string
 	MachineID string
+	Project   []byte
 	CreatedAt pgtype.Timestamptz
 }
 

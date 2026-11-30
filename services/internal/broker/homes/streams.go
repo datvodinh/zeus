@@ -73,6 +73,9 @@ func (s *Service) emitted(ctx context.Context, f *pb.HostFrame) {
 	if proto.Unmarshal(f.Body, ev) != nil {
 		return
 	}
+	if pr := ev.GetProjectChanged().GetProject(); pr != nil {
+		s.SaveProject(ctx, pr)
+	}
 	if s.shared[f.Stream] {
 		ev.Seq = 0
 		if _, err := s.log.Append(ctx, f.Stream, ev); err != nil {

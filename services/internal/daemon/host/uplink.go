@@ -40,6 +40,7 @@ func (s *Service) Hello(ctx context.Context) {
 	if !running {
 		return
 	}
+	s.announce.Store(true)
 	st, _ := structpb.NewStruct(map[string]any{"schema": float64(schema)})
 	body, _ := proto.Marshal(st)
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)

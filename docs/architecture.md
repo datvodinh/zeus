@@ -165,6 +165,7 @@ sequenceDiagram
 | --- | --- | --- |
 | An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `daemon/relay.go` |
 | The lists that span projects (projects, approvals, questions) | The broker's own list plus each such computer's | `Routed.everywhere` |
+| A project whose computer is off | The broker keeps the project's row as that computer last sent it (`project_homes.project`), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again | `homes.AwayProjects`, `homes.MachineGone`, `daemon/host/mirror.go` |
 | An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
 | A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `daemon/host/uplink.go` |
 | Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
@@ -177,8 +178,8 @@ A computer's heartbeat lists its running runs. The broker gives each place only 
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
 
 Not carried yet, so a project kept on a computer does not have them ([gaps.md](gaps.md)): what a computer sends the
-broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, screens, and
-the project's row while its computer is away. That is why the switch is off.
+broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, and screens.
+That is why the switch is off.
 
 ## Wire protocol
 

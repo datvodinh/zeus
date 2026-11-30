@@ -54,11 +54,8 @@ func New(cfg Config, log *slog.Logger) *Service {
 	return &Service{cfg: cfg, log: log}
 }
 
-// Exists says whether this computer made a records database before.
+// Exists says whether this computer opened a records database before: its own, or one it was given.
 func (s *Service) Exists() bool {
-	if s.cfg.URL != "" {
-		return false
-	}
 	_, err := os.Stat(s.cfg.Dir)
 	return err == nil
 }
@@ -103,6 +100,8 @@ func (s *Service) open(ctx context.Context) {
 		s.log.Error("records", "err", err)
 		return
 	}
+	// The folder is the mark that this computer keeps records, also when the database is one it was given.
+	_ = os.MkdirAll(s.cfg.Dir, 0o700)
 	s.state, s.engine, s.since, s.schema, s.url, s.server = "ready", engine, since, schema, url, srv
 	s.log.Info("records ready", "engine", engine, "managed", srv != nil)
 }

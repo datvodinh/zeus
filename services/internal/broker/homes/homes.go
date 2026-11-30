@@ -29,6 +29,8 @@ type Service struct {
 	// log is the broker's own event log; shared names the streams every project writes to.
 	log    *eventlog.Log
 	shared map[string]bool
+	// projects is the stream the list of projects is followed on.
+	projects string
 	// control answers what a computer's project side asks the control side.
 	control *remote.Server
 
@@ -56,16 +58,15 @@ type home struct {
 	sent  [32]byte
 }
 
-// New makes the service. log is the broker's own event log and shared the streams every project writes to; control
+// New makes the service. log is the broker's own event log; inbox and projects are the streams every project writes
+// to; control
 // answers the questions a computer's project side asks.
-func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, shared []string, control *remote.Server, logger *slog.Logger) *Service {
+func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox, projects string, control *remote.Server, logger *slog.Logger) *Service {
 	s := &Service{
 		pool: pool, online: online, log: log, shared: map[string]bool{}, control: control, logger: logger,
 		homes: map[string]*home{}, owners: map[string]string{}, subs: map[string]map[*eventlog.Sub]struct{}{},
 	}
-	for _, st := range shared {
-		s.shared[st] = true
-	}
+	s.shared[inbox], s.shared[projects], s.projects = true, true, projects
 	return s
 }
 
@@ -93,13 +94,25 @@ func (s *Service) FromHost(ctx context.Context, d *computers.Machine, f *pb.Host
 	s.of(d).tun.Got(context.WithoutCancel(ctx), f)
 }
 
-// MachineGone forgets the home on a session that ended.
-func (s *Service) MachineGone(d *computers.Machine) {
+// MachineGone forgets the home on a session that ended, and tells the apps its projects are away.
+func (s *Service) MachineGone(ctx context.Context, d *computers.Machine) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if h := s.homes[d.ID]; h != nil && h.d == d {
-		h.tun.Close()
-		delete(s.homes, d.ID)
+	h := s.homes[d.ID]
+	if h == nil || h.d != d {
+		s.mu.Unlock()
+		return
+	}
+	h.tun.Close()
+	delete(s.homes, d.ID)
+	s.mu.Unlock()
+	for _, pr := range s.AwayProjects(ctx) {
+		if pr.CoordinatorMachine != d.ID {
+			continue
+		}
+		ev := &pb.StreamEvent{Id: "p:" + pr.Id, Kind: "project.changed", Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: pr}}}
+		if _, err := s.log.Append(ctx, s.projects, ev); err != nil {
+			s.logger.Error("say a project is away", "project", pr.Id, "err", err)
+		}
 	}
 }
 
