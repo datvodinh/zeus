@@ -35,6 +35,7 @@ func (s *Hub) RunAccepted(ctx context.Context, d *fleet.Machine, a *pb.RunAccept
 		return err
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name)}}})
+	s.sendHeld(ctx, d, r.ID)
 	return nil
 }
 
@@ -351,6 +352,13 @@ func (s *Hub) RunFinished(ctx context.Context, d *fleet.Machine, f *pb.RunFinish
 		if t.Harness != "script" {
 			s.host.Wake(ctx, t.ProjectID, "thread.failed", s.host.Envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
 		}
+	}
+	// Messages that were waiting for this run start the next one.
+	if held := s.takeHeld(r.ID); len(held) > 0 && t.State != "paused" && t.State != "done" {
+		for _, in := range held {
+			s.Deliver(context.WithoutCancel(ctx), t.ID, in.text, in.trust, in.steer)
+		}
+		return nil
 	}
 	s.mu.Lock()
 	again := s.release[r.ID]
