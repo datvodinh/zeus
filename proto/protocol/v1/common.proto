@@ -168,6 +168,8 @@ message Machine {
   bool can_host = 20;
   // Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
   string host_blocker = 21;
+  // The projects whose coordinator runs on it (Project ids).
+  repeated string hosted_projects = 22;
 }
 
 // MachineScreen is what Machines > computer > Screen offers.
