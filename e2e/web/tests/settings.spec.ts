@@ -7,6 +7,14 @@ test("Defaults by environment: Ask every step on Dev asks even for work inside t
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/approvals`);
   await app.getByRole("combobox", { name: "dev", exact: true }).selectOption("ask_every");
+  // The save is on its way when the option is chosen: a reload at once could cut it off, so wait until the broker
+  // has it.
+  await expect
+    .poll(async () => {
+      const st = await broker.do<{ settings: { envDefaults?: Record<string, string> } }>({ settingsGet: {} });
+      return st.settings.envDefaults?.dev;
+    })
+    .toBe("ask_every");
   await app.reload();
   await expect(app.getByRole("combobox", { name: "dev", exact: true })).toHaveValue("ask_every");
   await startThread(app, broker, p, "start: fix the button");
