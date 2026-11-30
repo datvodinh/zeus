@@ -36,14 +36,16 @@ struct DesktopScreen: View {
                     .padding(.vertical, 8)
                 }
                 .safeAreaInset(edge: .bottom) {
-                    HStack(spacing: 12) {
-                        if !d.thread.isEmpty {
+                    // With a thread on the desktop, Open Thread leads and the desktop's own button is plain and narrow.
+                    let lead = d.thread.isEmpty
+                    HStack(spacing: 10) {
+                        if !lead {
                             Button {
                                 nav.open(.thread(d.thread))
                             } label: {
                                 Text("Open Thread").frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.pillLarge)
+                            .buttonStyle(.pillPrimaryLarge)
                             .accessibilityIdentifier("open-thread")
                         }
                         if locked {
@@ -52,7 +54,8 @@ struct DesktopScreen: View {
                             } label: {
                                 Text("Turn On").frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.pillPrimaryLarge)
+                            .buttonStyle(PillButtonStyle(kind: lead ? .tinted : .glass, large: true))
+                            .frame(width: lead ? nil : 120)
                             .accessibilityIdentifier("desktop-turn-on")
                         } else if d.state == "off" {
                             Button {
@@ -60,7 +63,8 @@ struct DesktopScreen: View {
                             } label: {
                                 Text("Open").frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.pillPrimaryLarge)
+                            .buttonStyle(PillButtonStyle(kind: lead ? .tinted : .glass, large: true))
+                            .frame(width: lead ? nil : 120)
                             .accessibilityIdentifier("desktop-open")
                         } else {
                             Button {
@@ -68,13 +72,14 @@ struct DesktopScreen: View {
                             } label: {
                                 Text("Control").frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.pillPrimaryLarge)
+                            .buttonStyle(PillButtonStyle(kind: lead ? .tinted : .glass, large: true))
+                            .frame(width: lead ? nil : 120)
                             .disabled(d.state != "ready")
                             .accessibilityIdentifier("desktop-control")
                         }
                     }
                     .padding(.horizontal, Theme.S.edge)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 12)
                 }
                 .screen()
                 .navigationTitle(d.title)

@@ -313,7 +313,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again, environment,
   leases, scripts, Remove; its picture also opens Screen). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
   drives each. Opening one watches it at its own shape (`DesktopScreen`): the latest steps of the thread on it sit
-  under the picture, Open Thread and Control are pinned at the bottom (Open boots the sandbox), and the Full Screen
+  under the picture, Open Thread and Control are pinned at the bottom (with a thread on the desktop Open Thread leads
+  and Control is narrow beside it; Open boots the sandbox), and the Full Screen
   button in the nav row or a tap on the picture opens it full screen with zoom and pan; taking it from an agent asks
   first. See [Live screens](#live-screens) for the Control view.
 - **Real screen (iPhone):** under the grid, a Real screen group has Show Real Screen and Let Agents Use It (the second

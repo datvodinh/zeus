@@ -115,11 +115,7 @@ struct ControlScreen: View {
 
     private func portrait(_ d: DesktopVm) -> some View {
         VStack(spacing: 12) {
-            HStack(spacing: 6) {
-                Image(systemName: "cursorarrow").font(.scaled(size: 13, weight: .medium))
-                Text(status(d)).font(Theme.F.status).lineLimit(1).accessibilityIdentifier("control-status")
-            }
-            .foregroundStyle(Theme.text2)
+            statusLine(d)
             DesktopPicture(desktop: d, radius: Theme.R.card, onInput: { input($0) })
                 .frame(maxWidth: .infinity)
                 .region("control-screen")
@@ -220,12 +216,31 @@ struct ControlScreen: View {
         if on { Rotation.landscape() } else { Rotation.free() }
     }
 
-    private func status(_ d: DesktopVm) -> String {
+    /// "You're in control", led by the cursor arrow, and what else holds: one line, or where that does not fit (the
+    /// largest Text sizes) two centered lines without the dot. Never cut short, never scaled down.
+    private func statusLine(_ d: DesktopVm) -> some View {
+        let lead = "You\u{2019}re in control"
         let mods = held.union(locked)
-        if !mods.isEmpty {
-            return "You\u{2019}re in control \u{00B7} \(KeyBar.order.filter { mods.contains($0) }.map(KeyBar.glyph).joined()) held"
+        var more = d.thread.isEmpty ? "" : "\(DesktopWords.agent(d)) waits"
+        if !mods.isEmpty { more = "\(KeyBar.order.filter { mods.contains($0) }.map(KeyBar.glyph).joined()) held" }
+        let arrow = Image(systemName: "cursorarrow").font(.scaled(size: 13, weight: .medium))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                arrow
+                Text(more.isEmpty ? lead : "\(lead) \u{00B7} \(more)").lineLimit(1).fixedSize()
+            }
+            VStack(spacing: 2) {
+                HStack(spacing: 6) {
+                    arrow
+                    Text(lead).lineLimit(1)
+                }
+                Text(more).lineLimit(1)
+            }
         }
-        return d.thread.isEmpty ? "You\u{2019}re in control" : "You\u{2019}re in control \u{00B7} \(DesktopWords.agent(d)) waits"
+        .font(Theme.F.status)
+        .foregroundStyle(Theme.text2)
+        .padding(.bottom, -4)
+        .accessibilityIdentifier("control-status")
     }
 
     private func setMode(_ on: Bool) {
