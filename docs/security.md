@@ -182,6 +182,32 @@ sequenceDiagram
   is only `host_info`. Sealing end to end, and a signing key apart from the CA, come with the later steps
   ([gaps.md](gaps.md)).
 
+### The tunnel to a computer with records
+
+`host_frame` rides the daemon socket in both directions: mutual TLS with the certificate the computer got at
+pairing, like every other daemon message. A frame carries no token of its own. The mirror the broker sends (your
+computers' rows with their public keys, the workspace's settings, who is connected) holds no secret: no stored
+credential, no sign-in, no key. The computer takes it only from the broker it is paired with, and writes only the
+mirrored rows (`machines`, and the settings keys `workspace`, `agents`, `policy.saved`, `models:*`).
+
+With `-records-on-host` the tunnel carries more, and who is trusted for what is:
+
+- **The computer trusts the broker for who a request is from.** An app's request arrives with a relay token
+  (above) naming the user. A request from another of your computers arrives as `machine.request` with that
+  computer's id, which the broker took from its client certificate.
+  HTTP is the same: the broker checks the app's session or the computer's certificate before it passes a request on
+  (`http.open`), and the computer takes the broker's word for which computer asked. Of the request's headers only
+  the content type, the range and cache conditions and the checkpoint's description go on; cookies and tokens stay
+  at the broker. The broker sees the body
+  in passing, as it sees every relayed message, and keeps none of it.
+- **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
+  project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
+  yours; a computer you revoke is disconnected and cannot send frames.
+- **What the project side asks the control side** (`control.call`) is the seam: a model login or a named secret for
+  a run it holds (the broker sends such leases to the computers that run the work today), a shared sign-in sealed
+  for the computer that needs it, model lists, a push to your phones. The broker stores no conversation of such a
+  project; its `inbox` and `projects` events still pass into the broker's own streams.
+
 ## Sealed sign-ins
 
 A harness subscription sign-in (Claude's token, the login files of Codex, Grok Build and OpenCode) is kept on one of

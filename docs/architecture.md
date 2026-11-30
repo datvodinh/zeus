@@ -130,7 +130,59 @@ whether it holds a coordinator home, and how the database for its records is (`H
 in it: chat, threads and the rest are still answered by the broker. Two wire types are ready for the step that
 routes them: `RelayCall.request` (an app's own request, passed on for the computer to answer) and `HostFrame` (what
 the project side on that computer exchanges with your other computers, the control side and the apps; the broker
-reads where it goes and passes the body on unread). Nothing sends either yet.
+reads where it goes and passes the body on unread). The first frames are `hello` and `mirror`
+([machines.md](machines.md#records)); nothing sends `RelayCall.request` yet.
+
+## A project on its computer
+
+With `-records-on-host`, a new project whose coordinator computer you chose keeps its records on that computer
+(ADR 0007). The computer runs the project side on its own database ([machines.md](machines.md#records)); the broker
+writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
+
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant B as Broker
+    participant H as Computer with the records
+    A->>B: project.create {coordinator_machine}
+    B->>H: relay_request {request} (the app's own request, with a token)
+    H->>H: create the project in its records
+    H->>B: relay.reply {response}
+    B->>B: project_homes: project is on H
+    B->>A: project
+    A->>B: chat.send {project}
+    B->>H: relay_request {request}
+    H->>H: store the message, queue the coordinator's turn
+    H->>B: host_frame emit {chat event}
+    B->>A: the event, with the seq H's log gave it
+    H->>B: host_frame machine.event {wake} for the coordinator's computer
+    B->>H: wake (on its daemon socket, like any computer)
+    H->>B: coord.events, coord.tool, wake.done (as any computer sends them)
+    B->>H: host_frame machine.request (the broker sees whose turn it is and passes it on)
+```
+
+| What | How it travels | Code |
+| --- | --- | --- |
+| An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `daemon/relay.go` |
+| The lists that span projects (projects, approvals, questions, usage) | The broker's own list plus each such computer's. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `gateway/usage.go` |
+| A project whose computer is off | The broker keeps the project's row as that computer last sent it (`project_homes.project`), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again | `homes.AwayProjects`, `homes.MachineGone`, `daemon/host/mirror.go` |
+| HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/passed.go`, `homes.Pass`, `daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
+| Git for the project: pull requests and a thread's changes | The project's computer asks the broker for what only the broker has, the GitHub App: tokens and each read or change of a repository cross as `control.call` (`github.*`). A thread's changes are asked of the computer that ran it (`diff_get`), and its answer goes back to the computer that asked | `seam/remote/github.go`, `homes.toMachine` |
+| An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
+| An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
+| A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `daemon/host/uplink.go` |
+| Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
+| What the project side sends one of your computers (a wake, a run) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run or turn it is | `homes.toMachine` |
+| What that computer answers (a turn's or a run's events, tool calls, approval asks, the end) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
+| What the project side asks the control side (a lease, a sign-in, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `internal/seam/remote` |
+
+A computer's heartbeat lists its running runs. The broker gives each place only its own part of that list
+(`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
+a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
+
+Not carried yet, so a project kept on a computer does not have them ([gaps.md](gaps.md)): what a computer sends the
+broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, and screens.
+That is why the switch is off.
 
 ## Wire protocol
 

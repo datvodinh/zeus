@@ -42,13 +42,8 @@ func (s *Service) Rules(ctx context.Context) []policy.Rule {
 }
 
 func (s *Service) saveRule(ctx context.Context, r policy.Rule) {
-	var saved []policy.Rule
-	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
-		_ = json.Unmarshal(b, &saved)
-	}
-	saved = append(saved, r)
-	b, _ := json.Marshal(saved)
-	_ = s.q.PutSetting(ctx, store.PutSettingParams{Key: "policy.saved", Value: b})
+	b, _ := json.Marshal(r)
+	_ = s.host.SaveRule(ctx, b)
 }
 
 // askApproval: policy first (milliseconds); anything left waits in the Inbox until you decide or it expires (deny).

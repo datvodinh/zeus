@@ -16,6 +16,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	common "example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/relaytoken"
+	"example.com/app/services/internal/common/who"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -75,7 +76,7 @@ func (r *relayed) once(c relaytoken.Claims, now time.Time) bool {
 // relay checks one relayed call and answers it.
 func (d *Daemon) relay(ctx context.Context, conn *wire.Conn, req *pb.RelayRequest) {
 	reply := &pb.RelayReply{Id: req.Id}
-	res, err := d.relayCall(req)
+	res, err := d.relayCall(ctx, req)
 	if err != nil {
 		reply.ErrorCode, reply.ErrorMessage = "forbidden", err.Error()
 		if we, ok := errors.AsType[*wire.Error](err); ok {
@@ -111,7 +112,7 @@ func (d *Daemon) checkToken(token string, call []byte) (relaytoken.Claims, error
 	return claims, nil
 }
 
-func (d *Daemon) relayCall(req *pb.RelayRequest) (*pb.RelayResult, error) {
+func (d *Daemon) relayCall(ctx context.Context, req *pb.RelayRequest) (*pb.RelayResult, error) {
 	claims, err := d.checkToken(req.Token, req.Call)
 	if err != nil {
 		return nil, err
@@ -132,7 +133,26 @@ func (d *Daemon) relayCall(req *pb.RelayRequest) (*pb.RelayResult, error) {
 			Machine: d.st.MachineID, Version: common.Version, Harnesses: d.Facts().Harnesses,
 			Turns: int32(d.coord.Count()), HasHome: d.coord.HasHome(), AtMs: now.UnixMilli(), Records: d.records.Info(),
 		}}}, nil
+	case *pb.RelayCall_Request:
+		return d.relayedRequest(ctx, claims, &call)
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know that call")
 	}
+}
+
+// relayedRequest answers an app's own request about a project whose records are here.
+func (d *Daemon) relayedRequest(ctx context.Context, claims relaytoken.Claims, call *pb.RelayCall) (*pb.RelayResult, error) {
+	req := &pb.Request{}
+	if err := proto.Unmarshal(call.GetRequest(), req); err != nil {
+		return nil, wire.Errf("bad_request", "the request does not parse")
+	}
+	res, err := d.host.Request(ctx, who.Identity{UserID: claims.User, Name: call.UserName}, req)
+	if err != nil {
+		return nil, err
+	}
+	body, err := proto.Marshal(res)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.RelayResult{Result: &pb.RelayResult_Response{Response: body}}, nil
 }

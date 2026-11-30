@@ -14,6 +14,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/credentials"
+	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
 	"example.com/app/services/internal/broker/relay"
@@ -29,7 +30,7 @@ import (
 // App serves the app socket.
 type App struct {
 	q         *store.Queries
-	log       *eventlog.Log
+	log       Streams
 	publicURL string
 	host      Host
 	Parts
@@ -41,6 +42,7 @@ type Parts struct {
 	Logins      *logins.Service
 	Models      *models.Service
 	Relay       *relay.Service
+	Homes       *homes.Service
 	Project     Project
 }
 
@@ -71,7 +73,7 @@ type Host interface {
 	SaveSettings(ctx context.Context, st *pb.Settings) error
 }
 
-func New(q *store.Queries, log *eventlog.Log, publicURL string, parts Parts, host Host) *App {
+func New(q *store.Queries, log Streams, publicURL string, parts Parts, host Host) *App {
 	return &App{q: q, log: log, publicURL: publicURL, host: host, Parts: parts}
 }
 

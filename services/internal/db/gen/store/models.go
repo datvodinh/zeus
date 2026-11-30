@@ -243,6 +243,13 @@ type ProjectFileVersion struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type ProjectHome struct {
+	ProjectID string
+	MachineID string
+	Project   []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type PullRequest struct {
 	ProjectID string
 	Repo      string

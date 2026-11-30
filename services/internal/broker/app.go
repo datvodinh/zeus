@@ -58,7 +58,12 @@ func (s *Server) saveSettings(ctx context.Context, st *pb.Settings) error {
 	if err != nil {
 		return err
 	}
-	return s.q.PutSetting(ctx, store.PutSettingParams{Key: "workspace", Value: b})
+	if err := s.q.PutSetting(ctx, store.PutSettingParams{Key: "workspace", Value: b}); err != nil {
+		return err
+	}
+	// The computers that hold projects take the new settings at once.
+	s.homes.Sync(ctx)
+	return nil
 }
 
 // gatewayHost is what the app socket needs from the rest of the broker: the requests no feature owns yet.

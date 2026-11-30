@@ -33,6 +33,8 @@ type Host interface {
 	SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread
 	// Deliver sends a message into a thread's run.
 	Deliver(ctx context.Context, thread, msg, trust string, steer bool)
+	// SaveRule adds an "always allow" rule (its JSON) to the workspace's saved rules, which the control side holds.
+	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
 	PushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
