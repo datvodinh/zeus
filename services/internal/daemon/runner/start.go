@@ -162,7 +162,7 @@ func (r *run) start(ctx context.Context) error {
 		spec.APIKeyHelper = []string{r.d.cfg.Self, "api-key", "--sock", sock}
 		env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"] = "300000"
 	}
-	if env["CLAUDE_CODE_OAUTH_TOKEN"] != "" || r.keyHelper {
+	if ownHome(env, r.keyHelper) {
 		spec.HomeDir = r.d.home(r.a.Run.Harness)
 		_ = os.MkdirAll(spec.HomeDir, 0o700)
 	}

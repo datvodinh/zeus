@@ -2,10 +2,12 @@ package threads
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/agents"
@@ -18,7 +20,13 @@ import (
 )
 
 // Place finds a computer for a thread and assigns a run, or pauses the thread with the reason and the fix.
+//
+// A thread has one active run: Place does nothing while one exists, and the runs_one_active index refuses a second
+// one from a caller that raced past the check.
 func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) {
+	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+		return
+	}
 	needs := NeedsFromJSON(t.Needs)
 	cands, err := s.candidates(ctx)
 	if err != nil {
@@ -70,6 +78,10 @@ func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	model := s.Models.ForRun(ctx, t, harness)
 	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model})
 	if err != nil {
+		var pe *pgconn.PgError
+		if errors.As(err, &pe) && pe.ConstraintName == "runs_one_active" {
+			return
+		}
 		s.logger.Error("create run", "err", err)
 		return
 	}

@@ -191,11 +191,20 @@ chunks, earlier states of the same id) are deleted hourly. The latest event of e
 
 - Daemon to broker: each run's events carry a `dseq` from 1. The daemon keeps them in an in-memory spool until
   `RunEventsAck { upto_dseq }`, resends from the first unacknowledged event after a gap or reconnect, and the broker
-  skips anything at or below the run's `last_dseq`. A daemon restart loses the spool, but it also ends the harness
+  skips anything at or below the run's `last_dseq`. The daemon resends a batch on its next socket while the broker
+  may still be handling the first copy, so `Hub.RunEvents` reads `last_dseq`, stores the events and advances
+  `last_dseq` as one step: one batch of a run at a time, and one transaction (`eventlog.AppendManyWith`), whose
+  `last_dseq < upto` update fails the whole batch if another writer got there first. A broker that dies mid-batch has
+  stored all of it with its `last_dseq`, or none of it. A daemon restart loses the spool, but it also ends the harness
   process, so there is nothing after it to lose. An agent's own tool call (an output, a checklist) is a direct request,
   so the daemon first waits up to two seconds for the spool to be acknowledged: what the tool posts lands after the
   steps before it, not between them.
-- Broker to apps: at-least-once through replay by cursor; folding by `id` makes duplicates harmless.
+- Broker to apps: every stored event, in seq order, with no gap. Live events go through a buffer of 1024 per
+  subscription; when it is full the event is dropped from the buffer, the subscription is marked behind
+  (`eventlog.Sub.Behind`) and the pump reads what is missing from the log, so the end of a burst never waits for a
+  later event to show the gap. Across reconnects delivery is at-least-once through replay by cursor; folding by `id`
+  makes duplicates harmless.
+- Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](formal/README.md).
 - `Request.idem` exists on the wire for idempotent side effects but the broker does not yet read it
   ([gaps.md](gaps.md)). Retried app requests can repeat a side effect.
 

@@ -41,13 +41,16 @@ type Hub struct {
 	Parts
 
 	mu           sync.Mutex
-	screens      map[string]bool   // run -> live screen announced
-	lastActivity map[string]string // machine -> activity last sent to the fleet
-	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
+	screens      map[string]bool    // run -> live screen announced
+	lastActivity map[string]string  // machine -> activity last sent to the fleet
+	release      map[string]bool    // run -> place the thread again when it stops (its credential was revoked)
+	held         map[string][]input // run -> messages waiting until the run can take them (held.go)
+	missing      map[string]int     // running run -> heartbeats in a row its computer did not list it (lost.go)
 
 	runLogin sync.Map   // run id -> subscription | api_key (from its last lease)
 	placeMu  sync.Mutex // one re-placement pass at a time
 	turns    sync.Map   // run id -> *turnState
+	batches  sync.Map   // run id -> *sync.Mutex: one batch of a run's events is stored at a time
 }
 
 // Parts are the broker's parts the hub works with.
@@ -84,7 +87,8 @@ type Host interface {
 
 func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, leaser *lease.Leaser, online *fleet.Online, logger *slog.Logger, parts Parts, host Host) *Hub {
 	return &Hub{q: q, pool: pool, log: log, lease: leaser, online: online, logger: logger, host: host, Parts: parts,
-		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{}}
+		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
+		held: map[string][]input{}, missing: map[string]int{}}
 }
 
 // ReleaseWhenStopped marks a run whose thread is placed again when the run stops (its credential was revoked).

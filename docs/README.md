@@ -22,9 +22,11 @@ Start with the overview, then read the page for the part you are changing.
 | [structure.md](structure.md) | Where code goes in every language, the size limits, and the check that enforces them |
 | [ci.md](ci.md) | What runs on GitHub (only release and deploy) and which tests to run before you push |
 | [performance.md](performance.md) | How fast the paths people wait on are, the speed tests (`mise run perf`), and the numbers before and after each change |
+| [property-tests.md](property-tests.md) | Every fixed bug, its fix and the property test that keeps its rule, and the fixes that have none yet |
 | [apple-runner.md](apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
 | [public-release.md](public-release.md) | The public repository: what is published, how the snapshot is made, what stays private |
 | [gaps.md](gaps.md) | Every known difference between the design and the code, in one list |
+| [formal/](formal/README.md) | TLA+ models of the run lifecycle, event delivery and subscriptions, checked with TLC: the rules they prove and how to run them |
 | [adr/](adr/) | One decision per file |
 | [spikes/week0.md](spikes/week0.md) | What each harness CLI actually emits, recorded before the adapters were written |
 

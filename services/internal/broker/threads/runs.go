@@ -2,7 +2,9 @@ package threads
 
 import (
 	"context"
+	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -35,12 +37,24 @@ func (s *Hub) RunAccepted(ctx context.Context, d *fleet.Machine, a *pb.RunAccept
 		return err
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, d.Name)}}})
+	s.sendHeld(ctx, d, r.ID)
 	return nil
 }
 
-// RunEvents stores a batch once (deduped by dseq) and updates the thread from it.
+// errStale: another writer stored this batch first.
+var errStale = errors.New("batch already stored")
+
+// RunEvents stores a batch once (deduped by dseq) and updates the thread from it. A daemon sends a batch again when
+// its socket drops mid-call, while the first copy may still be here, so reading the run's last dseq, storing the
+// events and advancing the dseq are one step: one batch of a run at a time, and one transaction.
 func (s *Hub) RunEvents(ctx context.Context, d *fleet.Machine, b *pb.RunEvents) (uint64, error) {
-	r, err := s.host.OwnRun(ctx, d, b.Run)
+	if _, err := s.host.OwnRun(ctx, d, b.Run); err != nil {
+		return 0, err
+	}
+	mu, _ := s.batches.LoadOrStore(b.Run, &sync.Mutex{})
+	mu.(*sync.Mutex).Lock()
+	defer mu.(*sync.Mutex).Unlock()
+	r, err := s.q.GetRun(ctx, b.Run)
 	if err != nil {
 		return 0, err
 	}
@@ -82,10 +96,20 @@ func (s *Hub) RunEvents(ctx context.Context, d *fleet.Machine, b *pb.RunEvents) 
 		// Ids are per run so a moved thread never merges two runs' items.
 		ev.Id = r.ID + ":" + ev.Id
 	}
-	if _, err := s.log.AppendMany(ctx, eventlog.ThreadStream(r.ThreadID), evs); err != nil {
-		return uint64(r.LastDseq), err
+	_, err = s.log.AppendManyWith(ctx, eventlog.ThreadStream(r.ThreadID), evs, func(q *store.Queries) error {
+		n, err := q.AdvanceRunDseq(ctx, store.AdvanceRunDseqParams{ID: r.ID, LastDseq: int64(upto)})
+		if err == nil && n == 0 {
+			return errStale
+		}
+		return err
+	})
+	if errors.Is(err, errStale) {
+		// Stored by someone else meanwhile (another broker process): answer with what is stored now.
+		if cur, err := s.q.GetRun(ctx, r.ID); err == nil {
+			return uint64(cur.LastDseq), nil
+		}
 	}
-	if _, err := s.q.AdvanceRunDseq(ctx, store.AdvanceRunDseqParams{ID: r.ID, LastDseq: int64(upto)}); err != nil {
+	if err != nil {
 		return uint64(r.LastDseq), err
 	}
 	s.afterRunEvents(ctx, r, evs)
@@ -324,6 +348,7 @@ func (s *Hub) RunFinished(ctx context.Context, d *fleet.Machine, f *pb.RunFinish
 	if r.State == "finished" || r.State == "failed" {
 		return nil
 	}
+	defer s.batches.Delete(r.ID)
 	state := f.State
 	if state != "failed" {
 		state = "finished"
@@ -351,6 +376,13 @@ func (s *Hub) RunFinished(ctx context.Context, d *fleet.Machine, f *pb.RunFinish
 		if t.Harness != "script" {
 			s.host.Wake(ctx, t.ProjectID, "thread.failed", s.host.Envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
 		}
+	}
+	// Messages that were waiting for this run start the next one.
+	if held := s.takeHeld(r.ID); len(held) > 0 && t.State != "paused" && t.State != "done" {
+		for _, in := range held {
+			s.Deliver(context.WithoutCancel(ctx), t.ID, in.text, in.trust, in.steer)
+		}
+		return nil
 	}
 	s.mu.Lock()
 	again := s.release[r.ID]

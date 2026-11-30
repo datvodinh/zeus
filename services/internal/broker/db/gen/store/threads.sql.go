@@ -554,7 +554,7 @@ const setRunState = `-- name: SetRunState :one
 UPDATE runs SET state = $2,
   started_at = CASE WHEN $2 = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
   ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
-WHERE id = $1 RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at
+WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING id, thread_id, machine_id, state, harness, model, native_session, summary, last_dseq, started_at, ended_at, created_at
 `
 
 type SetRunStateParams struct {
@@ -562,6 +562,7 @@ type SetRunStateParams struct {
 	State string
 }
 
+// A finished or failed run never changes state again: no row comes back for one.
 func (q *Queries) SetRunState(ctx context.Context, arg SetRunStateParams) (Run, error) {
 	row := q.db.QueryRow(ctx, setRunState, arg.ID, arg.State)
 	var i Run

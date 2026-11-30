@@ -36,12 +36,24 @@ type Log struct {
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
 	smu   sync.RWMutex
-	subs  map[string]map[chan *pb.StreamEvent]struct{}
+	subs  map[string]map[*Sub]struct{}
+}
+
+// Sub is one live subscription to a stream. A subscriber that is too slow loses live events, never stored ones:
+// Behind fires when one was dropped, and the subscriber reads what it missed from the log.
+type Sub struct {
+	C      chan *pb.StreamEvent
+	Behind chan struct{}
+}
+
+// NewSub is a subscription that buffers up to n live events.
+func NewSub(n int) *Sub {
+	return &Sub{C: make(chan *pb.StreamEvent, n), Behind: make(chan struct{}, 1)}
 }
 
 // New returns a log over the pool.
 func New(pool *pgxpool.Pool) *Log {
-	return &Log{pool: pool, locks: map[string]*sync.Mutex{}, subs: map[string]map[chan *pb.StreamEvent]struct{}{}}
+	return &Log{pool: pool, locks: map[string]*sync.Mutex{}, subs: map[string]map[*Sub]struct{}{}}
 }
 
 func (l *Log) lock(stream string) *sync.Mutex {
@@ -97,14 +109,40 @@ func (l *Log) Append(ctx context.Context, stream string, ev *pb.StreamEvent) (*p
 // AppendMany stores events in order, all or none, and publishes them. However many events there are it is one
 // statement: it moves the stream's head on by their count and writes every row at its seq.
 func (l *Log) AppendMany(ctx context.Context, stream string, evs []*pb.StreamEvent) ([]*pb.StreamEvent, error) {
-	if len(evs) == 0 {
+	return l.AppendManyWith(ctx, stream, evs, nil)
+}
+
+// AppendManyWith stores events in order and runs also in the same transaction, just before the commit: the events
+// and what also writes are stored together or not at all (a run's events and its last dseq). Without also there
+// is no transaction to open: the one statement is all or none by itself.
+func (l *Log) AppendManyWith(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(q *store.Queries) error) ([]*pb.StreamEvent, error) {
+	if len(evs) == 0 && also == nil {
 		return evs, nil
 	}
 	m := l.lock(stream)
 	m.Lock()
 	defer m.Unlock()
-	if err := write(ctx, l.pool, stream, evs); err != nil {
-		return nil, err
+	if also == nil {
+		if err := write(ctx, l.pool, stream, evs); err != nil {
+			return nil, err
+		}
+	} else {
+		tx, err := l.pool.BeginTx(ctx, pgx.TxOptions{})
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if len(evs) > 0 {
+			if err := write(ctx, tx, stream, evs); err != nil {
+				return nil, err
+			}
+		}
+		if err := also(store.New(tx)); err != nil {
+			return nil, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return nil, err
+		}
 	}
 	for _, ev := range evs {
 		l.publish(ev)
@@ -213,33 +251,38 @@ func decode(rows []store.Event) ([]*pb.StreamEvent, error) {
 	return out, nil
 }
 
-// Subscribe registers a channel for live events of a stream.
-func (l *Log) Subscribe(stream string, ch chan *pb.StreamEvent) {
+// Subscribe registers a subscription for live events of a stream.
+func (l *Log) Subscribe(stream string, sub *Sub) {
 	l.smu.Lock()
 	defer l.smu.Unlock()
 	s := l.subs[stream]
 	if s == nil {
-		s = map[chan *pb.StreamEvent]struct{}{}
+		s = map[*Sub]struct{}{}
 		l.subs[stream] = s
 	}
-	s[ch] = struct{}{}
+	s[sub] = struct{}{}
 }
 
-// Unsubscribe removes a channel.
-func (l *Log) Unsubscribe(stream string, ch chan *pb.StreamEvent) {
+// Unsubscribe removes a subscription.
+func (l *Log) Unsubscribe(stream string, sub *Sub) {
 	l.smu.Lock()
 	defer l.smu.Unlock()
-	delete(l.subs[stream], ch)
+	delete(l.subs[stream], sub)
 }
 
 func (l *Log) publish(ev *pb.StreamEvent) {
 	l.smu.RLock()
 	defer l.smu.RUnlock()
-	for ch := range l.subs[ev.Stream] {
+	for sub := range l.subs[ev.Stream] {
 		select {
-		case ch <- ev:
+		case sub.C <- ev:
 		default:
-			// A slow subscriber resubscribes with since_seq and loses nothing.
+			// Too slow: the event stays in the log, and the subscriber is told it is behind. Without that, the
+			// last events of a burst would wait for the next event on the stream to be noticed.
+			select {
+			case sub.Behind <- struct{}{}:
+			default:
+			}
 		}
 	}
 }

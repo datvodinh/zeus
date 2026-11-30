@@ -98,6 +98,7 @@ func (s *Hub) CloseRun(ctx context.Context, t store.Thread, why string) {
 	if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: why}}})
 	}
+	s.takeHeld(r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
 	if r2, err := s.SetRunState(ctx, r.ID, "finished"); err == nil {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + r2.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r2, s.MachineName(ctx, pgval.Text(r2.MachineID)))}}})
@@ -147,18 +148,16 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 		return
 	}
 	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+		s.SetTurn(ctx, t.ID, "working", true)
+		in := input{text: msg, trust: trust, steer: steer}
 		if d := s.online.Get(pgval.Text(run.MachineID)); d != nil && (run.State == "running" || run.State == "starting") {
-			s.SetTurn(ctx, t.ID, "working", true)
-			ts := s.turnOf(run.ID)
-			ts.mu.Lock()
-			if ts.inTurn {
-				ts.queued++
-			}
-			ts.inTurn = true
-			ts.mu.Unlock()
-			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run.ID, Text: msg, Trust: trust, Steer: steer}}})
+			s.send(ctx, d, run.ID, in)
 			return
 		}
+		// The run's computer is away, or the run has not reached it: the message waits for this run (held.go). A
+		// second run beside it would be two agents on one thread.
+		s.hold(run.ID, in)
+		return
 	}
 	// No live process: a new run resumes the thread (same machine preferred through the resume session).
 	prompt := msg
@@ -197,14 +196,20 @@ func (s *Hub) SetModel(ctx context.Context, threadID, model, by string) error {
 	return nil
 }
 
-// ReconcileRuns: the daemon's running list against ours. Runs we moved away get cancelled.
+// ReconcileRuns: the daemon's running list against ours. Runs we moved away get cancelled, a run that is alive
+// takes the messages held for it, and a run we show as running that the daemon no longer has is lost (lost.go).
 func (s *Hub) ReconcileRuns(ctx context.Context, d *fleet.Machine, running []string) {
 	for _, id := range running {
 		r, err := s.q.GetRun(ctx, id)
 		if err != nil || pgval.Text(r.MachineID) != d.ID || r.State == "finished" || r.State == "failed" {
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
+			continue
+		}
+		if r.State == "running" {
+			s.sendHeld(ctx, d, r.ID)
 		}
 	}
+	s.findLost(ctx, d, running)
 }
 
 // ResumeRunsOn re-sends queued or starting runs to a machine that just connected.

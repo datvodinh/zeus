@@ -225,6 +225,13 @@ class AppCase: XCTestCase {
         if page != "machines" { tap("open-\(page)") }
     }
 
+    /// Picks a segment of the segmented control on screen.
+    func segment(_ name: String) {
+        let s = app.segmentedControls.buttons[name]
+        see(s)
+        s.tap()
+    }
+
     /// iPhone: a project's Overview from the chat's threads button, on Threads, Files or Schedules; Settings opens from
     /// the chat's title capsule.
     func openOverview(_ page: String = "threads") {

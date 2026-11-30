@@ -62,25 +62,8 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 			args = append(args, "--allowedTools", strings.Join(mcp, ","))
 		}
 	}
-	// Only our MCP server: never the account's own connectors.
-	mcp := map[string]any{"mcpServers": map[string]any{}}
-	switch {
-	case s.MCP != nil && s.MCP.URL != "":
-		srv := map[string]any{"type": "http", "url": s.MCP.URL}
-		if len(s.MCP.Headers) > 0 {
-			srv["headers"] = s.MCP.Headers
-		}
-		mcp["mcpServers"] = map[string]any{s.MCP.Name: srv}
-	case s.MCP != nil:
-		// Claude Code drops a server whose config has a null field, so empty fields are left out.
-		srv := map[string]any{"type": "stdio", "command": s.MCP.Command, "args": append([]string{}, s.MCP.Args...)}
-		if len(s.MCP.Env) > 0 {
-			srv["env"] = s.MCP.Env
-		}
-		mcp["mcpServers"] = map[string]any{s.MCP.Name: srv}
-	}
 	mcpFile := filepath.Join(dir, "mcp.json")
-	if err := writeJSON(mcpFile, mcp); err != nil {
+	if err := writeJSON(mcpFile, mcpConfig(s)); err != nil {
 		return nil, err
 	}
 	args = append(args, "--strict-mcp-config", "--mcp-config", mcpFile)
