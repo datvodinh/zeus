@@ -15,6 +15,15 @@ const SOURCE = /\.(go|swift|ts|tsx|mjs|rs|py|css|proto|sh)$/;
 const GENERATED = /(^|\/)gen\/|\.gen\./;
 // Not source: reference boards, fixtures and recorded streams.
 const IGNORED = /^(design\/boards\/|design\/prototype\/|proto\/testdata\/)/;
+// Pictures, video, fonts and archives. The repo keeps only the ones an app ships or the README shows.
+const MEDIA = /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
+const MEDIA_HOMES = [
+  /^apps\/apple\/[^/]+\/Resources\//, // the Apple apps' bundles
+  /^apps\/client\/src\/assets\//, // the web app's bundle
+  /^apps\/client\/public\//,
+  /^apps\/desktop\/src-tauri\/icons\//,
+  /^docs\/readme\//, // pictures the README shows
+];
 // The folders a repo root may hold. A new one is an ADR, not a drive-by.
 const TOP = new Set([
   ".cargo",
@@ -108,6 +117,15 @@ for (const f of files) {
 for (const top of new Set(files.filter((f) => f.includes("/")).map((f) => f.split("/")[0]))) {
   if (!TOP.has(top))
     errors.push(`${top}/: new top-level folder. Add it to docs/structure.md and this check in an ADR.`);
+}
+
+// 6. Media only where an app ships it or the README shows it. Diagrams are Mermaid, designs are HTML.
+for (const f of files) {
+  if (MEDIA.test(f) && !MEDIA_HOMES.some((home) => home.test(f)))
+    errors.push(
+      `${f}: a picture, video, font or archive outside an app's resources. Draw diagrams as Mermaid and keep ` +
+        `designs as HTML; screenshots and review pictures stay out of the repo (docs/structure.md, Media).`,
+    );
 }
 
 if (update || seed) {

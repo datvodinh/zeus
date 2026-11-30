@@ -1,8 +1,8 @@
 import XCTest
 
 /// A computer's desktops on iPhone: Machines > computer > Screen, the standing sandbox opened, watched and driven
-/// (key bar with a held modifier), then handed back; the real screen's two switches (the passkey is confirmed through
-/// the stack, as Face ID would); and New Thread from a thread's menu.
+/// (key bar with a held modifier), then handed back; the real screen's two switches (the app confirms with its device key,
+/// as Face ID would; taking control is confirmed through the stack); and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
     func testOpenTheSandboxControlItAndHandBack() async throws {
         try XCTSkipIf(wide)
@@ -51,11 +51,16 @@ final class DesktopTests: AppCase {
         see(el("desktop-host"), 30)
         see(el("real-screen"))
         XCTAssertFalse(el("agents-on-host").isEnabled)
-        try await broker.stepUp()
+        try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
         tap("host-screen")
         see(el("host-sheet-title"))
         tap("host-continue")
-        try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
+        var said = ""
+        try await eventually("the real screen is on; the app said: \(said)") {
+            let toast = self.el("toast")
+            if toast.exists { said = ([toast.label] + toast.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " ") }
+            return try await self.screen(machine)["hostOn"] as? Bool == true
+        }
         try await eventually("agents can be allowed") { self.el("agents-on-host").isEnabled }
         tap("agents-on-host")
         tap("host-continue")

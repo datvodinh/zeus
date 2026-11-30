@@ -151,15 +151,6 @@ func Call(c *pb.CapabilityCommand, args map[string]string) string {
 	return c.Name + "(" + strings.Join(parts, ", ") + ")"
 }
 
-// Signature is how a command reads in a list, e.g. failed_orders(hours).
-func Signature(c *pb.CapabilityCommand) string {
-	var names []string
-	for _, a := range c.Args {
-		names = append(names, a.Name)
-	}
-	return c.Name + "(" + strings.Join(names, ", ") + ")"
-}
-
 // Quote renders argv as one line a person can read, quoting parts with spaces.
 func Quote(argv []string) string {
 	out := make([]string, len(argv))

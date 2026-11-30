@@ -201,8 +201,10 @@ enum Passkeys {
         try await either(model, native: { try await assert(model: model, base: "login") }, web: { _ = try await web(model, mode: "login") })
     }
 
-    /// Face ID or Touch ID right before approving production.
+    /// Face ID or Touch ID right before approving production or turning on a real screen: with this device's key
+    /// where it has one, else with a passkey.
     static func stepUp(model: AppModel) async throws {
+        if try await DeviceKey.confirm(model: model) { return }
         try await either(model, native: { try await assert(model: model, base: "stepup") }, web: { _ = try await web(model, mode: "stepup") })
     }
 }

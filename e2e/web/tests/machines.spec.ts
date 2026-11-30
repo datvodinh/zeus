@@ -8,11 +8,16 @@ test("Add a Machine: command, the machine checks in, approve with an environment
   await expect(app.getByTestId("machine-card")).toHaveCount(0);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
-  const cmd = (await app.getByTestId("command").innerText()).replace(/\s*Copy\s*$/, "").trim();
+  const cmd = (await app.getByTestId("command").innerText()).trim();
   await broker.pair(cmd, "build-mac");
   const host = hostname();
   await expect(app.getByTestId("approve-machine")).toContainText(host);
-  await app.getByTestId("env-staging").click();
+  await app.getByRole("tab", { name: "Staging" }).click();
+  await app.getByTestId("approve-agents").click();
+  await expect(app.getByTestId("approve-agents-page")).toBeVisible();
+  await expect(app.getByTestId("approve-add")).toBeInViewport();
+  await app.getByTestId("sheet-back").click();
+  await expect(app.getByTestId("approve-machine")).toBeVisible();
   await app.getByTestId("approve-add").click();
   await expect(app.getByTestId("approve-machine")).toHaveCount(0);
   const card = app.getByTestId("machine-card").filter({ hasText: host });
@@ -24,7 +29,7 @@ test("Reject a machine that checks in, and it never shows", async ({ app, broker
   await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
-  const cmd = (await app.getByTestId("command").innerText()).replace(/\s*Copy\s*$/, "").trim();
+  const cmd = (await app.getByTestId("command").innerText()).trim();
   await broker.pair(cmd, "stranger");
   await expect(app.getByTestId("approve-machine")).toBeVisible();
   await app.getByTestId("reject").click();

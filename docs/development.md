@@ -44,6 +44,8 @@ Never add a product-name prefix to a module, package, crate, target, binary or i
 
 There are only end-to-end tests (`e2e/README.md`): they start the real binaries and drive them as people and machines
 do, against fake harnesses that speak the recorded protocols. A change ships with the e2e test that drives it.
+The one exception is a property test for each fixed bug, beside the Go code it checks
+([property-tests.md](property-tests.md), `mise run //services:props`).
 
 | Lane | Where | Run |
 | --- | --- | --- |

@@ -38,6 +38,8 @@ type Auth struct {
 	oauth      map[string]oauthState
 	tickets    map[string]ticket
 	redeems    map[string]redeem
+	// deviceChallenges holds one open device-key challenge per session (key: the session's token hash).
+	deviceChallenges map[string]deviceChallenge
 	// OnGitHubToken stores the repository token from Connect GitHub (the broker puts it in the vault).
 	OnGitHubToken func(ctx context.Context, userID, token string) error
 }
@@ -75,7 +77,7 @@ func New(q *store.Queries, cfg Config) (*Auth, error) {
 		return nil, err
 	}
 	return &Auth{q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{},
-		tickets: map[string]ticket{}, redeems: map[string]redeem{}}, nil
+		tickets: map[string]ticket{}, redeems: map[string]redeem{}, deviceChallenges: map[string]deviceChallenge{}}, nil
 }
 
 type user struct {
@@ -190,6 +192,9 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/apple/callback", a.appleCallback)
 	mux.HandleFunc("POST /v1/auth/stepup/begin", a.stepUpBegin)
 	mux.HandleFunc("POST /v1/auth/stepup/finish", a.stepUpFinish)
+	mux.HandleFunc("POST /v1/auth/device/enroll", a.deviceEnroll)
+	mux.HandleFunc("POST /v1/auth/device/begin", a.deviceBegin)
+	mux.HandleFunc("POST /v1/auth/device/finish", a.deviceFinish)
 	mux.HandleFunc("GET /.well-known/apple-app-site-association", a.appSiteAssociation)
 	mux.HandleFunc("POST /v1/auth/native/ticket", a.nativeTicket)
 	mux.HandleFunc("GET /v1/auth/native/enter", a.nativeEnter)
@@ -213,6 +218,8 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	if ok {
 		pk, _ := a.q.CountPasskeys(ctx, id.UserID)
 		out["passkeys"] = pk
+		key, _ := a.q.GetSessionDeviceKey(ctx, id.Session)
+		out["deviceKey"] = len(key) > 0
 		if u, err := a.q.GetUser(ctx, id.UserID); err == nil {
 			out["email"] = text(u.Email)
 			out["github"] = u.GithubLogin
