@@ -6,6 +6,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/broker/sessions"
 )
 
 // threadsHost is what the threads package needs from the broker.
@@ -71,4 +72,34 @@ func (h hubHost) SessionFinished(ctx context.Context, t store.Thread, summary st
 
 func (h hubHost) CaptionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent) {
 	h.s.captionScreen(ctx, r, evs)
+}
+
+// sessionsHost is what agent sessions need from the rest of the broker (it is the hub's host, less what it does not use).
+type sessionsHost struct{ hubHost }
+
+func envOf(t store.Thread) string { return sessions.EnvOf(t) }
+
+// threadSpawn is New Thread: the new thread's detail.
+func (s *Server) threadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error) {
+	id, err := s.sessions.Spawn(ctx, who, ts)
+	if err != nil {
+		return nil, err
+	}
+	return s.hub.Detail(ctx, id)
+}
+
+// chatHost is what the coordinator's side needs from the rest of the broker.
+type chatHost struct{ hubHost }
+
+func (h chatHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.hub.Usages(ctx) }
+
+func (h chatHost) Machines(ctx context.Context) ([]*pb.Machine, error) { return h.s.machines.List(ctx) }
+
+// wake queues one coordinator turn for a project.
+func (s *Server) wake(ctx context.Context, project, kind, env string) {
+	s.coordinator.Wake(ctx, project, kind, env)
+}
+
+func (s *Server) replyRef(ctx context.Context, stream, id string) (*pb.ReplyRef, *pb.StreamEvent, error) {
+	return s.messages.ReplyRef(ctx, stream, id)
 }
