@@ -70,6 +70,8 @@ func storedEvent(t *rapid.T, kinds map[string]int) *pb.StreamEvent {
 func TestReplayFoldsLikeTheLog(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
+	// No daily brief: in the hour after its time the broker would post one into every new chat under test.
+	kit.SaveSettings(app, func(s *pb.Settings) { s.BriefTime = "" })
 	n := 0
 	rapid.Check(t, func(rt *rapid.T) {
 		n++

@@ -246,6 +246,9 @@ func (s *Hub) Act(ctx context.Context, id, action string) error {
 		// Paused first, so the turn the cancel cuts short cannot put it back between turns.
 		s.SetState(ctx, t.ID, "paused", PausedByYou, "")
 		s.CloseRun(ctx, t, "paused")
+		// Its slot is free now. The daemon's own word that the run ended comes for a run we already ended and
+		// starts nothing, so a thread waiting for the slot is placed from here.
+		go s.ReplacePaused(context.WithoutCancel(ctx))
 		return nil
 	case "resume":
 		return s.Restart(ctx, t.ID, "paused")
