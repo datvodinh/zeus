@@ -115,27 +115,40 @@ struct ControlScreen: View {
 
     private func portrait(_ d: DesktopVm) -> some View {
         VStack(spacing: 12) {
-            StatusWords(.running, status(d)).accessibilityIdentifier("control-status")
+            HStack(spacing: 6) {
+                Image(systemName: "cursorarrow").font(.scaled(size: 13, weight: .medium))
+                Text(status(d)).font(Theme.F.status).lineLimit(1).accessibilityIdentifier("control-status")
+            }
+            .foregroundStyle(Theme.text2)
             DesktopPicture(desktop: d, radius: Theme.R.card, onInput: { input($0) })
                 .frame(maxWidth: .infinity)
                 .region("control-screen")
-            ControlSurface(size: pixels(d), send: { input($0) }, pad: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
-                .clipShape(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous))
-                .accessibilityLabel("Trackpad")
+            if keyboard {
+                // With the keys up the picture keeps its width and place; the trackpad gives its room to them.
+                Spacer(minLength: 0)
+            } else {
+                ControlSurface(size: pixels(d), send: { input($0) }, pad: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous))
+                    .accessibilityLabel("Trackpad")
+            }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 16)
         .padding(.top, 4)
-        .padding(.bottom, 10)
+        .padding(.bottom, 12)
         .environment(\.controlMode, .split)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
-                bar(vertical: false)
+                ViewThatFits(in: .horizontal) {
+                    bar(vertical: false, words: true)
+                    bar(vertical: false, words: false)
+                }
                 if keyboard { KeyBar(held: $held, locked: $locked, send: { input($0) }) }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 6)
+            .frame(maxWidth: .infinity)
+            // The bar ends 16 above the home indicator, which is 5 into the safe area; over the keyboard, 8.
+            .padding(.bottom, keyboard ? 8 : -5)
         }
     }
 
@@ -153,13 +166,16 @@ struct ControlScreen: View {
             DesktopPicture(desktop: d, radius: Theme.R.card, onInput: { input($0) })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .region("control-screen")
-            bar(vertical: true)
-        }
-        .environment(\.controlMode, trackpad ? .trackpad : .touch)
-        .safeAreaInset(edge: .bottom) {
-            if keyboard { KeyBar(held: $held, locked: $locked, send: { input($0) }).padding(.horizontal, 12) }
+            bar(vertical: true, words: false)
         }
         .padding(.horizontal, 8)
+        .environment(\.controlMode, trackpad ? .trackpad : .touch)
+        .safeAreaInset(edge: .bottom, spacing: 8) {
+            if keyboard { KeyBar(held: $held, locked: $locked, send: { input($0) }) }
+        }
+        #if os(iOS)
+            .persistentSystemOverlays(full ? .hidden : .automatic)
+        #endif
     }
 
     /// The way back on the picture's side: the desktop is handed back and the page closes.
@@ -169,61 +185,33 @@ struct ControlScreen: View {
             .accessibilityIdentifier("hand-back")
     }
 
-    @ViewBuilder
-    private func bar(vertical: Bool) -> some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 8))
-        layout {
+    private func bar(vertical: Bool, words: Bool) -> some View {
+        ControlBar(vertical: vertical) {
             if vertical {
                 if full {
-                    Button {
-                        setFull(false)
-                    } label: {
-                        Image(systemName: "arrow.down.right.and.arrow.up.left")
-                    }
-                    .buttonStyle(.pill)
-                    .accessibilityLabel("Exit Full Screen")
-                    .accessibilityIdentifier("control-full-exit")
+                    ControlBarItem(title: "Exit Full Screen", symbol: "arrow.down.right.and.arrow.up.left", words: false) { setFull(false) }
+                        .accessibilityIdentifier("control-full-exit")
                 }
-                Button {
-                    setMode(!trackpad)
-                } label: {
-                    Image(systemName: trackpad ? "rectangle.inset.bottomleft.filled" : "hand.point.up.left")
-                }
-                .buttonStyle(.pill)
-                .accessibilityLabel(trackpad ? "Trackpad" : "Touch")
+                ControlBarItem(
+                    title: trackpad ? "Trackpad" : "Touch", symbol: trackpad ? "rectangle.inset.bottomleft.filled" : "hand.point.up.left",
+                    words: false
+                ) { setMode(!trackpad) }
                 .accessibilityIdentifier("control-mode")
             } else {
-                Button {
-                    setFull(true)
-                } label: {
-                    Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right").lineLimit(1).fixedSize()
-                }
-                .buttonStyle(.pill)
-                .accessibilityIdentifier("control-full")
+                ControlBarItem(title: "Full Screen", symbol: "arrow.up.left.and.arrow.down.right", words: words) { setFull(true) }
+                    .accessibilityIdentifier("control-full")
             }
-            Button {
-                keyboard.toggle()
-            } label: {
-                if vertical {
-                    Image(systemName: "keyboard")
-                } else {
-                    Label("Keyboard", systemImage: "keyboard").lineLimit(1).fixedSize()
-                }
-            }
-            .buttonStyle(PillButtonStyle(kind: keyboard ? .tinted : .glass))
-            .accessibilityLabel("Keyboard")
-            .accessibilityIdentifier("control-keyboard")
+            ControlBarItem(title: "Keyboard", symbol: "keyboard", words: words, on: keyboard) { keyboard.toggle() }
+                .accessibilityIdentifier("control-keyboard")
             Menu {
                 Button("Paste from iPhone", systemImage: "doc.on.clipboard") { paste() }
                 Button("Right Click", systemImage: "cursorarrow.click.2") { input(ScreenInputEvent(action: "click", button: "right")) }
             } label: {
-                Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 28)
+                ControlBarLabel(title: "More", symbol: "ellipsis", words: false)
             }
             .accessibilityLabel("More")
             .accessibilityIdentifier("control-more")
         }
-        .padding(6)
-        .glassEffect(.regular, in: .capsule)
     }
 
     /// Full Screen lays the app on its side whatever the rotation lock says; leaving the page stands it up again.
