@@ -91,8 +91,10 @@ func main() {
 	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
 	setupPage := fs.Duration("setup-page", 30*time.Minute, "how long a Claude sign-in page waits for its code before a fresh one replaces it")
 	cfg := func() daemon.Config {
-		c := daemon.Config{WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle,
-			HealthAfter: *health, SetupPage: *setupPage}
+		c := daemon.Config{
+			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle,
+			HealthAfter: *health, SetupPage: *setupPage,
+		}
 		if *commands != "" {
 			cmds, err := daemon.LoadCommands(*commands)
 			check(err)
@@ -136,6 +138,7 @@ func main() {
 		res, err := toolsock.Call(*sock, toolsock.Request{Op: "api_key"}, time.Minute)
 		if err != nil || res.Error != "" || res.Text == "" {
 			fmt.Fprintln(os.Stderr, "no API key for this run")
+			stop()
 			os.Exit(1)
 		}
 		fmt.Println(res.Text)

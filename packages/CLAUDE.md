@@ -1,7 +1,7 @@
 # packages
 
 pnpm workspace libraries, private, scope `@app`. Shared versions come from `catalog:` in `pnpm-workspace.yaml`.
-`mise run //packages:check` (Biome with its recommended rules and the import rules in `docs/structure.md`, tsc). `@app/ui` is presentational and never imports `@app/client`.
+`mise run //packages:check` (Oxlint with type-aware rules and the import rules in `docs/structure.md`, Biome for format and CSS, tsc). `@app/ui` is presentational and never imports `@app/client`.
 `ui/src`: one component per file under `components/<group>/`, exported from `components/index.ts`; the board kit is
 `styles/*.css`, imported in cascade order by `native.css` (`docs/structure.md`).
 `protocol/src/gen`, `tokens/tokens.gen.css` and `ui/src/contract.gen.ts` are generated.

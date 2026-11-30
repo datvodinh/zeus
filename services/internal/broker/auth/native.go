@@ -51,7 +51,9 @@ func (a *Auth) appSiteAssociation(w http.ResponseWriter, _ *http.Request) {
 	for _, id := range a.cfg.AppIDs {
 		details = append(details, map[string]any{"appIDs": []string{id}, "components": []map[string]any{
 			{"/": "/", "#": "setup=*"},
-			{"/": "/p/*"}, {"/": "/t/*"}, {"/": "/inbox*"},
+			{"/": "/p/*"},
+			{"/": "/t/*"},
+			{"/": "/inbox*"},
 		}})
 	}
 	writeJSON(w, map[string]any{

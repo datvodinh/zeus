@@ -3,6 +3,7 @@ package kit
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -104,7 +105,7 @@ func WaitIdle(t *testing.T, app *stack.App, project, thread string) *pb.Thread {
 // calls parses the fake harness's records of one kind.
 func Calls(raw, kind string) []map[string]any {
 	var out []map[string]any
-	for _, l := range strings.Split(raw, "\n") {
+	for l := range strings.SplitSeq(raw, "\n") {
 		var m map[string]any
 		if json.Unmarshal([]byte(l), &m) == nil && m["kind"] == kind {
 			out = append(out, m)
@@ -116,4 +117,30 @@ func Calls(raw, kind string) []map[string]any {
 func RunsOf(t *testing.T, app *stack.App, thread string) []*pb.Run {
 	t.Helper()
 	return app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: thread}}).GetThreadDetail().GetRuns()
+}
+
+// SeqsHold checks what a client may rely on in a stream it received: seqs only rise (a replay leaves out events
+// that a later event of the same item replaced, so they need not be consecutive), and the stored log itself has
+// every seq from 1 to its head.
+func SeqsHold(t *testing.T, b *stack.Broker, stream string, evs []*pb.StreamEvent) {
+	t.Helper()
+	var last uint64
+	for i, ev := range evs {
+		if ev.Seq <= last {
+			t.Fatalf("%s: seq %d at %d does not rise above %d", stream, ev.Seq, i, last)
+		}
+		last = ev.Seq
+	}
+	got := b.Strings(`SELECT count(*)::text || ' ' || coalesce(max(seq), 0)::text || ' ' ||
+		coalesce((SELECT seq FROM stream_heads WHERE stream = $1), 0)::text FROM events WHERE stream = $1`, stream)
+	var rows, top, head uint64
+	if _, err := fmt.Sscan(got[0], &rows, &top, &head); err != nil {
+		t.Fatal(err)
+	}
+	if rows != top || top != head {
+		t.Fatalf("%s: the log has %d rows, its last seq is %d and its head is %d", stream, rows, top, head)
+	}
+	if last > head {
+		t.Fatalf("%s: a client holds seq %d past the head %d", stream, last, head)
+	}
 }

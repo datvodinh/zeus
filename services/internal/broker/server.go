@@ -32,6 +32,7 @@ import (
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
+	"example.com/app/services/internal/broker/web"
 	"example.com/app/services/internal/common/ids"
 )
 
@@ -109,6 +110,8 @@ type Server struct {
 var migrationsFS embed.FS
 
 // New opens the database, runs migrations and loads keys.
+//
+//nolint:gocritic // hugeParam: called once at start
 func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) {
 	if cfg.HeartbeatEvery == 0 {
 		cfg.HeartbeatEvery = 15 * time.Second
@@ -289,16 +292,7 @@ func (s *Server) appMux() http.Handler {
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
 	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.installs.Download))
 	if s.cfg.WebDir != "" {
-		files := http.FileServer(http.Dir(s.cfg.WebDir))
-		mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Single-page app: unknown paths get index.html.
-			p := filepath.Join(s.cfg.WebDir, filepath.Clean(r.URL.Path))
-			if st, err := os.Stat(p); err != nil || st.IsDir() && r.URL.Path != "/" {
-				http.ServeFile(w, r, filepath.Join(s.cfg.WebDir, "index.html"))
-				return
-			}
-			files.ServeHTTP(w, r)
-		}))
+		mux.Handle("GET /", web.New(s.cfg.WebDir))
 	}
 	return securityHeaders(mux)
 }
@@ -384,25 +378,15 @@ func (s *Server) housekeeping(ctx context.Context) {
 	}
 }
 
-// compactEvents drops superseded events (streamed deltas, terminal chunks, earlier states of the same item) older
-// than the retention window. The latest event of every id stays, so a thread still replays its final messages,
-// tool summaries, outputs and approvals for as long as it exists.
+// compactEvents shrinks events older than the retention window to what their stream folds to (eventlog.Compact):
+// a thread still replays the same messages, tool summaries, outputs and approvals for as long as it exists.
 func (s *Server) compactEvents(ctx context.Context) {
-	for {
-		tag, err := s.pool.Exec(ctx, `DELETE FROM events WHERE ctid IN (
-  SELECT e.ctid FROM events e WHERE e.ts < now() - make_interval(secs => $1)
-    AND EXISTS (SELECT 1 FROM events f WHERE f.stream = e.stream AND f.id = e.id AND f.seq > e.seq)
-  LIMIT 5000)`, s.cfg.Retention.Seconds())
-		if err != nil {
-			s.logger.Error("compact events", "err", err)
-			return
-		}
-		if tag.RowsAffected() > 0 {
-			s.logger.Info("compacted events", "rows", tag.RowsAffected())
-		}
-		if tag.RowsAffected() < 5000 {
-			return
-		}
+	n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention))
+	if err != nil {
+		s.logger.Error("compact events", "err", err)
+	}
+	if n > 0 {
+		s.logger.Info("compacted events", "rows", n)
 	}
 }
 

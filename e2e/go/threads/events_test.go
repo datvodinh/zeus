@@ -34,18 +34,16 @@ func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 	}
 	next := res.GetRunEventsAck().GetUptoDseq() + 1
 	const batches, copies, size = 5, 8, 3
-	for n := 0; n < batches; n++ {
+	for n := range batches {
 		evs := make([]*pb.StreamEvent, size)
 		for i := range evs {
 			evs[i] = &pb.StreamEvent{Id: fmt.Sprintf("once-%d-%d", n, i), Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: fmt.Sprintf("line %d.%d", n, i)}}}
 		}
 		var wg sync.WaitGroup
-		for c := 0; c < copies; c++ {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+		for range copies {
+			wg.Go(func() {
 				_, _ = raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id, FirstDseq: next, Events: evs}})
-			}()
+			})
 		}
 		wg.Wait()
 		next += size
@@ -104,11 +102,16 @@ func TestBurstLargerThanTheLiveBufferStillArrives(t *testing.T) {
 		last := all[len(all)-1].GetAgentMessage()
 		return last != nil && last.Text == fmt.Sprintf("burst %d", size-1)
 	})
-	var prev uint64
+	// Every event of the burst is its own item, so the app holds each of them, in order (what it was sent before
+	// the burst may be folded, so those seqs only rise).
+	next := 0
 	for _, ev := range app.Events("thread:" + th.Id) {
-		if ev.Seq != prev+1 {
-			t.Fatalf("seq %d after %d", ev.Seq, prev)
+		if m := ev.GetAgentMessage(); m != nil && m.Text == fmt.Sprintf("burst %d", next) {
+			next++
 		}
-		prev = ev.Seq
 	}
+	if next != size {
+		t.Fatalf("the app holds %d of the burst's %d events in order", next, size)
+	}
+	kit.SeqsHold(t, b, "thread:"+th.Id, app.Events("thread:"+th.Id))
 }

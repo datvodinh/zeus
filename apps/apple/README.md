@@ -143,7 +143,8 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
   nothing cached (working, "Connecting to your machines"), Offline (offline) and Load error (error), all 200 pt, and
   the needs-you Live Activity (ask, 44 pt; Mochi's head at 24 pt in the compact and minimal Dynamic Island). The app
   icon is Mochi's head over flat #232326. Each state is a seamless 3 s loop `Resources/Mochi/mochi-<state>.mov` (HEVC
-  with alpha, 720 px, made from the design kit's PNG frames with its `make-hevc.swift` on a Mac) with its first frame
+  with alpha, 720 px, made from the design kit's PNG frames with its `make-hevc.swift` on a Mac at quality 0.75,
+  about 1 MB a loop: 0.85 doubles the size for fur grain you only see zoomed in, 0.65 smooths the fur) with its first frame
   as the poster `mochi-<state>.png`. The loop plays muted (`AVPlayerLooper`) once its first frame is ready, paused off
   screen and in the background; Reduce Motion or Low Power Mode shows the poster. Welcome plays the 1 s entrance
   `mochi-hello-in.mov` once, then the loop. States cross-fade in 0.25 s; the contact shadow is in the art.

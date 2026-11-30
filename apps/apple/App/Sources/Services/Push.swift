@@ -2,11 +2,10 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 import UserNotifications
-
 #if os(iOS)
-    import UIKit
+import UIKit
 #else
-    import AppKit
+import AppKit
 #endif
 
 /// Approval pushes: permission, the device token for this session, Allow and Deny on non-production items, and
@@ -38,9 +37,9 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
         guard granted else { return }
         #if os(iOS)
-            UIApplication.shared.registerForRemoteNotifications()
+        UIApplication.shared.registerForRemoteNotifications()
         #else
-            NSApplication.shared.registerForRemoteNotifications()
+        NSApplication.shared.registerForRemoteNotifications()
         #endif
         await send()
     }
@@ -53,14 +52,14 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
     private func send() async {
         guard let token, let client = model?.client, sentFor != ObjectIdentifier(client) else { return }
         #if DEBUG
-            let sandbox = true
+        let sandbox = true
         #else
-            let sandbox = false
+        let sandbox = false
         #endif
         #if os(iOS)
-            let platform = "ios"
+        let platform = "ios"
         #else
-            let platform = "macos"
+        let platform = "macos"
         #endif
         let req = Protocol_V1_DeviceRegister.with {
             $0.token = token
@@ -76,8 +75,7 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
-        -> UNNotificationPresentationOptions
-    {
+        -> UNNotificationPresentationOptions {
         [.banner, .list, .sound, .badge]
     }
 
@@ -101,41 +99,40 @@ final class Push: NSObject, UNUserNotificationCenterDelegate {
         guard let model else { return }
         if model.client == nil { await model.refresh() }
         guard let client = model.client else { return }
-        _ = try? await client.send(
-            .approvalResolve(
-                .with {
-                    $0.id = id
-                    $0.decision = decision
-                    $0.scope = "once"
-                }))
+        _ = try? await client.send(.approvalResolve(.with { $0.id = id; $0.decision = decision; $0.scope = "once" }))
     }
 }
 
 #if os(iOS)
-    final class AppDelegate: NSObject, UIApplicationDelegate {
-        func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-            _ = Push.shared
-            return true
-        }
-
-        func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-            Push.shared.didRegister(deviceToken)
-        }
-
-        func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        _ = Push.shared
+        return true
     }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Push.shared.didRegister(deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+
+    /// Full screen holds the app on its side (`Rotation`).
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Rotation.mask
+    }
+}
 #else
-    final class AppDelegate: NSObject, NSApplicationDelegate {
-        func applicationDidFinishLaunching(_ notification: Notification) {
-            _ = Push.shared
-        }
-
-        func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-            Push.shared.didRegister(deviceToken)
-        }
-
-        func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = Push.shared
     }
+
+    func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        Push.shared.didRegister(deviceToken)
+    }
+
+    func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+}
 #endif
 
 /// Opens setup links, app links (/p/…, /t/…, /inbox/…) and the widgets' links.

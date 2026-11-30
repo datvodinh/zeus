@@ -31,7 +31,7 @@ export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void 
   );
   const login =
     a.login === "api_key"
-      ? `${a.loginEnv || key?.name || "API key"}`
+      ? a.loginEnv || key?.name || "API key"
       : prov === "anthropic" && sub
         ? `Claude subscription${Number(sub.expiresMs) ? ` · expires ${new Date(Number(sub.expiresMs)).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}` : ""}`
         : (subscriptionName[prov] ?? "Subscription");

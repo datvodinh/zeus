@@ -91,24 +91,11 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 	app2.Subscribe("thread:"+th.Id, "chat:"+pr.Id)
 	kit.WaitFinished(t, app2, th.Id, 1)
 	evs := app2.Events("thread:" + th.Id)
-	for i, ev := range evs {
-		if ev.Seq != uint64(i+1) {
-			t.Fatalf("seq %d at %d", ev.Seq, i)
-		}
-	}
-	started := map[string]int{}
-	for _, ev := range evs {
-		if tc := ev.GetToolCall(); tc != nil && tc.Status == "in_progress" {
-			started[ev.Id]++
-		}
-	}
-	if len(started) != 2 {
-		t.Fatalf("tool calls %v", started)
-	}
-	for id, n := range started {
-		if n != 1 {
-			t.Fatalf("tool %s stored %d times", id, n)
-		}
+	kit.SeqsHold(t, b, "thread:"+th.Id, evs)
+	// Each of the two tool calls is stored going in progress once: nothing lost, nothing twice.
+	started := b.Strings(`SELECT count(*)::text FROM events WHERE stream = $1 AND body->'toolCall'->>'status' = 'in_progress' GROUP BY id`, "thread:"+th.Id)
+	if len(started) != 2 || started[0] != "1" || started[1] != "1" {
+		t.Fatalf("tool calls stored in progress, per call: %v", started)
 	}
 	if txt := app2.Text("thread:" + th.Id); txt[len(txt)-1] != "All steps done." {
 		t.Fatalf("texts %q", txt)
@@ -294,8 +281,10 @@ func TestMachineClaudeSignIn(t *testing.T) {
 	pr := kit.NewProject(t, app, "Own sign-in")
 	b.StartCoordinator(kit.CoordStart)
 	own := t.TempDir()
-	m := b.Pair(app, stack.MachineOpts{Name: "own", Role: "code", Scenario: kit.WorkerChat, Idle: 2 * time.Second,
-		ExtraEnv: []string{"CLAUDE_CONFIG_DIR=" + own, "FAKE_OWN_SIGN_IN=" + own}})
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "own", Role: "code", Scenario: kit.WorkerChat, Idle: 2 * time.Second,
+		ExtraEnv: []string{"CLAUDE_CONFIG_DIR=" + own, "FAKE_OWN_SIGN_IN=" + own},
+	})
 	th := kit.StartThread(t, app, pr.Id, "start: chat")
 	kit.WaitFinished(t, app, th.Id, 1)
 	first := kit.Calls(m.Calls(), "start")[0]

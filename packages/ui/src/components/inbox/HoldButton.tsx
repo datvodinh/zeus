@@ -20,6 +20,7 @@ export function HoldButton({
     setP((x) => (x >= 1 ? x : 0));
   };
   const tick = () => {
+    // oxlint-disable-next-line react/purity -- runs in an animation frame, never during render
     const v = Math.min(1, (performance.now() - start.current) / ms);
     setP(v);
     if (v >= 1) {

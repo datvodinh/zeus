@@ -88,8 +88,10 @@ func (f *fake) recordLaunch() {
 			}
 		}
 	}
-	rec := map[string]any{"flavor": f.flavor, "data": f.data, "key_env": keyEnv, "keys": keys, "key_files": files, "permission": cfg["permission"],
-		"tools": cfg["tools"], "chatgpt": f.chatgpt(), "config_has_key": strings.Contains(raw, "sk-")}
+	rec := map[string]any{
+		"flavor": f.flavor, "data": f.data, "key_env": keyEnv, "keys": keys, "key_files": files, "permission": cfg["permission"],
+		"tools": cfg["tools"], "chatgpt": f.chatgpt(), "config_has_key": strings.Contains(raw, "sk-"),
+	}
 	if f.flavor == "gemini" {
 		var settings map[string]any
 		if b, err := os.ReadFile(filepath.Join(f.data, ".gemini", "settings.json")); err == nil {

@@ -18,7 +18,7 @@ export function ThreadFace({ thread, live = true }: { thread: ThreadVm; live?: b
       <LiveScreen
         src={frame?.url}
         video={frame?.video}
-        live={turn && !!v.live && !!frame}
+        live={turn && v.live && !!frame}
         frozen={!thread.active}
       />
     );

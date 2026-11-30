@@ -37,7 +37,7 @@ export function LibraryScreen({ project }: { project?: string }) {
       (o) => o.output && (f === "All" || (f === "PRs" ? o.output.kind === "pr" : o.output.kind !== "pr")),
     )
     .filter((o) => (o.output?.name ?? "").toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => Number(b.createdMs) - Number(a.createdMs));
+    .toSorted((a, b) => Number(b.createdMs) - Number(a.createdMs));
   return (
     <>
       <Tbar

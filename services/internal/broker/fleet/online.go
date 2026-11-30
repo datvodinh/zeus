@@ -45,9 +45,12 @@ type Online struct {
 	mu   sync.Mutex
 	m    map[string]*Machine
 	left map[string]time.Time // machine -> when its last session ended, while it is away
+	now  func() time.Time
 }
 
-func NewOnline() *Online { return &Online{m: map[string]*Machine{}, left: map[string]time.Time{}} }
+func NewOnline() *Online {
+	return &Online{m: map[string]*Machine{}, left: map[string]time.Time{}, now: time.Now}
+}
 
 // Add records a session and returns the one it replaces, if any.
 func (o *Online) Add(d *Machine) (prev *Machine) {
@@ -69,7 +72,7 @@ func (o *Online) Remove(d *Machine) bool {
 		return false
 	}
 	delete(o.m, d.ID)
-	o.left[d.ID] = time.Now()
+	o.left[d.ID] = o.now()
 	return true
 }
 
@@ -81,7 +84,7 @@ func (o *Online) AwayFor(id string) (time.Duration, bool) {
 	if !ok || o.m[id] != nil {
 		return 0, false
 	}
-	return time.Since(at), true
+	return o.now().Sub(at), true
 }
 
 // Get is the session of a machine, or nil when it is offline.

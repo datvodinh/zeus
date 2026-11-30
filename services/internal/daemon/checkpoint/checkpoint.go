@@ -83,7 +83,7 @@ func WIPCommit(dir, thread string, sc Scanner) (string, Meta, error) {
 	if _, err := git(dir, env, "add", "-A", "--", "."); err != nil {
 		return "", m, err
 	}
-	for _, rel := range strings.Split(list, "\x00") {
+	for rel := range strings.SplitSeq(list, "\x00") {
 		if rel == "" {
 			continue
 		}
@@ -118,7 +118,7 @@ func historyNamesSecret(dir, base, head string) bool {
 	if err != nil {
 		return true
 	}
-	for _, n := range strings.Split(names, "\n") {
+	for n := range strings.SplitSeq(names, "\n") {
 		if n != "" && NameSecret(n) {
 			return true
 		}
@@ -296,7 +296,7 @@ func Restore(r io.Reader, dir, src, thread string) (Meta, error) {
 		if err != nil {
 			return m, err
 		}
-		_, err = io.Copy(f, tr)
+		_, err = io.Copy(f, tr) //nolint:gosec // G110: the archive is this daemon's own checkpoint, signed by the broker
 		_ = f.Close()
 		if err != nil {
 			return m, err

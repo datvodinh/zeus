@@ -10,7 +10,7 @@ export function InboxGroup({
   children: ReactNode;
 }) {
   return (
-    <div data-testid={`inbox-group-${title.toLowerCase().replace(/\s/g, "-")}`}>
+    <div data-testid={`inbox-group-${title.toLowerCase().replaceAll(/\s/g, "-")}`}>
       <div className="ihd">
         {title}
         {onApproveAll && (

@@ -72,8 +72,10 @@ type CoordinatorHost interface {
 }
 
 func NewCoordinator(q *store.Queries, log *eventlog.Log, leaser *lease.Leaser, logger *slog.Logger, token string, parts Parts, host CoordinatorHost) *Coordinator {
-	return &Coordinator{q: q, log: log, lease: leaser, logger: logger, token: token, host: host, Parts: parts,
-		coords: map[*coordSess]struct{}{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{}}
+	return &Coordinator{
+		q: q, log: log, lease: leaser, logger: logger, token: token, host: host, Parts: parts,
+		coords: map[*coordSess]struct{}{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
+	}
 }
 
 var jsonOut = protojson.MarshalOptions{}
@@ -290,8 +292,10 @@ func (s *Coordinator) buildWake(ctx context.Context, w store.Wake) (*pb.Wake, er
 	if idx >= len(st.CoordinatorHosts) {
 		idx = 0
 	}
-	wk := &pb.Wake{Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: st.CoordinatorHosts[idx], ResumeSession: cs.HostSession,
-		TimeoutMs: turnLimit(w.Kind).Milliseconds()}
+	wk := &pb.Wake{
+		Id: w.ID, Project: w.ProjectID, Kind: w.Kind, Envelope: w.Envelope, Host: st.CoordinatorHosts[idx], ResumeSession: cs.HostSession,
+		TimeoutMs: turnLimit(w.Kind).Milliseconds(),
+	}
 	if cs.HostSession == "" {
 		pack, err := s.contextPack(ctx, w.ProjectID)
 		if err != nil {

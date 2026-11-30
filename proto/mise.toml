@@ -4,8 +4,8 @@ depends = ["//packages:install"]
 run = "buf generate"
 
 [tasks.lint]
-description = "buf lint (and buf breaking against main once the repo has a remote)"
-run = "buf lint"
+description = "buf lint and the buf format check"
+run = ["buf lint", "buf format -d --exit-code"]
 
 [tasks.breaking]
 description = "Block removed or renamed fields against main"

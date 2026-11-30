@@ -20,12 +20,13 @@ export interface Scope {
   askEachTime: boolean;
 }
 
+const tog = (list: string[], v: string, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v));
+
 export function ScopeFields({ scope, set }: { scope: Scope; set: (s: Scope) => void }) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const agents = useLoad((c) => c.call("agentList", {}, "agents"), []);
   const machines = fleet.machines.filter((m) => m.status === "approved");
   const harnesses = [...new Set((agents.data?.agents ?? []).map((a) => a.harness))];
-  const tog = (list: string[], v: string, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v));
   return (
     <>
       <div className="grid2">

@@ -33,7 +33,7 @@ func Pair(ctx context.Context, st *State, daemonURL, code string, facts *pb.Mach
 			}
 			return errors.New("the broker's certificate does not match the setup code; check the URL")
 		}}
-	ws, _, err := websocket.Dial(ctx, wsURL(daemonURL)+"/v1/pair", &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: tc}, Timeout: 0}})
+	ws, _, err := websocket.Dial(ctx, wsURL(daemonURL)+"/v1/pair", &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: tc}, Timeout: 0}}) //nolint:bodyclose // the websocket owns the response body
 	if err != nil {
 		return fmt.Errorf("reach the broker: %w", err)
 	}

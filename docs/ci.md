@@ -15,7 +15,7 @@ Everything else is manual only (`workflow_dispatch`) and never runs on a pull re
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | Lint, type-check, build and the generated-code check for the affected lanes |
+| `ci.yml` | Lint, type-check, build and the generated-code check for every Linux lane (`-f affected=true` for only the lanes the branch touched) |
 | `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
 | `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_pictures=true` takes only the Mac app's pictures, with agent-desktop in the background (see below); they are in the `mac-pictures` artifact. `-f lint=true` only runs the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`): nothing is built |
 | `desktop.yml` | Tauri builds for Windows and Linux; `release.yml` also calls it when a desktop release is cut |
@@ -72,14 +72,17 @@ the long ones (a full suite, a long build). An agent in a cloud session sends th
 
 ## Before you push
 
-Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). The pre-push hook
-runs the structure check on every push (`mise run structure`, [structure.md](structure.md)). Decide from the change
+Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). The git hooks do part of
+it for you: pre-commit runs the formatters and fast linters for the staged files' languages, and pre-push runs the
+structure check (`mise run structure`, [structure.md](structure.md)), the docs check and the full linters for the
+languages the branch touched ([development.md](development.md), Lint and format). Decide from the change
 whether it needs an end-to-end run at all, then run only the affected tests.
 
 | Change | What to run |
 | --- | --- |
 | Docs, comments, copy, CI config | Nothing |
 | `services/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 ./inbox ./threads` (one folder per feature), or some of them with `-run 'TestA\|TestB'`. For a bug fix, also its property test: `mise run //services:props` ([property-tests.md](property-tests.md)) |
+| A change made for speed | The same, plus `mise run perf` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
 | `packages/`, `apps/client/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
 | `apps/apple/`, `crates/client-core`, `crates/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
 | `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |

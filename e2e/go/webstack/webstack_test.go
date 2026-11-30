@@ -3,6 +3,7 @@ package webstack
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -13,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -134,9 +136,7 @@ func (ws *webStack) routes() http.Handler {
 		// Each broker lives in its own subtest, so its processes and database go away when the web test ends
 		// (POST /broker/{id}/stop) instead of piling up until the whole suite stops.
 		ready := make(chan error, 1)
-		ws.wg.Add(1)
-		go func() {
-			defer ws.wg.Done()
+		ws.wg.Go(func() {
 			ok := ws.t.Run("broker", func(st *testing.T) {
 				var env []string
 				if in.GitHub {
@@ -151,7 +151,7 @@ func (ws *webStack) routes() http.Handler {
 					env = append(env, stack.StartLiveKit(st).Env()...)
 				}
 				if in.LiveKitDown {
-					env = append(env, "BROKER_LIVEKIT_URL=ws://127.0.0.1:"+fmt.Sprint(stack.FreePort(st)), "BROKER_LIVEKIT_API_KEY=k",
+					env = append(env, "BROKER_LIVEKIT_URL=ws://127.0.0.1:"+strconv.Itoa(stack.FreePort(st)), "BROKER_LIVEKIT_API_KEY=k",
 						"BROKER_LIVEKIT_API_SECRET=e2e-livekit-secret-0123456789abcdef0123456789")
 				}
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
@@ -167,18 +167,18 @@ func (ws *webStack) routes() http.Handler {
 			})
 			if !ok {
 				select {
-				case ready <- fmt.Errorf("the broker did not start"):
+				case ready <- errors.New("the broker did not start"):
 				default:
 				}
 			}
-		}()
+		})
 		if err := <-ready; err != nil {
 			reply(w, nil, err)
 			return
 		}
 		ws.mu.Lock()
 		ws.n++
-		id := fmt.Sprint(ws.n)
+		id := strconv.Itoa(ws.n)
 		ws.brokers[id] = wb
 		ws.mu.Unlock()
 		reply(w, map[string]string{"id": id, "url": wb.b.URL, "daemonURL": wb.b.DaemonURL, "setupToken": wb.b.SetupToken(), "dataDir": wb.b.DataDir}, nil)
@@ -264,7 +264,7 @@ func (ws *webStack) routes() http.Handler {
 	mux.HandleFunc("POST /broker/{id}/authstate", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err == nil && wb.br == nil {
-			err = fmt.Errorf("make the owner first")
+			err = errors.New("make the owner first")
 		}
 		if err != nil {
 			reply(w, nil, err)
@@ -276,7 +276,7 @@ func (ws *webStack) routes() http.Handler {
 	mux.HandleFunc("POST /broker/{id}/stepup", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err == nil && (wb.br == nil || wb.br.Passkey == nil) {
-			err = fmt.Errorf("make the owner first")
+			err = errors.New("make the owner first")
 		}
 		if err != nil {
 			reply(w, nil, err)
@@ -302,7 +302,7 @@ func (ws *webStack) routes() http.Handler {
 	mux.HandleFunc("POST /broker/{id}/do", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err == nil && wb.app == nil {
-			err = fmt.Errorf("make the owner first")
+			err = errors.New("make the owner first")
 		}
 		if err != nil {
 			reply(w, nil, err)
@@ -329,7 +329,7 @@ func (ws *webStack) routes() http.Handler {
 	mux.HandleFunc("POST /broker/{id}/upload", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err == nil && wb.br == nil {
-			err = fmt.Errorf("make the owner first")
+			err = errors.New("make the owner first")
 		}
 		if err != nil {
 			reply(w, nil, err)
@@ -346,8 +346,8 @@ func (ws *webStack) routes() http.Handler {
 		body := []byte(in.Text)
 		if in.W > 0 && in.H > 0 {
 			img := image.NewRGBA(image.Rect(0, 0, in.W, in.H))
-			for x := 0; x < in.W; x++ {
-				for y := 0; y < in.H; y++ {
+			for x := range in.W {
+				for y := range in.H {
 					img.Set(x, y, color.RGBA{uint8(60 + x*120/in.W), uint8(70 + y*100/in.H), 140, 255})
 				}
 			}
@@ -355,7 +355,7 @@ func (ws *webStack) routes() http.Handler {
 			_ = png.Encode(&b, img)
 			body = b.Bytes()
 		}
-		req, _ := http.NewRequest("POST", wb.b.URL+"/v1/files/"+in.Project+"/upload?name="+url.QueryEscape(in.Name), bytes.NewReader(body))
+		req, _ := http.NewRequest(http.MethodPost, wb.b.URL+"/v1/files/"+in.Project+"/upload?name="+url.QueryEscape(in.Name), bytes.NewReader(body))
 		req.Header.Set("Origin", wb.b.URL)
 		res, err := wb.br.HTTP.Do(req)
 		if err != nil {
@@ -364,7 +364,7 @@ func (ws *webStack) routes() http.Handler {
 		}
 		defer func() { _ = res.Body.Close() }()
 		out, _ := io.ReadAll(res.Body)
-		if res.StatusCode != 200 {
+		if res.StatusCode != http.StatusOK {
 			reply(w, nil, fmt.Errorf("upload: %d %s", res.StatusCode, out))
 			return
 		}

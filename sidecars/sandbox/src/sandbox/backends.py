@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 import os
-from typing import Protocol
+from typing import ClassVar, Protocol
 
 from PIL import Image, ImageDraw
 
@@ -117,7 +117,7 @@ class HostBackend:
     person's own session stays as it is; the sidecar only reads its pixels and sends input while it runs.
     """
 
-    KEYS = {
+    KEYS: ClassVar[dict[str, str]] = {
         "enter": "Return",
         "return": "Return",
         "escape": "Escape",
@@ -145,7 +145,7 @@ class HostBackend:
         "meta": "Super_L",
         "capslock": "Caps_Lock",
     }
-    BUTTONS = {"left": 1, "middle": 2, "right": 3}
+    BUTTONS: ClassVar[dict[str, int]] = {"left": 1, "middle": 2, "right": 3}
 
     def __init__(self, display: str | None = None) -> None:
         self.display_name = display or os.environ.get("DISPLAY", ":0")

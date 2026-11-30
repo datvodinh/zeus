@@ -147,7 +147,8 @@ func (s *Messages) Forward(ctx context.Context, name string, req *pb.MessageForw
 	copyID := ""
 	if !req.New {
 		c := s.host.Emit(ctx, eventlog.ThreadStream(target.ID), &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: &pb.UserMessage{
-			Text: text, AuthorName: name, Author: "human", Marks: &pb.MessageMarks{ForwardedFrom: ev.Id, ForwardedFromTitle: where}}}})
+			Text: text, AuthorName: name, Author: "human", Marks: &pb.MessageMarks{ForwardedFrom: ev.Id, ForwardedFromTitle: where},
+		}}})
 		copyID = c.Id
 		s.hub.Deliver(ctx, target.ID, text, "human", false)
 	}

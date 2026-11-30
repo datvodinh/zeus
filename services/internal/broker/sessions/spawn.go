@@ -21,12 +21,16 @@ func (s *Service) spawn(ctx context.Context, parent store.Thread, args map[strin
 		return "", bad("goal is empty")
 	}
 	if depth := len(s.ancestors(ctx, parent)) + 1; depth >= maxSpawnDepth {
-		return "", &wire.Error{Code: "forbidden", Reason: "depth", Counts: map[string]int32{"depth": int32(depth), "limit": maxSpawnDepth},
-			Message: fmt.Sprintf("threads you start can start threads at most %d deep; do this part yourself", maxSpawnDepth)}
+		return "", &wire.Error{
+			Code: "forbidden", Reason: "depth", Counts: map[string]int32{"depth": int32(depth), "limit": maxSpawnDepth},
+			Message: fmt.Sprintf("threads you start can start threads at most %d deep; do this part yourself", maxSpawnDepth),
+		}
 	}
 	if n, _ := s.q.CountOpenStarted(ctx, pgval.PText(parent.ID)); n >= maxStarted {
-		return "", &wire.Error{Code: "forbidden", Reason: "per_thread", Counts: map[string]int32{"open": n, "limit": maxStarted},
-			Message: fmt.Sprintf("you already have %d open threads you started; wait for one or do this part yourself", n)}
+		return "", &wire.Error{
+			Code: "forbidden", Reason: "per_thread", Counts: map[string]int32{"open": n, "limit": maxStarted},
+			Message: fmt.Sprintf("you already have %d open threads you started; wait for one or do this part yourself", n),
+		}
 	}
 	needs := &pb.Needs{}
 	if n, ok := args["needs"]; ok {
@@ -55,8 +59,10 @@ func (s *Service) spawn(ctx context.Context, parent store.Thread, args map[strin
 	if v, ok := args["visible"].(bool); ok {
 		visible = v
 	}
-	th, err := s.hub.Start(ctx, threads.StartArgs{Project: parent.ProjectID, Parent: parent.ID, Title: title, Goal: full, Needs: needs,
-		Harness: str("harness"), Model: str("model"), Hidden: !visible})
+	th, err := s.hub.Start(ctx, threads.StartArgs{
+		Project: parent.ProjectID, Parent: parent.ID, Title: title, Goal: full, Needs: needs,
+		Harness: str("harness"), Model: str("model"), Hidden: !visible,
+	})
 	if err != nil {
 		return "", err
 	}

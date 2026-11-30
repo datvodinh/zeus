@@ -19,7 +19,6 @@ export function ScheduleRow({
   onClick: () => void;
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a row holds a nested toggle
     <div
       role="button"
       tabIndex={0}
@@ -32,7 +31,6 @@ export function ScheduleRow({
         <b>{name}</b>
         <small>{[nextRun, lastResult].filter(Boolean).join(" · ")}</small>
       </div>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: stops the row click */}
       <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
         <Toggle on={on} onChange={onToggle} label={`${name} on`} />
       </span>

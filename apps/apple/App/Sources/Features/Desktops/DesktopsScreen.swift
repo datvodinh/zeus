@@ -64,9 +64,8 @@ struct DesktopPicture: View {
             ScreenView(run: desktop.run, on: true, liveBadge: true, driving: onInput != nil, radius: radius)
                 .overlay {
                     if let onInput {
-                        ControlSurface(
-                            size: desktop.width > 0 ? CGSize(width: Int(desktop.width), height: Int(desktop.height)) : size,
-                            send: onInput)
+                        ControlSurface(size: desktop.width > 0 ? CGSize(width: Int(desktop.width), height: Int(desktop.height)) : size,
+                                       send: onInput)
                     }
                 }
         } else {
@@ -142,13 +141,9 @@ struct DesktopsScreen: View {
             VStack(alignment: .leading, spacing: Theme.S.section) {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], alignment: .leading, spacing: 20) {
                     ForEach(desks, id: \.id) { d in
-                        Button {
-                            nav.open(.desktop(d.id))
-                        } label: {
-                            DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
+                        Button { nav.open(.desktop(d.id)) } label: { DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines)) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
                     }
                 }
                 .region("desktops")
@@ -161,111 +156,6 @@ struct DesktopsScreen: View {
         .navigationTitle("Screen")
         .inlineTitle()
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
-    }
-}
-
-/// Watching one desktop: the picture at its own shape (pinch to zoom), Open Thread and Control.
-struct DesktopScreen: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
-    let id: String
-    @State private var confirm = false
-    @State private var turnOn: RealScreenGroup.Ask?
-    @State private var zoom: CGFloat = 1
-    @State private var pinch: CGFloat = 1
-
-    var body: some View {
-        let fleet = client.fleet()
-        Group {
-            if let d = DesktopWords.find(fleet.desktops, id) {
-                let locked = DesktopWords.locked(d, fleet.machines)
-                let computer = fleet.machines.first { $0.id == d.machine }?.name ?? ""
-                ScrollView {
-                    VStack(spacing: 16) {
-                        StatusWords(DesktopWords.mark(d), [DesktopWords.driver(d), computer].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
-                            .accessibilityIdentifier("desktop-driver")
-                        DesktopPicture(desktop: d, locked: locked, radius: Theme.R.card)
-                            .scaleEffect(zoom * pinch)
-                            .frame(maxWidth: .infinity)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous))
-                            .gesture(
-                                MagnifyGesture()
-                                    .onChanged { pinch = $0.magnification }
-                                    .onEnded { _ in
-                                        zoom = min(4, max(1, zoom * pinch))
-                                        pinch = 1
-                                    }
-                            )
-                            .onTapGesture(count: 2) { withAnimation(.spring(duration: 0.3)) { zoom = 1 } }
-                            .region("desktop-picture")
-                        HStack(spacing: 12) {
-                            if !d.thread.isEmpty {
-                                Button {
-                                    nav.open(.thread(d.thread))
-                                } label: {
-                                    Text("Open Thread").frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.pillLarge)
-                                .accessibilityIdentifier("open-thread")
-                            }
-                            if locked {
-                                Button {
-                                    turnOn = .screen
-                                } label: {
-                                    Text("Turn On").frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.pillPrimaryLarge)
-                                .accessibilityIdentifier("desktop-turn-on")
-                            } else if d.state == "off" {
-                                Button {
-                                    Task { await open(d) }
-                                } label: {
-                                    Text("Open").frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.pillPrimaryLarge)
-                                .accessibilityIdentifier("desktop-open")
-                            } else {
-                                Button {
-                                    if d.driver == "agent" { confirm = true } else { nav.open(.control(id)) }
-                                } label: {
-                                    Text("Control").frame(maxWidth: .infinity)
-                                }
-                                .buttonStyle(.pillPrimaryLarge)
-                                .disabled(d.state != "ready")
-                                .accessibilityIdentifier("desktop-control")
-                            }
-                        }
-                    }
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.vertical, 8)
-                }
-                .screen()
-                .navigationTitle(d.title)
-                .inlineTitle()
-                .confirmationDialog("Take control from \(DesktopWords.agent(d))?", isPresented: $confirm, titleVisibility: .visible) {
-                    Button("Take Control") { nav.open(.control(id)) }.accessibilityIdentifier("take-control")
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("\(d.threadTitle.isEmpty ? "The thread" : d.threadTitle) waits until you hand back")
-                }
-                .sheet(item: $turnOn) { ask in
-                    if let m = fleet.machines.first(where: { $0.id == d.machine }) { RealScreenSheet(machine: m, ask: ask) }
-                }
-            } else {
-                EmptyState(title: "")
-            }
-        }
-        .task(id: "fleet") { await client.watching([Streams.fleet]) }
-    }
-
-    private func open(_ d: DesktopVm) async {
-        _ = await model.run(
-            .desktopOpen(
-                .with {
-                    $0.machine = d.machine
-                    $0.kind = d.kind
-                }))
     }
 }
 

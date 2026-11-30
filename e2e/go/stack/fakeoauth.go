@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -44,7 +45,7 @@ type GitHubUser struct {
 
 // StartFakeGitHub runs the fake until the test ends.
 func StartFakeGitHub(t testing.TB, u GitHubUser) *FakeGitHub {
-	g := &FakeGitHub{User: u, Token: "gho_fake" + fmt.Sprint(u.ID)}
+	g := &FakeGitHub{User: u, Token: "gho_fake" + strconv.FormatInt(u.ID, 10)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /login/oauth/authorize", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()

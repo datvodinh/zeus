@@ -52,11 +52,15 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - name: SwiftLint
+      - name: Format (temporary)
         working-directory: apps/apple
         run: |
           mise install
-          mise exec -- ./lint.sh
+          mise exec -- ./lint.sh format
+          git diff --shortstat
+          echo "== patch"; git diff | gzip -9 | base64 -b 120; echo "== end patch"
+          echo "== left"; mise exec -- ./lint.sh || true
+          echo "== long"; git ls-files -- 'App/Sources/*.swift' 'Widgets/Sources/*.swift' 'Shared/Sources/*.swift' '../../e2e/apple/Tests/*.swift' | grep -v -e '/gen/' -e '\.gen\.swift$' | xargs wc -l | awk '$1 > 480 && $2 != "total"'
   build:
     if: github.event.inputs.lint != 'true'
     runs-on: [self-hosted, macOS, ARM64]

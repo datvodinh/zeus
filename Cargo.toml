@@ -22,11 +22,41 @@ wasm-bindgen = "0.2"
 tauri = "2"
 tauri-build = "2"
 
+# Lint rules for every crate (docs/development.md, Lint and format). The check runs clippy with -D warnings, so a
+# warning here fails it. Generated code opts out where it is mounted (crates/protocol/src/lib.rs).
 [workspace.lints.rust]
 unsafe_code = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unused_lifetimes = "warn"
+unused_qualifications = "warn"
+trivial_numeric_casts = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+# Pedantic rules that only add noise here: the core is an internal crate, not a published API.
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+too_many_lines = "allow"
+struct_excessive_bools = "allow"
+# Chosen from the nursery and restriction groups: cheap to follow, and they catch waste and silent failures.
+use_self = "warn"
+missing_const_for_fn = "warn"
+redundant_clone = "warn"
+needless_collect = "warn"
+or_fun_call = "warn"
+iter_with_drain = "warn"
+trivial_regex = "warn"
+significant_drop_tightening = "warn"
+derive_partial_eq_without_eq = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+print_stdout = "warn"
+unwrap_used = "warn"
 
 [profile.release]
 lto = true

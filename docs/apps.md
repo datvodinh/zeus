@@ -123,12 +123,17 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - `packages/protocol` (generated types), `packages/tokens` (CSS variables from `design/tokens.json`),
   `packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API), `packages/ui` (React
   components generated against `design/components.json`). `@app/ui` never imports `@app/client`
-  (Biome rule).
+  (Oxlint rule).
 - `apps/client/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
   agents, credentials, settings, search.
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
+- The broker serves the build (`services/internal/broker/web`): text files (HTML, JS, CSS, wasm, JSON, SVG) go out
+  gzipped to any client that accepts it, compressed once and kept in memory until the file changes; pictures and
+  video go as they are. Everything under `/assets/` (Vite names those files by content hash) is sent with
+  `Cache-Control: public, max-age=31536000, immutable`, so a second visit downloads none of it; `index.html` and
+  every app path that falls back to it is `no-cache`, so a new build shows on the next load.
 - Questions ([threads.md](threads.md#questions)): `feed/QuestionPanel.tsx` draws one panel for the chat, the thread and the
   Inbox (the core's `Item::Question` and `InboxView.questions`): the prompt, options with their detail and
   "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then
@@ -168,12 +173,13 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   non-production approvals that need no step-up; production and secret approvals open the app.
 - **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
-- **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. The tab bar hides
+- **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. An iPhone always
+  gets this layout, also a large one on its side, where the width reads as regular (`SignedIn.compact`). The tab bar hides
   while a page that owns the screen (chat, Overview, thread, New thread, take-over, control, approval) is anywhere in
   the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
   (`Nav.barHidden`, `App/Chrome.swift`), so a pop brings the bar back as it starts, not after the zoom has ended. The
-  thread pages draw their own back button and keep the edge swipe back; only the control page has none, since a drag
-  there belongs to the screen you drive (`EdgeSwipe`). Every tab is built once behind a cover in the launch screen's
+  thread pages draw their own back button and keep the edge swipe back; the control page has a back button (it hands
+  the desktop back) but no edge swipe, since a drag there belongs to the screen you drive (`EdgeSwipe`). Every tab is built once behind a cover in the launch screen's
   color when the tabs first appear, so a tab's first visit draws at once (`App/Warm.swift`). The cover lifts when the
   tab bar is still, and a page's entrance waits for its first real visit (`OnVisit`). `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`, which notes per frame whether the tab bar and a
@@ -260,7 +266,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   opens the live frame (`LiveFrame`, component 18) over the conversation: a 48 pt top bar with the computer
   ("Terminal" for a code thread) in a capsule, the screen, the terminal's last lines or a shimmer, and a 48 pt bottom
   bar with what it does now, then picture in picture (while it works), full screen and close; a tap outside or a
-  scroll closes it. Leaving the page with the frame open while the thread works turns it into picture in picture.
+  scroll closes it. Full screen (`FullPicture`, component 27) lays the app on its side on iPhone whatever the
+  rotation lock says (`Rotation`), and the picture zooms with a pinch up to 5x, pans while zoomed and zooms in and
+  back on a double tap (`ZoomPan`); closing it stands the app up again. Leaving the page with the frame open while the thread works turns it into picture in picture.
   The conversation is anchored at the bottom like the chat, with one step row per tool call (design system 24: time,
   glyph, words, the running one with the pulse dot; tap for what the call showed), fading in under the strip and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
@@ -278,7 +286,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to \<thread\>"; the quote
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
-  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
+  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The chat shows one
+  daily brief at a time: a new one takes the place of the one before it.
 - **Picture in picture:** floats a thread's screen over the app in a corner you drag it to, with what it does now and
   the plan count; a tap opens the thread page again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Services/Dictation.swift`); the microphone is on
@@ -292,8 +301,10 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   desktops show while their run has one). A
   computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again, environment,
   leases, scripts, Remove; its picture also opens Screen). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
-  drives each. Opening one watches it at its own shape (pinch to zoom) with Open Thread and Control (Open boots the
-  sandbox); taking it from an agent asks first. See [Live screens](#live-screens) for the Control view.
+  drives each. Opening one watches it at its own shape (`DesktopScreen`): the latest steps of the thread on it sit
+  under the picture, Open Thread and Control are pinned at the bottom (Open boots the sandbox), and the Full Screen
+  button in the nav row or a tap on the picture opens it full screen with zoom and pan; taking it from an agent asks
+  first. See [Live screens](#live-screens) for the Control view.
 - **Real screen (iPhone):** under the grid, a Real screen group has Show Real Screen and Let Agents Use It (the second
   is off and disabled until the first is on). Turning either on opens a sheet ("Turn on the real screen of X?",
   Continue with Face ID, Cancel); the app sends `machine.decide` and, when the broker answers with reason `passkey`,
@@ -348,15 +359,19 @@ coordinator's as file cards.
    socket, never over LiveKit. A desktop is named by `desktop` (`run:<run>` for an agent's, `sandbox:<machine>` for
    the standing one, `host:<machine>` for the real screen); `run` alone still works, and names the real screen while
    it is lent to that run.
-5. **Control view (iPhone, `Features/Desktops/ControlScreen.swift`):** a glass bar with Hand Back, the input mode (Touch or
-   Trackpad, remembered per computer), the keyboard and More (Paste from iPhone, Right Click). Touch: tap clicks, double
-   tap double-clicks, a long press right-clicks, one finger drags, two fingers scroll. Trackpad: one finger moves a
-   cursor, tap clicks there. The key bar has esc, tab, ctrl, option, cmd (Super on Linux), arrows and Paste; a
-   modifier tapped once holds for the next key, tapped twice stays on (a dot) until tapped again. Going to the
-   background sends `ScreenControl { background: true }`: the broker hands back after 2 minutes unless the app takes
-   it again, and the app then says "Handed back after 2 min away". A lost computer shows "Lost \<computer\>" with Try
-   Again. While you drive an agent's desktop its thread reads "Waiting for you to hand back". In landscape the
-   picture fills the screen with Hand Back top left and the bar on the right.
+5. **Control view (iPhone, `Features/Desktops/ControlScreen.swift`):** the back button in the nav row hands the
+   desktop back and leaves. Upright, the picture takes touch (tap clicks, double tap double-clicks, a long press
+   right-clicks, one finger drags, two fingers scroll) and the room under it is a trackpad: one finger moves the
+   cursor drawn on the picture, tap clicks there (`ControlSurface`, `ControlPointer`). The glass bar has Full Screen,
+   Keyboard and More (Paste from iPhone, Right Click). Full Screen lays the app on its side whatever the rotation
+   lock says, so the picture fills the display; there the back button sits top left and a rail on the right has Exit
+   Full Screen, the input mode (Touch or Trackpad on the whole picture, remembered per computer), the keyboard and
+   More. Turning the phone gives the same layout. The key bar (`KeyBar`) has esc, tab, ctrl, option, cmd (Super on
+   Linux), arrows and Paste; a modifier tapped once holds for the next key, tapped twice stays on (a dot) until tapped
+   again. Going to the background sends `ScreenControl { background: true }`: the broker hands back after 2 minutes
+   unless the app takes it again, and the app then says "Handed back after 2 min away". A lost computer shows
+   "Lost \<computer\>" with Try Again. While you drive an agent's desktop its thread reads "Waiting for you to hand
+   back".
 6. The app keeps one watch per desktop on the broker: full frames when any view wants them (thumbnail tiles are fed
    from those too), otherwise thumbnails (`Client.desktopFrames`, `Client.screenFrames`).
 

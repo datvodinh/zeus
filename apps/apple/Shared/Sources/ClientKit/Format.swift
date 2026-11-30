@@ -10,6 +10,16 @@ public enum Fmt {
         return f.string(from: date(ms))
     }
 
+    /// A time mark in a chat: the clock time today, with "Yesterday" or the day before it otherwise.
+    public static func mark(_ ms: Int64, now: Date = Date()) -> String {
+        guard ms > 0 else { return "" }
+        let d = date(ms)
+        let cal = Calendar.current
+        if cal.isDate(d, inSameDayAs: now) { return clock(ms) }
+        if let y = cal.date(byAdding: .day, value: -1, to: now), cal.isDate(d, inSameDayAs: y) { return "Yesterday \(clock(ms))" }
+        return "\(d.formatted(.dateTime.day().month(.abbreviated))) \(clock(ms))"
+    }
+
     public static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
     public static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }

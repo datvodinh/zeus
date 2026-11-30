@@ -9,9 +9,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
-	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -134,8 +132,10 @@ func (a Adapter) open(ctx context.Context, s harness.Spec) (*proc, bool, error) 
 		_ = os.RemoveAll(keyDir)
 		return nil, false, fmt.Errorf("start %s: %w", bin, err)
 	}
-	p := &proc{cmd: cmd, c: rpc.New(stdin, true), items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask,
-		noTools: noTools, harness: a.a.Name, stderr: &stderr}
+	p := &proc{
+		cmd: cmd, c: rpc.New(stdin, true), items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask,
+		noTools: noTools, harness: a.a.Name, stderr: &stderr,
+	}
 	p.m = newMapper(p.emit, a.a.Name)
 	p.c.OnNote, p.c.OnRequest = p.note, p.request
 	go func() {
@@ -159,8 +159,10 @@ func (a Adapter) open(ctx context.Context, s harness.Spec) (*proc, bool, error) 
 		Caps caps      `json:"agentCapabilities"`
 		Info agentInfo `json:"agentInfo"`
 	}
-	if err := p.c.Call(sctx, "initialize", map[string]any{"protocolVersion": 1,
-		"clientCapabilities": map[string]any{"fs": map[string]any{"readTextFile": false, "writeTextFile": false}, "terminal": false}}, &init); err != nil {
+	if err := p.c.Call(sctx, "initialize", map[string]any{
+		"protocolVersion":    1,
+		"clientCapabilities": map[string]any{"fs": map[string]any{"readTextFile": false, "writeTextFile": false}, "terminal": false},
+	}, &init); err != nil {
 		p.Kill()
 		return nil, false, p.why(err)
 	}
@@ -195,33 +197,6 @@ func (a Adapter) open(ctx context.Context, s harness.Spec) (*proc, bool, error) 
 		return p, true, nil
 	}
 	return p, false, nil
-}
-
-var (
-	retryAfter = regexp.MustCompile(`(?i)retry[- _]?after["':=\s]+(\d+)`)
-	tryAgainIn = regexp.MustCompile(`(?i)(?:try again|resets?) in\s+(?:(\d+)\s*h(?:ours?)?)?\s*(?:(\d+)\s*m(?:in(?:utes?)?)?)?`)
-	resetsAt   = regexp.MustCompile(`(?i)resets?(?:_at| at)?["':=\s]+(\d{4}-\d\d-\d\dT[0-9:.]+(?:Z|[+-]\d\d:\d\d))`)
-)
-
-// resetOf reads when a limit resets from the agent's error: a Retry-After in seconds, "try again in 2h30m" or a
-// reset time. ACP has no field for it; an hour is assumed when the error says nothing.
-func resetOf(msg string, now time.Time) time.Time {
-	if m := retryAfter.FindStringSubmatch(msg); m != nil {
-		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
-			return now.Add(time.Duration(n) * time.Second)
-		}
-	}
-	if m := resetsAt.FindStringSubmatch(msg); m != nil {
-		if t, err := time.Parse(time.RFC3339, m[1]); err == nil && t.After(now) {
-			return t
-		}
-	}
-	if m := tryAgainIn.FindStringSubmatch(msg); m != nil && (m[1] != "" || m[2] != "") {
-		h, _ := strconv.Atoi(m[1])
-		mi, _ := strconv.Atoi(m[2])
-		return now.Add(time.Duration(h)*time.Hour + time.Duration(mi)*time.Minute)
-	}
-	return now.Add(time.Hour)
 }
 
 var providers = map[string]string{"gemini-cli": "google", "grok-build": "xai"}
@@ -310,7 +285,7 @@ func (p *proc) Send(_ context.Context, text string) error {
 	}
 	p.active = true
 	p.mu.Unlock()
-	go p.turn(text)
+	go p.turn(text) //nolint:gosec // G118: a turn outlives the call that started it
 	return nil
 }
 
@@ -320,8 +295,10 @@ func (p *proc) turn(text string) {
 		var res struct {
 			Stop string `json:"stopReason"`
 		}
-		err := p.c.Call(context.Background(), "session/prompt", map[string]any{"sessionId": p.session,
-			"prompt": []any{map[string]any{"type": "text", "text": text}}}, &res)
+		err := p.c.Call(context.Background(), "session/prompt", map[string]any{
+			"sessionId": p.session,
+			"prompt":    []any{map[string]any{"type": "text", "text": text}},
+		}, &res)
 		reason := "completed"
 		switch {
 		case errors.Is(err, rpc.ErrClosed):

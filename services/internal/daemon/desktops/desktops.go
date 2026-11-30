@@ -84,8 +84,10 @@ func (d *Set) Get(id, run string) *Desktop {
 	if k := d.desks[id]; k != nil {
 		return k
 	}
-	k := &Desktop{d: d, id: id, run: run, kind: "sandbox", standing: strings.HasPrefix(id, "sandbox:"), cmd: d.sidecarCmd, state: "off", cover: run != "",
-		reports: make(chan *pb.Desktop, 32), gone: make(chan struct{})}
+	k := &Desktop{
+		d: d, id: id, run: run, kind: "sandbox", standing: strings.HasPrefix(id, "sandbox:"), cmd: d.sidecarCmd, state: "off", cover: run != "",
+		reports: make(chan *pb.Desktop, 32), gone: make(chan struct{}),
+	}
 	switch {
 	case strings.HasPrefix(id, "host:"):
 		k.kind, k.standing, k.cmd = "host", true, d.hostCmd

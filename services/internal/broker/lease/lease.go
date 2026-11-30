@@ -41,9 +41,11 @@ type Grant struct {
 var ErrNoLogin = errors.New("no login stored")
 
 // keyEnv is the variable each provider's key goes in for harnesses that take any provider (OpenCode).
-var keyEnv = map[string]string{"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY",
+var keyEnv = map[string]string{
+	"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY",
 	"google": "GOOGLE_GENERATIVE_AI_API_KEY", "xai": "XAI_API_KEY", "groq": "GROQ_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
-	"mistral": "MISTRAL_API_KEY", "opencode": "OPENCODE_API_KEY"}
+	"mistral": "MISTRAL_API_KEY", "opencode": "OPENCODE_API_KEY",
+}
 
 // ModelLogin returns the env a harness needs for its provider, subscription first, then the API key.
 // The Claude token goes only to Claude Code processes. OpenCode takes the key of the provider its model names

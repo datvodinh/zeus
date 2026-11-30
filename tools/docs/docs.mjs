@@ -37,9 +37,10 @@ const problems = [];
 const diagrams = [];
 
 // Blanks out code so the prose checks never look inside it. Keeps line numbers.
+const blank = (s) => s.replaceAll(/[^\n]/g, " ");
+
 function prose(text) {
-  const blank = (s) => s.replace(/[^\n]/g, " ");
-  return text.replace(/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, blank).replace(/(`+)[\s\S]*?\1/g, blank);
+  return text.replaceAll(/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, blank).replaceAll(/(`+)[\s\S]*?\1/g, blank);
 }
 
 function lineOf(text, index) {
@@ -58,9 +59,9 @@ function anchors(file) {
       .replace(/^#+\s+/, "")
       .trim()
       .toLowerCase()
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/[^\p{L}\p{N}_\- ]/gu, "")
-      .replace(/ /g, "-");
+      .replaceAll(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replaceAll(/[^\p{L}\p{N}_\- ]/gu, "")
+      .replaceAll(" ", "-");
     const n = seen.get(slug) ?? 0;
     seen.set(slug, n + 1);
     out.add(n === 0 ? slug : `${slug}-${n}`);

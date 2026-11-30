@@ -34,6 +34,12 @@ breaking another way.
 | The "Sign in to Claude" item ended after 30 minutes when nobody pasted a code | PR 39, `2166f2a` | For any run of pages, a page that ran out unused never ends the setup and never counts as a try; only three wrong codes, another failure or the daemon stopping end it; the first token wins | `logins.TestSetupLoopKeepsWaiting` |
 | "Sign In with Passkey" failed with "sign in first": the passkey page always needed a ticket | PR 22, `b4869aa` | For any mode and ticket, the page opens without redeeming a ticket only for a sign-in that brings none; step-up, adding a passkey and unknown modes never do | `auth.TestOnlySignInOpensWithoutATicket` |
 | Two test brokers were given the same port and one died with "address already in use" | PR 86, `52fa54f` | However many stacks ask at once, no port is handed out twice in one test process | `stack.TestFreePortNeverRepeats` (`e2e/go/stack`) |
+| A thread stayed "working" forever after its daemon restarted: the daemon no longer had the run and nothing ended it | PR 127 | For any run of heartbeats, a run is reported lost exactly at the heartbeat that makes two in a row without it, never while one lists it, and one absence is reported once | `threads.TestRunIsLostAfterHeartbeatsInARowWithoutIt` |
+| A message for a run whose computer was away started a second run elsewhere, or was lost | PR 127 | For any mix of holding and taking over several runs, every held message comes out exactly once, for its own run, in the order it arrived | `threads.TestHeldMessagesComeOutOnceInOrder` |
+| A computer that came back and left again had its runs moved by the first leaving's timer | PR 127 | For any run of sessions connecting and ending and any waits, a computer is away exactly when its current session ended, the time away counts from that ending, and an older session ending changes nothing | `fleet.TestAwayCountsFromTheLastLeaving` |
+| The end of a burst never reached the app: an event dropped from a full subscriber buffer was only noticed at the next event | PR 128 | For any buffer size and any mix of events published and read, the subscriber gets events in order and is told it is behind whenever it was not handed everything | `eventlog.TestSubscriberIsToldWhenItMissedAnEvent` |
+| After 30 days a message streamed in appends came back as its last few characters and a tool call lost its output: retention kept only the last event of each item | PR 135, `25b73a2`, `5790b91`, `892be8b` | For any stored streams, any part of each old enough for retention and any place an app holds a stream up to, compaction changes nothing a screen shows: the log folds to what it did, what the app held plus the replay folds to the same, and the cursor ends at the head | `threads.TestRetentionFoldsLikeBefore` (`e2e/go/threads`; restarts the broker for every case, so 20 cases, about 35 seconds) |
+| An environment set to "ask every step" put a card in the Inbox for every host a run reached, and the coordinator relayed each one into the chat | PR 138 | Whatever the modes, the network settings and the host, a connection is allowed or refused, never asked; with nothing blocked it is allowed | `policy.TestAConnectionNeverAsks` |
 
 ## Fixes with no property test yet
 
@@ -41,11 +47,27 @@ breaking another way.
 | --- | --- | --- | --- |
 | A finished schedule run could be read with no machine name: state and machine were two statements | PR 80, `975f84c` | The rule is about what a reader sees between two database statements; it needs Postgres and a concurrent reader | `e2e/go/schedules` `TestScriptSchedules` |
 | Runs waiting on a sign-in counted toward the harness's parallel cap | `0c4afd2` | The rule is one SQL `WHERE` clause (`CountActiveRunsByHarness`) | `e2e/go/logins` |
+| Two runs on one thread; a finished run changed state again; a paused thread kept a run | PR 127 | The rules are a unique index and an SQL `WHERE` clause (`runs_one_active`, `SetRunState`), and `Place` and `MoveRun` around them | `e2e/go/threads` `TestMessageWhileTheComputerIsAwayStartsNoSecondRun`, `TestRunLostInADaemonRestartStartsAgain`; the model `docs/formal/Runs.tla` checks every ordering |
+| The same batch of run events was stored many times when two copies were handled at once | PR 128 | The rule is one transaction and a guarded update against Postgres | `e2e/go/threads` `TestSameBatchAtOnceIsStoredOnce`; `docs/formal/Delivery.tla` |
+| A pairing that was cut off answered "already paired" for every new code | PR 130 | The rule is a lookup of the stored key and its status | `e2e/go/fleet` `TestPairingCutOffAfterJoiningCanBeFinished`, `TestPairingCutOffBeforeApprovalCanBeFinished`, `TestRemovedComputerCannotPairAgain` |
+| A thread waiting for a subscription slot did not start when you paused the thread holding it: only the daemon's late word that the run ended retried waiting threads, and it comes for a run already ended | `fix/pause-frees-slot` | The rule is which broker steps call `ReplacePaused`; it needs a broker, a daemon and two threads | `e2e/go/threads` `TestPausingAThreadStartsTheOneWaitingForItsSlot`; `e2e/web` settings spec |
 | iPhone tab bar came back a second late after a pop | PR 83, `2e45476` | Swift; the rule (`Nav.barHidden`: hidden exactly while a page that owns the screen is in the tab's stack) is a good property, but the Apple project has no unit test target | `e2e/apple` chrome probe test |
 | iPhone chat drew a thread's connector twice; the Reconnecting capsule showed over a load error; Mac search ended on a label | `40aec34`, PR 40, `e3488ac` | Rules about what a SwiftUI view draws | `e2e/apple` screenshot tests |
 | Every merge was uploaded to TestFlight twice with clashing build numbers | `4b88609` | Workflow and build-number arithmetic in `testflight.yml` | The workflow's own guard |
 | Widget display name, placeholder screen, TestFlight locale, release workflow | PR 10, 11, 14, 18 | Configuration, no input to generate | |
 | Test-only fixes: stale and racy end-to-end tests | PR 80, 86, 113, 115 | The fix is the test | |
+
+## Rules that never broke
+
+Some rules were checked in the invariants pass ([formal/README.md](formal/README.md)) and held. They get a property
+test too, so they stay true.
+
+| Rule | Test |
+| --- | --- |
+| For any cron expression and moment, the next run is strictly later, on a whole minute, matches the expression, and no earlier minute matches | `cronexpr.TestCronNextIsTheFirstMatchingMinuteAfter` |
+| In any time zone, clock changes included, the next run is strictly later and the same from any moment before it | `cronexpr.TestCronNextInAnyZone` |
+| For any request and set of computers, a thread is paused with no computer named, or placed on a listed computer that is approved, connected, not avoided, fitting in role and environment, with room, and with a harness it has and the request allows | `placement.TestPlaceOnlyPicksAComputerThatFits` |
+| For any stored stream and any place an app holds it up to, what the app held plus the folded replay folds to what the whole log folds to, the seqs rise, and the cursor ends at the head | `threads.TestReplayFoldsLikeTheLog` (`e2e/go/threads`) |
 
 No bug fix so far was in the Rust core or the web packages, so there are no proptest or fast-check tests yet. The
 first one brings the library with it.

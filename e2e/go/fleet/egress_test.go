@@ -23,7 +23,7 @@ func TestEgressThroughTheProxy(t *testing.T) {
 		_, _ = fmt.Fprintf(w, "hello from %s", strings.Split(r.Host, ":")[0])
 	}))
 	defer site.Close()
-	tls := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = fmt.Fprint(w, "secure hello") }))
+	tls := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = fmt.Fprint(w, "secure hello") }))
 	defer tls.Close()
 	_, port, _ := net.SplitHostPort(strings.TrimPrefix(site.URL, "http://"))
 	_, tport, _ := net.SplitHostPort(strings.TrimPrefix(tls.URL, "https://"))
@@ -89,8 +89,10 @@ func TestEgressThroughTheProxy(t *testing.T) {
 
 	// 4. Only listed hosts on dev: a scheduled script reaches its grant's host, and the rest is refused at once.
 	kit.SaveSettings(app, func(s *pb.Settings) { s.Network = &pb.NetworkSettings{ListedOnly: map[string]bool{"dev": true}} })
-	sc := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Ping", Every: "6h", Kind: "script", Notify: "never",
-		Run: get("status") + "; echo; " + get("granted"), Egress: []string{"granted.localhost"}})
+	sc := kit.SetSchedule(t, app, &pb.Schedule{
+		Project: pr.Id, Name: "Ping", Every: "6h", Kind: "script", Notify: "never",
+		Run: get("status") + "; echo; " + get("granted"), Egress: []string{"granted.localhost"},
+	})
 	start := time.Now()
 	_, _ = kit.ActSchedule(app, sc.Id, "run_now")
 	runs := kit.WaitRuns(t, app, sc.Id, "ping ran", func(r []*pb.ScheduleRun) bool { return len(r) == 1 && r[0].State == "succeeded" })

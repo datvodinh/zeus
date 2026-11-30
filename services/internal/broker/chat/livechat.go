@@ -40,7 +40,8 @@ func liveChat(wake string, events []*pb.StreamEvent, reply func() *wakeReply) []
 				continue
 			}
 			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: wake, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
-				Author: "coordinator", AuthorName: "Coordinator", Text: m.Text, Append: m.Append}}})
+				Author: "coordinator", AuthorName: "Coordinator", Text: m.Text, Append: m.Append,
+			}}})
 		}
 	}
 	return out

@@ -237,7 +237,7 @@ func (d *Updater) fetchBinary(ctx context.Context, name, sum string) (string, er
 		return "", fmt.Errorf("download %s: %s", name, res.Status)
 	}
 	path := d.self + ".new"
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755) //nolint:gosec // G302: the new daemon binary must be executable
 	if err != nil {
 		return "", err
 	}

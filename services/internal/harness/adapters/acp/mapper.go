@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -94,7 +95,7 @@ func (m *mapper) loading(on bool) {
 }
 
 func (m *mapper) ev(id string, body any) *pb.StreamEvent {
-	ev := &pb.StreamEvent{Id: id, TsMs: time.Now().UnixMilli(), Turn: fmt.Sprint(m.turn)}
+	ev := &pb.StreamEvent{Id: id, TsMs: time.Now().UnixMilli(), Turn: strconv.Itoa(m.turn)}
 	switch b := body.(type) {
 	case *pb.AgentMessage:
 		ev.Body = &pb.StreamEvent_AgentMessage{AgentMessage: b}
@@ -251,8 +252,10 @@ func (m *mapper) update(raw json.RawMessage) {
 func (m *mapper) toolEvent(tc toolCall) *pb.ToolCall {
 	var in map[string]any
 	_ = json.Unmarshal(tc.RawInput, &in)
-	category := map[string]string{"read": "read", "edit": "edit", "delete": "edit", "move": "edit", "search": "search",
-		"execute": "execute", "fetch": "fetch"}[tc.Kind]
+	category := map[string]string{
+		"read": "read", "edit": "edit", "delete": "edit", "move": "edit", "search": "search",
+		"execute": "execute", "fetch": "fetch",
+	}[tc.Kind]
 	if category == "" {
 		category = "other"
 	}
@@ -326,12 +329,12 @@ func diff(old, nu string) string {
 	old, nu = strings.TrimSuffix(old, "\n"), strings.TrimSuffix(nu, "\n")
 	var sb strings.Builder
 	if old != "" {
-		for _, l := range strings.Split(old, "\n") {
+		for l := range strings.SplitSeq(old, "\n") {
 			sb.WriteString("-" + l + "\n")
 		}
 	}
 	if nu != "" {
-		for _, l := range strings.Split(nu, "\n") {
+		for l := range strings.SplitSeq(nu, "\n") {
 			sb.WriteString("+" + l + "\n")
 		}
 	}

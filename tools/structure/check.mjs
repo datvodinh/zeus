@@ -15,6 +15,16 @@ const SOURCE = /\.(go|swift|ts|tsx|mjs|rs|py|css|proto|sh)$/;
 const GENERATED = /(^|\/)gen\/|\.gen\./;
 // Not source: reference boards, fixtures and recorded streams.
 const IGNORED = /^(design\/boards\/|design\/prototype\/|proto\/testdata\/)/;
+// Pictures, video, fonts and archives. The repo keeps only the ones an app ships or the README shows.
+const MEDIA =
+  /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
+const MEDIA_HOMES = [
+  /^apps\/apple\/[^/]+\/Resources\//, // the Apple apps' bundles
+  /^apps\/client\/src\/assets\//, // the web app's bundle
+  /^apps\/client\/public\//,
+  /^apps\/desktop\/src-tauri\/icons\//,
+  /^docs\/readme\//, // pictures the README shows
+];
 // The folders a repo root may hold. A new one is an ADR, not a drive-by.
 const TOP = new Set([
   ".cargo",
@@ -43,7 +53,7 @@ const seed = process.argv.includes("--seed"); // used once, when the rules arriv
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
 const files = [...new Set(git("ls-files", "--cached", "--others", "--exclude-standard").split("\n"))]
   .filter((f) => f && existsSync(join(root, f)))
-  .sort();
+  .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
 const isGenerated = (f) => GENERATED.test(f) || baseline.generated.some((p) => f.startsWith(p));
 const isSource = (f) => SOURCE.test(f) && !IGNORED.test(f) && !isGenerated(f);
@@ -110,8 +120,18 @@ for (const top of new Set(files.filter((f) => f.includes("/")).map((f) => f.spli
     errors.push(`${top}/: new top-level folder. Add it to docs/structure.md and this check in an ADR.`);
 }
 
+// 6. Media only where an app ships it or the README shows it. Diagrams are Mermaid, designs are HTML.
+for (const f of files) {
+  if (MEDIA.test(f) && !MEDIA_HOMES.some((home) => home.test(f)))
+    errors.push(
+      `${f}: a picture, video, font or archive outside an app's resources. Draw diagrams as Mermaid and keep ` +
+        `designs as HTML; screenshots and review pictures stay out of the repo (docs/structure.md, Media).`,
+    );
+}
+
+const sorted = (o) => Object.fromEntries(Object.entries(o).toSorted(([a], [b]) => a.localeCompare(b)));
+
 if (update || seed) {
-  const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
   next.files = sorted(next.files);
   next.folders = sorted(next.folders);
   next.stubs.sort();

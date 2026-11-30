@@ -44,7 +44,7 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		if err != nil {
 			return toolsock.Response{Error: err.Error()}
 		}
-		b, _ := json.Marshal(res.GetGitCredential())
+		b, _ := json.Marshal(res.GetGitCredential()) //nolint:gosec // G117: the git credential helper's answer, over the run's own socket
 		return toolsock.Response{Text: string(b)}
 	case "tool":
 		if t, ok := strings.CutPrefix(req.Tool, "computer_"); ok {
@@ -75,7 +75,7 @@ func (r *run) ask(ctx context.Context, ap *pb.Approval) (bool, string) {
 }
 
 // decideHost asks the broker whether the run may reach host. Every host is reachable unless Settings > Network
-// blocks it; an environment set to "ask every step" holds the connection up to networkWait on a card.
+// blocks it or the environment reaches only listed hosts. A connection is never a card, in any mode.
 func (r *run) decideHost(ctx context.Context, host string) (bool, string) {
 	ctx, cancel := context.WithTimeout(ctx, networkWait)
 	defer cancel()
@@ -181,8 +181,10 @@ func (r *run) computerDo(ctx context.Context, action string, raw json.RawMessage
 	default:
 		return toolsock.Response{Error: "unknown computer action " + action}, 0, 0
 	}
-	step := &pb.Step{Kind: "computer", Label: stepLabel(action, a.Button, a.Text, a.Keys, int(a.X), int(a.Y), a.Dy), Why: a.Why,
-		Detail: a.Text + a.Keys, X: int32(a.X), Y: int32(a.Y), Status: "done"}
+	step := &pb.Step{
+		Kind: "computer", Label: stepLabel(action, a.Button, a.Text, a.Keys, int(a.X), int(a.Y), a.Dy), Why: a.Why,
+		Detail: a.Text + a.Keys, X: int32(a.X), Y: int32(a.Y), Status: "done",
+	}
 	if err != nil {
 		step.Status, step.Detail = "failed", err.Error()
 		r.addStep(step)

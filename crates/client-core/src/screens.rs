@@ -4,8 +4,12 @@ use protocol::v1::{self as pb, StreamEvent, stream_event::Body};
 
 use std::collections::HashMap;
 
-use crate::view::*;
-use crate::*;
+use crate::view::{
+    ApprovalVm, ChatView, ContentVm, DesktopVm, FileRefVm, FleetView, InboxView, Item, LoginVm,
+    MachineVm, MarksVm, OutputVm, QuestionVm, RunVm, ScreenVm, StepVm, ThreadView, ThreadVm,
+    UsageVm,
+};
+use crate::{Core, FLEET, INBOX, chat_stream, thread_stream};
 
 impl Core {
     /// All threads this client knows about, newest first.
@@ -37,6 +41,10 @@ impl Core {
                     working_since_ms = if working { ev.ts_ms } else { 0 };
                 }
                 if let Some(it) = self.item(ev, false) {
+                    // The daily brief is a standing digest: a new one takes the place of the one before it.
+                    if matches!(it, Item::Brief { .. }) {
+                        items.retain(|i| !matches!(i, Item::Brief { .. }));
+                    }
                     items.push(it);
                 }
             }
@@ -100,8 +108,7 @@ impl Core {
                     let caption = out
                         .screen
                         .as_ref()
-                        .map(|s| s.caption.clone())
-                        .unwrap_or_default();
+                        .map_or_else(String::new, |s| s.caption.clone());
                     out.screen = Some(ScreenVm {
                         run: sc.run.clone(),
                         live: sc.live,
@@ -114,7 +121,7 @@ impl Core {
                         sc.caption = cu_caption(c);
                     }
                 }
-                Some(Body::SessionState(ss)) => out.session = ss.state.clone(),
+                Some(Body::SessionState(ss)) => out.session.clone_from(&ss.state),
                 Some(Body::OutputAdded(o)) => {
                     if let Some(o) = &o.output {
                         out.outputs.push(OutputVm::from(o));
@@ -147,8 +154,10 @@ impl Core {
         };
         for ev in s.events() {
             match &ev.body {
-                Some(Body::ApprovalRequested(pb::ApprovalRequested { approval }))
-                | Some(Body::ApprovalResolved(pb::ApprovalResolved { approval })) => {
+                Some(
+                    Body::ApprovalRequested(pb::ApprovalRequested { approval })
+                    | Body::ApprovalResolved(pb::ApprovalResolved { approval }),
+                ) => {
                     let Some(a) = approval else { continue };
                     let vm = ApprovalVm::from(a);
                     if vm.status == "pending" || vm.status.is_empty() {
@@ -170,7 +179,7 @@ impl Core {
                         expires_ms: l.expires_ms,
                         paste: l.paste,
                         created_ms: ev.ts_ms,
-                    })
+                    });
                 }
                 Some(Body::Question(q)) if q.state.is_empty() || q.state == "open" => {
                     out.questions.push(QuestionVm::from(q));

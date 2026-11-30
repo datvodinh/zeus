@@ -11,7 +11,8 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
   replay, prompts, cancel, model, permission requests, a `limit` step) and the device sign-ins (`opencode auth login`,
   `grok login --device-auth`). A software passkey signs the owner in. The tests are one package per feature
   (`go/threads`, `go/chat`, `go/inbox`, …) on the shared `go/stack`, with helpers several features use in `go/kit`.
-  Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`.
+  Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
+  (`mise run perf`, skipped without `PERF=1`; `docs/performance.md`).
 - `web/`: Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.

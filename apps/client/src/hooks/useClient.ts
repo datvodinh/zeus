@@ -14,10 +14,9 @@ export function useClient(): Client {
 export function useView<T>(streams: string[], read: (c: Client) => T): T {
   const c = useClient();
   const key = streams.join("|");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: key stands for streams
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- key stands for streams
   useEffect(() => c.watch(streams), [c, key]);
   const [, bump] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: key stands for streams
   useEffect(() => {
     const set = new Set(streams);
     let raf = 0;
@@ -33,6 +32,7 @@ export function useView<T>(streams: string[], read: (c: Client) => T): T {
       off();
       if (raf) cancelAnimationFrame(raf);
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- key stands for streams
   }, [c, key]);
   return read(c);
 }
@@ -46,7 +46,6 @@ export function useLoad<T>(
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");
   const [n, setN] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: caller passes deps
   useEffect(() => {
     let live = true;
     load(c)
@@ -55,6 +54,7 @@ export function useLoad<T>(
     return () => {
       live = false;
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the caller passes deps
   }, [c, n, ...deps]);
   return { data, error, reload: useCallback(() => setN((x) => x + 1), []) };
 }
