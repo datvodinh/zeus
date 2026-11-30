@@ -55,8 +55,6 @@ extension FeedEntry {
 
     /// False only for a row `FeedRowView` draws nothing for. Keep the two in step: a row wrongly kept leaves a gap,
     /// a row wrongly dropped is lost.
-    // One case per kind of feed item, each a line.
-    // swiftlint:disable:next cyclomatic_complexity
     static func draws(_ r: FeedRow, _ s: FeedSight) -> Bool {
         switch r {
         case .tools:
