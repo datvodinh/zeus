@@ -173,7 +173,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   non-production approvals that need no step-up; production and secret approvals open the app.
 - **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
-- **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. The tab bar hides
+- **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. An iPhone always
+  gets this layout, also a large one on its side, where the width reads as regular (`SignedIn.compact`). The tab bar hides
   while a page that owns the screen (chat, Overview, thread, New thread, take-over, control, approval) is anywhere in
   the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
   (`Nav.barHidden`, `App/Chrome.swift`), so a pop brings the bar back as it starts, not after the zoom has ended. The
