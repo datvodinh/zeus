@@ -73,18 +73,21 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 		return len(last) == len(before)
 	})
 	// Only rows from before the restart: a run the daemon ends on reconnect adds a fresh record.
-	after, lastAfter := map[string]int{}, map[string]*pb.StreamEvent{}
+	after := map[string]int{}
 	for _, ev := range app2.Events("thread:" + old.Id) {
 		if ev.Seq <= lastSeq {
 			after[ev.Id]++
-			lastAfter[ev.Id] = ev
 		}
 	}
 	// The log shrank, and it still folds to exactly what it did: nothing a screen shows was lost.
+	// The final records are read from the log, not the replay: a replay leaves out a record that the fresh one
+	// after the restart replaced.
 	var kept []*pb.StreamEvent
+	lastAfter := map[string]*pb.StreamEvent{}
 	for _, ev := range storedEvents(t, b, "thread:"+old.Id) {
 		if ev.Seq <= lastSeq {
 			kept = append(kept, ev)
+			lastAfter[ev.Id] = ev
 		}
 	}
 	if len(kept) >= len(oldLog) {
@@ -110,8 +113,9 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 	if txt := app2.Text("thread:" + old.Id); txt[len(txt)-1] != "All three lines are there." {
 		t.Fatalf("messages after compaction %q", txt)
 	}
-	// The fresh thread is inside the window: every stored event is still there.
-	if n := stored("thread:" + fresh.Id); n != freshBefore {
+	// The fresh thread is inside the window: every stored event is still there (the daemon may have added one
+	// since the restart, so count up to where the thread was).
+	if n := b.Strings(`SELECT count(*)::text FROM events WHERE stream = $1 AND seq <= $2::bigint`, "thread:"+fresh.Id, freshBefore)[0]; n != freshBefore {
 		t.Fatalf("fresh thread changed: %s events stored, was %s", n, freshBefore)
 	}
 }
