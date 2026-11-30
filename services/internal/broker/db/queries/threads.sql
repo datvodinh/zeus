@@ -62,10 +62,11 @@ SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
 WHERE r.machine_id = $1 AND r.state IN ('queued', 'starting', 'running', 'handing_off') AND t.in_turn;
 
 -- name: SetRunState :one
+-- A finished or failed run never changes state again: no row comes back for one.
 UPDATE runs SET state = $2,
   started_at = CASE WHEN $2 = 'running' AND started_at IS NULL THEN now() ELSE started_at END,
   ended_at = CASE WHEN $2 IN ('finished', 'failed') THEN now() ELSE ended_at END
-WHERE id = $1 RETURNING *;
+WHERE id = $1 AND state NOT IN ('finished', 'failed') RETURNING *;
 
 -- name: SetRunNative :exec
 UPDATE runs SET native_session = $2 WHERE id = $1;

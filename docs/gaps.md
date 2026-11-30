@@ -30,6 +30,7 @@ in the pull request that closes it.
 | Compose broker | `deploy/compose.yaml` runs the broker | The `app` profile's broker binds loopback inside the container and only the daemon port is published; use the binaries |
 | Release images and installers | ko + distroless images to GHCR with cosign and SBOM; GoReleaser installers; notarized DMG | TODO steps in `release.yml`. The Mac app has only a local install: `apps/apple/mac-install.sh` builds it on the Mac and copies it to Applications, signed for that Mac alone |
 | Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
+| Held messages survive a broker restart | A message sent while a run's computer is away reaches that run | Held in the broker's memory (`threads/held.go`): after a broker restart the message is still in the thread, but the agent sees it only with the next message | `broker/threads/held.go` |
 | Several brokers | Replicas (the scheduler claims with `SKIP LOCKED`) | Socket routing and approval waiters are in memory: one broker per database |
 
 ## Threads from threads, desktops and delegation (contract 14, designed 2026-11-27)

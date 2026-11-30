@@ -82,14 +82,19 @@ func (s *Hub) MoveRunsOff(ctx context.Context, machine, reason string) {
 }
 
 func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
-	from, _ := s.SetRunState(ctx, r.ID, "handing_off")
+	from, err := s.SetRunState(ctx, r.ID, "handing_off")
+	if err != nil {
+		// It ended while we were getting here: nothing to move.
+		return
+	}
 	t, err := s.q.GetThread(ctx, r.ThreadID)
 	if err != nil {
 		return
 	}
 	summary := s.LastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
-	if !t.InTurn {
+	held := s.takeHeld(r.ID)
+	if !t.InTurn && len(held) == 0 {
 		// Between turns there is nothing to carry on with now: the run closes, and the next message starts the thread
 		// on another computer from its last checkpoint.
 		if r2, err := s.SetRunState(ctx, r.ID, "finished"); err == nil {
@@ -97,7 +102,9 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 		}
 		return
 	}
-	_, _ = s.SetRunState(ctx, r.ID, "failed")
+	if _, err := s.SetRunState(ctx, r.ID, "failed"); err != nil {
+		return
+	}
 	prompt := t.Goal + "\n\nYou are continuing on another computer."
 	if summary != "" {
 		prompt += " Where the last one stopped: " + summary
@@ -105,6 +112,7 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
 		prompt += "\n\nYour checklist so far:\n" + cl
 	}
+	prompt += heldPrompt(held)
 	fromM, _ := s.q.GetMachine(ctx, pgval.Text(r.MachineID))
 	s.Place(ctx, t, []string{pgval.Text(r.MachineID)}, prompt)
 	to, err := s.q.ActiveRunForThread(ctx, t.ID)
