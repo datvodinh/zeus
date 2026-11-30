@@ -23,6 +23,8 @@ struct FeedView: View {
     /// Chat only: the coordinator is answering, since this time.
     var working = false
     var workingSince: Int64 = 0
+    /// The pull requests its messages may name.
+    var pulls: [PullVm] = []
     @State private var unfolded: Set<String> = []
 
     var body: some View {
@@ -49,8 +51,9 @@ struct FeedView: View {
             })
         let sight = FeedSight(
             inThread: inThread, compact: nav.compact, failedThread: live?.thread?.state == "failed",
-            openThought: marks.openThought, turnMs: marks.turnMs, tagged: tagged)
+            openThought: marks.openThought, turnMs: marks.turnMs, tagged: tagged, pulls: pulls)
         let entries = FeedEntry.list(rows, layout: layout, unfolded: unfolded, sight: sight)
+        let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(entries) { e in
                 // One view for each entry, whatever it holds: a stack whose rows may each be none, one or two views
@@ -66,9 +69,11 @@ struct FeedView: View {
                             row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
                             tagged: tagged, continued: layout.continued.contains(e.id))
                     }
+                    if e.id == lastAgent { gitRow }
                 }
                 .id(e.anchor)
             }
+            if lastAgent == nil { gitRow }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
             } else if working, !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
@@ -78,6 +83,13 @@ struct FeedView: View {
         }
         .region("feed")
         .environment(\.toolsBlocked, live?.thread?.state == "needs_you")
+        .environment(\.gitPlace, GitPlace(project: project, stream: stream, pulls: pulls))
+    }
+
+    /// A thread's pull requests and how much it changes, under its last message.
+    @ViewBuilder
+    private var gitRow: some View {
+        if inThread, let t = live?.thread { GitRow(thread: t) }
     }
 
     /// The newest thing that moves: Thinking (or the stalled line), or the failure block.
@@ -134,7 +146,7 @@ struct FeedLayout {
             } else {
                 lastPost = ""
             }
-            if inThread, case .you(_, _, _, _, let author, _) = it, author == "coordinator" {
+            if inThread, case .you(_, _, _, _, let author, _, _) = it, author == "coordinator" {
                 if head.isEmpty { head = r.id }
                 foldOf[r.id] = head
                 foldCount[head, default: 0] += 1
@@ -190,7 +202,7 @@ struct Marks {
                 midTurn = true
             case .agent, .tool:
                 midTurn = true
-            case .you(let id, let ts, _, _, _, _):
+            case .you(let id, let ts, _, _, _, _, _):
                 if inTurn, midTurn, i == items.count - 1 || items[(i + 1)...].allSatisfy({ if case .you = $0 { true } else { false } }) {
                     queued.insert(id)
                 }

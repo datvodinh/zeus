@@ -117,12 +117,7 @@
         /// Brings the window forward, opening one when none is left, on a thread when one was clicked.
         private func open(_ thread: ThreadVm? = nil) {
             if let thread { nav.showThread(thread.project, thread.id) }
-            NSApp.activate(ignoringOtherApps: true)
-            if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix(MacScenes.main) == true }) {
-                window.makeKeyAndOrderFront(nil)
-            } else {
-                openWindow(id: MacScenes.main)
-            }
+            MacScenes.front(openWindow)
         }
     }
 

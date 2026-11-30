@@ -14,6 +14,8 @@ enum Route: Hashable, Codable {
     case scheduleRun(String, String, String)
     case library(String?)
     case thread(String)
+    case change(ChangeTarget)
+    case changedFile(ChangeTarget, String)
     case overview(String)
     case files(String, String)
     case newThread(String)
@@ -41,7 +43,7 @@ extension Route {
     /// while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
     var ownsScreen: Bool {
         switch self {
-        case .chat, .thread, .overview, .newThread, .takeover, .control, .approval: true
+        case .chat, .thread, .change, .changedFile, .overview, .newThread, .takeover, .control, .approval: true
         default: false
         }
     }
@@ -246,6 +248,17 @@ final class Nav {
         }
     }
 
+    /// Back to a thread's page when it is under the current page, else the page pushed fresh.
+    func returnToThread(_ id: String) {
+        if compact, let i = current.lastIndex(of: .thread(id)) {
+            current = Array(current.prefix(i + 1))
+        } else if !compact, let i = path.lastIndex(of: .thread(id)) {
+            path = Array(path.prefix(i + 1))
+        } else {
+            open(.thread(id))
+        }
+    }
+
     /// iPhone: swaps the page on top of the current tab for another (a New thread page for its thread).
     func replaceTop(with r: Route) {
         guard compact, !current.isEmpty else { return open(r) }
@@ -355,6 +368,8 @@ struct RouteView: View {
         case .scheduleRun(let p, let id, let run): ScheduleRunScreen(project: p, schedule: id, run: run)
         case .library(let p): LibraryScreen(project: p)
         case .thread(let id): ThreadScreen(id: id).fileHost().modifier(ZoomDestination(id: "thread-\(id)", on: nav.zoomThread == id))
+        case .change(let t): ChangeScreen(target: t)
+        case .changedFile(let t, let path): DiffPage(target: t, path: path)
         case .newThread(let p): NewThreadPage(project: p)
         case .overview(let p): OverviewScreen(project: p).fileHost()
         case .files(let p, let path): FolderPage(project: p, path: path).fileHost()

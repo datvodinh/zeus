@@ -31,10 +31,17 @@ struct Composer: View {
     private var editing: MessageRef? { MessageActions.shared.editing.flatMap { $0.stream == stream ? $0 : nil } }
     private var replying: MessageRef? { MessageActions.shared.replying.flatMap { $0.stream == stream ? $0 : nil } }
 
+    /// The thread this bar writes to, when it is one, and the lines you asked it about.
+    private var quoted: String { stream.hasPrefix("thread:") ? String(stream.dropFirst("thread:".count)) : "" }
+    private var quote: Protocol_V1_Quote? { Quotes.shared.held[quoted] }
+
     var body: some View {
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
         VStack(alignment: .leading, spacing: 6) {
+            if let q = quote {
+                QuoteChip(path: q.path, from: q.startLine, to: q.endLine) { Quotes.shared.held[quoted] = nil }
+            }
             if let q = nav.answering {
                 answeringChip(q)
             } else if editing != nil {

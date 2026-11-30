@@ -226,22 +226,21 @@ struct ThoughtRow: View {
 struct StreamingText: View {
     let text: String
     let streaming: Bool
+    var project = ""
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         // A text still streaming changes with every word, so only a finished one is worth keeping parsed.
-        let attr =
-            streaming
-            ? (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
-            : InlineMarkdown.parse(text)
         Group {
             if streaming {
+                let attr =
+                    (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
                 TimelineView(.animation(paused: reduce)) { tl in
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
                     Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))")
                 }
             } else {
-                Text(attr)
+                NamedText(text: text, project: project)
             }
         }
         .font(Theme.F.chat)

@@ -39,58 +39,75 @@ enum InlineMarkdown {
     }
 }
 
-/// Coordinator prose (21/29) with each `[title](thread:<id>)` drawn as a thread tag (design system 10): a capsule on
-/// the line, its glyph and fill from the thread's state now. The sentence wraps around a tag, never inside it.
+/// Coordinator prose (21/29) with the names in it drawn as chips.
 struct ProseText: View {
-    @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
     let text: String
     let project: String
     var lineLimit: Int?
 
-    private static var tag: Regex<(Substring, Substring, Substring)> { /\[([^\]\n]*)\]\(thread:([^)\s]+)\)/ }
-
     var body: some View {
-        // Only prose with a thread tag follows the threads: the rest is not drawn again when one changes state.
-        let states =
-            text.contains("](thread:")
-            ? Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a }) : [:]
-        Self.build(text, states: states)
+        NamedText(text: text, project: project)
             .font(.scaled(size: Theme.mac ? 14 : 21))
             .lineSpacing(Theme.mac ? 4 : 6)
             .foregroundStyle(Theme.text)
             .tint(Theme.text)
             .lineLimit(lineLimit)
-            .textRenderer(TagRenderer())
             #if os(macOS)
                 .textSelection(.enabled)
             #endif
             .frame(maxWidth: .infinity, alignment: .leading)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    guard url.scheme == "thread" else { return .systemAction }
-                    nav.open(.thread(String(url.absoluteString.dropFirst("thread:".count))))
-                    return .handled
-                })
     }
+}
 
-    static func build(_ text: String, states: [String: String]) -> Text {
-        var out = Text(verbatim: "")
-        var rest = Substring(text)
-        var n = 0
-        while let m = rest.firstMatch(of: tag) {
-            out = Text("\(out)\(markdown(String(rest[..<m.range.lowerBound])))")
-            n += 1
-            out = Text("\(out)\(chip(String(m.output.1), id: String(m.output.2), state: states[String(m.output.2)] ?? "", n: n))")
-            rest = rest[m.range.upperBound...]
+/// A message's words: each thread (`[title](thread:<id>)`, design system 10), pull request and commit (55) it names is
+/// a capsule on the line, its glyph from what it is now. The sentence wraps around one, never inside it.
+struct NamedText: View {
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    @Environment(\.gitPlace) private var place
+    let text: String
+    let project: String
+
+    var body: some View {
+        if Names.may(text) {
+            // Only prose with a thread tag follows the threads: the rest is not drawn again when one changes state.
+            let states =
+                text.contains("](thread:")
+                ? Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a }) : [:]
+            Self.build(text, states: states, pulls: place.pulls)
+                .textRenderer(TagRenderer())
+                .environment(\.openURL, OpenURLAction { open($0) })
+        } else {
+            Text(InlineMarkdown.parse(text))
         }
-        return Text("\(out)\(markdown(String(rest)))")
     }
 
-    private static func markdown(_ s: String) -> Text {
-        guard !s.isEmpty else { return Text(verbatim: "") }
-        return Text(InlineMarkdown.parse(s))
+    private func open(_ url: URL) -> OpenURLAction.Result {
+        if url.scheme == "thread" {
+            nav.open(.thread(String(url.absoluteString.dropFirst("thread:".count))))
+            return .handled
+        }
+        if case .pull(let repo, let number) = Names.target(url.absoluteString, label: "", pulls: place.pulls) {
+            nav.open(.change(.pull(project: project, repo: repo, number: number, stream: place.stream)))
+            return .handled
+        }
+        return .systemAction
+    }
+
+    static func build(_ text: String, states: [String: String], pulls: [PullVm]) -> Text {
+        var out = Text(verbatim: "")
+        for (n, piece) in Names.pieces(text, pulls: pulls).enumerated() {
+            switch piece {
+            case .words(let s): out = Text("\(out)\(Text(InlineMarkdown.parse(s)))")
+            case .thread(let id, let title): out = Text("\(out)\(chip(title, id: id, state: states[id] ?? "", n: n))")
+            case .pull(let repo, let number):
+                let state = pulls.first { $0.repo == repo && $0.number == number }?.state ?? ""
+                out = Text("\(out)\(git(GitMark.glyph(state), GitMark.color(state), "#\(number)", "pr:\(repo)#\(number)", n: n))")
+            case .commit(let sha, let url):
+                out = Text("\(out)\(git(Image("git.commit"), Theme.text2, String(sha.prefix(7)), url, n: n))")
+            }
+        }
+        return out
     }
 
     /// One tag: a figure space, the 12 pt glyph, the title with no-break spaces, a figure space. Every piece carries
@@ -103,7 +120,7 @@ struct ProseText: View {
         link.link = URL(string: "thread:\(id)")
         let glyph: Text =
             switch kind {
-            case .working: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text)
+            case .working, .git: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text)
             case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.ink)
             case .done: Text(Image(systemName: "checkmark")).font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.text)
             case .failed: Text(Image(systemName: "xmark.circle.fill")).font(.system(size: 12)).foregroundStyle(Theme.danger)
@@ -113,12 +130,24 @@ struct ProseText: View {
         let body = Text(link).font(.scaled(size: Theme.mac ? 12 : 17, weight: .semibold)).customAttribute(style)
         return Text("\(lead)\(glyph.baselineOffset(3).customAttribute(style))\(body)").baselineOffset(2)
     }
+
+    /// A pull request or a commit: the 16 pt mark in its color, then the number or short id in mono (design system 55).
+    private static func git(_ mark: Image, _ color: Color, _ words: String, _ url: String, n: Int) -> Text {
+        let style = TagStyle(n: n, kind: .git)
+        var link = AttributedString("\u{202F}\(words)")
+        link.link = URL(string: url)
+        let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
+        let glyph = Text(mark).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(color).baselineOffset(1).customAttribute(style)
+        let body = Text(link).font(Theme.mono(17, .medium)).customAttribute(style)
+        let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 14)).customAttribute(style)
+        return Text("\(lead)\(glyph)\(body)\(tail)").baselineOffset(2)
+    }
 }
 
-/// Marks the pieces of one thread tag for `TagRenderer`.
+/// Marks the pieces of one tag for `TagRenderer`.
 struct TagStyle: TextAttribute {
     enum Kind: Hashable {
-        case working, needs, done, failed, starting
+        case working, needs, done, failed, starting, git
 
         init(_ state: String) {
             switch state {

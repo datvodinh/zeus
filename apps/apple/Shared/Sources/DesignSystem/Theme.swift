@@ -23,6 +23,12 @@ public enum Theme {
     public static let art = [Tokens.nativeColorArt1, Tokens.nativeColorArt2, Tokens.nativeColorArt3, Tokens.nativeColorArt4, Tokens.nativeColorArt5]
     /// Text bars on the white plate in the Inbox's empty scene.
     public static let artPlateLine = Tokens.nativeColorArtPlateLine
+    /// Git's state marks (design system 55), and a diff's lines. Counts are never colored.
+    public static let gitOpen = Tokens.nativeColorGitOpen
+    public static let gitMerged = Tokens.nativeColorGitMerged
+    public static let gitClosed = Tokens.nativeColorGitClosed
+    public static let diffAdded = Tokens.nativeColorDiffAdded
+    public static let diffRemoved = Tokens.nativeColorDiffRemoved
     public static let macInspector = Tokens.nativeColorMacInspector
     public static let macGroup = Tokens.nativeColorMacGroup
     public static let macRowOn = Tokens.nativeColorMacRowOn
