@@ -68,7 +68,7 @@ struct FullPicture<Picture: View>: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            Color.black.ignoresSafeArea()
+            Theme.bg.ignoresSafeArea()
             picture()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .zoomPan()
@@ -82,6 +82,9 @@ struct FullPicture<Picture: View>: View {
             if !caption.isEmpty { ScreenTag(text: caption).padding(16).allowsHitTesting(false) }
         }
         .region("full-screen")
+        #if os(iOS)
+            .persistentSystemOverlays(.hidden)
+        #endif
         .onAppear { Rotation.landscape() }
         .onDisappear { Rotation.free() }
     }

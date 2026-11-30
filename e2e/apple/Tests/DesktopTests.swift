@@ -38,6 +38,9 @@ final class DesktopTests: AppCase {
         el("screen-input").tap()
         tap("control-keyboard")
         see(el("key-bar"))
+        // The keys take the trackpad's room; the picture stays.
+        gone(el("trackpad"))
+        see(el("live-frame"))
         tap("key-cmd")
         see(text("You\u{2019}re in control \u{00B7} \u{2318} held"))
         app.typeText("a")
