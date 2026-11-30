@@ -1,4 +1,6 @@
 # SwiftLint for the app, the widgets, the Shared package and the Apple tests. Run: mise run //apps/apple:lint
+# The defaults, minus what fights the house style (docs/structure.md): short names are fine, SwiftUI bodies are long,
+# and the structure check already limits a file to 500 lines.
 included:
   - App/Sources
   - Widgets/Sources
@@ -8,3 +10,32 @@ excluded:
   - Shared/Sources/CoreFFI/gen
   - Shared/Sources/Wire/gen
   - "**/*.gen.swift"
+
+disabled_rules:
+  # Button(action:) { label } and friends: SwiftUI's own shape.
+  - multiple_closures_with_trailing_closure
+  # A view's body is one long function in one long type; the 500-line file limit bounds both.
+  - function_body_length
+  - type_body_length
+  # `on ? show() : hide()` on one line is the style here.
+  - void_function_in_ternary
+
+identifier_name:
+  min_length: 1
+  max_length: 50
+type_name:
+  min_length: 1
+  max_length: 50
+line_length:
+  warning: 180
+  ignores_urls: true
+file_length:
+  warning: 500
+cyclomatic_complexity:
+  warning: 20
+  error: 40
+nesting:
+  type_level: 2
+large_tuple:
+  warning: 3
+  error: 4

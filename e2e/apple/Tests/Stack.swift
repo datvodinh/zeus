@@ -1,6 +1,9 @@
 import Foundation
 import XCTest
 
+// The scenarios and fixtures here are JSON kept on one line.
+// swiftlint:disable line_length
+
 /// The e2e/go web stack's control API (TEST_RUNNER_E2E_WEB_STACK): fresh brokers with real daemons, the coordinator and
 /// fake harnesses, the owner's session cookie, and app requests as the owner.
 struct StackError: Error, CustomStringConvertible {

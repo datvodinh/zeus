@@ -1,5 +1,8 @@
 import XCTest
 
+// The scenarios and fixtures here are JSON kept on one line.
+// swiftlint:disable line_length
+
 /// Machines › Agents on iPhone: a harness signs in once the way its CLI does, from one sheet, and its model comes from
 /// the list its CLI gives.
 final class AgentSignInTests: ShotCase {
