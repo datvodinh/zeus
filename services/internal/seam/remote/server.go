@@ -169,6 +169,11 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if a.next(&ids); a.err == nil {
 			s.Control.MachinesChanged(ctx, ids...)
 		}
+	case "control.save_rule":
+		var rule json.RawMessage
+		if a.next(&rule); a.err == nil {
+			err = s.Control.SaveRule(ctx, rule)
+		}
 	case "control.push_approval":
 		ap := &pb.Approval{}
 		if a.next(ap); a.err == nil {

@@ -153,6 +153,9 @@ flowchart LR
   computer says hello to the broker when its project side starts and each time it connects, and the broker sends
   it a copy: at hello, when a computer connects or leaves, and within a second of a change
   (`services/internal/broker/homes`). The copy also says which computers are connected.
+  A change to them goes to the broker, never into the copy: the settings, agents and rules you save in an app are
+  the broker's own requests, and an "always allow" you answer on a card of such a project is sent to the broker by
+  that computer (`control.save_rule`), which sends the new copy at once.
 
 ```mermaid
 sequenceDiagram

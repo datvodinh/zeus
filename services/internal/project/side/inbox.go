@@ -42,6 +42,10 @@ func (h inboxHost) Deliver(ctx context.Context, thread, msg, trust string, steer
 	h.s.Hub.Deliver(ctx, thread, msg, trust, steer)
 }
 
+func (h inboxHost) SaveRule(ctx context.Context, rule []byte) error {
+	return h.s.control.SaveRule(ctx, rule)
+}
+
 func (h inboxHost) PushApproval(ap *pb.Approval) { h.s.control.PushApproval(ap) }
 
 func (h inboxHost) PushQuestion(q *pb.Question) { h.s.control.PushQuestion(q) }

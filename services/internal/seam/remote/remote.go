@@ -27,6 +27,7 @@ type Control interface {
 	Machines(ctx context.Context) ([]*pb.Machine, error)
 	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
 	MachinesChanged(ctx context.Context, machines ...string)
+	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
 }

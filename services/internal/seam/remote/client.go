@@ -165,6 +165,10 @@ func (c *Client) MachinesChanged(ctx context.Context, machines ...string) {
 	_ = c.do(ctx, "control.machines_changed", nil, machines)
 }
 
+func (c *Client) SaveRule(ctx context.Context, rule []byte) error {
+	return c.do(ctx, "control.save_rule", nil, json.RawMessage(rule))
+}
+
 func (c *Client) PushApproval(ap *pb.Approval) {
 	ctx, cancel := short()
 	defer cancel()

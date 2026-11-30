@@ -52,3 +52,40 @@ func TestAnApprovalOfAProjectOnItsComputer(t *testing.T) {
 		return r != nil && r.GetApproval().GetId() == req.Id
 	})
 }
+
+// "Always allow" in a project on its computer: the rule is saved with the workspace's rules, which the broker holds
+// and every computer that holds projects mirrors, so the next step runs without asking, the rule is in the list, and
+// deleting it asks again.
+func TestAnAlwaysAllowRuleOfAProjectOnItsComputer(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	b.StartCoordinator(kit.CoordEnvs)
+	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: kit.WorkerEnvs})
+	pr := onHost(t, app, "Shop")
+	kit.SaveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"dev": "ask_every"} })
+
+	// The setting reaches the computer with the next mirror, so the first step asks.
+	var ap *pb.Approval
+	stack.Eventually(t, 20*time.Second, "a step that asks", func() bool {
+		ap = kit.AskedFor(t, app, kit.StartThread(t, app, pr.Id, "start: build one"))
+		return ap != nil
+	})
+	if err := kit.Resolve(app, ap.Id, "allow", "always", &pb.RuleInfo{Pattern: "echo built*"}); err != nil {
+		t.Fatal(err)
+	}
+	kit.WaitFinished(t, app, ap.Thread, 1)
+	rules := app.Do(&pb.Request_RuleList{RuleList: &pb.RuleList{}}).GetRules().GetRules()
+	if len(rules) != 1 || rules[0].Pattern != "echo built*" || rules[0].Project != pr.Id {
+		t.Fatalf("rules %+v", rules)
+	}
+	th := kit.StartThread(t, app, pr.Id, "start: build two")
+	if again := kit.AskedFor(t, app, th); again != nil {
+		t.Fatalf("asked with a saved rule: %+v", again)
+	}
+
+	app.Do(&pb.Request_RuleDelete{RuleDelete: &pb.RuleDelete{Id: rules[0].Id}})
+	stack.Eventually(t, 20*time.Second, "a step that asks again", func() bool {
+		return kit.AskedFor(t, app, kit.StartThread(t, app, pr.Id, "start: build three")) != nil
+	})
+}

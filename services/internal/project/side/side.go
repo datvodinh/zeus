@@ -81,6 +81,8 @@ type Control interface {
 	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
 	// MachinesChanged sends these computers' rows to the apps again (empty ids are skipped).
 	MachinesChanged(ctx context.Context, machines ...string)
+	// SaveRule adds an "always allow" rule (its JSON) to the workspace's saved rules.
+	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
 }
