@@ -186,6 +186,13 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 		// The run's computer is away, or the run has not reached it: the message waits for this run (held.go). A
 		// second run beside it would be two agents on one thread.
 		s.hold(run.ID, in)
+		// The run may have reached its computer between the read above and the hold: the one who saw it arrive found
+		// nothing held then, so the message is sent from here. Whichever of the two takes it, it goes once.
+		if now, err := s.q.GetRun(ctx, run.ID); err == nil && (now.State == "running" || now.State == "starting") {
+			if d := s.online.Get(pgval.Text(now.MachineID)); d != nil {
+				s.sendHeld(ctx, d, run.ID)
+			}
+		}
 		return
 	}
 	// No live process: a new run resumes the thread (same machine preferred through the resume session).

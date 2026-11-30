@@ -125,5 +125,7 @@ func (m *moves) landed(ctx context.Context, project, machine string) error {
 	}
 	m.s.homes.Moved(project, machine)
 	_, _ = m.s.homes.Ask(ctx, machine, &pb.HostFrame{Kind: tunnel.KindMoveDone, Body: []byte(project)})
+	// A thread that was about to be placed on the computer the rows left is placed here.
+	_, _ = m.s.homes.Side(ctx, machine, tunnel.SideCall{Op: tunnel.SideReplacePaused})
 	return nil
 }
