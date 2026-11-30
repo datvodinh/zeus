@@ -17,10 +17,6 @@ collected in [gaps.md](gaps.md).
 
 ## Trust boundaries
 
-![Trust boundaries: owner devices, the broker host, each paired machine, and outside APIs reached only through the egress proxy](diagrams/trust-boundaries.png)
-
-<details><summary>Diagram source (Mermaid)</summary>
-
 ```mermaid
 flowchart LR
   subgraph owner["Owner devices"]
@@ -47,8 +43,6 @@ flowchart LR
   broker --> pg
   broker --> data
 ```
-
-</details>
 
 | Actor | Can | Cannot |
 | --- | --- | --- |
@@ -90,10 +84,6 @@ Code: `services/internal/broker/auth`.
 
 Code: `services/internal/broker/pairing`, `services/internal/broker/fleet/pair.go`, `services/internal/broker/gateway/daemon.go`, `services/internal/daemon/{pair,state}.go`.
 
-![Pairing a machine and every later connect, between the app, the broker and the daemon](diagrams/pairing.png)
-
-<details><summary>Diagram source (Mermaid)</summary>
-
 ```mermaid
 sequenceDiagram
   participant You as App
@@ -114,8 +104,6 @@ sequenceDiagram
   D->>B: DaemonHello {signature, version, facts}
   B-->>D: HelloResult {machine, renewed cert}
 ```
-
-</details>
 
 - The broker runs its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert and every
   machine's client cert are signed by it.

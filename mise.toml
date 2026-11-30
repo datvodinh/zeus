@@ -61,12 +61,12 @@ description = "Drop fixed entries from tools/structure/baseline.json (it only ev
 run = "node tools/structure/check.mjs --update"
 
 [tasks.docs]
-description = "Docs check: links, headings, text GitHub would drop, diagrams drawn from their current source"
+description = "Docs check: links, headings, text GitHub would drop"
 run = "node tools/docs/docs.mjs"
 
 [tasks."docs:diagrams"]
-description = "Draw every Mermaid block in the docs to docs/diagrams/*.png (needs Chrome; commit the output)"
-run = "node tools/docs/docs.mjs --render"
+description = "Docs check, plus parse every Mermaid block with the Mermaid CLI (needs Chrome)"
+run = "node tools/docs/docs.mjs --diagrams"
 
 [tasks.hooks]
 description = "Use the repo's git hooks (.githooks/pre-push runs the structure and docs checks)"

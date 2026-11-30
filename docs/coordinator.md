@@ -42,10 +42,6 @@ instructions, and that only your words approve a step.
 
 ## One wake, step by step
 
-![One coordinator wake between the broker, the coordinator service and the host harness](diagrams/wake-steps.png)
-
-<details><summary>Diagram source (Mermaid)</summary>
-
 ```mermaid
 sequenceDiagram
   participant B as Broker
@@ -69,8 +65,6 @@ sequenceDiagram
   C->>B: WakeDone {outcome ok | limit | error | no_login | timed_out, host_session, usage}
   B->>B: session_state idle
 ```
-
-</details>
 
 - The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
   instructions, the memory brief ([Project memory](#project-memory)), every thread with its state and latest line, items waiting in the Inbox, and the last

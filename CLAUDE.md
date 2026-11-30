@@ -30,7 +30,7 @@ mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broa
 mise run //deploy:up         # Postgres, object storage, LiveKit
 mise run affected            # lanes your diff touches
 mise run structure           # file and folder size, generated names (also the pre-push hook; docs/structure.md)
-mise run docs                # docs check: links, text GitHub drops, diagram pictures (docs:diagrams redraws them)
+mise run docs                # docs check: links, text GitHub drops (docs:diagrams also parses every Mermaid block)
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 ```
 

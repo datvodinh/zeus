@@ -251,10 +251,6 @@ home and the sign-ins in it stay. Agents never use it; it is yours. Every deskto
 to the broker (`desktop.report`, in order), which keeps `Desktop` rows (with who drives each: `none`, `agent`, `you`)
 and posts `desktop.changed` on `fleet`.
 
-![A desktop goes Booting, Ready, Driven while you take over, and TornDown when the run ends](diagrams/desktop-lifecycle.png)
-
-<details><summary>Diagram source (Mermaid)</summary>
-
 ```mermaid
 stateDiagram-v2
   [*] --> Booting: a computer thread starts, an agent's first computer_* call, or desktop.open
@@ -265,8 +261,6 @@ stateDiagram-v2
   Ready --> TornDown: run ends
   TornDown --> [*]
 ```
-
-</details>
 
 - **One desktop per run.** When a computer run starts (or another agent first calls a computer tool), the daemon starts the sandbox sidecar
   (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project sidecars/sandbox python -m sandbox cua`) in the background.
