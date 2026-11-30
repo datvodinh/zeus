@@ -1,6 +1,7 @@
 package threads
 
 import (
+	"flag"
 	"fmt"
 	"strings"
 	"testing"
@@ -22,7 +23,13 @@ import (
 // app holds a stream up to, compaction changes nothing a screen shows: the stored log folds to what it folded to
 // before, what the app held plus the replay folds to the same, and the cursor still ends at the head. (An item's
 // append flag is not something a screen shows: compaction stores a streamed text whole.)
+// Retention runs only when the broker starts, so every case costs a restart: a case holds many streams and the
+// test runs 20 cases, not rapid's 100, unless -rapid.checks says otherwise on the command line.
 func TestRetentionFoldsLikeBefore(t *testing.T) {
+	if f := flag.Lookup("rapid.checks"); f != nil && f.Value.String() == f.DefValue {
+		_ = f.Value.Set("20")
+		defer func() { _ = f.Value.Set(f.DefValue) }()
+	}
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
 	n := 0
@@ -32,7 +39,7 @@ func TestRetentionFoldsLikeBefore(t *testing.T) {
 			all  []*pb.StreamEvent
 		}
 		var streams []stream
-		for range rapid.IntRange(1, 4).Draw(rt, "streams") {
+		for range rapid.IntRange(4, 12).Draw(rt, "streams") {
 			n++
 			pr := kit.NewProject(t, app, fmt.Sprintf("Retention %d", n))
 			name := "chat:" + pr.Id
