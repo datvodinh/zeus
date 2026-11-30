@@ -105,6 +105,7 @@ type Server struct {
 	gh     *github.App
 	blobs  *blob.Store
 	apns   *push.APNs
+	moves  *moves
 }
 
 // New opens the database, runs migrations and loads keys.
@@ -202,6 +203,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 	}
 	s.features = newFeatures(s, cfg, pool, q)
+	s.moves = newMoves(s)
 	s.Projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
@@ -335,6 +337,10 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.daemons.CheckHeartbeats(ctx)
 		s.Tick(ctx)
 		s.homes.Sync(ctx)
+		if s.cfg.RecordsOnHost {
+			// A project the broker still holds goes to its coordinator's computer once it can.
+			go s.moves.Pass(ctx)
+		}
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)

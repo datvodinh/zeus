@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 // ErrTooBig is returned by Put when the payload passes the limit; nothing is kept.
@@ -203,4 +204,19 @@ func (s *Store) Has(name string) bool {
 	}
 	_, err = os.Stat(p)
 	return err == nil
+}
+
+// Names are the blobs whose name starts with prefix.
+func (s *Store) Names(prefix string) ([]string, error) {
+	entries, err := os.ReadDir(filepath.Join(s.dir, "objects"))
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, e := range entries {
+		if n := e.Name(); strings.HasPrefix(n, prefix) && nameOK.MatchString(n) && n[0] != '.' {
+			out = append(out, n)
+		}
+	}
+	return out, nil
 }

@@ -200,6 +200,10 @@ With `-records-on-host` the tunnel carries more, and who is trusted for what is:
   the content type, the range and cache conditions and the checkpoint's description go on; cookies and tokens stay
   at the broker. The broker sees the body
   in passing, as it sees every relayed message, and keeps none of it.
+- **A project the broker held crosses in the clear inside the tunnel.** Its rows and its blobs go to the
+  coordinator's computer over that computer's own connection (TLS with its client certificate). A blob is opened
+  with the broker's blob key and sealed again with the computer's; the broker deletes its rows and blobs once the
+  computer has kept them ([architecture.md](architecture.md#a-project-the-broker-held)).
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.

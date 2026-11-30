@@ -1,0 +1,213 @@
+// Package carry takes one project's records out of a database and puts them into another (ADR 0007): the rows that
+// belong to the project, in an order their foreign keys allow, as JSON the other end reads back into the same
+// columns. Both ends must be on the same schema version.
+package carry
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+
+	"example.com/app/services/internal/project/blob"
+)
+
+// Piece is about the most row text one batch holds; a single row that is larger goes alone.
+const Piece = 256 << 10
+
+// table is one table with rows of a project: where picks them (t is the table, $1 the project's id), order is
+// the order they must be written in when it matters.
+type table struct {
+	name, where, order string
+}
+
+const (
+	byProject  = `t.project_id = $1`
+	byThread   = `t.thread_id IN (SELECT id FROM threads WHERE project_id = $1)`
+	itsStreams = `(t.stream IN ('chat:' || $1::text, 'files:' || $1::text, 'schedules:' || $1::text)
+		OR t.stream IN (SELECT 'thread:' || id FROM threads WHERE project_id = $1))`
+)
+
+// tables are the tables that hold a project, a table after the ones its rows point to. Leases, your computers,
+// the settings and the usage meters are the control side's and stay where they are.
+var tables = []table{
+	{"projects", `t.id = $1`, ""},
+	{"threads", byProject, "t.created_at, t.id"},
+	{"coordinator_state", byProject, ""},
+	{"wakes", byProject, ""},
+	{"schedules", byProject, ""},
+	{"schedule_runs", `t.schedule_id IN (SELECT id FROM schedules WHERE project_id = $1)`, ""},
+	{"conversations", byProject, ""},
+	{"peer_messages", byProject, ""},
+	{"memory_entries", byProject, ""},
+	{"memory_versions", `t.entry_id IN (SELECT id FROM memory_entries WHERE project_id = $1)`, ""},
+	{"project_files", byProject, ""},
+	{"project_file_versions", byProject, ""},
+	{"file_uploads", byProject, ""},
+	{"pull_requests", byProject, ""},
+	{"pull_request_streams", byProject, ""},
+	{"approvals", byProject, ""},
+	{"questions", byProject, ""},
+	{"runs", byThread, ""},
+	{"checkpoints", byThread, ""},
+	{"capability_calls", byThread, ""},
+	{"events", itsStreams, "t.stream, t.seq"},
+	{"stream_heads", itsStreams, ""},
+}
+
+// ErrBusy says the project has work in flight: a run that is queued or going, a coordinator turn, or a schedule's
+// run. It is carried once that is over.
+var ErrBusy = errors.New("the project has work in flight")
+
+// Busy says whether the project has work in flight.
+func Busy(ctx context.Context, db interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, project string,
+) (bool, error) {
+	var busy bool
+	err := db.QueryRow(ctx, `SELECT
+		EXISTS (SELECT 1 FROM runs r JOIN threads t ON t.id = r.thread_id WHERE t.project_id = $1 AND r.state IN ('queued', 'starting', 'running', 'handing_off'))
+		OR EXISTS (SELECT 1 FROM wakes WHERE project_id = $1 AND state = 'running')
+		OR EXISTS (SELECT 1 FROM schedule_runs sr JOIN schedules s ON s.id = sr.schedule_id WHERE s.project_id = $1 AND sr.state IN ('queued', 'running'))`, project).Scan(&busy)
+	return busy, err
+}
+
+// Lock holds the project's rows still until tx ends: nothing changes them, and nothing new can point at them. It
+// gives up after a few seconds when something else holds one, and is ErrBusy when work is in flight.
+func Lock(ctx context.Context, tx pgx.Tx, project string) error {
+	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '5s'`); err != nil {
+		return err
+	}
+	for _, t := range tables {
+		if t.name == "events" {
+			// An event is never changed, and a new one moves its stream's head, which is held.
+			continue
+		}
+		// The table name and the condition are from the list above.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM `+t.name+` t WHERE `+t.where+` FOR UPDATE`, project); err != nil {
+			return fmt.Errorf("hold %s: %w", t.name, err)
+		}
+	}
+	busy, err := Busy(ctx, tx, project)
+	if err != nil {
+		return err
+	}
+	if busy {
+		return ErrBusy
+	}
+	return nil
+}
+
+// Export reads every row of the project and gives them to send table by table, each batch a JSON array of rows.
+func Export(ctx context.Context, tx pgx.Tx, project string, send func(table string, rows []byte) error) error {
+	for _, t := range tables {
+		q := `SELECT to_jsonb(t)::text FROM ` + t.name + ` t WHERE ` + t.where
+		if t.order != "" {
+			q += ` ORDER BY ` + t.order
+		}
+		rows, err := tx.Query(ctx, q, project)
+		if err != nil {
+			return fmt.Errorf("read %s: %w", t.name, err)
+		}
+		all, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return fmt.Errorf("read %s: %w", t.name, err)
+		}
+		var batch []json.RawMessage
+		size := 0
+		flush := func() error {
+			if len(batch) == 0 {
+				return nil
+			}
+			body, err := json.Marshal(batch)
+			if err != nil {
+				return err
+			}
+			batch, size = nil, 0
+			return send(t.name, body)
+		}
+		for _, row := range all {
+			if size > 0 && size+len(row) > Piece {
+				if err := flush(); err != nil {
+					return err
+				}
+			}
+			batch = append(batch, json.RawMessage(row))
+			size += len(row)
+		}
+		if err := flush(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Import writes a batch of rows Export made into table. A row that is there already is left as it is.
+func Import(ctx context.Context, tx pgx.Tx, name string, rows []byte) error {
+	for _, t := range tables {
+		if t.name != name {
+			continue
+		}
+		// The table name is one of the list above.
+		_, err := tx.Exec(ctx, `INSERT INTO `+name+` SELECT r.* FROM jsonb_array_elements($1::jsonb) e, jsonb_populate_record(null::`+name+`, e) r ON CONFLICT DO NOTHING`, string(rows))
+		if err != nil {
+			return fmt.Errorf("write %s: %w", name, err)
+		}
+		return nil
+	}
+	return fmt.Errorf("%q holds no project", name)
+}
+
+// Delete removes every row of the project.
+func Delete(ctx context.Context, tx pgx.Tx, project string) error {
+	for _, t := range slices.Backward(tables) {
+		// The table name and the condition are from the list above.
+		if _, err := tx.Exec(ctx, `DELETE FROM `+t.name+` t WHERE `+t.where, project); err != nil {
+			return fmt.Errorf("delete %s: %w", t.name, err)
+		}
+	}
+	return nil
+}
+
+// Blobs are the names of the project's blobs in store: its files and their versions, its checkpoints, and each
+// thread's cover and step pictures.
+func Blobs(ctx context.Context, tx pgx.Tx, project string, store *blob.Store) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT blob FROM project_files WHERE project_id = $1
+		UNION SELECT blob FROM project_file_versions WHERE project_id = $1
+		UNION SELECT c.id FROM checkpoints c JOIN threads t ON t.id = c.thread_id WHERE t.project_id = $1`, project)
+	if err != nil {
+		return nil, err
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	out := names[:0]
+	for _, n := range names {
+		if n != "" && store.Has(n) {
+			out = append(out, n)
+		}
+	}
+	rows, err = tx.Query(ctx, `SELECT id FROM threads WHERE project_id = $1`, project)
+	if err != nil {
+		return nil, err
+	}
+	threads, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	for _, th := range threads {
+		if store.Has("cover-" + th) {
+			out = append(out, "cover-"+th)
+		}
+		steps, err := store.Names("step-" + th + "-")
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, steps...)
+	}
+	return out, nil
+}

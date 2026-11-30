@@ -51,6 +51,10 @@ func (s *Service) Hello(ctx context.Context) {
 		delete(s.passing, id)
 	}
 	s.mu.Unlock()
+	// So is a project that was on its way here: the broker starts it again.
+	s.moveMu.Lock()
+	s.moveDrop()
+	s.moveMu.Unlock()
 	st, _ := structpb.NewStruct(map[string]any{"schema": float64(schema)})
 	body, _ := proto.Marshal(st)
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
@@ -124,6 +128,8 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.httpOpen(f.Body)
 	case tunnel.KindHTTPWrite, tunnel.KindHTTPHead, tunnel.KindHTTPRead, tunnel.KindHTTPDrop:
 		return s.httpStep(ctx, f)
+	case tunnel.KindMoveBegin, tunnel.KindMoveRows, tunnel.KindMoveBlob, tunnel.KindMoveBlobEnd, tunnel.KindMoveCommit, tunnel.KindMoveAbort, tunnel.KindMoveDone:
+		return s.move(ctx, f)
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know %q", f.Kind)
 	}
