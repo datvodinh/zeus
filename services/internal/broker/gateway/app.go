@@ -183,11 +183,21 @@ func validStream(st string) bool {
 	return st == eventlog.InboxStream || st == eventlog.FleetStream || st == projects.Stream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:") || strings.HasPrefix(st, "files:")
 }
 
+// replayWindow is how many stored events one replay query reads and folds.
+const replayWindow = 5000
+
 func (a *session) pump(ctx context.Context, stream string, since uint64, live *eventlog.Sub, ready chan struct{}) {
 	last := since
+	// The replay is folded (eventlog.Replay): one window of the stream at a time, up to the head as it stood when
+	// the replay began. What came after that is on the live channel, or is a gap the loop below reads again.
 	replay := func() bool {
-		for {
-			evs, err := a.s.log.Since(ctx, stream, last, 500)
+		head, err := a.s.log.Head(ctx, stream)
+		if err != nil {
+			return false
+		}
+		for last < head {
+			upto := min(last+replayWindow, head)
+			evs, err := a.s.log.Replay(ctx, stream, last, upto)
 			if err != nil {
 				return false
 			}
@@ -195,12 +205,10 @@ func (a *session) pump(ctx context.Context, stream string, since uint64, live *e
 				if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
 					return false
 				}
-				last = ev.Seq
 			}
-			if len(evs) < 500 {
-				return true
-			}
+			last = upto
 		}
+		return true
 	}
 	ok := replay()
 	close(ready)

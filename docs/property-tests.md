@@ -38,6 +38,7 @@ breaking another way.
 | A message for a run whose computer was away started a second run elsewhere, or was lost | PR 127 | For any mix of holding and taking over several runs, every held message comes out exactly once, for its own run, in the order it arrived | `threads.TestHeldMessagesComeOutOnceInOrder` |
 | A computer that came back and left again had its runs moved by the first leaving's timer | PR 127 | For any run of sessions connecting and ending and any waits, a computer is away exactly when its current session ended, the time away counts from that ending, and an older session ending changes nothing | `fleet.TestAwayCountsFromTheLastLeaving` |
 | The end of a burst never reached the app: an event dropped from a full subscriber buffer was only noticed at the next event | PR 128 | For any buffer size and any mix of events published and read, the subscriber gets events in order and is told it is behind whenever it was not handed everything | `eventlog.TestSubscriberIsToldWhenItMissedAnEvent` |
+| After 30 days a message streamed in appends came back as its last few characters and a tool call lost its output: retention kept only the last event of each item | PR 135, `25b73a2`, `5790b91`, `892be8b` | For any stored streams, any part of each old enough for retention and any place an app holds a stream up to, compaction changes nothing a screen shows: the log folds to what it did, what the app held plus the replay folds to the same, and the cursor ends at the head | `threads.TestRetentionFoldsLikeBefore` (`e2e/go/threads`; restarts the broker for every case, so 20 cases, about 35 seconds) |
 
 ## Fixes with no property test yet
 
@@ -65,6 +66,7 @@ test too, so they stay true.
 | For any cron expression and moment, the next run is strictly later, on a whole minute, matches the expression, and no earlier minute matches | `cronexpr.TestCronNextIsTheFirstMatchingMinuteAfter` |
 | In any time zone, clock changes included, the next run is strictly later and the same from any moment before it | `cronexpr.TestCronNextInAnyZone` |
 | For any request and set of computers, a thread is paused with no computer named, or placed on a listed computer that is approved, connected, not avoided, fitting in role and environment, with room, and with a harness it has and the request allows | `placement.TestPlaceOnlyPicksAComputerThatFits` |
+| For any stored stream and any place an app holds it up to, what the app held plus the folded replay folds to what the whole log folds to, the seqs rise, and the cursor ends at the head | `threads.TestReplayFoldsLikeTheLog` (`e2e/go/threads`) |
 
 No bug fix so far was in the Rust core or the web packages, so there are no proptest or fast-check tests yet. The
 first one brings the library with it.
