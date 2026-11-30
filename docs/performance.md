@@ -41,6 +41,19 @@ is doing: an earlier round the same day gave 3.5 ms for one event and 6.3 ms for
 | Broker start | 52 ms |
 | Web app, first load | 1,902,651 bytes of HTML, JS, CSS and wasm, uncompressed; nothing cached between visits |
 
+## Web app download (2026-11-30)
+
+The broker serves the web build gzipped and lets the browser keep the hashed files ([apps.md](apps.md#web-app)).
+The page, the app's JS and CSS, the core's wasm and the live-screen chunk, as a browser asks for them:
+
+| | Before | After |
+| --- | --- | --- |
+| First visit | 1,906,720 bytes | 493,679 bytes (3.9x less) |
+| Later visits, same build | 1,906,720 bytes asked for again, each answered `304` after a round trip | the 468-byte page is checked; nothing else is asked for |
+
+Brotli would take about another 90 kB off the first visit; it needs a compressor the Go standard library does not
+have, so it is not used.
+
 ## Where the time is
 
 - The system's own share of a turn is small: about 30 to 45 ms before a reply's first words and under 200 ms before a new
