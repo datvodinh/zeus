@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -107,30 +106,75 @@ func (l *Log) Append(ctx context.Context, stream string, ev *pb.StreamEvent) (*p
 	return evs[0], nil
 }
 
-// AppendMany stores events in order in one transaction.
+// AppendMany stores events in order, all or none, and publishes them. However many events there are it is one
+// statement: it moves the stream's head on by their count and writes every row at its seq.
 func (l *Log) AppendMany(ctx context.Context, stream string, evs []*pb.StreamEvent) ([]*pb.StreamEvent, error) {
 	return l.AppendManyWith(ctx, stream, evs, nil)
 }
 
 // AppendManyWith stores events in order and runs also in the same transaction, just before the commit: the events
-// and what also writes are stored together or not at all (a run's events and its last dseq).
+// and what also writes are stored together or not at all (a run's events and its last dseq). Without also there
+// is no transaction to open: the one statement is all or none by itself.
 func (l *Log) AppendManyWith(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(q *store.Queries) error) ([]*pb.StreamEvent, error) {
+	if len(evs) == 0 && also == nil {
+		return evs, nil
+	}
 	m := l.lock(stream)
 	m.Lock()
 	defer m.Unlock()
-	tx, err := l.pool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	q := store.New(tx)
-	for _, ev := range evs {
-		seq, err := q.NextSeq(ctx, stream)
+	if also == nil {
+		if err := write(ctx, l.pool, stream, evs); err != nil {
+			return nil, err
+		}
+	} else {
+		tx, err := l.pool.BeginTx(ctx, pgx.TxOptions{})
 		if err != nil {
 			return nil, err
 		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if len(evs) > 0 {
+			if err := write(ctx, tx, stream, evs); err != nil {
+				return nil, err
+			}
+		}
+		if err := also(store.New(tx)); err != nil {
+			return nil, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return nil, err
+		}
+	}
+	for _, ev := range evs {
+		l.publish(ev)
+	}
+	return evs, nil
+}
+
+// execer is a pool or a transaction.
+type execer interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+// appendSQL reserves the next len(ids) seqs of a stream and inserts the rows at them, in the order given. A body
+// is marshalled before its seq is known, so the statement writes the seq into it.
+const appendSQL = `WITH head AS (
+  INSERT INTO stream_heads (stream, seq) VALUES ($1, cardinality($2::text[]))
+  ON CONFLICT (stream) DO UPDATE SET seq = stream_heads.seq + cardinality($2::text[])
+  RETURNING seq - cardinality($2::text[]) AS base
+), rows AS (
+  INSERT INTO events (stream, seq, id, kind, ts, body)
+  SELECT $1, head.base + t.n, t.id, t.kind, t.ts, jsonb_set(t.body::jsonb, '{seq}', to_jsonb((head.base + t.n)::text))
+  FROM head, unnest($2::text[], $3::text[], $4::timestamptz[], $5::text[]) WITH ORDINALITY AS t(id, kind, ts, body, n)
+)
+SELECT base FROM head`
+
+// write fills in each event's defaults and stores the batch on db at the stream's next seqs.
+func write(ctx context.Context, db execer, stream string, evs []*pb.StreamEvent) error {
+	n := len(evs)
+	idsCol, kinds, tss, bodies := make([]string, n), make([]string, n), make([]time.Time, n), make([]string, n)
+	for i, ev := range evs {
 		ev.Stream = stream
-		ev.Seq = uint64(seq)
+		ev.Seq = 0
 		if ev.Kind == "" {
 			ev.Kind = KindOf(ev)
 		}
@@ -148,27 +192,18 @@ func (l *Log) AppendManyWith(ctx context.Context, stream string, evs []*pb.Strea
 		}
 		body, err := jsonOut.Marshal(ev)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if err := q.InsertEvent(ctx, store.InsertEventParams{
-			Stream: stream, Seq: seq, ID: ev.Id, Kind: ev.Kind,
-			Ts: pgtype.Timestamptz{Time: time.UnixMilli(ev.TsMs), Valid: true}, Body: body,
-		}); err != nil {
-			return nil, err
-		}
+		idsCol[i], kinds[i], tss[i], bodies[i] = ev.Id, ev.Kind, time.UnixMilli(ev.TsMs), string(body)
 	}
-	if also != nil {
-		if err := also(q); err != nil {
-			return nil, err
-		}
+	var base int64
+	if err := db.QueryRow(ctx, appendSQL, stream, idsCol, kinds, tss, bodies).Scan(&base); err != nil {
+		return err
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
+	for i, ev := range evs {
+		ev.Seq = uint64(base) + uint64(i) + 1
 	}
-	for _, ev := range evs {
-		l.publish(ev)
-	}
-	return evs, nil
+	return nil
 }
 
 // Since returns up to limit events after seq.

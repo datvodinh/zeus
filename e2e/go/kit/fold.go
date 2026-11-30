@@ -1,42 +1,51 @@
-package perf
+package kit
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"testing"
 
+	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// folded is a stream the way the apps hold it (crates/client-core/src/fold.rs): events merged by id in seq order.
-type folded struct {
-	seq   uint64
-	order []string
-	items map[string]*pb.StreamEvent
+// Folded is a stream the way the apps hold it (crates/client-core/src/fold.rs): events merged by id in seq order.
+type Folded struct {
+	// Seq is the highest seq seen, the cursor a client resubscribes from.
+	Seq   uint64
+	Order []string
+	Items map[string]*pb.StreamEvent
 }
 
-func fold(evs []*pb.StreamEvent) *folded {
-	f := &folded{items: map[string]*pb.StreamEvent{}}
+// Fold folds events from nothing.
+func Fold(evs []*pb.StreamEvent) *Folded {
+	f := &Folded{Items: map[string]*pb.StreamEvent{}}
+	f.Apply(evs...)
+	return f
+}
+
+// Apply folds more events into the stream.
+func (f *Folded) Apply(evs ...*pb.StreamEvent) {
 	for _, ev := range evs {
-		if ev.Seq != 0 && ev.Seq <= f.seq {
+		if ev.Seq != 0 && ev.Seq <= f.Seq {
 			continue
 		}
-		f.seq = max(f.seq, ev.Seq)
+		f.Seq = max(f.Seq, ev.Seq)
 		key := ev.Id
 		if key == "" {
 			key = fmt.Sprintf("seq:%d", ev.Seq)
 		}
-		old, ok := f.items[key]
+		old, ok := f.Items[key]
 		if !ok {
-			f.order = append(f.order, key)
-			f.items[key] = proto.Clone(ev).(*pb.StreamEvent)
+			f.Order = append(f.Order, key)
+			f.Items[key] = proto.Clone(ev).(*pb.StreamEvent)
 			continue
 		}
 		merge(old, ev)
 	}
-	return f
 }
 
 func merge(old, ev *pb.StreamEvent) {
@@ -111,14 +120,27 @@ func merge(old, ev *pb.StreamEvent) {
 	}
 }
 
-// print is a fingerprint of the folded stream: two replays that fold to the same screen have the same print.
-func (f *folded) print() string {
+// Print is a fingerprint of the folded stream: two replays that fold to the same screen have the same print.
+func (f *Folded) Print() string {
 	h := sha256.New()
-	for _, k := range f.order {
-		b, _ := proto.MarshalOptions{Deterministic: true}.Marshal(f.items[k])
+	for _, k := range f.Order {
+		b, _ := proto.MarshalOptions{Deterministic: true}.Marshal(f.Items[k])
 		fmt.Fprintf(h, "%s\x00%d\x00", k, len(b))
 		h.Write(b)
 	}
-	fmt.Fprintf(h, "head:%d", f.seq)
+	fmt.Fprintf(h, "head:%d", f.Seq)
 	return hex.EncodeToString(h.Sum(nil))[:16]
+}
+
+// Decode parses stored event bodies (protojson).
+func Decode(t *testing.T, bodies []string) []*pb.StreamEvent {
+	t.Helper()
+	out := make([]*pb.StreamEvent, len(bodies))
+	for i, b := range bodies {
+		out[i] = &pb.StreamEvent{}
+		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal([]byte(b), out[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out
 }

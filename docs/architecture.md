@@ -150,7 +150,8 @@ is a new `protocol.v2` beside v1; event bodies are a `oneof`, and clients render
 ## Streams
 
 The event log is one table (`events`), keyed by stream and `seq`. `seq` is assigned per stream by the broker under a
-per-stream lock (`stream_heads`).
+per-stream lock (`stream_heads`). An append of any number of events is one statement (`eventlog.AppendMany`): it
+moves the head on by their count and inserts every row at its seq, all or none.
 
 | Stream | Carries |
 | --- | --- |
@@ -166,12 +167,29 @@ with `append: true`, a tool call updates its status). UI state is each stream's 
 by `id` (`crates/client-core/src/fold.rs`). The broker sets `visibility`: `chat` (shown in the conversation) or
 `details` (placement, moves, sessions).
 
-A client subscribes with `{stream, since_seq}` per stream. The broker replays everything after `since_seq` in pages of
-500, then streams live; the `subscribe` response comes after the replay so the client knows it caught up. After a
+A client subscribes with `{stream, since_seq}` per stream. The broker replays what came after `since_seq`, then
+streams live; the `subscribe` response comes after the replay so the client knows it caught up. After a
 reconnect the client resubscribes with the cursors the core keeps, so only missed events are sent.
 
-Retention (`-retention`, default 30 days): superseded events older than the window (streamed deltas, terminal
-chunks, earlier states of the same id) are deleted hourly. The latest event of every id stays as long as its thread.
+The replay is **folded** (`eventlog.Replay`, read 5,000 stored events at a time): it folds to exactly the state the
+stored events would, on top of whatever the client already holds, in far fewer events. Per id, within a window:
+
+- the first event is always sent as it is (it gives the item its place and its first time);
+- events that a later whole replace of the same id made dead are left out (a message sent again whole after its
+  deltas, a thread card's earlier states). A tool call update and a text append build on what came before, so they
+  never count as a whole replace; an id whose events carry different `turn` values is sent in full;
+- a run of text appends is sent as one append, and a run of tool call updates as one update, with the last one's seq.
+
+So a client can rely on this and no more: seqs in a stream only rise, they need not be consecutive in a replay, and
+the stream's head is always sent, so the cursor ends at the head. Live events are every event, one by one. The log
+itself has every seq from 1 to the head (`stream_heads`) until retention shrinks it.
+
+Retention (`-retention`, default 30 days): hourly, events older than the window are shrunk to what their stream
+folds to (`eventlog.Compact`). Of each id the first old event stays (the item keeps its place and time), the last
+old event is rewritten as the whole item (everything the id's old events fold to, by the apps' own merge rules), and
+the old events between the two are deleted (streamed deltas, terminal chunks, earlier states). A thread folds to
+the same messages, tool summaries and outputs before and after, for as long as it exists, and so does an app that
+comes back holding the stream up to any seq. The one item left as it is: a tool call that was another kind of item on the way.
 
 ## Delivery guarantees
 
