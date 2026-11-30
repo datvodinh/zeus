@@ -11,10 +11,31 @@ enum Prose {
         text.replacing(anyLink) { String($0.output.1) }
     }
 
+    /// Whether a post could run past six lines on the narrowest phone at the largest text size (about twenty
+    /// characters a line there): anything shorter never needs "More".
+    static func mayPassSixLines(_ text: String) -> Bool {
+        text.utf8.count > 80 || text.utf8.lazy.filter { $0 == 10 }.count >= 5
+    }
+
     /// A title over 22 characters, cut in the middle.
     static func short(_ title: String) -> String {
         guard title.count > 22 else { return title }
         return "\(title.prefix(10))\u{2026}\(title.suffix(11))"
+    }
+}
+
+/// Inline markdown, parsed once per text. A row parses its text every time it is drawn or scrolls back on screen,
+/// and the parse is the slow part of that.
+@MainActor
+enum InlineMarkdown {
+    private static var parsed: [String: AttributedString] = [:]
+
+    static func parse(_ s: String) -> AttributedString {
+        if let a = parsed[s] { return a }
+        let a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+        if parsed.count >= 512 { parsed.removeAll(keepingCapacity: true) }
+        parsed[s] = a
+        return a
     }
 }
 
@@ -30,7 +51,9 @@ struct ProseText: View {
     private static var tag: Regex<(Substring, Substring, Substring)> { /\[([^\]\n]*)\]\(thread:([^)\s]+)\)/ }
 
     var body: some View {
-        let states = Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a })
+        // Only prose with a thread tag follows the threads: the rest is not drawn again when one changes state.
+        let states = text.contains("](thread:")
+            ? Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a }) : [:]
         Self.build(text, states: states)
             .font(.scaled(size: Theme.mac ? 14 : 21))
             .lineSpacing(Theme.mac ? 4 : 6)
@@ -64,8 +87,7 @@ struct ProseText: View {
 
     private static func markdown(_ s: String) -> Text {
         guard !s.isEmpty else { return Text(verbatim: "") }
-        let a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
-        return Text(a)
+        return Text(InlineMarkdown.parse(s))
     }
 
     /// One tag: a figure space, the 12 pt glyph, the title with no-break spaces, a figure space. Every piece carries

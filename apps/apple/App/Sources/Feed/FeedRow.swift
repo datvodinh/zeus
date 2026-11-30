@@ -56,7 +56,7 @@ struct FeedRowView: View {
                         if marks.streaming, marks.streamingId == id {
                             StreamingText(text: text, streaming: true)
                         } else {
-                            MoreText { limit in ProseText(text: text, project: project, lineLimit: limit) }
+                            MoreText(long: Prose.mayPassSixLines(text)) { limit in ProseText(text: text, project: project, lineLimit: limit) }
                         }
                     }
                     .holdable(text.isEmpty ? nil : ref, marks: mk)
@@ -143,7 +143,6 @@ struct FeedRowView: View {
                 }
                 QuestionPanel(q: q, from: inThread ? "thread" : "chat")
             }
-            .id("q:\(q.id)")
         case .finished(_, let ts, let summary, let failed, let outputs):
             if inThread, failed {
                 if live?.thread?.state != "failed" { QuietLine(text: "Stopped · \(Fmt.clock(ts))") }
@@ -200,7 +199,7 @@ struct Markdown: View {
     let text: String
 
     var body: some View {
-        Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
+        Text(InlineMarkdown.parse(text))
             .font(Theme.F.chat)
             .lineSpacing(5)
             .foregroundStyle(Theme.text)

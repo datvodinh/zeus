@@ -224,8 +224,10 @@ struct StreamingText: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        let attr = (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(text)
+        // A text still streaming changes with every word, so only a finished one is worth keeping parsed.
+        let attr = streaming
+            ? (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
+            : InlineMarkdown.parse(text)
         Group {
             if streaming {
                 TimelineView(.animation(paused: reduce)) { tl in
