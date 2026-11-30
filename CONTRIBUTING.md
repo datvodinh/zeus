@@ -11,7 +11,8 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
 ## The rules that surprise people
 
 - **Tests are end-to-end only** (`e2e/go`, `e2e/web`, `e2e/apple`). There are no unit tests. A change ships with the
-  end-to-end test that drives it.
+  end-to-end test that drives it. The one exception is a property test for each fixed bug
+  ([`docs/property-tests.md`](docs/property-tests.md)).
 - **Docs ship with the change.** Update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you
   open or close a gap.
 - **Wire types change only in `proto/`**, then `mise run gen`. Never edit generated files by hand.
