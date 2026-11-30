@@ -56,7 +56,10 @@ the schema, no invite flow, and no per-tenant isolation inside a broker.
   a second member today. Treat every signed-in session as the owner.
 - To run Zeus for someone else, give them their own broker (their own Postgres, data folder, CA and vault key).
 
-This is deliberate for now: Zeus is a personal tool. Multi-member workspaces would need roles on approvals and
+This is what `main` does today. [ADR 0007](adr/0007-coordinator-on-your-machine.md) replaces it: a broker that serves
+several workspaces, with each project's coordinator and history on one of the owner's machines.
+
+Until that lands: Zeus is a personal tool. Multi-member workspaces would need roles on approvals and
 credentials first (see [gaps.md](gaps.md)).
 
 ## What is built
