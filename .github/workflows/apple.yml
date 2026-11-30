@@ -214,8 +214,8 @@ jobs:
           if [ -n "$SPEED_ON" ]; then
             (for i in $(seq 1 2400); do
                if grep -q "SAMPLE:go" "$RUNNER_TEMP/test-phone.log" 2>/dev/null; then
-                 pid="$(ps -axo pid=,command= | grep "CoreSimulator/Devices/.*\.app/" | grep -v -e Runner -e grep | awk '{print $1}' | head -n 1)"
-                 echo "SAMPLING pid=$pid"
+                 pid="$(ps -axo pid=,command= | grep "CoreSimulator/Devices/.*\.app/" | grep -v -e Runner -e grep -e appex -e PlugIns -e Widgets | awk '{print $1}' | head -n 1)"
+                 echo "SAMPLING pid=$pid $(ps -o command= -p "$pid" | cut -c1-200)"
                  sample "$pid" 20 -mayDie -file "$RUNNER_TEMP/sample.txt" > /dev/null 2>&1 || echo "sample failed"
                  break
                fi
@@ -229,9 +229,9 @@ jobs:
           if [ -f "$RUNNER_TEMP/sample.txt" ]; then
             wait || true
             echo "== sample: main thread call graph (first 700 lines)"
-            awk '/^Call graph:/{on=1} on' "$RUNNER_TEMP/sample.txt" | head -n 700 | cut -c1-240
+            awk '/^Call graph:/{on=1} on' "$RUNNER_TEMP/sample.txt" | head -n 1500 | cut -c1-260 || true
             echo "== sample: top of stack"
-            awk '/^Sort by top of stack/{on=1} on' "$RUNNER_TEMP/sample.txt" | head -n 60 | cut -c1-200
+            awk '/^Sort by top of stack/{on=1} on' "$RUNNER_TEMP/sample.txt" | head -n 80 | cut -c1-200 || true
           fi
       - name: UI tests on iPad
         if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
