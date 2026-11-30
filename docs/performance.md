@@ -127,6 +127,16 @@ showed that walk (`ForEachState.forEachItem` under `LazyStack.place`) and the co
 feed now builds a list of entries (`FeedEntry`): each is one view and holds only its id and place, and rows that
 draw nothing are left out before the stack sees them.
 
-A small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
+The same swipes at the end of a chat of 2,000 items (`testScrollingAVeryLongChatCPU`), before and after that change:
+
+| | Before | After | |
+| --- | --- | --- | --- |
+| Instructions retired by the app | 26.61 billion | 13.15 billion | 51% less |
+| CPU time of the app | 3.71 s | 3.38 s | 9% less |
+
+After it the long chat costs what the 80-message chat costs (13.16 billion instructions): the work no longer grows
+with the chat. Keeping the core's views (`ViewCache`) changed nothing these tests can see.
+
+For the 80-message chat alone it was a small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
 frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.

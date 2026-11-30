@@ -3,7 +3,7 @@ import XCTest
 #if os(iOS)
 
 /// How smoothly a long chat scrolls on iPhone (docs/performance.md): the app's CPU time, and the scroll hitches,
-/// over the same swipes through eighty messages. It runs only when it is asked for by name
+/// over the same swipes through eighty messages, and the CPU time again at the end of a chat of two thousand items. It runs only when it is asked for by name
 /// (`-f only=AppUITests/ScrollSpeedTests`), never in the full suite.
 final class ScrollSpeedTests: AppCase {
     // swiftlint:disable line_length
