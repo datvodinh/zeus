@@ -124,6 +124,24 @@ class AppCase: XCTestCase {
         e.typeText(s)
     }
 
+    /// Types into a field one character at a time and checks each one arrived: the simulator's keyboard can drop the
+    /// second of a doubled letter ("acct" arrived as "act"), which a search test then reads as no results.
+    func typeChecked(_ field: XCUIElement, _ s: String, file: StaticString = #filePath, line: UInt = #line) {
+        func holds(_ want: String) -> Bool { ((field.value as? String) ?? "").hasSuffix(want) }
+        var want = ""
+        for ch in s {
+            want.append(ch)
+            for attempt in 0..<2 where !holds(want) {
+                field.typeText(String(ch))
+                let until = Date().addingTimeInterval(2)
+                while !holds(want), Date() < until { Thread.sleep(forTimeInterval: 0.1) }
+                if attempt == 1, !holds(want) {
+                    XCTFail("typed \"\(want)\" but the field holds \"\((field.value as? String) ?? "")\"", file: file, line: line)
+                }
+            }
+        }
+    }
+
     /// A fresh simulator shows the slide-to-type tip over the keyboard (not always the first time it opens); it eats
     /// the typing. The first check waits for it to slide in; later ones only look.
     private var keyboardIntroChecked = false
