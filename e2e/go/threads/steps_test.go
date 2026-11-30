@@ -90,11 +90,11 @@ func TestStepsAndPlanCounts(t *testing.T) {
 	// The screen after the click, for a signed-in app only.
 	url := fmt.Sprintf("%s/v1/threads/%s/steps/%d", b.URL, th.Id, click.Index)
 	r, err := br.HTTP.Get(url)
-	if err != nil || r.StatusCode != 200 || r.Header.Get("Content-Type") != "image/jpeg" {
+	if err != nil || r.StatusCode != http.StatusOK || r.Header.Get("Content-Type") != "image/jpeg" {
 		t.Fatalf("step screenshot %v %v", r.StatusCode, err)
 	}
 	body, _ := io.ReadAll(r.Body)
-	r.Body.Close()
+	_ = r.Body.Close()
 	if img, err := jpeg.Decode(bytes.NewReader(body)); err != nil || img.Bounds().Dx() != 1280 {
 		t.Fatalf("screenshot %v", err)
 	}

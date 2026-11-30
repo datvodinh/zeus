@@ -3,8 +3,9 @@ import Foundation
 import Observation
 import SwiftProtobuf
 import Wire
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// Live screens: JPEG frames over the socket, and who watches which run or desktop.

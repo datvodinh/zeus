@@ -3,8 +3,9 @@ import Foundation
 import Observation
 import SwiftProtobuf
 import Wire
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 public typealias Request = Protocol_V1_Request

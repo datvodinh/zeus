@@ -14,63 +14,63 @@ public struct FormSegments: View {
 
     public var body: some View {
         #if os(iOS)
-        SegmentedControl(id: id, options: options, selection: $selection, font: TextScale.shared.font(16))
-            .frame(height: CGFloat(44).grown)
+            SegmentedControl(id: id, options: options, selection: $selection, font: TextScale.shared.font(16))
+                .frame(height: CGFloat(44).grown)
         #else
-        Picker(id, selection: $selection) {
-            ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .wideSegments()
-        .accessibilityIdentifier(id)
+            Picker(id, selection: $selection) {
+                ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .wideSegments()
+            .accessibilityIdentifier(id)
         #endif
     }
 }
 
 #if os(iOS)
-import UIKit
+    import UIKit
 
-/// UIKit's control: SwiftUI's segmented picker comes only in fixed heights and one text size.
-private struct SegmentedControl: UIViewRepresentable {
-    let id: String
-    let options: [(value: String, label: String)]
-    @Binding var selection: String
-    let font: CGFloat
+    /// UIKit's control: SwiftUI's segmented picker comes only in fixed heights and one text size.
+    private struct SegmentedControl: UIViewRepresentable {
+        let id: String
+        let options: [(value: String, label: String)]
+        @Binding var selection: String
+        let font: CGFloat
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+        func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> UISegmentedControl {
-        let c = UISegmentedControl(items: options.map(\.label))
-        c.accessibilityIdentifier = id
-        c.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
-        c.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        c.setContentHuggingPriority(.defaultLow, for: .vertical)
-        c.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        c.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        return c
-    }
+        func makeUIView(context: Context) -> UISegmentedControl {
+            let c = UISegmentedControl(items: options.map(\.label))
+            c.accessibilityIdentifier = id
+            c.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+            c.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            c.setContentHuggingPriority(.defaultLow, for: .vertical)
+            c.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            c.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+            return c
+        }
 
-    func updateUIView(_ c: UISegmentedControl, context: Context) {
-        context.coordinator.picked = { selection = options[$0].value }
-        let words = UIFont.systemFont(ofSize: font, weight: .semibold)
-        c.setTitleTextAttributes([.font: words, .foregroundColor: UIColor(Theme.text2)], for: .normal)
-        c.setTitleTextAttributes([.font: words, .foregroundColor: UIColor(Theme.text)], for: .selected)
-        let i = options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
-        if c.selectedSegmentIndex != i { c.selectedSegmentIndex = i }
-    }
+        func updateUIView(_ c: UISegmentedControl, context: Context) {
+            context.coordinator.picked = { selection = options[$0].value }
+            let words = UIFont.systemFont(ofSize: font, weight: .semibold)
+            c.setTitleTextAttributes([.font: words, .foregroundColor: UIColor(Theme.text2)], for: .normal)
+            c.setTitleTextAttributes([.font: words, .foregroundColor: UIColor(Theme.text)], for: .selected)
+            let i = options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
+            if c.selectedSegmentIndex != i { c.selectedSegmentIndex = i }
+        }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: proposal.height ?? 44)
-    }
+        func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
+            CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: proposal.height ?? 44)
+        }
 
-    @MainActor
-    final class Coordinator: NSObject {
-        var picked: (Int) -> Void = { _ in }
+        @MainActor
+        final class Coordinator: NSObject {
+            var picked: (Int) -> Void = { _ in }
 
-        @objc func changed(_ c: UISegmentedControl) {
-            if c.selectedSegmentIndex >= 0 { picked(c.selectedSegmentIndex) }
+            @objc func changed(_ c: UISegmentedControl) {
+                if c.selectedSegmentIndex >= 0 { picked(c.selectedSegmentIndex) }
+            }
         }
     }
-}
 #endif

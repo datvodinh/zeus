@@ -29,7 +29,8 @@ func (s *Hub) RunAccepted(ctx context.Context, d *fleet.Machine, a *pb.RunAccept
 	}
 	if a.RestoreError != "" {
 		s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "restore:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-			Text: "The work from the last computer could not be restored, so this run started from the base branch with the checklist and summary"}}})
+			Text: "The work from the last computer could not be restored, so this run started from the base branch with the checklist and summary",
+		}}})
 		s.host.Audit(ctx, d.ID, "checkpoint.restore_failed", map[string]string{"run": r.ID, "error": a.RestoreError})
 	}
 	r, err = s.SetRunState(ctx, r.ID, "running")

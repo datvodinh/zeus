@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -40,12 +40,12 @@ func report(t *testing.T, name string, v float64, unit string) {
 func ms(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
 
 func median(ds []time.Duration) time.Duration {
-	sort.Slice(ds, func(i, j int) bool { return ds[i] < ds[j] })
+	slices.Sort(ds)
 	return ds[len(ds)/2]
 }
 
 func p95(ds []time.Duration) time.Duration {
-	sort.Slice(ds, func(i, j int) bool { return ds[i] < ds[j] })
+	slices.Sort(ds)
 	return ds[len(ds)*95/100]
 }
 
@@ -79,10 +79,10 @@ func seedThread(t *testing.T, b *stack.Broker, stream string, events int) int {
 	out := strings.Repeat("ok  \tpackage/path\t0.42s\n", 20)
 	for turn := 0; seq < int64(events); turn++ {
 		tid := fmt.Sprintf("run_1:th%d", turn)
-		for i := 0; i < 12; i++ {
+		for i := range 12 {
 			add(tid, &pb.StreamEvent{Kind: "thought", Body: &pb.StreamEvent_Thought{Thought: &pb.Thought{Text: piece, Append: i > 0}}})
 		}
-		for k := 0; k < 4; k++ {
+		for k := range 4 {
 			id := fmt.Sprintf("run_1:tool%d_%d", turn, k)
 			tool := &pb.ToolInfo{Category: "execute", Title: "Run the tests", Native: "Bash", InputJson: `{"command":"go test ./..."}`}
 			add(id, &pb.StreamEvent{Kind: "tool_call", Body: &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{Status: "pending", Tool: tool}}})
@@ -91,7 +91,7 @@ func seedThread(t *testing.T, b *stack.Broker, stream string, events int) int {
 		}
 		mid := fmt.Sprintf("run_1:msg%d", turn)
 		var whole strings.Builder
-		for i := 0; i < 40; i++ {
+		for i := range 40 {
 			whole.WriteString(piece)
 			add(mid, &pb.StreamEvent{Kind: "agent_message", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: piece, Append: i > 0}}})
 		}
@@ -206,8 +206,8 @@ func TestSpeedChatSend(t *testing.T) {
 
 func seen(app *stack.App, stream string, f func(*pb.StreamEvent) bool) bool {
 	evs := app.Events(stream)
-	for i := len(evs) - 1; i >= 0; i-- {
-		if f(evs[i]) {
+	for _, ev := range slices.Backward(evs) {
+		if f(ev) {
 			return true
 		}
 	}
@@ -256,10 +256,8 @@ func waitFrom(t *testing.T, app *stack.App, stream string, from int, f func(*pb.
 	end := time.Now().Add(60 * time.Second)
 	for {
 		evs := app.Events(stream)
-		for _, ev := range evs[min(from, len(evs)):] {
-			if f(ev) {
-				return
-			}
+		if slices.ContainsFunc(evs[min(from, len(evs)):], f) {
+			return
 		}
 		if time.Now().After(end) {
 			t.Fatal("timed out waiting on " + stream)

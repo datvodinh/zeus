@@ -57,8 +57,10 @@ func memoryJSON(e store.MemoryEntry) map[string]any {
 	if !e.ProjectID.Valid {
 		scope = "workspace"
 	}
-	m := map[string]any{"id": e.ID, "kind": e.Kind, "subject": e.Subject, "text": e.Body, "status": e.Status, "version": e.Version,
-		"pinned": e.Pinned, "scope": scope, "by": e.Actor, "updated": e.UpdatedAt.Time.UTC().Format("2006-01-02")}
+	m := map[string]any{
+		"id": e.ID, "kind": e.Kind, "subject": e.Subject, "text": e.Body, "status": e.Status, "version": e.Version,
+		"pinned": e.Pinned, "scope": scope, "by": e.Actor, "updated": e.UpdatedAt.Time.UTC().Format("2006-01-02"),
+	}
 	if e.Env != "" {
 		m["env"] = e.Env
 	}
@@ -131,12 +133,12 @@ func (s *Service) humanSaid(ctx context.Context, project, id string) (string, bo
 }
 
 func (s *Service) pinnedFull(ctx context.Context, project string, workspace bool) bool {
-	scope, max := project, memoryPinnedMax
+	scope, limit := project, memoryPinnedMax
 	if workspace {
-		scope, max = "", memoryPinnedMaxWS
+		scope, limit = "", memoryPinnedMaxWS
 	}
 	n, err := s.q.CountPinned(ctx, scope)
-	return err == nil && n >= int64(max)
+	return err == nil && n >= int64(limit)
 }
 
 // Host is what memory needs from the rest of the broker.

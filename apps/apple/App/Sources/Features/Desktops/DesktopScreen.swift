@@ -38,25 +38,39 @@ struct DesktopScreen: View {
                 .safeAreaInset(edge: .bottom) {
                     HStack(spacing: 12) {
                         if !d.thread.isEmpty {
-                            Button { nav.open(.thread(d.thread)) } label: { Text("Open Thread").frame(maxWidth: .infinity) }
-                                .buttonStyle(.pillLarge)
-                                .accessibilityIdentifier("open-thread")
+                            Button {
+                                nav.open(.thread(d.thread))
+                            } label: {
+                                Text("Open Thread").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.pillLarge)
+                            .accessibilityIdentifier("open-thread")
                         }
                         if locked {
-                            Button { turnOn = .screen } label: { Text("Turn On").frame(maxWidth: .infinity) }
-                                .buttonStyle(.pillPrimaryLarge)
-                                .accessibilityIdentifier("desktop-turn-on")
+                            Button {
+                                turnOn = .screen
+                            } label: {
+                                Text("Turn On").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.pillPrimaryLarge)
+                            .accessibilityIdentifier("desktop-turn-on")
                         } else if d.state == "off" {
-                            Button { Task { await open(d) } } label: { Text("Open").frame(maxWidth: .infinity) }
-                                .buttonStyle(.pillPrimaryLarge)
-                                .accessibilityIdentifier("desktop-open")
+                            Button {
+                                Task { await open(d) }
+                            } label: {
+                                Text("Open").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.pillPrimaryLarge)
+                            .accessibilityIdentifier("desktop-open")
                         } else {
                             Button {
                                 if d.driver == "agent" { confirm = true } else { nav.open(.control(id)) }
-                            } label: { Text("Control").frame(maxWidth: .infinity) }
-                                .buttonStyle(.pillPrimaryLarge)
-                                .disabled(d.state != "ready")
-                                .accessibilityIdentifier("desktop-control")
+                            } label: {
+                                Text("Control").frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.pillPrimaryLarge)
+                            .disabled(d.state != "ready")
+                            .accessibilityIdentifier("desktop-control")
                         }
                     }
                     .padding(.horizontal, Theme.S.edge)
@@ -68,9 +82,13 @@ struct DesktopScreen: View {
                 .toolbar {
                     if d.state == "ready", !locked {
                         ToolbarItem(placement: .primaryAction) {
-                            Button { full = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
-                                .accessibilityLabel("Full Screen")
-                                .accessibilityIdentifier("desktop-full")
+                            Button {
+                                full = true
+                            } label: {
+                                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            }
+                            .accessibilityLabel("Full Screen")
+                            .accessibilityIdentifier("desktop-full")
                         }
                     }
                 }
@@ -97,10 +115,12 @@ struct DesktopScreen: View {
     }
 
     private func open(_ d: DesktopVm) async {
-        _ = await model.run(.desktopOpen(.with {
-            $0.machine = d.machine
-            $0.kind = d.kind
-        }))
+        _ = await model.run(
+            .desktopOpen(
+                .with {
+                    $0.machine = d.machine
+                    $0.kind = d.kind
+                }))
     }
 }
 

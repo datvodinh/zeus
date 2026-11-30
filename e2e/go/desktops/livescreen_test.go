@@ -154,7 +154,6 @@ func TestLiveScreenOverLiveKit(t *testing.T) {
 	// Nobody watching: the computer stops publishing.
 	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: false}})
 	stack.Eventually(t, 15*time.Second, "track unpublished", func() bool { return v.snapshot().unpublished })
-
 }
 
 // When the computer cannot reach LiveKit, it falls back to JPEG frames over the socket on its own.

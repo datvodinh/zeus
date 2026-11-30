@@ -196,7 +196,9 @@ struct MascotPicker: View {
         VStack(spacing: 16) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
                 ForEach(ProjectLook.avatarLooks, id: \.key) { l in
-                    Button { look = l.key } label: {
+                    Button {
+                        look = l.key
+                    } label: {
                         VStack(spacing: 6) {
                             MochiBust(look: l.key, tone: tone, size: 72)
                                 .overlay(Circle().stroke(Theme.text, lineWidth: look == l.key ? 2.5 : 0).padding(-4))
@@ -211,7 +213,9 @@ struct MascotPicker: View {
             }
             HStack(spacing: 18) {
                 ForEach(["1", "2", "3"], id: \.self) { t in
-                    Button { tone = t } label: {
+                    Button {
+                        tone = t
+                    } label: {
                         MochiBust(look: look, tone: t, size: 44)
                             .overlay(Circle().stroke(Theme.text, lineWidth: tone == t ? 2.5 : 0).padding(-4))
                     }

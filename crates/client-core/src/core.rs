@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, HashMap};
 
 use protocol::v1::{StreamEvent, stream_event::Body};
 
-use crate::view::*;
-use crate::*;
+use crate::view::ThreadVm;
+use crate::{BadEvent, fold};
 
 /// Folded state of every stream this client has seen.
 #[derive(Default)]
@@ -98,7 +98,7 @@ impl Core {
         for s in snap.streams {
             for ev in s.events {
                 let mut ev = ev;
-                ev.stream = s.name.clone();
+                ev.stream.clone_from(&s.name);
                 if let Some(t) = thread_of(&ev) {
                     let newer = self
                         .threads

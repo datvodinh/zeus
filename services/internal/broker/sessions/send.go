@@ -124,10 +124,7 @@ func (s *Service) send(ctx context.Context, from store.Thread, args map[string]a
 		return out(map[string]any{"msg_id": m.ID, "status": "stored", "reason": fmt.Sprintf("%q is %s; the message is kept but does not wake it", target.Title, map[string]string{"done": "resolved", "failed": "failed"}[target.State])})
 	}
 	var wait chan store.PeerMessage
-	waitS := time.Duration(num(args["wait_s"])) * time.Second
-	if waitS > maxWait {
-		waitS = maxWait
-	}
+	waitS := min(time.Duration(num(args["wait_s"]))*time.Second, maxWait)
 	if mode == "ask" && waitS > 0 {
 		wait = make(chan store.PeerMessage, 1)
 		s.waits.mu.Lock()
@@ -154,8 +151,10 @@ func (s *Service) send(ctx context.Context, from store.Thread, args map[string]a
 }
 
 func (s *Service) showPeerMessage(ctx context.Context, from, to store.Thread, m store.PeerMessage) {
-	pm := &pb.PeerMessage{FromThread: from.ID, FromTitle: from.Title, Trust: m.Trust, Text: m.Text, Id: m.ID, Mode: m.Mode,
-		ReplyTo: pgval.Text(m.ReplyTo), ToThread: to.ID, ToTitle: to.Title}
+	pm := &pb.PeerMessage{
+		FromThread: from.ID, FromTitle: from.Title, Trust: m.Trust, Text: m.Text, Id: m.ID, Mode: m.Mode,
+		ReplyTo: pgval.Text(m.ReplyTo), ToThread: to.ID, ToTitle: to.Title,
+	}
 	s.host.Emit(ctx, eventlog.ThreadStream(to.ID), &pb.StreamEvent{Id: "pm:" + m.ID, Body: &pb.StreamEvent_PeerMessage{PeerMessage: pm}})
 }
 

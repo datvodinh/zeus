@@ -71,8 +71,10 @@ func (a Adapter) Models(ctx context.Context, s harness.Spec) ([]*pb.ModelInfo, s
 			if name == "" {
 				name = id
 			}
-			info := &pb.ModelInfo{Id: id, Name: name, Description: m.Description, Provider: "OpenAI", IsDefault: m.IsDefault,
-				Hidden: m.Hidden, DefaultEffort: m.DefaultEffort}
+			info := &pb.ModelInfo{
+				Id: id, Name: name, Description: m.Description, Provider: "OpenAI", IsDefault: m.IsDefault,
+				Hidden: m.Hidden, DefaultEffort: m.DefaultEffort,
+			}
 			for _, e := range m.Efforts {
 				if e.Effort != "" {
 					info.Efforts = append(info.Efforts, e.Effort)

@@ -140,14 +140,12 @@ export class Broker {
 type Fixtures = { broker: Broker; app: Page; newBroker: (opts?: { github?: boolean; apple?: boolean; livekit?: boolean; livekitDown?: boolean; args?: string[] }) => Promise<Broker> };
 
 export const test = base.extend<Fixtures>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture signature
   broker: async ({}, use) => {
     const b = await Broker.start();
     await use(b);
     await b.stop();
   },
   /** Brokers a test starts itself (sign-in flows); stopped when the test ends. */
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture signature
   newBroker: async ({}, use) => {
     const started: Broker[] = [];
     await use(async (opts) => {

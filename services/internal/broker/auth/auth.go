@@ -76,8 +76,10 @@ func New(q *store.Queries, cfg Config) (*Auth, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Auth{q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{},
-		tickets: map[string]ticket{}, redeems: map[string]redeem{}, deviceChallenges: map[string]deviceChallenge{}}, nil
+	return &Auth{
+		q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{},
+		tickets: map[string]ticket{}, redeems: map[string]redeem{}, deviceChallenges: map[string]deviceChallenge{},
+	}, nil
 }
 
 type user struct {
@@ -333,7 +335,7 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"ok": true, "recoveryCodes": codes})
 }
 
-func (a *Auth) loginBegin(w http.ResponseWriter, r *http.Request) {
+func (a *Auth) loginBegin(w http.ResponseWriter, _ *http.Request) {
 	opts, data, err := a.wa.BeginDiscoverableLogin()
 	if err != nil {
 		httpErr(w, err)

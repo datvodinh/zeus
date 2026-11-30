@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"image/jpeg"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -73,9 +74,9 @@ func TestStandingDesktop(t *testing.T) {
 	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Desktop: id, On: true, Frames: true}})
 	full := func() *pb.ScreenFrame {
 		fs := app.Frames()
-		for i := len(fs) - 1; i >= 0; i-- {
-			if !fs[i].Thumb && fs[i].Desktop == id {
-				return fs[i]
+		for _, f := range slices.Backward(fs) {
+			if !f.Thumb && f.Desktop == id {
+				return f
 			}
 		}
 		return nil

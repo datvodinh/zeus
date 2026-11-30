@@ -59,8 +59,10 @@ func Load(id, keyFile, api, web string) (*App, error) {
 	if web == "" {
 		web = "https://github.com"
 	}
-	return &App{ID: id, key: key, API: strings.TrimRight(api, "/"), Web: strings.TrimRight(web, "/"),
-		hc: &http.Client{Timeout: 30 * time.Second}, inst: map[string]int64{}, tokens: map[string]Token{}}, nil
+	return &App{
+		ID: id, key: key, API: strings.TrimRight(api, "/"), Web: strings.TrimRight(web, "/"),
+		hc: &http.Client{Timeout: 30 * time.Second}, inst: map[string]int64{}, tokens: map[string]Token{},
+	}, nil
 }
 
 // Host is the git host remotes use (github.com, or host:port for a test forge).
@@ -91,7 +93,7 @@ func (a *App) do(ctx context.Context, method, path, auth string, body, out any) 
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("Authorization", auth)
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	req.Header.Set("X-Github-Api-Version", "2022-11-28")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

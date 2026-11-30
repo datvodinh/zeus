@@ -5,7 +5,7 @@ import { useNow } from "./useNow.ts";
 /** The command that pairs a computer: which system it is for, its code (renewed when it runs out), and Copy. */
 export function usePairCode() {
   const [os, setOs] = useState(() =>
-    /Win/.test(navigator.platform) ? 2 : /Mac/.test(navigator.platform) ? 0 : 1,
+    navigator.platform.includes("Win") ? 2 : navigator.platform.includes("Mac") ? 0 : 1,
   );
   const [n, setN] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -28,8 +28,9 @@ export function usePairCode() {
     setOs,
     command,
     code: sc.data?.code ?? "",
-    error: sc.error ?? "",
+    error: sc.error,
     copied,
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- no clipboard on a page served over http
     copy: () => void navigator.clipboard?.writeText(command).then(() => setCopied(true)),
   };
 }

@@ -56,7 +56,7 @@ struct FeedRowView: View {
                         if marks.streaming, marks.streamingId == id {
                             StreamingText(text: text, streaming: true)
                         } else {
-                            MoreText { limit in ProseText(text: text, project: project, lineLimit: limit) }
+                            MoreText(long: Prose.mayPassSixLines(text)) { limit in ProseText(text: text, project: project, lineLimit: limit) }
                         }
                     }
                     .holdable(text.isEmpty ? nil : ref, marks: mk)
@@ -116,11 +116,13 @@ struct FeedRowView: View {
                         Chip(title: o, primary: chosen >= 0 ? chosen == i : recommended == i) {
                             guard chosen < 0 else { return }
                             Task {
-                                await model.run(.decisionAnswer(.with {
-                                    $0.stream = stream
-                                    $0.id = id
-                                    $0.chosen = Int32(i)
-                                }))
+                                await model.run(
+                                    .decisionAnswer(
+                                        .with {
+                                            $0.stream = stream
+                                            $0.id = id
+                                            $0.chosen = Int32(i)
+                                        }))
                             }
                         }
                         .disabled(chosen >= 0)
@@ -137,13 +139,13 @@ struct FeedRowView: View {
         case .question(_, let ts, let q):
             VStack(alignment: .leading, spacing: 12) {
                 if q.from != "coordinator", !inThread {
-                    Connector(thread: q.thread, title: q.threadTitle.isEmpty ? "Thread" : q.threadTitle,
-                              meta: q.state == "open" ? (q.items.count > 1 ? "\(q.items.count) questions" : Fmt.age(ts)) : Fmt.clock(ts),
-                              asking: q.state == "open")
+                    Connector(
+                        thread: q.thread, title: q.threadTitle.isEmpty ? "Thread" : q.threadTitle,
+                        meta: q.state == "open" ? (q.items.count > 1 ? "\(q.items.count) questions" : Fmt.age(ts)) : Fmt.clock(ts),
+                        asking: q.state == "open")
                 }
                 QuestionPanel(q: q, from: inThread ? "thread" : "chat")
             }
-            .id("q:\(q.id)")
         case .finished(_, let ts, let summary, let failed, let outputs):
             if inThread, failed {
                 if live?.thread?.state != "failed" { QuietLine(text: "Stopped · \(Fmt.clock(ts))") }
@@ -200,7 +202,7 @@ struct Markdown: View {
     let text: String
 
     var body: some View {
-        Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
+        Text(InlineMarkdown.parse(text))
             .font(Theme.F.chat)
             .lineSpacing(5)
             .foregroundStyle(Theme.text)
@@ -242,7 +244,7 @@ struct YouBubble: View {
                     .lineSpacing(2)
                     .foregroundStyle(Theme.text)
                     #if os(macOS)
-                    .textSelection(.enabled)
+                        .textSelection(.enabled)
                     #endif
             }
             .padding(.horizontal, 16)
@@ -318,16 +320,20 @@ struct ToolBody: View {
                 .padding(.horizontal, 4)
             }
             ForEach(diffs, id: \.path) { d in
-                CodeBlock(header: "\(d.path)   \(Feed.diffStat(d.diff))", lines: d.diff.split(separator: "\n", omittingEmptySubsequences: false)
-                    .filter { !$0.hasPrefix("+++") && !$0.hasPrefix("---") && !$0.hasPrefix("@@") }
-                    .map { l in
-                        (String(l.dropFirst()), l.hasPrefix("+") ? 1 : l.hasPrefix("-") ? -1 : 0)
-                    })
+                CodeBlock(
+                    header: "\(d.path)   \(Feed.diffStat(d.diff))",
+                    lines: d.diff.split(separator: "\n", omittingEmptySubsequences: false)
+                        .filter { !$0.hasPrefix("+++") && !$0.hasPrefix("---") && !$0.hasPrefix("@@") }
+                        .map { l in
+                            (String(l.dropFirst()), l.hasPrefix("+") ? 1 : l.hasPrefix("-") ? -1 : 0)
+                        })
             }
             let text = diffs.isEmpty ? tool.text : ""
             if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                CodeBlock(header: nil, lines: text.trimmingCharacters(in: .newlines)
-                    .split(separator: "\n", omittingEmptySubsequences: false).suffix(200).map { (String($0), 0) })
+                CodeBlock(
+                    header: nil,
+                    lines: text.trimmingCharacters(in: .newlines)
+                        .split(separator: "\n", omittingEmptySubsequences: false).suffix(200).map { (String($0), 0) })
             }
         }
         .accessibilityElement(children: .contain)

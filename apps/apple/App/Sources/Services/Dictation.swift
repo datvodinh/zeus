@@ -1,6 +1,6 @@
 import AVFoundation
-import Speech
 import DesignSystem
+import Speech
 import SwiftUI
 
 /// Dictation into the composer: the microphone is on only while you dictate. Speech turns into text as you talk, and
@@ -22,11 +22,13 @@ final class Dictation {
             return
         }
         do {
-            try audio.start(level: { [weak self] level in
-                Task { @MainActor in self?.push(level) }
-            }, words: { [weak self] words in
-                Task { @MainActor in self?.text = words }
-            })
+            try audio.start(
+                level: { [weak self] level in
+                    Task { @MainActor in self?.push(level) }
+                },
+                words: { [weak self] words in
+                    Task { @MainActor in self?.text = words }
+                })
         } catch {
             self.error = "Dictation isn\u{2019}t available right now."
             return
@@ -75,9 +77,9 @@ private final class AudioFeed: @unchecked Sendable {
     func start(level: @escaping @Sendable (CGFloat) -> Void, words: @escaping @Sendable (String) -> Void) throws {
         guard let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else { throw Unavailable() }
         #if os(iOS)
-        let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .measurement, options: .duckOthers)
-        try session.setActive(true, options: .notifyOthersOnDeactivation)
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.record, mode: .measurement, options: .duckOthers)
+            try session.setActive(true, options: .notifyOthersOnDeactivation)
         #endif
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
@@ -121,7 +123,7 @@ private final class AudioFeed: @unchecked Sendable {
         task?.finish()
         task = nil
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         #endif
     }
 

@@ -88,7 +88,7 @@ func (r *run) openCodeChatGPT(ctx context.Context, env map[string]string) error 
 	}
 	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"fallback_key"}}}})
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // no fallback key: the run goes on with the sign-in it has
 	}
 	for k, v := range res.GetLease().GetEnv() {
 		env[k] = v
@@ -166,7 +166,8 @@ func (r *run) sendSharedBack(ctx context.Context) {
 	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
 	if _, err := r.d.call(cctx, &pb.Request{Params: &pb.Request_LoginFileChanged{LoginFileChanged: &pb.LoginFileChanged{
-		Id: r.shared.GetLoginId(), Harness: r.a.Run.Harness, File: string(b)}}}); err != nil {
+		Id: r.shared.GetLoginId(), Harness: r.a.Run.Harness, File: string(b),
+	}}}); err != nil {
 		r.d.log.Warn("send renewed login file", "harness", r.a.Run.Harness, "err", err)
 	}
 }

@@ -8,9 +8,9 @@ struct MainApp: App {
     @State private var nav = Nav()
     @Environment(\.scenePhase) private var phase
     #if os(iOS)
-    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+        @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     #else
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+        @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     #endif
 
     init() {
@@ -27,7 +27,7 @@ struct MainApp: App {
                 .modifier(TextSized())
                 .scrollEdgeEffectStyle(.soft, for: .all)
                 #if os(macOS)
-                .frame(minWidth: 960, minHeight: 600)
+                    .frame(minWidth: 960, minHeight: 600)
                 #endif
                 .task {
                     Push.shared.model = model
@@ -37,7 +37,7 @@ struct MainApp: App {
                         LiveScreens.shared.detach()
                     }
                     #if DEBUG
-                    if let s = ProcessInfo.processInfo.environment["E2E_SETUP"] { model.setupToken = s }
+                        if let s = ProcessInfo.processInfo.environment["E2E_SETUP"] { model.setupToken = s }
                     #endif
                     await model.refresh()
                 }
@@ -63,12 +63,12 @@ struct MainApp: App {
         }
         .commands { AppCommands(nav: nav) }
         #if os(macOS)
-        .windowToolbarStyle(.unified(showsTitle: false))
-        .windowResizability(.contentMinSize)
-        .defaultSize(width: 1440, height: 900)
+            .windowToolbarStyle(.unified(showsTitle: false))
+            .windowResizability(.contentMinSize)
+            .defaultSize(width: 1440, height: 900)
         #endif
         #if os(macOS)
-        MacScenes(model: model, nav: nav)
+            MacScenes(model: model, nav: nav)
         #endif
     }
 }
@@ -78,30 +78,30 @@ struct MainApp: App {
 enum TestHooks {
     static func apply() {
         #if DEBUG
-        let env = ProcessInfo.processInfo.environment
-        if env["E2E_RESET"] == "1" {
-            // What a test run left in this app's own storage goes (the saved server, the session, the cache, every
-            // saved setting), and the launch ends before a window opens. The app then starts like a fresh install.
-            DiskCache.wipeAll()
+            let env = ProcessInfo.processInfo.environment
+            if env["E2E_RESET"] == "1" {
+                // What a test run left in this app's own storage goes (the saved server, the session, the cache, every
+                // saved setting), and the launch ends before a window opens. The app then starts like a fresh install.
+                DiskCache.wipeAll()
+                for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
+                if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+                UserDefaults.standard.synchronize()
+                exit(0)
+            }
+            guard let s = env["E2E_BROKER_URL"], let url = URL(string: s) else { return }
+            if env["E2E_KEEP_CACHE"] != "1" { DiskCache.wipeAll() }
             for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
-            if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
-            UserDefaults.standard.synchronize()
-            exit(0)
-        }
-        guard let s = env["E2E_BROKER_URL"], let url = URL(string: s) else { return }
-        if env["E2E_KEEP_CACHE"] != "1" { DiskCache.wipeAll() }
-        for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
-        UserDefaults.standard.removeObject(forKey: "followed")
-        UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)
-        UserDefaults.standard.set(s, forKey: "broker")
-        for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") where kv.contains("=") {
-            let i = kv.firstIndex(of: "=")!
-            let props: [HTTPCookiePropertyKey: Any] = [
-                .name: String(kv[..<i]), .value: String(kv[kv.index(after: i)...]),
-                .domain: url.host() ?? "127.0.0.1", .path: "/"
-            ]
-            if let c = HTTPCookie(properties: props) { HTTPCookieStorage.shared.setCookie(c) }
-        }
+            UserDefaults.standard.removeObject(forKey: "followed")
+            UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)
+            UserDefaults.standard.set(s, forKey: "broker")
+            for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") where kv.contains("=") {
+                let i = kv.firstIndex(of: "=")!
+                let props: [HTTPCookiePropertyKey: Any] = [
+                    .name: String(kv[..<i]), .value: String(kv[kv.index(after: i)...]),
+                    .domain: url.host() ?? "127.0.0.1", .path: "/"
+                ]
+                if let c = HTTPCookie(properties: props) { HTTPCookieStorage.shared.setCookie(c) }
+            }
         #endif
     }
 }

@@ -44,8 +44,12 @@ struct CredentialsScreen: View {
         .searchable(wide, text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { add = true } label: { Label("Add Credential", systemImage: "plus") }
-                    .accessibilityIdentifier("add-credential")
+                Button {
+                    add = true
+                } label: {
+                    Label("Add Credential", systemImage: "plus")
+                }
+                .accessibilityIdentifier("add-credential")
             }
         }
         .sheet(isPresented: $add) {
@@ -107,9 +111,13 @@ struct CredentialsScreen: View {
         .padding(.vertical, Theme.mac ? 4 : 6)
         .accessibilityIdentifier("credential-row")
         if nav.compact {
-            Button { nav.open(.credential(c.key)) } label: { label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.text)
+            Button {
+                nav.open(.credential(c.key))
+            } label: {
+                label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.text)
         } else {
             label
         }
@@ -169,9 +177,11 @@ struct CredentialDetail: View {
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.name).font(.scaled(size: Theme.mac ? 15 : 20, weight: .semibold, design: .monospaced))
-                            Text(([kindName[c.kind] ?? c.kind, Fmt.envWord[c.env] ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                                + (c.hint.isEmpty ? "" : " · ••••\(c.hint)"))
-                                .font(Theme.F.footnote).foregroundStyle(Theme.text2)
+                            Text(
+                                ([kindName[c.kind] ?? c.kind, Fmt.envWord[c.env] ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                                    + (c.hint.isEmpty ? "" : " · ••••\(c.hint)")
+                            )
+                            .font(Theme.F.footnote).foregroundStyle(Theme.text2)
                         }
                         Spacer()
                         if !leases.isEmpty {
@@ -187,22 +197,37 @@ struct CredentialDetail: View {
                     } else {
                         ForEach(leases, id: \.run) { l in
                             let total = max(1, Double(l.expiresMs - l.issuedMs))
-                            Meter(label: [l.machineName, Fmt.harness(l.harness), l.threadTitle].filter { !$0.isEmpty }.joined(separator: " · "),
-                                  value: Fmt.minutesLeft(l.expiresMs, now: now), pct: Double(l.expiresMs - now) / total * 100)
+                            Meter(
+                                label: [l.machineName, Fmt.harness(l.harness), l.threadTitle].filter { !$0.isEmpty }.joined(separator: " · "),
+                                value: Fmt.minutesLeft(l.expiresMs, now: now), pct: Double(l.expiresMs - now) / total * 100)
                         }
                     }
                 }
                 .accessibilityIdentifier("leases")
                 Sec("Who Can Use It") {
-                    Button { edit = true } label: { LabeledContent("Computers", value: c.machines.isEmpty ? "All" : c.machines.joined(separator: ", ")) }
-                        .accessibilityIdentifier("scope-machines")
-                    Button { edit = true } label: {
+                    Button {
+                        edit = true
+                    } label: {
+                        LabeledContent("Computers", value: c.machines.isEmpty ? "All" : c.machines.joined(separator: ", "))
+                    }
+                    .accessibilityIdentifier("scope-machines")
+                    Button {
+                        edit = true
+                    } label: {
                         LabeledContent("Agents", value: c.agents.isEmpty ? "All" : c.agents.map(Fmt.harness).joined(separator: ", "))
                     }
-                    Button { edit = true } label: { LabeledContent("Lease Length", value: lengthLabel(c.leaseS)) }
-                    Toggle("Ask Each Time", isOn: Binding(get: { c.askEachTime }, set: { v in
-                        Task { await save(machines: c.machines, agents: c.agents, leaseS: c.leaseS, ask: v) }
-                    }))
+                    Button {
+                        edit = true
+                    } label: {
+                        LabeledContent("Lease Length", value: lengthLabel(c.leaseS))
+                    }
+                    Toggle(
+                        "Ask Each Time",
+                        isOn: Binding(
+                            get: { c.askEachTime },
+                            set: { v in
+                                Task { await save(machines: c.machines, agents: c.agents, leaseS: c.leaseS, ask: v) }
+                            }))
                 }
                 .foregroundStyle(Theme.text)
             }
@@ -218,7 +243,14 @@ struct CredentialDetail: View {
     }
 
     private func revoke() async {
-        if await model.run(.credentialRevoke(.with { $0.kind = c.kind; $0.name = c.name; $0.env = c.env })) != nil {
+        if await model.run(
+            .credentialRevoke(
+                .with {
+                    $0.kind = c.kind
+                    $0.name = c.name
+                    $0.env = c.env
+                })) != nil
+        {
             model.show("Leases revoked")
             await changed()
         }
@@ -256,16 +288,24 @@ struct ScopeFields: View {
         let machines = client.fleet().machines.filter { $0.status == "approved" }.map(\.name)
         Sec("Computers") {
             ForEach(machines, id: \.self) { m in
-                Toggle(m, isOn: Binding(get: { scope.machines.isEmpty || scope.machines.contains(m) }, set: { on in
-                    scope.machines = toggle(scope.machines.isEmpty ? machines : scope.machines, m, on)
-                }))
+                Toggle(
+                    m,
+                    isOn: Binding(
+                        get: { scope.machines.isEmpty || scope.machines.contains(m) },
+                        set: { on in
+                            scope.machines = toggle(scope.machines.isEmpty ? machines : scope.machines, m, on)
+                        }))
             }
         }
         Sec("Agents") {
             ForEach(harnesses, id: \.self) { h in
-                Toggle(Fmt.harness(h), isOn: Binding(get: { scope.agents.isEmpty || scope.agents.contains(h) }, set: { on in
-                    scope.agents = toggle(scope.agents.isEmpty ? harnesses : scope.agents, h, on)
-                }))
+                Toggle(
+                    Fmt.harness(h),
+                    isOn: Binding(
+                        get: { scope.agents.isEmpty || scope.agents.contains(h) },
+                        set: { on in
+                            scope.agents = toggle(scope.agents.isEmpty ? harnesses : scope.agents, h, on)
+                        }))
             }
         }
         Sec("Lease") {
@@ -275,8 +315,8 @@ struct ScopeFields: View {
             Toggle("Ask Each Time", isOn: $scope.ask)
         }
         .task {
-                var seen: [String] = []
-                for a in await loadAgents(client) where !seen.contains(a.harness) { seen.append(a.harness) }
+            var seen: [String] = []
+            for a in await loadAgents(client) where !seen.contains(a.harness) { seen.append(a.harness) }
             harnesses = seen
         }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
@@ -326,8 +366,10 @@ struct AddCredentialSheet: View {
     @State private var busy = false
     @State private var err = ""
 
-    private let types = [("api_key", "API Key", "key"), ("env_var", "Environment Variable", "terminal"),
-                         ("ssh_key", "SSH Key", "lock"), ("login", "Login", "person.2")]
+    private let types = [
+        ("api_key", "API Key", "key"), ("env_var", "Environment Variable", "terminal"),
+        ("ssh_key", "SSH Key", "lock"), ("login", "Login", "person.2")
+    ]
 
     var body: some View {
         let k = kind.isEmpty ? initialKind : kind
@@ -348,7 +390,9 @@ struct AddCredentialSheet: View {
                     }
                     Sec("Type") {
                         ForEach(types, id: \.0) { t in
-                            Button { kind = t.0 } label: {
+                            Button {
+                                kind = t.0
+                            } label: {
                                 HStack {
                                     Label(t.1, systemImage: t.2)
                                     Spacer()
@@ -381,10 +425,14 @@ struct AddCredentialSheet: View {
                                 .font(Theme.F.monoBody)
                                 .autocorrectionDisabled()
                                 .accessibilityIdentifier("cred-value")
-                                Button { show.toggle() } label: { Image(systemName: show ? "eye.slash" : "eye") }
-                                    .buttonStyle(.plain)
-                                    .foregroundStyle(Theme.text2)
-                                    .accessibilityLabel(show ? "Hide" : "Show")
+                                Button {
+                                    show.toggle()
+                                } label: {
+                                    Image(systemName: show ? "eye.slash" : "eye")
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(Theme.text2)
+                                .accessibilityLabel(show ? "Hide" : "Show")
                             }
                         }
                     }

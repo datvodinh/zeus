@@ -281,8 +281,10 @@ func TestMachineClaudeSignIn(t *testing.T) {
 	pr := kit.NewProject(t, app, "Own sign-in")
 	b.StartCoordinator(kit.CoordStart)
 	own := t.TempDir()
-	m := b.Pair(app, stack.MachineOpts{Name: "own", Role: "code", Scenario: kit.WorkerChat, Idle: 2 * time.Second,
-		ExtraEnv: []string{"CLAUDE_CONFIG_DIR=" + own, "FAKE_OWN_SIGN_IN=" + own}})
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "own", Role: "code", Scenario: kit.WorkerChat, Idle: 2 * time.Second,
+		ExtraEnv: []string{"CLAUDE_CONFIG_DIR=" + own, "FAKE_OWN_SIGN_IN=" + own},
+	})
 	th := kit.StartThread(t, app, pr.Id, "start: chat")
 	kit.WaitFinished(t, app, th.Id, 1)
 	first := kit.Calls(m.Calls(), "start")[0]

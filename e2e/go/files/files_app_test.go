@@ -40,7 +40,7 @@ func TestFilesInTheApp(t *testing.T) {
 	]}`)
 
 	upload := func(name string, body []byte) map[string]any {
-		req, _ := http.NewRequest("POST", b.URL+"/v1/files/"+pr.Id+"/upload?name="+url.QueryEscape(name), bytes.NewReader(body))
+		req, _ := http.NewRequest(http.MethodPost, b.URL+"/v1/files/"+pr.Id+"/upload?name="+url.QueryEscape(name), bytes.NewReader(body))
 		req.Header.Set("Origin", b.URL)
 		res, err := br.HTTP.Do(req)
 		if err != nil {
@@ -49,14 +49,14 @@ func TestFilesInTheApp(t *testing.T) {
 		defer func() { _ = res.Body.Close() }()
 		var out map[string]any
 		_ = json.NewDecoder(res.Body).Decode(&out)
-		if res.StatusCode != 200 {
+		if res.StatusCode != http.StatusOK {
 			t.Fatalf("upload %s: %d %v", name, res.StatusCode, out)
 		}
 		return out
 	}
 	img := image.NewRGBA(image.Rect(0, 0, 400, 200))
-	for x := 0; x < 400; x++ {
-		for y := 0; y < 200; y++ {
+	for x := range 400 {
+		for y := range 200 {
 			img.Set(x, y, color.RGBA{uint8(x), uint8(y), 90, 255})
 		}
 	}
@@ -71,7 +71,8 @@ func TestFilesInTheApp(t *testing.T) {
 
 	// A message with an upload and a file already in the project.
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "look at this", Attachments: []*pb.ChatAttachment{
-		{Ref: &pb.ChatAttachment_UploadId{UploadId: up["upload_id"].(string)}}, {Ref: &pb.ChatAttachment_Path{Path: again["path"].(string)}}}}})
+		{Ref: &pb.ChatAttachment_UploadId{UploadId: up["upload_id"].(string)}}, {Ref: &pb.ChatAttachment_Path{Path: again["path"].(string)}},
+	}}})
 	if _, err := app.Try(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Attachments: []*pb.ChatAttachment{{Ref: &pb.ChatAttachment_Path{Path: "nope.txt"}}}}}); err == nil {
 		t.Fatal("attachment of a missing file accepted")
 	}
@@ -124,7 +125,7 @@ func TestFilesInTheApp(t *testing.T) {
 
 	// Downloads with Range, earlier versions, thumbnails.
 	get := func(p string, hdr ...string) (int, string, []byte) {
-		req, _ := http.NewRequest("GET", b.URL+p, nil)
+		req, _ := http.NewRequest(http.MethodGet, b.URL+p, nil)
 		for i := 0; i+1 < len(hdr); i += 2 {
 			req.Header.Set(hdr[i], hdr[i+1])
 		}
@@ -208,8 +209,10 @@ func TestFilesInTheApp(t *testing.T) {
 			changes[fc.Change+" "+fc.File.Path] = true
 		}
 	}
-	for _, want := range []string{"created uploads/" + day + "/shot.png", "updated notes/plan.md", "moved notes/roadmap.md", "deleted .trash/notes/roadmap.md",
-		"restored notes/roadmap.md", "created " + cp.Path, "updated notes/a.md"} {
+	for _, want := range []string{
+		"created uploads/" + day + "/shot.png", "updated notes/plan.md", "moved notes/roadmap.md", "deleted .trash/notes/roadmap.md",
+		"restored notes/roadmap.md", "created " + cp.Path, "updated notes/a.md",
+	} {
 		if !changes[want] {
 			t.Fatalf("no file.changed %q in %v", want, changes)
 		}

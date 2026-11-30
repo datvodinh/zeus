@@ -93,7 +93,6 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
       {folded ? (
         <div className="qrows">
           {q.items.map((it, k) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: items are positional
             <div className="qsum" key={k} data-testid="question-summary">
               <span>{it.header || it.prompt}</span>
               <b>
@@ -117,7 +116,6 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
                 return (
                   <button
                     type="button"
-                    // biome-ignore lint/suspicious/noArrayIndexKey: options are positional
                     key={i}
                     className={`qopt${on ? " on" : ""}${item.recommended === i && !answered && !held ? " rec" : ""}`}
                     style={dim ? { opacity: 0.4 } : undefined}
@@ -198,7 +196,6 @@ function OwnWords({ onSend, onCancel }: { onSend: (text: string) => void; onCanc
         if (text.trim()) onSend(text.trim());
       }}
     >
-      {/* biome-ignore lint/a11y/noAutofocus: the field opens on request */}
       <input
         autoFocus
         value={text}

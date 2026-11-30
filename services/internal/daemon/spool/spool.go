@@ -35,11 +35,11 @@ func (s *Spool) Add(ev *pb.StreamEvent) {
 // Kick fires when events are added.
 func (s *Spool) Kick() <-chan struct{} { return s.kick }
 
-// Pending returns up to max unacknowledged events and the dseq of the first.
-func (s *Spool) Pending(max int) (uint64, []*pb.StreamEvent) {
+// Pending returns up to limit unacknowledged events and the dseq of the first.
+func (s *Spool) Pending(limit int) (uint64, []*pb.StreamEvent) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	n := min(len(s.evs), max)
+	n := min(len(s.evs), limit)
 	return s.first, append([]*pb.StreamEvent(nil), s.evs[:n]...)
 }
 
@@ -50,10 +50,7 @@ func (s *Spool) Ack(upto uint64) {
 	if upto < s.first {
 		return
 	}
-	drop := int(upto - s.first + 1)
-	if drop > len(s.evs) {
-		drop = len(s.evs)
-	}
+	drop := min(int(upto-s.first+1), len(s.evs))
 	s.evs = s.evs[drop:]
 	s.first += uint64(drop)
 }

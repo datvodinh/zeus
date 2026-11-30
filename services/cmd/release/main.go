@@ -77,8 +77,8 @@ func main() {
 		}
 		manifest, _ := json.MarshalIndent(map[string]any{"version": *version, "files": files}, "", "  ")
 		sig := ed25519.Sign(ed25519.NewKeyFromSeed(seed), manifest)
-		check(os.WriteFile(filepath.Join(dir, "release.json"), manifest, 0o644))
-		check(os.WriteFile(filepath.Join(dir, "release.json.sig"), []byte(base64.StdEncoding.EncodeToString(sig)+"\n"), 0o644))
+		check(os.WriteFile(filepath.Join(dir, "release.json"), manifest, 0o644))                                                //nolint:gosec // G306: published with the downloads
+		check(os.WriteFile(filepath.Join(dir, "release.json.sig"), []byte(base64.StdEncoding.EncodeToString(sig)+"\n"), 0o644)) //nolint:gosec // G306: published with the downloads
 		fmt.Printf("signed %d binaries as %s\n", len(files), *version)
 	default:
 		usage()

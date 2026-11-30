@@ -26,7 +26,8 @@ var (
 	setupLink  = regexp.MustCompile(`\x1b\]8;[^;\x07\x1b]*;(https://[^\x07\x1b]*oauth/authorize[^\x07\x1b]*)`)
 	setupURL   = regexp.MustCompile(`https://\S*oauth/authorize\S*`)
 	setupToken = regexp.MustCompile(`(sk-ant-oat01-[A-Za-z0-9_-]{20,})(\s|$)`)
-	ansi       = regexp.MustCompile(`\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-Z\\-_]`)
+	//nolint:gocritic // badRegexp: the byte ranges of an ANSI escape sequence (ECMA-48), as written in the standard
+	ansi = regexp.MustCompile(`\x1b\[[0-9;?<>=]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b[@-Z\\-_]`)
 )
 
 type claudeSetup struct {
@@ -171,7 +172,7 @@ func (d *Service) claudeSetupOnce(life context.Context, bin, home string, c *cla
 				continue
 			}
 			asked = true
-			if _, err := f.Write([]byte(code + "\r")); err != nil {
+			if _, err := f.WriteString(code + "\r"); err != nil {
 				return "", asked, err
 			}
 		case err := <-exited:

@@ -285,9 +285,11 @@ func TestCodexMachineSignIn(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(own, "auth.json"), []byte(`{"mode":"chatgpt"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	m := b.Pair(app, stack.MachineOpts{Name: "cx", Role: "code", Idle: 3 * time.Second,
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "cx", Role: "code", Idle: 3 * time.Second,
 		Scenario: `{"rules":[{"match":["start: openai hello"],"steps":[{"text":"Hello from Codex."}]}]}`,
-		ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1", "CODEX_HOME=" + own}})
+		ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1", "CODEX_HOME=" + own},
+	})
 	th := kit.StartThread(t, app, pr.Id, "start: openai hello")
 	kit.WaitIdle(t, app, pr.Id, th.Id)
 	if txt := app.Text("thread:" + th.Id); len(txt) == 0 || txt[len(txt)-1] != "Hello from Codex." {

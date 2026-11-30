@@ -2,10 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -48,9 +51,7 @@ func (f *fake) item(kind string, fields map[string]any) map[string]any {
 	id := fmt.Sprintf("item_%d", f.itemN)
 	f.mu.Unlock()
 	it := map[string]any{"type": kind, "id": id}
-	for k, v := range fields {
-		it[k] = v
-	}
+	maps.Copy(it, fields)
 	return it
 }
 
@@ -66,8 +67,8 @@ func (f *fake) runTurn(turn, input string) {
 	f.record("cx_turn", map[string]any{"input": input, "model": f.model, "turn": turn})
 	f.env = map[string]any{}
 	lines := strings.Split(input, "\n")
-	for i := len(lines) - 1; i >= 0; i-- {
-		if l := strings.TrimSpace(lines[i]); strings.HasPrefix(l, "{") && json.Unmarshal([]byte(l), &f.env) == nil {
+	for _, line := range slices.Backward(lines) {
+		if l := strings.TrimSpace(line); strings.HasPrefix(l, "{") && json.Unmarshal([]byte(l), &f.env) == nil {
 			break
 		}
 	}
@@ -162,8 +163,10 @@ func (f *fake) runTurn(turn, input string) {
 }
 
 func (f *fake) rateLimits(used float64, reached bool) {
-	rl := map[string]any{"limitId": "codex", "primary": map[string]any{"usedPercent": used, "windowDurationMins": 300, "resetsAt": time.Now().Add(time.Hour).Unix()},
-		"secondary": nil, "credits": nil, "planType": "plus", "rateLimitReachedType": nil}
+	rl := map[string]any{
+		"limitId": "codex", "primary": map[string]any{"usedPercent": used, "windowDurationMins": 300, "resetsAt": time.Now().Add(time.Hour).Unix()},
+		"secondary": nil, "credits": nil, "planType": "plus", "rateLimitReachedType": nil,
+	}
 	if reached {
 		rl["rateLimitReachedType"] = "primary"
 	}
@@ -173,7 +176,8 @@ func (f *fake) rateLimits(used float64, reached bool) {
 func (f *fake) end(turn, status string, err map[string]any) {
 	f.note("thread/tokenUsage/updated", map[string]any{"threadId": f.thread, "turnId": turn, "tokenUsage": map[string]any{
 		"last":  map[string]any{"totalTokens": 30, "inputTokens": 10, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "outputTokens": 20, "reasoningOutputTokens": 0},
-		"total": map[string]any{"totalTokens": 30, "inputTokens": 10, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "outputTokens": 20, "reasoningOutputTokens": 0}}})
+		"total": map[string]any{"totalTokens": 30, "inputTokens": 10, "cachedInputTokens": 0, "cacheWriteInputTokens": 0, "outputTokens": 20, "reasoningOutputTokens": 0},
+	}})
 	f.mu.Lock()
 	f.running = false
 	f.mu.Unlock()
@@ -205,11 +209,15 @@ func decision(raw json.RawMessage) string {
 }
 
 func (f *fake) command(turn, command string) {
-	it := f.item("commandExecution", map[string]any{"command": command, "cwd": f.cwd, "status": "inProgress", "commandActions": []any{},
-		"aggregatedOutput": nil, "exitCode": nil, "source": "agent", "processId": nil, "durationMs": nil})
+	it := f.item("commandExecution", map[string]any{
+		"command": command, "cwd": f.cwd, "status": "inProgress", "commandActions": []any{},
+		"aggregatedOutput": nil, "exitCode": nil, "source": "agent", "processId": nil, "durationMs": nil,
+	})
 	f.started(turn, it)
-	d := decision(f.ask("item/commandExecution/requestApproval", map[string]any{"threadId": f.thread, "turnId": turn, "itemId": it["id"],
-		"startedAtMs": time.Now().UnixMilli(), "environmentId": nil, "command": command, "cwd": f.cwd, "reason": "run " + command}))
+	d := decision(f.ask("item/commandExecution/requestApproval", map[string]any{
+		"threadId": f.thread, "turnId": turn, "itemId": it["id"],
+		"startedAtMs": time.Now().UnixMilli(), "environmentId": nil, "command": command, "cwd": f.cwd, "reason": "run " + command,
+	}))
 	f.record("cx_approval", map[string]any{"command": command, "decision": d})
 	if d != "accept" && d != "acceptForSession" {
 		it["status"] = "declined"
@@ -220,7 +228,8 @@ func (f *fake) command(turn, command string) {
 	cmd.Dir = f.cwd
 	out, err := cmd.CombinedOutput()
 	code := 0
-	if ee, ok := err.(*exec.ExitError); ok {
+	ee := &exec.ExitError{}
+	if errors.As(err, &ee) {
 		code = ee.ExitCode()
 	} else if err != nil {
 		code = 127
@@ -239,10 +248,11 @@ func (f *fake) write(turn, path, content string) {
 	if !filepath.IsAbs(full) {
 		full = filepath.Join(f.cwd, path)
 	}
-	diff := ""
-	for _, l := range strings.Split(strings.TrimSuffix(content, "\n"), "\n") {
-		diff += "+" + l + "\n"
+	var added strings.Builder
+	for l := range strings.SplitSeq(strings.TrimSuffix(content, "\n"), "\n") {
+		added.WriteString("+" + l + "\n")
 	}
+	diff := added.String()
 	it := f.item("fileChange", map[string]any{"changes": []any{map[string]any{"path": full, "kind": map[string]any{"type": "add"}, "diff": diff}}, "status": "inProgress"})
 	f.started(turn, it)
 	d := decision(f.ask("item/fileChange/requestApproval", map[string]any{"threadId": f.thread, "turnId": turn, "itemId": it["id"], "startedAtMs": time.Now().UnixMilli(), "reason": nil}))

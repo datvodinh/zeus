@@ -100,9 +100,11 @@ struct BottomFade: ViewModifier {
                     let h = g.safeAreaInsets.bottom + 12
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
-                        LinearGradient(stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 20 / h))],
-                                       startPoint: .top, endPoint: .bottom)
-                            .frame(height: h)
+                        LinearGradient(
+                            stops: [.init(color: Theme.bg.opacity(0), location: 0), .init(color: Theme.bg, location: min(1, 20 / h))],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                        .frame(height: h)
                     }
                     .ignoresSafeArea(edges: .bottom)
                 }

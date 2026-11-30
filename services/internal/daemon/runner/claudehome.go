@@ -34,8 +34,8 @@ func carryClaudeSession(to string, from []string, cwd, id string) {
 	if to == "" || id == "" || filepath.Base(id) != id {
 		return
 	}
-	if real, err := filepath.EvalSymlinks(cwd); err == nil {
-		cwd = real
+	if resolved, err := filepath.EvalSymlinks(cwd); err == nil {
+		cwd = resolved
 	}
 	dst := filepath.Join(to, "projects", notWord.ReplaceAllString(cwd, "-"), id+".jsonl")
 	if _, err := os.Stat(dst); err == nil {

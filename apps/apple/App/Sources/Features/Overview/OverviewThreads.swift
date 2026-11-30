@@ -48,13 +48,16 @@ struct OverviewThreads: View {
                             .region("recent-files")
                         }
                         if !done.isEmpty {
-                            OverviewLabel(title: "Done", count: done.count,
-                                          top: asking.isEmpty && working.isEmpty && files.isEmpty ? 22 : 28)
+                            OverviewLabel(
+                                title: "Done", count: done.count,
+                                top: asking.isEmpty && working.isEmpty && files.isEmpty ? 22 : 28)
                             rows(moreDone || done.count <= 5 ? done : Array(done.prefix(5))) { t in
                                 (t.latest.isEmpty ? t.stateLine : t.latest, Theme.text2)
                             }
                             if done.count > 5, !moreDone {
-                                Button { withAnimation(.easeOut(duration: 0.2)) { moreDone = true } } label: {
+                                Button {
+                                    withAnimation(.easeOut(duration: 0.2)) { moreDone = true }
+                                } label: {
                                     Text("\(done.count - 5) more").font(.scaled(size: 17)).foregroundStyle(Theme.text2)
                                         .padding(.leading, 34)
                                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -89,10 +92,12 @@ struct OverviewThreads: View {
         VStack(alignment: .leading, spacing: 22) {
             ForEach(list) { t in
                 let l = line(t)
-                OverviewThreadRow(thread: t, line: l.0, lineColor: l.1,
-                                  files: files.filter { $0.by.threadID == t.id })
-                    .modifier(ZoomSource(id: "thread-\(t.id)", ns: zoom))
-                    .transition(.opacity)
+                OverviewThreadRow(
+                    thread: t, line: l.0, lineColor: l.1,
+                    files: files.filter { $0.by.threadID == t.id }
+                )
+                .modifier(ZoomSource(id: "thread-\(t.id)", ns: zoom))
+                .transition(.opacity)
             }
         }
     }
@@ -112,7 +117,8 @@ struct OverviewThreadRow: View {
 
     var body: some View {
         let t = thread
-        let picture = ["working", "paused"].contains(t.state) && !ThreadWords.finished(t, plan: [])
+        let picture =
+            ["working", "paused"].contains(t.state) && !ThreadWords.finished(t, plan: [])
             && (t.needsKind == "computer" || client.thread(t.id).screen != nil)
         let chips = picture || !files.isEmpty
         HStack(alignment: .top, spacing: 12) {
@@ -137,7 +143,11 @@ struct OverviewThreadRow: View {
                 if chips {
                     chipRow(t, picture: picture)
                         .padding(.top, 10)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("overview-row")).midY } action: { chipsMid = $0 }
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.frame(in: .named("overview-row")).midY
+                        } action: {
+                            chipsMid = $0
+                        }
                 }
             }
         }
@@ -220,7 +230,9 @@ struct OverviewThreadRow: View {
     }
 
     private func chip(_ f: Protocol_V1_FileEntry) -> some View {
-        Button { openFile?(FileOpen(project: thread.project, path: f.path, entry: f)) } label: {
+        Button {
+            openFile?(FileOpen(project: thread.project, path: f.path, entry: f))
+        } label: {
             HStack(spacing: 8) {
                 Image(systemName: FileWords.icon(f)).font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text(f.name).font(.scaled(size: 17, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)

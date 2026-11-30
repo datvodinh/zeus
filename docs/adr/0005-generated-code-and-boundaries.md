@@ -11,5 +11,6 @@ Import boundaries are checked in CI, not in review:
 - Go (depguard in `services/.golangci.yml`): only `internal/broker/lease` imports `vault`; `internal/harness` never
   imports broker or daemon packages; the daemon never imports broker packages; `placement`, `policy` and `cronexpr`
   are pure (no `net`, `os`, `database/sql`, `store`).
-- TypeScript (Biome): `@app/ui` never imports `@app/client`.
+- TypeScript (Oxlint `no-restricted-imports` in `.oxlintrc.json`; Biome until 2026-11-30): `@app/ui` never imports
+  `@app/client`.
 - Rust: client-core has no UI, Tauri or platform crates; `cargo deny` checks licences and duplicates.

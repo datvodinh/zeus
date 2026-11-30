@@ -1,6 +1,6 @@
 import ClientKit
-import PDFKit
 import DesignSystem
+import PDFKit
 import SwiftUI
 
 /// A file full screen: close on the left, its name, More on the right, and "who · version · time · size" under the
@@ -50,9 +50,13 @@ struct FileViewer: View {
                             .frame(maxWidth: 240)
                     }
                     ToolbarItem(placement: .cancellationAction) {
-                        Button { dismiss() } label: { Image(systemName: "xmark") }
-                            .accessibilityLabel("Close")
-                            .accessibilityIdentifier("file-close")
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Close")
+                        .accessibilityIdentifier("file-close")
                     }
                     ToolbarItem(placement: .primaryAction) { more }
                 }
@@ -92,10 +96,11 @@ struct FileViewer: View {
     private var status: some View {
         let e = entry
         let v = version > 0 ? version : (e?.version ?? 0)
-        let words: [String] = e.map { e in
-            let who = conflict ? ["Conflict copy", e.who] : [e.who]
-            return who + [FileWords.trail(e.path), v > 1 ? "v\(v)" : "", FileWords.when(e.modifiedMs), FileWords.size(e.size)]
-        } ?? []
+        let words: [String] =
+            e.map { e in
+                let who = conflict ? ["Conflict copy", e.who] : [e.who]
+                return who + [FileWords.trail(e.path), v > 1 ? "v\(v)" : "", FileWords.when(e.modifiedMs), FileWords.size(e.size)]
+            } ?? []
         return HStack(spacing: 4) {
             if conflict { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)) }
             FileWords.line(words, size: 14).lineLimit(1)
@@ -142,20 +147,34 @@ struct FileViewer: View {
                 ShareLink(item: file) { Label("Share", systemImage: "square.and.arrow.up") }
             }
             if !deleted {
-                Button { versions = true } label: { Label("Versions", systemImage: "clock") }
-                    .accessibilityIdentifier("file-versions")
+                Button {
+                    versions = true
+                } label: {
+                    Label("Versions", systemImage: "clock")
+                }
+                .accessibilityIdentifier("file-versions")
             }
             if !readOnly, !deleted {
                 Button {
                     newName = name
                     renaming = true
-                } label: { Label("Rename", systemImage: "doc") }
-                    .accessibilityIdentifier("file-rename")
-                Button { moving = true } label: { Label("Move", systemImage: "folder") }
-                    .accessibilityIdentifier("file-move")
+                } label: {
+                    Label("Rename", systemImage: "doc")
+                }
+                .accessibilityIdentifier("file-rename")
+                Button {
+                    moving = true
+                } label: {
+                    Label("Move", systemImage: "folder")
+                }
+                .accessibilityIdentifier("file-move")
                 Section {
-                    Button(role: .destructive) { Task { await delete() } } label: { Label("Delete", systemImage: "trash") }
-                        .accessibilityIdentifier("file-delete")
+                    Button(role: .destructive) {
+                        Task { await delete() }
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                    .accessibilityIdentifier("file-delete")
                 }
             }
         } label: {
@@ -175,7 +194,8 @@ struct FileViewer: View {
         if ext == "pdf" { return .pdf }
         if entry?.isImage == true || ["png", "jpg", "jpeg", "gif", "webp", "heic"].contains(ext) { return .image }
         let mime = entry?.mime ?? ""
-        let texty = mime.hasPrefix("text/") || mime.contains("json") || mime.contains("xml") || mime.contains("javascript")
+        let texty =
+            mime.hasPrefix("text/") || mime.contains("json") || mime.contains("xml") || mime.contains("javascript")
             || ["csv", "txt", "log", "json", "yaml", "yml", "toml", "go", "rs", "swift", "ts", "tsx", "js", "py", "sh", "sql", "html", "css"].contains(ext)
         if texty, data.count < 2 << 20, String(data: data, encoding: .utf8) != nil { return .text }
         return .none
@@ -215,10 +235,14 @@ struct FileViewer: View {
 
     private func findEntry() async {
         let dir = (target.path as NSString).deletingLastPathComponent
-        guard let list = try? await client.call(.filesList(.with {
-            $0.project = target.project
-            $0.prefix = dir
-        }), { if case .files(let x) = $0 { x.files } else { nil } }) else { return }
+        guard
+            let list = try? await client.call(
+                .filesList(
+                    .with {
+                        $0.project = target.project
+                        $0.prefix = dir
+                    }), { if case .files(let x) = $0 { x.files } else { nil } })
+        else { return }
         entry = list.first { $0.path == target.path }
     }
 
@@ -269,11 +293,13 @@ struct FileViewer: View {
         busy = true
         defer { busy = false }
         do {
-            let e = try await client.call(.fileMove(.with {
-                $0.project = target.project
-                $0.from = path
-                $0.to = to
-            }), { if case .file(let x) = $0 { x } else { nil } })
+            let e = try await client.call(
+                .fileMove(
+                    .with {
+                        $0.project = target.project
+                        $0.from = path
+                        $0.to = to
+                    }), { if case .file(let x) = $0 { x } else { nil } })
             entry = e
             model.show(to.hasSuffix("/" + name) || to == name ? "Moved" : "Renamed")
         } catch {
@@ -285,17 +311,21 @@ struct FileViewer: View {
         let p = path
         let project = target.project
         do {
-            try await client.send(.fileDelete(.with {
-                $0.project = project
-                $0.path = p
-            }))
-            dismiss()
-            model.show("Deleted", action: "Undo") { [client] in
-                Task {
-                    _ = try? await client.send(.fileRestore(.with {
+            try await client.send(
+                .fileDelete(
+                    .with {
                         $0.project = project
                         $0.path = p
                     }))
+            dismiss()
+            model.show("Deleted", action: "Undo") { [client] in
+                Task {
+                    _ = try? await client.send(
+                        .fileRestore(
+                            .with {
+                                $0.project = project
+                                $0.path = p
+                            }))
                 }
             }
         } catch {
@@ -307,11 +337,13 @@ struct FileViewer: View {
         busy = true
         defer { busy = false }
         do {
-            _ = try await client.call(.conflictResolve(.with {
-                $0.project = target.project
-                $0.copyPath = path
-                $0.keep = keep
-            }), { if case .file(let x) = $0 { x } else { nil } })
+            _ = try await client.call(
+                .conflictResolve(
+                    .with {
+                        $0.project = target.project
+                        $0.copyPath = path
+                        $0.keep = keep
+                    }), { if case .file(let x) = $0 { x } else { nil } })
             dismiss()
             model.show(keep == "copy" ? "Using the copy" : "Copy deleted")
         } catch {

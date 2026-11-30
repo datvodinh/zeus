@@ -8,7 +8,7 @@ const mochiLoops = { hello: [helloLoop, helloPoster], idle: [idleLoop, idlePoste
 // WebKit has no VP9 alpha, so Safari and the Linux desktop shell show the poster.
 const loopsPlay =
   typeof navigator !== "undefined" &&
-  !(/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent)) &&
+  !(navigator.userAgent.includes("AppleWebKit") && !/Chrome|Chromium|Edg/.test(navigator.userAgent)) &&
   !(typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 /** Mochi, the mascot: a muted seamless loop, or its poster where motion is off or the loop can't play. */

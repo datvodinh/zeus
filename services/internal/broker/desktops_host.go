@@ -85,5 +85,6 @@ func (s *Server) captionScreen(ctx context.Context, r store.Run, evs []*pb.Strea
 		driving = "you"
 	}
 	s.emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: r.ID + ":screen", Body: &pb.StreamEvent_Screen{Screen: &pb.ScreenInfo{
-		Run: r.ID, Live: true, Driving: driving, StepLabel: last.Label, StepIndex: last.Index}}})
+		Run: r.ID, Live: true, Driving: driving, StepLabel: last.Label, StepIndex: last.Index,
+	}}})
 }

@@ -125,8 +125,10 @@ func (a Adapter) Models(ctx context.Context, s harness.Spec) ([]*pb.ModelInfo, s
 		if m.Value == "" {
 			continue
 		}
-		out = append(out, &pb.ModelInfo{Id: m.Value, Name: cmp(m.DisplayName, m.Value), Description: m.Description,
-			Provider: "Anthropic", IsDefault: m.Value == "default", Efforts: m.EffortLevels})
+		out = append(out, &pb.ModelInfo{
+			Id: m.Value, Name: cmp(m.DisplayName, m.Value), Description: m.Description,
+			Provider: "Anthropic", IsDefault: m.Value == "default", Efforts: m.EffortLevels,
+		})
 	}
 	return out, r.version, nil
 }

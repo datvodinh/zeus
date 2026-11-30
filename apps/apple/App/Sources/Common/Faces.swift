@@ -1,19 +1,19 @@
 import ClientKit
 import CoreFFI
-import LiveKit
 import DesignSystem
+import LiveKit
 import SwiftUI
 
 #if os(iOS)
-typealias PlatformImage = UIImage
-extension Image {
-    init(platform: PlatformImage) { self.init(uiImage: platform) }
-}
+    typealias PlatformImage = UIImage
+    extension Image {
+        init(platform: PlatformImage) { self.init(uiImage: platform) }
+    }
 #else
-typealias PlatformImage = NSImage
-extension Image {
-    init(platform: PlatformImage) { self.init(nsImage: platform) }
-}
+    typealias PlatformImage = NSImage
+    extension Image {
+        init(platform: PlatformImage) { self.init(nsImage: platform) }
+    }
 #endif
 
 /// A run's screen: LiveKit video when the broker has it, else the frames it sends; the last picture stays when the

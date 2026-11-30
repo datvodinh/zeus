@@ -13,7 +13,7 @@ import (
 )
 
 // Tool runs one of the session protocol's agent tools for the calling thread.
-func (s *Service) Tool(ctx context.Context, r store.Run, t store.Thread, tool string, args map[string]any) (string, error) {
+func (s *Service) Tool(ctx context.Context, _ store.Run, t store.Thread, tool string, args map[string]any) (string, error) {
 	str := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
 	out := func(v any) (string, error) { b, _ := json.Marshal(v); return string(b), nil }
 	switch tool {
@@ -70,8 +70,10 @@ func (s *Service) Tool(ctx context.Context, r store.Run, t store.Thread, tool st
 			}
 		}
 		if start == 0 && str("kind") == "" || str("kind") == "coordinator" {
-			cards = append([]map[string]any{{"id": "coordinator", "name": "Coordinator", "kind": "coordinator", "status": "working",
-				"accepts": map[string]any{"inbound": "accept", "modes": []string{"notify", "ask"}}}}, cards...)
+			cards = append([]map[string]any{{
+				"id": "coordinator", "name": "Coordinator", "kind": "coordinator", "status": "working",
+				"accepts": map[string]any{"inbound": "accept", "modes": []string{"notify", "ask"}},
+			}}, cards...)
 		}
 		return out(map[string]any{"sessions": cards, "next_cursor": next})
 	case "sessions_describe":

@@ -2,9 +2,9 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::*;
+use super::UsageVm;
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct MachineVm {
@@ -29,7 +29,7 @@ pub struct MachineVm {
     pub commands: Vec<CommandVm>,
     /// It runs sandbox desktops: a standing one you can open, and one per agent.
     pub desktops: bool,
-    /// It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+    /// It can show its real screen; `host_on` once you turned that on with your passkey, and `agents_on_host` once you
     /// let computer threads drive it.
     pub host: bool,
     pub host_on: bool,
@@ -37,7 +37,7 @@ pub struct MachineVm {
 }
 
 /// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopVm {
@@ -61,7 +61,7 @@ pub struct DesktopVm {
 
 impl From<&pb::Desktop> for DesktopVm {
     fn from(d: &pb::Desktop) -> Self {
-        DesktopVm {
+        Self {
             id: d.id.clone(),
             machine: d.machine.clone(),
             kind: d.kind.clone(),
@@ -80,7 +80,7 @@ impl From<&pb::Desktop> for DesktopVm {
 }
 
 /// One command a capability node answers, as its detail lists it.
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct CommandVm {
@@ -92,7 +92,7 @@ pub struct CommandVm {
 impl From<&pb::CapabilityCommand> for CommandVm {
     fn from(c: &pb::CapabilityCommand) -> Self {
         let names: Vec<&str> = c.args.iter().map(|a| a.name.as_str()).collect();
-        CommandVm {
+        Self {
             name: c.name.clone(),
             signature: format!("{}({})", c.name, names.join(", ")),
             write: c.write,
@@ -102,7 +102,7 @@ impl From<&pb::CapabilityCommand> for CommandVm {
 
 impl From<&pb::Machine> for MachineVm {
     fn from(m: &pb::Machine) -> Self {
-        MachineVm {
+        Self {
             id: m.id.clone(),
             name: m.name.clone(),
             role: m.role.clone(),

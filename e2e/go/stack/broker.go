@@ -69,9 +69,11 @@ func StartBroker(t testing.TB, o Options) *Broker {
 }
 
 func (b *Broker) start() {
-	args := append([]string{"-data", b.DataDir, "-db", b.DB,
+	args := append([]string{
+		"-data", b.DataDir, "-db", b.DB,
 		"-http", fmt.Sprintf("127.0.0.1:%d", b.httpPort), "-daemon", fmt.Sprintf("127.0.0.1:%d", b.dmnPort),
-		"-public-url", b.URL, "-daemon-url", b.DaemonURL}, b.extra...)
+		"-public-url", b.URL, "-daemon-url", b.DaemonURL,
+	}, b.extra...)
 	b.Proc = Start(b.t, "broker", Bin(b.t, "broker"), b.env, args...)
 	Eventually(b.t, 30*time.Second, "broker health", func() bool {
 		r, err := http.Get(b.URL + "/v1/health")
@@ -79,7 +81,7 @@ func (b *Broker) start() {
 			return false
 		}
 		_ = r.Body.Close()
-		return r.StatusCode == 200
+		return r.StatusCode == http.StatusOK
 	})
 }
 
@@ -146,7 +148,7 @@ func (b *Broker) SetupToken() string {
 func (b *Broker) MailCode(to string) string {
 	raw, _ := os.ReadFile(filepath.Join(b.DataDir, "mail-outbox.jsonl"))
 	code := ""
-	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(raw)), "\n") {
 		var m struct{ To, Body string }
 		if json.Unmarshal([]byte(line), &m) != nil || !strings.EqualFold(m.To, to) {
 			continue
@@ -179,7 +181,7 @@ func (br *Browser) Post(path string, body any) (int, []byte) {
 		j, _ := json.Marshal(body)
 		rd = bytes.NewReader(j)
 	}
-	req, _ := http.NewRequest("POST", br.b.URL+path, rd)
+	req, _ := http.NewRequest(http.MethodPost, br.b.URL+path, rd)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Origin", br.b.URL)
 	res, err := br.HTTP.Do(req)
@@ -262,7 +264,7 @@ func (br *Browser) Cookie() string {
 func (br *Browser) SetCookie(cookie string) {
 	u, _ := url.Parse(br.b.URL)
 	var cs []*http.Cookie
-	for _, kv := range strings.Split(cookie, "; ") {
+	for kv := range strings.SplitSeq(cookie, "; ") {
 		if name, value, ok := strings.Cut(kv, "="); ok {
 			cs = append(cs, &http.Cookie{Name: name, Value: value, Path: "/"})
 		}
@@ -276,5 +278,6 @@ func (b *Broker) Owner() (*Browser, *App) {
 	if st, codes := br.Register("Dana", b.SetupToken()); st != 200 || len(codes) != 8 {
 		b.t.Fatalf("owner sign-up: status %d, %d recovery codes", st, len(codes))
 	}
-	return br, br.Open()
+	err := br.Open()
+	return br, err
 }

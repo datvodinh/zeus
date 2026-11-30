@@ -18,7 +18,7 @@ Where code goes, in every language, and the check that keeps it there (ADR 0006)
 5. **Generated code is obvious.** It lives in a `gen/` folder or has `.gen.` in its file name. Nothing else, so one
    pattern covers lint excludes, diffs and reviews. Never edit it by hand (`mise run gen`).
 6. **Tools enforce it.** `mise run structure` checks rules 2, 4 and 5 and the list of top-level folders; the
-   linters check rule 3 (below). The pre-push hook runs the structure check.
+   linters check rule 3 (below). The pre-push hook runs the structure check and the linters.
 
 ## The check
 
@@ -124,8 +124,8 @@ The app's frame (`App.swift`, root, navigation, sign-in, and the Mac window in `
 to the system (passkeys, push, dictation, live screens, the widget snapshot) is `Services/`.
 
 SwiftLint keeps the style: its defaults, minus the rules that fight this code (short names, long SwiftUI bodies, one
-closure after another), with lines up to 180 characters. `mise run //apps/apple:lint` runs it on a Mac. `swift format`
-is set up (`mise run //apps/apple:format`) but not applied yet.
+closure after another), with lines up to 180 characters. `swift format` (`apps/apple/.swift-format`) sets the layout.
+`mise run //apps/apple:lint` checks both on a Mac, and `mise run //apps/apple:format` rewrites the code to pass.
 
 ### Web (`apps/client/`, `packages/ui/`)
 
@@ -152,9 +152,9 @@ packages/ui/src/
 Both have this shape. A screen, a detail pane and a sheet are each their own file in the feature's folder; words and
 option lists a feature shares go in a small `.ts` file beside them. A new `@app/ui` component is a new file in its
 group plus a line in `components/index.ts`; its classes go in the matching `styles/` part. `@app/ui` is
-presentational and never imports `@app/client` (Biome).
+presentational and never imports `@app/client` (Oxlint).
 
-Import rules (Biome, `biome.json`):
+Import rules (Oxlint, `.oxlintrc.json`):
 
 - A feature never imports another feature or `app/`. What two features share lives in `components/`, `hooks/` or
   `lib/` (`AddCredentialSheet`, `ApproveGroups`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
@@ -162,10 +162,9 @@ Import rules (Biome, `biome.json`):
 - `components/`, `hooks/`, `lib/` and `feed/` never import a feature or `app/`.
 - `app/` uses a feature only through its `index.ts`, which lists what the shell may use.
 
-Biome's recommended rules are on. Twelve of them are switched off in `biome.json` because existing code breaks them
-and fixing that changes behavior (`noAssignInExpressions`, `noArrayIndexKey`, `noCommaOperator`,
-`noImportantStyles`, `noDescendingSpecificity`, `useExhaustiveDependencies` and six accessibility rules). Turn one
-back on in the pull request that fixes its findings; do not add to the list.
+Oxlint lints the TypeScript and Biome formats it; the rule set, and the rules left off with their reasons, are in
+[development.md](development.md) (Lint and format). Turn a rule back on in the pull request that fixes its
+findings; do not add to the off list.
 
 ### Rust (`crates/`)
 
@@ -222,7 +221,7 @@ similar) file anywhere else. Before adding one to an app, check that the app loa
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
 | B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models`, `nodes` (capability nodes) and `forge` (git credentials, pull requests) moved out, `fleet` holds connected computers, pairing and installs. `threads` holds covers, steps, checkpoints and the hub (`threads.Hub`: start, placement, runs, turns, moves, leases; it holds the feature services directly and reaches chat, sessions and the apps through its Host). `sessions` holds the session protocol (agent tools `sessions_*`, messages between threads, New Thread); like `threads` it sits above the features and uses the hub directly. `chat` holds messages (`chat.Messages`: reactions, edits, deletes, forwards, replies, thread tags) and the coordinator's side (`chat.Coordinator`: socket, wake queue, its tools, the agents' tools that reach the chat, the daily brief). `gateway` holds the app socket (`gateway.App`: sessions, request routing, stream subscriptions) and the daemon socket (`gateway.Daemons`: hello, heartbeats, request routing); `fleet.Machines` manages computers for the apps (list, setup code, approve or remove, scope), your chat message and decision answers are in `chat`, thread detail and usage in `threads`. The root (`broker`, about 1,700 lines in 20 files) is the wiring: config, HTTP, housekeeping, settings, phone pushes and the host adapters. In the daemon, `update` (self-update from a signed release) and `logins` (sign-ins run on the computer, shared sign-in files, model lists) and `desktops` (`desktops.Set`: the sandbox desktops and the real screen, live frames, your input) are their own packages with a Host; `runner` (`runner.Runner`) holds the agent runs: lifecycle (`run.go`), start and working folder (`start.go`), tool socket, asks and computer use (`tools.go`), holding a run for its sign-in (`login.go`), project files, checkpoints and the sandbox. No Go file is over the size limit any more: the broker's sign-in is split by provider (`auth/email.go`, `github.go`, `apple.go`, `stepup.go`) and each fake harness into `scenario.go`, `signin.go`, `turn.go` and `mcp.go`; the daemon root keeps only the wiring. `e2e/go` is one test package per feature with shared helpers in `kit/`; the packages run one after another (`-p 1`), as the single package did |
 | C | Generated names to one rule, one proto file per feature, `client-core` per screen | `client-core` done: `view/` has one file per screen (`chat`, `thread`, `inbox`, `fleet`) and `screens.rs` builds them, `core.rs` holds the folded streams, `lib.rs` only declares and exports. The web tests keep their support code in `e2e/web/support/` and the screenshot specs in `tests/shots/`. The proto split is done: `proto/protocol/v1/` has one file per feature and every language regenerates from it (Swift into `Shared/Sources/Wire/gen`). The last generated names follow the rule too: `tokens.gen.css`, `Tokens.gen.swift` and `CoreFFI/gen`. Done |
-| D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | `Screens/` is gone: every screen is in `Features/<feature>/`, no screen file over the limit. `Kit/` is gone: `Feed/` and `DesignSystem/` hold it, no file over the limit. `Client` keeps the socket and requests in `Client.swift`, with its types, sign-ins, view models and live screens in `Client*.swift` extensions; the Apple tests have `AppCase.swift` and `PlanShotsTests.swift` out of the two long files. No Apple file is over the limit. `DesignSystem` is a target of `Shared`. `Shell/` is `App/` and `Support/` is `Services/`. SwiftLint checks the hand-written Swift (`apps/apple/.swiftlint.yml`, `mise run //apps/apple:lint`, or `apple.yml` with `-f lint=true`). `swift format` has its settings (`apps/apple/.swift-format`, `mise run //apps/apple:format`) but the code is not rewritten with it yet: it changes 118 of 126 files, so it waits for a moment with no open Apple branch |
+| D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | `Screens/` is gone: every screen is in `Features/<feature>/`, no screen file over the limit. `Kit/` is gone: `Feed/` and `DesignSystem/` hold it, no file over the limit. `Client` keeps the socket and requests in `Client.swift`, with its types, sign-ins, view models and live screens in `Client*.swift` extensions; the Apple tests have `AppCase.swift` and `PlanShotsTests.swift` out of the two long files. No Apple file is over the limit. `DesignSystem` is a target of `Shared`. `Shell/` is `App/` and `Support/` is `Services/`. SwiftLint checks the hand-written Swift (`apps/apple/.swiftlint.yml`, `mise run //apps/apple:lint`, or `apple.yml` with `-f lint=true`). The code is written with `swift format` (`apps/apple/.swift-format`, `mise run //apps/apple:format`), and the lint task checks that too |
 
 A move is its own pull request: `git mv` and splits only, no behavior change, with the docs for the paths it moves and
 a smaller baseline.

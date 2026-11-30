@@ -129,11 +129,12 @@ func (a *Auth) emailFinish(w http.ResponseWriter, r *http.Request) {
 }
 
 func nameFromEmail(e string) string {
-	local := e[:strings.Index(e, "@")]
-	local = strings.FieldsFunc(local, func(r rune) bool { return r == '.' || r == '_' || r == '-' || r == '+' })[0]
-	if local == "" {
+	local, _, _ := strings.Cut(e, "@")
+	parts := strings.FieldsFunc(local, func(r rune) bool { return r == '.' || r == '_' || r == '-' || r == '+' })
+	if len(parts) == 0 {
 		return "Owner"
 	}
+	local = parts[0]
 	return strings.ToUpper(local[:1]) + local[1:]
 }
 

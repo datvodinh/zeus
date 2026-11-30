@@ -48,7 +48,8 @@ type DaemonHost interface {
 }
 
 func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *fleet.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
-	parts Parts, fg *forge.Service, host DaemonHost) *Daemons {
+	parts Parts, fg *forge.Service, host DaemonHost,
+) *Daemons {
 	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts, Forge: fg}
 }
 
@@ -105,9 +106,11 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 		return nil, err
 	}
 	old := fleet.FactsOf(m)
-	facts, _ := json.Marshal(fleet.Facts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
+	facts, _ := json.Marshal(fleet.Facts{
+		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
-		AgentsOnHost: old.AgentsOnHost, Commands: fleet.CheckedCommands(m.Role, f.Commands)})
+		AgentsOnHost: old.AgentsOnHost, Commands: fleet.CheckedCommands(m.Role, f.Commands),
+	})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	if prev := s.online.Add(d); prev != nil {
 		prev.Conn.Close("replaced")
@@ -142,7 +145,7 @@ func (s *Daemons) gone(ctx context.Context, d *fleet.Machine) {
 	s.Desktops.MachineGone(ctx, d.ID)
 	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
 	// meanwhile is waited for from its latest leaving, by that leaving's own timer.
-	go func() {
+	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
 		time.Sleep(s.cfg.MoveAfter)
 		if away, ok := s.online.AwayFor(d.ID); ok && away >= s.cfg.MoveAfter {
 			s.Hub.MoveRunsOff(context.Background(), d.ID, "the computer went offline")
@@ -150,7 +153,7 @@ func (s *Daemons) gone(ctx context.Context, d *fleet.Machine) {
 	}()
 }
 
-func (s *Daemons) CheckHeartbeats(ctx context.Context) {
+func (s *Daemons) CheckHeartbeats(_ context.Context) {
 	var stale []*fleet.Machine
 	for _, d := range s.online.All() {
 		if time.Since(d.LastSeen()) > s.cfg.OfflineAfter {

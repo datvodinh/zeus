@@ -56,7 +56,8 @@ func storedEvent(t *rapid.T, kinds map[string]int) *pb.StreamEvent {
 		ev.Kind, ev.Body = "tool_call", &pb.StreamEvent_ToolCall{ToolCall: tc}
 	default:
 		ev.Kind, ev.Body = "session_state", &pb.StreamEvent_SessionState{SessionState: &pb.SessionState{
-			State: rapid.SampledFrom([]string{"running", "idle"}).Draw(t, "state")}}
+			State: rapid.SampledFrom([]string{"running", "idle"}).Draw(t, "state"),
+		}}
 	}
 	return ev
 }
@@ -100,7 +101,7 @@ func TestReplayFoldsLikeTheLog(t *testing.T) {
 			fresh.SubscribeFrom(stream, uint64(since))
 			got := fresh.Events(stream)
 			fresh.Close()
-			var last uint64 = uint64(since)
+			last := uint64(since)
 			for _, ev := range got {
 				if ev.Seq <= last {
 					rt.Fatalf("from %d: seq %d after %d\nlog: %v\nreplay: %v", since, ev.Seq, last, all, got)

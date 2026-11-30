@@ -1,7 +1,7 @@
 import ClientKit
 import CoreFFI
-import Observation
 import DesignSystem
+import Observation
 import SwiftUI
 
 /// A place in the app. Sidebar sections on the Mac and iPad; pushed screens everywhere.
@@ -122,31 +122,49 @@ final class Nav {
 
     private static let onMac: Bool = {
         #if os(macOS)
-        true
+            true
         #else
-        false
+            false
         #endif
     }()
 
     func select(_ r: Route) {
         if compact {
             switch r {
-            case .inbox: tab = .inbox; inboxPath = []
+            case .inbox:
+                tab = .inbox
+                inboxPath = []
             case .approval(let id): approval = id
             case .library(let p):
-                if let p { openOverview(p, .files) } else { tab = .projects; projectsPath = [] }
+                if let p {
+                    openOverview(p, .files)
+                } else {
+                    tab = .projects
+                    projectsPath = []
+                }
             case .threads(let p): openOverview(p, .threads)
             case .search where desk: searching = true
-            case .search: tab = .projects; projectsPath = []; searching = true
+            case .search:
+                tab = .projects
+                projectsPath = []
+                searching = true
             case .chat(let p) where desk:
                 tab = .projects
                 if lastProject != p { projectsPath = [] }
                 lastProject = p
             case .settings: account = true
-            case .machines: tab = .machines; machinesPath = []
-            case .agents, .credentials, .machine, .agent, .harness, .credential: tab = .machines; machinesPath = [r]
-            case .schedules: tab = .schedules; schedulesPath = []
-            case .allSchedules, .schedule, .scheduleRun: tab = .schedules; schedulesPath = [r]
+            case .machines:
+                tab = .machines
+                machinesPath = []
+            case .agents, .credentials, .machine, .agent, .harness, .credential:
+                tab = .machines
+                machinesPath = [r]
+            case .schedules:
+                tab = .schedules
+                schedulesPath = []
+            case .allSchedules, .schedule, .scheduleRun:
+                tab = .schedules
+                schedulesPath = [r]
             case .thread(let id): openThread(id)
             default:
                 tab = .projects
@@ -321,9 +339,9 @@ struct RouteView: View {
 
     var body: some View {
         #if os(iOS)
-        screen.modifier(TabBarShown()).modifier(EdgeSwipe(on: !route.drivesScreen))
+            screen.modifier(TabBarShown()).modifier(EdgeSwipe(on: !route.drivesScreen))
         #else
-        screen
+            screen
         #endif
     }
 

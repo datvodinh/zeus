@@ -2,9 +2,9 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::*;
+use super::{Item, OutputVm};
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ThreadVm {
@@ -12,7 +12,7 @@ pub struct ThreadVm {
     pub project: String,
     pub title: String,
     pub goal: String,
-    /// working | needs_you | review_ready | done | failed | paused
+    /// working | `needs_you` | `review_ready` | done | failed | paused
     pub state: String,
     pub reason: String,
     pub fix: String,
@@ -39,7 +39,7 @@ pub struct ThreadVm {
 impl From<&pb::Thread> for ThreadVm {
     fn from(t: &pb::Thread) -> Self {
         let n = t.needs.clone().unwrap_or_default();
-        ThreadVm {
+        Self {
             id: t.id.clone(),
             project: t.project.clone(),
             title: t.title.clone(),
@@ -84,7 +84,7 @@ pub struct UsageVm {
 
 impl From<&pb::Usage> for UsageVm {
     fn from(u: &pb::Usage) -> Self {
-        UsageVm {
+        Self {
             login: u.login.clone(),
             provider: u.provider.clone(),
             utilization: u.utilization,
@@ -99,7 +99,7 @@ impl From<&pb::Usage> for UsageVm {
     }
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct StepVm {
@@ -110,7 +110,7 @@ pub struct StepVm {
     pub done_ms: i64,
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ContentVm {
@@ -120,7 +120,7 @@ pub struct ContentVm {
     pub diff: String,
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct RunVm {
@@ -136,7 +136,7 @@ pub struct RunVm {
 
 impl From<&pb::Run> for RunVm {
     fn from(r: &pb::Run) -> Self {
-        RunVm {
+        Self {
             id: r.id.clone(),
             machine: r.machine.clone(),
             machine_name: r.machine_name.clone(),
@@ -149,7 +149,7 @@ impl From<&pb::Run> for RunVm {
     }
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ScreenVm {
@@ -160,7 +160,7 @@ pub struct ScreenVm {
     pub caption: String,
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ThreadView {

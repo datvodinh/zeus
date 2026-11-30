@@ -1,6 +1,7 @@
 import Foundation
+
 #if canImport(ActivityKit) && os(iOS)
-import ActivityKit
+    import ActivityKit
 #endif
 
 /// What the widgets show, written by the app into the App Group: counts and titles only, never the session.
@@ -87,33 +88,33 @@ public enum GlanceStore {
 }
 
 #if canImport(ActivityKit) && os(iOS)
-/// A followed thread (or one that needs you) on the Lock Screen and in the Dynamic Island. Nothing approves from it.
-public struct ThreadActivity: ActivityAttributes {
-    public struct ContentState: Codable, Hashable, Sendable {
-        public var state: String
-        public var step: String
-        public var done: Int
-        public var total: Int
-        public var line: String
-        public init(state: String, step: String, done: Int, total: Int, line: String) {
-            self.state = state
-            self.step = step
-            self.done = done
-            self.total = total
-            self.line = line
+    /// A followed thread (or one that needs you) on the Lock Screen and in the Dynamic Island. Nothing approves from it.
+    public struct ThreadActivity: ActivityAttributes {
+        public struct ContentState: Codable, Hashable, Sendable {
+            public var state: String
+            public var step: String
+            public var done: Int
+            public var total: Int
+            public var line: String
+            public init(state: String, step: String, done: Int, total: Int, line: String) {
+                self.state = state
+                self.step = step
+                self.done = done
+                self.total = total
+                self.line = line
+            }
+        }
+
+        public var thread: String
+        public var title: String
+        public var project: String
+
+        public init(thread: String, title: String, project: String) {
+            self.thread = thread
+            self.title = title
+            self.project = project
         }
     }
-
-    public var thread: String
-    public var title: String
-    public var project: String
-
-    public init(thread: String, title: String, project: String) {
-        self.thread = thread
-        self.title = title
-        self.project = project
-    }
-}
 #endif
 
 /// Links the widgets and Live Activities open: the app routes them.

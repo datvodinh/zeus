@@ -23,8 +23,10 @@ var renewable = []string{"codex"}
 const renewWait = 5 * time.Minute
 
 // refusedWords mark a renewal the vendor refused (the sign-in is over), as against a network failure.
-var refusedWords = []string{"invalid_grant", "refresh_token_reused", "refresh_token_expired", "refresh_token_invalidated", "revoked",
-	"already been used", "signed out", "unauthorized"}
+var refusedWords = []string{
+	"invalid_grant", "refresh_token_reused", "refresh_token_expired", "refresh_token_invalidated", "revoked",
+	"already been used", "signed out", "unauthorized",
+}
 
 func (s *Service) Renew(ctx context.Context) {
 	for _, h := range renewable {
@@ -80,7 +82,7 @@ func (s *Service) renewReport(ctx context.Context, d *fleet.Machine, h string, l
 	s.renewDone(h)
 	b, err := s.Shared(ctx, h)
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // nothing shared to renew; the next due check tries again
 	}
 	if l.Ok && l.File != "" {
 		li := readLoginFile(h, l.File)

@@ -113,7 +113,9 @@ struct ScheduleDetail: View {
                 .accessibilityIdentifier("advanced")
             }
             Group2 {
-                Button { confirm = true } label: {
+                Button {
+                    confirm = true
+                } label: {
                     Text("Delete Schedule")
                         .font(Theme.F.body)
                         .foregroundStyle(Theme.danger)
@@ -190,9 +192,11 @@ struct ScheduleDetail: View {
             Sec("Grant and Policy") {
                 LabeledContent("Secrets", value: s.secrets.isEmpty ? "None" : s.secrets.joined(separator: ", "))
                 LabeledContent("Network", value: s.egress.isEmpty ? "None" : s.egress.joined(separator: ", "))
-                LabeledContent("Commands", value: s.commands.isEmpty
-                    ? (s.kind == "script" ? String(s.run.split(whereSeparator: \.isWhitespace).first ?? "") : "Agent")
-                    : s.commands.joined(separator: ", "))
+                LabeledContent(
+                    "Commands",
+                    value: s.commands.isEmpty
+                        ? (s.kind == "script" ? String(s.run.split(whereSeparator: \.isWhitespace).first ?? "") : "Agent")
+                        : s.commands.joined(separator: ", "))
             }
         }
         .boardForm()
@@ -204,7 +208,15 @@ struct ScheduleDetail: View {
     }
 
     private func act(_ action: String) async {
-        if await model.run(.scheduleAct(.with { $0.id = s.id; $0.action = action })) != nil { await changed() }
+        if await model.run(
+            .scheduleAct(
+                .with {
+                    $0.id = s.id
+                    $0.action = action
+                })) != nil
+        {
+            await changed()
+        }
     }
 }
 
@@ -220,9 +232,12 @@ struct AllRuns: View {
             Group2 {
                 ForEach(Array(runs.enumerated()), id: \.element.id) { i, r in
                     if i > 0 { Sep() }
-                    Cell(r.when, action: {
-                        if !r.thread.isEmpty, s.kind == "agent" { nav.open(.thread(r.thread)) } else { nav.open(.scheduleRun(project, s.id, r.id)) }
-                    }) { Text(r.result) }
+                    Cell(
+                        r.when,
+                        action: {
+                            if !r.thread.isEmpty, s.kind == "agent" { nav.open(.thread(r.thread)) } else { nav.open(.scheduleRun(project, s.id, r.id)) }
+                        }
+                    ) { Text(r.result) }
                     .accessibilityIdentifier("run-row")
                 }
             }
@@ -270,7 +285,15 @@ struct ScheduleRunScreen: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Run Again") {
                             Task {
-                                if await model.run(.scheduleAct(.with { $0.id = schedule; $0.action = "run_now" })) != nil { nav.back() }
+                                if await model.run(
+                                    .scheduleAct(
+                                        .with {
+                                            $0.id = schedule
+                                            $0.action = "run_now"
+                                        })) != nil
+                                {
+                                    nav.back()
+                                }
                             }
                         }
                         .accessibilityIdentifier("run-again")

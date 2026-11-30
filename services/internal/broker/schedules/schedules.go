@@ -249,8 +249,10 @@ func (s *Service) Set(ctx context.Context, by string, in *pb.Schedule) (*pb.Sche
 		s.scheduleChanged(ctx, "schedule.created", sc)
 		if by == "coordinator" {
 			// The coordinator's schedule shows in the chat, where you can pause it.
-			s.host.Emit(ctx, eventlog.ChatStream(sc.Project), &pb.StreamEvent{Id: "sch:" + sc.Id, Kind: "schedule.created",
-				Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc}}})
+			s.host.Emit(ctx, eventlog.ChatStream(sc.Project), &pb.StreamEvent{
+				Id: "sch:" + sc.Id, Kind: "schedule.created",
+				Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc}},
+			})
 		}
 	}
 	return sc, nil

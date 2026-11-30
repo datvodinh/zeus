@@ -18,5 +18,18 @@ build-backend = "hatchling.build"
 [tool.ruff]
 line-length = 110
 
+# Lint rules (docs/development.md, Lint and format): bugs, async mistakes, performance, security, annotations.
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = [
+  "E", "W", "F", "I", "UP", "B", "A", "C4", "SIM", "PIE", "RET", "ISC", "PTH", "N",
+  "ASYNC", "PERF", "FURB", "RUF", "PL", "S", "BLE", "ANN", "ARG", "TC", "LOG", "T20", "DTZ",
+]
+ignore = [
+  "ANN401",  # LiveKit objects are passed through untyped
+  "ARG002",  # every backend takes the same arguments, used or not
+  "PLC0415", # the Cua SDK and Xlib are imported where they are needed, so the sidecar starts without them
+  "PLR2004", # small literal numbers (ports, sizes) are clearer inline
+  "PLR0912", # the JSON-RPC dispatcher is one long branch on the method name
+  "PLR0913", # screen calls carry x, y, button and friends
+  "PLR0917",
+]

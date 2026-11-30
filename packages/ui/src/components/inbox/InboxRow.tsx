@@ -22,7 +22,6 @@ export function InboxRow({
   onClick?: () => void;
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a row holds a nested Open button
     <div
       role="button"
       tabIndex={0}

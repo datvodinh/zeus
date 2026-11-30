@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -62,8 +63,10 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: codex app-server")
 		os.Exit(2)
 	}
-	f := &fake{home: os.Getenv("CODEX_HOME"), stateDir: os.Getenv("FAKE_STATE"), used: map[int]bool{}, waiting: map[string]chan json.RawMessage{},
-		last: map[string]any{}, vars: map[string]any{}, ctx: context.Background(), model: "gpt-5.5-codex"}
+	f := &fake{
+		home: os.Getenv("CODEX_HOME"), stateDir: os.Getenv("FAKE_STATE"), used: map[int]bool{}, waiting: map[string]chan json.RawMessage{},
+		last: map[string]any{}, vars: map[string]any{}, ctx: context.Background(), model: "gpt-5.5-codex",
+	}
 	if f.home == "" {
 		f.home = filepath.Join(f.stateDir, "codex-home")
 	}
@@ -148,7 +151,7 @@ func (f *fake) note(method string, params any) {
 func (f *fake) ask(method string, params any) json.RawMessage {
 	f.mu.Lock()
 	f.reqN++
-	id := fmt.Sprint(f.reqN + 1000)
+	id := strconv.Itoa(f.reqN + 1000)
 	ch := make(chan json.RawMessage, 1)
 	f.waiting[id] = ch
 	f.mu.Unlock()
@@ -166,10 +169,14 @@ func (f *fake) models() any {
 	}
 	efforts := []map[string]any{{"reasoningEffort": "low"}, {"reasoningEffort": "medium"}, {"reasoningEffort": "high"}}
 	return []map[string]any{
-		{"id": "fake-codex-large", "model": "fake-codex-large", "displayName": "Fake Large", "description": "The fake's default",
-			"hidden": false, "isDefault": true, "supportedReasoningEfforts": efforts, "defaultReasoningEffort": "medium"},
-		{"id": "fake-codex-small", "model": "fake-codex-small", "displayName": "Fake Small", "description": "Fast and small",
-			"hidden": false, "isDefault": false, "supportedReasoningEfforts": efforts, "defaultReasoningEffort": "low"},
+		{
+			"id": "fake-codex-large", "model": "fake-codex-large", "displayName": "Fake Large", "description": "The fake's default",
+			"hidden": false, "isDefault": true, "supportedReasoningEfforts": efforts, "defaultReasoningEffort": "medium",
+		},
+		{
+			"id": "fake-codex-small", "model": "fake-codex-small", "displayName": "Fake Small", "description": "Fast and small",
+			"hidden": false, "isDefault": false, "supportedReasoningEfforts": efforts, "defaultReasoningEffort": "low",
+		},
 	}
 }
 
@@ -198,8 +205,10 @@ func (f *fake) handle(m msg) {
 			f.reply(m.ID, map[string]any{"type": "apiKey"})
 		case "chatgptAuthTokens":
 			f.tokens = s("accessToken")
-			f.record("cx_tokens_login", map[string]any{"hash": hashOf(f.tokens), "account": s("chatgptAccountId"), "plan": s("chatgptPlanType"),
-				"home_has_auth": fileExists(f.authFile())})
+			f.record("cx_tokens_login", map[string]any{
+				"hash": hashOf(f.tokens), "account": s("chatgptAccountId"), "plan": s("chatgptPlanType"),
+				"home_has_auth": fileExists(f.authFile()),
+			})
 			f.reply(m.ID, map[string]any{"type": "chatgptAuthTokens"})
 		case "chatgptDeviceCode":
 			id := randID("login_")
@@ -264,10 +273,14 @@ func (f *fake) startThread(m msg, p map[string]any) {
 	for n := range servers {
 		names = append(names, n)
 	}
-	f.record("cx_start", map[string]any{"method": m.Method, "resumed": resumed, "cwd": f.cwd, "approval": p["approvalPolicy"], "sandbox": p["sandbox"],
-		"model": f.model, "instructions": s("developerInstructions"), "mcp": names, "config": cfg, "home": f.home, "has_openai_env": os.Getenv("OPENAI_API_KEY") != ""})
+	f.record("cx_start", map[string]any{
+		"method": m.Method, "resumed": resumed, "cwd": f.cwd, "approval": p["approvalPolicy"], "sandbox": p["sandbox"],
+		"model": f.model, "instructions": s("developerInstructions"), "mcp": names, "config": cfg, "home": f.home, "has_openai_env": os.Getenv("OPENAI_API_KEY") != "",
+	})
 	f.connectMCP(servers)
-	f.reply(m.ID, map[string]any{"thread": map[string]any{"id": id}, "model": f.model, "modelProvider": "openai", "cwd": f.cwd,
-		"approvalPolicy": p["approvalPolicy"], "sandbox": map[string]any{"type": "dangerFullAccess"}})
+	f.reply(m.ID, map[string]any{
+		"thread": map[string]any{"id": id}, "model": f.model, "modelProvider": "openai", "cwd": f.cwd,
+		"approvalPolicy": p["approvalPolicy"], "sandbox": map[string]any{"type": "dangerFullAccess"},
+	})
 	f.note("thread/started", map[string]any{"thread": map[string]any{"id": id}})
 }

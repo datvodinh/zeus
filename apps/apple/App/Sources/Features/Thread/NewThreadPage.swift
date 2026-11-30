@@ -35,10 +35,12 @@ struct NewThreadPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaBar(edge: .bottom) {
             Composer(placeholder: "Message thread", stream: "new-thread:\(project)") { text, _ in
-                let r = await model.run(.threadSpawn(.with {
-                    $0.project = project
-                    $0.goal = text
-                }))
+                let r = await model.run(
+                    .threadSpawn(
+                        .with {
+                            $0.project = project
+                            $0.goal = text
+                        }))
                 guard case .threadDetail(let d)? = r?.result else { return false }
                 model.haptic(.send)
                 nav.replaceTop(with: .thread(d.thread.id))
@@ -47,7 +49,7 @@ struct NewThreadPage: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         #if os(iOS)
-        .toolbar(.hidden, for: .navigationBar)
+            .toolbar(.hidden, for: .navigationBar)
         #endif
         .onAppear { nav.focusComposer += 1 }
         .region("new-thread-page")

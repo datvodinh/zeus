@@ -10,20 +10,20 @@ final class AgentSignInTests: ShotCase {
 
     /// The coordinator starts "start: openai …" threads on Codex; "waits" ones on linux-03, which has no sign-in of its own.
     private static let coordinator = #"""
-    {"rules":[
-     {"match":["chat.message","start: openai waits"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","prefer":["linux-03"]},"harness":"codex"}}]},
-     {"match":["chat.message","start: openai"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"codex"}}]},
-     {"match":["New event"],"steps":[{"sleep_ms":1}]}
-    ]}
-    """#
+        {"rules":[
+         {"match":["chat.message","start: openai waits"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","prefer":["linux-03"]},"harness":"codex"}}]},
+         {"match":["chat.message","start: openai"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"codex"}}]},
+         {"match":["New event"],"steps":[{"sleep_ms":1}]}
+        ]}
+        """#
 
     /// A Codex run that reports how much of the ChatGPT plan is used.
     private static let worker = #"""
-    {"rules":[
-     {"match":["start: openai busy"],"steps":[{"usage":0.42},{"text":"Done."}]},
-     {"match":["start: openai"],"steps":[{"text":"Done."}]}
-    ]}
-    """#
+        {"rules":[
+         {"match":["start: openai busy"],"steps":[{"usage":0.42},{"text":"Done."}]},
+         {"match":["start: openai"],"steps":[{"text":"Done."}]}
+        ]}
+        """#
 
     private func harnessRow(_ h: String) -> XCUIElement { el("harness-row-\(h)") }
 
@@ -62,8 +62,9 @@ final class AgentSignInTests: ShotCase {
         shot("SignInNoComputer")
 
         // A computer with Codex, signed out on its own: Try Again runs Codex's device sign-in there.
-        try await broker.machine("linux-02", scenario: Self.worker, harnesses: ["claude-code", "codex", "opencode", "computer-use"],
-                                 extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
+        try await broker.machine(
+            "linux-02", scenario: Self.worker, harnesses: ["claude-code", "codex", "opencode", "computer-use"],
+            extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
         tap("sign-in-retry")
         method("ChatGPT").tap()
         let code = el("sign-in-code")

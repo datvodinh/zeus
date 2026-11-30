@@ -218,8 +218,10 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 		f, err := s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
 			// The version it replaces stays (FileVersions), until upkeep drops it.
-			_ = s.q.KeepFileVersion(ctx, store.KeepFileVersionParams{ProjectID: project, Path: p, Version: cur.Version, Blob: cur.Blob, Sha256: cur.Sha256,
-				Size: cur.Size, Actor: cur.Actor, ThreadID: cur.ThreadID, UpdatedAt: cur.UpdatedAt})
+			_ = s.q.KeepFileVersion(ctx, store.KeepFileVersionParams{
+				ProjectID: project, Path: p, Version: cur.Version, Blob: cur.Blob, Sha256: cur.Sha256,
+				Size: cur.Size, Actor: cur.Actor, ThreadID: cur.ThreadID, UpdatedAt: cur.UpdatedAt,
+			})
 			s.fileChanged(ctx, f, "updated", "")
 			return f, false, nil
 		}

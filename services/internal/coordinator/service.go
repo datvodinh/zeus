@@ -85,7 +85,7 @@ func (s *Service) Run(ctx context.Context) error {
 		}
 		backoff = min(backoff*2, 30*time.Second)
 	}
-	return nil
+	return nil //nolint:nilerr // a lost connection is retried; Run ends only when ctx does
 }
 
 func (s *Service) session(ctx context.Context) error {
@@ -93,12 +93,12 @@ func (s *Service) session(ctx context.Context) error {
 	u = strings.Replace(strings.Replace(u, "https://", "wss://", 1), "http://", "ws://", 1)
 	h := http.Header{}
 	h.Set("Authorization", "Bearer "+s.cfg.Token)
-	ws, _, err := websocket.Dial(ctx, u+"/v1/coordinator", &websocket.DialOptions{HTTPHeader: h})
+	ws, _, err := websocket.Dial(ctx, u+"/v1/coordinator", &websocket.DialOptions{HTTPHeader: h}) //nolint:bodyclose // the websocket owns the response body
 	if err != nil {
 		return err
 	}
 	conn := wire.New(ws)
-	conn.OnEvent = func(ectx context.Context, ev *pb.Event) {
+	conn.OnEvent = func(_ context.Context, ev *pb.Event) {
 		if w := ev.GetWake(); w != nil {
 			go s.runWake(ctx, conn, w)
 		}
@@ -206,8 +206,10 @@ func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	spec := harness.Spec{
 		Binary: s.cfg.HarnessBins[host.Harness], Cwd: s.cfg.WorkDir, HomeDir: home, Model: host.Model, Prompt: prompt, Resume: w.ResumeSession,
 		SystemPrompt: brief, Env: env, AllowedTools: append([]string{""}, ToolNames()...),
-		MCP: &harness.MCPServer{Name: "coordinator", URL: hs.URL, Headers: map[string]string{"Authorization": "Bearer " + hs.Token},
-			Command: s.cfg.Self, Args: []string{"mcp", "--sock", sock}},
+		MCP: &harness.MCPServer{
+			Name: "coordinator", URL: hs.URL, Headers: map[string]string{"Authorization": "Bearer " + hs.Token},
+			Command: s.cfg.Self, Args: []string{"mcp", "--sock", sock},
+		},
 	}
 	p, err := a.Start(wctx, spec)
 	if err != nil {

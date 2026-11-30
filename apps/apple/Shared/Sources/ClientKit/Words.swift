@@ -8,9 +8,9 @@ extension MachineVm: Identifiable {}
 extension OutputVm: Identifiable {}
 extension RunVm: Identifiable {}
 
-public extension ThreadVm {
+extension ThreadVm {
     /// The one line under a thread's title.
-    var stateLine: String {
+    public var stateLine: String {
         if !scheduleLabel.isEmpty, state == "done" || state == "review_ready" { return "Scheduled · \(scheduleLabel)" }
         if state == "paused", !reason.isEmpty { return "Paused · \(reason)" }
         if state == "needs_you" { return reason.isEmpty ? "Needs you" : reason }
@@ -19,7 +19,7 @@ public extension ThreadVm {
         return ["working": "Working", "review_ready": "Review ready", "done": "Done", "paused": "Paused"][state] ?? ""
     }
 
-    var inTurn: Bool { active && state == "working" }
+    public var inTurn: Bool { active && state == "working" }
 }
 
 /// A tool call from a feed.
@@ -39,7 +39,8 @@ public struct ToolCall: Identifiable, Sendable, Equatable {
 
     public var command: String? {
         guard let d = input.data(using: .utf8),
-              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+            let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any]
+        else { return nil }
         return o["command"] as? String
     }
 
@@ -79,19 +80,19 @@ public enum FeedRow: Identifiable, Sendable {
     }
 }
 
-public extension Item {
+extension Item {
     /// Reactions, edit, delete, reply and forward marks on a message (contract 19); nil for every other item.
-    var marks: MarksVm? {
+    public var marks: MarksVm? {
         switch self {
         case .message(_, _, _, _, _, _, _, _, _, _, _, let m), .you(_, _, _, _, _, let m), .agent(_, _, _, let m): return m
         default: return nil
         }
     }
 
-    var itemId: String {
+    public var itemId: String {
         switch self {
         case .message(let id, _, _, _, _, _, _, _, _, _, _, _), .you(let id, _, _, _, _, _), .agent(let id, _, _, _),
-             .thought(let id, _, _), .quiet(let id, _, _), .question(let id, _, _), .turnEnd(let id, _, _):
+            .thought(let id, _, _), .quiet(let id, _, _), .question(let id, _, _), .turnEnd(let id, _, _):
             return id
         case .tool(let id, _, _, _, _, _, _, _, _, _): return id
         case .thread(let id, _, _): return id
@@ -103,10 +104,10 @@ public extension Item {
         }
     }
 
-    var tsMs: Int64 {
+    public var tsMs: Int64 {
         switch self {
         case .message(_, let ts, _, _, _, _, _, _, _, _, _, _), .you(_, let ts, _, _, _, _), .agent(_, let ts, _, _), .thought(_, let ts, _),
-             .quiet(_, let ts, _), .question(_, let ts, _), .turnEnd(_, let ts, _):
+            .quiet(_, let ts, _), .question(_, let ts, _), .turnEnd(_, let ts, _):
             return ts
         case .tool(_, let ts, _, _, _, _, _, _, _, _): return ts
         case .thread(_, let ts, _): return ts
@@ -124,11 +125,14 @@ public enum Feed {
     public static func rows(_ items: [Item]) -> [FeedRow] {
         var out: [FeedRow] = []
         for it in items {
-            if case .tool(let id, let ts, let status, let category, let title, let native, let input, let output,
-                          let exit, let content) = it {
+            if case .tool(
+                let id, let ts, let status, let category, let title, let native, let input, let output,
+                let exit, let content) = it
+            {
                 if native.hasPrefix("mcp__agent__") { continue }
-                let t = ToolCall(id: id, tsMs: ts, status: status, category: category, title: title, native: native,
-                                 input: input, output: output, exitCode: exit, content: content)
+                let t = ToolCall(
+                    id: id, tsMs: ts, status: status, category: category, title: title, native: native,
+                    input: input, output: output, exitCode: exit, content: content)
                 if case .tools(let gid, var list)? = out.last {
                     list.append(t)
                     out[out.count - 1] = .tools(id: gid, list)
@@ -155,10 +159,12 @@ public enum Feed {
     public static func lastTerminal(_ tv: ThreadView) -> (caption: String, lines: [String]) {
         for it in tv.items.reversed() {
             guard case .tool(_, _, let status, _, let title, let native, let input, let output, _, let content) = it,
-                  !native.hasPrefix("mcp__") else { continue }
+                !native.hasPrefix("mcp__")
+            else { continue }
             var cmd = title
             if let d = input.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-               let c = o["command"] as? String {
+                let c = o["command"] as? String
+            {
                 cmd = c
             }
             let text = output.isEmpty ? content.map(\.text).joined(separator: "\n") : output
@@ -172,21 +178,23 @@ public enum Feed {
 }
 
 /// How an approval reads in the Inbox.
-public extension ApprovalVm {
-    static let monoActions: Set<String> = ["shell", "secret", "push", "push_branch", "file_write", "file_read", "network",
-                                           "capability", "schedule", "cu_action"]
+extension ApprovalVm {
+    public static let monoActions: Set<String> = [
+        "shell", "secret", "push", "push_branch", "file_write", "file_read", "network",
+        "capability", "schedule", "cu_action"
+    ]
 
-    var isMono: Bool { Self.monoActions.contains(action) }
+    public var isMono: Bool { Self.monoActions.contains(action) }
 
-    var isNode: Bool { action == "capability" && !nodeName.isEmpty }
+    public var isNode: Bool { action == "capability" && !nodeName.isEmpty }
 
-    var actionText: String {
+    public var actionText: String {
         if action == "pair" { return "Add \(detail.isEmpty ? machine : detail)" }
         if action == "peer_message" { return why.isEmpty ? String(detail.split(separator: "\n").first ?? "") : why }
         return detail.isEmpty ? action : detail
     }
 
-    var consequence: String {
+    public var consequence: String {
         if action == "peer_message" { return "To \(threadTitle)" }
         if action == "schedule" { return why }
         if isNode { return "\(nodeName) · \(write ? "Write" : "Read")" }
@@ -198,23 +206,23 @@ public extension ApprovalVm {
         ][action] ?? ""
     }
 
-    var threadWord: String {
+    public var threadWord: String {
         if action == "peer_message" { return "from \(fromTitle)" }
         return action == "schedule" ? "New schedule" : threadTitle
     }
 
-    var amount: String? {
+    public var amount: String? {
         guard let r = detail.range(of: #"\$[\d,]+(\.\d+)?"#, options: .regularExpression) else { return nil }
         return String(detail[r])
     }
 
     /// Items that must open the detail (no swipe, no notification action): Prod, secrets, schedules, nodes and the rest
     /// that ask for a closer look.
-    var needsDetail: Bool {
+    public var needsDetail: Bool {
         env == "prod" || ["schedule", "pair", "secret", "push_branch"].contains(action) || isNode
     }
 
-    var factLines: [(key: String, value: String)] {
+    public var factLines: [(key: String, value: String)] {
         facts.map { f in
             guard let i = f.firstIndex(of: " ") else { return (f, "") }
             return (String(f[..<i]), String(f[f.index(after: i)...]))
@@ -222,7 +230,7 @@ public extension ApprovalVm {
     }
 
     /// A rule pattern for a command: the words before its flags and paths, then *.
-    var rulePattern: String {
+    public var rulePattern: String {
         guard action == "shell" || action == "push" else { return detail }
         let words = detail.split(whereSeparator: \.isWhitespace).map(String.init)
         var keep: [String] = []

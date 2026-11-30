@@ -27,14 +27,19 @@ struct ChatScreen: View {
                 if chat.items.isEmpty, outbox.isEmpty {
                     Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    FeedScroll(last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
-                               jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }) {
+                    FeedScroll(
+                        last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
+                        jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }
+                    ) {
                         FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
                         ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
                     }
-                    .environment(\.questionSeen, { id, on in
-                        if on { seen.insert(id) } else { seen.remove(id) }
-                    })
+                    .environment(
+                        \.questionSeen,
+                        { id, on in
+                            if on { seen.insert(id) } else { seen.remove(id) }
+                        }
+                    )
                     .region("chat-feed")
                 }
             } skeleton: {
@@ -73,8 +78,9 @@ struct ChatScreen: View {
         .inlineTitle()
         .toolbar {
             if nav.compact {
-                ChatBar(nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
-                        pane: nav.pane, top: nav.projectsPath.last)
+                ChatBar(
+                    nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
+                    pane: nav.pane, top: nav.projectsPath.last)
             }
         }
         .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {

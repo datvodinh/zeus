@@ -2,8 +2,9 @@ import ClientKit
 import CoreFFI
 import DesignSystem
 import SwiftUI
+
 #if os(iOS)
-import UIKit
+    import UIKit
 #endif
 
 /// Signing in to one harness, the way its CLI does, in one 548 pt sheet whose steps change in place
@@ -16,16 +17,21 @@ struct SignInSheet: View {
     let harness: String
     var method: String?
 
-    enum Step: Equatable { case loading, pick, provider(String), running, key, done, offline, failed(String) }
+    enum Step: Equatable {
+        case loading, pick
+        case provider(String)
+        case running, key, done, offline
+        case failed(String)
+    }
 
     @State private var step = Step.loading
     @State private var chosen: LoginMethod?
     @State private var opened = false
     @State private var pasted = ""
     #if os(iOS)
-    @State private var clipboard = false
+        @State private var clipboard = false
     #else
-    @State private var clipboard = true
+        @State private var clipboard = true
     #endif
     @State private var busy = false
     @State private var now = Date()
@@ -136,7 +142,7 @@ struct SignInSheet: View {
                             .foregroundStyle(Theme.text)
                             .autocorrectionDisabled()
                             #if os(iOS)
-                            .textInputAutocapitalization(.never)
+                                .textInputAutocapitalization(.never)
                             #endif
                             .focused($typing)
                             .opacity(typing || pasted.isEmpty ? 1 : 0)
@@ -192,7 +198,12 @@ struct SignInSheet: View {
         Group {
             if clipboard {
                 PasteButton(payloadType: String.self) { got in
-                    if let s = got.first { Task { @MainActor in pasted = s.trimmingCharacters(in: .whitespacesAndNewlines); typing = false } }
+                    if let s = got.first {
+                        Task { @MainActor in
+                            pasted = s.trimmingCharacters(in: .whitespacesAndNewlines)
+                            typing = false
+                        }
+                    }
                 }
                 .labelStyle(.titleOnly)
             } else {
@@ -205,13 +216,13 @@ struct SignInSheet: View {
         .tint(Theme.fill)
         .accessibilityIdentifier("paste")
         #if os(iOS)
-        .onAppear { clipboard = UIPasteboard.general.hasStrings }
-        .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
-            clipboard = UIPasteboard.general.hasStrings
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-            clipboard = UIPasteboard.general.hasStrings
-        }
+            .onAppear { clipboard = UIPasteboard.general.hasStrings }
+            .onReceive(NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)) { _ in
+                clipboard = UIPasteboard.general.hasStrings
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                clipboard = UIPasteboard.general.hasStrings
+            }
         #endif
     }
 
@@ -224,9 +235,11 @@ struct SignInSheet: View {
                     if i > 0 { Sep() }
                     let sub = p.methods.first { $0.kind == "subscription" }
                     let using = sub != nil && SignIn.signedIn(login) && login?.kind == "subscription"
-                    Cell(SignIn.providerName(p.id),
-                         sub: using ? SignIn.plan(login!) : sub.map { "\($0.label) or API key" } ?? "API key",
-                         action: { if p.methods.count > 1 { step = .provider(p.id) } else if let m = p.methods.first { choose(m) } }) {
+                    Cell(
+                        SignIn.providerName(p.id),
+                        sub: using ? SignIn.plan(login!) : sub.map { "\($0.label) or API key" } ?? "API key",
+                        action: { if p.methods.count > 1 { step = .provider(p.id) } else if let m = p.methods.first { choose(m) } }
+                    ) {
                         if using { SignedInMark() }
                     }
                     .accessibilityElement(children: .combine)
@@ -298,9 +311,14 @@ struct SignInSheet: View {
             }
         } else if let s = live, s.kind == "open_url" || s.kind == "paste_code" {
             numbered(1, "Approve on \(host(s.url))", later: false) {
-                Button("Open") { if let u = URL(string: s.url) { openURL(u); opened = true } }
-                    .buttonStyle(.pillPrimary)
-                    .accessibilityIdentifier("open-sign-in-page")
+                Button("Open") {
+                    if let u = URL(string: s.url) {
+                        openURL(u)
+                        opened = true
+                    }
+                }
+                .buttonStyle(.pillPrimary)
+                .accessibilityIdentifier("open-sign-in-page")
             }
             numbered(2, pasted.isEmpty ? "Paste the code" : "Code pasted", later: !opened && pasted.isEmpty) {
                 pasteButton
@@ -346,7 +364,7 @@ struct SignInSheet: View {
         case .running where live?.kind == "confirm_code":
             Button(opened ? "Open Again" : "Copy Code and Open") {
                 #if os(iOS)
-                UIPasteboard.general.string = live?.code
+                    UIPasteboard.general.string = live?.code
                 #endif
                 if let u = URL(string: live?.url ?? "") { openURL(u) }
                 opened = true
@@ -444,41 +462,5 @@ struct SignInSheet: View {
                 step = .failed(error.localizedDescription)
             }
         }
-    }
-}
-
-/// How an ended sign-in reaches you: a question panel with one action row that opens the sign-in sheet
-/// (design system 37). Inside a sheet it takes the well's fills.
-struct SignInPanel: View {
-    @Environment(Client.self) private var client
-    let harness: String
-    var waiting = 0
-    var inSheet = false
-    @State private var open = false
-
-    var body: some View {
-        let done = SignIn.signedIn(client.logins[harness])
-        VStack(alignment: .leading, spacing: 0) {
-            Text("\(Fmt.harness(harness)) needs you to sign in to \(SignIn.vendor(harness)) again.")
-                .font(.scaled(size: 19)).foregroundStyle(Theme.text2)
-                .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 10)
-            if done {
-                Label("Signed in", systemImage: "checkmark")
-                    .font(.scaled(size: 17)).foregroundStyle(Theme.text2)
-                    .frame(height: 52).padding(.horizontal, 16).padding(.bottom, 17)
-                    .accessibilityIdentifier("sign-in-panel-done")
-            } else {
-                OptionRow(title: "Sign In",
-                          detail: waiting > 1 ? "Then the \(waiting) threads continue." : "This thread continues by itself.",
-                          chevron: true, fill: inSheet ? Color.white.opacity(0.12) : Theme.bg3) { open = true }
-                    .accessibilityIdentifier("sign-in-panel-action")
-            }
-        }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(inSheet ? Color.white.opacity(0.07) : Theme.bg2))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("sign-in-panel")
-        .sheet(isPresented: $open) { SignInSheet(harness: harness) }
-        .task { if client.logins[harness] == nil { _ = try? await client.loadLogins() } }
     }
 }

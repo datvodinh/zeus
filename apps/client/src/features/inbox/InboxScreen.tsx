@@ -33,7 +33,7 @@ export function InboxScreen({ id: target }: { id?: string }) {
     !q || `${a.projectName} ${a.threadTitle} ${a.detail} ${a.action}`.toLowerCase().includes(q.toLowerCase());
   const pending = inbox.pending
     .filter((a) => !held.has(a.id) && match(a))
-    .sort((a, b) => b.createdMs - a.createdMs);
+    .toSorted((a, b) => b.createdMs - a.createdMs);
   const messages = pending.filter((a) => a.action === "peer_message");
   const asks = pending.filter((a) => a.action !== "peer_message");
   const prod = asks.filter((a) => a.env === "prod");
@@ -152,7 +152,7 @@ export function InboxScreen({ id: target }: { id?: string }) {
             </InboxGroup>
           )}
         </div>
-        {showDetail && sel && (
+        {showDetail && (
           <div className="mdet" data-testid="approval-detail">
             {sel.action === "peer_message" ? (
               <MessageDetail key={sel.id} a={sel} held={held.has(sel.id)} onDone={() => next(sel.id)} />

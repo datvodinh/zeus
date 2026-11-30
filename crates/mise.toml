@@ -1,4 +1,4 @@
 [tasks.check]
 dir = "{{config_root}}/.."
-run = ["cargo fmt --all --check", "cargo clippy --all-targets -- -D warnings"]
+run = ["tools/lint/lint.sh rust"]
 # default-members only; the desktop lane checks apps/desktop/src-tauri

@@ -158,45 +158,45 @@ extension View {
     /// A sheet's own background.
     public func sheetBackground() -> some View {
         #if os(iOS)
-        presentationBackground(Theme.bg2)
+            presentationBackground(Theme.bg2)
         #else
-        background(Theme.bg2)
+            background(Theme.bg2)
         #endif
     }
 
     /// A full sheet: bg2 behind, bg3 groups (the Mac keeps its translucent groups).
     public func sheetStyle() -> some View {
         #if os(iOS)
-        environment(\.groupFill, Theme.bg3).environment(\.inSheet, true).presentationBackground(Theme.bg2)
+            environment(\.groupFill, Theme.bg3).environment(\.inSheet, true).presentationBackground(Theme.bg2)
         #else
-        environment(\.inSheet, true)
+            environment(\.inSheet, true)
         #endif
     }
 
     /// The column or inspector background behind the system chrome on iPhone and iPad; the Mac keeps its own.
     public func navBackground(_ color: Color) -> some View {
         #if os(iOS)
-        containerBackground(color, for: .navigation)
+            containerBackground(color, for: .navigation)
         #else
-        self
+            self
         #endif
     }
 
     /// A sheet's smallest size on the Mac; iPhone and iPad sheets size themselves.
     public func sheetSize(_ width: CGFloat, _ height: CGFloat) -> some View {
         #if os(macOS)
-        frame(minWidth: width, minHeight: height)
+            frame(minWidth: width, minHeight: height)
         #else
-        self
+            self
         #endif
     }
 
     /// Inline title on iOS; nothing on the Mac.
     public func inlineTitle() -> some View {
         #if os(iOS)
-        navigationBarTitleDisplayMode(.inline)
+            navigationBarTitleDisplayMode(.inline)
         #else
-        self
+            self
         #endif
     }
 
@@ -293,15 +293,15 @@ extension View {
     @ViewBuilder
     public func region(_ id: String) -> some View {
         #if DEBUG
-        overlay(alignment: .topLeading) {
-            Color.clear
-                .frame(width: 1, height: 1)
-                .accessibilityElement()
-                .accessibilityLabel(id)
-                .accessibilityIdentifier(id)
-        }
+            overlay(alignment: .topLeading) {
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityLabel(id)
+                    .accessibilityIdentifier(id)
+            }
         #else
-        self
+            self
         #endif
     }
 }
@@ -314,7 +314,7 @@ extension View {
             .tint(Theme.text2)
             .environment(\.defaultMinListRowHeight, Theme.S.cellHeight)
             #if os(iOS)
-            .listSectionSpacing(Theme.S.section)
+                .listSectionSpacing(Theme.S.section)
             #endif
     }
 }

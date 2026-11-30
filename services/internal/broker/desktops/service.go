@@ -59,8 +59,10 @@ type Service struct {
 }
 
 func New(cfg Config, q *store.Queries, a *auth.Auth, online *fleet.Online, host Host) *Service {
-	return &Service{cfg: cfg, q: q, auth: a, online: online, host: host,
-		watchers: map[string]map[Viewer]watchMode{}, driving: map[string]Viewer{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{}}
+	return &Service{
+		cfg: cfg, q: q, auth: a, online: online, host: host,
+		watchers: map[string]map[Viewer]watchMode{}, driving: map[string]Viewer{}, desks: map[string]*pb.Desktop{}, handBack: map[string]*time.Timer{},
+	}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

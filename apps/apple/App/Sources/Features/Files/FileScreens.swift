@@ -56,9 +56,13 @@ struct FilesScreen: View {
         .toolbar {
             if root, pick == nil {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { search() } label: { Image(systemName: "magnifyingglass") }
-                        .accessibilityLabel("Search Files")
-                        .accessibilityIdentifier("files-search")
+                    Button {
+                        search()
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .accessibilityLabel("Search Files")
+                    .accessibilityIdentifier("files-search")
                 }
             }
         }
@@ -110,7 +114,8 @@ struct FilesScreen: View {
         let dirs = entries.filter { $0.isDir && $0.path != ".trash" }
         let order = ["outputs": 0, "uploads": 1, "memory": 3]
         let folders = dirs.sorted { a, b in
-            let x = order[a.path] ?? 2, y = order[b.path] ?? 2
+            let x = order[a.path] ?? 2
+            let y = order[b.path] ?? 2
             return x != y ? x < y : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
         }
         let files = entries.filter { !$0.isDir }.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
@@ -162,9 +167,11 @@ struct FilesScreen: View {
     }
 
     private func row(_ e: Protocol_V1_FileEntry) -> some View {
-        return FileRow(project: project, entry: e, title: e.isDir ? FileWords.folder(e.path) : nil, sub: sub(e), lock: e.path == "memory", copy: !e.conflictOf.isEmpty,
-                       count: e.isDir ? Int(e.childCount) : nil, dim: offline && !e.isDir && !FileLink.saved(e, project: project),
-                       highlight: fresh.contains(e.path)) { open(e) }
+        return FileRow(
+            project: project, entry: e, title: e.isDir ? FileWords.folder(e.path) : nil, sub: sub(e), lock: e.path == "memory", copy: !e.conflictOf.isEmpty,
+            count: e.isDir ? Int(e.childCount) : nil, dim: offline && !e.isDir && !FileLink.saved(e, project: project),
+            highlight: fresh.contains(e.path)
+        ) { open(e) }
     }
 
     private func sub(_ e: Protocol_V1_FileEntry) -> Text? {
@@ -207,8 +214,16 @@ struct FilesScreen: View {
                                 .accessibilityIdentifier("file-restore")
                         }
                         .contextMenu {
-                            Button { Task { await restore(e) } } label: { Label("Restore", systemImage: "arrow.uturn.backward") }
-                            Button(role: .destructive) { Task { await deleteNow(e) } } label: { Label("Delete Now", systemImage: "trash") }
+                            Button {
+                                Task { await restore(e) }
+                            } label: {
+                                Label("Restore", systemImage: "arrow.uturn.backward")
+                            }
+                            Button(role: .destructive) {
+                                Task { await deleteNow(e) }
+                            } label: {
+                                Label("Delete Now", systemImage: "trash")
+                            }
                         }
                 }
             }
@@ -236,10 +251,12 @@ struct FilesScreen: View {
 
     private func restore(_ e: Protocol_V1_FileEntry) async {
         do {
-            _ = try await client.call(.fileRestore(.with {
-                $0.project = project
-                $0.path = e.path
-            }), { if case .file(let x) = $0 { x } else { nil } })
+            _ = try await client.call(
+                .fileRestore(
+                    .with {
+                        $0.project = project
+                        $0.path = e.path
+                    }), { if case .file(let x) = $0 { x } else { nil } })
             model.show("Restored")
             await load()
         } catch {
@@ -249,10 +266,12 @@ struct FilesScreen: View {
 
     private func deleteNow(_ e: Protocol_V1_FileEntry) async {
         do {
-            try await client.send(.fileDelete(.with {
-                $0.project = project
-                $0.path = e.path
-            }))
+            try await client.send(
+                .fileDelete(
+                    .with {
+                        $0.project = project
+                        $0.path = e.path
+                    }))
             await load()
         } catch {
             model.show(AppModel.cause(error))
@@ -347,14 +366,21 @@ struct FilesCount: View {
         Text(line)
             .task(id: project) { await client.watching(["files:\(project)"]) }
             .task(id: client.rev("files:\(project)")) {
-                guard let all = try? await client.call(.filesList(.with {
-                    $0.project = project
-                    $0.recursive = true
-                }), { if case .files(let x) = $0 { x.files } else { nil } }) else { return }
+                guard
+                    let all = try? await client.call(
+                        .filesList(
+                            .with {
+                                $0.project = project
+                                $0.recursive = true
+                            }), { if case .files(let x) = $0 { x.files } else { nil } })
+                else { return }
                 let live = all.filter { !$0.path.hasPrefix(".trash/") && !$0.isDir }
                 let conflicts = live.filter { !$0.conflictOf.isEmpty }.count
-                line = live.isEmpty ? "" : "\(live.count) file\(live.count == 1 ? "" : "s")"
-                    + (conflicts > 0 ? " \u{00B7} \(conflicts) conflict\(conflicts == 1 ? "" : "s")" : "")
+                line =
+                    live.isEmpty
+                    ? ""
+                    : "\(live.count) file\(live.count == 1 ? "" : "s")"
+                        + (conflicts > 0 ? " \u{00B7} \(conflicts) conflict\(conflicts == 1 ? "" : "s")" : "")
             }
     }
 }

@@ -40,8 +40,10 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	if err != nil {
 		return nil, err
 	}
-	args := []string{"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-		"--include-partial-messages", "--permission-mode", "bypassPermissions", "--setting-sources", "project,local"}
+	args := []string{
+		"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+		"--include-partial-messages", "--permission-mode", "bypassPermissions", "--setting-sources", "project,local",
+	}
 	if s.Model != "" {
 		args = append(args, "--model", s.Model)
 	}

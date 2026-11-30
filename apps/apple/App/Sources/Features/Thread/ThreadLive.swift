@@ -264,8 +264,9 @@ struct PipScreen: View {
                         let start = point(corner, g.size)
                         let end = CGPoint(x: start.x + e.predictedEndTranslation.width, y: start.y + e.predictedEndTranslation.height)
                         withAnimation(.spring(duration: 0.35)) {
-                            corner = Alignment(horizontal: end.x < g.size.width / 2 ? .leading : .trailing,
-                                               vertical: end.y < g.size.height / 2 ? .top : .bottom)
+                            corner = Alignment(
+                                horizontal: end.x < g.size.width / 2 ? .leading : .trailing,
+                                vertical: end.y < g.size.height / 2 ? .top : .bottom)
                             drag = .zero
                         }
                     }

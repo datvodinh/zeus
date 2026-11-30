@@ -1,7 +1,7 @@
 import ClientKit
 import CoreFFI
-import Observation
 import DesignSystem
+import Observation
 import SwiftUI
 
 /// A message you can act on (design system 45): its stream and id, its text, whether you wrote it, and who a reply to it
@@ -47,12 +47,14 @@ final class MessageActions {
 
     func react(_ m: MessageRef, _ emoji: String, on: Bool, model: AppModel) {
         Task {
-            await model.run(.messageReact(.with {
-                $0.stream = m.stream
-                $0.message = m.id
-                $0.emoji = emoji
-                $0.on = on
-            }))
+            await model.run(
+                .messageReact(
+                    .with {
+                        $0.stream = m.stream
+                        $0.message = m.id
+                        $0.emoji = emoji
+                        $0.on = on
+                    }))
         }
     }
 
@@ -65,10 +67,13 @@ final class MessageActions {
         timers[m.id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(MessageActions.undoSeconds))
             guard !Task.isCancelled else { return }
-            let ok = await model.run(.messageDelete(.with {
-                $0.stream = m.stream
-                $0.message = m.id
-            })) != nil
+            let ok =
+                await model.run(
+                    .messageDelete(
+                        .with {
+                            $0.stream = m.stream
+                            $0.message = m.id
+                        })) != nil
             self?.timers[m.id] = nil
             withAnimation(.easeOut(duration: 0.25)) {
                 self?.deleting.remove(m.id)
@@ -80,7 +85,7 @@ final class MessageActions {
     /// Five seconds of Undo; UI tests stretch it (E2E_UNDO_SECONDS), since each test step takes about a second.
     nonisolated static var undoSeconds: Double {
         #if DEBUG
-        if let s = ProcessInfo.processInfo.environment["E2E_UNDO_SECONDS"].flatMap(Double.init) { return s }
+            if let s = ProcessInfo.processInfo.environment["E2E_UNDO_SECONDS"].flatMap(Double.init) { return s }
         #endif
         return 5
     }
@@ -106,11 +111,13 @@ final class MessageActions {
         guard let m = editing else { return false }
         editing = nil
         guard text != m.text else { return true }
-        return await model.run(.messageEdit(.with {
-            $0.stream = m.stream
-            $0.message = m.id
-            $0.text = text
-        })) != nil
+        return await model.run(
+            .messageEdit(
+                .with {
+                    $0.stream = m.stream
+                    $0.message = m.id
+                    $0.text = text
+                })) != nil
     }
 }
 
@@ -196,7 +203,9 @@ struct MarkLine: View {
                 if !marks.forwardedTo.isEmpty || !marks.forwardedFrom.isEmpty { Text(verbatim: "\u{00B7}") }
             }
             if !marks.forwardedTo.isEmpty {
-                Button { nav.open(.thread(marks.forwardedTo)) } label: {
+                Button {
+                    nav.open(.thread(marks.forwardedTo))
+                } label: {
                     HStack(spacing: 8) {
                         Text("Forwarded to \(Text(marks.forwardedToTitle).fontWeight(.semibold).foregroundStyle(Theme.text2))")
                             .lineLimit(1)
@@ -262,20 +271,35 @@ struct TimeMark: View {
 
 /// A post cut at six lines (design system 49): the ellipsis, then "More" on its own line; "Less" folds it again.
 struct MoreText<Content: View>: View {
+    /// False for a post too short to reach six lines at any text size: it is drawn once, with no second copy laid
+    /// out to measure it.
+    var long = true
     @ViewBuilder let content: (Int?) -> Content
     @State private var open = false
     @State private var cut: CGFloat = 0
     @State private var full: CGFloat = 0
 
     var body: some View {
+        if long { measured } else { content(nil) }
+    }
+
+    private var measured: some View {
         VStack(alignment: .leading, spacing: 0) {
             content(open ? nil : 6)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cut = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    cut = $0
+                }
                 .background(alignment: .topLeading) {
                     content(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .hidden()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { full = $0 }
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            full = $0
+                        }
                         .accessibilityHidden(true)
                 }
             if open || full > cut + 2 {

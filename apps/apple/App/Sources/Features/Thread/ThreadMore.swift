@@ -38,10 +38,10 @@ struct ThreadMore: View {
                 Button("Details", systemImage: "info.circle") { afterMenu { nav.inspector = true } }
                     .accessibilityIdentifier("toggle-details")
                 #if os(iOS)
-                Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen", systemImage: "lock") {
-                    Follows.shared.toggle(id)
-                }
-                .accessibilityIdentifier("follow")
+                    Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen", systemImage: "lock") {
+                        Follows.shared.toggle(id)
+                    }
+                    .accessibilityIdentifier("follow")
                 #endif
             }
             Section {
@@ -59,19 +59,19 @@ struct ThreadMore: View {
             }
         } label: {
             #if os(macOS)
-            Image(systemName: "ellipsis")
+                Image(systemName: "ellipsis")
             #else
-            Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                .contentShape(Circle())
+                Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
+                    .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
+                    .contentShape(Circle())
             #endif
         }
         // On the Mac it is a toolbar button the system draws, like the buttons beside it.
         #if os(macOS)
-        .menuIndicator(.hidden)
+            .menuIndicator(.hidden)
         #else
-        .buttonStyle(.plain)
-        .glassEffect(.regular, in: .circle)
+            .buttonStyle(.plain)
+            .glassEffect(.regular, in: .circle)
         #endif
         .accessibilityLabel("More")
         .accessibilityIdentifier("thread-more")
@@ -88,10 +88,14 @@ struct ThreadMore: View {
     /// Resolve, reopen, stop, pause or resume a thread. Resolve and Reopen offer Undo.
     @MainActor
     static func act(_ id: String, _ action: String, model: AppModel, undo: Bool = true) async {
-        guard await model.run(.threadAct(.with {
-            $0.thread = id
-            $0.action = action
-        })) != nil else { return }
+        guard
+            await model.run(
+                .threadAct(
+                    .with {
+                        $0.thread = id
+                        $0.action = action
+                    })) != nil
+        else { return }
         if undo {
             model.show(action == "resolve" ? "Resolved" : "Reopened", action: "Undo") {
                 Task { await act(id, action == "resolve" ? "reopen" : "resolve", model: model, undo: false) }

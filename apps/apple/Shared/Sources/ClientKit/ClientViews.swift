@@ -3,25 +3,35 @@ import Foundation
 import Observation
 import SwiftProtobuf
 import Wire
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// The view models the core builds for each screen.
 extension Client {
     public func chat(_ project: String) -> ChatView {
         track(Streams.chat(project))
-        return core.chat(project: project)
+        if let v = views.chats[project] { return v }
+        let v = core.chat(project: project)
+        views.chats[project] = v
+        return v
     }
 
     public func thread(_ id: String) -> ThreadView {
         track(Streams.thread(id))
-        return core.thread(id: id)
+        if let v = views.threads[id] { return v }
+        let v = core.thread(id: id)
+        views.threads[id] = v
+        return v
     }
 
     public func threads(_ project: String) -> [ThreadVm] {
         track(Streams.chat(project))
-        return core.threads(project: project)
+        if let v = views.lists[project] { return v }
+        let v = core.threads(project: project)
+        views.lists[project] = v
+        return v
     }
 
     public func inbox() -> InboxView {
@@ -32,5 +42,20 @@ extension Client {
     public func fleet() -> FleetView {
         track(Streams.fleet)
         return core.fleet()
+    }
+}
+
+/// The views the core last built, kept until the next event. Building one folds a whole stream and copies it out of
+/// the core, and a feed asks again for every row it draws, so a scroll with nothing new must not pay for that.
+/// Every event clears all of it: an event on one stream can change a thread that other streams' views show.
+final class ViewCache {
+    var chats: [String: ChatView] = [:]
+    var threads: [String: ThreadView] = [:]
+    var lists: [String: [ThreadVm]] = [:]
+
+    func clear() {
+        chats.removeAll(keepingCapacity: true)
+        threads.removeAll(keepingCapacity: true)
+        lists.removeAll(keepingCapacity: true)
     }
 }
