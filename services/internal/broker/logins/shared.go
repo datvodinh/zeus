@@ -4,17 +4,17 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
 )
 
 // loginNames are what a thread waiting on each harness's sign-in says; harness names stay in the Inbox row.
-var loginNames = map[string]string{"codex": "ChatGPT", "opencode": "ChatGPT", "grok-build": "Grok"}
+var loginNames = map[string]string{"codex": "ChatGPT", "opencode": "ChatGPT", "grok-build": "Grok", "claude-code": "Claude"}
 
 // loginReport: a machine's device-code sign-in shows in the Inbox under Sign In until it ends. A run waiting on it
 // leaves its thread needing you.
-func (s *Service) Report(ctx context.Context, d *fleet.Machine, l *pb.LoginReport) error {
+func (s *Service) Report(ctx context.Context, d *computers.Machine, l *pb.LoginReport) error {
 	name := s.host.MachineName(ctx, d.ID)
 	id := "login:" + l.Harness + ":" + d.ID
 	what := loginNames[l.Harness]

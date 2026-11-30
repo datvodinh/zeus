@@ -3,7 +3,6 @@ package broker
 import (
 	"context"
 	"crypto/tls"
-	"embed"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -25,15 +24,16 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/blob"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
 	"example.com/app/services/internal/broker/web"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/db"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/blob"
 )
 
 // Config is the broker's runtime configuration.
@@ -110,9 +110,6 @@ type Server struct {
 	blobs                           *blob.Store
 	apns                            *push.APNs
 }
-
-//go:embed all:db/migrations
-var migrationsFS embed.FS
 
 // New opens the database, runs migrations and loads keys.
 //
@@ -238,9 +235,9 @@ func migrate(dsn string) error {
 	if err != nil {
 		return err
 	}
-	db := stdlib.OpenDB(*cfg)
-	defer func() { _ = db.Close() }()
-	sub, err := fs.Sub(migrationsFS, "db/migrations")
+	conn := stdlib.OpenDB(*cfg)
+	defer func() { _ = conn.Close() }()
+	sub, err := fs.Sub(db.Migrations, "migrations")
 	if err != nil {
 		return err
 	}
@@ -249,7 +246,7 @@ func migrate(dsn string) error {
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err
 	}
-	return goose.Up(db, ".")
+	return goose.Up(conn, ".")
 }
 
 // Run serves both listeners until ctx ends.

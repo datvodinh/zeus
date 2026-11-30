@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -310,9 +311,10 @@ func TestMachineClaudeSignIn(t *testing.T) {
 	}
 }
 
-// With no Claude token stored, the first machine runs the setup once: its sign-in page waits in the Inbox, a wrong
-// code brings a fresh page in the same item, the right one stores the token, and a machine paired later signs in
-// with it without any sign-in of its own.
+// With no Claude token kept anywhere, the first machine runs the setup once: its sign-in page waits in the Inbox, a
+// wrong code brings a fresh page in the same item, the right one makes that machine keep the token, and a machine
+// paired later gets it from there, sealed, without any sign-in of its own. While the machine that keeps it is off, a
+// run elsewhere waits for it by name.
 func TestClaudeTokenOnce(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -355,14 +357,41 @@ func TestClaudeTokenOnce(t *testing.T) {
 		t.Fatal("a code for an ended sign-in was accepted")
 	}
 
+	if kept, _ := os.ReadFile(filepath.Join(first.State, "kept", "claude-code.json")); !strings.Contains(string(kept), "sk-ant-oat01-fake-setup-token") {
+		t.Fatalf("the first machine keeps the token: %q", kept)
+	}
+	if rows := b.Strings(`SELECT kind FROM credentials WHERE kind = 'claude_token'`); len(rows) != 0 {
+		t.Fatalf("the broker stores the token: %v", rows)
+	}
+	// The first machine takes no more runs, so the next ones land on the later machine.
+	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: l.Machine, Decision: "update", Role: "coordinator"}})
 	later := b.Pair(app, stack.MachineOpts{Name: "later", Role: "code", Scenario: kit.WorkerChat, ExtraEnv: []string{"FAKE_SETUP_TOKEN=1", "FAKE_REQUIRE_TOKEN=1"}})
-	first.Proc.Kill()
 	th := kit.StartThread(t, app, pr.Id, "start: chat")
 	kit.WaitFinished(t, app, th.Id, 1)
 	st := kit.Calls(later.Calls(), "start")
 	sum := sha256.Sum256([]byte("sk-ant-oat01-fake-setup-token-0123456789abcdefghij"))
 	if len(st) != 1 || st[0]["has_oauth"] != true || st[0]["oauth_hash"] != hex.EncodeToString(sum[:4]) {
 		t.Fatalf("later machine %v", st)
+	}
+	if _, err := os.Stat(filepath.Join(later.State, "kept", "claude-code.json")); err == nil {
+		t.Fatal("the later machine keeps a copy of the token")
+	}
+
+	// The machine that keeps the token goes off: a run on the later machine waits for it, then goes on.
+	first.Proc.Kill()
+	app.Wait("fleet", 60*time.Second, "the first machine is off", func(ev *pb.StreamEvent) bool {
+		c := ev.GetComputer().GetMachine()
+		return ev.Kind == "computer.offline" && c.GetName() == "first"
+	})
+	waits := kit.StartThread(t, app, pr.Id, "start: chat again")
+	app.Wait("chat:"+pr.Id, 60*time.Second, "the thread waits for the first machine", func(ev *pb.StreamEvent) bool {
+		x := ev.GetThreadState().GetThread()
+		return x.GetId() == waits.Id && x.State == "needs_you" && x.Reason == "Waiting for first to come back"
+	})
+	first.Run()
+	kit.WaitFinished(t, app, waits.Id, 1)
+	if st := kit.Calls(later.Calls(), "start"); len(st) != 2 || st[1]["has_oauth"] != true {
+		t.Fatalf("the waiting run got the token once the first machine was back: %v", st)
 	}
 	for _, ev := range app.Events("inbox") {
 		if l := ev.GetLoginRequired(); l != nil && l.MachineName == "later" {

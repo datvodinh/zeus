@@ -4,25 +4,26 @@ package broker
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/app/services/internal/broker/agents"
-	"example.com/app/services/internal/broker/chat"
 	"example.com/app/services/internal/broker/credentials"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/desktops"
-	"example.com/app/services/internal/broker/files"
 	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/forge"
 	"example.com/app/services/internal/broker/gateway"
-	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/logins"
-	"example.com/app/services/internal/broker/memory"
 	"example.com/app/services/internal/broker/models"
-	"example.com/app/services/internal/broker/nodes"
-	"example.com/app/services/internal/broker/projects"
 	"example.com/app/services/internal/broker/relay"
-	"example.com/app/services/internal/broker/schedules"
-	"example.com/app/services/internal/broker/sessions"
-	"example.com/app/services/internal/broker/threads"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/agents"
+	"example.com/app/services/internal/project/chat"
+	"example.com/app/services/internal/project/desktops"
+	"example.com/app/services/internal/project/files"
+	"example.com/app/services/internal/project/forge"
+	"example.com/app/services/internal/project/inbox"
+	"example.com/app/services/internal/project/memory"
+	"example.com/app/services/internal/project/nodes"
+	"example.com/app/services/internal/project/projects"
+	"example.com/app/services/internal/project/schedules"
+	"example.com/app/services/internal/project/sessions"
+	"example.com/app/services/internal/project/threads"
 )
 
 // features are the broker's feature packages (docs/structure.md). Each one reaches the rest of the broker only
@@ -37,7 +38,7 @@ type features struct {
 
 // controlSide is who you are, your computers and your secrets.
 type controlSide struct {
-	online      *fleet.Online
+	online      *computers.Online
 	installs    *fleet.Installs
 	pairing     *fleet.Pairing
 	machines    *fleet.Machines
@@ -75,7 +76,7 @@ type edge struct {
 
 //nolint:gocritic // hugeParam: called once at start
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
-	online := fleet.NewOnline()
+	online := computers.NewOnline()
 	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
 	var f features
 	f.online = online
@@ -84,7 +85,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s})
 	f.memory = memory.New(q, s.log, memoryHost{s})
 	f.files = files.New(q, s.blobs, filesHost{s})
-	f.logins = logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery}, q, s.lease, online, s.logger, loginsHost{s})
+	f.logins = logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery, SealWait: cfg.RelayTimeout}, q, s.lease, s.ca, online, s.logger, loginsHost{s})
 	f.desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
 		q, s.auth, online, desktopsHost{s})
 	f.inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, s.auth, s.logger, inboxHost{s})
@@ -94,9 +95,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.models = models.New(q, s.lease, s.logger, modelsHost{s})
 	f.covers = threads.NewCovers(q, s.blobs, s.logger)
 	f.steps = threads.NewSteps(q, s.log, s.blobs, s.logger)
-	f.checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, s.log, s.blobs, pair, online, s.logger, threadsHost{s})
+	f.checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, s.log, s.blobs, filesHost{s}, online, s.logger, threadsHost{s})
 	f.nodes = nodes.New(q, online, nodesHost{s})
-	f.forge = forge.New(q, s.gh, s.lease, cfg.GitHubAPIURL, s.log, online, s.blobs, s.logger, forgeHost{threadsHost{s}})
+	f.forge = forge.New(q, forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, s.lease, s.log, online, s.blobs, s.logger, forgeHost{threadsHost{s}})
 	f.machines = fleet.NewMachines(q, pool, s.ca, online, pair, f.installs, machinesHost{s})
 	f.hub = threads.NewHub(q, pool, s.log, s.lease, online, s.logger, threads.Parts{
 		Agents: f.agents, Checkpoints: f.checkpoints, Credentials: f.credentials,

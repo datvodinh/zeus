@@ -78,12 +78,17 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | `-commands` | A capability node's commands file |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
 | `-update-health` | How long a new version has to connect before rollback (default 1m) |
+| `-records-url` (`DAEMON_RECORDS_URL`) | A Postgres database to keep the records of the projects this computer hosts in; without it the daemon runs its own ([Records](#records)) |
+| `-records-bin` (`DAEMON_RECORDS_BIN`) | A folder with `initdb`, `pg_ctl` and `postgres` to run in place of the pinned download |
 
 `DAEMON_NO_SANDBOX=1` turns off the bubblewrap sandbox probe.
 
-State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), the machine cert and the broker CA,
-the machine id and daemon URL, the pinned release key, `homes/<harness>` (each harness's own config and sign-ins),
-`work/<thread id>` (thread folders and worktrees), and markers such as `codex-login-offered`.
+State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), `box.key` (X25519, the key sealed
+messages for this computer open with), the machine cert and the broker CA, the machine id and daemon URL, the pinned
+release key, `kept/<harness>.json` (the shared sign-ins this computer keeps for your others,
+[agents.md](agents.md#shared-sign-ins)), `homes/<harness>` (each harness's own config and sign-ins),
+`work/<thread id>` (thread folders and worktrees), `records/` on a computer that hosts a project
+([Records](#records)), and markers such as `codex-login-offered`.
 
 ### Connection
 
@@ -104,6 +109,41 @@ its commands. Facts are reported by the machine; placement trusts them.
 The broker adds what it sees: online or not, `activity` (`work` while a run is active on it, `idle`, `off`),
 `last_seen_ms` (its last heartbeat) and `last_active_ms` (when its latest agent run or scheduled script started or
 ended), which the iPhone shows as "Idle · 2h".
+
+### Records
+
+The computer that hosts a project keeps a database for that project's records (ADR 0007,
+`services/internal/daemon/records`). A computer that hosts nothing has none.
+
+```mermaid
+flowchart LR
+    first["First coordinator turn or relayed call<br/>(or a records folder from before)"] --> given{"-records-url given?"}
+    given -- yes --> use["Use that database"]
+    given -- no --> bin{"Postgres unpacked<br/>in the user cache?"}
+    bin -- no --> dl["Download the pinned build,<br/>check its SHA-256, unpack"]
+    bin -- yes --> init
+    dl --> init["initdb on first use,<br/>then pg_ctl start on a free loopback port"]
+    init --> ready["records: ready"]
+    use --> ready
+```
+
+- **When it opens.** With the first coordinator turn or relayed call the computer gets, and at start on a computer
+  that has a `records/` folder from before. It opens in the background: a turn never waits for it.
+- **Its own Postgres.** Without `-records-url` the daemon runs PostgreSQL 17 itself. The build comes from the
+  embedded-postgres-binaries releases on Maven Central (Linux and macOS on x86-64 and arm64, Windows on x86-64), is
+  checked against a SHA-256 pinned in the daemon and unpacked once into `<user cache dir>/app-daemon`. `-records-bin`
+  runs binaries you installed instead.
+- **Where it lives.** `<state>/records/data` is the data folder, `password` the one password (0600), `postgres.log`
+  its log. It listens on `127.0.0.1` on a free port chosen at each start, has no unix socket and asks for the
+  password (`scram-sha-256`).
+- **Life.** It stops with the daemon. A daemon that died leaves it running; the next one stops that server and
+  starts its own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
+- **What it says.** `HostInfo.records` through the relay: `state` (`starting`, `ready`, `failed`), `engine`
+  ("PostgreSQL 17.12"), `managed`, `error` and `since_ms` (when this computer first made the database). A failure is
+  tried again after a minute.
+
+Today the database holds only the day it was made. The project's chat, threads and the rest move into it in the
+next steps ([gaps.md](gaps.md)); until then the broker answers for them.
 
 ## Capability nodes
 

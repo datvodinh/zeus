@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"example.com/app/services/internal/seam"
 )
 
 // App is one GitHub App.
@@ -120,21 +122,13 @@ func (a *App) do(ctx context.Context, method, path, auth string, body, out any) 
 		if e.Message == "" {
 			e.Message = res.Status
 		}
-		return &Error{Status: res.StatusCode, Message: e.Message}
+		return &seam.GitHubError{Status: res.StatusCode, Message: e.Message}
 	}
 	if out != nil {
 		return json.Unmarshal(b, out)
 	}
 	return nil
 }
-
-// Error is a GitHub API refusal.
-type Error struct {
-	Status  int
-	Message string
-}
-
-func (e *Error) Error() string { return fmt.Sprintf("GitHub: %s (%d)", e.Message, e.Status) }
 
 // installation finds the app's installation that covers owner/name.
 func (a *App) installation(ctx context.Context, repo string) (int64, error) {
@@ -153,7 +147,7 @@ func (a *App) installation(ctx context.Context, repo string) (int64, error) {
 		ID int64 `json:"id"`
 	}
 	if err := a.do(ctx, http.MethodGet, "/repos/"+repo+"/installation", "Bearer "+j, nil, &in); err != nil {
-		var ge *Error
+		var ge *seam.GitHubError
 		if errors.As(err, &ge) && ge.Status == http.StatusNotFound {
 			return 0, fmt.Errorf("the GitHub App is not installed on %s", repo)
 		}
@@ -172,7 +166,7 @@ func (a *App) TokenFor(ctx context.Context, repos []string) (Token, error) {
 }
 
 // ChecksTokenFor is an installation token that only reads repos' checks and commit statuses. GitHub refuses it
-// (Error 422) while the app has no permission to read checks.
+// (seam.GitHubError 422) while the app has no permission to read checks.
 func (a *App) ChecksTokenFor(ctx context.Context, repos []string) (Token, error) {
 	return a.token(ctx, repos, "checks", map[string]string{"checks": "read", "statuses": "read"})
 }

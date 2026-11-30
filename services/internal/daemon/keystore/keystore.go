@@ -1,6 +1,7 @@
 package keystore
 
 import (
+	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/x509"
@@ -8,6 +9,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"example.com/app/services/internal/common/sealbox"
 )
 
 // LoadOrCreate returns the machine key, creating it on first use. The file is readable only by its owner.
@@ -44,4 +47,23 @@ func LoadOrCreate(dir string) (ed25519.PrivateKey, error) {
 		return nil, err
 	}
 	return priv, nil
+}
+
+// LoadOrCreateBox returns the key this computer takes sealed messages on (X25519), creating it on first use.
+func LoadOrCreateBox(dir string) (*ecdh.PrivateKey, error) {
+	path := filepath.Join(dir, "box.key")
+	if b, err := os.ReadFile(path); err == nil {
+		return ecdh.X25519().NewPrivateKey(b)
+	}
+	k, err := sealbox.NewKey()
+	if err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(path, k.Bytes(), 0o600); err != nil {
+		return nil, err
+	}
+	return k, nil
 }

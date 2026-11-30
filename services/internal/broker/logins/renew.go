@@ -7,14 +7,16 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/eventlog"
 )
 
-// The keeper: only the broker's copy of a shared sign-in renews, one renewal at a time, on one computer that has the
-// CLI, with the CLI's own code (contract section 17). It renews when less than half the access token's life is
-// left, and at least every Config.LoginRenewEvery. Only Codex has a known renewal call; Grok Build and OpenCode
-// renew in file mode and send the changed file back (loginFileChanged).
+// Renewal: only the keeper's copy of a shared sign-in renews, one renewal at a time, on the computer that keeps it,
+// with the CLI's own code (contract section 17). The broker only says when: less than half the access token's life
+// is left, and at least every Config.LoginRenewEvery. Only Codex has a known renewal call; Grok Build and OpenCode
+// renew in file mode and the run's computer sends the changed file back to the keeper, sealed (loginFileChanged).
 
 // renewable are the harnesses the keeper renews.
 var renewable = []string{"codex"}
@@ -30,8 +32,8 @@ var refusedWords = []string{
 
 func (s *Service) Renew(ctx context.Context) {
 	for _, h := range renewable {
-		b, err := s.Shared(ctx, h)
-		if err != nil || b.State == "expired" || !s.renewDue(b) {
+		row, err := s.Shared(ctx, h)
+		if err != nil || row.State == "expired" || !s.renewDue(row) {
 			continue
 		}
 		s.mu.Lock()
@@ -45,12 +47,13 @@ func (s *Service) Renew(ctx context.Context) {
 		}
 		s.renewing[h] = time.Now()
 		s.mu.Unlock()
-		d := s.signinMachine(ctx, h)
+		d := s.online.Get(row.MachineID)
 		if d == nil {
+			// The keeper is off: it renews when it is back.
 			s.renewDone(h)
 			continue
 		}
-		if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRenew{LoginRenew: &pb.LoginRenew{Id: loginID(h), Harness: h, File: b.File}}}); err != nil {
+		if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginRenew{LoginRenew: &pb.LoginRenew{Id: loginID(h), Harness: h}}}); err != nil {
 			s.renewDone(h)
 			continue
 		}
@@ -58,16 +61,17 @@ func (s *Service) Renew(ctx context.Context) {
 	}
 }
 
-func (s *Service) renewDue(b *Blob) bool {
+func (s *Service) renewDue(row store.SharedLogin) bool {
 	now := time.Now().UnixMilli()
 	every := s.cfg.RenewEvery
 	if every <= 0 {
 		every = 24 * time.Hour
 	}
-	if now-b.RenewedMs >= every.Milliseconds() {
+	renewed, expires := pgval.Ms(row.RenewedAt), pgval.Ms(row.ExpiresAt)
+	if now-renewed >= every.Milliseconds() {
 		return true
 	}
-	return b.ExpiresMs > 0 && b.ExpiresMs-now < (b.ExpiresMs-b.RenewedMs)/2
+	return expires > 0 && expires-now < (expires-renewed)/2
 }
 
 func (s *Service) renewDone(h string) {
@@ -76,25 +80,21 @@ func (s *Service) renewDone(h string) {
 	s.mu.Unlock()
 }
 
-// renewReport stores the renewed file, or marks the sign-in expired when the vendor refused the renewal and raises
-// the harness's one sign-in item. Anything else is retried at the next due check.
-func (s *Service) renewReport(ctx context.Context, d *fleet.Machine, h string, l *pb.LoginReport) error {
+// renewReport notes the keeper renewed its copy (or took a renewed file a run sent back), or marks the sign-in expired
+// when the vendor refused the renewal and raises the harness's one sign-in item. Anything else is retried at the
+// next due check. Only the keeper's word counts.
+func (s *Service) renewReport(ctx context.Context, d *computers.Machine, h string, l *pb.LoginReport) error {
 	s.renewDone(h)
-	b, err := s.Shared(ctx, h)
-	if err != nil {
-		return nil //nolint:nilerr // nothing shared to renew; the next due check tries again
+	row, err := s.Shared(ctx, h)
+	if err != nil || row.MachineID != d.ID {
+		return nil //nolint:nilerr // nothing this computer keeps; the next due check tries again
 	}
-	if l.Ok && l.File != "" {
-		li := readLoginFile(h, l.File)
-		b.File, b.RenewedMs, b.State, b.Hint = l.File, time.Now().UnixMilli(), "ok", ""
-		if !li.Expires.IsZero() {
-			b.ExpiresMs = li.Expires.UnixMilli()
-		}
-		if err := s.putSharedLogin(ctx, h, b); err != nil {
+	if l.Ok {
+		if err := s.keptBy(ctx, d, h, l); err != nil {
 			return err
 		}
+		_ = s.q.SetSharedLoginPending(ctx, store.SetSharedLoginPendingParams{Harness: h})
 		s.host.Audit(ctx, d.ID, "login.renewed", map[string]string{"harness": h})
-		s.pushLoginUpdated(ctx, h, false)
 		s.loginChanged(ctx, h)
 		return nil
 	}
@@ -103,8 +103,7 @@ func (s *Service) renewReport(ctx context.Context, d *fleet.Machine, h string, l
 		s.logger.Warn("login renewal failed, trying again later", "harness", h, "err", l.Error)
 		return nil
 	}
-	b.State, b.Hint = "expired", "The sign-in ended. Sign in again."
-	if err := s.putSharedLogin(ctx, h, b); err != nil {
+	if err := s.q.SetSharedLoginState(ctx, store.SetSharedLoginStateParams{Harness: h, State: "expired", Hint: "The sign-in ended. Sign in again."}); err != nil {
 		return err
 	}
 	s.host.Audit(ctx, d.ID, "login.expired", map[string]string{"harness": h})

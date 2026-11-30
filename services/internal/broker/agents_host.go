@@ -5,10 +5,11 @@ import (
 	"slices"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/agents"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/policy"
+	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/agents"
+	"example.com/app/services/internal/project/policy"
 )
 
 // agentsHost and credentialsHost are what the agents and credentials packages may use from the rest of the broker.
@@ -22,7 +23,18 @@ func (h agentsHost) ReplacePaused(ctx context.Context) { h.s.hub.ReplacePaused(c
 
 type credentialsHost struct{ agentsHost }
 
-func (h credentialsHost) StopClaudeSetup(ctx context.Context) { h.s.logins.StopClaudeSetup(ctx) }
+func (h credentialsHost) TakeClaudeToken(ctx context.Context, who auth.Identity, token string) error {
+	return h.s.logins.TakeToken(ctx, who, "claude-code", token)
+}
+
+func (h credentialsHost) EndClaudeToken(ctx context.Context, who auth.Identity) error {
+	_, err := h.s.logins.End(ctx, who, &pb.LoginEnd{Id: "login:claude-code"})
+	return err
+}
+
+func (h credentialsHost) ClaudeToken(ctx context.Context) []*pb.CredentialInfo {
+	return h.s.logins.Credentials(ctx)
+}
 
 func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
 	d := h.s.daemonFor(text(r.MachineID))
@@ -50,14 +62,18 @@ func (h modelsHost) ProviderOf(harness, model string) string { return providerOf
 
 // MachineWith is an online machine that has the harness (that machine only, when set). One paired only to run
 // coordinators is left out: agents never run there.
-func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *fleet.Machine {
-	var ds []*fleet.Machine
+func (h modelsHost) Keeper(ctx context.Context, harness string) string {
+	return h.s.logins.Keeper(ctx, harness)
+}
+
+func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *computers.Machine {
+	var ds []*computers.Machine
 	for _, d := range h.s.online.All() {
 		if only == "" || d.ID == only {
 			ds = append(ds, d)
 		}
 	}
-	slices.SortFunc(ds, func(a, b *fleet.Machine) int {
+	slices.SortFunc(ds, func(a, b *computers.Machine) int {
 		if a.ID < b.ID {
 			return -1
 		}
@@ -65,7 +81,7 @@ func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *flee
 	})
 	for _, d := range ds {
 		m, err := h.s.q.GetMachine(ctx, d.ID)
-		if err != nil || m.Status != "approved" || m.Role == fleet.RoleCoordinator {
+		if err != nil || m.Status != "approved" || m.Role == computers.RoleCoordinator {
 			continue
 		}
 		if slices.Contains(usableHarnesses(m, factsOf(m).Harnesses, nil), harness) {

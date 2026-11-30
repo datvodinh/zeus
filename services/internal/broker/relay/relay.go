@@ -10,11 +10,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/relaytoken"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // Signer signs relay tokens with the key every paired computer can check (the broker CA).
@@ -26,7 +26,7 @@ type Signer interface {
 type Service struct {
 	q       *store.Queries
 	signer  Signer
-	online  *fleet.Online
+	online  *computers.Online
 	timeout time.Duration
 
 	mu      sync.Mutex
@@ -40,7 +40,7 @@ type waiter struct {
 }
 
 // New makes the relay. A computer has timeout to answer (15 s when zero).
-func New(q *store.Queries, signer Signer, online *fleet.Online, timeout time.Duration) *Service {
+func New(q *store.Queries, signer Signer, online *computers.Online, timeout time.Duration) *Service {
 	if timeout <= 0 {
 		timeout = 15 * time.Second
 	}

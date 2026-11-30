@@ -131,6 +131,7 @@ message Request {
     ModelsReport models_report = 66;
     LoginFileChanged login_file_changed = 67;
     DiffReport diff_report = 68;
+    LoginSealed login_sealed = 152;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
@@ -222,6 +223,8 @@ message Event {
     LoginUpdated login_updated = 29;
     DiffGet diff_get = 30;
     RelayRequest relay_request = 31;
+    LoginSeal login_seal = 32;
+    LoginKeep login_keep = 33;
   }
 }
 

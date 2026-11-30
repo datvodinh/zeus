@@ -42,7 +42,7 @@ second line of its row in Threads (contract 19).
 ## Questions
 
 What reaches you from a thread is a question (contract 16), never a request to approve a routine step. Code:
-`services/internal/broker/inbox/questions.go`.
+`services/internal/project/inbox/questions.go`.
 
 | Source | How | Shape |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 ## Messages: reactions, replies, forwards, edits, deletes
 
 Every message in the project chat or a thread (`chat.message`, `user.message`, `agent_message`) can be changed after
-it is sent (contract 19). Code: `services/internal/broker/chat/`.
+it is sent (contract 19). Code: `services/internal/project/chat/`.
 
 - **One id, the whole body.** A change re-sends the message on its stream with the same event id, the same kind and its
   whole body, so every client's fold replaces it in place; the broker's own readers fold the same way
@@ -93,7 +93,7 @@ it is sent (contract 19). Code: `services/internal/broker/chat/`.
 ## Pull requests and changes
 
 A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
-both open one page (contract 21). Code: `services/internal/broker/forge/`, requests in `broker/gateway/git.go`.
+both open one page (contract 21). Code: `services/internal/project/forge/`, requests in `broker/gateway/git.go`.
 
 - **Naming.** Agents write `[#142](pr:<owner>/<repo>#142)` (their briefs say so); an address on the code host counts
   too. Before an agent's message is stored, a link to a pull request that is not the project's own becomes a plain link
@@ -141,7 +141,7 @@ the run's `ScreenInfo` (`step_label`, `step_index`) for the live screen's captio
 
 ## Placement
 
-The coordinator states **needs**; `services/internal/broker/placement` (pure) picks the machine and harness.
+The coordinator states **needs**; `services/internal/project/placement` (pure) picks the machine and harness.
 
 ```
 needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [...], env: dev|staging|prod,
@@ -202,7 +202,7 @@ started again from where it stopped". Between turns it just closes.
 
 These rules are model-checked in [`formal/Runs.tla`](formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
-**Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/broker/threads/checkpoints.go`):
+**Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/project/threads/checkpoints.go`):
 
 1. At every turn end the daemon archives the thread's folder: a git worktree becomes a work-in-progress commit of
    tracked and untracked, non-ignored files, carried as a git bundle against the base commit; a plain folder is a tar.
@@ -224,7 +224,7 @@ computer threads, the desktop.
 ## Sessions talking to each other
 
 Every thread is a **session** other threads in the project can find, message, spawn and wait on
-(`services/internal/broker/sessions/`, agent tools `sessions_*`). A session card is the thread (id = thread id);
+(`services/internal/project/sessions/`, agent tools `sessions_*`). A session card is the thread (id = thread id);
 capability nodes appear as `n_<machine>` cards.
 
 | Tool | Does |
@@ -258,8 +258,8 @@ thread started another (`Thread` has no parent on the wire).
 
 ## Schedules
 
-`services/internal/broker/schedules` (the service; it reaches the rest of the broker through its `Host` interface),
-`services/internal/broker/cronexpr`. A schedule is a trigger, an action, where
+`services/internal/project/schedules` (the service; it reaches the rest of the broker through its `Host` interface),
+`services/internal/project/cronexpr`. A schedule is a trigger, an action, where
 it runs, a grant and a policy:
 
 | Part | Fields |

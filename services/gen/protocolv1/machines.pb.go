@@ -455,10 +455,13 @@ func (x *PairResult) GetDaemonUrl() string {
 
 // DaemonHello opens an approved machine's session.
 type DaemonHello struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Signature     string                 `protobuf:"bytes,1,opt,name=signature,proto3" json:"signature,omitempty"`
-	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
-	Facts         *Machine               `protobuf:"bytes,3,opt,name=facts,proto3" json:"facts,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Signature string                 `protobuf:"bytes,1,opt,name=signature,proto3" json:"signature,omitempty"`
+	Version   string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	Facts     *Machine               `protobuf:"bytes,3,opt,name=facts,proto3" json:"facts,omitempty"`
+	// The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
+	BoxKey        []byte `protobuf:"bytes,4,opt,name=box_key,json=boxKey,proto3" json:"box_key,omitempty"`
+	BoxSig        []byte `protobuf:"bytes,5,opt,name=box_sig,json=boxSig,proto3" json:"box_sig,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -510,6 +513,20 @@ func (x *DaemonHello) GetVersion() string {
 func (x *DaemonHello) GetFacts() *Machine {
 	if x != nil {
 		return x.Facts
+	}
+	return nil
+}
+
+func (x *DaemonHello) GetBoxKey() []byte {
+	if x != nil {
+		return x.BoxKey
+	}
+	return nil
+}
+
+func (x *DaemonHello) GetBoxSig() []byte {
+	if x != nil {
+		return x.BoxSig
 	}
 	return nil
 }
@@ -1327,7 +1344,9 @@ type HostInfo struct {
 	// It holds the coordinator's home for this project (the host's session and files live there).
 	HasHome bool `protobuf:"varint,5,opt,name=has_home,json=hasHome,proto3" json:"has_home,omitempty"`
 	// Its clock when it answered.
-	AtMs          int64 `protobuf:"varint,6,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	AtMs int64 `protobuf:"varint,6,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	// The database that holds the records of the projects it hosts.
+	Records       *Records `protobuf:"bytes,7,opt,name=records,proto3" json:"records,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1404,6 +1423,95 @@ func (x *HostInfo) GetAtMs() int64 {
 	return 0
 }
 
+func (x *HostInfo) GetRecords() *Records {
+	if x != nil {
+		return x.Records
+	}
+	return nil
+}
+
+// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+type Records struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// starting | ready | failed. Empty on a computer whose daemon has no such database yet.
+	State string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	// What answers, e.g. "PostgreSQL 17.12".
+	Engine string `protobuf:"bytes,2,opt,name=engine,proto3" json:"engine,omitempty"`
+	// The daemon runs the database itself, in its state folder; false when it was given one to use.
+	Managed bool `protobuf:"varint,3,opt,name=managed,proto3" json:"managed,omitempty"`
+	// Why it failed, in plain words.
+	Error string `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	// When this computer first made the database: it stays the same for as long as the records are kept.
+	SinceMs       int64 `protobuf:"varint,5,opt,name=since_ms,json=sinceMs,proto3" json:"since_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Records) Reset() {
+	*x = Records{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Records) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Records) ProtoMessage() {}
+
+func (x *Records) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Records.ProtoReflect.Descriptor instead.
+func (*Records) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *Records) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *Records) GetEngine() string {
+	if x != nil {
+		return x.Engine
+	}
+	return ""
+}
+
+func (x *Records) GetManaged() bool {
+	if x != nil {
+		return x.Managed
+	}
+	return false
+}
+
+func (x *Records) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *Records) GetSinceMs() int64 {
+	if x != nil {
+		return x.SinceMs
+	}
+	return 0
+}
+
 // RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
 type RelayRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1420,7 +1528,7 @@ type RelayRequest struct {
 
 func (x *RelayRequest) Reset() {
 	*x = RelayRequest{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[23]
+	mi := &file_protocol_v1_machines_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1432,7 +1540,7 @@ func (x *RelayRequest) String() string {
 func (*RelayRequest) ProtoMessage() {}
 
 func (x *RelayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[23]
+	mi := &file_protocol_v1_machines_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1445,7 +1553,7 @@ func (x *RelayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayRequest.ProtoReflect.Descriptor instead.
 func (*RelayRequest) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{23}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RelayRequest) GetId() string {
@@ -1483,7 +1591,7 @@ type RelayReply struct {
 
 func (x *RelayReply) Reset() {
 	*x = RelayReply{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[24]
+	mi := &file_protocol_v1_machines_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1495,7 +1603,7 @@ func (x *RelayReply) String() string {
 func (*RelayReply) ProtoMessage() {}
 
 func (x *RelayReply) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[24]
+	mi := &file_protocol_v1_machines_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1508,7 +1616,7 @@ func (x *RelayReply) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelayReply.ProtoReflect.Descriptor instead.
 func (*RelayReply) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{24}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *RelayReply) GetId() string {
@@ -1578,11 +1686,13 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x15\n" +
 	"\x06ca_pem\x18\x03 \x01(\tR\x05caPem\x12\x1d\n" +
 	"\n" +
-	"daemon_url\x18\x04 \x01(\tR\tdaemonUrl\"q\n" +
+	"daemon_url\x18\x04 \x01(\tR\tdaemonUrl\"\xa3\x01\n" +
 	"\vDaemonHello\x12\x1c\n" +
 	"\tsignature\x18\x01 \x01(\tR\tsignature\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12*\n" +
-	"\x05facts\x18\x03 \x01(\v2\x14.protocol.v1.MachineR\x05facts\"y\n" +
+	"\x05facts\x18\x03 \x01(\v2\x14.protocol.v1.MachineR\x05facts\x12\x17\n" +
+	"\abox_key\x18\x04 \x01(\fR\x06boxKey\x12\x17\n" +
+	"\abox_sig\x18\x05 \x01(\fR\x06boxSig\"y\n" +
 	"\vHelloResult\x12.\n" +
 	"\amachine\x18\x01 \x01(\v2\x14.protocol.v1.MachineR\amachine\x12\x19\n" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x1f\n" +
@@ -1634,14 +1744,21 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\vRelayResult\x124\n" +
 	"\thost_info\x18\n" +
 	" \x01(\v2\x15.protocol.v1.HostInfoH\x00R\bhostInfoB\b\n" +
-	"\x06result\"\xa2\x01\n" +
+	"\x06result\"\xd2\x01\n" +
 	"\bHostInfo\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12\x1c\n" +
 	"\tharnesses\x18\x03 \x03(\tR\tharnesses\x12\x14\n" +
 	"\x05turns\x18\x04 \x01(\x05R\x05turns\x12\x19\n" +
 	"\bhas_home\x18\x05 \x01(\bR\ahasHome\x12\x13\n" +
-	"\x05at_ms\x18\x06 \x01(\x03R\x04atMs\"H\n" +
+	"\x05at_ms\x18\x06 \x01(\x03R\x04atMs\x12.\n" +
+	"\arecords\x18\a \x01(\v2\x14.protocol.v1.RecordsR\arecords\"\x82\x01\n" +
+	"\aRecords\x12\x14\n" +
+	"\x05state\x18\x01 \x01(\tR\x05state\x12\x16\n" +
+	"\x06engine\x18\x02 \x01(\tR\x06engine\x12\x18\n" +
+	"\amanaged\x18\x03 \x01(\bR\amanaged\x12\x14\n" +
+	"\x05error\x18\x04 \x01(\tR\x05error\x12\x19\n" +
+	"\bsince_ms\x18\x05 \x01(\x03R\asinceMs\"H\n" +
 	"\fRelayRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\x12\x12\n" +
@@ -1666,7 +1783,7 @@ func file_protocol_v1_machines_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_machines_proto_rawDescData
 }
 
-var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_protocol_v1_machines_proto_goTypes = []any{
 	(*SetupCodeCreate)(nil),    // 0: protocol.v1.SetupCodeCreate
 	(*MachineList)(nil),        // 1: protocol.v1.MachineList
@@ -1691,27 +1808,29 @@ var file_protocol_v1_machines_proto_goTypes = []any{
 	(*HostInfoGet)(nil),        // 20: protocol.v1.HostInfoGet
 	(*RelayResult)(nil),        // 21: protocol.v1.RelayResult
 	(*HostInfo)(nil),           // 22: protocol.v1.HostInfo
-	(*RelayRequest)(nil),       // 23: protocol.v1.RelayRequest
-	(*RelayReply)(nil),         // 24: protocol.v1.RelayReply
-	nil,                        // 25: protocol.v1.CapabilityRun.ArgsEntry
-	(*Machine)(nil),            // 26: protocol.v1.Machine
-	(*CapabilityCallInfo)(nil), // 27: protocol.v1.CapabilityCallInfo
+	(*Records)(nil),            // 23: protocol.v1.Records
+	(*RelayRequest)(nil),       // 24: protocol.v1.RelayRequest
+	(*RelayReply)(nil),         // 25: protocol.v1.RelayReply
+	nil,                        // 26: protocol.v1.CapabilityRun.ArgsEntry
+	(*Machine)(nil),            // 27: protocol.v1.Machine
+	(*CapabilityCallInfo)(nil), // 28: protocol.v1.CapabilityCallInfo
 }
 var file_protocol_v1_machines_proto_depIdxs = []int32{
-	26, // 0: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
-	26, // 1: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
-	26, // 2: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
-	26, // 3: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
-	25, // 4: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
-	27, // 5: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
+	27, // 0: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
+	27, // 1: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
+	27, // 2: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
+	27, // 3: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
+	26, // 4: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
+	28, // 5: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
 	20, // 6: protocol.v1.RelayCall.host_info:type_name -> protocol.v1.HostInfoGet
 	22, // 7: protocol.v1.RelayResult.host_info:type_name -> protocol.v1.HostInfo
-	21, // 8: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	23, // 8: protocol.v1.HostInfo.records:type_name -> protocol.v1.Records
+	21, // 9: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_machines_proto_init() }
@@ -1733,7 +1852,7 @@ func file_protocol_v1_machines_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_machines_proto_rawDesc), len(file_protocol_v1_machines_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   26,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

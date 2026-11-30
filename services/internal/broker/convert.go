@@ -8,12 +8,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/agents"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/threads"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/project/agents"
+	"example.com/app/services/internal/project/threads"
 )
 
 func ms(t pgtype.Timestamptz) int64 { return pgval.Ms(t) }
@@ -23,11 +23,11 @@ func text(t pgtype.Text) string { return pgval.Text(t) }
 func ptext(s string) pgtype.Text { return pgval.PText(s) }
 
 // The thread and machine converters live with their packages; these keep the short names the broker uses.
-type machineFacts = fleet.Facts
+type machineFacts = computers.Facts
 
 type startThreadArgs = threads.StartArgs
 
-func factsOf(m store.Machine) machineFacts    { return fleet.FactsOf(m) }
+func factsOf(m store.Machine) machineFacts    { return computers.FactsOf(m) }
 func needsFromJSON(b []byte) *pb.Needs        { return threads.NeedsFromJSON(b) }
 func providerOf(harness, model string) string { return threads.ProviderOf(harness, model) }
 func usableHarnesses(m store.Machine, has []string, as []*pb.Agent) []string {
@@ -35,7 +35,7 @@ func usableHarnesses(m store.Machine, has []string, as []*pb.Agent) []string {
 }
 
 // daemonSess is one connected, approved machine.
-type daemonSess = fleet.Machine
+type daemonSess = computers.Machine
 
 // ownRun checks a run belongs to this machine.
 func (s *Server) ownRun(ctx context.Context, d *daemonSess, runID string) (store.Run, error) {

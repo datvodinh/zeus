@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"example.com/app/services/internal/seam"
 )
 
 // Repo reads and changes one repository with a token: an installation token, or the workspace's own GitHub token.
@@ -29,30 +31,18 @@ func (r *Repo) get(ctx context.Context, out any, format string, args ...any) err
 	return r.app.do(ctx, http.MethodGet, "/repos/"+r.name+fmt.Sprintf(format, args...), r.auth, nil, out)
 }
 
-// NewPull is a pull request to open. An empty Base means the repository's default branch.
-type NewPull struct {
-	Head, Base, Title, Body string
-	Draft                   bool
-}
-
-// Opened is an open pull request.
-type Opened struct {
-	Number int    `json:"number"`
-	URL    string `json:"html_url"`
-}
-
 // Open opens a pull request.
-func (r *Repo) Open(ctx context.Context, p NewPull) (Opened, error) {
+func (r *Repo) Open(ctx context.Context, p seam.NewPull) (seam.Opened, error) {
 	if p.Base == "" {
 		var repo struct {
 			DefaultBranch string `json:"default_branch"`
 		}
 		if err := r.get(ctx, &repo, ""); err != nil {
-			return Opened{}, err
+			return seam.Opened{}, err
 		}
 		p.Base = repo.DefaultBranch
 	}
-	var out Opened
+	var out seam.Opened
 	err := r.app.do(ctx, http.MethodPost, "/repos/"+r.name+"/pulls", r.auth,
 		map[string]any{"title": p.Title, "body": p.Body, "head": p.Head, "base": p.Base, "draft": p.Draft}, &out)
 	return out, err

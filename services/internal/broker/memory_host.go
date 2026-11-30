@@ -5,7 +5,7 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // memoryHost is what the memory package may use from the rest of the broker.

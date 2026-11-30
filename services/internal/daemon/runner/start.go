@@ -40,12 +40,7 @@ func (r *run) start(ctx context.Context) error {
 		}
 		r.login = l.Login
 		r.keyHelper = l.KeyHelper
-		if l.Token.GetAccessToken() != "" || l.File != "" {
-			r.shared = l
-			r.known = append(r.known, []byte(l.Token.GetAccessToken()))
-		} else if l.LoginId != "" {
-			r.waitLogin = l.LoginId
-		}
+		r.takeShared(l)
 	}
 	if r.login != "api_key" {
 		r.login = "subscription"
@@ -160,6 +155,16 @@ func (r *run) start(ctx context.Context) error {
 		spec.APIKeyHelper = []string{r.d.cfg.Self, "api-key", "--sock", sock}
 		env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"] = "300000"
 	}
+	if r.waitLogin != "" {
+		if err := r.awaitShared(ctx); err != nil {
+			r.sock.Close()
+			return err
+		}
+	}
+	// What the shared sign-in gives the process itself (Claude Code's token), unless the run is on a key.
+	if r.login == "subscription" {
+		maps.Copy(env, r.shared.GetEnv())
+	}
 	if ownHome(env, r.keyHelper) {
 		spec.HomeDir = r.d.home(r.a.Run.Harness)
 		_ = os.MkdirAll(spec.HomeDir, 0o700)
@@ -178,12 +183,6 @@ func (r *run) start(ctx context.Context) error {
 	}
 	if r.files != nil {
 		env["PROJECT_FILES"] = r.files.dir
-	}
-	if r.waitLogin != "" {
-		if err := r.awaitShared(ctx); err != nil {
-			r.sock.Close()
-			return err
-		}
 	}
 	switch r.a.Run.Harness {
 	case "codex":

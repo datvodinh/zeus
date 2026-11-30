@@ -4,9 +4,9 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/threads"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/threads"
 )
 
 func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {
@@ -214,7 +214,13 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 				return nil, nil
 			}
 		}
-		return nil, s.host.DecideMachine(ctx, a.who, md.Machine, md.Decision)
+		if err := s.host.DecideMachine(ctx, a.who, md.Machine, md.Decision); err != nil {
+			return nil, err
+		}
+		if md.Decision == "revoke" {
+			s.Logins.MachineRemoved(ctx, md.Machine)
+		}
+		return nil, nil
 	case *pb.Request_ApprovalList:
 		ap, err := s.Inbox.Pending(ctx)
 		if err != nil {
