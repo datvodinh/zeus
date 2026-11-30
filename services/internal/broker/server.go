@@ -58,8 +58,9 @@ type Config struct {
 	ApprovalTTL time.Duration
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
-	// RecordsOnHost keeps a new project's records on the computer chosen for its coordinator, once that computer's
-	// project side runs (ADR 0007). Off: every project's records are in the broker's database.
+	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
+	// project side runs (ADR 0007); the broker binary turns it on unless told not to. Off: a new project's records
+	// are in the broker's database, and those the broker holds stay.
 	RecordsOnHost bool
 	// How long ask_user waits for a quick answer before the agent goes on.
 	QuestionWait time.Duration

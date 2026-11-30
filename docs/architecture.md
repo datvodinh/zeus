@@ -135,9 +135,10 @@ reads where it goes and passes the body on unread). The first frames are `hello`
 
 ## A project on its computer
 
-With `-records-on-host`, a new project whose coordinator computer you chose keeps its records on that computer
+A new project whose coordinator computer you chose keeps its records on that computer
 (ADR 0007). The computer runs the project side on its own database ([machines.md](machines.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
+`-records-on-host=false` turns this off: new projects are then created in the broker's database.
 
 ```mermaid
 sequenceDiagram
@@ -180,7 +181,7 @@ sequenceDiagram
 
 ### A project the broker held
 
-With `-records-on-host` the broker also lets go of the projects it holds itself. Every second it looks for one whose
+The broker also lets go of the projects it holds itself. Every second it looks for one whose
 coordinator's computer is connected with its project side running (a computer that never held a project is asked
 how it is, which opens its records) and that has no work in flight: no run queued or going, no coordinator turn
 running, no schedule's run. It carries that project there, one project at a time (`broker/moves.go`,
@@ -210,8 +211,10 @@ sequenceDiagram
   still holds. Blobs (file versions, checkpoints, covers, step pictures) are opened with the broker's key and sealed
   with the computer's. Leases, your computers, settings and usage stay: they are the control side's.
 - **Nothing changes on the way.** The broker reads, sends and deletes inside one transaction that locks the
-  project's rows, so a write waits and then finds the project gone. A request about the project meanwhile is
-  `unavailable` with reason `moving` (HTTP 503); a small project takes well under a second.
+  project's rows, so a write waits and then finds the project gone. A request about the project meanwhile waits for
+  it to arrive and is answered by its computer (a small project takes well under a second); after 20 seconds it is
+  `unavailable` with reason `moving` (HTTP 503). The list of projects shows a moving project once, as its computer
+  has it. When the rows have left, the computer places again any thread that was waiting to be placed.
 - **A move that fails changes nothing.** The computer keeps nothing before `move.commit`; when any step fails the
   broker ends its transaction without deleting and sends `move.abort`, which also drops rows the computer kept when
   only the answer was lost. The project stays with the broker and is tried again after 20 seconds. If the broker

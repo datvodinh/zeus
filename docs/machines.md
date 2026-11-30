@@ -151,7 +151,8 @@ flowchart LR
 - **The mirror.** The project side reads your computers' rows and the workspace's settings (the settings, the
   agents, the saved approval rules, the model lists) from its own database, and the control side owns them. So the
   computer says hello to the broker when its project side starts and each time it connects, and the broker sends
-  it a copy: at hello, when a computer connects or leaves, and within a second of a change
+  it a copy: at hello, when a computer connects or leaves, at once when you change a computer or the settings in an
+  app, and within a second of any other change
   (`services/internal/broker/homes`). The copy also says which computers are connected.
   A change to them goes to the broker, never into the copy: the settings, agents and rules you save in an app are
   the broker's own requests, and an "always allow" you answer on a card of such a project is sent to the broker by
@@ -168,8 +169,8 @@ sequenceDiagram
     B->>H: host_frame mirror (only when it differs from the last one taken)
 ```
 
-Unless the broker runs with `-records-on-host`, the database holds only that mirror: the broker holds every
-project's chat, threads and the rest and answers for them. With it, a new project whose coordinator computer you
+When the broker runs with `-records-on-host=false`, the database holds only that mirror: the broker holds every
+project's chat, threads and the rest and answers for them. Otherwise (the default), a new project whose coordinator computer you
 chose is created in this database, a project the broker held is carried into it
 ([architecture.md](architecture.md#a-project-the-broker-held)), and the broker is the road for both
 ([architecture.md](architecture.md#a-project-on-its-computer)). What the project side asks the control side (leases,
