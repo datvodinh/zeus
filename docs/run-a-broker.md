@@ -40,7 +40,7 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-daemon` | `BROKER_DAEMON_ADDR` | `127.0.0.1:8443` | Pairing and daemon listener (TLS from the broker CA) |
 | `-public-url` | `BROKER_PUBLIC_URL` | `http://localhost:8080` | The app's origin; also the passkey relying party and OAuth redirect base |
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert |
-| `-web` | `BROKER_WEB_DIR` | none | Built web app served at `/` |
+| `-web` | `BROKER_WEB_DIR` | none | Built web app served at `/`, gzipped, with the hashed files under `/assets/` cached for good ([apps.md](apps.md#web-app)) |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
