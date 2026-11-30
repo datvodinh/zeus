@@ -111,18 +111,18 @@ struct MarkGlyph: View {
     let mark: Mark
     var ink = false
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var dim = false
 
     var body: some View {
         let c = ink ? Theme.ink : Theme.text
         Group {
             switch mark {
             case .running:
+                // The pulse is the dot's own: an animation started from onAppear would carry the page's layout along.
                 Circle().fill(c).frame(width: 8, height: 8)
-                    .opacity(dim ? 0.3 : 1)
-                    .onAppear {
-                        guard !still else { return }
-                        withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
+                    .phaseAnimator(still ? [1.0] : [1.0, 0.3]) { dot, glow in
+                        dot.opacity(glow)
+                    } animation: { _ in
+                        .easeInOut(duration: 0.8)
                     }
             case .needsYou: RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(c).frame(width: 9, height: 9)
             case .scheduled: Image(systemName: "clock").font(.scaled(size: 11, weight: .semibold))
