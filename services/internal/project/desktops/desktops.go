@@ -75,7 +75,7 @@ func (s *Service) LendHost(ctx context.Context, machine, run string) string {
 	}
 	s.mu.Unlock()
 	if other != "" {
-		if r, err := s.q.GetRun(ctx, other); err == nil && (r.State == "running" || r.State == "starting") {
+		if r, _, err := s.host.Run(ctx, other); err == nil && (r.State == "running" || r.State == "starting") {
 			return ""
 		}
 	}
@@ -108,7 +108,7 @@ func (s *Service) deskWhere(ctx context.Context, key string) (machine, run strin
 	kind, id, _ := strings.Cut(key, ":")
 	switch kind {
 	case "run":
-		r, err := s.q.GetRun(ctx, id)
+		r, _, err := s.host.Run(ctx, id)
 		if err != nil {
 			return "", "", wire.Errf("not_found", "no such run")
 		}
@@ -143,10 +143,10 @@ func (s *Service) desktopView(ctx context.Context, d *pb.Desktop) *pb.Desktop {
 	s.mu.Unlock()
 	out.Driver = "none"
 	if d.Run != "" {
-		if r, err := s.q.GetRun(ctx, d.Run); err == nil {
+		if r, t, err := s.host.Run(ctx, d.Run); err == nil {
 			out.Thread = r.ThreadID
 			out.DriverHarness = r.Harness
-			if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
+			if t.ID != "" {
 				out.ThreadTitle, out.Title = t.Title, t.Title
 			}
 			if out.State != "off" && (r.State == "running" || r.State == "starting") {

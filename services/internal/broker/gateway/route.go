@@ -278,6 +278,11 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 	if hb, ok := req.Params.(*pb.Request_Heartbeat); ok {
 		return r.heartbeat(ctx, d, hb.Heartbeat)
 	}
+	// A screen is shown by the broker, whichever place holds the run; only the still for the thread's cover is the
+	// records' business.
+	if fr := req.GetScreenFrame(); fr != nil && !fr.Cover {
+		return r.Local.FromMachine(ctx, d, req)
+	}
 	if kind, id := madeBy(req); id != "" {
 		if owner := r.Homes.Owner(ctx, kind, id); owner != "" {
 			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)

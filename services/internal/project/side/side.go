@@ -108,6 +108,18 @@ type Deps struct {
 	StepUp      seam.StepUp
 	GitHub      seam.GitHub
 	Control     Control
+	// Elsewhere reaches the records other places hold, where there are any: nil on a computer, which knows only
+	// its own.
+	Elsewhere Elsewhere
+}
+
+// Elsewhere is the little the project side that shows screens needs from records it does not hold: a screen is a
+// computer's, whichever place holds the thread that uses it.
+type Elsewhere interface {
+	// Run is a run and its thread from whichever place holds them.
+	Run(ctx context.Context, id string) (store.Run, store.Thread, error)
+	// Append has the place that holds stream append the event; false when no other place holds it.
+	Append(ctx context.Context, stream string, ev *pb.StreamEvent) bool
 }
 
 // Side is the project side's features, built and wired.
@@ -137,6 +149,8 @@ type Side struct {
 	logger  *slog.Logger
 	control Control
 	stepUp  seam.StepUp
+	// elsewhere is nil where no other place holds records.
+	elsewhere Elsewhere
 	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastCompact the event
 	// compaction (Tick's goroutine only).
 	lastMemoryTick, lastFilesUpkeep, lastCompact time.Time
@@ -144,7 +158,7 @@ type Side struct {
 
 // New builds the project side.
 func New(cfg Config, d Deps) *Side {
-	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp}
+	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp, elsewhere: d.Elsewhere}
 	q, pool, online := d.Q, d.Pool, d.Online
 	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, d.Log, scheduleHost{s})
 	s.Memory = memory.New(q, d.Log, memoryHost{s})

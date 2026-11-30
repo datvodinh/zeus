@@ -18,6 +18,7 @@ import (
 	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/common/who"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/project/side"
 )
 
@@ -116,6 +117,14 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.replay(ctx, f)
 	case tunnel.KindOwns:
 		return s.owns(ctx, string(f.Body))
+	case tunnel.KindRunInfo:
+		return s.runInfo(ctx, string(f.Body))
+	case tunnel.KindAppend:
+		ev := &pb.StreamEvent{}
+		if sd, err := s.running(); err == nil && proto.Unmarshal(f.Body, ev) == nil {
+			sd.Emit(ctx, f.Stream, ev)
+		}
+		return nil, nil
 	case tunnel.KindHTTPOpen:
 		return s.httpOpen(f.Body)
 	case tunnel.KindHTTPWrite, tunnel.KindHTTPHead, tunnel.KindHTTPRead, tunnel.KindHTTPDrop:
@@ -237,4 +246,21 @@ func (s *Service) forward(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// runInfo is a run the records hold, with its thread, for the broker that shows the run's screen.
+func (s *Service) runInfo(ctx context.Context, id string) ([]byte, error) {
+	s.mu.Lock()
+	pool := s.pool
+	s.mu.Unlock()
+	if pool == nil {
+		return nil, errNotRunning
+	}
+	q := store.New(pool)
+	r, err := q.GetRun(ctx, id)
+	if err != nil {
+		return nil, wire.Errf("not_found", "no such run")
+	}
+	t, _ := q.GetThread(ctx, r.ThreadID)
+	return json.Marshal(tunnel.RunInfo{Run: r, Thread: t})
 }
