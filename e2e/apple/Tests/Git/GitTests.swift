@@ -109,7 +109,7 @@ final class GitTests: ShotCase {
 
         // The chip follows the code host.
         try await broker.pull("acme/web#142", GitScenarios.refund(["merged": true]))
-        Thread.sleep(forTimeInterval: 3)
+        try await Task.sleep(for: .seconds(3))
         picture("gchatm")
 
         // A pull request no thread opened: nobody to ask, only Copy; a draft cannot be merged.
