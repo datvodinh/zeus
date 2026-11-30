@@ -24,6 +24,18 @@ and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
 | `TestSpeedStartThread` | Your message until the thread exists, and until its agent's first words on a paired machine |
 | `TestSpeedStartup` | The broker from start until `/v1/health` answers, on a migrated database |
 
+The iPhone app has one speed test, `e2e/apple/Tests/Speed/ScrollSpeedTests.swift`: the app's CPU use over the same
+eight fast swipes through a chat of eighty messages, three times over. It measures only when it is asked for by name,
+on the Mac runner's simulator:
+
+```sh
+gh workflow run apple.yml --ref <branch> -f only=AppUITests/ScrollSpeedTests
+```
+
+The numbers are the `measured [...]` lines of the run's log. Instructions retired is the steady one (it moved by
+about 1 percent between repeats); CPU time and cycles move with what else the Mac is doing. The simulator reports no
+dropped frames, so this shows how much work a scroll costs, not how it feels: the phone is the last check.
+
 ## Numbers
 
 Baseline, `main` at `bc73ffa` (2026-11-30), medians of two runs. The small numbers depend on what else the server
@@ -83,3 +95,25 @@ The folded result is the same (`open_thread.fold_print` `9791fe7c5d4ddcce` befor
 100,056 events). How much a replay shrinks depends on the thread: streamed text that was later sent whole and items
 that changed state many times shrink the most, a thread of one-off events not at all. What is left of the time is
 reading the rows and each side encoding and decoding one frame per event.
+
+### iPhone chat feed: less work per scroll frame (2026-11-30)
+
+Three things in the feed (`apps/apple/App/Sources/Feed`) cost work on every scroll that drew nothing new:
+
+- Every message kept its place on screen in view state for the hold menu, so each one on screen was written to and
+  drawn again on every frame. The place now sits in a box that nothing draws from (`Holdable`).
+- Inline markdown was parsed every time a row was drawn or came back on screen. It is parsed once per text
+  (`InlineMarkdown`), and prose without a thread tag no longer follows the project's threads.
+- Every post was laid out twice, once hidden, to decide whether it needs "More". A post too short to reach six
+  lines is laid out once.
+
+`ScrollSpeedTests` on the Mac runner's simulator, before and after, three repeats each:
+
+| | Before | After | |
+| --- | --- | --- | --- |
+| Instructions retired by the app | 14.55 billion | 13.48 billion | 7% less |
+| CPU time of the app | 3.19 s | 2.97 s | 7% less |
+
+A small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
+scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
+frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.
