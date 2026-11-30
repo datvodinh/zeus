@@ -10,12 +10,12 @@ import (
 
 	"example.com/app/services/internal/common/relaytoken"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/lease"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // Host is what logins needs from the rest of the broker.
@@ -26,7 +26,7 @@ type Host interface {
 	// BackOnPrimary sends projects back to the coordinator's first host once it is signed in.
 	BackOnPrimary(ctx context.Context)
 	// OwnRun is a run, when it is on that computer.
-	OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error)
+	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
 	SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread
 	EmitThreadState(ctx context.Context, t store.Thread)
 	// ReplacePaused places paused threads again.
@@ -61,7 +61,7 @@ type Service struct {
 	q      *store.Queries
 	lease  *lease.Leaser
 	signer Signer
-	online *fleet.Online
+	online *computers.Online
 	logger *slog.Logger
 	host   Host
 
@@ -79,7 +79,7 @@ type Service struct {
 	pendingToken map[string]string
 }
 
-func New(cfg Config, q *store.Queries, leaser *lease.Leaser, signer Signer, online *fleet.Online, logger *slog.Logger, host Host) *Service {
+func New(cfg Config, q *store.Queries, leaser *lease.Leaser, signer Signer, online *computers.Online, logger *slog.Logger, host Host) *Service {
 	if cfg.SealWait <= 0 {
 		cfg.SealWait = 10 * time.Second
 	}

@@ -1,0 +1,88 @@
+// Package inbox is what waits for you: approvals (pairing, policy, peers) and the questions agents ask.
+package inbox
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"sync"
+	"time"
+
+	"example.com/app/services/internal/common/who"
+	"example.com/app/services/internal/seam"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/policy"
+)
+
+// Host is what the inbox needs from the rest of the broker.
+type Host interface {
+	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+	Audit(ctx context.Context, actor, action string, detail any)
+	Settings(ctx context.Context) *pb.Settings
+	// AgentRules are the policy rules your agents carry.
+	AgentRules(ctx context.Context) []policy.Rule
+	// Wake wakes the project's coordinator with an event envelope.
+	Wake(ctx context.Context, project, kind, env string)
+	SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread
+	// Deliver sends a message into a thread's run.
+	Deliver(ctx context.Context, thread, msg, trust string, steer bool)
+	PushApproval(ap *pb.Approval)
+	PushQuestion(q *pb.Question)
+	PushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
+	// PeerDecided follows up a decided peer-message approval.
+	PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string)
+	// ScheduleEgress is the network hosts a scheduled run's grant names, for the thread of that run.
+	ScheduleEgress(ctx context.Context, thread string) []string
+	// ScheduleDecided follows up a decided schedule grant.
+	ScheduleDecided(ctx context.Context, pattern, status, by string)
+	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
+	MachineView(ctx context.Context, m store.Machine) *pb.Machine
+	// OwnRun is a run, when it is on that computer.
+	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
+}
+
+// Config is the part of the broker's settings the inbox reads.
+type Config struct {
+	// ApprovalTTL is how long an approval waits; QuestionWait how long an agent's question blocks its turn.
+	ApprovalTTL, QuestionWait time.Duration
+}
+
+type Service struct {
+	cfg    Config
+	pool   *pgxpool.Pool
+	q      *store.Queries
+	auth   seam.StepUp
+	logger *slog.Logger
+	host   Host
+
+	mu            sync.Mutex
+	approvals     map[string]chan *pb.ApprovalDecision
+	hostsSeen     map[string]bool
+	questionWaits map[string]chan *pb.Question
+}
+
+func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, a seam.StepUp, logger *slog.Logger, host Host) *Service {
+	return &Service{
+		cfg: cfg, pool: pool, q: q, auth: a, logger: logger, host: host,
+		approvals: map[string]chan *pb.ApprovalDecision{}, hostsSeen: map[string]bool{}, questionWaits: map[string]chan *pb.Question{},
+	}
+}
+
+func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
+
+func envelope(kind, id, from, trust, name, text string) string {
+	b, _ := json.Marshal(map[string]string{"kind": kind, "id": id, "from": from, "trust": trust, "name": name, "text": text})
+	return string(b)
+}
+
+var (
+	jsonIn  = protojson.UnmarshalOptions{DiscardUnknown: true}
+	jsonOut = protojson.MarshalOptions{}
+)

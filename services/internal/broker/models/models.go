@@ -13,11 +13,11 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
 )
 
 // Host is what models needs from the rest of the broker.
@@ -25,7 +25,7 @@ type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	// MachineWith is an online, approved machine that has the harness (that machine only, when set).
-	MachineWith(ctx context.Context, harness, only string) *fleet.Machine
+	MachineWith(ctx context.Context, harness, only string) *computers.Machine
 	// Keeper is the computer that keeps the harness's shared sign-in, or "".
 	Keeper(ctx context.Context, harness string) string
 	// ProviderOf is the provider a harness's model comes from.
@@ -122,7 +122,7 @@ func (s *Service) Probe(ctx context.Context, h, only string) bool {
 	if s.probeRunning(h) {
 		return true
 	}
-	var d *fleet.Machine
+	var d *computers.Machine
 	if keeper := s.host.Keeper(ctx, h); only == "" && keeper != "" {
 		// The computer that keeps the harness's sign-in lists signed in as runs are.
 		d = s.host.MachineWith(ctx, h, keeper)
@@ -165,7 +165,7 @@ func (s *Service) probeDone(h string) {
 
 // Report stores what a machine's CLI listed and says so on the fleet stream when the list changed. A failed
 // probe keeps the last good list and only records why.
-func (s *Service) Report(ctx context.Context, d *fleet.Machine, r *pb.ModelsReport) error {
+func (s *Service) Report(ctx context.Context, d *computers.Machine, r *pb.ModelsReport) error {
 	nu := r.GetModels()
 	if nu == nil || !slices.Contains(Harnesses, nu.Harness) {
 		return bad("models report without a harness")

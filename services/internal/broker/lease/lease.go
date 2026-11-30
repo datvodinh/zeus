@@ -3,14 +3,14 @@ package lease
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/vault"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/seam"
 )
 
 // Leaser issues leases.
@@ -28,16 +28,10 @@ func Open(dir string, q *store.Queries) (*Leaser, error) {
 }
 
 // Grant is env for one process.
-type Grant struct {
-	Env     map[string]string
-	Login   string
-	Expires time.Time
-	// The stored credential behind it (empty for the machine's own sign-in), for the lease record.
-	Kind, Name, CredEnv string
-}
+type Grant = seam.Grant
 
 // ErrNoLogin means no subscription token or key is stored; the machine's own login is used.
-var ErrNoLogin = errors.New("no login stored")
+var ErrNoLogin = seam.ErrNoLogin
 
 // keyEnv is the variable each provider's key goes in for harnesses that take any provider (OpenCode).
 var keyEnv = map[string]string{

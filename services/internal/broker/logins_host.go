@@ -6,10 +6,10 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/models"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
 )
 
 // loginsHost is what the logins package may use from the rest of the broker.
@@ -27,7 +27,7 @@ func (h loginsHost) MachineName(ctx context.Context, id string) string {
 	return h.s.hub.MachineName(ctx, id)
 }
 
-func (h loginsHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
+func (h loginsHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
 	return h.s.ownRun(ctx, d, run)
 }
 

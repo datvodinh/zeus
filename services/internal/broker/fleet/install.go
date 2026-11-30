@@ -12,7 +12,8 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // InstallConfig is where the daemon is downloaded from and where it connects.
@@ -24,13 +25,13 @@ type InstallConfig struct {
 type Installs struct {
 	cfg    InstallConfig
 	q      *store.Queries
-	online *Online
+	online *computers.Online
 	logger *slog.Logger
 	// releaseAt is when the signed release in the downloads folder last changed (housekeeping goroutine only).
 	releaseAt time.Time
 }
 
-func NewInstalls(cfg InstallConfig, q *store.Queries, online *Online, logger *slog.Logger) *Installs {
+func NewInstalls(cfg InstallConfig, q *store.Queries, online *computers.Online, logger *slog.Logger) *Installs {
 	return &Installs{cfg: cfg, q: q, online: online, logger: logger}
 }
 
@@ -137,7 +138,7 @@ func (s *Installs) signedRelease() (version string, manifest, sig []byte, at tim
 }
 
 // OfferUpdate tells a daemon about the release when it runs another version; the daemon decides.
-func (s *Installs) OfferUpdate(ctx context.Context, d *Machine, running string) {
+func (s *Installs) OfferUpdate(ctx context.Context, d *computers.Machine, running string) {
 	v, manifest, sig, _ := s.signedRelease()
 	if v == "" || v == running {
 		return

@@ -7,9 +7,10 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/seam"
 )
 
 // One sign-in per harness for every computer (contract section 17). Sign In runs the CLI's own sign-in on one of your
@@ -18,7 +19,7 @@ import (
 // (Claude Code) sealed by the keeper for their computer (keeper.go), and only the keeper's copy renews (renew.go).
 
 // Kind is the lease kind of a shared sign-in, named by its harness.
-const Kind = "agent_login"
+const Kind = seam.LoginKind
 
 // signinRun is a sign-in running on a computer. done closes when it ended (set for a pasted token, which is waited
 // for).

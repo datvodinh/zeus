@@ -5,11 +5,11 @@ import (
 	"slices"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/agents"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/policy"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/agents"
+	"example.com/app/services/internal/project/policy"
 )
 
 // agentsHost and credentialsHost are what the agents and credentials packages may use from the rest of the broker.
@@ -66,14 +66,14 @@ func (h modelsHost) Keeper(ctx context.Context, harness string) string {
 	return h.s.logins.Keeper(ctx, harness)
 }
 
-func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *fleet.Machine {
-	var ds []*fleet.Machine
+func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *computers.Machine {
+	var ds []*computers.Machine
 	for _, d := range h.s.online.All() {
 		if only == "" || d.ID == only {
 			ds = append(ds, d)
 		}
 	}
-	slices.SortFunc(ds, func(a, b *fleet.Machine) int {
+	slices.SortFunc(ds, func(a, b *computers.Machine) int {
 		if a.ID < b.ID {
 			return -1
 		}
@@ -81,7 +81,7 @@ func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *flee
 	})
 	for _, d := range ds {
 		m, err := h.s.q.GetMachine(ctx, d.ID)
-		if err != nil || m.Status != "approved" || m.Role == fleet.RoleCoordinator {
+		if err != nil || m.Status != "approved" || m.Role == computers.RoleCoordinator {
 			continue
 		}
 		if slices.Contains(usableHarnesses(m, factsOf(m).Harnesses, nil), harness) {

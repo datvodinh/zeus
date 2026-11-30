@@ -5,10 +5,10 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/policy"
-	"example.com/app/services/internal/broker/schedules"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/policy"
+	"example.com/app/services/internal/project/schedules"
 )
 
 // inboxHost is what the inbox package may use from the rest of the broker.
@@ -76,6 +76,6 @@ func (h inboxHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine
 	return h.s.machines.View(ctx, m)
 }
 
-func (h inboxHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
+func (h inboxHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
 	return h.s.ownRun(ctx, d, run)
 }

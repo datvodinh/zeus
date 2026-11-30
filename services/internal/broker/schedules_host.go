@@ -4,7 +4,7 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/schedules"
+	"example.com/app/services/internal/project/schedules"
 )
 
 // scheduleHost is what the schedules package may use from the rest of the broker.

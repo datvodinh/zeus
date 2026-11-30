@@ -6,9 +6,9 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // projectsHost is what the projects package may use from the rest of the broker.
@@ -30,7 +30,7 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 	if err != nil || m.Status != "approved" {
 		return wire.Errf("bad_request", "no such computer")
 	}
-	if ok, why := fleet.CanHost(m, hostHarnesses(h.s.settings(ctx))); !ok {
+	if ok, why := computers.CanHost(m, hostHarnesses(h.s.settings(ctx))); !ok {
 		if why == "capability" {
 			return wire.Errf("bad_request", "%s only answers commands: it cannot run a coordinator", m.Name)
 		}

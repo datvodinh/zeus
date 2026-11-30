@@ -4,9 +4,9 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/sessions"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/sessions"
 )
 
 // threadsHost is what the threads package needs from the broker.
@@ -27,13 +27,13 @@ func (h threadsHost) MachineName(ctx context.Context, id string) string {
 // forgeHost is what the forge package needs from the broker.
 type forgeHost struct{ threadsHost }
 
-func (h forgeHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
+func (h forgeHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
 	return h.s.ownRun(ctx, d, run)
 }
 
 func (h forgeHost) Repo(t store.Thread) string { return needsFromJSON(t.Needs).GetRepo() }
 
-func (h forgeHost) Ask(ctx context.Context, d *fleet.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
+func (h forgeHost) Ask(ctx context.Context, d *computers.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
 	return h.s.inbox.Ask(ctx, d, a)
 }
 
@@ -54,7 +54,7 @@ func (h hubHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
 	return h.s.machines.View(ctx, m)
 }
 
-func (h hubHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
+func (h hubHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
 	return h.s.ownRun(ctx, d, run)
 }
 

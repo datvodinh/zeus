@@ -7,10 +7,10 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/eventlog"
 )
 
 // Renewal: only the keeper's copy of a shared sign-in renews, one renewal at a time, on the computer that keeps it,
@@ -83,7 +83,7 @@ func (s *Service) renewDone(h string) {
 // renewReport notes the keeper renewed its copy (or took a renewed file a run sent back), or marks the sign-in expired
 // when the vendor refused the renewal and raises the harness's one sign-in item. Anything else is retried at the
 // next due check. Only the keeper's word counts.
-func (s *Service) renewReport(ctx context.Context, d *fleet.Machine, h string, l *pb.LoginReport) error {
+func (s *Service) renewReport(ctx context.Context, d *computers.Machine, h string, l *pb.LoginReport) error {
 	s.renewDone(h)
 	row, err := s.Shared(ctx, h)
 	if err != nil || row.MachineID != d.ID {

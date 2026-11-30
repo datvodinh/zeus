@@ -19,8 +19,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/who"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // CookieName holds the web session token.
@@ -113,12 +114,7 @@ func (a *Auth) loadUser(ctx context.Context, id string) (*user, error) {
 }
 
 // Identity is the signed-in user.
-type Identity struct {
-	UserID string
-	Name   string
-	// Session is the web session's token hash, for step-up checks.
-	Session []byte
-}
+type Identity = who.Identity
 
 type ctxKey struct{}
 
