@@ -489,7 +489,7 @@ export const PrChecksSchema: GenMessage<PrChecks> = /*@__PURE__*/
 /**
  * PrMerge merges a pull request; only an app may ask, and the app's own question is the confirmation. Refused with a
  * reason when it is not open (not_open), a check failed or still runs (checks_failed, checks_running), the head moved
- * since you read it (head_moved), or GitHub refuses (conflict, blocked). On a production project it needs a fresh
+ * since you read it (head_moved), or GitHub refuses (blocked). On a production project it needs a fresh
  * passkey step-up. Answered with PullRequest.
  *
  * @generated from message protocol.v1.PrMerge

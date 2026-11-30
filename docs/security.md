@@ -184,6 +184,10 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   credential helper (`GIT_CONFIG_*`, user helpers cleared, `GIT_TERMINAL_PROMPT=0`); on each request the broker mints a
   one-hour installation token with `contents` and `pull_requests` write, for the run's task repositories only. Pull
   requests are opened by the broker (`open_pull_request` agent tool), so agents never get a `GH_TOKEN`.
+  Checks are read with a second token that can only read checks and commit statuses. Merging (`pr.merge`) is a request
+  of a signed-in app, with a fresh step-up on a production project; no agent tool reaches it, and the head the person
+  looked at is pinned in the merge. A pull request's files pass through the broker and are not stored; a thread's own
+  changes are stored only in its checkpoints, redacted like them.
 - **Daemon-side.** Leased values are kept in memory for the run only, used to redact checkpoints, and never logged.
   Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so leased logins and settings
   do not leak in or out. With no leased login, Claude Code and Codex run on the machine's own sign-in instead, so a
@@ -346,5 +350,5 @@ snapshot with counts and titles only, never the session cookie.
 
 The `audit` table records every approval decision (by policy or by you), every lease, key-helper fetch and git
 credential, capability calls and results, credential and rule changes, machine decisions and scopes, checkpoint
-uploads and restores, pull requests, session sends and project creation. Sign-ins are not audited yet. There is no UI
+uploads and restores, pull requests opened, merged and refused, session sends and project creation. Sign-ins are not audited yet. There is no UI
 for the audit log; query Postgres directly.
