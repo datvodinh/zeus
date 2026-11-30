@@ -8,8 +8,9 @@
 #   tools/lint/lint.sh --fix [lanes]    rewrite what the tools can fix (formatting, safe lint fixes)
 #
 # Fast checks are the formatters and the linters that take a second (Oxlint, Biome, Ruff, Buf, gofumpt, rustfmt).
-# The full run adds golangci-lint and clippy, which compile the code. A lane whose tool is not installed is
-# skipped with a warning, so a machine without the Go or Swift toolchain can still commit to the other lanes;
+# The full run adds golangci-lint and clippy, which compile the code. A lane whose tool is not installed (or, for
+# golangci-lint, built with an older Go than the module asks for) is skipped with a warning, so a machine without
+# the Go or Swift toolchain can still commit to the other lanes;
 # `mise install` gives a machine every tool, and the manual ci workflow runs every lane.
 set -u
 root="$(git rev-parse --show-toplevel)"
@@ -73,11 +74,22 @@ run() { # run <lane> <command...>
 }
 skip() { echo "lint[$1]: skipped, $2 is not installed (mise install)" >&2 && skipped="$skipped $1"; }
 fast() { [ "$mode" = staged ]; }
+# golangci-lint refuses a module newer than the Go it was built with ("can't load config"), so an older build
+# counts as not installed. Compares major.minor of its "built with goX.Y" against the go line of services/go.mod.
+go_lint_fits() {
+  built="$($x golangci-lint version 2>/dev/null | sed -n 's/.*built with go\([0-9]*\)\.\([0-9]*\).*/\1 \2/p')"
+  want="$(sed -n 's/^go \([0-9]*\)\.\([0-9]*\).*/\1 \2/p' services/go.mod)"
+  [ -n "$built" ] && [ -n "$want" ] || return 0
+  # shellcheck disable=SC2086 # two numbers each, split on purpose
+  set -- $built $want
+  [ "$1" -gt "$3" ] || { [ "$1" -eq "$3" ] && [ "$2" -ge "$4" ]; }
+}
 
 for lane in $lanes; do
   case "$lane" in
     go)
       has golangci-lint || { skip go golangci-lint; continue; }
+      go_lint_fits || { skip go "a golangci-lint built with the Go of services/go.mod"; continue; }
       cfg="$root/services/.golangci.yml"
       for dir in services e2e/go; do
         if [ $fix = 1 ]; then
