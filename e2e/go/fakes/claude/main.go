@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -62,7 +63,7 @@ func setupToken() {
 		_, _ = fmt.Sscan(string(b), &n)
 		n++
 	}
-	_ = os.WriteFile(filepath.Join(state, "setup-starts"), []byte(fmt.Sprint(n)), 0o600)
+	_ = os.WriteFile(filepath.Join(state, "setup-starts"), []byte(strconv.Itoa(n)), 0o600)
 	url := fmt.Sprintf("https://claude.com/cai/oauth/authorize?code=true&client_id=fake&state=s%d", n)
 	fmt.Print("Welcome to Claude Code\r\n\x1b[2mOpening browser to sign in\x1b[0m\r\n")
 	fmt.Printf("Browser didn't open? Use the URL below to sign in\r\n\x1b]8;id=1;%s\x07%s\x1b]8;;\x07\r\nPaste code here if prompted > ", url, url[:60])
@@ -90,8 +91,8 @@ func main() {
 	}
 	fs := flag.NewFlagSet("claude", flag.ContinueOnError)
 	var mcpConfig, settings, resume, model, appendSys, tools, allowed, disallowed, inFmt, outFmt, perm, sources string
-	var verbose, partial, strict, print bool
-	fs.BoolVar(&print, "p", false, "")
+	var verbose, partial, strict, printMode bool
+	fs.BoolVar(&printMode, "p", false, "")
 	fs.StringVar(&inFmt, "input-format", "", "")
 	fs.StringVar(&outFmt, "output-format", "", "")
 	fs.BoolVar(&verbose, "verbose", false, "")
@@ -178,10 +179,12 @@ func main() {
 		f.connectMCP(mcpConfig)
 	}
 	// Which logins reached the process (never their values).
-	f.record("start", map[string]any{"args": os.Args[1:], "resume": resume, "system": appendSys, "tools": tools, "allowed": allowed, "disallowed": disallowed, "model": model,
+	f.record("start", map[string]any{
+		"args": os.Args[1:], "resume": resume, "system": appendSys, "tools": tools, "allowed": allowed, "disallowed": disallowed, "model": model,
 		"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "has_api_key": os.Getenv("ANTHROPIC_API_KEY") != "", "isolated": os.Getenv("CLAUDE_CONFIG_DIR") != "", "config_dir": os.Getenv("CLAUDE_CONFIG_DIR"),
 		"oauth_hash": hashOf(os.Getenv("CLAUDE_CODE_OAUTH_TOKEN")), "api_key_hash": hashOf(os.Getenv("ANTHROPIC_API_KEY")),
-		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey), "auto_memory_off": os.Getenv("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1"})
+		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey), "auto_memory_off": os.Getenv("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1",
+	})
 	in := bufio.NewScanner(os.Stdin)
 	in.Buffer(make([]byte, 1<<20), 16<<20)
 	// stdin is read alongside the turn, so an interrupt lands while a step is still sleeping.
@@ -230,8 +233,10 @@ func main() {
 		case "control_request":
 			if l.Request.Subtype == "initialize" {
 				f.record("models_probe", map[string]any{"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "config_dir": os.Getenv("CLAUDE_CONFIG_DIR")})
-				f.emit(map[string]any{"type": "control_response", "response": map[string]any{"subtype": "success", "request_id": l.RequestID,
-					"response": map[string]any{"models": f.models(), "claude_code_version": "0.0.0-fake"}}})
+				f.emit(map[string]any{"type": "control_response", "response": map[string]any{
+					"subtype": "success", "request_id": l.RequestID,
+					"response": map[string]any{"models": f.models(), "claude_code_version": "0.0.0-fake"},
+				}})
 				continue
 			}
 			if l.Request.Subtype == "set_model" {

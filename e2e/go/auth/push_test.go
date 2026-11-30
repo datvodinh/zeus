@@ -51,8 +51,8 @@ func startFakeAPNs(t *testing.T) *fakeAPNs {
 	}
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tok := strings.TrimPrefix(r.URL.Path, "/3/device/")
-		bearer := strings.TrimPrefix(r.Header.Get("authorization"), "bearer ")
-		parsed, err := jwt.Parse(bearer, func(j *jwt.Token) (any, error) { return &k.PublicKey, nil }, jwt.WithValidMethods([]string{"ES256"}))
+		bearer := strings.TrimPrefix(r.Header.Get("Authorization"), "bearer ")
+		parsed, err := jwt.Parse(bearer, func(_ *jwt.Token) (any, error) { return &k.PublicKey, nil }, jwt.WithValidMethods([]string{"ES256"}))
 		if err != nil || parsed.Header["kid"] != "KEYID0001" || parsed.Claims.(jwt.MapClaims)["iss"] != "TEAMID00" {
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte(`{"reason":"InvalidProviderToken"}`))
@@ -76,8 +76,10 @@ func startFakeAPNs(t *testing.T) *fakeAPNs {
 }
 
 func (f *fakeAPNs) env() []string {
-	return []string{"BROKER_APNS_KEY_FILE=" + f.File, "BROKER_APNS_KEY_ID=KEYID0001", "BROKER_APNS_TEAM_ID=TEAMID00", "BROKER_APNS_URL=" + f.URL,
-		"BROKER_APPLE_APP_IDS=" + appID}
+	return []string{
+		"BROKER_APNS_KEY_FILE=" + f.File, "BROKER_APNS_KEY_ID=KEYID0001", "BROKER_APNS_TEAM_ID=TEAMID00", "BROKER_APNS_URL=" + f.URL,
+		"BROKER_APPLE_APP_IDS=" + appID,
+	}
 }
 
 func (f *fakeAPNs) pushes() []apnsPush {
@@ -161,7 +163,7 @@ func TestApprovalPushes(t *testing.T) {
 	tokens := map[string]bool{}
 	for _, p := range got {
 		tokens[p.Token] = true
-		if p.Header.Get("apns-topic") != appScheme || p.Header.Get("apns-push-type") != "alert" || p.Header.Get("apns-collapse-id") != ap.Id {
+		if p.Header.Get("Apns-Topic") != appScheme || p.Header.Get("Apns-Push-Type") != "alert" || p.Header.Get("Apns-Collapse-Id") != ap.Id {
 			t.Fatalf("push headers %v", p.Header)
 		}
 		a := aps(p)

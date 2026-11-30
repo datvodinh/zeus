@@ -15,7 +15,7 @@ while IFS= read -r f; do
     proto/*|contract/*|design/*|mise.toml|.github/*) for l in $all; do add "$l"; done ;;
     services/*|deploy/*) add go; add e2e ;;
     crates/*|Cargo.toml|Cargo.lock|.cargo/*) add rust; add apple; add desktop; add ts; add e2e ;;
-    packages/*|apps/client/*|tools/*|package.json|pnpm-*|biome.json|tsconfig.base.json) add ts; add desktop; add e2e ;;
+    packages/*|apps/client/*|tools/*|package.json|pnpm-*|biome.json|.oxlintrc.json|tsconfig.base.json) add ts; add desktop; add e2e ;;
     apps/desktop/*) add desktop ;;
     apps/apple/*) add apple ;;
     sidecars/*) add python; add e2e ;;

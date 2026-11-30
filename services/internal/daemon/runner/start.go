@@ -2,7 +2,9 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -55,7 +57,7 @@ func (r *run) start(ctx context.Context) error {
 	proxySock := ""
 	jail := r.a.Run.Harness != "computer-use" && r.a.Run.Harness != "script" && SandboxBin() != ""
 	if r.a.Sandbox && SandboxBin() == "" {
-		return fmt.Errorf("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
+		return errors.New("this computer cannot run scripts in a sandbox (bubblewrap is missing or blocked)")
 	}
 	if r.a.Sandbox || jail {
 		proxySock = filepath.Join(os.TempDir(), "ae-"+r.id+".sock")
@@ -74,22 +76,18 @@ func (r *run) start(ctx context.Context) error {
 		sandbox = r.netPrefix(proxySock)
 		proxyEnv = egress.EnvFor("http://" + bridgeAddr)
 	}
-	for k, v := range proxyEnv {
-		env[k] = v
-	}
+	maps.Copy(env, proxyEnv)
 	sock := filepath.Join(os.TempDir(), "ad-"+r.id+".sock")
 	if !r.a.Sandbox {
 		// git asks this daemon for credentials, and the daemon asks the broker: a short-lived token for the task's
 		// repositories only. Helpers from the user's own git config are cleared first.
-		for k, v := range map[string]string{
+		maps.Copy(env, map[string]string{
 			"GIT_CONFIG_COUNT": "3",
 			"GIT_CONFIG_KEY_0": "credential.helper", "GIT_CONFIG_VALUE_0": "",
 			"GIT_CONFIG_KEY_1": "credential.helper", "GIT_CONFIG_VALUE_1": "!" + shellQuote(r.d.cfg.Self) + " git-credential --sock " + shellQuote(sock),
 			"GIT_CONFIG_KEY_2": "credential.useHttpPath", "GIT_CONFIG_VALUE_2": "true",
 			"GIT_TERMINAL_PROMPT": "0",
-		} {
-			env[k] = v
-		}
+		})
 	}
 	r.mu.Lock()
 	r.env = env
@@ -259,7 +257,7 @@ func (r *run) workdir() (string, error) {
 	hasRepo = hasRepo && repo != ""
 	if hasRepo {
 		if _, err := os.Stat(filepath.Join(src, ".git")); err != nil {
-			return src, nil
+			return src, nil //nolint:nilerr // not a git checkout: work in the folder itself
 		}
 	}
 	if r.a.Checkpoint != nil && r.a.Run.Harness != "script" {

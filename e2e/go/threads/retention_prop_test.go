@@ -136,14 +136,14 @@ func screen(f *kit.Folded) string {
 
 // differs names the items two folded streams disagree on.
 func differs(want, got *kit.Folded) string {
-	out := ""
+	var out strings.Builder
 	if fmt.Sprint(want.Order) != fmt.Sprint(got.Order) {
-		out += fmt.Sprintf("\norder %v, want %v", got.Order, want.Order)
+		fmt.Fprintf(&out, "\norder %v, want %v", got.Order, want.Order)
 	}
 	for _, k := range want.Order {
 		if a, b := want.Items[k], got.Items[k]; b == nil || !proto.Equal(a, b) {
-			out += fmt.Sprintf("\nitem %s: %v\n   want: %v", k, b, a)
+			fmt.Fprintf(&out, "\nitem %s: %v\n   want: %v", k, b, a)
 		}
 	}
-	return out
+	return out.String()
 }

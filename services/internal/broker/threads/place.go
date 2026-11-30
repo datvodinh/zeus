@@ -41,8 +41,10 @@ func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		}
 	}
 	req := placement.Request{
-		Needs: placement.Needs{Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer,
-			Runtime: needs.Runtime, Script: t.Harness == "script"},
+		Needs: placement.Needs{
+			Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer,
+			Runtime: needs.Runtime, Script: t.Harness == "script",
+		},
 		Harness: t.Harness, Available: s.harnessesWithRoom(ctx), Avoid: avoid,
 	}
 	// The computer-use agent only drives computers; code work never lands on it.
@@ -139,9 +141,9 @@ func (s *Hub) previousRun(ctx context.Context, thread, except string) (store.Run
 	if err != nil {
 		return store.Run{}, err
 	}
-	for i := len(rs) - 1; i >= 0; i-- {
-		if rs[i].ID != except {
-			r := rs[i]
+	for _, r := range slices.Backward(rs) {
+		if r.ID != except {
+			r := r
 			return store.Run{ID: r.ID, MachineID: r.MachineID, NativeSession: r.NativeSession, Summary: r.Summary}, nil
 		}
 	}
@@ -193,7 +195,7 @@ func (s *Hub) harnessesWithRoom(ctx context.Context) []string {
 		if a := agents.For(as, h); a != nil && a.MaxParallel > 0 {
 			limit = a.MaxParallel
 		}
-		if int32(n) >= limit {
+		if n >= int64(limit) {
 			continue
 		}
 		// The daemon's own computer-use agent runs only on an Anthropic API key under today's cap.

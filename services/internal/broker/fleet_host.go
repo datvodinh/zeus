@@ -19,8 +19,10 @@ type pairHost struct{ s *Server }
 func (h pairHost) RequestPair(ctx context.Context, m store.Machine) { h.s.inbox.RequestPair(ctx, m) }
 
 func (h pairHost) Facts(role string, f *pb.Machine) []byte {
-	b, _ := json.Marshal(machineFacts{Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(),
-		HostScreen: f.GetScreen().GetHost(), Commands: fleet.CheckedCommands(role, f.Commands)})
+	b, _ := json.Marshal(machineFacts{
+		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(),
+		HostScreen: f.GetScreen().GetHost(), Commands: fleet.CheckedCommands(role, f.Commands),
+	})
 	return b
 }
 
@@ -59,7 +61,8 @@ func (h nodesHost) EnvOf(t store.Thread) string { return envOf(t) }
 // Approve decides one call with the node's environment: reads collapse per command (so a prod read is
 // asked once per thread), writes always ask with their exact arguments and never become an always-allow rule.
 func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, node store.Machine, cmd *pb.CapabilityCommand, call string,
-	args map[string]string, argv []string) (bool, string) {
+	args map[string]string, argv []string,
+) (bool, string) {
 	key := node.Name + " " + cmd.Name + "("
 	if cmd.Write {
 		key = node.Name + " " + call
@@ -75,6 +78,8 @@ func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, nod
 		return false, "blocked by policy"
 	case policy.Allow:
 		return true, ""
+	case policy.Ask:
+		// Falls through to the approval below.
 	}
 	ap := &pb.Approval{
 		Action: "capability", Detail: call, Env: node.Env, Machine: node.ID, NodeName: node.Name, Write: cmd.Write, Harness: r.Harness,

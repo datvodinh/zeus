@@ -26,15 +26,16 @@ export type ModelList = {
 export function useModelNames(harnesses: string[]): void {
   const c = useClient();
   const [, bump] = useState(0);
-  const key = [...new Set(harnesses.filter((h) => listedHarnesses.has(h)))].sort().join(",");
+  const key = [...new Set(harnesses.filter((h) => listedHarnesses.has(h)))].toSorted().join(",");
   useEffect(() => {
     let live = true;
+    const loaded = (m: Models) => {
+      for (const x of m.models) modelNames.set(x.id, x.name);
+      if (live) bump((n) => n + 1);
+    };
     for (const harness of key.split(",").filter(Boolean))
       c.call("modelsList", { harness, refresh: false }, "models")
-        .then((m) => {
-          for (const x of m.models) modelNames.set(x.id, x.name);
-          if (live) bump((n) => n + 1);
-        })
+        .then(loaded)
         .catch(() => {});
     return () => {
       live = false;

@@ -2,7 +2,6 @@ package threads
 
 import (
 	"context"
-	"fmt"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
@@ -121,5 +120,5 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	}
 	toM, _ := s.q.GetMachine(ctx, pgval.Text(to.MachineID))
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "move:" + r.ID, Body: &pb.StreamEvent_RunMoved{RunMoved: &pb.RunMoved{From: RunPB(from, fromM.Name), To: RunPB(to, toM.Name), Reason: reason}}})
-	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: fmt.Sprintf("%s moved to another computer, nothing lost", t.Title)}}})
+	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Title + " moved to another computer, nothing lost"}}})
 }

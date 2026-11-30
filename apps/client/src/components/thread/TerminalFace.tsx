@@ -34,7 +34,6 @@ export function TerminalFace({
     <div className="scr" style={{ borderRadius: small ? 10 : 12 }} data-testid="terminal-face">
       <div className="term" style={{ gap: 2, padding: "4%", overflow: "hidden" }}>
         {term.lines.map((l, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
           <span
             key={i}
             className="mono"

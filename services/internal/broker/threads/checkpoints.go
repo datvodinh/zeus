@@ -51,7 +51,8 @@ type Checkpoints struct {
 }
 
 func NewCheckpoints(cfg CheckpointConfig, q *store.Queries, log *eventlog.Log, blobs *blob.Store, pairing *fleet.Pairing, online *fleet.Online,
-	logger *slog.Logger, host CheckpointHost) *Checkpoints {
+	logger *slog.Logger, host CheckpointHost,
+) *Checkpoints {
 	return &Checkpoints{cfg: cfg, q: q, log: log, blobs: blobs, pairing: pairing, online: online, logger: logger, host: host, workBranches: map[string]bool{}}
 }
 
@@ -182,7 +183,8 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	}
 	if kind != "git" {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-			Text: "The work is over " + limit + ", too big to carry to another computer; a move would start from the summary"}}})
+			Text: "The work is over " + limit + ", too big to carry to another computer; a move would start from the summary",
+		}}})
 		return
 	}
 	branch := "thread/" + t.ID
@@ -195,7 +197,8 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	}
 	s.host.Audit(ctx, "thread:"+t.ID, "checkpoint.push_branch", map[string]string{"branch": branch, "run": run.ID})
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-		Text: "The work is over " + limit + ", so it is pushed as the work branch " + branch + " for a move to fetch"}}})
+		Text: "The work is over " + limit + ", so it is pushed as the work branch " + branch + " for a move to fetch",
+	}}})
 	if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
 	}

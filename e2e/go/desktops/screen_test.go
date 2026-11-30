@@ -116,10 +116,10 @@ func TestThreadCover(t *testing.T) {
 		if err != nil {
 			return false
 		}
-		defer r.Body.Close()
+		defer func() { _ = r.Body.Close() }()
 		body, _ = io.ReadAll(r.Body)
 		got = r
-		return r.StatusCode == 200
+		return r.StatusCode == http.StatusOK
 	})
 	if len(app.Frames()) != 0 {
 		t.Fatal("frames went to an app that does not watch")
@@ -128,7 +128,7 @@ func TestThreadCover(t *testing.T) {
 	if err != nil || got.Header.Get("Content-Type") != "image/jpeg" || img.Bounds().Dx() != 640 || got.Header.Get("Last-Modified") == "" {
 		t.Fatalf("cover %v %s %v", err, got.Header.Get("Content-Type"), img.Bounds())
 	}
-	req, _ := http.NewRequest("GET", url, nil)
+	req, _ := http.NewRequest(http.MethodGet, url, nil)
 	req.Header.Set("If-Modified-Since", got.Header.Get("Last-Modified"))
 	if r, err := br.HTTP.Do(req); err != nil || r.StatusCode != http.StatusNotModified {
 		t.Fatalf("same cover again: %v %v", r.StatusCode, err)

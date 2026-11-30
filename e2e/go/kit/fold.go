@@ -125,10 +125,10 @@ func (f *Folded) Print() string {
 	h := sha256.New()
 	for _, k := range f.Order {
 		b, _ := proto.MarshalOptions{Deterministic: true}.Marshal(f.Items[k])
-		fmt.Fprintf(h, "%s\x00%d\x00", k, len(b))
+		_, _ = fmt.Fprintf(h, "%s\x00%d\x00", k, len(b))
 		h.Write(b)
 	}
-	fmt.Fprintf(h, "head:%d", f.Seq)
+	_, _ = fmt.Fprintf(h, "head:%d", f.Seq)
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }
 

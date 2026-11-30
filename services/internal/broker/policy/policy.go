@@ -294,7 +294,7 @@ func actionMatch(rule, action string) bool {
 
 func globAny(patterns, s string) bool {
 	s = strings.TrimSpace(s)
-	for _, p := range strings.Split(patterns, "|") {
+	for p := range strings.SplitSeq(patterns, "|") {
 		p = strings.TrimSpace(p)
 		if p == "" {
 			continue

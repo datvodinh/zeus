@@ -52,9 +52,7 @@ export function CoordinatorDetail({
       </b>
       <Grp head="Hosts" testId="hosts">
         {hosts.map((h, i) => (
-          // biome-ignore lint/a11y/useSemanticElements: draggable row
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: hosts are ordered
             key={i}
             role="button"
             tabIndex={0}
@@ -203,7 +201,7 @@ function HostSheet({
             model,
             login: loginValue,
             noLogin: false,
-          } as CoordinatorHost)
+          })
         }
       />
     </Sheet>

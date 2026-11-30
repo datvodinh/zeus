@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
@@ -113,9 +114,7 @@ func (f *fake) callMCP(tool string, args map[string]any) {
 	if f.vars == nil {
 		f.vars = map[string]any{}
 	}
-	for k, v := range f.last {
-		f.vars[k] = v
-	}
+	maps.Copy(f.vars, f.last)
 	if id, ok := f.last["thread"]; ok && tool == "start_thread" {
 		f.starts++
 		f.vars[fmt.Sprintf("thread%d", f.starts)] = id

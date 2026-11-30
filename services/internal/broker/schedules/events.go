@@ -46,8 +46,10 @@ func arg(project string, args map[string]any) *pb.Schedule {
 
 // scheduleChanged puts a schedule change on its project's schedules stream.
 func (s *Service) scheduleChanged(ctx context.Context, kind string, sc *pb.Schedule) {
-	s.host.Emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{Id: "sch:" + sc.Id, Kind: kind,
-		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc}}})
+	s.host.Emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{
+		Id: "sch:" + sc.Id, Kind: kind,
+		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc}},
+	})
 }
 
 // scheduleRunChanged puts a run's state on its project's schedules stream (its log stays on the run's thread).
@@ -62,10 +64,14 @@ func (s *Service) scheduleRunChanged(ctx context.Context, runID, kind string) {
 	}
 	sc := Of(row)
 	sc.LastState, sc.LastRunMs = r.State, pgval.Ms(r.ForAt)
-	run := &pb.ScheduleRun{Id: r.ID, Schedule: r.ScheduleID, ForMs: pgval.Ms(r.ForAt), StartedMs: pgval.Ms(r.StartedAt), EndedMs: pgval.Ms(r.EndedAt),
-		MachineName: s.host.MachineName(ctx, pgval.Text(r.MachineID)), State: r.State, ExitCode: r.ExitCode, Attempt: r.Attempt, Thread: pgval.Text(r.ThreadID)}
-	s.host.Emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{Id: "run:" + r.ID, Kind: kind,
-		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc, Run: run}}})
+	run := &pb.ScheduleRun{
+		Id: r.ID, Schedule: r.ScheduleID, ForMs: pgval.Ms(r.ForAt), StartedMs: pgval.Ms(r.StartedAt), EndedMs: pgval.Ms(r.EndedAt),
+		MachineName: s.host.MachineName(ctx, pgval.Text(r.MachineID)), State: r.State, ExitCode: r.ExitCode, Attempt: r.Attempt, Thread: pgval.Text(r.ThreadID),
+	}
+	s.host.Emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{
+		Id: "run:" + r.ID, Kind: kind,
+		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc, Run: run}},
+	})
 }
 
 // finishedKind names the event for a run's end state.

@@ -1,9 +1,128 @@
+# Lint and format rules for the Go module (docs/development.md, Lint and format). e2e/go uses this file too.
 version: "2"
+run:
+  build-tags: [e2e]
 linters:
+  # standard = errcheck, govet, ineffassign, staticcheck, unused.
   default: standard
   enable:
+    # Import boundaries (rules below).
     - depguard
+    # Bugs.
+    - asasalint
+    - asciicheck
+    - bidichk
+    - bodyclose
+    - durationcheck
+    - errname
+    - errorlint
+    - exhaustive
+    - fatcontext
+    - gocheckcompilerdirectives
+    - gosec
+    - makezero
+    - nilerr
+    - nilnesserr
+    - nosprintfhostport
+    - predeclared
+    - reassign
+    - recvcheck
+    - rowserrcheck
+    - sqlclosecheck
+    - unparam
+    - wastedassign
+    # Performance and current Go.
+    - copyloopvar
+    - exptostd
+    - gocritic
+    - intrange
+    - mirror
+    - modernize
+    - perfsprint
+    - unconvert
+    - usestdlibvars
+    # Style that prevents mistakes.
+    - canonicalheader
+    - misspell
+    - nakedret
+    - nolintlint
+    - revive
+    - usetesting
+    - whitespace
   settings:
+    govet:
+      enable-all: true
+      disable:
+        # Field order is for reading here; the structs are not allocated in bulk.
+        - fieldalignment
+        - shadow
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocritic:
+      enabled-tags: [diagnostic, performance]
+      disabled-checks:
+        # A main that exits on a start error has nothing left to clean up; if-else chains read fine.
+        - exitAfterDefer
+        - ifElseChain
+      settings:
+        # Copies worth a pointer; smaller ones cost less than the indirection reads.
+        hugeParam:
+          sizeThreshold: 512
+        rangeValCopy:
+          sizeThreshold: 512
+    gosec:
+      excludes:
+        # Sizes and counts converted between integer widths; the values are bounded where they are made.
+        - G115
+        # The daemon's job is to open the files and run the commands a thread asks for (policy decides which).
+        - G204
+        - G304
+        # Request numbers parsed with Atoi are range-checked before use; cookies set Secure from the config (https or
+        # local http); the daemon walks folders it owns.
+        - G109
+        - G122
+        - G124
+        # Taint guesses (path, command, redirect, XSS): they flag every path built from config or a flag.
+        - G702
+        - G703
+        - G705
+        - G710
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: var-declaration
+        - name: defer
+        - name: early-return
+        - name: unnecessary-stmt
+        - name: use-any
+        - name: waitgroup-by-value
+        - name: datarace
+    misspell:
+      ignore-rules: [signins]
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    staticcheck:
+      # Not held to godoc's comment forms or initialism names; comments here say why, in sentences.
+      checks: ["all", "-ST1000", "-ST1003", "-ST1020", "-ST1021", "-ST1022", "-QF1008"]
     depguard:
       rules:
         # Only lease may decrypt; gateway, coordinator and everything else go through lease.
@@ -99,7 +218,24 @@ linters:
               desc: placement, policy and cronexpr are pure
             - pkg: example.com/app/services/internal/broker/db/gen/store
               desc: placement, policy and cronexpr are pure
+  exclusions:
+    generated: strict
+    paths:
+      - gen
+      - internal/broker/db/gen
+    rules:
+      # Tests open local servers and files on purpose and let the process end close them.
+      - path: '(_test\.go$|e2e/go/)'
+        linters: [gosec, bodyclose]
 formatters:
   enable:
-    - gofmt
+    - gofumpt
     - goimports
+  settings:
+    goimports:
+      local-prefixes: [example.com/app]
+  exclusions:
+    generated: strict
+    paths:
+      - gen
+      - internal/broker/db/gen

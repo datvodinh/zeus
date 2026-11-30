@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -57,8 +58,10 @@ type fake struct {
 }
 
 func main() {
-	f := &fake{flavor: filepath.Base(os.Args[0]), stateDir: os.Getenv("FAKE_STATE"), used: map[int]bool{}, waiting: map[string]chan json.RawMessage{},
-		last: map[string]any{}, vars: map[string]any{}, ctx: context.Background()}
+	f := &fake{
+		flavor: filepath.Base(os.Args[0]), stateDir: os.Getenv("FAKE_STATE"), used: map[int]bool{}, waiting: map[string]chan json.RawMessage{},
+		last: map[string]any{}, vars: map[string]any{}, ctx: context.Background(),
+	}
 	args := strings.Join(os.Args[1:], " ")
 	switch f.flavor {
 	case "gemini":
@@ -149,7 +152,7 @@ func (f *fake) update(u map[string]any) {
 func (f *fake) ask(method string, params any) json.RawMessage {
 	f.mu.Lock()
 	f.reqN++
-	id := fmt.Sprint(f.reqN + 5000)
+	id := strconv.Itoa(f.reqN + 5000)
 	ch := make(chan json.RawMessage, 1)
 	f.waiting[id] = ch
 	f.mu.Unlock()
@@ -190,7 +193,8 @@ func (f *fake) models() any {
 		}}
 	}
 	return map[string]any{"currentModelId": f.flavor + "-fake-pro", "availableModels": []map[string]any{
-		{"modelId": f.flavor + "-fake-pro", "name": "Fake Pro"}, {"modelId": f.flavor + "-fake-flash", "name": "Fake Flash"}}}
+		{"modelId": f.flavor + "-fake-pro", "name": "Fake Pro"}, {"modelId": f.flavor + "-fake-flash", "name": "Fake Flash"},
+	}}
 }
 
 func (f *fake) handle(m msg) {
@@ -204,12 +208,18 @@ func (f *fake) handle(m msg) {
 	}
 	switch m.Method {
 	case "initialize":
-		methods := map[string][]any{"opencode": {map[string]any{"id": "opencode-login", "name": "Login with opencode"}},
-			"gemini": {map[string]any{"id": "oauth-personal", "name": "Log in with Google"}, map[string]any{"id": "gemini-api-key", "name": "Gemini API key"}},
-			"grok":   {map[string]any{"id": "grok.com", "name": "Grok"}}}
-		f.reply(m.ID, map[string]any{"protocolVersion": 1, "agentCapabilities": map[string]any{"loadSession": true,
-			"mcpCapabilities": map[string]any{"http": true, "sse": false}, "promptCapabilities": map[string]any{}},
-			"authMethods": methods[f.flavor]})
+		methods := map[string][]any{
+			"opencode": {map[string]any{"id": "opencode-login", "name": "Login with opencode"}},
+			"gemini":   {map[string]any{"id": "oauth-personal", "name": "Log in with Google"}, map[string]any{"id": "gemini-api-key", "name": "Gemini API key"}},
+			"grok":     {map[string]any{"id": "grok.com", "name": "Grok"}},
+		}
+		f.reply(m.ID, map[string]any{
+			"protocolVersion": 1, "agentCapabilities": map[string]any{
+				"loadSession":     true,
+				"mcpCapabilities": map[string]any{"http": true, "sse": false}, "promptCapabilities": map[string]any{},
+			},
+			"authMethods": methods[f.flavor],
+		})
 	case "authenticate":
 		id := s("methodId")
 		ok := (f.flavor == "gemini" && id == "gemini-api-key" && os.Getenv("GEMINI_API_KEY") != "") ||
@@ -245,7 +255,7 @@ func (f *fake) handle(m msg) {
 		f.session, f.cwd = id, s("cwd")
 		f.connectMCP(p["mcpServers"])
 		f.record("acp_session", map[string]any{"method": "load", "cwd": f.cwd})
-		for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		for l := range strings.SplitSeq(strings.TrimSpace(string(b)), "\n") {
 			var h map[string]string
 			if json.Unmarshal([]byte(l), &h) != nil {
 				continue

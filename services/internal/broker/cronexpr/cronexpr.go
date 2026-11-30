@@ -85,8 +85,8 @@ func (t Trigger) Label() string {
 	if len(f) != 5 {
 		return t.Cron
 	}
-	min, hr, dom, mon, dow := f[0], f[1], f[2], f[3], f[4]
-	m, merr := strconv.Atoi(min)
+	minute, hr, dom, mon, dow := f[0], f[1], f[2], f[3], f[4]
+	m, merr := strconv.Atoi(minute)
 	if merr == nil && hr == "*" && dom == "*" && mon == "*" && dow == "*" {
 		if m == 0 {
 			return "Every hour"
@@ -146,7 +146,7 @@ func parseCron(s string) (cron, error) {
 
 func field(s string, lo, hi int) (uint64, error) {
 	var bits uint64
-	for _, part := range strings.Split(s, ",") {
+	for part := range strings.SplitSeq(s, ",") {
 		step := 1
 		if i := strings.Index(part, "/"); i >= 0 {
 			n, err := strconv.Atoi(part[i+1:])

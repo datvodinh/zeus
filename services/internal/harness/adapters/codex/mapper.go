@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -99,7 +100,7 @@ func (m *mapper) end() {
 }
 
 func (m *mapper) ev(id string, body any) *pb.StreamEvent {
-	ev := &pb.StreamEvent{Id: id, TsMs: time.Now().UnixMilli(), Turn: fmt.Sprint(m.turn)}
+	ev := &pb.StreamEvent{Id: id, TsMs: time.Now().UnixMilli(), Turn: strconv.Itoa(m.turn)}
 	switch b := body.(type) {
 	case *pb.AgentMessage:
 		ev.Body = &pb.StreamEvent_AgentMessage{AgentMessage: b}
@@ -275,8 +276,10 @@ func (m *mapper) note(method string, raw json.RawMessage) {
 				reason = "limited"
 			}
 		}
-		m.send(m.ev(fmt.Sprintf("turn:%d", m.turn), &pb.TurnEnd{InputTokens: m.tokens.in, OutputTokens: m.tokens.out,
-			DurationMs: time.Since(m.started).Milliseconds(), Reason: reason}))
+		m.send(m.ev(fmt.Sprintf("turn:%d", m.turn), &pb.TurnEnd{
+			InputTokens: m.tokens.in, OutputTokens: m.tokens.out,
+			DurationMs: time.Since(m.started).Milliseconds(), Reason: reason,
+		}))
 		m.send(m.ev("state", &pb.SessionState{State: "idle"}))
 	}
 }

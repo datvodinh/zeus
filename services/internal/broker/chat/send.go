@@ -79,8 +79,8 @@ func (s *Coordinator) AnswerDecision(ctx context.Context, who auth.Identity, ans
 	}
 	d.Chosen = ans.Chosen
 	s.host.Emit(ctx, ans.Stream, &pb.StreamEvent{Id: ans.Id, Body: &pb.StreamEvent_Decision{Decision: d}})
-	if strings.HasPrefix(ans.Stream, "chat:") {
-		project := strings.TrimPrefix(ans.Stream, "chat:")
+	if after, ok := strings.CutPrefix(ans.Stream, "chat:"); ok {
+		project := after
 		s.Wake(ctx, project, "decision.answered", s.host.Envelope("decision.answered", ans.Id, "human", "principal", who.Name,
 			"Answered \""+d.Question+"\": "+d.Options[ans.Chosen]))
 	}

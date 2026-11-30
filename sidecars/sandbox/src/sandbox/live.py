@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import io
-from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, Any
 
 from PIL import Image
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 
 class Live:
@@ -43,7 +47,7 @@ class Live:
             w, h = max_w, round(h * max_w / w)
         return w - w % 2, h - h % 2
 
-    async def _pump(self, rtc, source, w: int, h: int, fps: int, max_w: int) -> None:
+    async def _pump(self, rtc: Any, source: Any, w: int, h: int, fps: int, max_w: int) -> None:
         period = 1 / max(fps, 1)
         loop = asyncio.get_running_loop()
         while True:
@@ -57,17 +61,15 @@ class Live:
                 source.capture_frame(rtc.VideoFrame(w, h, rtc.VideoBufferType.RGBA, im.tobytes()))
             except asyncio.CancelledError:
                 raise
-            except Exception:  # noqa: BLE001 - a missed frame is skipped, the next one follows
+            except Exception:  # noqa: BLE001, S110 - a missed frame is skipped, the next one follows
                 pass
             await asyncio.sleep(max(0.0, period - (loop.time() - start)))
 
     async def stop(self) -> None:
         if self.task is not None:
             self.task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self.task
-            except asyncio.CancelledError:
-                pass
             self.task = None
         if self.room is not None:
             room, self.room = self.room, None

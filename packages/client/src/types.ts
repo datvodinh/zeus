@@ -80,13 +80,13 @@ export interface QuestionVm {
   projectName: string;
   thread: string;
   threadTitle: string;
-  from: "agent" | "coordinator" | "policy" | string;
+  from: "agent" | "coordinator" | "policy" | (string & {});
   items: QuestionItemVm[];
   allowText: boolean;
   action: string;
   detail: string;
   env: string;
-  state: "open" | "answered" | "closed" | string;
+  state: "open" | "answered" | "closed" | (string & {});
   answers: AnswerVm[];
   answeredFrom: string;
   answeredBy: string;
@@ -169,7 +169,7 @@ export interface UsageVm {
 
 export interface StepVm {
   text: string;
-  state: "done" | "now" | "todo" | string;
+  state: "done" | "now" | "todo" | (string & {});
   /** When the step first showed as done; 0 while it isn't. */
   doneMs: number;
 }
@@ -247,7 +247,7 @@ export interface ChatView {
 export interface ScreenVm {
   run: string;
   live: boolean;
-  driving: "agent" | "you" | string;
+  driving: "agent" | "you" | (string & {});
   caption: string;
 }
 

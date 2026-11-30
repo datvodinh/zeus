@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -27,8 +28,8 @@ func (f *fake) runTurn(prompt string) {
 	f.record("turn", map[string]any{"prompt": prompt, "model": f.model})
 	f.env = map[string]any{}
 	lines := strings.Split(prompt, "\n")
-	for i := len(lines) - 1; i >= 0; i-- {
-		if l := strings.TrimSpace(lines[i]); strings.HasPrefix(l, "{") && json.Unmarshal([]byte(l), &f.env) == nil {
+	for _, line := range slices.Backward(lines) {
+		if l := strings.TrimSpace(line); strings.HasPrefix(l, "{") && json.Unmarshal([]byte(l), &f.env) == nil {
 			break
 		}
 	}
@@ -105,8 +106,10 @@ func (f *fake) runTurn(prompt string) {
 
 func (f *fake) rateLimit(status string, util float64) {
 	reset := time.Now().Add(time.Hour).Unix()
-	f.emit(map[string]any{"type": "rate_limit_event", "rate_limit_info": map[string]any{"status": status, "resetsAt": reset, "rateLimitType": "five_hour",
-		"unifiedWindows": map[string]any{"five_hour": map[string]any{"utilization": util, "resetsAt": reset, "status": status}}}, "session_id": f.session})
+	f.emit(map[string]any{"type": "rate_limit_event", "rate_limit_info": map[string]any{
+		"status": status, "resetsAt": reset, "rateLimitType": "five_hour",
+		"unifiedWindows": map[string]any{"five_hour": map[string]any{"utilization": util, "resetsAt": reset, "status": status}},
+	}, "session_id": f.session})
 }
 
 func (f *fake) msgID() string {
@@ -218,8 +221,10 @@ func (f *fake) tool(name string, input map[string]any) {
 }
 
 func (f *fake) result(start time.Time, isErr bool, msg string) {
-	r := map[string]any{"type": "result", "subtype": "success", "is_error": isErr, "duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": 0.01,
-		"session_id": f.session, "terminal_reason": "completed", "result": msg, "usage": map[string]any{"input_tokens": 10, "output_tokens": 20}}
+	r := map[string]any{
+		"type": "result", "subtype": "success", "is_error": isErr, "duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": 0.01,
+		"session_id": f.session, "terminal_reason": "completed", "result": msg, "usage": map[string]any{"input_tokens": 10, "output_tokens": 20},
+	}
 	if isErr {
 		r["subtype"] = "error_during_execution"
 	}

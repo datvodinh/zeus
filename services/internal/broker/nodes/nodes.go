@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -99,8 +100,10 @@ func (s *Service) Card(m store.Machine) map[string]any {
 		}
 		cmds = append(cmds, map[string]any{"name": c.Name, "description": c.Description, "args": args, "returns": c.Returns, "write": c.Write})
 	}
-	return map[string]any{"id": ID(m), "name": m.Name, "kind": "capability", "env": m.Env, "status": map[bool]string{true: "idle", false: "offline"}[s.online.Get(m.ID) != nil],
-		"commands": cmds, "accepts": map[string]any{"inbound": "refuse", "modes": []string{}}, "call_with": "capability_call"}
+	return map[string]any{
+		"id": ID(m), "name": m.Name, "kind": "capability", "env": m.Env, "status": map[bool]string{true: "idle", false: "offline"}[s.online.Get(m.ID) != nil],
+		"commands": cmds, "accepts": map[string]any{"inbound": "refuse", "modes": []string{}}, "call_with": "capability_call",
+	}
 }
 
 // Call runs one typed command on a capability node for a thread. Every call is checked (node, project,
@@ -144,15 +147,15 @@ func (s *Service) Call(ctx context.Context, d *fleet.Machine, r store.Run, t sto
 	call := capability.Call(cmd, checked)
 	argv := capability.Argv(cmd, checked)
 	id := ids.New("cc")
-	audit := map[string]any{"call": id, "node": node.ID, "node_name": node.Name, "env": node.Env, "command": cmd.Name, "args": checked,
-		"argv": argv, "write": cmd.Write, "thread": t.ID, "run": r.ID}
+	audit := map[string]any{
+		"call": id, "node": node.ID, "node_name": node.Name, "env": node.Env, "command": cmd.Name, "args": checked,
+		"argv": argv, "write": cmd.Write, "thread": t.ID, "run": r.ID,
+	}
 	_ = s.q.AddCapabilityCall(ctx, store.AddCapabilityCallParams{ID: id, MachineID: node.ID, ThreadID: pgval.PText(t.ID), Command: cmd.Name, Call: call, Write: cmd.Write})
 	finish := func(status string, rows int, extra map[string]any) {
 		_ = s.q.FinishCapabilityCall(ctx, store.FinishCapabilityCallParams{ID: id, Status: status, Rows: int32(rows)})
 		detail := map[string]any{"call": id, "node": node.ID, "status": status, "rows": rows}
-		for k, v := range extra {
-			detail[k] = v
-		}
+		maps.Copy(detail, extra)
 		s.host.Audit(ctx, "machine:"+d.ID, "capability.result", detail)
 	}
 
@@ -227,8 +230,10 @@ func (s *Service) Calls(ctx context.Context, machine string) (*pb.NodeCallList, 
 	}
 	out := &pb.NodeCallList{}
 	for _, c := range rows {
-		out.Calls = append(out.Calls, &pb.CapabilityCallInfo{Id: c.ID, Thread: pgval.Text(c.ThreadID), ThreadTitle: c.ThreadTitle, Call: c.Call, Status: c.Status,
-			Rows: c.Rows, AtMs: pgval.Ms(c.CreatedAt)})
+		out.Calls = append(out.Calls, &pb.CapabilityCallInfo{
+			Id: c.ID, Thread: pgval.Text(c.ThreadID), ThreadTitle: c.ThreadTitle, Call: c.Call, Status: c.Status,
+			Rows: c.Rows, AtMs: pgval.Ms(c.CreatedAt),
+		})
 	}
 	return out, nil
 }

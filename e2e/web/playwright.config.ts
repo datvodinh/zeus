@@ -8,7 +8,7 @@ function chromium(): string | undefined {
   if (process.env.PW_CHROMIUM) return process.env.PW_CHROMIUM;
   for (const base of ["/opt/pw-browsers", join(homedir(), ".cache", "ms-playwright")]) {
     if (!existsSync(base)) continue;
-    for (const d of readdirSync(base).filter((x) => x.startsWith("chromium-")).sort().reverse()) {
+    for (const d of readdirSync(base).filter((x) => x.startsWith("chromium-")).toSorted().toReversed()) {
       for (const sub of ["chrome-linux64/chrome", "chrome-linux/chrome"]) {
         const p = join(base, d, sub);
         if (existsSync(p)) return p;

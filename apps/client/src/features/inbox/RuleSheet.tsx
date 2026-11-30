@@ -27,7 +27,7 @@ export function RuleSheet({
 }) {
   const c = useClient();
   const [pattern, setPattern] = useState(
-    a.action === "shell" || a.action === "push" ? rulePattern(a.detail) : `${a.detail}`,
+    a.action === "shell" || a.action === "push" ? rulePattern(a.detail) : a.detail,
   );
   const [harness, setHarness] = useState(a.harness);
   const [env, setEnv] = useState(a.env === "staging" ? "staging" : "dev");

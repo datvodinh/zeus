@@ -186,8 +186,10 @@ func (s *Service) putCatalog(ctx context.Context, m *pb.Models, changed bool) er
 		return err
 	}
 	if changed {
-		s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "models:" + m.Harness, Kind: "models.updated",
-			Body: &pb.StreamEvent_ModelsUpdated{ModelsUpdated: &pb.ModelsUpdated{Harness: m.Harness}}})
+		s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{
+			Id: "models:" + m.Harness, Kind: "models.updated",
+			Body: &pb.StreamEvent_ModelsUpdated{ModelsUpdated: &pb.ModelsUpdated{Harness: m.Harness}},
+		})
 	}
 	return nil
 }
@@ -216,7 +218,9 @@ func (s *Service) ForRun(ctx context.Context, t store.Thread, h string) string {
 	if t.Model == "" || s.Fits(ctx, h, "", t.Model) {
 		return t.Model
 	}
-	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "retired:" + t.ID + ":" + t.Model, Visibility: "details",
-		Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Model + " is no longer listed; running on the default"}}})
+	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{
+		Id: "retired:" + t.ID + ":" + t.Model, Visibility: "details",
+		Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Model + " is no longer listed; running on the default"}},
+	})
 	return ""
 }

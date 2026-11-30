@@ -45,8 +45,10 @@ func SandboxBin() string {
 // sandboxPrefix is the command a sandboxed script runs under: the file system read-only, the home folder, the state
 // folder and /tmp hidden, the run's folder and the configured checkouts visible, no network but the egress bridge.
 func (r *run) sandboxPrefix(cwd, sock string) []string {
-	args := []string{SandboxBin(), "--die-with-parent", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--new-session",
-		"--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc"}
+	args := []string{
+		SandboxBin(), "--die-with-parent", "--unshare-net", "--unshare-pid", "--unshare-ipc", "--new-session",
+		"--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+	}
 	hide := map[string]bool{}
 	if h, err := os.UserHomeDir(); err == nil && h != "/" {
 		hide[h] = true
@@ -80,6 +82,8 @@ func (r *run) sandboxPrefix(cwd, sock string) []string {
 // netPrefix runs an agent with the whole file system as it is but no network of its own: the egress bridge inside
 // its namespace forwards to the run's proxy socket, and unix sockets (agent tools, hooks, credentials) still work.
 func (r *run) netPrefix(sock string) []string {
-	return []string{SandboxBin(), "--die-with-parent", "--unshare-net", "--dev-bind", "/", "/",
-		"--", r.d.cfg.Self, "egress-bridge", "--listen", bridgeAddr, "--to", sock, "--"}
+	return []string{
+		SandboxBin(), "--die-with-parent", "--unshare-net", "--dev-bind", "/", "/",
+		"--", r.d.cfg.Self, "egress-bridge", "--listen", bridgeAddr, "--to", sock, "--",
+	}
 }

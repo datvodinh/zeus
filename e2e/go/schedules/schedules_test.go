@@ -53,8 +53,10 @@ func TestScriptSchedules(t *testing.T) {
 	app.Subscribe("schedules:" + pr.Id)
 
 	// 1. A script that succeeds, with its secret in the environment and never in the log.
-	ok := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Backup", Every: "6h", Kind: "script", Notify: "always",
-		Run: `test "$OPENROUTER_API_KEY" = "sk-or-test-1234" && echo has-key; echo backed-up`, Secrets: []string{"openrouter/api-key"}})
+	ok := kit.SetSchedule(t, app, &pb.Schedule{
+		Project: pr.Id, Name: "Backup", Every: "6h", Kind: "script", Notify: "always",
+		Run: `test "$OPENROUTER_API_KEY" = "sk-or-test-1234" && echo has-key; echo backed-up`, Secrets: []string{"openrouter/api-key"},
+	})
 	if ok.State != "active" || ok.Label == "" || ok.NextRunMs < time.Now().Add(5*time.Hour).UnixMilli() || ok.Overlap != "skip" || ok.Catchup != "latest:1h" || ok.Retries != 2 || ok.TimeoutS != 600 {
 		t.Fatalf("new schedule %+v", ok)
 	}

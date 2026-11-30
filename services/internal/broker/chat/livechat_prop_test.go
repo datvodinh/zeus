@@ -19,13 +19,16 @@ func liveEvent(t *rapid.T, i int) *pb.StreamEvent {
 	case 1:
 		ev.Body = &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{
 			Text:   rapid.OneOf(rapid.String(), rapid.SampledFrom([]string{"", " ", "\n\t"})).Draw(t, "text"),
-			Append: rapid.Bool().Draw(t, "append")}}
+			Append: rapid.Bool().Draw(t, "append"),
+		}}
 	case 2:
 		ev.Body = &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{Tool: &pb.ToolInfo{
-			Native: rapid.SampledFrom([]string{"Read", "mcp__coordinator__start_thread", "files_read"}).Draw(t, "tool")}}}
+			Native: rapid.SampledFrom([]string{"Read", "mcp__coordinator__start_thread", "files_read"}).Draw(t, "tool"),
+		}}}
 	default:
 		ev.Body = &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{Tool: &pb.ToolInfo{
-			Native: rapid.SampledFrom([]string{"post_message", "mcp__coordinator__post_message"}).Draw(t, "post")}}}
+			Native: rapid.SampledFrom([]string{"post_message", "mcp__coordinator__post_message"}).Draw(t, "post"),
+		}}}
 	}
 	return ev
 }

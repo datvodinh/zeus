@@ -10,8 +10,10 @@ import (
 )
 
 // Files whose names say they hold secrets never leave the computer, whatever they contain.
-var secretNames = []string{".env", ".env.*", "*.pem", "*.key", "*.p12", "*.p8", "*.pfx", "*.keystore", "*.jks", "id_rsa*", "id_ed25519*", "id_ecdsa*",
-	".npmrc", ".pypirc", ".netrc", "credentials.json", "credentials", "*.tfstate", "secrets.*"}
+var secretNames = []string{
+	".env", ".env.*", "*.pem", "*.key", "*.p12", "*.p8", "*.pfx", "*.keystore", "*.jks", "id_rsa*", "id_ed25519*", "id_ecdsa*",
+	".npmrc", ".pypirc", ".netrc", "credentials.json", "credentials", "*.tfstate", "secrets.*",
+}
 
 // Scanner flags files that look like secrets: by name, by known secret shapes, or by values this computer was given.
 type Scanner struct {

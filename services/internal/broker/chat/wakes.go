@@ -107,13 +107,15 @@ func (s *Coordinator) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone
 		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: cs.HostIndex, HostSession: d.HostSession, SwitchedUntil: cs.SwitchedUntil})
 		if t, ok := turn.(*wakeTurn); ok {
 			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Id: "turn:" + w.ID, Turn: w.ID, Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{
-				Reason: "completed", DurationMs: time.Since(t.start).Milliseconds(), Reads: t.reads.Load()}}})
+				Reason: "completed", DurationMs: time.Since(t.start).Milliseconds(), Reads: t.reads.Load(),
+			}}})
 		}
 	case "timed_out":
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
 		if w.Kind == "chat.message" {
 			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-				Text: "The coordinator ran out of time on this one. Ask again, or ask it to start a thread"}}})
+				Text: "The coordinator ran out of time on this one. Ask again, or ask it to start a thread",
+			}}})
 		}
 	case "limit", "error", "no_login":
 		if d.Outcome == "error" && w.Attempts < 2 {

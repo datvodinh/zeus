@@ -41,7 +41,6 @@ export function NewProjectSheet({
               value={name}
               onChange={(e) => setName(e.target.value)}
               data-testid="project-name"
-              // biome-ignore lint/a11y/noAutofocus: first field of the sheet
               autoFocus
             />
           }

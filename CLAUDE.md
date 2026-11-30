@@ -16,7 +16,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
-| `tools/` | `affected` (CI lanes), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
+| `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
 | `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, structure, CI, gaps), `adr/` | |
 
 ## Commands
@@ -29,6 +29,7 @@ mise run //services:check    # one lane
 mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/ci.md)
 mise run //deploy:up         # Postgres, object storage, LiveKit
 mise run affected            # lanes your diff touches
+mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/development.md)
 mise run structure           # file and folder size, generated names (also the pre-push hook; docs/structure.md)
 mise run docs                # docs check: links, text GitHub drops (docs:diagrams also parses every Mermaid block)
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
@@ -39,7 +40,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - Wire types change only in `proto/`, then `mise run gen`. Never hand-edit `services/gen`, `crates/protocol/src/gen`,
   `packages/protocol/src/gen`, `packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/broker/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
-- Import boundaries are enforced by depguard and Biome (ADR 0005). Only `lease` imports `vault`; harness adapters never
+- Import boundaries are enforced by depguard and Oxlint (ADR 0005). Only `lease` imports `vault`; harness adapters never
   import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/client` a feature never imports
   another feature and the shell uses a feature only through its `index.ts`.
 - Structure (`docs/structure.md`, ADR 0006): group code by feature, one main thing per file, at most 500 lines a file
@@ -47,6 +48,9 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
   `tools/structure/baseline.json` may shrink but never grow. Never add to the baseline by hand.
 - No design pictures, screenshots or exported diagrams in the repo: diagrams are Mermaid, designs are HTML, and media
   lives only where an app ships it or in `docs/readme/` for the README (`docs/structure.md`, Media; the check enforces it).
+- Lint and format (`docs/development.md`): every language has a formatter and a strict linter, and the git hooks
+  refuse a commit or push that breaks them (`mise run lint`, `mise run lint:fix`). Fix a finding; silence one only on
+  its own line with the reason, and never switch a rule off to get a change through.
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
 - Docs ship with the change: update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you open or close a gap.

@@ -26,7 +26,8 @@ func (s *Service) Report(ctx context.Context, d *fleet.Machine, l *pb.LoginRepor
 	}
 	if l.Done {
 		s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: id, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
-			Harness: l.Harness, Machine: d.ID, MachineName: name, ExpiresMs: 1}}})
+			Harness: l.Harness, Machine: d.ID, MachineName: name, ExpiresMs: 1,
+		}}})
 		s.host.Audit(ctx, d.ID, "login.done", map[string]any{"harness": l.Harness, "ok": l.Ok})
 		return nil
 	}
@@ -38,7 +39,8 @@ func (s *Service) Report(ctx context.Context, d *fleet.Machine, l *pb.LoginRepor
 			}
 		}
 		s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: id, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
-			Harness: l.Harness, Machine: d.ID, MachineName: name, Code: l.Code, Url: l.Url, ExpiresMs: l.ExpiresMs}}})
+			Harness: l.Harness, Machine: d.ID, MachineName: name, Code: l.Code, Url: l.Url, ExpiresMs: l.ExpiresMs,
+		}}})
 		s.host.Audit(ctx, d.ID, "login.required", map[string]any{"harness": l.Harness})
 		return nil
 	}

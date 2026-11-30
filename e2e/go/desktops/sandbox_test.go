@@ -60,8 +60,10 @@ func TestScriptSandbox(t *testing.T) {
 
 	if !mc.Sandbox {
 		// No sandbox here and host scripts not allowed: the script waits, and says how to fix it.
-		sc := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Probe", Every: "6h", Kind: "script", Run: probe, Notify: "never",
-			Egress: []string{"granted.localhost"}})
+		sc := kit.SetSchedule(t, app, &pb.Schedule{
+			Project: pr.Id, Name: "Probe", Every: "6h", Kind: "script", Run: probe, Notify: "never",
+			Egress: []string{"granted.localhost"},
+		})
 		th := pausedFor(sc)
 		if th.PauseReason != "no_computer" || th.Reason != "No computer can run this script in a sandbox" || !strings.Contains(th.Fix, "host scripts") {
 			t.Fatalf("paused %q / %q / %q", th.PauseReason, th.Reason, th.Fix)
@@ -89,23 +91,29 @@ func TestScriptSandbox(t *testing.T) {
 	}
 
 	// In the sandbox: state hidden, the system read-only, the run's folder writable, no network but the proxy.
-	sc := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Probe", Every: "6h", Kind: "script", Run: probe, Notify: "never",
-		Egress: []string{"granted.localhost"}})
+	sc := kit.SetSchedule(t, app, &pb.Schedule{
+		Project: pr.Id, Name: "Probe", Every: "6h", Kind: "script", Run: probe, Notify: "never",
+		Egress: []string{"granted.localhost"},
+	})
 	_, _ = kit.ActSchedule(app, sc.Id, "run_now")
 	runs := kit.WaitRuns(t, app, sc.Id, "probe ran in the sandbox", func(r []*pb.ScheduleRun) bool { return len(r) == 1 && r[0].State == "succeeded" })
 	log := runs[0].Log
 	if !strings.Contains("\n"+log, "\nstate=work\n") {
 		t.Fatalf("the sandbox shows the daemon's state:\n%s", log)
 	}
-	for _, want := range []string{"usr-read-only", "cwd=out", "direct-blocked", "hello from granted.localhost 200",
-		"Blocked by the egress proxy: stranger.localhost", " 403"} {
+	for _, want := range []string{
+		"usr-read-only", "cwd=out", "direct-blocked", "hello from granted.localhost 200",
+		"Blocked by the egress proxy: stranger.localhost", " 403",
+	} {
 		if !strings.Contains(log, want) {
 			t.Fatalf("sandbox log has no %q:\n%s", want, log)
 		}
 	}
 	// "host" needs your permission on the computer; once given, it runs outside the sandbox.
-	host := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Host", Every: "6h", Kind: "script", Run: probe, Runtime: "host", Notify: "never",
-		Egress: []string{"granted.localhost"}})
+	host := kit.SetSchedule(t, app, &pb.Schedule{
+		Project: pr.Id, Name: "Host", Every: "6h", Kind: "script", Run: probe, Runtime: "host", Notify: "never",
+		Egress: []string{"granted.localhost"},
+	})
 	if th := pausedFor(host); th.Reason != "No computer allows scripts outside a sandbox" {
 		t.Fatalf("host paused %q", th.Reason)
 	}

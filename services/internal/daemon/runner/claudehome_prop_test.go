@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,7 +41,7 @@ func TestOwnHomeOnlyForALoginTheDaemonBrings(t *testing.T) {
 // the same bytes, an existing copy is never overwritten, and an id that is not a plain file name writes nothing.
 func TestCarryClaudeSession(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
-		root, err := os.MkdirTemp("", "carry-")
+		root, err := os.MkdirTemp("", "carry-") //nolint:usetesting // one folder per drawn case, removed below; t here is rapid's
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,8 +58,8 @@ func TestCarryClaudeSession(t *testing.T) {
 		plain := id != "" && filepath.Base(id) == id && id != ".."
 		body := rapid.SliceOfN(rapid.Byte(), 0, 64).Draw(t, "session")
 		where := rapid.SampledFrom([]string{"nowhere", "other", "to, another folder", "already there"}).Draw(t, "kept in")
-		real, _ := filepath.EvalSymlinks(cwd)
-		dst := filepath.Join(to, "projects", notWord.ReplaceAllString(real, "-"), id+".jsonl")
+		resolved, _ := filepath.EvalSymlinks(cwd)
+		dst := filepath.Join(to, "projects", notWord.ReplaceAllString(resolved, "-"), id+".jsonl")
 		put := func(path string, b []byte) {
 			if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 				t.Fatal(err)
@@ -91,7 +92,7 @@ func TestCarryClaudeSession(t *testing.T) {
 		if err != nil {
 			t.Fatalf("session not where the run looks: %v", err)
 		}
-		if string(got) != string(body) {
+		if !bytes.Equal(got, body) {
 			t.Fatalf("session bytes changed")
 		}
 	})
