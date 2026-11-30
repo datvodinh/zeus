@@ -44,12 +44,14 @@ type Service struct {
 	pool   *pgxpool.Pool
 	schema int64
 	stop   context.CancelFunc
+	// passing are the HTTP requests the broker passed on that are not answered yet.
+	passing map[string]*passing
 }
 
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.
 // Nothing runs until Open.
 func New(dir string, call Caller, log *slog.Logger) *Service {
-	s := &Service{dir: dir, log: log, online: computers.NewOnline(), emits: make(chan *pb.StreamEvent, 4096)}
+	s := &Service{dir: dir, log: log, online: computers.NewOnline(), emits: make(chan *pb.StreamEvent, 4096), passing: map[string]*passing{}}
 	s.tun = s.uplink(call)
 	return s
 }

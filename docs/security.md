@@ -195,6 +195,11 @@ With `-records-on-host` the tunnel carries more, and who is trusted for what is:
 - **The computer trusts the broker for who a request is from.** An app's request arrives with a relay token
   (above) naming the user. A request from another of your computers arrives as `machine.request` with that
   computer's id, which the broker took from its client certificate.
+  HTTP is the same: the broker checks the app's session or the computer's certificate before it passes a request on
+  (`http.open`), and the computer takes the broker's word for which computer asked. Of the request's headers only
+  the content type, the range and cache conditions and the checkpoint's description go on; cookies and tokens stay
+  at the broker. The broker sees the body
+  in passing, as it sees every relayed message, and keeps none of it.
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.

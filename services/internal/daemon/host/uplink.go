@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -41,6 +42,14 @@ func (s *Service) Hello(ctx context.Context) {
 		return
 	}
 	s.announce.Store(true)
+	// What the last session left half answered is given up: the broker that asked is not waiting any more.
+	s.mu.Lock()
+	for id, p := range s.passing {
+		p.cancel()
+		_ = p.in.CloseWithError(io.ErrClosedPipe)
+		delete(s.passing, id)
+	}
+	s.mu.Unlock()
 	st, _ := structpb.NewStruct(map[string]any{"schema": float64(schema)})
 	body, _ := proto.Marshal(st)
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
@@ -102,6 +111,10 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.replay(ctx, f)
 	case tunnel.KindOwns:
 		return s.owns(ctx, string(f.Body))
+	case tunnel.KindHTTPOpen:
+		return s.httpOpen(f.Body)
+	case tunnel.KindHTTPWrite, tunnel.KindHTTPHead, tunnel.KindHTTPRead, tunnel.KindHTTPDrop:
+		return s.httpStep(ctx, f)
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know %q", f.Kind)
 	}

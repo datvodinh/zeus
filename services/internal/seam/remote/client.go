@@ -115,8 +115,19 @@ func (c *Client) SteppedUp(ctx context.Context, id who.Identity) bool {
 	return ok
 }
 
-// CertMachine does not cross: a computer's HTTP requests go to the broker, which checks their certificate itself.
-func (c *Client) CertMachine(*http.Request) (machine string, code int, why string) {
+type asMachine struct{}
+
+// AsMachine marks a request the broker passed on as made by this computer: the broker checked its certificate.
+func AsMachine(ctx context.Context, machine string) context.Context {
+	return context.WithValue(ctx, asMachine{}, machine)
+}
+
+// CertMachine does not cross: a computer's HTTP requests go to the broker, which checks their certificate itself
+// and says who asked when it passes one on (AsMachine).
+func (c *Client) CertMachine(r *http.Request) (machine string, code int, why string) {
+	if m, _ := r.Context().Value(asMachine{}).(string); m != "" {
+		return m, 0, ""
+	}
 	return "", http.StatusServiceUnavailable, "this computer takes no requests from other computers"
 }
 
