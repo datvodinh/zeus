@@ -46,7 +46,10 @@ struct GitMark: View {
 }
 
 enum GitWords {
-    static func counts(_ additions: Int32, _ deletions: Int32) -> String { "+\(additions) \u{2212}\(deletions)" }
+    /// Added and removed lines, nothing for a change without lines (a picture, a rename).
+    static func counts(_ additions: Int32, _ deletions: Int32) -> String {
+        additions + deletions == 0 ? "" : "+\(additions) \u{2212}\(deletions)"
+    }
 
     static func files(_ n: Int32) -> String { n == 1 ? "1 file" : "\(n) files" }
 

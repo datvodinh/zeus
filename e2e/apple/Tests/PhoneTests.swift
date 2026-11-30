@@ -53,7 +53,7 @@ final class OnboardingTests: AppCase {
         see(el("coordinator-row"))
         XCTAssertFalse(el("project-coordinator").exists)
         if ProcessInfo.processInfo.environment["E2E_SHOTS"] == "1" {
-            Thread.sleep(forTimeInterval: 1)
+            try await Task.sleep(for: .seconds(1))
             let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             a.name = "PNewProjectFirstRun"
             a.lifetime = .keepAlways

@@ -8,7 +8,9 @@ export interface Line {
   text: string;
 }
 
-export const counts = (n: { additions: number; deletions: number }) => `+${n.additions} −${n.deletions}`;
+/** Added and removed lines, nothing for a change without lines (a picture, a rename). */
+export const counts = (n: { additions: number; deletions: number }) =>
+  n.additions + n.deletions ? `+${n.additions} −${n.deletions}` : "";
 
 export const files = (n: number) => `${n} ${n === 1 ? "file" : "files"}`;
 

@@ -109,7 +109,7 @@ struct QuoteChip: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Text(verbatim: from == to ? "\(from)" : "\(from)\u{2013}\(to)")
-                .font(.scaled(size: 15, weight: .semibold))
+                .font(Theme.mono(15, .medium))
                 .foregroundStyle(Theme.text)
                 .fixedSize()
                 .padding(.horizontal, 12)

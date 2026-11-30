@@ -158,7 +158,12 @@ message RelayCall {
   string project = 1;
   oneof call {
     HostInfoGet host_info = 10;
+    // A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
+    // Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
+    bytes request = 11;
   }
+  // The display name of who asks, for what the computer writes down (the token names the user id).
+  string user_name = 2;
 }
 
 // HostInfoGet asks the coordinator's computer how it is.
@@ -168,6 +173,8 @@ message HostInfoGet {}
 message RelayResult {
   oneof result {
     HostInfo host_info = 10;
+    // The Response to a relayed Request, in protobuf binary.
+    bytes response = 11;
   }
 }
 
@@ -201,6 +208,9 @@ message Records {
   string error = 4;
   // When this computer first made the database: it stays the same for as long as the records are kept.
   int64 since_ms = 5;
+  // The version of the records' schema, once this computer's project side runs on them (the newest migration it
+  // applied); 0 until then.
+  int64 schema = 6;
 }
 
 // RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
@@ -212,6 +222,27 @@ message RelayRequest {
   string token = 2;
   // The RelayCall, in protobuf binary, so the token can name its bytes.
   bytes call = 3;
+}
+
+// HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
+// the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
+// on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
+// kind and the addressing fields and passes body on unread.
+message HostFrame {
+  // What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
+  string kind = 1;
+  // Pairs a reply with what it answers; empty for a message nothing answers.
+  string id = 2;
+  // The other computer this is from or for, when there is one.
+  string machine = 3;
+  string project = 4;
+  // The stream an emitted event belongs to.
+  string stream = 5;
+  // The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
+  bytes body = 6;
+  // Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+  string error_code = 7;
+  string error_message = 8;
 }
 
 // RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.

@@ -2,9 +2,13 @@ package broker
 
 import (
 	"context"
+	"net/http"
 	"time"
 
+	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/github"
+	"example.com/app/services/internal/common/who"
+	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/seam"
 )
 
@@ -32,3 +36,46 @@ func (g forgeGitHub) ChecksToken(ctx context.Context, repos []string) (string, e
 }
 
 func (g forgeGitHub) On(repo, token string) seam.Repo { return github.On(g.api, repo, token) }
+
+// controlHost is what the project side asks of the control side beyond the seam's services (side.Control).
+type controlHost struct{ s *Server }
+
+func (h controlHost) CertMachine(r *http.Request) (string, int, string) {
+	m, _, code, why := h.s.pairing.CertMachine(r)
+	return m.ID, code, why
+}
+
+func (h controlHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
+	return h.s.machines.View(ctx, m)
+}
+
+func (h controlHost) Machines(ctx context.Context) ([]*pb.Machine, error) {
+	return h.s.machines.List(ctx)
+}
+
+func (h controlHost) DecideMachine(ctx context.Context, who who.Identity, id, decision string) error {
+	return h.s.machines.Decide(ctx, who.UserID, id, decision)
+}
+
+func (h controlHost) MachinesChanged(ctx context.Context, machines ...string) {
+	for _, m := range machines {
+		if m != "" {
+			h.s.machines.Changed(ctx, m)
+		}
+	}
+}
+
+func (h controlHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }
+
+func (h controlHost) PushQuestion(q *pb.Question) { h.s.pushQuestion(q) }
+
+// daemonsHost is what the daemon socket needs from the rest of the broker.
+type daemonsHost struct{ s *Server }
+
+func (h daemonsHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	return h.s.emit(ctx, stream, ev)
+}
+
+func (h daemonsHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
+	return h.s.machines.View(ctx, m)
+}

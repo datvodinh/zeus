@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/machines.proto.
  */
 export const file_protocol_v1_machines: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiOgoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRILCgNlbnYYAyABKAkiDQoLTWFjaGluZUxpc3Qi5gEKDU1hY2hpbmVEZWNpZGUSDwoHbWFjaGluZRgBIAEoCRIQCghkZWNpc2lvbhgCIAEoCRILCgNlbnYYAyABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBARIMCgRyb2xlGAggASgJQg8KDV9ob3N0X3NjcmlwdHNCDgoMX2hvc3Rfc2NyZWVuQhEKD19hZ2VudHNfb25faG9zdCIaCglDaGFsbGVuZ2USDQoFbm9uY2UYASABKAkiUQoIUGFpckpvaW4SDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgJEiMKBWZhY3RzGAMgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZSIeCglQYWlyUHJvdmUSEQoJc2lnbmF0dXJlGAEgASgJIlYKClBhaXJSZXN1bHQSEgoKbWFjaGluZV9pZBgBIAEoCRIQCghjZXJ0X3BlbRgCIAEoCRIOCgZjYV9wZW0YAyABKAkSEgoKZGFlbW9uX3VybBgEIAEoCSJ4CgtEYWVtb25IZWxsbxIRCglzaWduYXR1cmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUSDwoHYm94X2tleRgEIAEoDBIPCgdib3hfc2lnGAUgASgMIlsKC0hlbGxvUmVzdWx0EiUKB21hY2hpbmUYASABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lEhAKCGNlcnRfcGVtGAIgASgJEhMKC2hlYXJ0YmVhdF9zGAMgASgFIhkKCUhlYXJ0YmVhdBIMCgRydW5zGAEgAygJIlcKCVNldHVwQ29kZRIMCgRjb2RlGAEgASgJEg8KB2NvbW1hbmQYAiABKAkSEgoKZXhwaXJlc19tcxgDIAEoAxIXCg93aW5kb3dzX2NvbW1hbmQYBCABKAkiMgoITWFjaGluZXMSJgoIbWFjaGluZXMYASADKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIo8BCg1DYXBhYmlsaXR5UnVuEgwKBGNhbGwYASABKAkSDwoHY29tbWFuZBgCIAEoCRIyCgRhcmdzGAMgAygLMiQucHJvdG9jb2wudjEuQ2FwYWJpbGl0eVJ1bi5BcmdzRW50cnkaKwoJQXJnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXgoQQ2FwYWJpbGl0eVJlc3VsdBIMCgRjYWxsGAEgASgJEgwKBGV4aXQYAiABKAUSDAoEcm93cxgDIAMoCRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiHAoJTm9kZUNhbGxzEg8KB21hY2hpbmUYASABKAkiUQoORGV2aWNlUmVnaXN0ZXISDQoFdG9rZW4YASABKAkSEAoIcGxhdGZvcm0YAiABKAkSDQoFdG9waWMYAyABKAkSDwoHc2FuZGJveBgEIAEoCCIhChBEZXZpY2VVbnJlZ2lzdGVyEg0KBXRva2VuGAEgASgJIj4KDE5vZGVDYWxsTGlzdBIuCgVjYWxscxgBIAMoCzIfLnByb3RvY29sLnYxLkNhcGFiaWxpdHlDYWxsSW5mbyIzCgxEYWVtb25VcGRhdGUSEAoIbWFuaWZlc3QYASABKAwSEQoJc2lnbmF0dXJlGAIgASgMIlMKCVJlbGF5Q2FsbBIPCgdwcm9qZWN0GAEgASgJEi0KCWhvc3RfaW5mbxgKIAEoCzIYLnByb3RvY29sLnYxLkhvc3RJbmZvR2V0SABCBgoEY2FsbCINCgtIb3N0SW5mb0dldCJDCgtSZWxheVJlc3VsdBIqCglob3N0X2luZm8YCiABKAsyFS5wcm90b2NvbC52MS5Ib3N0SW5mb0gAQggKBnJlc3VsdCKWAQoISG9zdEluZm8SDwoHbWFjaGluZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJEhEKCWhhcm5lc3NlcxgDIAMoCRINCgV0dXJucxgEIAEoBRIQCghoYXNfaG9tZRgFIAEoCBINCgVhdF9tcxgGIAEoAxIlCgdyZWNvcmRzGAcgASgLMhQucHJvdG9jb2wudjEuUmVjb3JkcyJaCgdSZWNvcmRzEg0KBXN0YXRlGAEgASgJEg4KBmVuZ2luZRgCIAEoCRIPCgdtYW5hZ2VkGAMgASgIEg0KBWVycm9yGAQgASgJEhAKCHNpbmNlX21zGAUgASgDIjcKDFJlbGF5UmVxdWVzdBIKCgJpZBgBIAEoCRINCgV0b2tlbhgCIAEoCRIMCgRjYWxsGAMgASgMIm0KClJlbGF5UmVwbHkSCgoCaWQYASABKAkSKAoGcmVzdWx0GAIgASgLMhgucHJvdG9jb2wudjEuUmVsYXlSZXN1bHQSEgoKZXJyb3JfY29kZRgDIAEoCRIVCg1lcnJvcl9tZXNzYWdlGAQgASgJQjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiOgoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRILCgNlbnYYAyABKAkiDQoLTWFjaGluZUxpc3Qi5gEKDU1hY2hpbmVEZWNpZGUSDwoHbWFjaGluZRgBIAEoCRIQCghkZWNpc2lvbhgCIAEoCRILCgNlbnYYAyABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBARIMCgRyb2xlGAggASgJQg8KDV9ob3N0X3NjcmlwdHNCDgoMX2hvc3Rfc2NyZWVuQhEKD19hZ2VudHNfb25faG9zdCIaCglDaGFsbGVuZ2USDQoFbm9uY2UYASABKAkiUQoIUGFpckpvaW4SDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgJEiMKBWZhY3RzGAMgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZSIeCglQYWlyUHJvdmUSEQoJc2lnbmF0dXJlGAEgASgJIlYKClBhaXJSZXN1bHQSEgoKbWFjaGluZV9pZBgBIAEoCRIQCghjZXJ0X3BlbRgCIAEoCRIOCgZjYV9wZW0YAyABKAkSEgoKZGFlbW9uX3VybBgEIAEoCSJ4CgtEYWVtb25IZWxsbxIRCglzaWduYXR1cmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUSDwoHYm94X2tleRgEIAEoDBIPCgdib3hfc2lnGAUgASgMIlsKC0hlbGxvUmVzdWx0EiUKB21hY2hpbmUYASABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lEhAKCGNlcnRfcGVtGAIgASgJEhMKC2hlYXJ0YmVhdF9zGAMgASgFIhkKCUhlYXJ0YmVhdBIMCgRydW5zGAEgAygJIlcKCVNldHVwQ29kZRIMCgRjb2RlGAEgASgJEg8KB2NvbW1hbmQYAiABKAkSEgoKZXhwaXJlc19tcxgDIAEoAxIXCg93aW5kb3dzX2NvbW1hbmQYBCABKAkiMgoITWFjaGluZXMSJgoIbWFjaGluZXMYASADKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIo8BCg1DYXBhYmlsaXR5UnVuEgwKBGNhbGwYASABKAkSDwoHY29tbWFuZBgCIAEoCRIyCgRhcmdzGAMgAygLMiQucHJvdG9jb2wudjEuQ2FwYWJpbGl0eVJ1bi5BcmdzRW50cnkaKwoJQXJnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXgoQQ2FwYWJpbGl0eVJlc3VsdBIMCgRjYWxsGAEgASgJEgwKBGV4aXQYAiABKAUSDAoEcm93cxgDIAMoCRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiHAoJTm9kZUNhbGxzEg8KB21hY2hpbmUYASABKAkiUQoORGV2aWNlUmVnaXN0ZXISDQoFdG9rZW4YASABKAkSEAoIcGxhdGZvcm0YAiABKAkSDQoFdG9waWMYAyABKAkSDwoHc2FuZGJveBgEIAEoCCIhChBEZXZpY2VVbnJlZ2lzdGVyEg0KBXRva2VuGAEgASgJIj4KDE5vZGVDYWxsTGlzdBIuCgVjYWxscxgBIAMoCzIfLnByb3RvY29sLnYxLkNhcGFiaWxpdHlDYWxsSW5mbyIzCgxEYWVtb25VcGRhdGUSEAoIbWFuaWZlc3QYASABKAwSEQoJc2lnbmF0dXJlGAIgASgMInkKCVJlbGF5Q2FsbBIPCgdwcm9qZWN0GAEgASgJEi0KCWhvc3RfaW5mbxgKIAEoCzIYLnByb3RvY29sLnYxLkhvc3RJbmZvR2V0SAASEQoHcmVxdWVzdBgLIAEoDEgAEhEKCXVzZXJfbmFtZRgCIAEoCUIGCgRjYWxsIg0KC0hvc3RJbmZvR2V0IlcKC1JlbGF5UmVzdWx0EioKCWhvc3RfaW5mbxgKIAEoCzIVLnByb3RvY29sLnYxLkhvc3RJbmZvSAASEgoIcmVzcG9uc2UYCyABKAxIAEIICgZyZXN1bHQilgEKCEhvc3RJbmZvEg8KB21hY2hpbmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIRCgloYXJuZXNzZXMYAyADKAkSDQoFdHVybnMYBCABKAUSEAoIaGFzX2hvbWUYBSABKAgSDQoFYXRfbXMYBiABKAMSJQoHcmVjb3JkcxgHIAEoCzIULnByb3RvY29sLnYxLlJlY29yZHMiagoHUmVjb3JkcxINCgVzdGF0ZRgBIAEoCRIOCgZlbmdpbmUYAiABKAkSDwoHbWFuYWdlZBgDIAEoCBINCgVlcnJvchgEIAEoCRIQCghzaW5jZV9tcxgFIAEoAxIOCgZzY2hlbWEYBiABKAMiNwoMUmVsYXlSZXF1ZXN0EgoKAmlkGAEgASgJEg0KBXRva2VuGAIgASgJEgwKBGNhbGwYAyABKAwikAEKCUhvc3RGcmFtZRIMCgRraW5kGAEgASgJEgoKAmlkGAIgASgJEg8KB21hY2hpbmUYAyABKAkSDwoHcHJvamVjdBgEIAEoCRIOCgZzdHJlYW0YBSABKAkSDAoEYm9keRgGIAEoDBISCgplcnJvcl9jb2RlGAcgASgJEhUKDWVycm9yX21lc3NhZ2UYCCABKAkibQoKUmVsYXlSZXBseRIKCgJpZBgBIAEoCRIoCgZyZXN1bHQYAiABKAsyGC5wcm90b2NvbC52MS5SZWxheVJlc3VsdBISCgplcnJvcl9jb2RlGAMgASgJEhUKDWVycm9yX21lc3NhZ2UYBCABKAlCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * SetupCodeCreate starts pairing a machine.
@@ -588,7 +588,23 @@ export type RelayCall = Message<"protocol.v1.RelayCall"> & {
      */
     value: HostInfoGet;
     case: "hostInfo";
+  } | {
+    /**
+     * A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
+     * Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
+     *
+     * @generated from field: bytes request = 11;
+     */
+    value: Uint8Array;
+    case: "request";
   } | { case: undefined; value?: undefined };
+
+  /**
+   * The display name of who asks, for what the computer writes down (the token names the user id).
+   *
+   * @generated from field: string user_name = 2;
+   */
+  userName: string;
 };
 
 /**
@@ -628,6 +644,14 @@ export type RelayResult = Message<"protocol.v1.RelayResult"> & {
      */
     value: HostInfo;
     case: "hostInfo";
+  } | {
+    /**
+     * The Response to a relayed Request, in protobuf binary.
+     *
+     * @generated from field: bytes response = 11;
+     */
+    value: Uint8Array;
+    case: "response";
   } | { case: undefined; value?: undefined };
 };
 
@@ -741,6 +765,14 @@ export type Records = Message<"protocol.v1.Records"> & {
    * @generated from field: int64 since_ms = 5;
    */
   sinceMs: bigint;
+
+  /**
+   * The version of the records' schema, once this computer's project side runs on them (the newest migration it
+   * applied); 0 until then.
+   *
+   * @generated from field: int64 schema = 6;
+   */
+  schema: bigint;
 };
 
 /**
@@ -787,6 +819,75 @@ export const RelayRequestSchema: GenMessage<RelayRequest> = /*@__PURE__*/
   messageDesc(file_protocol_v1_machines, 24);
 
 /**
+ * HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
+ * the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
+ * on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
+ * kind and the addressing fields and passes body on unread.
+ *
+ * @generated from message protocol.v1.HostFrame
+ */
+export type HostFrame = Message<"protocol.v1.HostFrame"> & {
+  /**
+   * What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
+   *
+   * @generated from field: string kind = 1;
+   */
+  kind: string;
+
+  /**
+   * Pairs a reply with what it answers; empty for a message nothing answers.
+   *
+   * @generated from field: string id = 2;
+   */
+  id: string;
+
+  /**
+   * The other computer this is from or for, when there is one.
+   *
+   * @generated from field: string machine = 3;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: string project = 4;
+   */
+  project: string;
+
+  /**
+   * The stream an emitted event belongs to.
+   *
+   * @generated from field: string stream = 5;
+   */
+  stream: string;
+
+  /**
+   * The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
+   *
+   * @generated from field: bytes body = 6;
+   */
+  body: Uint8Array;
+
+  /**
+   * Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+   *
+   * @generated from field: string error_code = 7;
+   */
+  errorCode: string;
+
+  /**
+   * @generated from field: string error_message = 8;
+   */
+  errorMessage: string;
+};
+
+/**
+ * Describes the message protocol.v1.HostFrame.
+ * Use `create(HostFrameSchema)` to create a new message.
+ */
+export const HostFrameSchema: GenMessage<HostFrame> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 25);
+
+/**
  * RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
  *
  * @generated from message protocol.v1.RelayReply
@@ -820,5 +921,5 @@ export type RelayReply = Message<"protocol.v1.RelayReply"> & {
  * Use `create(RelayReplySchema)` to create a new message.
  */
 export const RelayReplySchema: GenMessage<RelayReply> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 25);
+  messageDesc(file_protocol_v1_machines, 26);
 

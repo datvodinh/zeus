@@ -4,7 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// The keys an iPhone keyboard lacks: esc, tab, modifiers (tap holds one for the next key, double tap locks it), arrows
-/// and Paste pinned on the right. Typing goes to the desktop through a hidden field.
+/// and Paste pinned on the right. The row scrolls sideways from the page's 16 inset, starting at esc, and like the
+/// control bar keeps its size at every Text size. Typing goes to the desktop through a hidden field.
 struct KeyBar: View {
     static let order = ["ctrl", "option", "cmd", "shift"]
     static func glyph(_ m: String) -> String { ["ctrl": "\u{2303}", "option": "\u{2325}", "cmd": "\u{2318}", "shift": "\u{21E7}"][m] ?? m }
@@ -29,6 +30,7 @@ struct KeyBar: View {
                     key("\u{2193}") { send(ScreenInputEvent(action: "key", text: "down")) }
                     key("\u{2192}") { send(ScreenInputEvent(action: "key", text: "right")) }
                 }
+                .padding(.leading, 16)
             }
             key("Paste") {
                 #if os(iOS)
@@ -36,6 +38,7 @@ struct KeyBar: View {
                 #endif
             }
             .accessibilityIdentifier("key-paste")
+            .padding(.trailing, 16)
         }
         .background {
             TypingField(text: $typed, focused: $typing, send: send)
@@ -49,7 +52,7 @@ struct KeyBar: View {
     private func key(_ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.scaled(size: 16, weight: .medium))
+                .font(.system(size: 16, weight: .medium))
                 .frame(minWidth: 40, minHeight: 40)
                 .padding(.horizontal, 6)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.bg3))
@@ -62,7 +65,7 @@ struct KeyBar: View {
     private func mod(_ name: String, _ label: String) -> some View {
         let on = held.contains(name) || locked.contains(name)
         return Text(label)
-            .font(.scaled(size: 16, weight: .medium))
+            .font(.system(size: 16, weight: .medium))
             .frame(minWidth: 40, minHeight: 40)
             .padding(.horizontal, 6)
             .foregroundStyle(on ? Theme.ink : Theme.text)

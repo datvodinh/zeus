@@ -1,4 +1,4 @@
-package broker
+package side
 
 import (
 	"context"
@@ -12,14 +12,14 @@ import (
 )
 
 // projectsHost is what the projects package may use from the rest of the broker.
-type projectsHost struct{ s *Server }
+type projectsHost struct{ s *Side }
 
 func (h projectsHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
-	return h.s.emit(ctx, stream, ev)
+	return h.s.Emit(ctx, stream, ev)
 }
 
 func (h projectsHost) Audit(ctx context.Context, actor, action string, detail any) {
-	h.s.audit(ctx, actor, action, detail)
+	h.s.Audit(ctx, actor, action, detail)
 }
 
 func (h projectsHost) MachineOnline(machine string) bool { return h.s.online.Is(machine) }
@@ -30,7 +30,7 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 	if err != nil || m.Status != "approved" {
 		return wire.Errf("bad_request", "no such computer")
 	}
-	if ok, why := computers.CanHost(m, hostHarnesses(h.s.settings(ctx))); !ok {
+	if ok, why := computers.CanHost(m, HostHarnesses(h.s.Settings(ctx))); !ok {
 		if why == "capability" {
 			return wire.Errf("bad_request", "%s only answers commands: it cannot run a coordinator", m.Name)
 		}
@@ -40,16 +40,12 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 }
 
 func (h projectsHost) HostMoved(ctx context.Context, project, from, to string) {
-	h.s.coordinator.HostMoved(ctx, project)
-	for _, m := range []string{from, to} {
-		if m != "" {
-			h.s.machines.Changed(ctx, m)
-		}
-	}
+	h.s.Coordinator.HostMoved(ctx, project)
+	h.s.control.MachinesChanged(ctx, from, to)
 }
 
 // hostHarnesses are the harnesses the coordinator may run on, in the order you set.
-func hostHarnesses(st *pb.Settings) []string {
+func HostHarnesses(st *pb.Settings) []string {
 	out := make([]string, 0, len(st.CoordinatorHosts))
 	for _, h := range st.CoordinatorHosts {
 		out = append(out, h.Harness)
@@ -58,23 +54,22 @@ func hostHarnesses(st *pb.Settings) []string {
 }
 
 // filesHost is what the files package may use from the rest of the broker.
-type filesHost struct{ s *Server }
+type filesHost struct{ s *Side }
 
 func (h filesHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
-	return h.s.emit(ctx, stream, ev)
+	return h.s.Emit(ctx, stream, ev)
 }
 
 func (h filesHost) Audit(ctx context.Context, actor, action string, detail any) {
-	h.s.audit(ctx, actor, action, detail)
+	h.s.Audit(ctx, actor, action, detail)
 }
 
 func (h filesHost) TimeZone(ctx context.Context) *time.Location { return h.s.workspaceTZ(ctx) }
 
 func (h filesHost) MemoryVisible(e store.MemoryEntry, t *store.Thread) bool {
-	return h.s.memory.Visible(e, t)
+	return h.s.Memory.Visible(e, t)
 }
 
 func (h filesHost) CertMachine(r *http.Request) (string, int, string) {
-	m, _, code, why := h.s.pairing.CertMachine(r)
-	return m.ID, code, why
+	return h.s.control.CertMachine(r)
 }

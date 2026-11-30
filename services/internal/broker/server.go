@@ -3,11 +3,9 @@ package broker
 import (
 	"context"
 	"crypto/tls"
-	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -16,10 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -96,19 +91,17 @@ type Config struct {
 // Server is the broker.
 type Server struct {
 	features
-	cfg Config
-	// lastMemoryTick throttles memoryTick, lastFilesUpkeep the hourly files pass (housekeeping goroutine only).
-	lastMemoryTick, lastFilesUpkeep time.Time
-	pool                            *pgxpool.Pool
-	q                               *store.Queries
-	log                             *eventlog.Log
-	ca                              *pairing.CA
-	auth                            *auth.Auth
-	lease                           *lease.Leaser
-	logger                          *slog.Logger
-	gh                              *github.App
-	blobs                           *blob.Store
-	apns                            *push.APNs
+	cfg    Config
+	pool   *pgxpool.Pool
+	q      *store.Queries
+	log    *eventlog.Log
+	ca     *pairing.CA
+	auth   *auth.Auth
+	lease  *lease.Leaser
+	logger *slog.Logger
+	gh     *github.App
+	blobs  *blob.Store
+	apns   *push.APNs
 }
 
 // New opens the database, runs migrations and loads keys.
@@ -132,12 +125,6 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.CheckpointMaxBytes == 0 {
 		cfg.CheckpointMaxBytes = 200 << 20
-	}
-	if cfg.PullPoll == 0 {
-		cfg.PullPoll = time.Minute
-	}
-	if cfg.PullIdle == 0 {
-		cfg.PullIdle = 10 * time.Minute
 	}
 	if cfg.CheckpointKeep == 0 {
 		cfg.CheckpointKeep = 7 * 24 * time.Hour
@@ -212,7 +199,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 	}
 	s.features = newFeatures(s, cfg, pool, q)
-	s.projects.AssignAvatars(ctx)
+	s.Projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
 		logger.Info("no owner yet: open the setup link to claim this workspace", "url", strings.TrimRight(cfg.PublicURL, "/")+"/#setup="+setupToken)
@@ -231,27 +218,12 @@ func readOrCreate(path, fresh string) (string, error) {
 }
 
 func migrate(dsn string) error {
-	cfg, err := pgx.ParseConfig(dsn)
-	if err != nil {
-		return err
-	}
-	conn := stdlib.OpenDB(*cfg)
-	defer func() { _ = conn.Close() }()
-	sub, err := fs.Sub(db.Migrations, "migrations")
-	if err != nil {
-		return err
-	}
-	goose.SetBaseFS(sub)
-	goose.SetLogger(goose.NopLogger())
-	if err := goose.SetDialect("postgres"); err != nil {
-		return err
-	}
-	return goose.Up(conn, ".")
+	_, err := db.Up(dsn)
+	return err
 }
 
 // Run serves both listeners until ctx ends.
 func (s *Server) Run(ctx context.Context) error {
-	_ = s.q.RequeueRunningWakes(ctx)
 	appSrv := &http.Server{Addr: s.cfg.HTTPAddr, Handler: s.appMux(), ReadHeaderTimeout: 10 * time.Second}
 	dmn, err := s.daemonServer()
 	if err != nil {
@@ -260,9 +232,8 @@ func (s *Server) Run(ctx context.Context) error {
 	errc := make(chan error, 2)
 	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
 	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
-	go s.coordinator.Loop(ctx)
+	s.Start(ctx)
 	go s.housekeeping(ctx)
-	go s.forge.Poll(ctx, s.cfg.PullPoll, s.cfg.PullIdle)
 	s.logger.Info("broker listening", "app", s.cfg.HTTPAddr, "daemon", s.cfg.DaemonAddr)
 	select {
 	case <-ctx.Done():
@@ -288,11 +259,11 @@ func (s *Server) appMux() http.Handler {
 	mux := http.NewServeMux()
 	s.auth.Routes(mux)
 	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.gateway.Serve)))
-	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.covers.Serve)))
-	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.steps.Shot)))
-	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.files.Upload)))
-	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.files.Download)))
-	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.files.Thumb)))
+	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.Covers.Serve)))
+	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.Steps.Shot)))
+	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.Files.Upload)))
+	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.Files.Download)))
+	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.Files.Thumb)))
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
@@ -330,12 +301,12 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
 	mux.HandleFunc("GET /v1/daemon", s.daemons.Serve)
-	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpoints.Put)
-	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpoints.Get)
-	mux.HandleFunc("GET /v1/files/{run}", s.files.RunList)
-	mux.HandleFunc("GET /v1/files/{run}/raw", s.files.RunGet)
-	mux.HandleFunc("PUT /v1/files/{run}/raw", s.files.RunPut)
-	mux.HandleFunc("DELETE /v1/files/{run}/raw", s.files.RunDelete)
+	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.Checkpoints.Put)
+	mux.HandleFunc("GET /v1/checkpoints/{run}", s.Checkpoints.Get)
+	mux.HandleFunc("GET /v1/files/{run}", s.Files.RunList)
+	mux.HandleFunc("GET /v1/files/{run}/raw", s.Files.RunGet)
+	mux.HandleFunc("PUT /v1/files/{run}/raw", s.Files.RunPut)
+	mux.HandleFunc("DELETE /v1/files/{run}/raw", s.Files.RunDelete)
 	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
 	return &http.Server{
 		Addr:              s.cfg.DaemonAddr,
@@ -355,7 +326,7 @@ func (s *Server) daemonServer() (*http.Server, error) {
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
-	var lastCompact, lastRelease, lastRenew time.Time
+	var lastRelease, lastRenew time.Time
 	renewCheck := min(time.Minute, max(time.Second, s.cfg.LoginRenewEvery/4))
 	for {
 		select {
@@ -364,11 +335,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		case <-t.C:
 		}
 		s.daemons.CheckHeartbeats(ctx)
-		s.inbox.Expire(ctx)
-		s.schedules.Tick(ctx)
-		s.coordinator.BriefTick(ctx)
-		s.memoryTick(ctx)
-		s.checkpoints.Sweep(ctx)
+		s.Tick(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)
@@ -377,44 +344,17 @@ func (s *Server) housekeeping(ctx context.Context) {
 			lastRenew = time.Now()
 			s.logins.Renew(ctx)
 		}
-		if time.Since(lastCompact) > time.Hour {
-			lastCompact = time.Now()
-			s.compactEvents(ctx)
-		}
-	}
-}
-
-// compactEvents shrinks events older than the retention window to what their stream folds to (eventlog.Compact):
-// a thread still replays the same messages, tool summaries, outputs and approvals for as long as it exists.
-func (s *Server) compactEvents(ctx context.Context) {
-	n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention))
-	if err != nil {
-		s.logger.Error("compact events", "err", err)
-	}
-	if n > 0 {
-		s.logger.Info("compacted events", "rows", n)
 	}
 }
 
 func (s *Server) audit(ctx context.Context, actor, action string, detail any) {
-	b, _ := json.Marshal(detail)
-	_ = s.q.Audit(ctx, store.AuditParams{Actor: actor, Action: action, Detail: b})
+	s.Audit(ctx, actor, action, detail)
 }
 
-var (
-	jsonIn  = protojson.UnmarshalOptions{DiscardUnknown: true}
-	jsonOut = protojson.MarshalOptions{}
-)
+var jsonOut = protojson.MarshalOptions{}
 
 func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
-	out, err := s.log.Append(ctx, stream, ev)
-	if err != nil {
-		s.logger.Error("append event", "stream", stream, "err", err)
-		return ev
-	}
-	if project, ok := strings.CutPrefix(stream, "chat:"); ok && ev.GetPullRequestChanged() == nil {
-		s.projects.Changed(ctx, project, false)
-	}
-	s.forge.Seen(ctx, stream, out)
-	return out
+	return s.Emit(ctx, stream, ev)
 }
+
+func (s *Server) settings(ctx context.Context) *pb.Settings { return s.Settings(ctx) }

@@ -2,36 +2,15 @@ package broker
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
-	"example.com/app/services/internal/project/policy"
 )
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
-
-func (s *Server) settings(ctx context.Context) *pb.Settings {
-	st := &pb.Settings{
-		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code", Login: "subscription"}},
-		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC",
-		SwitchOnLimit: true, SwitchBackAfterReset: true, BriefTime: "08:00", BriefTopics: []string{"threads", "approvals"},
-		ApproveProdWith: "hold_passkey", ApprovalsOnPhone: true, QuietHours: "22:00-07:00",
-		EnvDefaults: map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"},
-	}
-	if b, err := s.q.GetSetting(ctx, "workspace"); err == nil {
-		_ = jsonIn.Unmarshal(b, st)
-	}
-	modes := map[string]string{}
-	for _, env := range []string{"dev", "staging", "prod"} {
-		modes[env] = policy.Mode(st.EnvDefaults, env)
-	}
-	st.EnvDefaults = modes
-	return st
-}
 
 // hostHasLogin says whether a stored login or key can run a coordinator host's model. Subscriptions are the host
 // computer's own sign-in, as is OpenCode's ChatGPT sign-in for OpenAI models; the coordinator checks those per wake.
@@ -82,53 +61,14 @@ func (s *Server) saveSettings(ctx context.Context, st *pb.Settings) error {
 	return s.q.PutSetting(ctx, store.PutSettingParams{Key: "workspace", Value: b})
 }
 
-// envelope is the text a coordinator host reads for one wake.
-func envelope(kind, id, from, trust, name, text string) string {
-	b, _ := json.Marshal(map[string]string{"kind": kind, "id": id, "from": from, "trust": trust, "name": name, "text": text})
-	return string(b)
-}
-
-// outputList is the project's library: what its threads reported as outputs.
-func (s *Server) outputList(ctx context.Context, project string) (*pb.Outputs, error) {
-	rows, err := s.q.ListProjectOutputs(ctx, project)
-	if err != nil {
-		return nil, err
-	}
-	out := &pb.Outputs{}
-	seen := map[string]bool{}
-	for _, r := range rows {
-		ev := &pb.StreamEvent{}
-		if jsonIn.Unmarshal(r.Body, ev) != nil || ev.GetOutputAdded().GetOutput() == nil {
-			continue
-		}
-		o := ev.GetOutputAdded().GetOutput()
-		if seen[o.Id] {
-			continue
-		}
-		seen[o.Id] = true
-		out.Outputs = append(out.Outputs, &pb.OutputItem{Output: o, Thread: r.ThreadID, ThreadTitle: r.ThreadTitle, CreatedMs: ms(r.Ts)})
-	}
-	return out, nil
-}
-
 // gatewayHost is what the app socket needs from the rest of the broker: the requests no feature owns yet.
-type gatewayHost struct{ chatHost }
+type gatewayHost struct{ controlHost }
 
-func (h gatewayHost) UserChat(ctx context.Context, who auth.Identity, project, text, replyTo string, atts ...*pb.ChatAttachment) (string, error) {
-	return h.s.coordinator.UserChat(ctx, who, project, text, replyTo, atts...)
+func (h gatewayHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	return h.s.emit(ctx, stream, ev)
 }
 
-func (h gatewayHost) ThreadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error) {
-	return h.s.threadSpawn(ctx, who, ts)
-}
-
-func (h gatewayHost) ThreadDetail(ctx context.Context, id string) (*pb.ThreadDetail, error) {
-	return h.s.hub.Detail(ctx, id)
-}
-
-func (h gatewayHost) AnswerDecision(ctx context.Context, who auth.Identity, ans *pb.DecisionAnswer) error {
-	return h.s.coordinator.AnswerDecision(ctx, who, ans)
-}
+func (h gatewayHost) Settings(ctx context.Context) *pb.Settings { return h.s.settings(ctx) }
 
 func (h gatewayHost) CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error) {
 	return h.s.machines.SetupCode(ctx, req)
@@ -151,10 +91,6 @@ func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, 
 }
 
 func (h gatewayHost) RepoList(ctx context.Context) (*pb.Repos, error) { return h.s.machines.Repos(ctx) }
-
-func (h gatewayHost) OutputList(ctx context.Context, project string) (*pb.Outputs, error) {
-	return h.s.outputList(ctx, project)
-}
 
 func (h gatewayHost) RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error {
 	return h.s.registerDevice(ctx, who, d)

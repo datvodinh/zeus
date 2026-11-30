@@ -1,3 +1,5 @@
+import { Icon } from "@app/ui";
+import type { ReactNode } from "react";
 import { GitMark } from "../../components/git/index.ts";
 import { ThreadTag } from "../../components/thread/ThreadTag.tsx";
 import { clock } from "../../lib/format.ts";
@@ -12,6 +14,14 @@ const states: Record<string, string> = {
   done: "Done",
   failed: "Failed",
   paused: "Paused",
+};
+
+const marks: Record<string, ReactNode> = {
+  working: <span className="pulse" />,
+  needs_you: <span className="dot" />,
+  review_ready: <Icon name="check" size="xs" />,
+  done: <Icon name="check" size="xs" />,
+  failed: <span className="dot err" />,
 };
 
 /** The first lines of a pull request, or of a thread's work before it is one. */
@@ -51,6 +61,7 @@ export function ChangeHead({ change }: { change: Change }) {
           </>
         ) : (
           <>
+            {thread && marks[thread.state]}
             {thread && (states[thread.state] ?? thread.state)}
             {thread && asOf > 0 && (
               <>

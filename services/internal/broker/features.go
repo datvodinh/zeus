@@ -12,18 +12,7 @@ import (
 	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
-	"example.com/app/services/internal/project/agents"
-	"example.com/app/services/internal/project/chat"
-	"example.com/app/services/internal/project/desktops"
-	"example.com/app/services/internal/project/files"
-	"example.com/app/services/internal/project/forge"
-	"example.com/app/services/internal/project/inbox"
-	"example.com/app/services/internal/project/memory"
-	"example.com/app/services/internal/project/nodes"
-	"example.com/app/services/internal/project/projects"
-	"example.com/app/services/internal/project/schedules"
-	"example.com/app/services/internal/project/sessions"
-	"example.com/app/services/internal/project/threads"
+	"example.com/app/services/internal/project/side"
 )
 
 // features are the broker's feature packages (docs/structure.md). Each one reaches the rest of the broker only
@@ -32,7 +21,7 @@ import (
 // that hosts each project. depguard keeps the control side from importing the project side.
 type features struct {
 	controlSide
-	projectSide
+	*side.Side
 	edge
 }
 
@@ -47,26 +36,6 @@ type controlSide struct {
 	models      *models.Service
 }
 
-// projectSide is the work and its records: chat, threads, the Inbox, schedules, memory and files.
-type projectSide struct {
-	schedules   *schedules.Service
-	memory      *memory.Service
-	files       *files.Service
-	desktops    *desktops.Service
-	inbox       *inbox.Service
-	projects    *projects.Service
-	agents      *agents.Service
-	covers      *threads.Covers
-	steps       *threads.Steps
-	checkpoints *threads.Checkpoints
-	nodes       *nodes.Service
-	forge       *forge.Service
-	hub         *threads.Hub
-	sessions    *sessions.Service
-	messages    *chat.Messages
-	coordinator *chat.Coordinator
-}
-
 // edge is the sockets: they route requests to both sides, and become the relay.
 type edge struct {
 	gateway *gateway.App
@@ -79,45 +48,29 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	online := computers.NewOnline()
 	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
 	var f features
+	// The control side first. Its hosts reach the project side through s, once it is built below.
 	f.online = online
 	f.installs = fleet.NewInstalls(fleet.InstallConfig{PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir}, q, online, s.logger)
 	f.pairing = pair
-	f.schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s})
-	f.memory = memory.New(q, s.log, memoryHost{s})
-	f.files = files.New(q, s.blobs, filesHost{s})
 	f.logins = logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery, SealWait: cfg.RelayTimeout}, q, s.lease, s.ca, online, s.logger, loginsHost{s})
-	f.desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
-		q, s.auth, online, desktopsHost{s})
-	f.inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, s.auth, s.logger, inboxHost{s})
-	f.projects = projects.New(q, s.log, projectsHost{s})
-	f.agents = agents.New(q, agentsHost{s})
-	f.credentials = credentials.New(q, s.lease, credentialsHost{agentsHost{s}})
+	f.credentials = credentials.New(q, s.lease, credentialsHost{s})
 	f.models = models.New(q, s.lease, s.logger, modelsHost{s})
-	f.covers = threads.NewCovers(q, s.blobs, s.logger)
-	f.steps = threads.NewSteps(q, s.log, s.blobs, s.logger)
-	f.checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, s.log, s.blobs, filesHost{s}, online, s.logger, threadsHost{s})
-	f.nodes = nodes.New(q, online, nodesHost{s})
-	f.forge = forge.New(q, forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, s.lease, s.log, online, s.blobs, s.logger, forgeHost{threadsHost{s}})
 	f.machines = fleet.NewMachines(q, pool, s.ca, online, pair, f.installs, machinesHost{s})
-	f.hub = threads.NewHub(q, pool, s.log, s.lease, online, s.logger, threads.Parts{
-		Agents: f.agents, Checkpoints: f.checkpoints, Credentials: f.credentials,
-		Desktops: f.desktops, Forge: f.forge, Inbox: f.inbox, Logins: f.logins, Memory: f.memory, Models: f.models, Nodes: f.nodes, Schedules: f.schedules,
-		Steps: f.steps,
-	}, hubHost{threadsHost{s}})
-	f.sessions = sessions.New(q, s.log, f.hub, f.nodes, f.inbox, sessionsHost{hubHost{threadsHost{s}}})
-	f.messages = chat.NewMessages(q, s.log, f.hub, f.forge, hubHost{threadsHost{s}})
-	f.coordinator = chat.NewCoordinator(q, s.log, s.lease, online, s.logger, chat.Parts{
-		Hub: f.hub, Messages: f.messages, Sessions: f.sessions,
-		Memory: f.memory, Inbox: f.inbox, Files: f.files, Schedules: f.schedules, Logins: f.logins,
-	}, chatHost{hubHost{threadsHost{s}}})
+	f.Side = side.New(side.Config{
+		HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret,
+		ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait, Retention: cfg.Retention,
+		ScheduleJitter: cfg.ScheduleJitter, ScheduleRetryBackoff: cfg.ScheduleRetryBackoff,
+		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep,
+		PullPoll: cfg.PullPoll, PullIdle: cfg.PullIdle,
+	}, side.Deps{
+		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Online: online, Logger: s.logger,
+		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth,
+		GitHub: forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, Control: controlHost{s},
+	})
 	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
-	parts := gateway.Parts{
-		Agents: f.agents, Credentials: f.credentials, Desktops: f.desktops, Files: f.files, Forge: f.forge,
-		Hub: f.hub, Inbox: f.inbox, Logins: f.logins, Messages: f.messages, Models: f.models, Nodes: f.nodes, Projects: f.projects, Schedules: f.schedules,
-		Sessions: f.sessions, Steps: f.steps, Relay: f.relay,
-	}
-	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{chatHost{hubHost{threadsHost{s}}}})
+	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Project: f.Side}
+	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
-		q, s.ca, online, pair, f.installs, s.logger, parts, f.coordinator, hubHost{threadsHost{s}})
+		q, s.ca, online, pair, f.installs, s.logger, parts, daemonsHost{s})
 	return f
 }
