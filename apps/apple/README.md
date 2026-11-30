@@ -172,6 +172,15 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
 ## Build and test
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
+- `apps/apple/mac-install.sh` puts the Mac app in Applications without opening it: it builds the Release app from the
+  checkout for Apple silicon (the Rust core has no x86_64 Mac slice), signed to run on that Mac only (no team, no
+  notarization), and copies it to `/Applications/<name>.app`.
+  It replaces only this same app and stops when the app is open. `--forget` first clears what the app saved on that
+  Mac (server, session, cache, settings): a Debug build starts once in the background with `E2E_RESET=1`, clears its
+  own storage and quits before a window opens. A notarized download is still a gap (`docs/gaps.md`).
+- The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, read in `Project.swift`), so
+  the test build has its own sandbox container and a picture run never touches the installed app's saved server or
+  session. Leave the suffix unset for every other build.
 - Tests are the end-to-end UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
   self-hosted Mac runner (see `docs/apple-runner.md`). The iPhone suite is the default and runs on one simulator (the
   runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`). The Mac app's UI tests

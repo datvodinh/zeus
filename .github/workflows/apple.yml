@@ -79,6 +79,9 @@ jobs:
           key: coreffi-${{ hashFiles('crates/**', 'Cargo.lock', 'proto/**') }}
       - name: Generate the Xcode project
         working-directory: apps/apple
+        env:
+          # The pictures' build has its own bundle ID, so it never shares saved state with the app in Applications.
+          TUIST_MAC_BUNDLE_SUFFIX: ${{ github.event.inputs.mac_pictures == 'true' && '.e2e' || '' }}
         run: |
           mise install
           mise exec -- tuist install

@@ -53,6 +53,10 @@ moves the pointer, sends keys or records the screen.
   and stops what it started.
 - The `mac-pictures` artifact holds only the named PNGs of the app's window (`M<board>.png`), the accessibility
   trees of that window, and the run's notes. Never upload a recording or a capture of the whole screen from this Mac.
+- The pictures' build has its own bundle ID (`<prefix>.e2e`, from `TUIST_MAC_BUNDLE_SUFFIX` in `mac-pictures.sh` and
+  the `mac_pictures` mode), so it runs in its own sandbox container: a run never reads or writes the server, session
+  or cache of the app in Applications, and that app can stay open during a run. Runs before 2026-11-30 used the
+  app's own ID and left a test broker as its saved server; `apps/apple/mac-install.sh --forget` clears that.
 - A window is only offered through accessibility while the Mac is awake. `mac-pictures.sh` runs the script under
   `caffeinate -i` so the Mac does not fall asleep halfway (it does not wake the display), and `notes.txt` times every
   line and says whether the display slept or the screen was locked at the start and at each skipped board. When the

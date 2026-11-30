@@ -11,6 +11,9 @@ let teamId = Environment.appleTeamId.getString(default: "")
 // broker's passkey page in a browser sheet.
 let brokerHosts = Environment.brokerHosts.getString(default: "datvodinh.tail2685b3.ts.net")
     .split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+// The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, e2e/apple/mac-pictures.sh),
+// so a test run never reads or writes what the installed app saved. Empty everywhere else.
+let macBundleSuffix = Environment.macBundleSuffix.getString(default: "")
 let appGroup = "group.\(bundlePrefix).shared"
 let scheme = bundlePrefix.lowercased()
 
@@ -102,7 +105,7 @@ let project = Project(
             destinations: [.mac],
             product: .app,
             productName: "App",
-            bundleId: bundlePrefix,
+            bundleId: bundlePrefix + macBundleSuffix,
             deploymentTargets: .macOS("26.0"),
             infoPlist: info(appInfo.merging([
                 "PasskeyHosts": .array([]),
