@@ -66,7 +66,7 @@ struct FullPicture<Picture: View>: View {
     @ViewBuilder let picture: () -> Picture
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
+        ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
             picture()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
