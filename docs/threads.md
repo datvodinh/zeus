@@ -2,10 +2,6 @@
 
 ## States
 
-![Thread states: working, needs_you, review_ready, paused, failed and done, with what moves a thread between them](diagrams/thread-states.png)
-
-<details><summary>Diagram source (Mermaid)</summary>
-
 ```mermaid
 stateDiagram-v2
   [*] --> working: start_thread (placed)
@@ -22,8 +18,6 @@ stateDiagram-v2
   failed --> working: retry / reopen / a new message
   done --> working: reopen / a new message
 ```
-
-</details>
 
 - `working` covers both "in a turn" and "idle between turns". `Thread.active` (`threads.in_turn`) is true only during
   a turn, which is what the live dot and spinner show. A turn ending raises the `thread.idle` wake.

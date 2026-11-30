@@ -22,10 +22,6 @@ imports `vault`; `internal/harness` never imports broker or daemon code; the dae
 
 ## Inside the broker
 
-![Inside the broker: the HTTP listener and the daemon listener feed the core, which uses placement, policy, the event log, leases and the vault, the blob store, GitHub, push and Postgres](diagrams/broker-inside.png)
-
-<details><summary>Diagram source (Mermaid)</summary>
-
 ```mermaid
 flowchart TB
   subgraph http["HTTP listener (BROKER_HTTP_ADDR, put TLS in front)"]
@@ -60,8 +56,6 @@ flowchart TB
   core --> pg
 ```
 
-</details>
-
 `Server.housekeeping` ticks every second: marks machines offline after two missed heartbeats, moves runs off machines
 that stay away (`-move-after`, default 1 minute), expires approvals (`-approval-ttl`, default 30 minutes, an expired
 request is a deny), fires due schedules, posts the daily brief, sweeps old checkpoints, offers new daemon releases
@@ -73,10 +67,6 @@ exactly one broker process per database**. The scheduler's `FOR UPDATE SKIP LOCK
 the socket routing does not.
 
 ## How a message becomes work
-
-![How a chat message becomes work: app, broker, coordinator service, host harness, daemon and worker harness, step by step](diagrams/message-to-work.png)
-
-<details><summary>Diagram source (Mermaid)</summary>
 
 ```mermaid
 sequenceDiagram
@@ -110,8 +100,6 @@ sequenceDiagram
   D->>B: RunEvents (turn_end), checkpoint PUT
   B->>B: thread idle, wake coordinator (thread.idle)
 ```
-
-</details>
 
 1. Your message is stored on `chat:<project>` and queues a **wake** (`wakes` table). The broker hands one wake at a
    time per project to a connected coordinator service.

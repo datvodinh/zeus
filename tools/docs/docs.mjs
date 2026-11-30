@@ -1,33 +1,19 @@
 #!/usr/bin/env node
-// Docs check and diagram renderer (docs/development.md, "Docs").
+// Docs check (docs/development.md, "Docs").
 //
-//   node tools/docs/docs.mjs            check: links, anchors, placeholders, diagrams up to date
-//   node tools/docs/docs.mjs --render   draw every Mermaid block to docs/diagrams/<name>.png
+//   node tools/docs/docs.mjs              links, anchors, placeholders GitHub would drop
+//   node tools/docs/docs.mjs --diagrams   also parse every Mermaid block with the Mermaid CLI (needs Chrome)
 //
-// A diagram is written once, as a Mermaid block inside <details>, right under the picture drawn from it:
-//
-//   ![What the diagram shows](diagrams/name.png)
-//
-//   <details><summary>Diagram source (Mermaid)</summary>
-//
-//   ```mermaid
-//   ...
-//   ```
-//
-//   </details>
-//
-// The picture is what every reader sees (GitHub on the web and on the phone, editors, file viewers). The check
-// needs no browser: it compares each block's hash with docs/diagrams/diagrams.json, which --render writes.
+// Diagrams are plain ```mermaid blocks, which GitHub draws. --diagrams parses each one with an old and a new
+// Mermaid, because GitHub does not say which version it runs: a block both accept is safe there.
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const manifestPath = join(root, "docs/diagrams/diagrams.json");
-const MERMAID_CLI = "@mermaid-js/mermaid-cli@12.2.0";
+const MERMAID_CLIS = ["@mermaid-js/mermaid-cli@10.9.1", "@mermaid-js/mermaid-cli@12.2.0"];
 // HTML that GitHub keeps. Anything else in angle brackets outside code is dropped from the page.
 const HTML_OK = new Set([
   "br",
@@ -104,32 +90,11 @@ for (const page of pages) {
   }
 
   for (const m of text.matchAll(/^```mermaid[^\n]*\n([\s\S]*?)^```/gm)) {
-    const before = text.slice(0, m.index);
-    const picture = before.match(
-      /!\[([^\]]*)\]\((diagrams\/[\w-]+\.png)\)\s*<details>\s*<summary>[^\n]*<\/summary>\s*$/,
-    );
-    if (!picture) {
-      problems.push(`${at(m.index)} Mermaid block without its picture above it (see tools/docs/docs.mjs)`);
-      continue;
-    }
-    if (!picture[1].trim()) problems.push(`${at(m.index)} the diagram's picture has no description`);
-    const png = relative(root, resolve(dirname(file), picture[2]));
-    diagrams.push({
-      png,
-      source: m[1],
-      hash: createHash("sha256").update(m[1]).digest("hex"),
-      where: at(m.index),
-    });
+    diagrams.push({ source: m[1], where: at(m.index) });
   }
 }
 
-const names = new Set();
-for (const d of diagrams) {
-  if (names.has(d.png)) problems.push(`${d.where} two diagrams use ${d.png}`);
-  names.add(d.png);
-}
-
-if (process.argv.includes("--render")) {
+if (process.argv.includes("--diagrams")) {
   const tmp = mkdtempSync(join(tmpdir(), "diagrams-"));
   const config = join(tmp, "puppeteer.json");
   const chrome = process.env.PUPPETEER_EXECUTABLE_PATH;
@@ -137,48 +102,31 @@ if (process.argv.includes("--render")) {
     config,
     JSON.stringify({ args: ["--no-sandbox"], ...(chrome ? { executablePath: chrome } : {}) }),
   );
+  const input = join(tmp, "diagram.mmd");
+  const output = join(tmp, "diagram.svg");
   for (const d of diagrams) {
-    const input = join(tmp, "diagram.mmd");
     writeFileSync(input, d.source);
-    console.log(`draw ${d.png}`);
-    execFileSync(
-      "npx",
-      [
-        "-y",
-        MERMAID_CLI,
-        "-p",
-        config,
-        "-i",
-        input,
-        "-o",
-        join(root, d.png),
-        "-t",
-        "neutral",
-        "-b",
-        "white",
-        "-s",
-        "2",
-        "-q",
-      ],
-      { cwd: tmp, stdio: ["ignore", "ignore", "inherit"] },
-    );
+    for (const cli of MERMAID_CLIS) {
+      rmSync(output, { force: true });
+      try {
+        execFileSync("npx", ["-y", cli, "-q", "-p", config, "-i", input, "-o", output], {
+          cwd: tmp,
+          stdio: "pipe",
+        });
+        if (!existsSync(output) || readFileSync(output, "utf8").includes("Syntax error in text"))
+          throw new Error("no diagram drawn");
+        console.log(`ok ${d.where} (${cli})`);
+      } catch (err) {
+        const why = String(err.stderr || err.message)
+          .split("\n")
+          .filter(Boolean)
+          .slice(0, 4)
+          .join(" ");
+        problems.push(`${d.where} Mermaid block does not draw with ${cli}: ${why}`);
+      }
+    }
   }
   rmSync(tmp, { recursive: true, force: true });
-  const manifest = Object.fromEntries(
-    diagrams.map((d) => [d.png, d.hash]).sort(([a], [b]) => a.localeCompare(b)),
-  );
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-} else {
-  const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
-  for (const d of diagrams) {
-    if (!existsSync(join(root, d.png)))
-      problems.push(`${d.where} ${d.png} is missing: mise run docs:diagrams`);
-    else if (manifest[d.png] !== d.hash)
-      problems.push(`${d.where} ${d.png} is older than its source: mise run docs:diagrams`);
-  }
-  for (const png of Object.keys(manifest)) {
-    if (!names.has(png)) problems.push(`${png} is drawn from no page: delete it and mise run docs:diagrams`);
-  }
 }
 
 for (const p of problems) console.error(p);

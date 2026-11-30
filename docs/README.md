@@ -35,6 +35,6 @@ Docs are part of every change. A pull request that changes behavior updates the 
 request that closes a gap removes it from `gaps.md`. File and identifier names in these pages are real: search for
 them before you trust a page that has drifted.
 
-`mise run docs` checks every page: links, headings, text GitHub would drop, and that each diagram's picture in
-`diagrams/` is drawn from its current Mermaid source (`mise run docs:diagrams` redraws them). See
+`mise run docs` checks every page: links, headings and text GitHub would drop. `mise run docs:diagrams` also
+parses every Mermaid block. See
 [development.md](development.md#docs).
