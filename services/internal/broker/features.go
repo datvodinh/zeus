@@ -7,6 +7,7 @@ import (
 	"example.com/app/services/internal/broker/credentials"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/gateway"
+	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
 	"example.com/app/services/internal/broker/relay"
@@ -41,6 +42,7 @@ type edge struct {
 	gateway *gateway.App
 	daemons *gateway.Daemons
 	relay   *relay.Service
+	homes   *homes.Service
 }
 
 //nolint:gocritic // hugeParam: called once at start
@@ -67,7 +69,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		GitHub: forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, Control: controlHost{s},
 	})
 	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
-	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Project: f.Side}
+	f.homes = homes.New(pool, online, s.logger)
+	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: f.Side}
 	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
 		q, s.ca, online, pair, f.installs, s.logger, parts, daemonsHost{s})

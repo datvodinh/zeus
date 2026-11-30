@@ -1,0 +1,125 @@
+package homes
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"sort"
+
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/tunnel"
+)
+
+// mirrored are the settings the project side reads and the control side owns: the workspace's settings, its agents
+// and saved approval rules, and the model lists each harness reported (keys that start with "models:").
+const mirrored = `SELECT key, value FROM settings WHERE key IN ('workspace', 'agents', 'policy.saved') OR key LIKE 'models:%' ORDER BY key`
+
+// snapshot is the mirror as it stands: every computer's row, those settings, and who is connected.
+func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
+	var machines []any
+	rows, err := s.pool.Query(ctx, `SELECT to_jsonb(m) FROM machines m ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		var row map[string]any
+		if err := json.Unmarshal(raw, &row); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		// When a computer last spoke changes every few seconds and the project side reads who is connected from
+		// "online" instead: it stays out, so the mirror is sent only when something else changed.
+		delete(row, "last_seen")
+		machines = append(machines, row)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	settings := map[string]any{}
+	rows, err = s.pool.Query(ctx, mirrored)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var key string
+		var raw []byte
+		if err := rows.Scan(&key, &raw); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		// The value goes as its JSON text, so the copy is the same bytes whatever is inside.
+		settings[key] = string(raw)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var online []any
+	for _, d := range s.online.All() {
+		o := map[string]any{"id": d.ID, "name": d.Name}
+		if d.Box != nil {
+			if b, err := proto.Marshal(d.Box); err == nil {
+				o["box"] = base64.StdEncoding.EncodeToString(b)
+			}
+		}
+		online = append(online, o)
+	}
+	sort.Slice(online, func(i, j int) bool {
+		return online[i].(map[string]any)["id"].(string) < online[j].(map[string]any)["id"].(string)
+	})
+	return structpb.NewStruct(map[string]any{"machines": machines, "settings": settings, "online": online})
+}
+
+// Sync sends the mirror to each computer whose project side runs, when it differs from what that computer last
+// took. The broker calls it every second and when a computer comes or goes.
+func (s *Service) Sync(ctx context.Context) {
+	s.syncing.Lock()
+	defer s.syncing.Unlock()
+	s.mu.Lock()
+	var to []*home
+	for _, h := range s.homes {
+		if h.greeted {
+			to = append(to, h)
+		}
+	}
+	s.mu.Unlock()
+	if len(to) == 0 {
+		return
+	}
+	snap, err := s.snapshot(ctx)
+	if err != nil {
+		s.logger.Error("mirror", "err", err)
+		return
+	}
+	body, err := proto.MarshalOptions{Deterministic: true}.Marshal(snap)
+	if err != nil {
+		s.logger.Error("mirror", "err", err)
+		return
+	}
+	sum := sha256.Sum256(body)
+	for _, h := range to {
+		s.mu.Lock()
+		same := h.sent == sum
+		s.mu.Unlock()
+		if same {
+			continue
+		}
+		if _, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindMirror, Body: body}); err != nil {
+			s.logger.Warn("mirror not taken", "machine", h.d.ID, "err", err)
+			continue
+		}
+		s.mu.Lock()
+		h.sent = sum
+		s.mu.Unlock()
+	}
+}

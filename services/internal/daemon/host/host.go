@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db"
 	"example.com/app/services/internal/db/gen/store"
@@ -23,6 +24,11 @@ import (
 type Service struct {
 	dir string
 	log *slog.Logger
+	// tun is this computer's end of the tunnel to the broker; online is the connected computers as the broker
+	// last said, and mirroring takes one mirror at a time.
+	tun       *tunnel.Tunnel
+	online    *computers.Online
+	mirroring sync.Mutex
 
 	mu     sync.Mutex
 	side   *side.Side
@@ -31,9 +37,12 @@ type Service struct {
 	stop   context.CancelFunc
 }
 
-// New prepares the project side; dir is where it keeps files beside the database. Nothing runs until Open.
-func New(dir string, log *slog.Logger) *Service {
-	return &Service{dir: dir, log: log}
+// New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.
+// Nothing runs until Open.
+func New(dir string, call Caller, log *slog.Logger) *Service {
+	s := &Service{dir: dir, log: log, online: computers.NewOnline()}
+	s.tun = s.uplink(call)
+	return s
 }
 
 // Open brings the records at url to the newest schema and runs the project side on them until ctx ends or Close.
@@ -56,11 +65,11 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 		pool.Close()
 		return 0, err
 	}
-	// What the project side takes from the control side is away until the relay carries it: the broker still runs
-	// the work of every project, so nothing here asks yet.
+	// What the project side asks the control side is away until the tunnel carries it: the broker still runs the
+	// work of every project, so nothing here asks yet. What it reads (your computers, the settings) is mirrored.
 	c := away{}
 	sd := side.New(side.Config{}.WithDefaults(), side.Deps{
-		Pool: pool, Q: store.New(pool), Log: eventlog.New(pool), Blobs: blobs, Online: computers.NewOnline(), Logger: s.log,
+		Pool: pool, Q: store.New(pool), Log: eventlog.New(pool), Blobs: blobs, Online: s.online, Logger: s.log,
 		Leases: c, Logins: c, Credentials: c, Models: c, StepUp: c, GitHub: c, Control: c,
 	})
 	run, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -68,6 +77,7 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 	go tick(run, sd)
 	s.side, s.pool, s.schema, s.stop = sd, pool, schema, stop
 	s.log.Info("project side running", "schema", schema)
+	go s.Hello(run)
 	return schema, nil
 }
 

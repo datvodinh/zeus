@@ -130,7 +130,8 @@ whether it holds a coordinator home, and how the database for its records is (`H
 in it: chat, threads and the rest are still answered by the broker. Two wire types are ready for the step that
 routes them: `RelayCall.request` (an app's own request, passed on for the computer to answer) and `HostFrame` (what
 the project side on that computer exchanges with your other computers, the control side and the apps; the broker
-reads where it goes and passes the body on unread). Nothing sends either yet.
+reads where it goes and passes the body on unread). The first frames are `hello` and `mirror`
+([machines.md](machines.md#records)); nothing sends `RelayCall.request` yet.
 
 ## Wire protocol
 

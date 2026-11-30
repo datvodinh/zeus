@@ -182,6 +182,14 @@ sequenceDiagram
   is only `host_info`. Sealing end to end, and a signing key apart from the CA, come with the later steps
   ([gaps.md](gaps.md)).
 
+### The tunnel to a computer with records
+
+`host_frame` rides the daemon socket in both directions: mutual TLS with the certificate the computer got at
+pairing, like every other daemon message. A frame carries no token of its own. The mirror the broker sends (your
+computers' rows with their public keys, the workspace's settings, who is connected) holds no secret: no stored
+credential, no sign-in, no key. The computer takes it only from the broker it is paired with, and writes only the
+mirrored rows (`machines`, and the settings keys `workspace`, `agents`, `policy.saved`, `models:*`).
+
 ## Sealed sign-ins
 
 A harness subscription sign-in (Claude's token, the login files of Codex, Grok Build and OpenCode) is kept on one of

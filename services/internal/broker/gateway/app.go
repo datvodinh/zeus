@@ -14,6 +14,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/credentials"
+	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
 	"example.com/app/services/internal/broker/relay"
@@ -41,6 +42,7 @@ type Parts struct {
 	Logins      *logins.Service
 	Models      *models.Service
 	Relay       *relay.Service
+	Homes       *homes.Service
 	Project     Project
 }
 

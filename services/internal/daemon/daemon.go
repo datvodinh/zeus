@@ -118,7 +118,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
 	}, log)
-	d.host = host.New(filepath.Join(st.Dir, "project"), log)
+	d.host = host.New(filepath.Join(st.Dir, "project"), d.call, log)
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
@@ -288,6 +288,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.coord.RunWake(ctx, conn, k.Wake)
 	case *pb.Event_RelayRequest:
 		go d.relay(ctx, conn, k.RelayRequest)
+	case *pb.Event_HostFrame:
+		d.host.Got(ctx, k.HostFrame)
 	case *pb.Event_RunInput:
 		go d.runner.Input(k.RunInput)
 	case *pb.Event_RunCancel:
@@ -359,6 +361,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	d.updater.MarkHealthy()
 	go d.logins.OfferCodex()
+	go d.host.Hello(ctx)
 	go d.heartbeat(ctx, conn, every)
 }
 

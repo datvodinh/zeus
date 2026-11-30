@@ -135,6 +135,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		}
 		s.Logins.MachineOnline(bg, d)
 		s.Project.MachineOnline(bg, d)
+		s.Homes.Sync(bg)
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
@@ -150,6 +151,8 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	s.Logins.EndClaudeSetup(ctx, d.ID)
 	s.Logins.MachineGone(ctx, d.ID)
 	s.Project.MachineGone(ctx, d.ID)
+	s.Homes.MachineGone(d)
+	go s.Homes.Sync(context.WithoutCancel(ctx))
 	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
 	// meanwhile is waited for from its latest leaving, by that leaving's own timer.
 	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
@@ -183,6 +186,9 @@ func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Requ
 	switch p := req.Params.(type) {
 	case *pb.Request_RelayReply:
 		return nil, s.Relay.Reply(d.ID, p.RelayReply)
+	case *pb.Request_HostFrame:
+		s.Homes.FromHost(ctx, d, p.HostFrame)
+		return nil, nil
 	case *pb.Request_LoginReport:
 		if p.LoginReport.LoginId != "" {
 			return nil, s.Logins.SigninReport(ctx, d, p.LoginReport)

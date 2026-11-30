@@ -333,6 +333,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		}
 		s.daemons.CheckHeartbeats(ctx)
 		s.Tick(ctx)
+		s.homes.Sync(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)

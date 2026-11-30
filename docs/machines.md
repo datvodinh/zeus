@@ -147,10 +147,27 @@ flowchart LR
   assembly the broker runs (`internal/project/side`), with its own event log, its housekeeping every second and
   its files in `<state>/project/blobs`. The records count as ready only after that.
 
-Today the database has the full schema and no rows: the broker still holds every project's chat, threads and the
-rest and answers for them, and the project side on the computer has nothing to do. What it would ask the control
-side (leases, sign-ins, your computers) is answered "unavailable" until the relay carries it. Routing a project's
-requests to this computer is the next step ([gaps.md](gaps.md)).
+- **The mirror.** The project side reads your computers' rows and the workspace's settings (the settings, the
+  agents, the saved approval rules, the model lists) from its own database, and the control side owns them. So the
+  computer says hello to the broker when its project side starts and each time it connects, and the broker sends
+  it a copy: at hello, when a computer connects or leaves, and within a second of a change
+  (`services/internal/broker/homes`). The copy also says which computers are connected.
+
+```mermaid
+sequenceDiagram
+    participant H as Computer with records
+    participant B as Broker
+    H->>B: host_frame hello {schema}
+    B->>H: host_frame mirror {machines, settings, online}
+    H->>H: write the rows into its records
+    Note over B: a computer is paired, changed, connects or leaves, or a setting changes
+    B->>H: host_frame mirror (only when it differs from the last one taken)
+```
+
+Today the database holds only that mirror: the broker still holds every project's chat, threads and the rest and
+answers for them, and the project side on the computer has nothing to do. What it would ask the control side
+(leases, sign-ins) is answered "unavailable" until the tunnel carries it. Routing a project's requests to this
+computer is the next step ([gaps.md](gaps.md)).
 
 ## Capability nodes
 
