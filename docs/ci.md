@@ -89,7 +89,8 @@ whether it needs an end-to-end run at all, then run only the affected tests.
 | `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
 
 - The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` only when the change
-  touches the iPad. A change to the Mac app is checked with `-f build_only=true` (it compiles, nothing opens) and
+  touches the iPad; the iPad tests run on a 13-inch iPad, the width the three-column layout needs. A change to the
+  Mac app is checked with `-f build_only=true` (it compiles, nothing opens) and
   `-f mac_pictures=true`; its UI tests run on Xcode Cloud.
 - After a failure, re-run only the failing tests.
 - Say in the pull request which tests ran.
