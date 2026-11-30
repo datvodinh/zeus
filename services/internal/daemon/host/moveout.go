@@ -1,0 +1,177 @@
+package host
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/tunnel"
+	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/project/carry"
+)
+
+// giving is a project on its way out to another of your computers: its rows are held still in tx until the broker
+// says the other computer keeps them.
+type giving struct {
+	project string
+	tx      pgx.Tx
+	stop    context.CancelFunc
+	limit   *time.Timer
+	blobs   []string
+	// pieces are the frames for the computer that takes the project, made as the broker asks for them; failed is
+	// why making them stopped, read once pieces is closed.
+	pieces chan *pb.HostFrame
+	failed error
+}
+
+// moveOut takes one step of giving a project to another computer.
+func (s *Service) moveOut(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
+	s.moveMu.Lock()
+	defer s.moveMu.Unlock()
+	project := string(f.Body)
+	if f.Kind == tunnel.KindMoveOutBegin {
+		return nil, s.outBegin(ctx, project)
+	}
+	g := s.giving
+	if f.Kind == tunnel.KindMoveOutAbort {
+		if g != nil && g.project == project {
+			s.outDrop()
+		}
+		return nil, nil
+	}
+	if g == nil || g.project != project {
+		return nil, wire.Errf("failed_precondition", "that project is not being given")
+	}
+	switch f.Kind {
+	case tunnel.KindMoveOutNext:
+		select {
+		case p, more := <-g.pieces:
+			if !more {
+				return nil, g.failed
+			}
+			return proto.Marshal(p)
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	case tunnel.KindMoveOutEnd:
+		select {
+		case _, more := <-g.pieces:
+			if more {
+				return nil, wire.Errf("failed_precondition", "the project was not all given")
+			}
+		default:
+			return nil, wire.Errf("failed_precondition", "the project was not all given")
+		}
+		if g.failed != nil {
+			return nil, g.failed
+		}
+		if err := carry.Delete(ctx, g.tx, project); err != nil {
+			return nil, err
+		}
+		if err := g.tx.Commit(ctx); err != nil {
+			return nil, err
+		}
+		s.mu.Lock()
+		blobs := s.blobs
+		s.mu.Unlock()
+		for _, name := range g.blobs {
+			_ = blobs.Delete(name)
+		}
+		s.outDrop()
+		return nil, nil
+	}
+	return nil, wire.Errf("bad_request", "this computer does not know %q", f.Kind)
+}
+
+func (s *Service) outBegin(ctx context.Context, project string) error {
+	s.outDrop()
+	s.mu.Lock()
+	pool, blobs := s.pool, s.blobs
+	s.mu.Unlock()
+	if pool == nil {
+		return errNotRunning
+	}
+	var here bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE id = $1)`, project).Scan(&here); err != nil {
+		return err
+	}
+	if !here {
+		return wire.Errf("not_found", "that project is not here")
+	}
+	run, stop := context.WithCancel(context.WithoutCancel(ctx))
+	tx, err := pool.Begin(run)
+	if err != nil {
+		stop()
+		return err
+	}
+	g := &giving{project: project, tx: tx, stop: stop, pieces: make(chan *pb.HostFrame)}
+	if err = carry.Lock(run, tx, project); err == nil {
+		g.blobs, err = carry.Blobs(run, tx, project, blobs)
+	}
+	if err != nil {
+		_ = tx.Rollback(run)
+		stop()
+		if errors.Is(err, carry.ErrBusy) {
+			return wire.Errf("failed_precondition", "the project has work in flight")
+		}
+		return err
+	}
+	give := func(kind, stream string, body []byte) error {
+		select {
+		case g.pieces <- &pb.HostFrame{Kind: kind, Stream: stream, Body: body}:
+			return nil
+		case <-run.Done():
+			return run.Err()
+		}
+	}
+	go func() {
+		defer close(g.pieces)
+		if g.failed = carry.Export(run, tx, project, func(table string, rows []byte) error {
+			return give(tunnel.KindMoveRows, table, rows)
+		}); g.failed != nil {
+			return
+		}
+		for _, name := range g.blobs {
+			w := &tunnel.Pieces{Send: func(b []byte) error { return give(tunnel.KindMoveBlob, name, b) }}
+			if g.failed = blobs.Get(project, name, w); g.failed != nil {
+				return
+			}
+			if g.failed = w.Flush(); g.failed != nil {
+				return
+			}
+			if g.failed = give(tunnel.KindMoveBlobEnd, name, nil); g.failed != nil {
+				return
+			}
+		}
+	}()
+	g.limit = time.AfterFunc(takeFor, func() {
+		s.moveMu.Lock()
+		defer s.moveMu.Unlock()
+		if s.giving == g {
+			s.outDrop()
+		}
+	})
+	s.giving = g
+	return nil
+}
+
+// outDrop stops giving a project, if one is being given: its rows stay as they are unless the end already removed
+// them.
+func (s *Service) outDrop() {
+	g := s.giving
+	if g == nil {
+		return
+	}
+	s.giving = nil
+	g.limit.Stop()
+	g.stop()
+	// Making the pieces has stopped once the channel is closed; only then is the transaction free to end.
+	for p := range g.pieces {
+		_ = p
+	}
+	_ = g.tx.Rollback(context.Background())
+}

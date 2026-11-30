@@ -24,3 +24,45 @@ type MoveBegin struct {
 	Project string `json:"project"`
 	Schema  int64  `json:"schema"`
 }
+
+// A project carried from one computer to another goes through the broker, which asks the computer that holds it for
+// one piece after another and hands each to the computer that takes it.
+const (
+	// KindMoveOutBegin has a computer hold a project's rows still, ready to give them: body is the project's id. It
+	// is not_found when the project is not there, and failed_precondition while work of the project is in flight.
+	KindMoveOutBegin = "move.out.begin"
+	// KindMoveOutNext asks for the next piece: the answer is a HostFrame (move.rows, move.blob or move.blob.end) for
+	// the computer that takes the project, and empty when all was given.
+	KindMoveOutNext = "move.out.next"
+	// KindMoveOutEnd has the computer let go of the project it gave: body is the project's id.
+	KindMoveOutEnd = "move.out.end"
+	// KindMoveOutAbort has it keep the project after all. Nothing answers differently when none was being given.
+	KindMoveOutAbort = "move.out.abort"
+)
+
+// Pieces sends what is written to it on in pieces of HTTPPiece.
+type Pieces struct {
+	Send func([]byte) error
+	buf  []byte
+}
+
+func (p *Pieces) Write(b []byte) (int, error) {
+	p.buf = append(p.buf, b...)
+	for len(p.buf) >= HTTPPiece {
+		if err := p.Send(append([]byte(nil), p.buf[:HTTPPiece]...)); err != nil {
+			return 0, err
+		}
+		p.buf = p.buf[HTTPPiece:]
+	}
+	return len(b), nil
+}
+
+// Flush sends what is left.
+func (p *Pieces) Flush() error {
+	if len(p.buf) == 0 {
+		return nil
+	}
+	err := p.Send(p.buf)
+	p.buf = nil
+	return err
+}
