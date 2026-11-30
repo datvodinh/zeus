@@ -49,7 +49,7 @@ struct CoordinatorRow: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("project-coordinator")
             }
-            .accessibilityIdentifier("coordinator-row")
+            .region("coordinator-row")
         }
     }
 }
