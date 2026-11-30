@@ -18,8 +18,13 @@ final class PairCode {
         while !Task.isCancelled {
             if setup == nil || (setup?.expiresMs ?? 0) < Fmt.nowMs() {
                 do {
-                    setup = try await client.call(.setupCodeCreate(.with { $0.role = "computer"; $0.env = "dev" }),
-                                                  { if case .setupCode(let x) = $0 { x } else { nil } })
+                    setup = try await client.call(
+                        .setupCodeCreate(
+                            .with {
+                                $0.role = "computer"
+                                $0.env = "dev"
+                            }),
+                        { if case .setupCode(let x) = $0 { x } else { nil } })
                     error = ""
                 } catch {
                     if !Task.isCancelled { self.error = error.localizedDescription }

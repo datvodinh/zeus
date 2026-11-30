@@ -28,12 +28,13 @@ struct ZoomPan: ViewModifier {
                         }
                 )
                 .simultaneousGesture(
-                    zoom > 1 ? DragGesture()
-                        .onChanged { drag = $0.translation }
-                        .onEnded { e in
-                            offset = clamp(CGSize(width: offset.width + e.translation.width, height: offset.height + e.translation.height), zoom, g.size)
-                            drag = .zero
-                        } : nil
+                    zoom > 1
+                        ? DragGesture()
+                            .onChanged { drag = $0.translation }
+                            .onEnded { e in
+                                offset = clamp(CGSize(width: offset.width + e.translation.width, height: offset.height + e.translation.height), zoom, g.size)
+                                drag = .zero
+                            } : nil
                 )
                 .onTapGesture(count: 2) {
                     withAnimation(.spring(duration: 0.3)) {

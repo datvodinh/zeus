@@ -148,7 +148,11 @@ struct FileIcon: View {
         ZStack {
             shape.fill(Theme.fill3)
             if image, let u = FileLink.thumb(client.base, project, path) {
-                AsyncImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { glyph }
+                AsyncImage(url: u) { img in
+                    img.resizable().scaledToFill()
+                } placeholder: {
+                    glyph
+                }
             } else {
                 glyph
             }
@@ -231,9 +235,9 @@ private struct FileHost: ViewModifier {
         content
             .environment(\.openFile, { open = $0 })
             #if os(iOS)
-            .fullScreenCover(item: $open) { FileViewer(target: $0) }
+                .fullScreenCover(item: $open) { FileViewer(target: $0) }
             #else
-            .sheet(item: $open) { FileViewer(target: $0) }
+                .sheet(item: $open) { FileViewer(target: $0) }
             #endif
     }
 }

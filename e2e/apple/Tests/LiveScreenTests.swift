@@ -16,12 +16,16 @@ final class LiveScreenTests: AppCase {
         chip.tap()
         see(el("live-screen"), 150)
         see(el("live-video"), 60)
-        if wide { see(text("LIVE")) } else {
+        if wide {
+            see(text("LIVE"))
+        } else {
             tap("open-screen")
             see(el("frame-pip"))
         }
 
-        if wide { tap("take-over") } else {
+        if wide {
+            tap("take-over")
+        } else {
             tap("thread-more")
             button("Take Over").tap()
         }
@@ -64,7 +68,9 @@ final class LiveScreenFallbackTests: AppCase {
         chip.tap()
         see(el("live-screen"), 60)
         see(el("live-frame"), 60)
-        if wide { see(text("LIVE")) } else {
+        if wide {
+            see(text("LIVE"))
+        } else {
             tap("open-screen")
             see(el("frame-pip"))
         }

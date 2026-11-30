@@ -20,12 +20,12 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
     #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var size
-    private var column: CGFloat { size == .regular ? 480 : .infinity }
-    private var centered: Bool { size == .regular }
+        @Environment(\.horizontalSizeClass) private var size
+        private var column: CGFloat { size == .regular ? 480 : .infinity }
+        private var centered: Bool { size == .regular }
     #else
-    private var column: CGFloat { 464 }
-    private var centered: Bool { false }
+        private var column: CGFloat { 464 }
+        private var centered: Bool { false }
     #endif
 
     var body: some View {
@@ -127,8 +127,10 @@ private struct MiddleThird: ViewModifier {
 }
 
 extension OnboardingPage where Foot == EmptyView {
-    init(title: String = "", id: String, back: (() -> Void)? = nil, skip: String = "", onSkip: (() -> Void)? = nil,
-         @ViewBuilder content: () -> Content) {
+    init(
+        title: String = "", id: String, back: (() -> Void)? = nil, skip: String = "", onSkip: (() -> Void)? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
         self.id = id
         self.back = back
@@ -177,8 +179,8 @@ struct BrokerScreen: View {
                 FieldCell(placeholder: "https://", text: $text)
                     .textContentType(.URL)
                     #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
                     #endif
                     .onSubmit(go)
                     .accessibilityIdentifier("broker-url")
@@ -274,7 +276,12 @@ struct SignInScreen: View {
     private var current: Int { step == 0 && !providers ? 1 : step }
 
     private var backAction: (() -> Void)? {
-        if current == 2 { return { step = 1; code = "" } }
+        if current == 2 {
+            return {
+                step = 1
+                code = ""
+            }
+        }
         if current == 1, providers { return { step = 0 } }
         if state.setup, model.setupToken != nil { return { welcome = true } }
         return { model.forgetBroker() }
@@ -287,8 +294,8 @@ struct SignInScreen: View {
                     FieldCell(placeholder: "Email address", text: $email)
                         .textContentType(.emailAddress)
                         #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .keyboardType(.emailAddress)
                         #endif
                         .onSubmit { if email.contains("@") { start() } }
                         .accessibilityIdentifier("email")
@@ -298,7 +305,7 @@ struct SignInScreen: View {
                     FieldCell(placeholder: "Code", text: $code, mono: true)
                         .textContentType(.oneTimeCode)
                         #if os(iOS)
-                        .keyboardType(.numberPad)
+                            .keyboardType(.numberPad)
                         #endif
                         .onChange(of: code) { _, v in code = String(v.filter(\.isNumber).prefix(6)) }
                         .onSubmit(finish)
@@ -313,9 +320,13 @@ struct SignInScreen: View {
             switch current {
             case 0:
                 if state.providers.apple {
-                    Button { provider("apple") } label: { Label("Sign in with Apple", systemImage: "apple.logo") }
-                        .buttonStyle(.pillPrimaryLarge)
-                        .accessibilityIdentifier("apple")
+                    Button {
+                        provider("apple")
+                    } label: {
+                        Label("Sign in with Apple", systemImage: "apple.logo")
+                    }
+                    .buttonStyle(.pillPrimaryLarge)
+                    .accessibilityIdentifier("apple")
                 }
                 if state.providers.github {
                     Button("Continue with GitHub") { provider("github") }
@@ -413,7 +424,7 @@ struct PasskeyStepScreen: View {
                     FieldCell(placeholder: "Recovery code", text: $code, mono: true, center: true)
                         .autocorrectionDisabled()
                         #if os(iOS)
-                        .textInputAutocapitalization(.never)
+                            .textInputAutocapitalization(.never)
                         #endif
                         .accessibilityIdentifier("recovery-code")
                 }

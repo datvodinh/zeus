@@ -19,9 +19,9 @@ extension View {
     @ViewBuilder
     func coverScreen(isPresented: Binding<Bool>, thread: String = "", @ViewBuilder content: @escaping () -> some View) -> some View {
         #if os(iOS)
-        fullScreenCover(isPresented: isPresented, content: content)
+            fullScreenCover(isPresented: isPresented, content: content)
         #else
-        modifier(MacScreenOpener(isPresented: isPresented, thread: thread))
+            modifier(MacScreenOpener(isPresented: isPresented, thread: thread))
         #endif
     }
 }

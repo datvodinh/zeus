@@ -1,11 +1,12 @@
 import ClientKit
 import CoreFFI
-import Glance
 import DesignSystem
+import Glance
 import SwiftUI
 import WidgetKit
+
 #if canImport(ActivityKit) && os(iOS)
-import ActivityKit
+    import ActivityKit
 #endif
 
 /// Threads the owner follows on the Lock Screen (iPhone and iPad).
@@ -51,9 +52,9 @@ final class GlanceWriter {
         GlanceStore.clear()
         WidgetCenter.shared.reloadAllTimelines()
         #if canImport(ActivityKit) && os(iOS)
-        Task {
-            for a in Activity<ThreadActivity>.activities { await a.end(nil, dismissalPolicy: .immediate) }
-        }
+            Task {
+                for a in Activity<ThreadActivity>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+            }
         #endif
     }
 
@@ -96,31 +97,31 @@ final class GlanceWriter {
 
     private func activities(model: AppModel, client: Client) {
         #if canImport(ActivityKit) && os(iOS)
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        let all = model.allThreads()
-        let want = all.filter { Follows.shared.ids.contains($0.id) || $0.state == "needs_you" }
-        let keep = Set(want.map(\.id))
-        Task.detached {
-            for a in Activity<ThreadActivity>.activities where !keep.contains(a.attributes.thread) {
-                await a.end(nil, dismissalPolicy: .default)
-            }
-        }
-        for t in want {
-            let plan = client.thread(t.id).plan
-            let st = ThreadActivity.ContentState(
-                state: t.state, step: plan.first { $0.state == "now" }?.text ?? t.stateLine,
-                done: plan.filter { $0.state == "done" }.count, total: plan.count, line: t.stateLine
-            )
-            let content = ActivityContent(state: st, staleDate: nil)
-            let id = t.id
-            if Activity<ThreadActivity>.activities.contains(where: { $0.attributes.thread == id }) {
-                Task.detached {
-                    for a in Activity<ThreadActivity>.activities where a.attributes.thread == id { await a.update(content) }
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+            let all = model.allThreads()
+            let want = all.filter { Follows.shared.ids.contains($0.id) || $0.state == "needs_you" }
+            let keep = Set(want.map(\.id))
+            Task.detached {
+                for a in Activity<ThreadActivity>.activities where !keep.contains(a.attributes.thread) {
+                    await a.end(nil, dismissalPolicy: .default)
                 }
-            } else {
-                _ = try? Activity.request(attributes: ThreadActivity(thread: t.id, title: t.title, project: t.project), content: content)
             }
-        }
+            for t in want {
+                let plan = client.thread(t.id).plan
+                let st = ThreadActivity.ContentState(
+                    state: t.state, step: plan.first { $0.state == "now" }?.text ?? t.stateLine,
+                    done: plan.filter { $0.state == "done" }.count, total: plan.count, line: t.stateLine
+                )
+                let content = ActivityContent(state: st, staleDate: nil)
+                let id = t.id
+                if Activity<ThreadActivity>.activities.contains(where: { $0.attributes.thread == id }) {
+                    Task.detached {
+                        for a in Activity<ThreadActivity>.activities where a.attributes.thread == id { await a.update(content) }
+                    }
+                } else {
+                    _ = try? Activity.request(attributes: ThreadActivity(thread: t.id, title: t.title, project: t.project), content: content)
+                }
+            }
         #endif
     }
 }

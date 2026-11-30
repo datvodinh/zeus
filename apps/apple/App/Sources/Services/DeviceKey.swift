@@ -11,58 +11,61 @@ enum DeviceKey {
     private static func tag(_ host: String) -> Data { Data("\(AppInfo.scheme).device-key.\(host)".utf8) }
 
     #if targetEnvironment(simulator)
-    // The simulator has no Secure Enclave, nobody to answer Face ID, and (unsigned, as the tests build it) no
-    // keychain: its key is a plain P-256 key kept in the app's defaults. Never compiled into a device build.
-    private static func load(_ host: String, context: LAContext? = nil) -> SecKey? {
-        guard let raw = UserDefaults.standard.data(forKey: String(decoding: tag(host), as: UTF8.self)) else { return nil }
-        let attrs: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeyClass as String: kSecAttrKeyClassPrivate]
-        return SecKeyCreateWithData(raw as CFData, attrs as CFDictionary, nil)
-    }
-
-    private static func make(_ host: String) throws -> SecKey {
-        let attrs: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256]
-        var err: Unmanaged<CFError>?
-        guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err), let raw = SecKeyCopyExternalRepresentation(key, &err) else {
-            throw err?.takeRetainedValue() as Error? ?? BrokerError("No device key")
+        // The simulator has no Secure Enclave, nobody to answer Face ID, and (unsigned, as the tests build it) no
+        // keychain: its key is a plain P-256 key kept in the app's defaults. Never compiled into a device build.
+        private static func load(_ host: String, context: LAContext? = nil) -> SecKey? {
+            guard let raw = UserDefaults.standard.data(forKey: String(decoding: tag(host), as: UTF8.self)) else { return nil }
+            let attrs: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeyClass as String: kSecAttrKeyClassPrivate]
+            return SecKeyCreateWithData(raw as CFData, attrs as CFDictionary, nil)
         }
-        UserDefaults.standard.set(raw as Data, forKey: String(decoding: tag(host), as: UTF8.self))
-        return key
-    }
+
+        private static func make(_ host: String) throws -> SecKey {
+            let attrs: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256]
+            var err: Unmanaged<CFError>?
+            guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err), let raw = SecKeyCopyExternalRepresentation(key, &err) else {
+                throw err?.takeRetainedValue() as Error? ?? BrokerError("No device key")
+            }
+            UserDefaults.standard.set(raw as Data, forKey: String(decoding: tag(host), as: UTF8.self))
+            return key
+        }
     #else
-    private static func load(_ host: String, context: LAContext? = nil) -> SecKey? {
-        var q: [String: Any] = [
-            kSecClass as String: kSecClassKey, kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
-            kSecAttrKeyClass as String: kSecAttrKeyClassPrivate, kSecAttrApplicationTag as String: tag(host),
-            kSecUseDataProtectionKeychain as String: true, kSecReturnRef as String: true
-        ]
-        if let context { q[kSecUseAuthenticationContext as String] = context }
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let out else { return nil }
-        // A keychain query for a key class returns a SecKey; Core Foundation types have no conditional cast.
-        // swiftlint:disable:next force_cast
-        return (out as! SecKey)
-    }
+        private static func load(_ host: String, context: LAContext? = nil) -> SecKey? {
+            var q: [String: Any] = [
+                kSecClass as String: kSecClassKey, kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+                kSecAttrKeyClass as String: kSecAttrKeyClassPrivate, kSecAttrApplicationTag as String: tag(host),
+                kSecUseDataProtectionKeychain as String: true, kSecReturnRef as String: true
+            ]
+            if let context { q[kSecUseAuthenticationContext as String] = context }
+            var out: CFTypeRef?
+            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let out else { return nil }
+            // A keychain query for a key class returns a SecKey; Core Foundation types have no conditional cast.
+            // swiftlint:disable:next force_cast
+            return (out as! SecKey)
+        }
 
-    private static func make(_ host: String) throws -> SecKey {
-        var acErr: Unmanaged<CFError>?
-        guard let ac = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-                                                       [.privateKeyUsage, .userPresence], &acErr) else {
-            throw acErr?.takeRetainedValue() as Error? ?? BrokerError("No device key")
+        private static func make(_ host: String) throws -> SecKey {
+            var acErr: Unmanaged<CFError>?
+            guard
+                let ac = SecAccessControlCreateWithFlags(
+                    nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+                    [.privateKeyUsage, .userPresence], &acErr)
+            else {
+                throw acErr?.takeRetainedValue() as Error? ?? BrokerError("No device key")
+            }
+            let attrs: [String: Any] = [
+                kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256,
+                kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave, kSecUseDataProtectionKeychain as String: true,
+                kSecPrivateKeyAttrs as String: [
+                    kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag(host),
+                    kSecAttrAccessControl as String: ac
+                ] as [String: Any]
+            ]
+            var err: Unmanaged<CFError>?
+            guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err) else {
+                throw err?.takeRetainedValue() as Error? ?? BrokerError("No device key")
+            }
+            return key
         }
-        let attrs: [String: Any] = [
-            kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256,
-            kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave, kSecUseDataProtectionKeychain as String: true,
-            kSecPrivateKeyAttrs as String: [
-                kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag(host),
-                kSecAttrAccessControl as String: ac
-            ] as [String: Any]
-        ]
-        var err: Unmanaged<CFError>?
-        guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err) else {
-            throw err?.takeRetainedValue() as Error? ?? BrokerError("No device key")
-        }
-        return key
-    }
     #endif
 
     /// The public half (X9.63, base64url), making the key the first time. Never prompts.
@@ -105,9 +108,9 @@ enum DeviceKey {
         } catch {
             // The simulator can always hold its key: a failure there is a bug, so it is shown, not worked around.
             #if targetEnvironment(simulator)
-            throw BrokerError("Device key: \(error.localizedDescription)")
+                throw BrokerError("Device key: \(error.localizedDescription)")
             #else
-            return false
+                return false
             #endif
         }
         do {
@@ -131,7 +134,7 @@ enum DeviceKey {
         let sig: Data
         do {
             sig = try await Task.detached { try sign(message, host: host, reason: "Confirm it\u{2019}s you") }.value
-        } catch where canceled(error) {
+        } catch  where canceled(error) {
             throw BrokerError("Canceled")
         }
         try await auth.post("/v1/auth/device/finish", ["signature": sig.base64url])

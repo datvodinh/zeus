@@ -6,7 +6,9 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum OverviewTab: String, CaseIterable {
-    case threads = "Threads", files = "Files", schedules = "Schedules"
+    case threads = "Threads"
+    case files = "Files"
+    case schedules = "Schedules"
 }
 
 /// iPhone: a project's Overview (design system 43), a full page pushed from the chat's threads button. The system
@@ -136,7 +138,9 @@ struct FileCard: View {
     let file: Protocol_V1_FileEntry
 
     var body: some View {
-        Button { openFile?(FileOpen(project: project, path: file.path, entry: file)) } label: {
+        Button {
+            openFile?(FileOpen(project: project, path: file.path, entry: file))
+        } label: {
             VStack(alignment: .leading, spacing: 0) {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Theme.bg2)
@@ -183,7 +187,9 @@ struct OverviewFiles: View {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 20) {
                             ForEach(files, id: \.path) { FileCard(project: project, file: $0) }
                         }
-                        Button { nav.open(.files(project, "")) } label: {
+                        Button {
+                            nav.open(.files(project, ""))
+                        } label: {
                             HStack {
                                 Text("All files").font(.scaled(size: 19)).foregroundStyle(Theme.text)
                                 Spacer()
@@ -241,7 +247,9 @@ struct OverviewSchedules: View {
 
     private func row(_ s: Schedule) -> some View {
         let paused = s.state == "paused"
-        return Button { nav.open(.schedule(project, s.id)) } label: {
+        return Button {
+            nav.open(.schedule(project, s.id))
+        } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: paused ? "pause" : "clock").font(.scaled(size: 18)).foregroundStyle(Theme.text2)
                     .frame(width: 22, height: 24)

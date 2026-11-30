@@ -6,5 +6,8 @@
   },
   "maximumBlankLines": 1,
   "respectsExistingLineBreaks": true,
-  "multiElementCollectionTrailingCommas": false
+  "multiElementCollectionTrailingCommas": false,
+  "rules": {
+    "OnlyOneTrailingClosureArgument": false
+  }
 }

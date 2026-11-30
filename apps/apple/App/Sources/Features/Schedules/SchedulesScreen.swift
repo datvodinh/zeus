@@ -17,8 +17,11 @@ extension ScheduleRun {
     }
 
     var result: String {
-        let st = ["succeeded": "Succeeded", "failed": "Failed", "running": "Running", "missed": "Missed", "skipped": "Skipped",
-                  "canceled": "Canceled", "timed_out": "Timed out", "queued": "Queued"][state] ?? state
+        let st =
+            [
+                "succeeded": "Succeeded", "failed": "Failed", "running": "Running", "missed": "Missed", "skipped": "Skipped",
+                "canceled": "Canceled", "timed_out": "Timed out", "queued": "Queued"
+            ][state] ?? state
         let extra = state == "failed" || state == "timed_out" ? "exit \(exitCode)" : duration
         return [st, extra].filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -94,8 +97,12 @@ struct SchedulesScreen: View {
         .searchable(text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { add = true } label: { Label("New Schedule", systemImage: "plus") }
-                    .accessibilityIdentifier("new-schedule")
+                Button {
+                    add = true
+                } label: {
+                    Label("New Schedule", systemImage: "plus")
+                }
+                .accessibilityIdentifier("new-schedule")
             }
         }
         .sheet(isPresented: $add) {
@@ -123,9 +130,14 @@ struct SchedulesScreen: View {
             .onTapGesture { if nav.compact { nav.open(.schedule(project, s.id)) } else { selection = s.id } }
             Spacer()
             if s.state != "pending_approval" {
-                Toggle("", isOn: Binding(get: { s.state == "active" }, set: { on in
-                    Task { await act(s.id, on ? "resume" : "pause") }
-                }))
+                Toggle(
+                    "",
+                    isOn: Binding(
+                        get: { s.state == "active" },
+                        set: { on in
+                            Task { await act(s.id, on ? "resume" : "pause") }
+                        })
+                )
                 .labelsHidden()
                 .accessibilityLabel(s.name)
             }
@@ -138,6 +150,14 @@ struct SchedulesScreen: View {
     }
 
     private func act(_ id: String, _ action: String) async {
-        if await model.run(.scheduleAct(.with { $0.id = id; $0.action = action })) != nil { await reload() }
+        if await model.run(
+            .scheduleAct(
+                .with {
+                    $0.id = id
+                    $0.action = action
+                })) != nil
+        {
+            await reload()
+        }
     }
 }

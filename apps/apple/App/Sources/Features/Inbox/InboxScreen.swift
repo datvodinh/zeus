@@ -172,10 +172,10 @@ struct InboxScreen: View {
                     let list = client.inbox().pending.filter { ids.contains($0.id) }
                     Held.shared.approve(list, model: model, label: "Approved \(ids.count)")
                 }
-                    .font(.scaled(size: Theme.mac ? 13 : 17, weight: Theme.mac ? .medium : .regular))
-                    .foregroundStyle(Theme.mac ? Theme.text : Theme.text2)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("approve-all")
+                .font(.scaled(size: Theme.mac ? 13 : 17, weight: Theme.mac ? .medium : .regular))
+                .foregroundStyle(Theme.mac ? Theme.text : Theme.text2)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("approve-all")
             }
         }
         .textCase(nil)
@@ -314,7 +314,9 @@ struct InboxCard: View {
                 .accessibilityIdentifier("settled-row")
             } else {
                 VStack(alignment: .leading, spacing: 4) {
-                    Button { nav.open(.approval(a.id)) } label: {
+                    Button {
+                        nav.open(.approval(a.id))
+                    } label: {
                         summary(a, done: false)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())

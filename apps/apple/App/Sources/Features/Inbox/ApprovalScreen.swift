@@ -35,7 +35,12 @@ struct ApprovalScreen: View {
                     .frame(maxWidth: wide ? 520 : .infinity, alignment: .leading)
                     .padding(.horizontal, wide ? 0 : 20)
                     .frame(maxWidth: .infinity)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0; fit() }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        contentHeight = $0
+                        fit()
+                    }
                 }
                 .scrollContentBackground(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
@@ -48,7 +53,12 @@ struct ApprovalScreen: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 12)
                         .padding(.top, inSheet ? 22 : 8)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0; fit() }
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            barHeight = $0
+                            fit()
+                        }
                     }
                 }
             } else if let l = inbox.logins.first(where: { $0.id == id }) {
@@ -100,8 +110,14 @@ struct ApprovalScreen: View {
 
     @ViewBuilder
     private func detail(_ a: ApprovalVm) -> some View {
-        let kind = a.action == "schedule" ? "New schedule" : a.isNode ? a.nodeName : a.action == "pair" ? "New machine"
-            : a.projectName.isEmpty ? "Approval" : a.projectName
+        let kind =
+            a.action == "schedule"
+            ? "New schedule"
+            : a.isNode
+                ? a.nodeName
+                : a.action == "pair"
+                    ? "New machine"
+                    : a.projectName.isEmpty ? "Approval" : a.projectName
         let label = "\(a.env == "prod" ? "Production" : Fmt.env(a.env.isEmpty ? "dev" : a.env)) \u{00B7} \(kind)"
         let machineName = client.fleet().machines.first { $0.id == a.machine }?.name ?? a.machine
         let what = a.isNode ? (a.write ? "Write" : "Read") : (a.amount != nil ? a.actionText : a.consequence)
@@ -136,10 +152,12 @@ struct ApprovalScreen: View {
             let facts = a.factLines
             if !facts.isEmpty {
                 let w = max(8, (facts.map(\.key.count).max() ?? 0) + 2)
-                codeBlock(facts.map { f in
-                    let key = Text(verbatim: f.key.padding(toLength: w, withPad: " ", startingAt: 0)).foregroundStyle(Theme.text2)
-                    return Text("\(key)\(Text(verbatim: f.value).foregroundStyle(Theme.text))")
-                })
+                codeBlock(
+                    facts.map { f in
+                        let key = Text(verbatim: f.key.padding(toLength: w, withPad: " ", startingAt: 0)).foregroundStyle(Theme.text2)
+                        return Text("\(key)\(Text(verbatim: f.value).foregroundStyle(Theme.text))")
+                    }
+                )
                 .padding(.top, 14)
                 .accessibilityIdentifier("facts")
             }
@@ -193,8 +211,12 @@ struct ApprovalScreen: View {
         if a.status != "pending" || held || Held.shared.settled[a.id] != nil {
             HStack(spacing: 8) {
                 Image(systemName: a.status == "denied" || Held.shared.settled[a.id]?.word == "Denied" ? "xmark" : "checkmark")
-                Text(held ? "Approved" : a.status == "allowed" ? "Approved\(a.decidedBy.isEmpty ? "" : " by \(a.decidedBy)")"
-                     : a.status == "denied" || Held.shared.settled[a.id]?.word == "Denied" ? "Denied" : "Expired")
+                Text(
+                    held
+                        ? "Approved"
+                        : a.status == "allowed"
+                            ? "Approved\(a.decidedBy.isEmpty ? "" : " by \(a.decidedBy)")"
+                            : a.status == "denied" || Held.shared.settled[a.id]?.word == "Denied" ? "Denied" : "Expired")
             }
             .font(Theme.F.name)
             .foregroundStyle(Theme.text2)
@@ -210,7 +232,9 @@ struct ApprovalScreen: View {
                         .buttonStyle(.pillLarge)
                         .frame(maxWidth: wide ? 140 : .infinity)
                         .accessibilityIdentifier("deny")
-                    Button { Task { await approve(a) } } label: {
+                    Button {
+                        Task { await approve(a) }
+                    } label: {
                         HStack(spacing: 7) {
                             if Decide.faceID(a, model: model) { Image(systemName: "faceid") }
                             Text("Approve")
@@ -245,9 +269,25 @@ struct ApprovalScreen: View {
     private func askWhy(_ a: ApprovalVm) async {
         let text = "Why do you need this: \(a.actionText)?"
         if !a.thread.isEmpty {
-            if await model.run(.threadSend(.with { $0.thread = a.thread; $0.text = text })) != nil { nav.open(.thread(a.thread)) }
+            if await model.run(
+                .threadSend(
+                    .with {
+                        $0.thread = a.thread
+                        $0.text = text
+                    })) != nil
+            {
+                nav.open(.thread(a.thread))
+            }
         } else if !a.project.isEmpty {
-            if await model.run(.chatSend(.with { $0.project = a.project; $0.text = text })) != nil { nav.select(.chat(a.project)) }
+            if await model.run(
+                .chatSend(
+                    .with {
+                        $0.project = a.project
+                        $0.text = text
+                    })) != nil
+            {
+                nav.select(.chat(a.project))
+            }
         }
     }
 
@@ -309,7 +349,13 @@ struct ApprovalScreen: View {
         Task {
             guard let client = model.client else { return }
             do {
-                try await client.send(.approvalResolve(.with { $0.id = a.id; $0.decision = decision; $0.scope = scope }))
+                try await client.send(
+                    .approvalResolve(
+                        .with {
+                            $0.id = a.id
+                            $0.decision = decision
+                            $0.scope = scope
+                        }))
                 model.show(decision == "deny" ? "Denied" : "Allowed")
                 done(a.id)
             } catch {
@@ -357,7 +403,7 @@ struct ApprovalSheet: View {
         NavigationStack {
             ApprovalScreen(id: id, onDone: { _ in dismiss() }, onHeight: { h in height = ceil(h) })
                 #if os(iOS)
-                .toolbar(.hidden, for: .navigationBar)
+                    .toolbar(.hidden, for: .navigationBar)
                 #endif
         }
         .environment(\.inSheet, true)
@@ -382,7 +428,7 @@ struct PasteCodeField: View {
                 TextField("", text: $code, prompt: Text("Paste the code").foregroundStyle(Theme.text3))
                     .font(Theme.F.monoBody)
                     #if os(iOS)
-                    .textInputAutocapitalization(.never)
+                        .textInputAutocapitalization(.never)
                     #endif
                     .autocorrectionDisabled()
                     .padding(.horizontal, 12)
@@ -406,7 +452,12 @@ struct PasteCodeField: View {
         busy = true
         defer { busy = false }
         do {
-            try await client.send(.loginCode(.with { $0.id = id; $0.code = code.trimmingCharacters(in: .whitespacesAndNewlines) }))
+            try await client.send(
+                .loginCode(
+                    .with {
+                        $0.id = id
+                        $0.code = code.trimmingCharacters(in: .whitespacesAndNewlines)
+                    }))
             code = ""
             err = ""
         } catch {

@@ -47,16 +47,18 @@ final class HeldAnswers {
     static func send(_ q: QuestionVm, _ answers: [AnswerVm], from: String, model: AppModel) async {
         guard let client = model.client else { return }
         do {
-            try await client.send(.questionAnswer(.with {
-                $0.id = q.id
-                $0.from = from
-                $0.answers = answers.map { a in
-                    Protocol_V1_QuestionAnswerItem.with {
-                        $0.chosen = a.chosen
-                        $0.text = a.text
-                    }
-                }
-            }))
+            try await client.send(
+                .questionAnswer(
+                    .with {
+                        $0.id = q.id
+                        $0.from = from
+                        $0.answers = answers.map { a in
+                            Protocol_V1_QuestionAnswerItem.with {
+                                $0.chosen = a.chosen
+                                $0.text = a.text
+                            }
+                        }
+                    }))
         } catch {
             shared.held[q.id] = nil
             shared.failed[q.id] = answers
@@ -88,7 +90,9 @@ struct Connector: View {
     var id = "connector"
 
     var body: some View {
-        Button { if !thread.isEmpty { nav.open(.thread(thread)) } } label: {
+        Button {
+            if !thread.isEmpty { nav.open(.thread(thread)) }
+        } label: {
             HStack(spacing: 8) {
                 ConnectorCurve()
                     .stroke(Theme.bg4, style: StrokeStyle(lineWidth: 2, lineCap: .round))
@@ -119,14 +123,15 @@ struct ThreadLine: View {
     let thread: ThreadVm
 
     var body: some View {
-        let meta = switch thread.state {
-        case "working": "working"
-        case "needs_you": "now"
-        case "done", "review_ready": Fmt.clock(thread.updatedMs)
-        case "failed": "failed"
-        case "paused": "paused"
-        default: "starting"
-        }
+        let meta =
+            switch thread.state {
+            case "working": "working"
+            case "needs_you": "now"
+            case "done", "review_ready": Fmt.clock(thread.updatedMs)
+            case "failed": "failed"
+            case "paused": "paused"
+            default: "starting"
+            }
         Connector(thread: thread.id, title: thread.title, meta: meta, asking: thread.state == "needs_you", id: "thread-chip")
             .accessibilityLabel(thread.state == "needs_you" ? "\(thread.title), needs you" : "\(thread.title), \(meta)")
     }
@@ -174,7 +179,9 @@ struct FileChips: View {
     }
 
     private func chip(_ f: FileRefVm) -> some View {
-        Button { openFile?(FileOpen(project: project, path: f.path)) } label: {
+        Button {
+            openFile?(FileOpen(project: project, path: f.path))
+        } label: {
             HStack(spacing: 8) {
                 Image(systemName: "doc.text").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text((f.path as NSString).lastPathComponent)

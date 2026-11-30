@@ -1,8 +1,9 @@
 import ClientKit
 import DesignSystem
 import SwiftUI
+
 #if canImport(Network)
-import Network
+    import Network
 #endif
 
 // Screen states (native-states-spec.md): skeletons for a cold cache, empty states, load failures and the connection
@@ -50,7 +51,8 @@ struct SkeletonScreen<Content: View>: View {
 /// A placeholder bar: white at 6% (8% flat under Reduce Motion), radius half its height.
 struct SkeletonBar: View {
     enum Size {
-        case text, small, title, custom(CGFloat)
+        case text, small, title
+        case custom(CGFloat)
         var height: CGFloat {
             switch self {
             case .text: 12
@@ -148,16 +150,20 @@ struct Loading<Content: View, Skeleton: View>: View {
                 content.transition(.opacity)
             case .skeleton:
                 if let failed {
-                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true,
-                              action: failed.retry).transition(.opacity)
+                    StateView(
+                        scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true,
+                        action: failed.retry
+                    ).transition(.opacity)
                         .preference(key: LoadFailedShown.self, value: true)
                 } else {
                     skeleton.transition(.opacity)
                 }
             case .nothing:
                 if let failed {
-                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true,
-                              action: failed.retry).transition(.opacity)
+                    StateView(
+                        scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true,
+                        action: failed.retry
+                    ).transition(.opacity)
                         .preference(key: LoadFailedShown.self, value: true)
                 } else {
                     Color.clear
@@ -207,16 +213,16 @@ final class Connectivity {
     static let shared = Connectivity()
     private(set) var pathOK = true
     #if canImport(Network)
-    @ObservationIgnored private let monitor = NWPathMonitor()
+        @ObservationIgnored private let monitor = NWPathMonitor()
     #endif
 
     private init() {
         #if canImport(Network)
-        monitor.pathUpdateHandler = { path in
-            let ok = path.status == .satisfied
-            Task { @MainActor in Connectivity.shared.pathOK = ok }
-        }
-        monitor.start(queue: DispatchQueue(label: "connectivity"))
+            monitor.pathUpdateHandler = { path in
+                let ok = path.status == .satisfied
+                Task { @MainActor in Connectivity.shared.pathOK = ok }
+            }
+            monitor.start(queue: DispatchQueue(label: "connectivity"))
         #endif
     }
 }
@@ -252,7 +258,9 @@ struct ConnectionCapsule: View {
                     case .reconnecting:
                         ActivityCapsule(text: "Reconnecting")
                     case .unreachable:
-                        Button { client.retryNow() } label: {
+                        Button {
+                            client.retryNow()
+                        } label: {
                             ActivityCapsule(text: "Can\u{2019}t reach server \u{00B7} Retry", spinning: false, icon: "icloud.slash")
                         }
                         .buttonStyle(.plain)

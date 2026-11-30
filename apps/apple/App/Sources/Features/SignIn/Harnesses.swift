@@ -2,8 +2,9 @@ import ClientKit
 import CoreFFI
 import DesignSystem
 import SwiftUI
+
 #if os(iOS)
-import UIKit
+    import UIKit
 #endif
 
 typealias Login = Protocol_V1_Login
@@ -36,13 +37,17 @@ enum SignIn {
 
     /// Who the harness signs in with, for "<who> signed you out" and "Waiting for <who>".
     static func vendor(_ harness: String) -> String {
-        ["codex": "ChatGPT", "opencode": "ChatGPT", "claude-code": "Claude", "grok-build": "Grok", "gemini-cli": "Google",
-         "computer-use": "Anthropic"][harness] ?? Fmt.harness(harness)
+        [
+            "codex": "ChatGPT", "opencode": "ChatGPT", "claude-code": "Claude", "grok-build": "Grok", "gemini-cli": "Google",
+            "computer-use": "Anthropic"
+        ][harness] ?? Fmt.harness(harness)
     }
 
     static func providerName(_ p: String) -> String {
-        ["anthropic": "Anthropic", "openai": "OpenAI", "opencode": "OpenCode", "google": "Google", "xai": "xAI",
-         "openrouter": "OpenRouter"][p.lowercased()] ?? p
+        [
+            "anthropic": "Anthropic", "openai": "OpenAI", "opencode": "OpenCode", "google": "Google", "xai": "xAI",
+            "openrouter": "OpenRouter"
+        ][p.lowercased()] ?? p
     }
 
     static func signedIn(_ l: Login?) -> Bool { l?.state == "ok" }
@@ -70,7 +75,9 @@ struct HarnessRows: View {
             ForEach(Array(harnessOrder.enumerated()), id: \.element) { i, h in
                 if i > 0 { Sep() }
                 let l = client.logins[h]
-                Button { nav.open(.harness(h)) } label: {
+                Button {
+                    nav.open(.harness(h))
+                } label: {
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(Fmt.harness(h)).font(Theme.F.body).foregroundStyle(Theme.text)
@@ -189,7 +196,9 @@ struct HarnessScreen: View {
                 }
                 if SignIn.signedIn(l), l?.kind == "subscription" {
                     Group2 {
-                        Button { confirmOut = true } label: {
+                        Button {
+                            confirmOut = true
+                        } label: {
                             Text("Sign Out").font(Theme.F.body).foregroundStyle(Theme.danger)
                                 .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight)
                                 .contentShape(Rectangle())
