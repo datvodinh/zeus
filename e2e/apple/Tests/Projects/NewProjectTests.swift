@@ -33,11 +33,14 @@ final class NewProjectTests: ShotCase {
         picture("NewProject")
         print("SIZE row \(el("mochi-row").frame) name \(el("project-name").frame) create \(el("create-project").frame) screen \(app.frame)")
 
+        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String, "the project's face is in the middle")
+
         // Another Mochi: the row moves, and its three fills are its own.
         let face = el("mochi-row").value as? String ?? "", mochi = el("mochi-row").frame
         el("mochi-row").swipeLeft()
         try await eventually("another Mochi is in the middle") { (self.el("mochi-row").value as? String ?? "") != face }
         tap("mascot-fill-3")
+        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
         picture("NewProjectLook")
 
         // A repository fills the name in, moves the coordinator to a computer that has it, and lets go of both.
@@ -179,6 +182,7 @@ final class NewProjectTests: ShotCase {
         try await launch(textSize: 4)
         openSheet()
         see(el("project-name"))
+        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
         picture("NewProjectLarge")
         type("project-name", "Pricing study")
         picture("NewProjectLargeTyped")

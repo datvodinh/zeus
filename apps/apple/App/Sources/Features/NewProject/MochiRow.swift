@@ -8,18 +8,22 @@
     struct MochiRow: View {
         @Binding var look: String
         let tone: String
-        @State private var at: Int?
+        @State private var position = ScrollPosition(idType: Never.self)
+        @State private var at = -1
+        @State private var moving = false
 
         private static let looks = ProjectLook.avatarLooks
         private static let copies = 9
-        private static let slot: CGFloat = 100
+        private static let count = looks.count * copies
+        fileprivate static let slot: CGFloat = 100
 
         var body: some View {
             GeometryReader { g in
                 let middle = g.frame(in: .global).midX
+                let side = max(0, (g.size.width - Self.slot) / 2)
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 0) {
-                        ForEach(0..<Self.looks.count * Self.copies, id: \.self) { i in
+                        ForEach(0..<Self.count, id: \.self) { i in
                             MochiBust(look: Self.looks[i % Self.looks.count].key, tone: tone, size: 96)
                                 .frame(width: Self.slot, height: 96)
                                 .visualEffect { bust, p in
@@ -27,31 +31,38 @@
                                     return bust.scaleEffect(place.size / 96).opacity(place.opacity).offset(x: place.shift)
                                 }
                                 .contentShape(Rectangle())
-                                .onTapGesture { withAnimation(.snappy(duration: 0.3)) { at = i } }
+                                .onTapGesture {
+                                    moving = true
+                                    withAnimation(.snappy(duration: 0.3)) { show(i) }
+                                }
                         }
                     }
-                    .scrollTargetLayout()
+                    .frame(width: CGFloat(Self.count) * Self.slot)
+                    .padding(.horizontal, side)
                 }
                 .scrollIndicators(.hidden)
-                .contentMargins(.horizontal, max(0, (g.size.width - Self.slot) / 2), for: .scrollContent)
-                .scrollTargetBehavior(.viewAligned)
-                .scrollPosition(id: $at, anchor: .center)
-                .onScrollPhaseChange { _, phase in if phase == .idle { recenter() } }
+                .scrollTargetBehavior(Slots())
+                .scrollPosition($position)
+                .onScrollGeometryChange(for: Int.self) {
+                    Int(($0.contentOffset.x / Self.slot).rounded())
+                } action: { _, now in
+                    arrive(now)
+                }
+                .onScrollPhaseChange { _, phase in
+                    moving = phase != .idle
+                    if !moving { rest() }
+                }
             }
             .frame(height: 96)
-            .onChange(of: at) { _, now in if let now { look = Self.looks[now % Self.looks.count].key } }
-            .onChange(of: look, initial: true) { _, now in
-                if let at, Self.looks[at % Self.looks.count].key == now { return }
-                at = Self.home(now)
-            }
+            .onChange(of: look, initial: true) { _, _ in if !moving { rest() } }
+            .task { rest() }
             .sensoryFeedback(.selection, trigger: look) { was, _ in !was.isEmpty }
             .accessibilityElement()
             .accessibilityLabel("Mochi")
-            .accessibilityValue(Self.looks.first { $0.key == look }?.name ?? "")
+            .accessibilityValue(at < 0 ? "" : Self.looks[at % Self.looks.count].name)
             .accessibilityAdjustableAction { step in
-                guard let at else { return }
-                self.at = at + (step == .increment ? 1 : -1)
-                recenter()
+                guard let home = Self.home(look) else { return }
+                look = Self.looks[(home + (step == .increment ? 1 : -1)) % Self.looks.count].key
             }
             .accessibilityIdentifier("mochi-row")
         }
@@ -61,9 +72,18 @@
             looks.firstIndex { $0.key == look }.map { $0 + looks.count * (copies / 2) }
         }
 
-        private func recenter() {
-            guard let at, let home = Self.home(Self.looks[at % Self.looks.count].key), home != at else { return }
-            self.at = home
+        /// Slot `i` is in the middle at `i` slots of offset, whatever the width.
+        private func show(_ i: Int) { position.scrollTo(x: CGFloat(i) * Self.slot) }
+
+        /// Another slot is in the middle: your swipe chose it, anything else goes back to the project's face.
+        private func arrive(_ now: Int) {
+            at = now
+            guard (0..<Self.count).contains(now) else { return }
+            if moving { look = Self.looks[now % Self.looks.count].key } else { rest() }
+        }
+
+        private func rest() {
+            if let home = Self.home(look), home != at { show(home) }
         }
 
         /// How a bust looks `d` places from the middle.
@@ -83,6 +103,13 @@
                 let low = min(Int(far), steps.count - 1), high = min(low + 1, steps.count - 1)
                 return steps[low] + (steps[high] - steps[low]) * min(far - CGFloat(low), 1)
             }
+        }
+    }
+
+    /// A swipe ends on a slot.
+    private struct Slots: ScrollTargetBehavior {
+        func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+            target.rect.origin.x = (target.rect.minX / MochiRow.slot).rounded() * MochiRow.slot
         }
     }
 #endif

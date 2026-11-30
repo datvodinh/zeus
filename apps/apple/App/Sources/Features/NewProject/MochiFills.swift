@@ -1,3 +1,4 @@
+import Components
 import DesignSystem
 import SwiftUI
 
@@ -19,6 +20,7 @@ struct MochiFills: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Fill \(t)")
+                .accessibilityValue(ProjectLook.avatarLooks.first { $0.key == look }?.name ?? "")
                 .accessibilityAddTraits(tone == t ? .isSelected : [])
                 .accessibilityIdentifier("mascot-fill-\(t)")
             }

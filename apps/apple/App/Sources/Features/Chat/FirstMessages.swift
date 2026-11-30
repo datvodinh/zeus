@@ -13,7 +13,7 @@ struct FirstMessages: View {
                     send(line)
                 } label: {
                     HStack(spacing: 12) {
-                        Text(line).font(.scaled(size: 19)).foregroundStyle(Theme.text).lineLimit(1)
+                        Text(line).font(.scaled(size: 19)).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
                         Spacer(minLength: 8)
                         Image(systemName: "arrow.up").font(.scaled(size: 18)).foregroundStyle(Theme.text3)
                     }
