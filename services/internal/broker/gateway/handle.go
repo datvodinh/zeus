@@ -209,7 +209,13 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 				return nil, nil
 			}
 		}
-		return nil, s.host.DecideMachine(ctx, a.who, md.Machine, md.Decision)
+		if err := s.host.DecideMachine(ctx, a.who, md.Machine, md.Decision); err != nil {
+			return nil, err
+		}
+		if md.Decision == "revoke" {
+			s.Logins.MachineRemoved(ctx, md.Machine)
+		}
+		return nil, nil
 	case *pb.Request_ApprovalList:
 		ap, err := s.Inbox.Pending(ctx)
 		if err != nil {

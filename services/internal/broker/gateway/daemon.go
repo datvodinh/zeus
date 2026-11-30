@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
+	"encoding/pem"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -18,6 +19,7 @@ import (
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/forge"
 	"example.com/app/services/internal/broker/pairing"
+	"example.com/app/services/internal/common/sealbox"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -114,12 +116,15 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 		AgentsOnHost: old.AgentsOnHost, Commands: fleet.CheckedCommands(m.Role, f.Commands),
 	})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
-	if prev := s.online.Add(d); prev != nil {
-		prev.Conn.Close("replaced")
-	}
 	cert, err := s.ca.ClientCert(d.ID, pub)
 	if err != nil {
 		return nil, err
+	}
+	if blk, _ := pem.Decode(cert); blk != nil && sealbox.CheckSig(pub, h.BoxKey, h.BoxSig) == nil {
+		d.Box = &pb.BoxKey{Machine: d.ID, Cert: blk.Bytes, Key: h.BoxKey, Sig: h.BoxSig}
+	}
+	if prev := s.online.Add(d); prev != nil {
+		prev.Conn.Close("replaced")
 	}
 	m, _ = s.q.GetMachine(ctx, d.ID)
 	view := s.host.MachineView(ctx, m)
@@ -131,6 +136,7 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 		if m.Role != fleet.RoleCoordinator {
 			s.Logins.OfferClaudeSetup(bg, d, f.Harnesses)
 		}
+		s.Logins.MachineOnline(bg, d)
 		s.Hub.ResumeRunsOn(bg, d)
 		s.Hub.ReplacePaused(bg)
 		s.Coordinator.MachineOnline(bg, d.ID)
@@ -147,6 +153,7 @@ func (s *Daemons) gone(ctx context.Context, d *fleet.Machine) {
 	}
 	s.logger.Info("machine offline", "machine", d.ID)
 	s.Logins.EndClaudeSetup(ctx, d.ID)
+	s.Logins.MachineGone(ctx, d.ID)
 	s.Desktops.MachineGone(ctx, d.ID)
 	s.Coordinator.MachineGone(ctx, d.ID)
 	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
@@ -227,6 +234,8 @@ func (s *Daemons) handle(ctx context.Context, d *fleet.Machine, req *pb.Request)
 		return nil, s.Logins.Report(ctx, d, p.LoginReport)
 	case *pb.Request_LoginFileChanged:
 		return nil, s.Logins.FileChanged(ctx, d, p.LoginFileChanged)
+	case *pb.Request_LoginSealed:
+		return nil, s.Logins.Sealed(d, p.LoginSealed)
 	case *pb.Request_ModelsReport:
 		return nil, s.Models.Report(ctx, d, p.ModelsReport)
 	case *pb.Request_CapabilityResult:

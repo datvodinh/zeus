@@ -32,8 +32,14 @@ func (s *Coordinator) handleCoord(ctx context.Context, machine string, req *pb.R
 		return nil, nil
 	case *pb.Request_LeaseGet:
 		// The host's model login, for the host process only; "api_key" in kinds asks for the provider key.
-		g, _ := s.lease.ModelLogin(ctx, firstOr(p.LeaseGet.Kinds, "claude-code"), p.LeaseGet.Model, slices.Contains(p.LeaseGet.Kinds, "api_key"))
-		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}}}, nil
+		harness := firstOr(p.LeaseGet.Kinds, "claude-code")
+		g, _ := s.lease.ModelLogin(ctx, harness, p.LeaseGet.Model, slices.Contains(p.LeaseGet.Kinds, "api_key"))
+		l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
+		// The subscription sign-in is kept on one of your computers, which seals it for the one running this turn.
+		if d := s.online.Get(machine); d != nil && p.LeaseGet.Ref != "" {
+			s.Logins.Lease(ctx, d, harness, p.LeaseGet.Model, p.LeaseGet.Ref, l)
+		}
+		return &pb.Response{Result: &pb.Response_Lease{Lease: l}}, nil
 	}
 	return nil, wire.Errf("forbidden", "%s is not a coordinator method", req.Method)
 }

@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -16,6 +17,8 @@ type Machine struct {
 	Conn *wire.Conn
 	// Connected is when this session said hello.
 	Connected time.Time
+	// Box is the key this computer takes sealed messages on, with its certificate; nil for a daemon too old to have one.
+	Box *pb.BoxKey
 
 	mu       sync.Mutex
 	lastSeen time.Time

@@ -71,6 +71,9 @@ message DaemonHello {
   string signature = 1;
   string version = 2;
   Machine facts = 3;
+  // The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
+  bytes box_key = 4;
+  bytes box_sig = 5;
 }
 
 // HelloResult carries the machine record and a renewed client certificate.

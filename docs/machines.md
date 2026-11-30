@@ -81,8 +81,10 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 
 `DAEMON_NO_SANDBOX=1` turns off the bubblewrap sandbox probe.
 
-State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), the machine cert and the broker CA,
-the machine id and daemon URL, the pinned release key, `homes/<harness>` (each harness's own config and sign-ins),
+State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), `box.key` (X25519, the key sealed
+messages for this computer open with), the machine cert and the broker CA, the machine id and daemon URL, the pinned
+release key, `kept/<harness>.json` (the shared sign-ins this computer keeps for your others,
+[agents.md](agents.md#shared-sign-ins)), `homes/<harness>` (each harness's own config and sign-ins),
 `work/<thread id>` (thread folders and worktrees), and markers such as `codex-login-offered`.
 
 ### Connection

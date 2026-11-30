@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,6 +34,8 @@ type Config struct {
 	WakeTimeout time.Duration
 	// Home holds the hosts' own folders (homes/<harness>), apart from the person's config.
 	Home string
+	// OpenGrant opens a shared sign-in sealed for this computer.
+	OpenGrant func(l *pb.Lease, harness, ref string) (*pb.LoginGrant, error)
 }
 
 // Service runs the coordinator turns ("wakes") the broker hands this computer.
@@ -223,12 +226,24 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	}
 }
 
-func (s *Service) lease(ctx context.Context, conn *wire.Conn, host *pb.CoordinatorHost, kinds ...string) map[string]string {
-	res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Kinds: append([]string{host.Harness}, kinds...), Model: host.Model}}})
-	if err != nil || res.GetLease() == nil || res.GetLease().Env == nil {
-		return map[string]string{}
+// lease asks for the host's model login for one wake: a key from the broker, or the shared sign-in one of your
+// computers keeps, sealed for this one.
+func (s *Service) lease(ctx context.Context, conn *wire.Conn, wake string, host *pb.CoordinatorHost, kinds ...string) map[string]string {
+	env := map[string]string{}
+	res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Kinds: append([]string{host.Harness}, kinds...), Model: host.Model, Ref: wake}}})
+	if err != nil || res.GetLease() == nil {
+		return env
 	}
-	return res.GetLease().Env
+	l := res.GetLease()
+	maps.Copy(env, l.Env)
+	if len(l.Sealed) > 0 && s.cfg.OpenGrant != nil {
+		if g, err := s.cfg.OpenGrant(l, host.Harness, wake); err == nil {
+			maps.Copy(env, g.Env)
+		} else {
+			s.log.Warn("shared sign-in not opened", "wake", wake, "err", err)
+		}
+	}
+	return env
 }
 
 // hostLogin leases the host's model login for this wake. OpenCode gets the provider key, which its adapter writes
@@ -236,7 +251,7 @@ func (s *Service) lease(ctx context.Context, conn *wire.Conn, host *pb.Coordinat
 // there. A model with neither is no_login, and the broker passes over the host.
 func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, wake string, host *pb.CoordinatorHost) (map[string]string, string, error) {
 	if host.Harness != "opencode" {
-		return s.lease(ctx, conn, host), "", nil
+		return s.lease(ctx, conn, wake, host), "", nil
 	}
 	home := filepath.Join(s.cfg.Home, "homes", host.Harness)
 	provider, _, _ := strings.Cut(host.Model, "/")
@@ -249,7 +264,7 @@ func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, wake string, h
 		}
 		s.signIn(ctx, conn, wake, home)
 	}
-	if env := s.lease(ctx, conn, host, "api_key"); len(env) > 0 {
+	if env := s.lease(ctx, conn, wake, host, "api_key"); len(env) > 0 {
 		return env, home, nil
 	}
 	return nil, "", fmt.Errorf("no login for %s", host.Model)

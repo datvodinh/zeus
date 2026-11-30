@@ -51,7 +51,7 @@ func (s *Hub) ReplacePaused(ctx context.Context) {
 			continue
 		}
 		if t.Reason == logins.PausedSignedOut {
-			if b, err := s.Logins.Shared(ctx, t.Harness); err != nil || b.State != "ok" {
+			if row, err := s.Logins.Shared(ctx, t.Harness); err != nil || row.State != "ok" {
 				continue
 			}
 		}

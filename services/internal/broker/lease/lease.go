@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/services/internal/broker/db/gen/store"
@@ -47,20 +46,15 @@ var keyEnv = map[string]string{
 	"mistral": "MISTRAL_API_KEY", "opencode": "OPENCODE_API_KEY",
 }
 
-// ModelLogin returns the env a harness needs for its provider, subscription first, then the API key.
-// The Claude token goes only to Claude Code processes. OpenCode takes the key of the provider its model names
-// ("openrouter/…"); its free models need none.
+// ModelLogin returns the env a harness needs for its provider when it runs on an API key. A subscription sign-in is
+// never here: one of your computers keeps it (logins), or the machine uses its own. OpenCode takes the key of the
+// provider its model names ("openrouter/…"); its free models need none.
 func (l *Leaser) ModelLogin(ctx context.Context, harness, model string, useAPIKey bool) (Grant, error) {
 	exp := time.Now().Add(time.Hour)
 	switch harness {
 	case "claude-code":
 		if !useAPIKey {
-			// Subscription first: the stored token, else the machine's own sign-in.
-			if tok, err := l.v.Get(ctx, "claude_token", "claude", ""); err == nil {
-				return Grant{Env: map[string]string{"CLAUDE_CODE_OAUTH_TOKEN": string(tok)}, Login: "subscription", Expires: exp, Kind: "claude_token", Name: "claude"}, nil
-			} else if !errors.Is(err, pgx.ErrNoRows) {
-				return Grant{}, err
-			}
+			// Subscription first: the shared sign-in a computer keeps, else the machine's own.
 			break
 		}
 		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "anthropic"); err == nil {

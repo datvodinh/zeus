@@ -64,6 +64,12 @@ func (d *Service) listModels(ctx context.Context, m *pb.ModelsProbe) ([]*pb.Mode
 	}
 	env := map[string]string{}
 	maps.Copy(env, m.Env)
+	if m.Harness == "claude-code" && m.Login == "subscription" {
+		// The Claude token is kept here, not at the broker: the list is read signed in as runs are.
+		if g, err := d.Grant(m.Harness); err == nil {
+			maps.Copy(env, g.Env)
+		}
+	}
 	s := harness.Spec{Binary: bin, Env: env}
 	switch m.Harness {
 	case "claude-code":

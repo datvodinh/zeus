@@ -24,8 +24,11 @@ type Host interface {
 	Audit(ctx context.Context, actor, action string, detail any)
 	// ReplacePaused places paused threads again.
 	ReplacePaused(ctx context.Context)
-	// StopClaudeSetup ends the one-time Claude token setup: the token is here.
-	StopClaudeSetup(ctx context.Context)
+	// TakeClaudeToken hands a pasted Claude token to a computer that keeps it; EndClaudeToken signs it out.
+	// ClaudeToken lists it among the credentials. The broker stores no subscription sign-in.
+	TakeClaudeToken(ctx context.Context, who auth.Identity, token string) error
+	EndClaudeToken(ctx context.Context, who auth.Identity) error
+	ClaudeToken(ctx context.Context) []*pb.CredentialInfo
 	// CancelRevoked stops a live run whose credential was revoked; its thread goes on in a new run that leases again.
 	CancelRevoked(ctx context.Context, r store.Run)
 }
@@ -52,11 +55,11 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 	value := strings.TrimSpace(c.Value)
 	switch c.Kind {
 	case "claude_token":
-		name, c.Provider, c.Env = "claude", "anthropic", ""
-		if c.ExpiresMs == 0 {
-			// setup-token lasts about a year.
-			c.ExpiresMs = time.Now().AddDate(1, 0, 0).UnixMilli()
+		// A subscription sign-in is kept on one of your computers, never stored here (ADR 0007).
+		if value == "" {
+			return bad("empty value")
 		}
+		return s.host.TakeClaudeToken(ctx, who, value)
 	case "github_token":
 		name, c.Provider, c.Env = "github", "github", ""
 	case "api_key":
@@ -74,7 +77,7 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 			return bad("a credential needs a name")
 		}
 	}
-	if c.Env == "" && c.Kind != "claude_token" && c.Kind != "github_token" && c.Kind != "api_key" {
+	if c.Env == "" && c.Kind != "github_token" && c.Kind != "api_key" {
 		c.Env = "dev"
 	}
 	if c.Env != "" && !slices.Contains([]string{"dev", "staging", "prod"}, c.Env) {
@@ -107,9 +110,6 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 		return err
 	}
 	s.host.Audit(ctx, who.UserID, "credential.set", map[string]string{"kind": c.Kind, "name": name, "env": c.Env})
-	if c.Kind == "claude_token" && value != "" {
-		s.host.StopClaudeSetup(ctx)
-	}
 	// New login: paused threads waiting on a login may fit now.
 	go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	return nil
@@ -135,7 +135,7 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 		return nil, err
 	}
 	leases, _ := s.q.ListLiveLeases(ctx)
-	out := &pb.Credentials{}
+	out := &pb.Credentials{Credentials: s.host.ClaudeToken(ctx)}
 	for _, r := range rows {
 		ci := &pb.CredentialInfo{
 			Kind: r.Kind, Name: r.Name, Env: r.Env, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
@@ -153,6 +153,12 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 
 // Revoke ends every live lease: running harnesses holding it are cancelled and re-placed with a fresh lease.
 func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.CredentialRevoke) error {
+	if c.Kind == "claude_token" {
+		if !c.Delete {
+			return bad("the Claude subscription is kept on one of your computers: sign out to end it")
+		}
+		return s.host.EndClaudeToken(ctx, who)
+	}
 	runs, err := s.q.RevokeLeases(ctx, store.RevokeLeasesParams{Kind: c.Kind, Name: c.Name, Env: c.Env})
 	if err != nil {
 		return err

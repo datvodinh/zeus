@@ -2,45 +2,31 @@ package logins
 
 import (
 	"context"
-	"encoding/json"
 	"slices"
 	"strings"
-	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/db/pgval"
 	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/common/wire"
 )
 
-// One sign-in per harness for every computer (contract section 17). Sign In runs the CLI's own sign-in on one
-// connected computer; what the CLI produced comes back here and is sealed in the vault as the harness's Login.
-// Runs anywhere then get its short-lived part (Codex) or the login file (Grok Build, OpenCode), and only the broker's
-// copy renews (renew.go). Claude's setup-token is stored as before (claude_token), shown as the Claude Code Login.
+// One sign-in per harness for every computer (contract section 17). Sign In runs the CLI's own sign-in on one of your
+// connected computers; what the CLI produced stays on that computer (the keeper), and only who is signed in comes
+// back here. Runs anywhere then get its short-lived part (Codex), the login file (Grok Build, OpenCode) or the token
+// (Claude Code) sealed by the keeper for their computer (keeper.go), and only the keeper's copy renews (renew.go).
 
-// Kind is the vault kind of a shared sign-in, named by its harness.
+// Kind is the lease kind of a shared sign-in, named by its harness.
 const Kind = "agent_login"
 
-// Blob is what is sealed for a shared sign-in: the CLI's login file and what was read from it.
-type Blob struct {
-	File      string `json:"file"`
-	Account   string `json:"account,omitempty"`
-	Plan      string `json:"plan,omitempty"`
-	ExpiresMs int64  `json:"expires_ms,omitempty"`
-	RenewedMs int64  `json:"renewed_ms,omitempty"`
-	// State is ok, or expired once the vendor refused a renewal.
-	State string `json:"state,omitempty"`
-	Hint  string `json:"hint,omitempty"`
-}
-
-// signinRun is a sign-in running on a computer.
+// signinRun is a sign-in running on a computer. done closes when it ended (set for a pasted token, which is waited
+// for).
 type signinRun struct {
 	machine string
 	method  string
 	step    *pb.LoginStep
+	done    chan struct{}
 }
 
 var apiKeyMethod = func(label, provider string) *pb.LoginMethod {
@@ -97,54 +83,25 @@ func methodOf(h, id string) *pb.LoginMethod {
 	return nil
 }
 
-func (s *Service) Shared(ctx context.Context, h string) (*Blob, error) {
-	raw, err := s.lease.Named(ctx, Kind, h, "")
-	if err != nil {
-		return nil, err
-	}
-	var b Blob
-	if err := json.Unmarshal([]byte(raw), &b); err != nil {
-		return nil, err
-	}
-	return &b, nil
-}
-
-func (s *Service) putSharedLogin(ctx context.Context, h string, b *Blob) error {
-	raw, err := json.Marshal(b)
-	if err != nil {
-		return err
-	}
-	exp := time.Time{}
-	if b.ExpiresMs > 0 {
-		exp = time.UnixMilli(b.ExpiresMs)
-	}
-	if err := s.lease.Put(ctx, Kind, h, "", b.Account, string(raw), exp); err != nil {
-		return err
-	}
-	return s.q.SetCredentialScope(ctx, store.SetCredentialScopeParams{Kind: Kind, Name: h, Env: "", Machines: []string{}, Agents: []string{}, LeaseS: 3600})
-}
-
 // loginView is one harness's sign-in as it stands.
 func (s *Service) loginView(ctx context.Context, h string) *pb.Login {
 	l := &pb.Login{Id: loginID(h), Harness: h, Methods: loginMethods[h]}
 	s.mu.Lock()
 	run := s.signins[l.Id]
 	s.mu.Unlock()
-	switch {
-	case h == "claude-code" && s.hasClaudeToken(ctx):
+	if row, err := s.Shared(ctx, h); err == nil {
+		l.Kind, l.Account, l.Plan, l.ExpiresMs, l.RenewedMs, l.Hint = "subscription", row.Account, row.Plan, pgval.Ms(row.ExpiresAt), pgval.Ms(row.RenewedAt), row.Hint
+		l.State = cmpStr(row.State, "ok")
+		l.Delivery = "file"
+		if h == "codex" || h == "claude-code" {
+			l.Delivery = "token"
+		}
+		if l.State == "ok" && s.online.Get(row.MachineID) == nil {
+			// The sign-in is fine, but nothing can take it from a computer that is off.
+			l.Hint = cmpStr(s.host.MachineName(ctx, row.MachineID), "Its computer") + " is off"
+		}
+	} else if h == "claude-code" && s.hasPending(h) {
 		l.Kind, l.State, l.Delivery = "subscription", "ok", "token"
-		if c, err := s.q.GetCredentialSealed(ctx, store.GetCredentialSealedParams{Kind: "claude_token", Name: "claude", Env: ""}); err == nil {
-			l.ExpiresMs, l.RenewedMs = pgval.Ms(c.ExpiresAt), pgval.Ms(c.UpdatedAt)
-		}
-	case sharedFile(h):
-		if b, err := s.Shared(ctx, h); err == nil {
-			l.Kind, l.Account, l.Plan, l.ExpiresMs, l.RenewedMs, l.Hint = "subscription", b.Account, b.Plan, b.ExpiresMs, b.RenewedMs, b.Hint
-			l.State = cmpStr(b.State, "ok")
-			l.Delivery = "file"
-			if h == "codex" {
-				l.Delivery = "token"
-			}
-		}
 	}
 	if l.Kind == "" {
 		for _, m := range loginMethods[h] {
@@ -190,18 +147,6 @@ func (s *Service) loginStep(ctx context.Context, st *pb.LoginStep) {
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "step:" + st.Id, Kind: "login.step", Body: &pb.StreamEvent_LoginStep{LoginStep: st}})
 }
 
-// signinMachine is where a sign-in runs: the most recently connected computer that has the CLI.
-func (s *Service) signinMachine(ctx context.Context, h string) *fleet.Machine {
-	ds := s.online.All()
-	slices.SortFunc(ds, func(a, b *fleet.Machine) int { return b.Connected.Compare(a.Connected) })
-	for _, d := range ds {
-		if m, err := s.q.GetMachine(ctx, d.ID); err == nil && m.Status == "approved" && s.host.HasHarness(m, h) {
-			return d
-		}
-	}
-	return nil
-}
-
 // loginStart: a key or token method waits for what you paste (login.answer); a subscription method runs the CLI's
 // sign-in on a computer, whose steps come as login.step.
 func (s *Service) Start(ctx context.Context, who auth.Identity, ls *pb.LoginStart) (*pb.Login, error) {
@@ -219,7 +164,7 @@ func (s *Service) Start(ctx context.Context, who auth.Identity, ls *pb.LoginStar
 	if ls.Harness == "claude-code" && !s.adoptClaudeSetup(ctx) {
 		return nil, wire.Errf("conflict", "a Claude sign-in is already running")
 	}
-	d := s.signinMachine(ctx, ls.Harness)
+	d := s.keeperFor(ctx, ls.Harness)
 	if d == nil {
 		e := wire.Errf("unavailable", "no computer with %s is online", ls.Harness)
 		e.Reason = "offline"
@@ -269,7 +214,8 @@ func (s *Service) stopSignin(ctx context.Context, id string, r *signinRun) {
 	s.mu.Unlock()
 }
 
-// loginAnswer takes what you pasted: a key or token is stored here; a code goes to the computer running the sign-in.
+// loginAnswer takes what you pasted: a key is stored here, a token goes to a computer that keeps it, and a code
+// goes to the computer running the sign-in.
 func (s *Service) Answer(ctx context.Context, who auth.Identity, a *pb.LoginAnswer) (*pb.Login, error) {
 	h, err := signinHarness(a.Id)
 	if err != nil {
@@ -280,11 +226,11 @@ func (s *Service) Answer(ctx context.Context, who auth.Identity, a *pb.LoginAnsw
 		if code == "" {
 			return nil, bad("paste the %s", strings.ToLower(m.Label))
 		}
-		kind := &pb.CredentialSet{Kind: "api_key", Provider: m.Provider, Name: m.Provider, Value: code}
 		if m.Kind == "token" {
-			kind = &pb.CredentialSet{Kind: "claude_token", Value: code}
-		}
-		if err := s.host.SetCredential(ctx, who, kind); err != nil {
+			if err := s.TakeToken(ctx, who, h, code); err != nil {
+				return nil, err
+			}
+		} else if err := s.host.SetCredential(ctx, who, &pb.CredentialSet{Kind: "api_key", Provider: m.Provider, Name: m.Provider, Value: code}); err != nil {
 			return nil, err
 		}
 		s.clearLoginRequired(ctx, h)
@@ -324,25 +270,38 @@ func (s *Service) Cancel(ctx context.Context, c *pb.LoginCancel) (*pb.Login, err
 	return s.loginChanged(ctx, h), nil
 }
 
-// loginEnd signs out: the broker's copy goes, every lease of it ends (its runs stop and are placed again), and the
-// computers drop what they wrote from it.
+// TakeToken takes a Claude token you pasted, in Agents or as a credential: a computer keeps it, never the broker.
+func (s *Service) TakeToken(ctx context.Context, who auth.Identity, h, token string) error {
+	if h != "claude-code" || token == "" {
+		return bad("paste the token")
+	}
+	if err := s.KeepToken(ctx, h, token); err != nil {
+		return err
+	}
+	s.StopClaudeSetup(ctx)
+	s.host.Audit(ctx, who.UserID, "login.token", map[string]string{"harness": h})
+	go s.host.ReplacePaused(context.WithoutCancel(ctx))
+	return nil
+}
+
+// loginEnd signs out: the keeper deletes its copy, every lease of it ends (its runs stop and their threads pause),
+// and the computers drop what they wrote from it.
 func (s *Service) End(ctx context.Context, who auth.Identity, e *pb.LoginEnd) (*pb.Login, error) {
 	h, err := signinHarness(e.Id)
 	if err != nil {
 		return nil, err
 	}
-	kind, name := Kind, h
-	if h == "claude-code" {
-		kind, name = "claude_token", "claude"
-	}
-	if _, err := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: kind, Name: name, Env: ""}); err != nil {
+	s.mu.Lock()
+	pending := s.pendingToken[h] != ""
+	delete(s.pendingToken, h)
+	s.mu.Unlock()
+	if _, err := s.Shared(ctx, h); err != nil {
+		if pending {
+			return s.loginChanged(ctx, h), nil
+		}
 		return nil, wire.Errf("not_found", "%s is not signed in here", h)
 	}
-	if sharedFile(h) {
-		if err := s.signOutShared(ctx, who, h); err != nil {
-			return nil, err
-		}
-	} else if err := s.host.RevokeCredential(ctx, who, &pb.CredentialRevoke{Kind: kind, Name: name, Env: "", Delete: true}); err != nil {
+	if err := s.signOutShared(ctx, who, h); err != nil {
 		return nil, err
 	}
 	s.pushLoginUpdated(ctx, h, true)

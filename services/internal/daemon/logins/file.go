@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// loginInfo is what the broker reads from a login file a CLI wrote: who, which plan, when the access token ends, and
-// for Codex the token itself (runs get only that part).
+// loginInfo is what this computer reads from a login file a CLI wrote: who, which plan, when the access token ends, and
+// for Codex the token itself (runs elsewhere get only that part).
 type loginInfo struct {
 	Account, Plan string
 	Expires       time.Time
@@ -16,7 +16,7 @@ type loginInfo struct {
 	AccountID     string
 }
 
-// claims decodes a JWT's payload without checking it: the file came from the CLI over the machine's own socket.
+// claims decodes a JWT payload without checking it: the file came from the CLI on this computer.
 func claims(tok string) map[string]any {
 	parts := strings.Split(tok, ".")
 	if len(parts) < 2 {

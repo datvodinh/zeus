@@ -1026,6 +1026,9 @@ pub struct LeaseGet {
     /// The coordinator host's model, for a harness that takes any provider.
     #[prost(string, tag="3")]
     pub model: ::prost::alloc::string::String,
+    /// With no run: the coordinator turn (wake) the lease is for. A shared sign-in is sealed for that turn.
+    #[prost(string, tag="4")]
+    pub r#ref: ::prost::alloc::string::String,
 }
 /// Lease is environment variables for one process, plus when they expire.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1041,13 +1044,44 @@ pub struct Lease {
     /// which asks the broker each time, so the key stays out of the process environment and stops with the run.
     #[prost(bool, tag="4")]
     pub key_helper: bool,
-    /// A shared sign-in (contract section 17): the short-lived token, or the login file for the run's home.
-    #[prost(message, optional, tag="5")]
-    pub token: ::core::option::Option<LoginToken>,
-    #[prost(string, tag="6")]
-    pub file: ::prost::alloc::string::String,
+    /// A shared sign-in (contract section 17). The broker holds none: sealed is a LoginGrant the computer that keeps
+    /// the sign-in sealed for the computer asking, and keeper is that computer's key, for sending a renewed file back.
     #[prost(string, tag="7")]
     pub login_id: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="8")]
+    pub sealed: ::prost::alloc::vec::Vec<u8>,
+    #[prost(message, optional, tag="9")]
+    pub keeper: ::core::option::Option<BoxKey>,
+    /// away: the sign-in is fine, but the computer that keeps it is off (its name), so this lease carries none.
+    #[prost(string, tag="10")]
+    pub away: ::prost::alloc::string::String,
+}
+/// LoginGrant is what a run needs from a shared sign-in. Only the computer it was sealed for can read it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LoginGrant {
+    /// The short-lived token (Codex), the login file for the run's home (Grok Build, OpenCode), or variables for the
+    /// process (Claude Code's token).
+    #[prost(message, optional, tag="1")]
+    pub token: ::core::option::Option<LoginToken>,
+    #[prost(string, tag="2")]
+    pub file: ::prost::alloc::string::String,
+    #[prost(map="string, string", tag="3")]
+    pub env: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+}
+/// BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
+/// certificate the broker CA issued. Any paired computer can check it against the CA it pinned at pairing.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BoxKey {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    /// The machine certificate, DER.
+    #[prost(bytes="vec", tag="2")]
+    pub cert: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    /// The machine key's signature over "box-key-v1\n" and key.
+    #[prost(bytes="vec", tag="4")]
+    pub sig: ::prost::alloc::vec::Vec<u8>,
 }
 /// UsageReport is a harness rate-limit sample.
 /// LoginReport is a device-code sign-in on this machine (login.required in the Inbox), or its end.
@@ -1072,21 +1106,22 @@ pub struct LoginReport {
     /// paste: the sign-in page shows a code you paste back (LoginCode), as Claude's setup-token does.
     #[prost(bool, tag="8")]
     pub paste: bool,
-    /// token: the long-lived Claude token the setup produced, with done and ok. The broker stores it as claude_token.
-    #[prost(string, tag="9")]
-    pub token: ::prost::alloc::string::String,
     /// login_id: this report belongs to a sign-in the app started (LoginRun) or a renewal (LoginRenew).
     #[prost(string, tag="10")]
     pub login_id: ::prost::alloc::string::String,
-    /// file: the login file the CLI wrote, with done and ok; it is not kept on the computer.
-    #[prost(string, tag="11")]
-    pub file: ::prost::alloc::string::String,
     /// Why it failed, in the CLI's words.
     #[prost(string, tag="12")]
     pub error: ::prost::alloc::string::String,
-    /// renewed: the report answers LoginRenew.
+    /// renewed: the report answers LoginRenew, or follows a renewed file a run sent back (LoginKeep).
     #[prost(bool, tag="13")]
     pub renewed: bool,
+    /// With done and ok: this computer now keeps the sign-in. What it read from it, never the sign-in itself.
+    #[prost(string, tag="14")]
+    pub account: ::prost::alloc::string::String,
+    #[prost(string, tag="15")]
+    pub plan: ::prost::alloc::string::String,
+    #[prost(int64, tag="16")]
+    pub token_expires_ms: i64,
 }
 /// LoginList lists every harness's sign-in and what Sign In offers for it.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1130,8 +1165,9 @@ pub struct LoginEnd {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
 }
-/// LoginRun, broker to daemon: run the harness's own sign-in in a private folder and report its steps and the result
-/// with LoginReport (login_id). code passes a pasted code on; stop ends it.
+/// LoginRun, broker to daemon: run the harness's own sign-in in a private folder, keep what it produced on this
+/// computer and report its steps and the end with LoginReport (login_id). code passes a pasted code on; with the
+/// method token it is the token to keep. stop ends it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoginRun {
     #[prost(string, tag="1")]
@@ -1145,27 +1181,65 @@ pub struct LoginRun {
     #[prost(bool, tag="5")]
     pub stop: bool,
 }
-/// LoginRenew, broker to daemon (the keeper): make the CLI renew this login file in a private folder and send the
-/// new file back with LoginReport (login_id, renewed).
+/// LoginRenew, broker to daemon (the computer that keeps the sign-in): make the CLI renew the kept login file in a
+/// private folder and report with LoginReport (login_id, renewed).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoginRenew {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub file: ::prost::alloc::string::String,
 }
 /// LoginFileChanged, daemon to broker: in file mode the CLI renewed the login file itself; this is now the only valid
-/// copy.
+/// copy. It travels sealed for the computer that keeps the sign-in (Lease.keeper), and the broker passes it on.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoginFileChanged {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub harness: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="4")]
+    pub sealed: ::prost::alloc::vec::Vec<u8>,
+}
+/// LoginSeal, broker to daemon (the computer that keeps the sign-in): seal what a run needs for the computer `to`.
+/// token is a relay token for this computer over harness, ref and the key; the answer is LoginSealed.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginSeal {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub harness: ::prost::alloc::string::String,
+    /// The run or coordinator turn it is for.
     #[prost(string, tag="3")]
-    pub file: ::prost::alloc::string::String,
+    pub r#ref: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="4")]
+    pub to: ::core::option::Option<BoxKey>,
+    #[prost(string, tag="5")]
+    pub token: ::prost::alloc::string::String,
+}
+/// LoginSealed answers LoginSeal: the LoginGrant sealed for that computer, or why not.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginSealed {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="2")]
+    pub sealed: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag="3")]
+    pub error: ::prost::alloc::string::String,
+}
+/// LoginKeep, broker to daemon (the computer that keeps the sign-in): a run elsewhere sent back a renewed login file,
+/// sealed for this computer. Keep it and report with LoginReport (login_id, renewed).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginKeep {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub sealed: ::prost::alloc::vec::Vec<u8>,
+    /// A relay token for this computer over harness and the sealed bytes.
+    #[prost(string, tag="4")]
+    pub token: ::prost::alloc::string::String,
 }
 /// LoginUpdated, broker to daemon: the shared sign-in changed or ended; drop what was written from it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1176,6 +1250,9 @@ pub struct LoginUpdated {
     pub harness: ::prost::alloc::string::String,
     #[prost(bool, tag="3")]
     pub ended: bool,
+    /// forget: another computer keeps this sign-in now; drop the copy kept here.
+    #[prost(bool, tag="4")]
+    pub forget: bool,
 }
 /// LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2555,6 +2632,11 @@ pub struct DaemonHello {
     pub version: ::prost::alloc::string::String,
     #[prost(message, optional, tag="3")]
     pub facts: ::core::option::Option<Machine>,
+    /// The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
+    #[prost(bytes="vec", tag="4")]
+    pub box_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub box_sig: ::prost::alloc::vec::Vec<u8>,
 }
 /// HelloResult carries the machine record and a renewed client certificate.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3160,7 +3242,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 81, 82, 83, 150, 151")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 152, 80, 81, 82, 83, 150, 151")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3341,6 +3423,8 @@ pub mod request {
         ModelsReport(super::ModelsReport),
         #[prost(message, tag="67")]
         LoginFileChanged(super::LoginFileChanged),
+        #[prost(message, tag="152")]
+        LoginSealed(super::LoginSealed),
         /// coordinator
         #[prost(message, tag="80")]
         CoordHello(super::CoordHello),
@@ -3462,7 +3546,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 31")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 31, 32, 33")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -3511,6 +3595,10 @@ pub mod event {
         LoginUpdated(super::LoginUpdated),
         #[prost(message, tag="31")]
         RelayRequest(super::RelayRequest),
+        #[prost(message, tag="32")]
+        LoginSeal(super::LoginSeal),
+        #[prost(message, tag="33")]
+        LoginKeep(super::LoginKeep),
     }
 }
 /// ErrorInfo describes a failed request.

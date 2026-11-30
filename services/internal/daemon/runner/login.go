@@ -100,11 +100,36 @@ func (r *run) openCodeChatGPT(ctx context.Context, env map[string]string) error 
 	return nil
 }
 
-// awaitShared: the shared sign-in has ended. A computer signed in on its own runs on that; otherwise the run waits
-// under the shared sign-in's one item until you sign in again, then takes the new one.
+// takeShared opens the shared sign-in a lease carries for this computer; with none in it, the run waits for the one
+// the lease names. It reports whether the run has a sign-in now.
+func (r *run) takeShared(l *pb.Lease) bool {
+	if len(l.GetSealed()) > 0 {
+		g, err := r.d.logins.OpenGrant(l, r.a.Run.Harness, r.id)
+		if err == nil {
+			r.mu.Lock()
+			r.shared, r.sharedID, r.keeper, r.waitLogin = g, l.LoginId, l.Keeper, ""
+			r.known = append(r.known, []byte(g.GetToken().GetAccessToken()))
+			for _, v := range g.Env {
+				r.known = append(r.known, []byte(v))
+			}
+			r.mu.Unlock()
+			return true
+		}
+		r.d.log.Warn("shared sign-in not opened", "run", r.id, "err", err)
+	}
+	if l.GetLoginId() != "" {
+		r.waitLogin = l.LoginId
+	}
+	return false
+}
+
+// awaitShared: the shared sign-in has ended, or the computer that keeps it is off. A computer signed in on its own
+// runs on that; otherwise the run waits under the shared sign-in's one item until it is back, then takes it.
 func (r *run) awaitShared(ctx context.Context) error {
 	var s logins.Signer
 	switch r.a.Run.Harness {
+	case "claude-code":
+		// Claude Code's own sign-in cannot be read from here: the run waits for the shared one.
 	case "codex":
 		s = r.d.codexSigner()
 	case "grok-build":
@@ -131,11 +156,7 @@ func (r *run) awaitShared(ctx context.Context) error {
 		if err != nil {
 			continue
 		}
-		if l := res.GetLease(); l.GetToken().GetAccessToken() != "" || l.GetFile() != "" {
-			r.mu.Lock()
-			r.shared, r.waitLogin = l, ""
-			r.known = append(r.known, []byte(l.GetToken().GetAccessToken()))
-			r.mu.Unlock()
+		if r.takeShared(res.GetLease()) {
 			return nil
 		}
 	}
@@ -154,7 +175,7 @@ func (r *run) writeShared(path string) error {
 }
 
 // sendSharedBack: if the CLI renewed the shared file itself during the run, that file is now the only valid copy and
-// goes to the broker at once.
+// goes back to the computer that keeps the sign-in at once, sealed for it.
 func (r *run) sendSharedBack(ctx context.Context) {
 	if r.sharedPath == "" {
 		return
@@ -165,25 +186,27 @@ func (r *run) sendSharedBack(ctx context.Context) {
 	}
 	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
+	sealed, err := r.d.logins.SealForKeeper(r.keeper, r.a.Run.Harness, string(b))
+	if err != nil {
+		r.d.log.Warn("seal renewed login file", "harness", r.a.Run.Harness, "err", err)
+		return
+	}
 	if _, err := r.d.call(cctx, &pb.Request{Params: &pb.Request_LoginFileChanged{LoginFileChanged: &pb.LoginFileChanged{
-		Id: r.shared.GetLoginId(), Harness: r.a.Run.Harness, File: string(b),
+		Id: r.sharedID, Harness: r.a.Run.Harness, Sealed: sealed,
 	}}}); err != nil {
 		r.d.log.Warn("send renewed login file", "harness", r.a.Run.Harness, "err", err)
 	}
 }
 
-// refreshChatGPT answers Codex asking for a fresh token mid-run: the broker's current one.
+// refreshChatGPT answers Codex asking for a fresh token mid-run: the current one, from the computer that keeps it.
 func (r *run) refreshChatGPT(ctx context.Context) (*harness.ChatGPTTokens, error) {
 	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"model"}}}})
 	if err != nil {
 		return nil, err
 	}
-	t := res.GetLease().GetToken()
-	if t.GetAccessToken() == "" {
+	if !r.takeShared(res.GetLease()) || r.shared.GetToken().GetAccessToken() == "" {
 		return nil, errors.New("the shared sign-in is gone")
 	}
-	r.mu.Lock()
-	r.known = append(r.known, []byte(t.AccessToken))
-	r.mu.Unlock()
+	t := r.shared.GetToken()
 	return &harness.ChatGPTTokens{Access: t.AccessToken, Account: t.AccountId, Plan: t.Plan}, nil
 }

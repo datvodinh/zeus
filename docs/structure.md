@@ -107,6 +107,8 @@ The control side never imports the project side (`control-no-project` in depguar
 one side). `features.go` builds the two sides as `controlSide` and `projectSide`. What the project side still takes
 from the control side is what the relay and the grants have to carry later: the connected computers (`fleet.Online`,
 `fleet.Machine`), leases (`lease`), who is asking (`auth.Identity`), and the sign-in, credential and model services.
+What both the broker and the daemon must agree on to trust each other across the relay is in `internal/common`:
+`relaytoken` (a token a computer checks) and `sealbox` (a message sealed for one computer's key).
 
 Boundaries (`depguard` in `services/.golangci.yml`, ADR 0005): only `lease` imports `vault`; `harness` never imports
 broker or daemon code; the daemon never imports broker code; `placement`, `policy` and `cronexpr` are pure. A
