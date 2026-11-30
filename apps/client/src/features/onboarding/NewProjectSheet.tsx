@@ -6,15 +6,19 @@ import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
+import { CoordinatorRow, hostsOf } from "./CoordinatorRow.tsx";
 
-/** New Project: name, repositories, machines and environment. */
+/** New Project: name, the coordinator's computer, repositories, machines and environment. */
 export function NewProjectSheet({
   onCreated,
   onClose,
+  onAddMachine,
   standalone,
 }: {
   onCreated: (id: string) => void;
   onClose: () => void;
+  /** With no computer that can run a coordinator, the Coordinator row asks for one. */
+  onAddMachine?: () => void;
   standalone?: boolean;
 }) {
   const c = useClient();
@@ -24,11 +28,14 @@ export function NewProjectSheet({
   const [picked, setPicked] = useState<string[] | null>(null);
   const [machine, setMachine] = useState("all");
   const [env, setEnv] = useState("dev");
+  const [chosen, setChosen] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const list = repos.data?.repos ?? [];
   const sel = picked ?? [];
-  const machines = fleet.machines.filter((m) => m.status === "approved");
+  const machines = fleet.machines.filter((m) => m.status === "approved" && m.role !== "coordinator");
+  const { hosts, first } = hostsOf(fleet.machines);
+  const host = hosts.some((m) => m.id === chosen) ? chosen : first;
   const body = (
     <>
       <Grp>
@@ -45,6 +52,9 @@ export function NewProjectSheet({
             />
           }
         />
+      </Grp>
+      <Grp>
+        <CoordinatorRow hosts={hosts} value={host} onChange={setChosen} onAdd={onAddMachine ?? onClose} />
       </Grp>
       {list.length > 0 && (
         <Grp head="Repositories">
@@ -101,7 +111,7 @@ export function NewProjectSheet({
       <SheetFoot
         onBack={onClose}
         primary="Create Project"
-        disabled={!name.trim()}
+        disabled={!name.trim() || !host}
         busy={busy}
         onPrimary={async () => {
           setBusy(true);
@@ -114,6 +124,7 @@ export function NewProjectSheet({
                 repos: sel,
                 machines: machine === "all" ? [] : [machine],
                 env,
+                coordinatorMachine: host,
               },
               "project",
             );

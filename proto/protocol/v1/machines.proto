@@ -35,6 +35,9 @@ message MachineDecide {
   optional bool host_screen = 6;
   // update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
   optional bool agents_on_host = 7;
+  // approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+  // role. A capability node's role does not change.
+  string role = 8;
 }
 
 // Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.

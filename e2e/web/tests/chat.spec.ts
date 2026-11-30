@@ -68,6 +68,8 @@ test("the coordinator names a thread inline: a live tag that opens it", async ({
 test("sidebar: projects, sections, new project, and counts", async ({ app, broker }) => {
   await broker.project("Billing web");
   await broker.project("Data reports");
+  // New Project needs a computer for the coordinator.
+  await broker.coordinator(coordinator);
   await app.goto(broker.url);
   const side = app.getByTestId("sidebar");
   await expect(side).toContainText("Billing web");

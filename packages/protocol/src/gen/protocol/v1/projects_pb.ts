@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/projects.proto.
  */
 export const file_protocol_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEiqgEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCSK2AQoNUHJvamVjdFVwZGF0ZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhQKDGluc3RydWN0aW9ucxgDIAEoCRINCgVyZXBvcxgEIAMoCRIQCghtYWNoaW5lcxgFIAMoCRILCgNlbnYYBiABKAkSGgoSc2Vzc2lvbl92aXNpYmlsaXR5GAcgASgJEgwKBGljb24YCCABKAkSDQoFY29sb3IYCSABKAkSDgoGYXZhdGFyGAogASgJIgoKCFJlcG9MaXN0IhYKBVJlcG9zEg0KBXJlcG9zGAEgAygJIh8KC1Byb2plY3RMaXN0EhAKCGFyY2hpdmVkGAEgASgIIisKC1Byb2plY3RSZWFkEg8KB3Byb2plY3QYASABKAkSCwoDc2VxGAIgASgEInwKDFByb2plY3RGbGFncxIKCgJpZBgBIAEoCRITCgZwaW5uZWQYAiABKAhIAIgBARISCgVtdXRlZBgDIAEoCEgBiAEBEhUKCGFyY2hpdmVkGAQgASgISAKIAQFCCQoHX3Bpbm5lZEIICgZfbXV0ZWRCCwoJX2FyY2hpdmVkIjYKDVByb2plY3RSZXN1bHQSJQoHcHJvamVjdBgBIAEoCzIULnByb3RvY29sLnYxLlByb2plY3QiMgoIUHJvamVjdHMSJgoIcHJvamVjdHMYASADKAsyFC5wcm90b2NvbC52MS5Qcm9qZWN0QjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEixwEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCRIbChNjb29yZGluYXRvcl9tYWNoaW5lGAogASgJItMBCg1Qcm9qZWN0VXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSFAoMaW5zdHJ1Y3Rpb25zGAMgASgJEg0KBXJlcG9zGAQgAygJEhAKCG1hY2hpbmVzGAUgAygJEgsKA2VudhgGIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCSIKCghSZXBvTGlzdCIWCgVSZXBvcxINCgVyZXBvcxgBIAMoCSIfCgtQcm9qZWN0TGlzdBIQCghhcmNoaXZlZBgBIAEoCCIrCgtQcm9qZWN0UmVhZBIPCgdwcm9qZWN0GAEgASgJEgsKA3NlcRgCIAEoBCJ8CgxQcm9qZWN0RmxhZ3MSCgoCaWQYASABKAkSEwoGcGlubmVkGAIgASgISACIAQESEgoFbXV0ZWQYAyABKAhIAYgBARIVCghhcmNoaXZlZBgEIAEoCEgCiAEBQgkKB19waW5uZWRCCAoGX211dGVkQgsKCV9hcmNoaXZlZCI2Cg1Qcm9qZWN0UmVzdWx0EiUKB3Byb2plY3QYASABKAsyFC5wcm90b2NvbC52MS5Qcm9qZWN0IjIKCFByb2plY3RzEiYKCHByb2plY3RzGAEgAygLMhQucHJvdG9jb2wudjEuUHJvamVjdEI0WjJleGFtcGxlLmNvbS9hcHAvc2VydmljZXMvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
 
 /**
  * ProjectCreate makes a project with its coordinator chat.
@@ -72,6 +72,14 @@ export type ProjectCreate = Message<"protocol.v1.ProjectCreate"> & {
    * @generated from field: string avatar = 9;
    */
   avatar: string;
+
+  /**
+   * The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
+   * at the project's first turn.
+   *
+   * @generated from field: string coordinator_machine = 10;
+   */
+  coordinatorMachine: string;
 };
 
 /**
@@ -139,6 +147,13 @@ export type ProjectUpdate = Message<"protocol.v1.ProjectUpdate"> & {
    * @generated from field: string avatar = 10;
    */
   avatar: string;
+
+  /**
+   * Empty keeps the current computer. Another one starts a new host session there.
+   *
+   * @generated from field: string coordinator_machine = 11;
+   */
+  coordinatorMachine: string;
 };
 
 /**

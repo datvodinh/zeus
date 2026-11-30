@@ -22,6 +22,9 @@ import (
 
 // Machines are your computers as the apps see and manage them: the list, a setup code for a new one, approving or
 // removing one, and where and with which agents it may work.
+// RoleCoordinator is a computer paired only to run coordinators: placement gives it no agent runs.
+const RoleCoordinator = "coordinator"
+
 type Machines struct {
 	q        *store.Queries
 	pool     *pgxpool.Pool
@@ -41,6 +44,9 @@ type MachinesHost interface {
 	ReplacePaused(ctx context.Context)
 	// ClearPairing clears the Inbox item for a pairing that was decided.
 	ClearPairing(ctx context.Context, machine, status string)
+	// HostHarnesses are the coordinator's host harnesses; HostedProjects the projects whose coordinator runs on a computer.
+	HostHarnesses(ctx context.Context) []string
+	HostedProjects(ctx context.Context, machine string) []string
 }
 
 func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
@@ -63,8 +69,8 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	if role == "" {
 		role = "computer"
 	}
-	if role != "computer" && role != "code" && role != "capability" {
-		return nil, wire.Errf("bad_request", "role is computer, code or capability")
+	if role != "computer" && role != "code" && role != "capability" && role != RoleCoordinator {
+		return nil, wire.Errf("bad_request", "role is computer, code, capability or coordinator")
 	}
 	env := req.Env
 	if env == "" {
@@ -99,7 +105,10 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	online := s.online.Is(m.ID)
 	runs, _ := s.q.ActiveRunsOnMachine(ctx, pgval.PText(m.ID))
 	last, _ := s.q.LastRunAtOnMachine(ctx, pgval.PText(m.ID))
-	return machinePB(m, online, len(runs), last)
+	v := machinePB(m, online, len(runs), last)
+	v.CanHost, v.HostBlocker = CanHost(m, s.host.HostHarnesses(ctx))
+	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
+	return v
 }
 
 func (s *Machines) Decide(ctx context.Context, who string, id, decision string) error {

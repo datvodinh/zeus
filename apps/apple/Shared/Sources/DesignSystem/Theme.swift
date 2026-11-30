@@ -155,15 +155,6 @@ extension View {
         modifier(ScreenFill())
     }
 
-    /// A sheet's own background.
-    public func sheetBackground() -> some View {
-        #if os(iOS)
-            presentationBackground(Theme.bg2)
-        #else
-            background(Theme.bg2)
-        #endif
-    }
-
     /// A full sheet: bg2 behind, bg3 groups (the Mac keeps its translucent groups).
     public func sheetStyle() -> some View {
         #if os(iOS)

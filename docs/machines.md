@@ -7,9 +7,18 @@
 | `code` | Terminal agent work (`needs.kind: code`) | At least one harness CLI on `PATH`, or the script runner |
 | `computer` | Code work and computer-use work (`needs.kind: computer`) | Docker (for the Cua desktop) and a sandbox sidecar command (`-sidecar`) |
 | `capability` | Only typed commands from its commands file; never agent sessions | A commands file (`-commands`) and the node's own credentials in its environment |
+| `coordinator` | Only coordinator turns; placement gives it no agent runs | The coordinator's host harness CLI on `PATH` |
+
+A `code` or `computer` machine can run coordinators too: any approved machine but a capability node can be a
+project's coordinator machine ([coordinator.md](coordinator.md#the-coordinator-machine)). In the apps the
+`coordinator` role is the "Runs Threads" switch turned off, in Add a Machine and on the machine's page.
 
 The role, name and environment (`dev`, `staging`, `prod`) come from the setup code you created. You can change the
-environment and which agents may run there later (Machines > the machine, `machine.decide update`).
+environment, which agents may run there and the role later (Machines > the machine, `machine.decide update`).
+`machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role
+never changes. A machine that stops running threads keeps the coordinators it hosts and its runs move to your other
+machines; turned on again it takes threads at the next placement. Its tile on Machines shows the projects it hosts
+instead of a screen.
 
 ## Pairing and installing
 

@@ -128,7 +128,6 @@ extension EnvironmentValues {
 /// One tool call: glyph, verb, object, result. A running command shows its last lines in a fixed peek.
 struct ToolRow: View {
     let tool: ToolCall
-    var standalone = false
     @State private var open = false
     @Environment(\.toolsBlocked) private var blocked
 

@@ -324,7 +324,7 @@ run history.
 ## Adding a harness
 
 1. Write an adapter under `services/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP), register
-   it in `init()`, and import it in `cmd/daemon` (and `cmd/coordinator` if it can host the coordinator).
+   it in `init()`, and import it in `cmd/daemon` (which also hosts the coordinator).
 2. Add its login to `lease.ModelLogin` and its key variables to the quirks so they are stripped from other agents.
 3. Add it to `knownHarnesses` (broker) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
 4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the

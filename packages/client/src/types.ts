@@ -130,6 +130,11 @@ export interface MachineVm {
   host: boolean;
   hostOn: boolean;
   agentsOnHost: boolean;
+  /** It can run a project's coordinator; if not, hostBlocker says why. */
+  canHost: boolean;
+  hostBlocker: "" | "capability" | "no_agent";
+  /** The projects whose coordinator runs here. */
+  hostedProjects: string[];
 }
 
 export interface DesktopVm {

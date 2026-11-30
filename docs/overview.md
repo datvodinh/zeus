@@ -15,8 +15,7 @@ more threads on other computers, and move to another computer between turns with
 flowchart LR
   you([You]) -->|chat, Inbox, live screen| apps[Apps<br/>iPhone · iPad · Mac · web]
   apps <-->|WebSocket /v1/ws| broker[(Broker<br/>+ Postgres)]
-  coord[Coordinator service] <-->|WebSocket /v1/coordinator| broker
-  broker <-->|mutual TLS WebSocket /v1/daemon| d1[Daemon<br/>Linux server]
+  broker <-->|mutual TLS WebSocket /v1/daemon| d1[Daemon<br/>Linux server<br/>runs the coordinator]
   broker <-->|mTLS| d2[Daemon<br/>Mac]
   broker <-->|mTLS| d3[Daemon<br/>capability node]
   d1 --> h1[Claude Code / Codex / ACP agents]
@@ -56,14 +55,17 @@ the schema, no invite flow, and no per-tenant isolation inside a broker.
   a second member today. Treat every signed-in session as the owner.
 - To run Zeus for someone else, give them their own broker (their own Postgres, data folder, CA and vault key).
 
-This is deliberate for now: Zeus is a personal tool. Multi-member workspaces would need roles on approvals and
+This is what `main` does today. [ADR 0007](adr/0007-coordinator-on-your-machine.md) replaces it: a broker that serves
+several workspaces, with each project's coordinator and history on one of the owner's machines.
+
+Until that lands: Zeus is a personal tool. Multi-member workspaces would need roles on approvals and
 credentials first (see [gaps.md](gaps.md)).
 
 ## What is built
 
 Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](gaps.md):
 
-- Broker, coordinator service and daemon (Go), with pairing, placement, the event log, the Inbox and policy, the
+- Broker and daemon (Go; the daemon also runs the coordinator's turns), with pairing, placement, the event log, the Inbox and policy, the
   vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens over
   LiveKit or JPEG frames, APNs pushes and signed daemon self-update.
 - Adapters for Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, plus the daemon's own computer-use agent and

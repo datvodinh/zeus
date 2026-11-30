@@ -101,14 +101,27 @@ func (s *Service) Row(ctx context.Context, p store.Project) *pb.Project {
 	out.OpenQuestions, _ = s.q.CountOpenQuestionsIn(ctx, p.ID)
 	out.Unread, _ = s.q.CountUnread(ctx, store.CountUnreadParams{Stream: eventlog.ChatStream(p.ID), After: p.ReadSeq})
 	out.LastMessage = s.lastMessage(ctx, p.ID)
+	out.CoordinatorState = s.hostState(p)
 	return out
+}
+
+// hostState is where the project's coordinator stands: no_host until a computer is chosen or taken, ready while that
+// computer is connected, away while it is not (messages wait for it).
+func (s *Service) hostState(p store.Project) string {
+	switch {
+	case p.CoordinatorMachine == "":
+		return "no_host"
+	case s.host.MachineOnline(p.CoordinatorMachine):
+		return "ready"
+	}
+	return "away"
 }
 
 func projectPB(p store.Project, needsYou int32) *pb.Project {
 	return &pb.Project{
 		Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
 		Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
-		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived,
+		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived, CoordinatorMachine: p.CoordinatorMachine,
 	}
 }
 
@@ -204,7 +217,7 @@ func (s *Service) List(ctx context.Context, archived bool) (*pb.Projects, error)
 		out.Projects = append(out.Projects, s.Row(ctx, store.Project{
 			ID: r.ID, Name: r.Name, Instructions: r.Instructions,
 			CreatedAt: r.CreatedAt, Repos: r.Repos, Machines: r.Machines, Env: r.Env, SessionVisibility: r.SessionVisibility,
-			Icon: r.Icon, Color: r.Color, Avatar: r.Avatar, Pinned: r.Pinned, Muted: r.Muted, Archived: r.Archived, ReadSeq: r.ReadSeq,
+			Icon: r.Icon, Color: r.Color, Avatar: r.Avatar, Pinned: r.Pinned, Muted: r.Muted, Archived: r.Archived, ReadSeq: r.ReadSeq, CoordinatorMachine: r.CoordinatorMachine,
 		}))
 	}
 	sort.SliceStable(out.Projects, func(i, j int) bool {

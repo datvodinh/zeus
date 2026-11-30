@@ -340,6 +340,12 @@ pub struct Project {
     /// Out of the list (project.list {archived: true} lists them); no notifications except questions.
     #[prost(bool, tag="20")]
     pub archived: bool,
+    /// The computer that runs the project's coordinator (a Machine id). Empty until one is chosen or taken.
+    #[prost(string, tag="21")]
+    pub coordinator_machine: ::prost::alloc::string::String,
+    /// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+    #[prost(string, tag="22")]
+    pub coordinator_state: ::prost::alloc::string::String,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -449,7 +455,7 @@ pub struct Machine {
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    /// computer | code | capability
+    /// computer | code | capability | coordinator (runs coordinators only)
     #[prost(string, tag="3")]
     pub role: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
@@ -491,6 +497,15 @@ pub struct Machine {
     /// The screens it can show.
     #[prost(message, optional, tag="19")]
     pub screen: ::core::option::Option<MachineScreen>,
+    /// It can run a project's coordinator: approved, not a capability node, and it has a coordinator host's CLI.
+    #[prost(bool, tag="20")]
+    pub can_host: bool,
+    /// Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
+    #[prost(string, tag="21")]
+    pub host_blocker: ::prost::alloc::string::String,
+    /// The projects whose coordinator runs on it (Project ids).
+    #[prost(string, repeated, tag="22")]
+    pub hosted_projects: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// MachineScreen is what Machines > computer > Screen offers.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2491,6 +2506,10 @@ pub struct MachineDecide {
     /// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
     #[prost(bool, optional, tag="7")]
     pub agents_on_host: ::core::option::Option<bool>,
+    /// approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+    /// role. A capability node's role does not change.
+    #[prost(string, tag="8")]
+    pub role: ::prost::alloc::string::String,
 }
 /// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2661,6 +2680,10 @@ pub struct ProjectCreate {
     /// A key from design/avatars.json; empty: the broker picks one (contract 18).
     #[prost(string, tag="9")]
     pub avatar: ::prost::alloc::string::String,
+    /// The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
+    /// at the project's first turn.
+    #[prost(string, tag="10")]
+    pub coordinator_machine: ::prost::alloc::string::String,
 }
 /// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
 /// ProjectCreate; answers ProjectResult.
@@ -2687,6 +2710,9 @@ pub struct ProjectUpdate {
     /// Empty keeps the current avatar.
     #[prost(string, tag="10")]
     pub avatar: ::prost::alloc::string::String,
+    /// Empty keeps the current computer. Another one starts a new host session there.
+    #[prost(string, tag="11")]
+    pub coordinator_machine: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for New Project.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

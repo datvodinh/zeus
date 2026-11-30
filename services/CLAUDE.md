@@ -1,6 +1,6 @@
 # services
 
-One Go module, three binaries (`cmd/broker`, `cmd/coordinator`, `cmd/daemon`). Everything else is under `internal/`.
+One Go module, three binaries (`cmd/broker`, `cmd/daemon`, `cmd/release`). The daemon also runs coordinator turns (`internal/daemon/coordinator`). Everything else is under `internal/`.
 `mise run //services:check` (golangci-lint with gofumpt and depguard over this module and `e2e/go`, compile, property tests). A bug fix ships with a property test in a
 `*_prop_test.go` file beside the code and a row in `docs/property-tests.md`; `mise run //services:props` runs them. `mise run //services:sqlc:gen` after editing
 `internal/broker/db/migrations/` or `internal/broker/db/queries/` (the broker applies migrations on start). `gen/protocolv1` and `internal/broker/db/gen/store` are generated.

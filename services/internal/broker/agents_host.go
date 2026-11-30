@@ -48,7 +48,8 @@ func (h modelsHost) Audit(ctx context.Context, actor, action string, detail any)
 
 func (h modelsHost) ProviderOf(harness, model string) string { return providerOf(harness, model) }
 
-// MachineWith is an online machine that has the harness (that machine only, when set).
+// MachineWith is an online machine that has the harness (that machine only, when set). One paired only to run
+// coordinators is left out: agents never run there.
 func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *fleet.Machine {
 	var ds []*fleet.Machine
 	for _, d := range h.s.online.All() {
@@ -64,7 +65,7 @@ func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *flee
 	})
 	for _, d := range ds {
 		m, err := h.s.q.GetMachine(ctx, d.ID)
-		if err != nil || m.Status != "approved" {
+		if err != nil || m.Status != "approved" || m.Role == fleet.RoleCoordinator {
 			continue
 		}
 		if slices.Contains(usableHarnesses(m, factsOf(m).Harnesses, nil), harness) {
