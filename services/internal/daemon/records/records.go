@@ -27,6 +27,9 @@ type Config struct {
 	BinDir string
 	// CacheDir is where the pinned download is unpacked (the user's cache folder when empty).
 	CacheDir string
+	// Opened runs once the database answers, before the records count as ready: it brings the schema up to date,
+	// starts what works on the records, and returns the schema's version.
+	Opened func(ctx context.Context, url string) (schema int64, err error)
 }
 
 // Service opens the database once and keeps it up.
@@ -39,6 +42,7 @@ type Service struct {
 	err     string
 	engine  string
 	since   int64
+	schema  int64
 	url     string
 	server  *server
 	opening bool
@@ -84,6 +88,10 @@ func (s *Service) open(ctx context.Context) {
 	if err == nil {
 		engine, since, err = prepare(ctx, url)
 	}
+	var schema int64
+	if err == nil && s.cfg.Opened != nil {
+		schema, err = s.cfg.Opened(ctx, url)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.opening = false
@@ -95,7 +103,7 @@ func (s *Service) open(ctx context.Context) {
 		s.log.Error("records", "err", err)
 		return
 	}
-	s.state, s.engine, s.since, s.url, s.server = "ready", engine, since, url, srv
+	s.state, s.engine, s.since, s.schema, s.url, s.server = "ready", engine, since, schema, url, srv
 	s.log.Info("records ready", "engine", engine, "managed", srv != nil)
 }
 
@@ -141,7 +149,7 @@ func (s *Service) Info() *pb.Records {
 	if s.state == "" {
 		return nil
 	}
-	return &pb.Records{State: s.state, Engine: s.engine, Managed: s.cfg.URL == "", Error: s.err, SinceMs: s.since}
+	return &pb.Records{State: s.state, Engine: s.engine, Managed: s.cfg.URL == "", Error: s.err, SinceMs: s.since, Schema: s.schema}
 }
 
 // Close stops the database the daemon runs. A database it was given is left alone.

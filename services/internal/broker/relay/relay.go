@@ -53,6 +53,10 @@ func (s *Service) Call(ctx context.Context, user string, call *pb.RelayCall) (*p
 	if call.GetCall() == nil {
 		return nil, wire.Errf("bad_request", "nothing to ask")
 	}
+	if _, passed := call.GetCall().(*pb.RelayCall_Request); passed {
+		// The broker passes an app's own requests on; an app does not wrap them itself.
+		return nil, wire.Errf("forbidden", "an app sends the request itself")
+	}
 	pr, err := s.q.GetProject(ctx, call.Project)
 	if err != nil {
 		return nil, wire.Errf("not_found", "no such project")

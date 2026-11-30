@@ -135,6 +135,8 @@ message Request {
     // relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
     RelayCall relay_call = 150;
     RelayReply relay_reply = 151;
+    // a computer that holds projects' records speaks to the broker (see HostFrame)
+    HostFrame host_frame = 153;
   }
 }
 
@@ -215,6 +217,7 @@ message Event {
     RelayRequest relay_request = 31;
     LoginSeal login_seal = 32;
     LoginKeep login_keep = 33;
+    HostFrame host_frame = 34;
   }
 }
 

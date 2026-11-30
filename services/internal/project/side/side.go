@@ -52,6 +52,26 @@ type Config struct {
 	CheckpointKeep                       time.Duration
 }
 
+// WithDefaults fills what is unset with the usual timings and limits.
+func (c Config) WithDefaults() Config {
+	set := func(d *time.Duration, v time.Duration) {
+		if *d == 0 {
+			*d = v
+		}
+	}
+	set(&c.HandBack, 120*time.Second)
+	set(&c.Retention, 30*24*time.Hour)
+	set(&c.CheckpointKeep, 7*24*time.Hour)
+	set(&c.ApprovalTTL, 30*time.Minute)
+	set(&c.QuestionWait, 2*time.Minute)
+	set(&c.ScheduleJitter, time.Minute)
+	set(&c.ScheduleRetryBackoff, 30*time.Second)
+	if c.CheckpointMaxBytes == 0 {
+		c.CheckpointMaxBytes = 200 << 20
+	}
+	return c
+}
+
 // Control is what the project side asks of the control side beyond the seam's services: your computers as the apps
 // see them, and a push to your phone.
 type Control interface {

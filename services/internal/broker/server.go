@@ -6,7 +6,6 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -15,10 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -219,22 +215,8 @@ func readOrCreate(path, fresh string) (string, error) {
 }
 
 func migrate(dsn string) error {
-	cfg, err := pgx.ParseConfig(dsn)
-	if err != nil {
-		return err
-	}
-	conn := stdlib.OpenDB(*cfg)
-	defer func() { _ = conn.Close() }()
-	sub, err := fs.Sub(db.Migrations, "migrations")
-	if err != nil {
-		return err
-	}
-	goose.SetBaseFS(sub)
-	goose.SetLogger(goose.NopLogger())
-	if err := goose.SetDialect("postgres"); err != nil {
-		return err
-	}
-	return goose.Up(conn, ".")
+	_, err := db.Up(dsn)
+	return err
 }
 
 // Run serves both listeners until ctx ends.
