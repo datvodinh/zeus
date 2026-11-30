@@ -32,6 +32,9 @@ func TestAProjectFollowsItsCoordinatorToAnotherComputer(t *testing.T) {
 	ts := "thread:" + th.Id
 	kit.ChatSays(t, app, pr.Id, "Done: ")
 	body, path := upload(t, b, br, pr.Id)
+	if got := download(t, b, br, pr.Id, path); !bytes.Equal(got, body) {
+		t.Fatalf("the file before the move: %s", differs(got, body))
+	}
 	// Where the project's row is, among the computers that keep records.
 	holders := func() []string {
 		var out []string
@@ -80,7 +83,7 @@ func TestAProjectFollowsItsCoordinatorToAnotherComputer(t *testing.T) {
 		t.Fatalf("the thread after the move:\n%v\nbefore:\n%v", got, threadWas)
 	}
 	if got := download(t, b, br, pr.Id, path); !bytes.Equal(got, body) {
-		t.Fatalf("the file after the move: %d bytes", len(got))
+		t.Fatalf("the file after the move: %s", differs(got, body))
 	}
 	second := kit.StartThread(t, after, pr.Id, "Write hello file")
 	if second.Id == th.Id {

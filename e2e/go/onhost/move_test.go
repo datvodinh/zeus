@@ -96,7 +96,7 @@ func TestAProjectTheBrokerHeldGoesToItsComputer(t *testing.T) {
 		t.Fatalf("the project's threads: %v", list)
 	}
 	if got := download(t, b, br, pr.Id, path); !bytes.Equal(got, body) {
-		t.Fatalf("the file after the move: %d bytes", len(got))
+		t.Fatalf("the file after the move: %s", differs(got, body))
 	}
 
 	// The project carries on from its computer: a new message starts a second thread there.
@@ -154,4 +154,18 @@ func read(a *stack.App, stream string) []string {
 		out = append(out, fmt.Sprintf("%d %s %s", ev.Seq, ev.Id, ev.Kind))
 	}
 	return out
+}
+
+// differs says where two files part, for a failure's message.
+func differs(got, want []byte) string {
+	first, n := -1, 0
+	for i := 0; i < len(got) && i < len(want); i++ {
+		if got[i] != want[i] {
+			if first < 0 {
+				first = i
+			}
+			n++
+		}
+	}
+	return fmt.Sprintf("%d bytes for %d, %d differ, the first at %d", len(got), len(want), n, first)
 }
