@@ -28,16 +28,26 @@ func (h loginsHost) MachineName(ctx context.Context, id string) string {
 }
 
 func (h loginsHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
-	return h.s.ownRun(ctx, d, run)
+	return h.s.ownRunAnywhere(ctx, d, run)
+}
+
+func (h loginsHost) Run(ctx context.Context, id string) (store.Run, error) {
+	return h.s.runAnywhere(ctx, id)
+}
+
+func (h loginsHost) Thread(ctx context.Context, id string) (store.Thread, error) {
+	return h.s.threadAnywhere(ctx, id)
 }
 
 func (h loginsHost) SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return h.s.Hub.SetState(ctx, id, state, reason, fix)
+	return h.s.setThreadState(ctx, id, state, reason, fix)
 }
 
-func (h loginsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.Hub.EmitState(ctx, t) }
+func (h loginsHost) SetThreadSignIn(ctx context.Context, id, signIn string) {
+	h.s.setThreadSignIn(ctx, id, signIn)
+}
 
-func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.Hub.ReplacePaused(ctx) }
+func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h loginsHost) SetCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
 	return h.s.credentials.Set(ctx, who, c)

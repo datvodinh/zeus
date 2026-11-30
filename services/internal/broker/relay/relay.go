@@ -28,6 +28,8 @@ type Service struct {
 	signer  Signer
 	online  *computers.Online
 	timeout time.Duration
+	// Home is the computer that holds a project the broker's records do not; set once, at start.
+	Home func(ctx context.Context, project string) string
 
 	mu      sync.Mutex
 	waiting map[string]waiter
@@ -59,6 +61,12 @@ func (s *Service) Call(ctx context.Context, user string, call *pb.RelayCall) (*p
 	}
 	pr, err := s.q.GetProject(ctx, call.Project)
 	if err != nil {
+		// Not in the broker's records: the computer that holds the project answers for it.
+		if s.Home != nil {
+			if machine := s.Home(ctx, call.Project); machine != "" {
+				return s.To(ctx, user, machine, call.Project, call)
+			}
+		}
 		return nil, wire.Errf("not_found", "no such project")
 	}
 	if pr.CoordinatorMachine == "" {

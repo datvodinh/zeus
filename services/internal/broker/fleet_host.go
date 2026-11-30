@@ -3,6 +3,9 @@ package broker
 import (
 	"context"
 	"encoding/json"
+	"slices"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/computers"
@@ -38,15 +41,26 @@ func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
 	h.s.Hub.MoveRunsOff(ctx, machine, why)
 }
 
-func (h machinesHost) ReplacePaused(ctx context.Context) { h.s.Hub.ReplacePaused(ctx) }
+func (h machinesHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h machinesHost) HostHarnesses(ctx context.Context) []string {
 	return side.HostHarnesses(h.s.settings(ctx))
 }
 
+// HostedProjects are the projects whose coordinator runs on a computer: those in the broker's records, and those on
+// a computer, as each last said.
 func (h machinesHost) HostedProjects(ctx context.Context, machine string) []string {
 	ps, _ := h.s.q.ProjectsHostedOn(ctx, machine)
+	for _, p := range h.s.homes.HeldProjects(ctx) {
+		if p.Coordinator == machine && !slices.Contains(ps, p.Project) {
+			ps = append(ps, p.Project)
+		}
+	}
 	return ps
+}
+
+func (h machinesHost) Runs(ctx context.Context, machine string) (int, pgtype.Timestamptz) {
+	return h.s.machineRuns(ctx, machine)
 }
 
 func (h machinesHost) ClearPairing(ctx context.Context, machine, status string) {

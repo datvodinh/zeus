@@ -27,8 +27,13 @@ type Host interface {
 	BackOnPrimary(ctx context.Context)
 	// OwnRun is a run, when it is on that computer.
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
+	// Run and Thread read a run and a thread from whichever records hold them: the broker's own, or those of the
+	// computer that holds their project.
+	Run(ctx context.Context, id string) (store.Run, error)
+	Thread(ctx context.Context, id string) (store.Thread, error)
 	SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread
-	EmitThreadState(ctx context.Context, t store.Thread)
+	// SetThreadSignIn writes down the sign-in a thread waits for and tells the apps.
+	SetThreadSignIn(ctx context.Context, id, signIn string)
 	// ReplacePaused places paused threads again.
 	ReplacePaused(ctx context.Context)
 	// SetCredential stores an API key (never a subscription sign-in).

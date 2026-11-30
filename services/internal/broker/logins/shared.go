@@ -5,7 +5,6 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/computers"
-	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/eventlog"
 )
 
@@ -48,16 +47,12 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, l *pb.LoginR
 	if err != nil {
 		return err
 	}
-	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil && (t.State == "working" || t.State == "review_ready") {
+	if t, err := s.host.Thread(ctx, r.ThreadID); err == nil && (t.State == "working" || t.State == "review_ready") {
 		s.host.SetThreadState(ctx, t.ID, "needs_you", "Waiting for you to sign in to "+what, "")
-		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: id}); err == nil {
-			s.host.EmitThreadState(ctx, nt)
-		}
+		s.host.SetThreadSignIn(ctx, t.ID, id)
 		go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	} else if err == nil && t.State == "needs_you" && t.SignIn != id {
-		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: id}); err == nil {
-			s.host.EmitThreadState(ctx, nt)
-		}
+		s.host.SetThreadSignIn(ctx, t.ID, id)
 	}
 	return nil
 }

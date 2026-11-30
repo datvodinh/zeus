@@ -125,6 +125,8 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 			sd.Emit(ctx, f.Stream, ev)
 		}
 		return nil, nil
+	case tunnel.KindSideCall:
+		return s.sideCall(ctx, f.Body)
 	case tunnel.KindHTTPOpen:
 		return s.httpOpen(f.Body)
 	case tunnel.KindHTTPWrite, tunnel.KindHTTPHead, tunnel.KindHTTPRead, tunnel.KindHTTPDrop:
