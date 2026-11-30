@@ -110,6 +110,11 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/machine/\(machine)/touch", ["file": file])
     }
 
+    /// What the broker says about the app's session (signedIn, passkeys, deviceKey).
+    func authState() async throws -> JSON {
+        try await Stack.call("/broker/\(id)/authstate")
+    }
+
     /// Confirms with the owner's passkey on the app's session, as Face ID would (good for two minutes).
     func stepUp() async throws {
         _ = try await Stack.call("/broker/\(id)/stepup")

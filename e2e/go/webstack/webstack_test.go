@@ -260,6 +260,18 @@ func (ws *webStack) routes() http.Handler {
 		wb.app = app
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
+	// What /v1/auth/state says about the session the app uses (for example whether it enrolled its device key).
+	mux.HandleFunc("POST /broker/{id}/authstate", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil && wb.br == nil {
+			err = fmt.Errorf("make the owner first")
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		reply(w, wb.br.State(), nil)
+	})
 	// Confirm with the owner's passkey on the session the app uses (good for two minutes), as Face ID would.
 	mux.HandleFunc("POST /broker/{id}/stepup", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))

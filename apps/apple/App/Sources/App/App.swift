@@ -43,7 +43,7 @@ struct MainApp: App {
                 }
                 // A signed-in session enrolls this device's key right away, so Face ID confirms later without a passkey.
                 .task(id: model.authState?.signedIn == true && model.authState?.deviceKey != true) {
-                    if model.authState?.signedIn == true, model.authState?.deviceKey != true { await DeviceKey.enroll(model: model) }
+                    if model.authState?.signedIn == true, model.authState?.deviceKey != true { _ = try? await DeviceKey.enroll(model: model) }
                 }
                 .onOpenURL { url in Links.open(url, model: model, nav: nav) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { a in

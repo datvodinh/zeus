@@ -13,8 +13,8 @@ enum DeviceKey {
     private static func load(_ host: String, context: LAContext? = nil) -> SecKey? {
         var q: [String: Any] = [
             kSecClass as String: kSecClassKey, kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
-            kSecAttrApplicationTag as String: tag(host), kSecUseDataProtectionKeychain as String: true,
-            kSecReturnRef as String: true
+            kSecAttrKeyClass as String: kSecAttrKeyClassPrivate, kSecAttrApplicationTag as String: tag(host),
+            kSecUseDataProtectionKeychain as String: true, kSecReturnRef as String: true
         ]
         if let context { q[kSecUseAuthenticationContext as String] = context }
         var out: CFTypeRef?
@@ -77,32 +77,38 @@ enum DeviceKey {
     }
 
     /// Gives this session the device's key, making the key first if it has none. Quiet: nothing is asked. False when
-    /// this device cannot hold one, or the session already holds another key.
+    /// this device cannot hold one, or the session already holds another key; other failures throw.
     @MainActor
     @discardableResult
-    static func enroll(model: AppModel) async -> Bool {
+    static func enroll(model: AppModel) async throws -> Bool {
         guard let auth = model.auth, let host = model.broker?.host() else { return false }
+        let pub: String
         do {
-            let pub = try await Task.detached { try publicKey(host) }.value
-            try await auth.post("/v1/auth/device/enroll", ["publicKey": pub])
-            return true
+            pub = try await Task.detached { try publicKey(host) }.value
         } catch {
+            // The simulator can always hold its key: a failure there is a bug, so it is shown, not worked around.
+            #if targetEnvironment(simulator)
+            throw BrokerError("Device key: \(error.localizedDescription)")
+            #else
             return false
+            #endif
         }
-    }
-
-    /// Confirms with the device key (Face ID). False when this device or session cannot, so the caller uses a passkey.
-    @MainActor
-    static func confirm(model: AppModel) async throws -> Bool {
-        guard let auth = model.auth, let host = model.broker?.host(), await enroll(model: model) else { return false }
-        let begin: Data
         do {
-            begin = try await auth.post("/v1/auth/device/begin")
+            try await auth.post("/v1/auth/device/enroll", ["publicKey": pub])
         } catch let e as BrokerError where e.code == "http_409" {
             return false
         }
+        return true
+    }
+
+    /// Confirms with the device key (Face ID). False when this device cannot hold a key or the session holds another,
+    /// so the caller uses a passkey; any other failure throws and is shown.
+    @MainActor
+    static func confirm(model: AppModel) async throws -> Bool {
+        guard let auth = model.auth, let host = model.broker?.host(), try await enroll(model: model) else { return false }
+        let begin = try await auth.post("/v1/auth/device/begin")
         guard let o = try JSONSerialization.jsonObject(with: begin) as? [String: Any], let challenge = o["challenge"] as? String else {
-            return false
+            throw BrokerError("start again")
         }
         let message = Data("app-stepup-v1\n\(o["rpId"] as? String ?? host)\n\(challenge)".utf8)
         let sig: Data
@@ -110,14 +116,8 @@ enum DeviceKey {
             sig = try await Task.detached { try sign(message, host: host, reason: "Confirm it\u{2019}s you") }.value
         } catch where canceled(error) {
             throw BrokerError("Canceled")
-        } catch {
-            return false
         }
-        do {
-            try await auth.post("/v1/auth/device/finish", ["signature": sig.base64url])
-        } catch let e as BrokerError where e.code == "unauthorized" {
-            return false
-        }
+        try await auth.post("/v1/auth/device/finish", ["signature": sig.base64url])
         return true
     }
 }

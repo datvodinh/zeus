@@ -51,10 +51,16 @@ final class DesktopTests: AppCase {
         see(el("desktop-host"), 30)
         see(el("real-screen"))
         XCTAssertFalse(el("agents-on-host").isEnabled)
+        try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
         tap("host-screen")
         see(el("host-sheet-title"))
         tap("host-continue")
-        try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
+        var said = ""
+        try await eventually("the real screen is on; the app said: \(said)") {
+            let toast = self.el("toast")
+            if toast.exists { said = ([toast.label] + toast.staticTexts.allElementsBoundByIndex.map(\.label)).joined(separator: " ") }
+            return try await self.screen(machine)["hostOn"] as? Bool == true
+        }
         try await eventually("agents can be allowed") { self.el("agents-on-host").isEnabled }
         tap("agents-on-host")
         tap("host-continue")
