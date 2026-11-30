@@ -68,7 +68,9 @@ extension [PullVm] {
     func named(_ o: OutputVm) -> PullVm? {
         guard o.kind == "pr", !isEmpty else { return nil }
         let at = Names.pull(o.url)
-        return first { $0.url == o.url || (at.map { a in a.0 == $0.repo && a.1 == $0.number } ?? false) }
+        return first { pull in
+            pull.url == o.url || (at.map { $0.0 == pull.repo && $0.1 == pull.number } ?? false)
+        }
     }
 
     /// The same, for one a thread of the app opened.
