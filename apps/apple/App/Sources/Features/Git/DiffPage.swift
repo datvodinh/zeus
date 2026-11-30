@@ -30,11 +30,8 @@ struct DiffPage: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("diff-path")
                 if let file {
-                    DiffWell(file: file, thread: change.thread(client)) { id in
-                        nav.returnToThread(id)
-                        nav.focusComposer += 1
-                    }
-                    .id(path)
+                    DiffWell(file: file, thread: change.thread(client)) { nav.returnToThread($0) }
+                        .id(path)
                 }
             }
             .padding(.horizontal, 8)

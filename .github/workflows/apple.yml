@@ -117,7 +117,10 @@ jobs:
           case "$RUNNER_NAME" in *-2) n=1 ;; *) n=0 ;; esac
           sim() { jq -r "$newest | map(select(.d.name | test(\"^$1\"))) | (first.v) as \$v | map(select(.v == \$v)) | (.[$n] // .[0]).d.udid // empty" "$RUNNER_TEMP/sims.json"; }
           phone=$(sim iPhone)
-          pad=$(sim iPad)
+          # The iPad tests are written for the three-column layout, which needs a 13-inch iPad: on a smaller one the
+          # inspector and the Approvals settings are behind a button and the tests do not find them.
+          pad=$(sim 'iPad.*13-inch')
+          [ -n "$pad" ] || pad=$(sim iPad)
           [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this Mac: building and testing the Mac app only"
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           echo "PAD=$pad" >> "$GITHUB_ENV"

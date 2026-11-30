@@ -16,7 +16,7 @@ import {
   SignInScreen,
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
-import { ProjectsScreen } from "../features/projects/index.ts";
+import { CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts";
 import { SchedulesScreen } from "../features/schedules/index.ts";
 import { SearchScreen } from "../features/search/index.ts";
 import { SettingsScreen } from "../features/settings/index.ts";
@@ -158,12 +158,13 @@ function Signed() {
   const c = useClient();
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
-  // Chat activity changes project counts; refresh the list then (cheap) and every half minute.
+  // Chat activity changes project counts and a computer going on or offline changes a coordinator's state;
+  // refresh the list then (cheap) and every half minute.
   const reloadProjects = projects.reload;
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
     const off = c.onChange((s) => {
-      if (!s.startsWith("chat:") && s !== "inbox") return;
+      if (!s.startsWith("chat:") && s !== "inbox" && s !== "fleet") return;
       clearTimeout(t);
       t = setTimeout(reloadProjects, 600);
     });
@@ -248,6 +249,10 @@ function Shell() {
             navigate(`/p/${id}`);
           }}
           onClose={() => setNewProject(false)}
+          onAddMachine={() => {
+            setNewProject(false);
+            navigate("/machines");
+          }}
         />
       )}
     </div>
@@ -269,6 +274,8 @@ function route(path: string, wide: boolean, onNewProject: () => void) {
     );
   }
   if ((m = match("/p/:project", path))) return <ChatScreen key={m.project} project={m.project as string} />;
+  if ((m = match("/p/:project/coordinator", path)))
+    return <CoordinatorScreen project={m.project as string} />;
   if ((m = match("/p/:project/threads", path))) return <ThreadsScreen project={m.project as string} />;
   if ((m = match("/p/:project/schedules", path))) return <SchedulesScreen project={m.project as string} />;
   if ((m = match("/p/:project/schedules/:id", path)))

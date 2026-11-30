@@ -33,7 +33,8 @@ struct ProjectSettingsSheet: View {
     }
 }
 
-/// A project's Settings: the project's name, instructions, environment and which threads can see each other.
+/// A project's Settings: the project's name, instructions, environment, which threads can see each other, and the
+/// computer its coordinator runs on.
 struct ProjectSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -82,6 +83,16 @@ struct ProjectSettings: View {
                     Sep()
                     Cell("Repositories", value: p.repos.joined(separator: ", "))
                 }
+                Sep()
+                NavigationLink {
+                    CoordinatorPage(project: project)
+                } label: {
+                    Cell("Coordinator", chevron: true) {
+                        Text(client.fleet().machines.first { $0.id == p?.coordinatorMachine }?.name ?? "")
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("project-coordinator")
             }
             Group2(head: "Mascot") {
                 MascotPicker(look: $look, tone: $tone)
@@ -95,6 +106,7 @@ struct ProjectSettings: View {
         .region("project-settings")
         .onAppear(perform: fill)
         .onChange(of: p?.name) { _, _ in if !busy { fill() } }
+        .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }
 
     private func fill() {

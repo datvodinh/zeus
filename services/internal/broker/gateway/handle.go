@@ -29,6 +29,12 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
+	case *pb.Request_RelayCall:
+		res, err := s.Relay.Call(ctx, a.who.UserID, p.RelayCall)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_RelayResult{RelayResult: res}}, nil
 	case *pb.Request_ProjectList:
 		out, err := s.Projects.List(ctx, p.ProjectList.GetArchived())
 		if err != nil {
@@ -190,6 +196,11 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return &pb.Response{Result: &pb.Response_Machines{Machines: &pb.Machines{Machines: ms}}}, nil
 	case *pb.Request_MachineDecide:
 		md := p.MachineDecide
+		if md.Role != "" && (md.Decision == "update" || md.Decision == "approve") {
+			if err := s.host.SetMachineRole(ctx, a.who, md.Machine, md.Role); err != nil {
+				return nil, err
+			}
+		}
 		if md.Decision == "update" && (md.HostScreen != nil || md.AgentsOnHost != nil) {
 			if err := s.host.SetHostScreen(ctx, a.who, md.Machine, md.HostScreen, md.AgentsOnHost); err != nil {
 				return nil, err

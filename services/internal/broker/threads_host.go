@@ -102,6 +102,15 @@ func (h chatHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.
 
 func (h chatHost) Machines(ctx context.Context) ([]*pb.Machine, error) { return h.s.machines.List(ctx) }
 
+func (h chatHost) HostChanged(ctx context.Context, project string, machines ...string) {
+	h.s.projects.Changed(ctx, project, true)
+	for _, m := range machines {
+		if m != "" {
+			h.s.machines.Changed(ctx, m)
+		}
+	}
+}
+
 // wake queues one coordinator turn for a project.
 func (s *Server) wake(ctx context.Context, project, kind, env string) {
 	s.coordinator.Wake(ctx, project, kind, env)

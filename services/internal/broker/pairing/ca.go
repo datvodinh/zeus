@@ -19,6 +19,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"example.com/app/services/internal/common/relaytoken"
 )
 
 // CA signs the broker's daemon-listener certificate and every machine's client certificate.
@@ -135,6 +137,10 @@ func (ca *CA) ClientCert(machineID string, pub ed25519.PublicKey) ([]byte, error
 	}
 	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), nil
 }
+
+// RelayToken signs a relay token (ADR 0007) with the CA key, apart from certificates by the token's own domain
+// prefix. Every paired computer pinned this CA, so each can check the token.
+func (ca *CA) RelayToken(c relaytoken.Claims) string { return relaytoken.Sign(ca.key, c) }
 
 // Pool returns a cert pool holding only this CA.
 func (ca *CA) Pool() *x509.CertPool {

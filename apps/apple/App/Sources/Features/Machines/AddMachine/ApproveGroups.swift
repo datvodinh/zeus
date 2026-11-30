@@ -21,17 +21,24 @@ struct ApproveGroups: View {
                 .padding(.horizontal, Theme.S.cell)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: CGFloat(66).grown, alignment: .leading)
+                Sep()
+                ToggleCell(label: "Runs Threads", isOn: $draft.runsThreads, id: "approve-runs-threads")
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Header(text: "Environment")
-                FormSegments(
-                    id: "approve-env", options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
-                    selection: $draft.env)
+            // A computer that runs coordinators only has no environment or agents to choose.
+            Group {
+                VStack(alignment: .leading, spacing: 0) {
+                    Header(text: "Environment")
+                    FormSegments(
+                        id: "approve-env", options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
+                        selection: $draft.env)
+                }
+                Group2 {
+                    Cell("Agents", action: agents) { ApproveCount(on: chosen, of: offered.count) }
+                        .accessibilityIdentifier("approve-agents")
+                }
             }
-            Group2 {
-                Cell("Agents", action: agents) { ApproveCount(on: chosen, of: offered.count) }
-                    .accessibilityIdentifier("approve-agents")
-            }
+            .opacity(draft.runsThreads ? 1 : 0.4)
+            .disabled(!draft.runsThreads)
         }
         .region("approve-machine")
     }

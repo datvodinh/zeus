@@ -31,6 +31,7 @@ enum GitScenarios {
     static let coordinator = #"""
         {"rules":[
          {"match":["chat.message","start:"],"steps":[{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","repo":"acme/web"}}}]},
+         {"match":["chat.message","which draft"],"steps":[{"mcp":"post_message","args":{"text":"[#143](pr:acme/web#143) is the one."}}]},
          {"match":["chat.message","what is open"],"steps":[{"mcp":"post_message","args":{"text":"The refund fix is [#142](pr:acme/web#142) and its checks passed.\n\nAlso today [#139](pr:acme/web#139) merged, [#143](pr:acme/web#143) is still a draft, and I closed [#137](pr:acme/web#137).\n\nThe closed one is covered by [a1b2c3d](commit:acme/web@a1b2c3d4e5)."}}]},
          {"match":["New event"],"steps":[{"sleep_ms":1}]}
         ]}

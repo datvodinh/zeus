@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/machines.proto.
  */
 export const file_protocol_v1_machines: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiOgoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRILCgNlbnYYAyABKAkiDQoLTWFjaGluZUxpc3Qi2AEKDU1hY2hpbmVEZWNpZGUSDwoHbWFjaGluZRgBIAEoCRIQCghkZWNpc2lvbhgCIAEoCRILCgNlbnYYAyABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBAUIPCg1faG9zdF9zY3JpcHRzQg4KDF9ob3N0X3NjcmVlbkIRCg9fYWdlbnRzX29uX2hvc3QiGgoJQ2hhbGxlbmdlEg0KBW5vbmNlGAEgASgJIlEKCFBhaXJKb2luEgwKBGNvZGUYASABKAkSEgoKcHVibGljX2tleRgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUiHgoJUGFpclByb3ZlEhEKCXNpZ25hdHVyZRgBIAEoCSJWCgpQYWlyUmVzdWx0EhIKCm1hY2hpbmVfaWQYASABKAkSEAoIY2VydF9wZW0YAiABKAkSDgoGY2FfcGVtGAMgASgJEhIKCmRhZW1vbl91cmwYBCABKAkiVgoLRGFlbW9uSGVsbG8SEQoJc2lnbmF0dXJlGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSIwoFZmFjdHMYAyABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIlsKC0hlbGxvUmVzdWx0EiUKB21hY2hpbmUYASABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lEhAKCGNlcnRfcGVtGAIgASgJEhMKC2hlYXJ0YmVhdF9zGAMgASgFIhkKCUhlYXJ0YmVhdBIMCgRydW5zGAEgAygJIlcKCVNldHVwQ29kZRIMCgRjb2RlGAEgASgJEg8KB2NvbW1hbmQYAiABKAkSEgoKZXhwaXJlc19tcxgDIAEoAxIXCg93aW5kb3dzX2NvbW1hbmQYBCABKAkiMgoITWFjaGluZXMSJgoIbWFjaGluZXMYASADKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIo8BCg1DYXBhYmlsaXR5UnVuEgwKBGNhbGwYASABKAkSDwoHY29tbWFuZBgCIAEoCRIyCgRhcmdzGAMgAygLMiQucHJvdG9jb2wudjEuQ2FwYWJpbGl0eVJ1bi5BcmdzRW50cnkaKwoJQXJnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXgoQQ2FwYWJpbGl0eVJlc3VsdBIMCgRjYWxsGAEgASgJEgwKBGV4aXQYAiABKAUSDAoEcm93cxgDIAMoCRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiHAoJTm9kZUNhbGxzEg8KB21hY2hpbmUYASABKAkiUQoORGV2aWNlUmVnaXN0ZXISDQoFdG9rZW4YASABKAkSEAoIcGxhdGZvcm0YAiABKAkSDQoFdG9waWMYAyABKAkSDwoHc2FuZGJveBgEIAEoCCIhChBEZXZpY2VVbnJlZ2lzdGVyEg0KBXRva2VuGAEgASgJIj4KDE5vZGVDYWxsTGlzdBIuCgVjYWxscxgBIAMoCzIfLnByb3RvY29sLnYxLkNhcGFiaWxpdHlDYWxsSW5mbyIzCgxEYWVtb25VcGRhdGUSEAoIbWFuaWZlc3QYASABKAwSEQoJc2lnbmF0dXJlGAIgASgMQjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiOgoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRILCgNlbnYYAyABKAkiDQoLTWFjaGluZUxpc3Qi5gEKDU1hY2hpbmVEZWNpZGUSDwoHbWFjaGluZRgBIAEoCRIQCghkZWNpc2lvbhgCIAEoCRILCgNlbnYYAyABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBARIMCgRyb2xlGAggASgJQg8KDV9ob3N0X3NjcmlwdHNCDgoMX2hvc3Rfc2NyZWVuQhEKD19hZ2VudHNfb25faG9zdCIaCglDaGFsbGVuZ2USDQoFbm9uY2UYASABKAkiUQoIUGFpckpvaW4SDAoEY29kZRgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgJEiMKBWZhY3RzGAMgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZSIeCglQYWlyUHJvdmUSEQoJc2lnbmF0dXJlGAEgASgJIlYKClBhaXJSZXN1bHQSEgoKbWFjaGluZV9pZBgBIAEoCRIQCghjZXJ0X3BlbRgCIAEoCRIOCgZjYV9wZW0YAyABKAkSEgoKZGFlbW9uX3VybBgEIAEoCSJWCgtEYWVtb25IZWxsbxIRCglzaWduYXR1cmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUiWwoLSGVsbG9SZXN1bHQSJQoHbWFjaGluZRgBIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUSEAoIY2VydF9wZW0YAiABKAkSEwoLaGVhcnRiZWF0X3MYAyABKAUiGQoJSGVhcnRiZWF0EgwKBHJ1bnMYASADKAkiVwoJU2V0dXBDb2RlEgwKBGNvZGUYASABKAkSDwoHY29tbWFuZBgCIAEoCRISCgpleHBpcmVzX21zGAMgASgDEhcKD3dpbmRvd3NfY29tbWFuZBgEIAEoCSIyCghNYWNoaW5lcxImCghtYWNoaW5lcxgBIAMoCzIULnByb3RvY29sLnYxLk1hY2hpbmUijwEKDUNhcGFiaWxpdHlSdW4SDAoEY2FsbBgBIAEoCRIPCgdjb21tYW5kGAIgASgJEjIKBGFyZ3MYAyADKAsyJC5wcm90b2NvbC52MS5DYXBhYmlsaXR5UnVuLkFyZ3NFbnRyeRorCglBcmdzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJeChBDYXBhYmlsaXR5UmVzdWx0EgwKBGNhbGwYASABKAkSDAoEZXhpdBgCIAEoBRIMCgRyb3dzGAMgAygJEhEKCXRydW5jYXRlZBgEIAEoCBINCgVlcnJvchgFIAEoCSIcCglOb2RlQ2FsbHMSDwoHbWFjaGluZRgBIAEoCSJRCg5EZXZpY2VSZWdpc3RlchINCgV0b2tlbhgBIAEoCRIQCghwbGF0Zm9ybRgCIAEoCRINCgV0b3BpYxgDIAEoCRIPCgdzYW5kYm94GAQgASgIIiEKEERldmljZVVucmVnaXN0ZXISDQoFdG9rZW4YASABKAkiPgoMTm9kZUNhbGxMaXN0Ei4KBWNhbGxzGAEgAygLMh8ucHJvdG9jb2wudjEuQ2FwYWJpbGl0eUNhbGxJbmZvIjMKDERhZW1vblVwZGF0ZRIQCghtYW5pZmVzdBgBIAEoDBIRCglzaWduYXR1cmUYAiABKAwiUwoJUmVsYXlDYWxsEg8KB3Byb2plY3QYASABKAkSLQoJaG9zdF9pbmZvGAogASgLMhgucHJvdG9jb2wudjEuSG9zdEluZm9HZXRIAEIGCgRjYWxsIg0KC0hvc3RJbmZvR2V0IkMKC1JlbGF5UmVzdWx0EioKCWhvc3RfaW5mbxgKIAEoCzIVLnByb3RvY29sLnYxLkhvc3RJbmZvSABCCAoGcmVzdWx0Im8KCEhvc3RJbmZvEg8KB21hY2hpbmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIRCgloYXJuZXNzZXMYAyADKAkSDQoFdHVybnMYBCABKAUSEAoIaGFzX2hvbWUYBSABKAgSDQoFYXRfbXMYBiABKAMiNwoMUmVsYXlSZXF1ZXN0EgoKAmlkGAEgASgJEg0KBXRva2VuGAIgASgJEgwKBGNhbGwYAyABKAwibQoKUmVsYXlSZXBseRIKCgJpZBgBIAEoCRIoCgZyZXN1bHQYAiABKAsyGC5wcm90b2NvbC52MS5SZWxheVJlc3VsdBISCgplcnJvcl9jb2RlGAMgASgJEhUKDWVycm9yX21lc3NhZ2UYBCABKAlCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * SetupCodeCreate starts pairing a machine.
@@ -115,6 +115,14 @@ export type MachineDecide = Message<"protocol.v1.MachineDecide"> & {
    * @generated from field: optional bool agents_on_host = 7;
    */
   agentsOnHost?: boolean | undefined;
+
+  /**
+   * approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+   * role. A capability node's role does not change.
+   *
+   * @generated from field: string role = 8;
+   */
+  role: string;
 };
 
 /**
@@ -546,4 +554,203 @@ export type DaemonUpdate = Message<"protocol.v1.DaemonUpdate"> & {
  */
 export const DaemonUpdateSchema: GenMessage<DaemonUpdate> = /*@__PURE__*/
   messageDesc(file_protocol_v1_machines, 18);
+
+/**
+ * RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
+ * computer can check, passes the call on and returns the answer. It stores neither.
+ *
+ * @generated from message protocol.v1.RelayCall
+ */
+export type RelayCall = Message<"protocol.v1.RelayCall"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from oneof protocol.v1.RelayCall.call
+   */
+  call: {
+    /**
+     * @generated from field: protocol.v1.HostInfoGet host_info = 10;
+     */
+    value: HostInfoGet;
+    case: "hostInfo";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message protocol.v1.RelayCall.
+ * Use `create(RelayCallSchema)` to create a new message.
+ */
+export const RelayCallSchema: GenMessage<RelayCall> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 19);
+
+/**
+ * HostInfoGet asks the coordinator's computer how it is.
+ *
+ * @generated from message protocol.v1.HostInfoGet
+ */
+export type HostInfoGet = Message<"protocol.v1.HostInfoGet"> & {
+};
+
+/**
+ * Describes the message protocol.v1.HostInfoGet.
+ * Use `create(HostInfoGetSchema)` to create a new message.
+ */
+export const HostInfoGetSchema: GenMessage<HostInfoGet> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 20);
+
+/**
+ * RelayResult is the computer's answer to a RelayCall.
+ *
+ * @generated from message protocol.v1.RelayResult
+ */
+export type RelayResult = Message<"protocol.v1.RelayResult"> & {
+  /**
+   * @generated from oneof protocol.v1.RelayResult.result
+   */
+  result: {
+    /**
+     * @generated from field: protocol.v1.HostInfo host_info = 10;
+     */
+    value: HostInfo;
+    case: "hostInfo";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message protocol.v1.RelayResult.
+ * Use `create(RelayResultSchema)` to create a new message.
+ */
+export const RelayResultSchema: GenMessage<RelayResult> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 21);
+
+/**
+ * HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
+ *
+ * @generated from message protocol.v1.HostInfo
+ */
+export type HostInfo = Message<"protocol.v1.HostInfo"> & {
+  /**
+   * The Machine id of the computer that answered.
+   *
+   * @generated from field: string machine = 1;
+   */
+  machine: string;
+
+  /**
+   * Its daemon's version.
+   *
+   * @generated from field: string version = 2;
+   */
+  version: string;
+
+  /**
+   * The harnesses it found installed.
+   *
+   * @generated from field: repeated string harnesses = 3;
+   */
+  harnesses: string[];
+
+  /**
+   * Coordinator turns running on it now, over all the projects it hosts.
+   *
+   * @generated from field: int32 turns = 4;
+   */
+  turns: number;
+
+  /**
+   * It holds the coordinator's home for this project (the host's session and files live there).
+   *
+   * @generated from field: bool has_home = 5;
+   */
+  hasHome: boolean;
+
+  /**
+   * Its clock when it answered.
+   *
+   * @generated from field: int64 at_ms = 6;
+   */
+  atMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.HostInfo.
+ * Use `create(HostInfoSchema)` to create a new message.
+ */
+export const HostInfoSchema: GenMessage<HostInfo> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 22);
+
+/**
+ * RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
+ *
+ * @generated from message protocol.v1.RelayRequest
+ */
+export type RelayRequest = Message<"protocol.v1.RelayRequest"> & {
+  /**
+   * Pairs the RelayReply with this request.
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * Who asks and for what, signed by the broker's CA key (services/internal/common/relaytoken). The computer checks
+   * the signature, that the token names this computer and these exact call bytes, and that it has not run out.
+   *
+   * @generated from field: string token = 2;
+   */
+  token: string;
+
+  /**
+   * The RelayCall, in protobuf binary, so the token can name its bytes.
+   *
+   * @generated from field: bytes call = 3;
+   */
+  call: Uint8Array;
+};
+
+/**
+ * Describes the message protocol.v1.RelayRequest.
+ * Use `create(RelayRequestSchema)` to create a new message.
+ */
+export const RelayRequestSchema: GenMessage<RelayRequest> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 23);
+
+/**
+ * RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
+ *
+ * @generated from message protocol.v1.RelayReply
+ */
+export type RelayReply = Message<"protocol.v1.RelayReply"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: protocol.v1.RelayResult result = 2;
+   */
+  result?: RelayResult | undefined;
+
+  /**
+   * Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
+   *
+   * @generated from field: string error_code = 3;
+   */
+  errorCode: string;
+
+  /**
+   * @generated from field: string error_message = 4;
+   */
+  errorMessage: string;
+};
+
+/**
+ * Describes the message protocol.v1.RelayReply.
+ * Use `create(RelayReplySchema)` to create a new message.
+ */
+export const RelayReplySchema: GenMessage<RelayReply> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 24);
 

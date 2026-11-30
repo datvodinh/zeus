@@ -44,6 +44,9 @@ type MachinesHost interface {
 	ReplacePaused(ctx context.Context)
 	// ClearPairing clears the Inbox item for a pairing that was decided.
 	ClearPairing(ctx context.Context, machine, status string)
+	// HostHarnesses are the coordinator's host harnesses; HostedProjects the projects whose coordinator runs on a computer.
+	HostHarnesses(ctx context.Context) []string
+	HostedProjects(ctx context.Context, machine string) []string
 }
 
 func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
@@ -102,7 +105,10 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	online := s.online.Is(m.ID)
 	runs, _ := s.q.ActiveRunsOnMachine(ctx, pgval.PText(m.ID))
 	last, _ := s.q.LastRunAtOnMachine(ctx, pgval.PText(m.ID))
-	return machinePB(m, online, len(runs), last)
+	v := machinePB(m, online, len(runs), last)
+	v.CanHost, v.HostBlocker = CanHost(m, s.host.HostHarnesses(ctx))
+	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
+	return v
 }
 
 func (s *Machines) Decide(ctx context.Context, who string, id, decision string) error {

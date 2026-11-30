@@ -113,7 +113,7 @@ struct DiffWell: View {
         return VStack(spacing: 0) {
             if !thread.isEmpty {
                 item("Ask the Thread", "arrowshape.turn.up.left", "ask-thread") {
-                    Quotes.shared.held[thread] = Patch.quote(file.path, lines)
+                    Quotes.shared.ask(thread, Patch.quote(file.path, lines))
                     show(thread)
                 }
             }

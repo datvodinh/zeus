@@ -26,6 +26,7 @@ import (
 	"example.com/app/services/internal/broker/models"
 	"example.com/app/services/internal/broker/nodes"
 	"example.com/app/services/internal/broker/projects"
+	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/broker/sessions"
 	"example.com/app/services/internal/broker/threads"
@@ -56,6 +57,7 @@ type Parts struct {
 	Models      *models.Service
 	Nodes       *nodes.Service
 	Projects    *projects.Service
+	Relay       *relay.Service
 	Schedules   *schedules.Service
 	Sessions    *sessions.Service
 	Steps       *threads.Steps
@@ -72,6 +74,7 @@ type Host interface {
 	SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error
 	ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
+	SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error
 	RepoList(ctx context.Context) ([]string, error)
 	OutputList(ctx context.Context, project string) (*pb.Outputs, error)
 	Usages(ctx context.Context) ([]*pb.Usage, error)

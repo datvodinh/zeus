@@ -3,7 +3,7 @@ import CoreFFI
 import Foundation
 import SwiftUI
 
-/// What a message names (contract 20): threads, pull requests and commits. A link to a pull request the app does not
+/// What a message names (contract 21): threads, pull requests and commits. A link to a pull request the app does not
 /// know stays the text it was.
 enum Names {
     enum Piece: Equatable {

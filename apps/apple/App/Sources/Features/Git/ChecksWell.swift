@@ -56,7 +56,7 @@ struct ChecksWell: View {
 
     private func row(_ c: Protocol_V1_CheckRun) -> some View {
         HStack(spacing: 12) {
-            CheckMark(state: c.state)
+            CheckMark(state: c.state, tint: Theme.text)
             Text(c.name).font(.scaled(size: 17)).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 8)
             Text(c.detail.isEmpty ? Self.word(c.state) : c.detail)
@@ -93,6 +93,7 @@ struct ChecksWell: View {
 /// A check's glyph: the check, the red × or, while it runs, the ring.
 struct CheckMark: View {
     let state: String
+    var tint = Theme.text2
 
     var body: some View {
         switch state {
@@ -100,9 +101,9 @@ struct CheckMark: View {
             Circle().fill(Theme.gitClosed).frame(width: 14, height: 14)
                 .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(.white))
         case "passed":
-            Image(systemName: "checkmark").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).frame(width: 14, height: 14)
+            Image(systemName: "checkmark").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(tint).frame(width: 14, height: 14)
         default:
-            Circle().strokeBorder(Theme.text2, lineWidth: 1.6).frame(width: 10, height: 10).frame(width: 14, height: 14)
+            Circle().strokeBorder(tint, lineWidth: 1.6).frame(width: 10, height: 10).frame(width: 14, height: 14)
         }
     }
 }

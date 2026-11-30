@@ -1,5 +1,5 @@
-import { coordinator } from "../support/scenarios.ts";
-import { expect, startThread, test } from "../support/stack.ts";
+import { coordinator } from "../../support/scenarios.ts";
+import { expect, startThread, test } from "../../support/stack.ts";
 
 const commands = JSON.stringify({
   commands: [

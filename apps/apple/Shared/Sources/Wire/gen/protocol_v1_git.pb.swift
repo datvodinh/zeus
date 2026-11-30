@@ -8,7 +8,7 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-// Git in the chat (contract 20): pull requests, what they change, their checks, merging, and a thread's own changes.
+// Git in the chat (contract 21): pull requests, what they change, their checks, merging, and a thread's own changes.
 
 import SwiftProtobuf
 

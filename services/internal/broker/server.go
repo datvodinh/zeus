@@ -61,6 +61,8 @@ type Config struct {
 	// HandBack is how long a desktop you drive stays yours once the app goes to the background or quiet.
 	HandBack    time.Duration
 	ApprovalTTL time.Duration
+	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
+	RelayTimeout time.Duration
 	// How long ask_user waits for a quick answer before the agent goes on.
 	QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.

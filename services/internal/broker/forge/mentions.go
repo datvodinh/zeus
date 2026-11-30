@@ -14,7 +14,7 @@ import (
 )
 
 // A message names a pull request as [#142](pr:owner/name#142) or by its address on the code host; the apps draw both
-// as the same chip (contract 20). Only the project's own pull requests are followed: one elsewhere stays a plain link.
+// as the same chip (contract 21). Only the project's own pull requests are followed: one elsewhere stays a plain link.
 
 var (
 	prLink = regexp.MustCompile(`\[([^\]\n]*)\]\(pr:([A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+)#([0-9]{1,9})\)`)

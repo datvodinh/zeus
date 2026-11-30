@@ -50,7 +50,7 @@ The one exception is a property test for each fixed bug, beside the Go code it c
 
 | Lane | Where | Run |
 | --- | --- | --- |
-| `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap, LiveKit | `mise run e2e:go` |
+| `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap, LiveKit. A test can speak as a paired machine (`Machine.Raw`) or take the broker's place in front of real daemons with the broker's own CA (`Broker.StandIn`) | `mise run e2e:go` |
 | `e2e/web` | Playwright against the built web app on real brokers, at Mac and iPhone widths | `mise run e2e:web` |
 | `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On the self-hosted Mac ([apple-runner.md](apple-runner.md)) |
 

@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-/// A pull request as GitHub last said: the chip's mark and the page's first lines (contract 20).
+/// A pull request as GitHub last said: the chip's mark and the page's first lines (contract 21).
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]

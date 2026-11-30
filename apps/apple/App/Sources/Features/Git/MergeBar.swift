@@ -52,6 +52,8 @@ struct MergeBar: ViewModifier {
                                 .accessibilityIdentifier("merge")
                         }
                     }
+                    // Glass in a container does not take its button's own dimming.
+                    .opacity(Merge.waits(p) ? 0.4 : 1)
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.bottom, nav.desk ? 20 : 4)
                 }

@@ -6,7 +6,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// git answers the app's requests about pull requests and a thread's changes (contract 20).
+// git answers the app's requests about pull requests and a thread's changes (contract 21).
 func (a *session) git(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	f := a.s.Forge
 	switch p := req.Params.(type) {

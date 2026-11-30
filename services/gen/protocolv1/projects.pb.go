@@ -37,9 +37,12 @@ type ProjectCreate struct {
 	Icon  string `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty"`
 	Color string `protobuf:"bytes,8,opt,name=color,proto3" json:"color,omitempty"`
 	// A key from design/avatars.json; empty: the broker picks one (contract 18).
-	Avatar        string `protobuf:"bytes,9,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Avatar string `protobuf:"bytes,9,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	// The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
+	// at the project's first turn.
+	CoordinatorMachine string `protobuf:"bytes,10,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ProjectCreate) Reset() {
@@ -135,6 +138,13 @@ func (x *ProjectCreate) GetAvatar() string {
 	return ""
 }
 
+func (x *ProjectCreate) GetCoordinatorMachine() string {
+	if x != nil {
+		return x.CoordinatorMachine
+	}
+	return ""
+}
+
 // ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
 // ProjectCreate; answers ProjectResult.
 type ProjectUpdate struct {
@@ -149,9 +159,11 @@ type ProjectUpdate struct {
 	Icon              string                 `protobuf:"bytes,8,opt,name=icon,proto3" json:"icon,omitempty"`
 	Color             string                 `protobuf:"bytes,9,opt,name=color,proto3" json:"color,omitempty"`
 	// Empty keeps the current avatar.
-	Avatar        string `protobuf:"bytes,10,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Avatar string `protobuf:"bytes,10,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	// Empty keeps the current computer. Another one starts a new host session there.
+	CoordinatorMachine string `protobuf:"bytes,11,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ProjectUpdate) Reset() {
@@ -250,6 +262,13 @@ func (x *ProjectUpdate) GetColor() string {
 func (x *ProjectUpdate) GetAvatar() string {
 	if x != nil {
 		return x.Avatar
+	}
+	return ""
+}
+
+func (x *ProjectUpdate) GetCoordinatorMachine() string {
+	if x != nil {
+		return x.CoordinatorMachine
 	}
 	return ""
 }
@@ -597,7 +616,7 @@ var File_protocol_v1_projects_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xfc\x01\n" +
+	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xad\x02\n" +
 	"\rProjectCreate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x12\x14\n" +
@@ -607,7 +626,9 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x12session_visibility\x18\x06 \x01(\tR\x11sessionVisibility\x12\x12\n" +
 	"\x04icon\x18\a \x01(\tR\x04icon\x12\x14\n" +
 	"\x05color\x18\b \x01(\tR\x05color\x12\x16\n" +
-	"\x06avatar\x18\t \x01(\tR\x06avatar\"\x8c\x02\n" +
+	"\x06avatar\x18\t \x01(\tR\x06avatar\x12/\n" +
+	"\x13coordinator_machine\x18\n" +
+	" \x01(\tR\x12coordinatorMachine\"\xbd\x02\n" +
 	"\rProjectUpdate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -619,7 +640,8 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x04icon\x18\b \x01(\tR\x04icon\x12\x14\n" +
 	"\x05color\x18\t \x01(\tR\x05color\x12\x16\n" +
 	"\x06avatar\x18\n" +
-	" \x01(\tR\x06avatar\"\n" +
+	" \x01(\tR\x06avatar\x12/\n" +
+	"\x13coordinator_machine\x18\v \x01(\tR\x12coordinatorMachine\"\n" +
 	"\n" +
 	"\bRepoList\"\x1d\n" +
 	"\x05Repos\x12\x14\n" +

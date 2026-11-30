@@ -19,6 +19,7 @@ import (
 	"example.com/app/services/internal/broker/models"
 	"example.com/app/services/internal/broker/nodes"
 	"example.com/app/services/internal/broker/projects"
+	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/broker/sessions"
 	"example.com/app/services/internal/broker/threads"
@@ -69,6 +70,7 @@ type projectSide struct {
 type edge struct {
 	gateway *gateway.App
 	daemons *gateway.Daemons
+	relay   *relay.Service
 }
 
 //nolint:gocritic // hugeParam: called once at start
@@ -107,10 +109,11 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		Hub: f.hub, Messages: f.messages, Sessions: f.sessions,
 		Memory: f.memory, Inbox: f.inbox, Files: f.files, Schedules: f.schedules, Logins: f.logins,
 	}, chatHost{hubHost{threadsHost{s}}})
+	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
 	parts := gateway.Parts{
 		Agents: f.agents, Credentials: f.credentials, Desktops: f.desktops, Files: f.files, Forge: f.forge,
 		Hub: f.hub, Inbox: f.inbox, Logins: f.logins, Messages: f.messages, Models: f.models, Nodes: f.nodes, Projects: f.projects, Schedules: f.schedules,
-		Sessions: f.sessions, Steps: f.steps,
+		Sessions: f.sessions, Steps: f.steps, Relay: f.relay,
 	}
 	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{chatHost{hubHost{threadsHost{s}}}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},

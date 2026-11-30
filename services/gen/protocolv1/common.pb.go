@@ -168,9 +168,13 @@ type Project struct {
 	// No notifications except questions.
 	Muted bool `protobuf:"varint,19,opt,name=muted,proto3" json:"muted,omitempty"`
 	// Out of the list (project.list {archived: true} lists them); no notifications except questions.
-	Archived      bool `protobuf:"varint,20,opt,name=archived,proto3" json:"archived,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Archived bool `protobuf:"varint,20,opt,name=archived,proto3" json:"archived,omitempty"`
+	// The computer that runs the project's coordinator (a Machine id). Empty until one is chosen or taken.
+	CoordinatorMachine string `protobuf:"bytes,21,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`
+	// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+	CoordinatorState string `protobuf:"bytes,22,opt,name=coordinator_state,json=coordinatorState,proto3" json:"coordinator_state,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -341,6 +345,20 @@ func (x *Project) GetArchived() bool {
 		return x.Archived
 	}
 	return false
+}
+
+func (x *Project) GetCoordinatorMachine() string {
+	if x != nil {
+		return x.CoordinatorMachine
+	}
+	return ""
+}
+
+func (x *Project) GetCoordinatorState() string {
+	if x != nil {
+		return x.CoordinatorState
+	}
+	return ""
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -773,7 +791,7 @@ type Machine struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// computer | code | capability
+	// computer | code | capability | coordinator (runs coordinators only)
 	Role      string   `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	Env       string   `protobuf:"bytes,4,opt,name=env,proto3" json:"env,omitempty"`
 	Os        string   `protobuf:"bytes,5,opt,name=os,proto3" json:"os,omitempty"`
@@ -797,9 +815,15 @@ type Machine struct {
 	// When its last run started or ended; 0 if it never ran one.
 	LastActiveMs int64 `protobuf:"varint,18,opt,name=last_active_ms,json=lastActiveMs,proto3" json:"last_active_ms,omitempty"`
 	// The screens it can show.
-	Screen        *MachineScreen `protobuf:"bytes,19,opt,name=screen,proto3" json:"screen,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Screen *MachineScreen `protobuf:"bytes,19,opt,name=screen,proto3" json:"screen,omitempty"`
+	// It can run a project's coordinator: approved, not a capability node, and it has a coordinator host's CLI.
+	CanHost bool `protobuf:"varint,20,opt,name=can_host,json=canHost,proto3" json:"can_host,omitempty"`
+	// Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
+	HostBlocker string `protobuf:"bytes,21,opt,name=host_blocker,json=hostBlocker,proto3" json:"host_blocker,omitempty"`
+	// The projects whose coordinator runs on it (Project ids).
+	HostedProjects []string `protobuf:"bytes,22,rep,name=hosted_projects,json=hostedProjects,proto3" json:"hosted_projects,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Machine) Reset() {
@@ -961,6 +985,27 @@ func (x *Machine) GetLastActiveMs() int64 {
 func (x *Machine) GetScreen() *MachineScreen {
 	if x != nil {
 		return x.Screen
+	}
+	return nil
+}
+
+func (x *Machine) GetCanHost() bool {
+	if x != nil {
+		return x.CanHost
+	}
+	return false
+}
+
+func (x *Machine) GetHostBlocker() string {
+	if x != nil {
+		return x.HostBlocker
+	}
+	return ""
+}
+
+func (x *Machine) GetHostedProjects() []string {
+	if x != nil {
+		return x.HostedProjects
 	}
 	return nil
 }
@@ -2458,7 +2503,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\xd2\x04\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xb0\x05\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2481,7 +2526,9 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x0eopen_questions\x18\x11 \x01(\x05R\ropenQuestions\x12\x16\n" +
 	"\x06pinned\x18\x12 \x01(\bR\x06pinned\x12\x14\n" +
 	"\x05muted\x18\x13 \x01(\bR\x05muted\x12\x1a\n" +
-	"\barchived\x18\x14 \x01(\bR\barchived\"\x85\x01\n" +
+	"\barchived\x18\x14 \x01(\bR\barchived\x12/\n" +
+	"\x13coordinator_machine\x18\x15 \x01(\tR\x12coordinatorMachine\x12+\n" +
+	"\x11coordinator_state\x18\x16 \x01(\tR\x10coordinatorState\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +
@@ -2526,7 +2573,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x9a\x04\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x81\x05\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2548,7 +2595,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\fhost_scripts\x18\x10 \x01(\bR\vhostScripts\x12:\n" +
 	"\bcommands\x18\x11 \x03(\v2\x1e.protocol.v1.CapabilityCommandR\bcommands\x12$\n" +
 	"\x0elast_active_ms\x18\x12 \x01(\x03R\flastActiveMs\x122\n" +
-	"\x06screen\x18\x13 \x01(\v2\x1a.protocol.v1.MachineScreenR\x06screen\"|\n" +
+	"\x06screen\x18\x13 \x01(\v2\x1a.protocol.v1.MachineScreenR\x06screen\x12\x19\n" +
+	"\bcan_host\x18\x14 \x01(\bR\acanHost\x12!\n" +
+	"\fhost_blocker\x18\x15 \x01(\tR\vhostBlocker\x12'\n" +
+	"\x0fhosted_projects\x18\x16 \x03(\tR\x0ehostedProjects\"|\n" +
 	"\rMachineScreen\x12\x18\n" +
 	"\asandbox\x18\x01 \x01(\bR\asandbox\x12\x12\n" +
 	"\x04host\x18\x02 \x01(\bR\x04host\x12\x17\n" +

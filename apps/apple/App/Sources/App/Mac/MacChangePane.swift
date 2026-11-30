@@ -67,11 +67,8 @@
                 .font(Theme.mono(14))
                 .foregroundStyle(Theme.text2)
                 .padding(.horizontal, Theme.S.edge + 4)
-                DiffWell(file: f, thread: change.thread(client)) { id in
-                    nav.returnToThread(id)
-                    nav.focusComposer += 1
-                }
-                .padding(.horizontal, 8)
+                DiffWell(file: f, thread: change.thread(client)) { nav.returnToThread($0) }
+                    .padding(.horizontal, 8)
             }
             .padding(.top, 24)
             .id(f.path)

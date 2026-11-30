@@ -117,6 +117,16 @@ sequenceDiagram
 7. At each turn end the daemon checkpoints the folder, the thread goes idle, and the coordinator gets a wake to
    report or resolve.
 
+## The relay
+
+The broker passes an app's call to the computer that hosts a project and returns the answer; it stores neither
+(`services/internal/broker/relay`, ADR 0007). The app sends `relay.call {project, call}`; the broker signs a token
+for that computer and those bytes ([security.md](security.md#relay-tokens)), pushes `relay_request` on the
+computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
+own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
+whether it holds a coordinator home. The project's records move behind this road in a later step; until then chat,
+threads and the rest are still answered by the broker.
+
 ## Wire protocol
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust

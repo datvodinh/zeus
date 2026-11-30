@@ -131,7 +131,7 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 		}
 		s.Hub.ResumeRunsOn(bg, d)
 		s.Hub.ReplacePaused(bg)
-		s.Coordinator.MachineOnline()
+		s.Coordinator.MachineOnline(bg, d.ID)
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
@@ -192,6 +192,8 @@ func (s *Daemons) handle(ctx context.Context, d *fleet.Machine, req *pb.Request)
 	case *pb.Request_DesktopReport:
 		s.Desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
 		return nil, nil
+	case *pb.Request_RelayReply:
+		return nil, s.Relay.Reply(d.ID, p.RelayReply)
 	case *pb.Request_WakeDone, *pb.Request_CoordTool, *pb.Request_CoordEvents:
 		return s.Coordinator.FromMachine(ctx, d, req)
 	case *pb.Request_LeaseGet:

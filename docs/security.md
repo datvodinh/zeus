@@ -147,6 +147,41 @@ onto the coordinator machine; until that step lands, see [gaps.md](gaps.md).
 
 Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with a token for that wake only.
 
+## Relay tokens
+
+An app reaches the computer that hosts a project through the broker's relay (`relay.call`, ADR 0007). The broker is
+the road, not the authority: the computer acts on a relayed call only by the token that comes with it
+(`services/internal/common/relaytoken`).
+
+```mermaid
+sequenceDiagram
+  participant A as App
+  participant B as Broker (relay)
+  participant M as Daemon (the project's computer)
+  A->>B: relay.call {project, call}
+  B->>B: signed in? project's computer connected?
+  B->>M: relay_request {id, token, call bytes}
+  M->>M: check token: CA signature, this computer, these bytes, this project, in time, not used before
+  M->>B: relay.reply {id, result or error}
+  B->>A: relay_result (nothing stored)
+```
+
+- **What a token says:** `id`, `user` (who asked), `machine` (the only computer that may answer), `project`, `sum`
+  (SHA-256 of the call's protobuf bytes) and `exp_ms` (two minutes from signing). It is the claims as JSON and an
+  Ed25519 signature, each in base64url, joined by a dot.
+- **Who signs:** the broker CA key, over `relay-token-v1\n` followed by the claims, so a token can never be read as
+  a certificate or the other way round. Every paired computer pinned that CA at pairing (`ca.pem`), so it checks
+  the token with no call back to the broker.
+- **What the computer refuses** (`daemon/relay.go`): a signature that does not verify, a token for another
+  computer, for other call bytes or another project, one past its time or lasting more than twice the two
+  minutes, one that names no user, and a token it has already answered. It answers `forbidden` with the reason.
+- **What the broker refuses:** a call from a socket that is not signed in, a project with no computer
+  (`unavailable`, reason `no_host`), a computer that is offline (`away`) or does not answer within `-relay-timeout`
+  (`timeout`), and an answer from any computer but the one it asked.
+- **What is not built yet:** the call's content is not sealed, so the broker can read what it relays; today that
+  is only `host_info`. Sealing end to end, and a signing key apart from the CA, come with the later steps
+  ([gaps.md](gaps.md)).
+
 ## Secrets: the vault and leases
 
 The sign-ins of Codex, OpenCode and Grok Build made from the app are sealed like Claude's token, as kind

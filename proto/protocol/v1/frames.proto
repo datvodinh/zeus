@@ -136,6 +136,10 @@ message Request {
     WakeDone wake_done = 81;
     CoordToolCall coord_tool = 82;
     CoordEvents coord_events = 83;
+
+    // relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
+    RelayCall relay_call = 150;
+    RelayReply relay_reply = 151;
   }
 }
 
@@ -189,6 +193,7 @@ message Response {
     PullRequest pull_request = 51;
     ChangedFiles changed_files = 52;
     CheckRuns check_runs = 53;
+    RelayResult relay_result = 60;
   }
 }
 
@@ -216,6 +221,7 @@ message Event {
     LoginRenew login_renew = 28;
     LoginUpdated login_updated = 29;
     DiffGet diff_get = 30;
+    RelayRequest relay_request = 31;
   }
 }
 

@@ -35,6 +35,9 @@ message MachineDecide {
   optional bool host_screen = 6;
   // update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
   optional bool agents_on_host = 7;
+  // approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+  // role. A capability node's role does not change.
+  string role = 8;
 }
 
 // Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
@@ -142,4 +145,61 @@ message NodeCallList {
 message DaemonUpdate {
   bytes manifest = 1;
   bytes signature = 2;
+}
+
+// The relay: an app's request to the computer that hosts a project, passed on by the broker (ADR 0007).
+
+// RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
+// computer can check, passes the call on and returns the answer. It stores neither.
+message RelayCall {
+  string project = 1;
+  oneof call {
+    HostInfoGet host_info = 10;
+  }
+}
+
+// HostInfoGet asks the coordinator's computer how it is.
+message HostInfoGet {}
+
+// RelayResult is the computer's answer to a RelayCall.
+message RelayResult {
+  oneof result {
+    HostInfo host_info = 10;
+  }
+}
+
+// HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
+message HostInfo {
+  // The Machine id of the computer that answered.
+  string machine = 1;
+  // Its daemon's version.
+  string version = 2;
+  // The harnesses it found installed.
+  repeated string harnesses = 3;
+  // Coordinator turns running on it now, over all the projects it hosts.
+  int32 turns = 4;
+  // It holds the coordinator's home for this project (the host's session and files live there).
+  bool has_home = 5;
+  // Its clock when it answered.
+  int64 at_ms = 6;
+}
+
+// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
+message RelayRequest {
+  // Pairs the RelayReply with this request.
+  string id = 1;
+  // Who asks and for what, signed by the broker's CA key (services/internal/common/relaytoken). The computer checks
+  // the signature, that the token names this computer and these exact call bytes, and that it has not run out.
+  string token = 2;
+  // The RelayCall, in protobuf binary, so the token can name its bytes.
+  bytes call = 3;
+}
+
+// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
+message RelayReply {
+  string id = 1;
+  RelayResult result = 2;
+  // Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
+  string error_code = 3;
+  string error_message = 4;
 }

@@ -249,6 +249,17 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
+- **The coordinator's computer (component 54, contract 20):** New Project has a Coordinator row
+  (`Features/Onboarding/CoordinatorRow.swift`, `features/onboarding/CoordinatorRow.tsx` on the web): the first
+  computer that can host (`MachineVm.canHost`), a menu with two or more (an offline one can't be chosen), and "Add a
+  Machine" with Create off when there is none. Project settings have a Coordinator row that opens the Coordinator
+  page (`Features/Projects/CoordinatorPage.swift`; `/p/<project>/coordinator` on the web, from the cpu button in the
+  chat's toolbar): the computer with Online or Offline under it, then Move To. While the coordinator's computer is
+  off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back".
+  Add a Machine and the computer's page have a "Runs Threads" switch; off dims Environment and Agents and approves
+  the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
+  four, then three and "+N"; the web shows the count) and "3 projects" under its name. The rest of component 54 (the
+  Mochi row, the repositories list, the first messages) is not built yet.
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:
@@ -295,7 +306,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The chat shows one
   daily brief at a time: a new one takes the place of the one before it.
-- **Git (iPhone, design system v2.5, contract 20):** `Features/Git`. `Prose` finds `pr:` and `commit:` links and
+- **Git (iPhone, design system v2.5, contract 21):** `Features/Git`. `Prose` finds `pr:` and `commit:` links and
   draws them as a mark and a number (`GitChips`, states folded by the core into `ChatView.pulls` and
   `ThreadView.pulls`); a thread's last message carries its changes chip (`GitRow`). A chip pushes `ChangePage`
   (`Nav.change`), a file pushes its `DiffPage`, with the previous and next file at the bottom. `ChangeModel` is one per

@@ -1,5 +1,5 @@
 -- +goose Up
--- The pull requests a project's chat and threads name (contract 20), as GitHub last said. body is the PullRequest the
+-- The pull requests a project's chat and threads name (contract 21), as GitHub last said. body is the PullRequest the
 -- apps get; what a pull request changes is read from GitHub when you open it and never kept here.
 CREATE TABLE pull_requests (
   project_id  text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,

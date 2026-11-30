@@ -171,7 +171,6 @@
         private func show(_ id: String) {
             if let project = client.thread(id).thread?.project { nav.showThread(project, id) }
             MacScenes.front(openWindow)
-            nav.focusComposer += 1
         }
     }
 #endif

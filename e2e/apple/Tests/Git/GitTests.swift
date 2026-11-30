@@ -1,6 +1,6 @@
 import XCTest
 
-/// Git in the chat (contract 20, design system 55) on iPhone, against a stand-in GitHub.
+/// Git in the chat (contract 21, design system 55) on iPhone, against a stand-in GitHub.
 final class GitTests: ShotCase {
     override var codeHost: Bool { true }
 
@@ -113,7 +113,11 @@ final class GitTests: ShotCase {
         picture("gchatm")
 
         // A pull request no thread opened: nobody to ask, only Copy; a draft cannot be merged.
-        link("pr:acme/web#143").tap()
+        // Asked for alone: a link's accessibility frame is off in a sentence with several marks.
+        send("which draft")
+        see(text("is the one"), 60)
+        hideKeyboard()
+        app.links.matching(identifier: "pr:acme/web#143").allElementsBoundByIndex.last?.tap()
         try await eventually("the draft's page") { self.el("change-state").exists && self.el("change-state").label == "Draft" }
         XCTAssertFalse(el("merge").isEnabled)
         XCTAssertFalse(el("change-thread").exists)

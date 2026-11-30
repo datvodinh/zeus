@@ -865,6 +865,23 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .coordEvents(newValue)}
   }
 
+  /// relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
+  public var relayCall: Protocol_V1_RelayCall {
+    get {
+      if case .relayCall(let v)? = _storage._params {return v}
+      return Protocol_V1_RelayCall()
+    }
+    set {_uniqueStorage()._params = .relayCall(newValue)}
+  }
+
+  public var relayReply: Protocol_V1_RelayReply {
+    get {
+      if case .relayReply(let v)? = _storage._params {return v}
+      return Protocol_V1_RelayReply()
+    }
+    set {_uniqueStorage()._params = .relayReply(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Params: Equatable, Sendable {
@@ -967,6 +984,9 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case wakeDone(Protocol_V1_WakeDone)
     case coordTool(Protocol_V1_CoordToolCall)
     case coordEvents(Protocol_V1_CoordEvents)
+    /// relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
+    case relayCall(Protocol_V1_RelayCall)
+    case relayReply(Protocol_V1_RelayReply)
 
   }
 
@@ -1357,6 +1377,14 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .checkRuns(newValue)}
   }
 
+  public var relayResult: Protocol_V1_RelayResult {
+    get {
+      if case .relayResult(let v)? = _storage._result {return v}
+      return Protocol_V1_RelayResult()
+    }
+    set {_uniqueStorage()._result = .relayResult(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Result: Equatable, Sendable {
@@ -1404,6 +1432,7 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case pullRequest(Protocol_V1_PullRequest)
     case changedFiles(Protocol_V1_ChangedFiles)
     case checkRuns(Protocol_V1_CheckRuns)
+    case relayResult(Protocol_V1_RelayResult)
 
   }
 
@@ -1588,6 +1617,14 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     set {kind = .diffGet(newValue)}
   }
 
+  public var relayRequest: Protocol_V1_RelayRequest {
+    get {
+      if case .relayRequest(let v)? = kind {return v}
+      return Protocol_V1_RelayRequest()
+    }
+    set {kind = .relayRequest(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Kind: Equatable, Sendable {
@@ -1612,6 +1649,7 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     case loginRenew(Protocol_V1_LoginRenew)
     case loginUpdated(Protocol_V1_LoginUpdated)
     case diffGet(Protocol_V1_DiffGet)
+    case relayRequest(Protocol_V1_RelayRequest)
 
   }
 
@@ -1811,7 +1849,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{3}login_file_changed\0\u{3}diff_report\0\u{4}\u{c}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{3}login_list\0\u{3}login_start\0\u{3}login_answer\0\u{3}login_cancel\0\u{3}login_end\0\u{4}\u{9}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{3}login_file_changed\0\u{3}diff_report\0\u{4}\u{c}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{3}login_list\0\u{3}login_start\0\u{3}login_answer\0\u{3}login_cancel\0\u{3}login_end\0\u{4}\u{9}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3101,6 +3139,32 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .threadDiff(v)
           }
         }()
+        case 150: try {
+          var v: Protocol_V1_RelayCall?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .relayCall(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .relayCall(v)
+          }
+        }()
+        case 151: try {
+          var v: Protocol_V1_RelayReply?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .relayReply(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .relayReply(v)
+          }
+        }()
         default: break
         }
       }
@@ -3507,6 +3571,14 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .threadDiff(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 144)
       }()
+      case .relayCall?: try {
+        guard case .relayCall(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 150)
+      }()
+      case .relayReply?: try {
+        guard case .relayReply(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 151)
+      }()
       case nil: break
       }
     }
@@ -3533,7 +3605,7 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{1}steps\0\u{1}questions\0\u{1}models\0\u{1}logins\0\u{1}login\0\u{3}coord_tool_result\0\u{3}pull_request\0\u{3}changed_files\0\u{3}check_runs\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{1}steps\0\u{1}questions\0\u{1}models\0\u{1}logins\0\u{1}login\0\u{3}coord_tool_result\0\u{3}pull_request\0\u{3}changed_files\0\u{3}check_runs\0\u{4}\u{7}relay_result\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -4147,6 +4219,19 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
             _storage._result = .checkRuns(v)
           }
         }()
+        case 60: try {
+          var v: Protocol_V1_RelayResult?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .relayResult(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .relayResult(v)
+          }
+        }()
         default: break
         }
       }
@@ -4345,6 +4430,10 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
         guard case .checkRuns(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 53)
       }()
+      case .relayResult?: try {
+        guard case .relayResult(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 60)
+      }()
       case nil: break
       }
     }
@@ -4371,7 +4460,7 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{3}desktop_open\0\u{1}wake\0\u{3}desktop_close\0\u{4}\u{4}claude_setup\0\u{3}models_probe\0\u{3}login_run\0\u{3}login_renew\0\u{3}login_updated\0\u{3}diff_get\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{3}desktop_open\0\u{1}wake\0\u{3}desktop_close\0\u{4}\u{4}claude_setup\0\u{3}models_probe\0\u{3}login_run\0\u{3}login_renew\0\u{3}login_updated\0\u{3}diff_get\0\u{3}relay_request\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4652,6 +4741,19 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
           self.kind = .diffGet(v)
         }
       }()
+      case 31: try {
+        var v: Protocol_V1_RelayRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .relayRequest(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .relayRequest(v)
+        }
+      }()
       default: break
       }
     }
@@ -4746,6 +4848,10 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
     case .diffGet?: try {
       guard case .diffGet(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .relayRequest?: try {
+      guard case .relayRequest(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
     }()
     case nil: break
     }

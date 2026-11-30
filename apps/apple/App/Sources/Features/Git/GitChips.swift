@@ -142,4 +142,11 @@ struct QuoteChip: View {
 final class Quotes {
     static let shared = Quotes()
     var held: [String: Protocol_V1_Quote] = [:]
+    /// The thread you just asked: its input bar takes the keyboard once its page is back on screen.
+    var asked = ""
+
+    func ask(_ thread: String, _ q: Protocol_V1_Quote?) {
+        held[thread] = q
+        asked = thread
+    }
 }

@@ -196,6 +196,36 @@ func (q *Queries) SeenMachine(ctx context.Context, id string) error {
 	return err
 }
 
+const setMachineRole = `-- name: SetMachineRole :one
+UPDATE machines SET role = $2 WHERE id = $1 RETURNING id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed
+`
+
+type SetMachineRoleParams struct {
+	ID   string
+	Role string
+}
+
+func (q *Queries) SetMachineRole(ctx context.Context, arg SetMachineRoleParams) (Machine, error) {
+	row := q.db.QueryRow(ctx, setMachineRole, arg.ID, arg.Role)
+	var i Machine
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Role,
+		&i.Env,
+		&i.Os,
+		&i.Arch,
+		&i.Facts,
+		&i.PublicKey,
+		&i.Status,
+		&i.LastSeen,
+		&i.Version,
+		&i.CreatedAt,
+		&i.Allowed,
+	)
+	return i, err
+}
+
 const setMachineScope = `-- name: SetMachineScope :one
 UPDATE machines SET env = $2, allowed = $3 WHERE id = $1 RETURNING id, name, role, env, os, arch, facts, public_key, status, last_seen, version, created_at, allowed
 `

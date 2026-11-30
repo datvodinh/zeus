@@ -1,4 +1,4 @@
-// Names and patches for Git in the chat (contract 20).
+// Names and patches for Git in the chat (contract 21).
 import type { PullVm } from "@app/client";
 
 export interface Line {
