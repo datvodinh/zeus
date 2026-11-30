@@ -28,6 +28,7 @@ type CheckpointHost interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	MachineName(ctx context.Context, id string) string
+	EmitThreadState(ctx context.Context, t store.Thread)
 }
 
 // CheckpointConfig is the size a checkpoint may have and how long a resolved thread's are kept.
@@ -140,7 +141,7 @@ func (s *Checkpoints) keepChanges(ctx context.Context, t store.Thread, c *pb.Cha
 	if err != nil {
 		return
 	}
-	emitState(ctx, s.host, nt)
+	s.host.EmitThreadState(ctx, nt)
 }
 
 // Get hands the run's machine the thread's latest checkpoint, for a run that starts on another computer.

@@ -24,19 +24,37 @@ func (s *Hub) SetState(ctx context.Context, id, state, reason, fix string) store
 	return t
 }
 
-func (s *Hub) EmitState(ctx context.Context, t store.Thread) { emitState(ctx, s.host, t) }
-
-// emitter puts an event on a stream.
-type emitter interface {
-	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+// EmitState tells the apps how a thread stands.
+func (s *Hub) EmitState(ctx context.Context, t store.Thread) {
+	s.latest(ctx, t, func(t store.Thread) {
+		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
+		s.emitCard(ctx, t)
+	})
 }
 
-func emitState(ctx context.Context, host emitter, t store.Thread) {
-	tp := PB(t)
-	host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+// emitCard tells the project's chat; a script's thread has no card there.
+func (s *Hub) emitCard(ctx context.Context, t store.Thread) {
 	if t.Harness != "script" {
-		host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+		s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
 	}
+}
+
+// emitFinished puts a turn's end on the thread's stream.
+func (s *Hub) emitFinished(ctx context.Context, t store.Thread, run, kind, summary string) {
+	s.latest(ctx, t, func(t store.Thread) {
+		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + run, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: PB(t), Summary: summary}}})
+	})
+}
+
+// latest runs emit with the thread as it stands now, one at a time: a record read before another writer's change must
+// not go out after it.
+func (s *Hub) latest(ctx context.Context, t store.Thread, emit func(store.Thread)) {
+	s.stateMu.Lock()
+	defer s.stateMu.Unlock()
+	if cur, err := s.q.GetThread(ctx, t.ID); err == nil {
+		t = cur
+	}
+	emit(t)
 }
 
 // SetTurn moves a thread into a turn (working, live dot) or between turns (working or review_ready, no dot).

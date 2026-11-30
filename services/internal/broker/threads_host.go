@@ -25,6 +25,8 @@ func (h threadsHost) MachineName(ctx context.Context, id string) string {
 	return h.s.hub.MachineName(ctx, id)
 }
 
+func (h threadsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.hub.EmitState(ctx, t) }
+
 // forgeHost is what the forge package needs from the broker.
 type forgeHost struct{ threadsHost }
 

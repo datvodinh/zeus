@@ -48,6 +48,7 @@ type Hub struct {
 	missing      map[string]int     // running run -> heartbeats in a row its computer did not list it (lost.go)
 
 	runLogin sync.Map   // run id -> subscription | api_key (from its last lease)
+	stateMu  sync.Mutex // one thread record goes out at a time
 	placeMu  sync.Mutex // one re-placement pass at a time
 	turns    sync.Map   // run id -> *turnState
 	batches  sync.Map   // run id -> *sync.Mutex: one batch of a run's events is stored at a time

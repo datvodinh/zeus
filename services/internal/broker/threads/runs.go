@@ -207,9 +207,7 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 	if latest != "" && latest != t.Latest {
 		_ = s.q.SetThreadLatest(ctx, store.SetThreadLatestParams{ID: t.ID, Latest: latest})
 		t.Latest = latest
-		if t.Harness != "script" {
-			s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
-		}
+		s.latest(ctx, t, func(t store.Thread) { s.emitCard(ctx, t) })
 	}
 	done, reason := false, ""
 	for _, why := range ends {
@@ -291,7 +289,7 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 		t = nt
 		s.EmitState(ctx, t)
 	}
-	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: PB(t), Summary: summary}}})
+	s.emitFinished(ctx, t, r.ID, kind, summary)
 	s.host.SessionFinished(ctx, t, summary, true)
 	s.Schedules.ThreadEnded(ctx, t, state == "failed", false)
 	if t.Harness != "script" {
@@ -395,7 +393,7 @@ func (s *Hub) RunFinished(ctx context.Context, d *fleet.Machine, f *pb.RunFinish
 	}
 	if state == "failed" && t.State == "working" {
 		t = s.SetState(ctx, t.ID, "failed", f.Error, "")
-		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: "thread.failed", Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: PB(t), Summary: f.Error}}})
+		s.emitFinished(ctx, t, r.ID, "thread.failed", f.Error)
 		s.Schedules.ThreadEnded(ctx, t, true, true)
 		if t.Harness != "script" {
 			s.host.Wake(ctx, t.ProjectID, "thread.failed", s.host.Envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))
