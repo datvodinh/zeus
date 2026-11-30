@@ -6,14 +6,16 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-  pull-requests: write
-  packages: write
+# Nothing by default: each job asks for what it needs, so the build jobs (one runs on a personal Mac) hold a
+# read-only token.
+permissions: {}
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     outputs:
       releases: ${{ toJSON(steps.rp.outputs) }}
       server: ${{ steps.rp.outputs['services--release_created'] }}
@@ -22,7 +24,7 @@ jobs:
       desktop: ${{ steps.rp.outputs['apps/desktop--release_created'] }}
     steps:
       - id: rp
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
@@ -31,36 +33,40 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.server == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: echo "TODO P1 - ko build broker, coordinator, migrate -> GHCR + cosign + SBOM; GoReleaser for daemon installers"
 
   sidecar:
     needs: release-please
     if: needs.release-please.outputs.sidecar == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: cd sidecars/sandbox && uv build
 
   apple:
     needs: release-please
     if: needs.release-please.outputs.apple == 'true'
     runs-on: [self-hosted, macOS, ARM64]
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
-      # Keys come from repo secrets only. Never commit certificates or .p8 files.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      # Keys come from repo secrets only, passed to the step that signs and to no other. Never commit certificates
+      # or .p8 files.
       - run: echo "TODO Apple phase - tuist generate, then fastlane beta (TestFlight) and a notarized DMG"
-        env:
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
 
   desktop:
     needs: release-please
     if: needs.release-please.outputs.desktop == 'true'
+    permissions:
+      contents: read
     uses: ./.github/workflows/desktop.yml

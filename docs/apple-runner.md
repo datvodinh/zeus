@@ -5,6 +5,10 @@ Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac re
 `only` set to the test classes a change touches (`docs/ci.md`); `testflight.yml` builds and uploads only when
 dispatched (Xcode Cloud uploads merges to `main`).
 
+**Never register this runner on a public repository.** On a public repository anyone can open a pull request from a
+fork that adds its own workflow with these labels, and GitHub would run it on the Mac as the signed-in user. The
+runner belongs to the private repository only ([public-release.md](public-release.md)).
+
 ## The Mac
 
 - Apple silicon with the current Xcode and at least one iOS Simulator runtime (the workflow picks the newest iPhone and

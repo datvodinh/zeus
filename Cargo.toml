@@ -8,7 +8,7 @@ default-members = ["crates/*"]
 edition = "2024"
 version = "0.0.0"
 publish = false
-license = "LicenseRef-Proprietary"
+license = "Apache-2.0"
 
 [workspace.dependencies]
 protocol = { path = "crates/protocol" }

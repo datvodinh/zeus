@@ -1,0 +1,14 @@
+# Secret scan settings (gitleaks). The end-to-end tests use made-up keys shaped like real ones, and the golden
+# streams hold recorded message ids: both are allowed here by pattern, never by turning a rule off.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up keys in end-to-end tests and recorded harness streams"
+paths = ['''^proto/testdata/''']
+regexes = [
+  '''AIza(SyE2E|TestKey)[A-Za-z0-9]+''',
+  '''xai-e2e[A-Za-z0-9]+''',
+  '''sk-ant-[a-z0-9-]*(e2e|test|fake|abcdefghijklmnop|from-the-persons-shell)[A-Za-z0-9-]*''',
+  '''gh[po]_(test0+|fake[0-9]+|workspace[0-9]+|abcdefghijklmnopqrstuvwxyz0123456789AB)''',
+]

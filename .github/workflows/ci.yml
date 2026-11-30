@@ -19,7 +19,7 @@ jobs:
     outputs:
       lanes: ${{ steps.affected.outputs.lanes }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { fetch-depth: 0 }
       - name: Structure rules
         run: node tools/structure/check.mjs
@@ -39,9 +39,9 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'proto')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { fetch-depth: 0 }
-      - uses: jdx/mise-action@v3
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: mise run //proto:lint
       - if: github.event_name == 'pull_request'
         run: buf breaking proto --against ".git#ref=${{ github.event.pull_request.base.sha }},subdir=proto"
@@ -53,9 +53,9 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'go')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
-      - uses: actions/cache@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/go-build
@@ -72,9 +72,9 @@ jobs:
       SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
-      - uses: mozilla-actions/sccache-action@v0.0.9
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - run: mise run //crates:check
       - run: cargo deny check licenses bans
       - run: cargo build -p wasm --target wasm32-unknown-unknown
@@ -84,8 +84,8 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'ts')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: mise run //packages:check
       - run: pnpm --filter client build
 
@@ -94,8 +94,8 @@ jobs:
     if: contains(needs.changes.outputs.lanes, 'python')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: jdx/mise-action@v3
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: mise run //sidecars/sandbox:check
 
   # The one required check. Skipped lanes count as passed; failed or cancelled ones do not.
