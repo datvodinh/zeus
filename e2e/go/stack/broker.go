@@ -285,5 +285,6 @@ func (b *Broker) Owner() (*Browser, *App) {
 		b.t.Fatalf("owner sign-up: status %d, %d recovery codes", st, len(codes))
 	}
 	b.owner = br
-	return br, br.Open()
+	app := br.Open()
+	return br, app
 }
