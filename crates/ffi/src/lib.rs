@@ -5,7 +5,7 @@
 
 use std::sync::Mutex;
 
-use client_core::view::{ChatView, FleetView, InboxView, ThreadView, ThreadVm};
+use client_core::view::{ChatView, FleetView, InboxView, PullVm, ThreadView, ThreadVm};
 
 uniffi::setup_scaffolding!();
 
@@ -93,6 +93,10 @@ impl Core {
 
     pub fn threads(&self, project: String) -> Vec<ThreadVm> {
         self.core().threads(&project)
+    }
+
+    pub fn pulls(&self, project: String) -> Vec<PullVm> {
+        self.core().pulls(&project)
     }
 
     pub fn inbox(&self) -> InboxView {

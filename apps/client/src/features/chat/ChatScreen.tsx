@@ -1,4 +1,5 @@
 import { Composer } from "@app/ui";
+import type { ReactNode } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
@@ -14,7 +15,7 @@ import { toast } from "../../lib/toast.ts";
 
 // Project chat with the coordinator; the inspector shows threads that are working and ones that need you.
 /** Keeps a feed pinned to the bottom while you're at the bottom. */
-export function ChatScreen({ project }: { project: string }) {
+export function ChatScreen({ project, pane }: { project: string; pane?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
   const { projects } = useProjects();
@@ -71,12 +72,18 @@ export function ChatScreen({ project }: { project: string }) {
                 <b style={{ fontSize: 20 }}>{p?.name}</b>
               </div>
             ) : (
-              <Feed items={chat.items} stream={`chat:${project}`} project={project} threads={chat.threads} />
+              <Feed
+                items={chat.items}
+                stream={`chat:${project}`}
+                project={project}
+                threads={chat.threads}
+                pulls={chat.pulls}
+              />
             )}
           </div>
           <Composer onSend={send} />
         </div>
-        {
+        {pane ?? (
           <aside className="insp hide-mob" style={{ gap: 10 }} data-testid="chat-inspector">
             {working.length > 0 && (
               <>
@@ -103,7 +110,7 @@ export function ChatScreen({ project }: { project: string }) {
               </>
             )}
           </aside>
-        }
+        )}
       </div>
     </>
   );

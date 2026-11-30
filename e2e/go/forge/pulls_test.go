@@ -3,7 +3,6 @@ package forge
 import (
 	"fmt"
 	"net/http"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -11,6 +10,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"example.com/app/e2e/codehost"
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
@@ -36,7 +36,7 @@ type pullStack struct {
 	b   *stack.Broker
 	br  *stack.Browser
 	app *stack.App
-	gh  *fakeGitHub
+	gh  *codehost.Host
 	pr  *pb.Project
 	box *stack.Machine
 	// checkout is the repository on the machine.
@@ -45,17 +45,15 @@ type pullStack struct {
 
 func startPulls(t *testing.T, worker string) *pullStack {
 	t.Helper()
-	gh := newFakeGitHub(t, "acme", "web", "billing")
-	b := stack.StartBroker(t, stack.Options{Env: append(gh.env(), "BROKER_PULL_POLL=1s", "BROKER_PULL_IDLE=1h")})
+	gh := codehost.Start(t, "acme", "web", "billing")
+	b := stack.StartBroker(t, stack.Options{Env: append(gh.Env(), "BROKER_PULL_POLL=1s", "BROKER_PULL_IDLE=1h")})
 	br, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"Acme/Web"}}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 	b.StartCoordinator(pullCoord)
-	checkout := filepath.Join(t.TempDir(), "web")
-	kit.GitRun(t, "", "clone", "-q", filepath.Join(gh.root, "acme", "web.git"), checkout)
-	kit.GitRun(t, checkout, "remote", "set-url", "origin", gh.web()+"/acme/web.git")
+	checkout := gh.Checkout("acme/web")
 	if strings.Contains(worker, "%[1]s") {
-		worker = fmt.Sprintf(worker, gh.web())
+		worker = fmt.Sprintf(worker, gh.Web())
 	}
 	box := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": checkout}})
 	return &pullStack{b: b, br: br, app: app, gh: gh, pr: pr, box: box, checkout: checkout}
@@ -112,7 +110,7 @@ func TestPullRequestInTheChat(t *testing.T) {
 	// 2. The coordinator names it: the link carries only the number, and one of another repository is a plain link.
 	s.app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: s.pr.Id, Text: "tell me"}})
 	s.app.Wait(chat, 20*time.Second, "the coordinator's post", func(ev *pb.StreamEvent) bool {
-		return ev.GetChatMessage().GetText() == "[#1](pr:acme/web#1) is ready, and [theirs]("+s.gh.web()+"/other/place/pull/9) is not ours."
+		return ev.GetChatMessage().GetText() == "[#1](pr:acme/web#1) is ready, and [theirs]("+s.gh.Web()+"/other/place/pull/9) is not ours."
 	})
 	waitPull(t, s.app, chat, 1, "the chat's pull request", inState("open"))
 	if pull(s.app, chat, 9) != nil {
@@ -124,11 +122,11 @@ func TestPullRequestInTheChat(t *testing.T) {
 	})
 
 	// 3. GitHub changes: the mark follows on both streams.
-	s.gh.api.change("acme/web#1", func(f *fakePull) {
-		f.title, f.sha = "Fix the invoice total", "sha2"
-		f.files = []map[string]any{file("a.go", "modified", 31, 9, "@@ -1 +1 @@\n-a\n+b"), file("b.go", "added", 9, 0, "@@ -0,0 +1 @@\n+b")}
-		f.runs = []map[string]any{run("test", "completed", "success", ""), run("lint", "completed", "skipped", ""), run("e2e", "completed", "failure", "2 tests failed")}
-		f.statuses = []map[string]any{{"context": "deploy", "state": "pending", "description": "Waiting"}}
+	s.gh.API.Change("acme/web#1", func(f *codehost.Pull) {
+		f.Title, f.SHA = "Fix the invoice total", "sha2"
+		f.Files = []map[string]any{codehost.File("a.go", "modified", 31, 9, "@@ -1 +1 @@\n-a\n+b"), codehost.File("b.go", "added", 9, 0, "@@ -0,0 +1 @@\n+b")}
+		f.Runs = []map[string]any{codehost.Run("test", "completed", "success", ""), codehost.Run("lint", "completed", "skipped", ""), codehost.Run("e2e", "completed", "failure", "2 tests failed")}
+		f.Statuses = []map[string]any{{"context": "deploy", "state": "pending", "description": "Waiting"}}
 	})
 	for _, st := range []string{stream, chat} {
 		p = waitPull(t, s.app, st, 1, "failed checks on "+st, func(p *pb.PullRequest) bool { return p.Checks == "failed" })
@@ -160,15 +158,15 @@ func TestPullRequestInTheChat(t *testing.T) {
 		}
 	}
 	refused("A check on #1 failed", "sha2")
-	s.gh.api.change("acme/web#1", func(f *fakePull) { f.runs = f.runs[:1] })
+	s.gh.API.Change("acme/web#1", func(f *codehost.Pull) { f.Runs = f.Runs[:1] })
 	refused("still running", "sha2")
-	s.gh.api.change("acme/web#1", func(f *fakePull) { f.statuses = nil })
+	s.gh.API.Change("acme/web#1", func(f *codehost.Pull) { f.Statuses = nil })
 	refused("changed since you opened it", "sha1")
-	s.gh.api.change("acme/web#1", func(f *fakePull) { f.draft = true })
+	s.gh.API.Change("acme/web#1", func(f *codehost.Pull) { f.Draft = true })
 	refused("#1 is draft", "sha2")
-	s.gh.api.change("acme/web#1", func(f *fakePull) { f.draft, f.mergeError = false, http.StatusMethodNotAllowed })
+	s.gh.API.Change("acme/web#1", func(f *codehost.Pull) { f.Draft, f.MergeError = false, http.StatusMethodNotAllowed })
 	refused("Required review is missing", "sha2")
-	s.gh.api.change("acme/web#1", func(f *fakePull) { f.mergeError = 0 })
+	s.gh.API.Change("acme/web#1", func(f *codehost.Pull) { f.MergeError = 0 })
 
 	// 6. Then it merges: once, at the head that was shown, recorded, and both streams turn.
 	p, err := merge(s.app, s.pr.Id, 1, "sha2")
@@ -178,9 +176,9 @@ func TestPullRequestInTheChat(t *testing.T) {
 	waitPull(t, s.app, stream, 1, "merged in the thread", inState("merged"))
 	waitPull(t, s.app, chat, 1, "merged in the chat", inState("merged"))
 	refused("#1 is merged", "sha2")
-	s.gh.api.mu.Lock()
-	merges := slices.Clone(s.gh.api.merges)
-	s.gh.api.mu.Unlock()
+	s.gh.API.Mu.Lock()
+	merges := slices.Clone(s.gh.API.Merges)
+	s.gh.API.Mu.Unlock()
 	if len(merges) != 1 || merges[0]["sha"] != "sha2" || merges[0]["merge_method"] != "merge" {
 		t.Fatalf("merges %v", merges)
 	}
@@ -188,14 +186,14 @@ func TestPullRequestInTheChat(t *testing.T) {
 		t.Fatalf("audit %v", n)
 	}
 	// A merged pull request is not asked about again.
-	s.gh.api.mu.Lock()
-	reads := s.gh.api.reads
-	s.gh.api.mu.Unlock()
+	s.gh.API.Mu.Lock()
+	reads := s.gh.API.Reads
+	s.gh.API.Mu.Unlock()
 	time.Sleep(2500 * time.Millisecond)
-	s.gh.api.mu.Lock()
-	defer s.gh.api.mu.Unlock()
-	if s.gh.api.reads != reads {
-		t.Fatalf("asked %d more times after the merge", s.gh.api.reads-reads)
+	s.gh.API.Mu.Lock()
+	defer s.gh.API.Mu.Unlock()
+	if s.gh.API.Reads != reads {
+		t.Fatalf("asked %d more times after the merge", s.gh.API.Reads-reads)
 	}
 }
 
@@ -204,7 +202,7 @@ func TestPullRequestInTheChat(t *testing.T) {
 func TestPullRequestsNamedByAddress(t *testing.T) {
 	s := startPulls(t, pullWorker)
 	for _, n := range []string{"5", "6", "7"} {
-		s.gh.api.put("acme/web#"+n, fakePull{title: "By hand", head: "x", base: "main", sha: "s" + n})
+		s.gh.API.Put("acme/web#"+n, codehost.Pull{Title: "By hand", Head: "x", Base: "main", SHA: "s" + n})
 	}
 	th := kit.StartThread(t, s.app, s.pr.Id, "start: own")
 	kit.WaitFinished(t, s.app, th.Id, 1)
@@ -215,13 +213,13 @@ func TestPullRequestsNamedByAddress(t *testing.T) {
 	if p := waitPull(t, s.app, stream, 6, "the one it named", inState("open")); p.Thread != "" {
 		t.Fatalf("named: %+v", p)
 	}
-	s.app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: s.pr.Id, Text: "what about " + s.gh.web() + "/acme/web/pull/7?"}})
+	s.app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: s.pr.Id, Text: "what about " + s.gh.Web() + "/acme/web/pull/7?"}})
 	waitPull(t, s.app, chat, 7, "the one you named", inState("open"))
 
 	// Nobody has the chat open any more: #7 stays as it was until an app asks for it.
 	s.app.Do(&pb.Request_Unsubscribe{Unsubscribe: &pb.Unsubscribe{Streams: []string{chat}}})
-	s.gh.api.change("acme/web#7", func(f *fakePull) { f.closed = true })
-	s.gh.api.change("acme/web#5", func(f *fakePull) { f.draft = true })
+	s.gh.API.Change("acme/web#7", func(f *codehost.Pull) { f.Closed = true })
+	s.gh.API.Change("acme/web#5", func(f *codehost.Pull) { f.Draft = true })
 	waitPull(t, s.app, stream, 5, "a watched one follows", inState("draft"))
 	time.Sleep(1500 * time.Millisecond)
 	state := func() string {
@@ -255,18 +253,18 @@ func TestPullRequestsNamedByAddress(t *testing.T) {
 // squashed. Without permission to read checks the app is told, and nothing else breaks. Production takes the passkey.
 func TestPullRequestPagesAndPermissions(t *testing.T) {
 	s := startPulls(t, pullWorker)
-	s.gh.api.mu.Lock()
-	s.gh.api.noChecks, s.gh.api.squashOnly = true, true
-	s.gh.api.mu.Unlock()
+	s.gh.API.Mu.Lock()
+	s.gh.API.NoChecks, s.gh.API.SquashOnly = true, true
+	s.gh.API.Mu.Unlock()
 	fs := []map[string]any{
-		file("big.txt", "modified", 60000, 0, "@@ -1 +1,60000 @@\n"+strings.Repeat("+0123456789\n", 60000)),
-		file("logo.png", "added", 0, 0, ""), file("huge.txt", "modified", 9, 9, ""),
+		codehost.File("big.txt", "modified", 60000, 0, "@@ -1 +1,60000 @@\n"+strings.Repeat("+0123456789\n", 60000)),
+		codehost.File("logo.png", "added", 0, 0, ""), codehost.File("huge.txt", "modified", 9, 9, ""),
 		{"filename": "new.go", "previous_filename": "old.go", "status": "renamed", "additions": 0, "deletions": 0, "changes": 0},
 	}
 	for i := len(fs); i < 120; i++ {
-		fs = append(fs, file(fmt.Sprintf("f%03d.go", i), "modified", 1, 1, "@@ -1 +1 @@\n-a\n+b"))
+		fs = append(fs, codehost.File(fmt.Sprintf("f%03d.go", i), "modified", 1, 1, "@@ -1 +1 @@\n-a\n+b"))
 	}
-	s.gh.api.put("acme/web#1", fakePull{title: "Wide", head: "wide", base: "main", sha: "w1", files: fs})
+	s.gh.API.Put("acme/web#1", codehost.Pull{Title: "Wide", Head: "wide", Base: "main", SHA: "w1", Files: fs})
 	get := &pb.PrGet{Project: s.pr.Id, Repo: "acme/web", Number: 1}
 	p := s.app.Do(&pb.Request_PrGet{PrGet: get}).GetPullRequest()
 	if p.Files != 120 || p.Checks != "unknown" {
@@ -301,10 +299,10 @@ func TestPullRequestPagesAndPermissions(t *testing.T) {
 	if p, err := merge(s.app, s.pr.Id, 1, "w1"); err != nil || p.State != "merged" {
 		t.Fatalf("merge: %+v %v", p, err)
 	}
-	s.gh.api.mu.Lock()
-	defer s.gh.api.mu.Unlock()
-	if len(s.gh.api.merges) != 1 || s.gh.api.merges[0]["merge_method"] != "squash" {
-		t.Fatalf("merges %v", s.gh.api.merges)
+	s.gh.API.Mu.Lock()
+	defer s.gh.API.Mu.Unlock()
+	if len(s.gh.API.Merges) != 1 || s.gh.API.Merges[0]["merge_method"] != "squash" {
+		t.Fatalf("merges %v", s.gh.API.Merges)
 	}
 }
 

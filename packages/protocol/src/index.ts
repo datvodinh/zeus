@@ -5,6 +5,7 @@ export * from "./gen/protocol/v1/desktops_pb.ts";
 export * from "./gen/protocol/v1/events_pb.ts";
 export * from "./gen/protocol/v1/files_pb.ts";
 export * from "./gen/protocol/v1/frames_pb.ts";
+export * from "./gen/protocol/v1/git_pb.ts";
 export * from "./gen/protocol/v1/inbox_pb.ts";
 export * from "./gen/protocol/v1/logins_pb.ts";
 export * from "./gen/protocol/v1/machines_pb.ts";
