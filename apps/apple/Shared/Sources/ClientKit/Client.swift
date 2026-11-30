@@ -38,6 +38,7 @@ public final class Client {
     @ObservationIgnored private let cache: DiskCache?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored public let core = Core()
+    @ObservationIgnored let views = ViewCache()
     @ObservationIgnored public let auth: AuthAPI
 
     @ObservationIgnored let session: URLSession
@@ -282,6 +283,7 @@ public final class Client {
                 guard let json = try? se.jsonString() else { return }
                 let core = core
                 let changed = await Task.detached { try? core.ingest(json: json) }.value
+                views.clear()
                 if let changed = changed ?? nil { markDirty(changed) }
             case .screenFrame(let sf):
                 let key = sf.desktop.isEmpty ? Self.runKey(sf.run) : sf.desktop
@@ -301,6 +303,7 @@ public final class Client {
     // MARK: change tracking
 
     private func markDirty(_ stream: String) {
+        views.clear()
         dirty.insert(stream)
         guard !flushScheduled else { return }
         flushScheduled = true
