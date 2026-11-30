@@ -30,24 +30,33 @@ final class ScrollSpeedTests: AppCase {
         measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: opts) { swipes(feed) }
     }
 
+    /// The same swipes at the end of a chat of two thousand items: what a feed costs must not grow with its length.
+    func testScrollingAVeryLongChatCPU() async throws {
+        let feed = try await longChat(1000, gapMs: 60)
+        let opts = XCTMeasureOptions()
+        opts.iterationCount = 3
+        measure(metrics: [XCTCPUMetric(application: app), XCTClockMetric()], options: opts) { swipes(feed) }
+    }
+
     /// Four fast swipes back through the chat, then four to the newest message again.
     private func swipes(_ feed: XCUIElement) {
         for _ in 0..<4 { feed.swipeDown(velocity: .fast) }
         for _ in 0..<4 { feed.swipeUp(velocity: .fast) }
     }
 
-    private func longChat() async throws -> XCUIElement {
+    private func longChat(_ count: Int = 40, gapMs: Int = 300) async throws -> XCUIElement {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["E2E_SPEED"] == "1")
         try XCTSkipIf(wide)
         let p = try await broker.project("Billing web")
         try await broker.coordinator(Self.coordinator)
-        for i in 1...40 {
+        for i in 1...count {
             try await broker.chat(p, "Refund note \(i)")
-            try await Task.sleep(for: .milliseconds(300))
+            try await Task.sleep(for: .milliseconds(gapMs))
         }
+        try await Task.sleep(for: .seconds(count > 100 ? 20 : 0))
         try await launch()
         openChat("Billing web")
-        see(text("Refund note 40"), 60)
+        see(text("Refund note \(count)"), 120)
         let feed = app.scrollViews.firstMatch
         see(feed)
         return feed
