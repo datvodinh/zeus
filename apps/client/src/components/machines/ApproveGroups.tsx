@@ -1,5 +1,6 @@
 import { Icon, Segmented } from "@app/ui";
 import type { Approve } from "../../hooks/useApprove.ts";
+import { systemName } from "../../lib/names.ts";
 import { Grp } from "../form/Grp.tsx";
 import { MCell } from "../form/MCell.tsx";
 import { ApproveAgents } from "./ApproveAgents.tsx";
@@ -16,7 +17,7 @@ export function ApproveGroups({ approve }: { approve: Approve }) {
     <div className="col" style={{ gap: 22 }} data-testid="approve-machine">
       <div className="mgrp askcell">
         <b>{m.name}</b>
-        <span>{[m.os, m.arch].filter(Boolean).join(" · ")}</span>
+        <span>{[systemName(m.os), m.arch].filter(Boolean).join(" · ")}</span>
       </div>
       <div className="formseg">
         <div className="mh">Environment</div>

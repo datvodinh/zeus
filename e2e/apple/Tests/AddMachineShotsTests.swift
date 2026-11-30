@@ -28,7 +28,10 @@ final class AddMachineShotsTests: ShotCase {
         shot("AddMachine" + suffix)
         print("SIZE segments \(el("pair-os").frame) copy \(el("copy-command").frame)")
         tap("copy-command")
-        shot("AddMachineCopied" + suffix)
+        let copied = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        copied.name = "PAddMachineCopied" + suffix
+        copied.lifetime = .keepAlways
+        add(copied)
         try await broker.pair(el("command").label, name: "linux-03")
         see(el("approve-machine"), 90)
         shot("AddMachineApprove" + suffix)

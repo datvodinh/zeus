@@ -20,7 +20,7 @@ struct AddMachineSheet: View {
         let waiting = draft?.approved == true ? fleet.machines.first { $0.id == draft?.id } : fresh?.status == "pending" ? fresh : nil
         VStack(spacing: 0) {
             AddMachineHeader(agents: $agents) { dismiss() }
-            ScrollView {
+            PinnedBar {
                 Group {
                     if let waiting, let draft {
                         ApprovePages(machine: waiting, draft: draft, agents: $agents).transition(.opacity)
@@ -29,11 +29,9 @@ struct AddMachineSheet: View {
                     }
                 }
                 .padding(.top, 8)
-                .padding(.bottom, 12)
-                .frame(maxWidth: .infinity, alignment: .top)
+            } bar: {
+                bar(waiting)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .safeAreaBar(edge: .bottom, spacing: 0) { bar(waiting) }
             .animation(.easeInOut(duration: 0.2), value: draft == nil)
         }
         .padding(.top, 10)
@@ -67,7 +65,6 @@ struct AddMachineSheet: View {
                 CopyCommandButton(pair: pair)
             }
         }
-        .padding(.top, 8)
         .padding(.bottom, 30)
         .animation(.easeInOut(duration: 0.2), value: draft == nil)
     }

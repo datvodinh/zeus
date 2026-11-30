@@ -27,21 +27,17 @@ struct WaitingMachine: View {
     }
 
     private func page<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        ScrollView {
+        PinnedBar {
             content()
                 .padding(.horizontal, Theme.S.edge)
-                .padding(.vertical, 8)
+                .padding(.top, 8)
                 .frame(maxWidth: 720)
-                .frame(maxWidth: .infinity)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .safeAreaBar(edge: .bottom, spacing: 0) {
+        } bar: {
             VStack(spacing: 12) {
                 if !draft.error.isEmpty { PairStatus(error: draft.error) }
                 ApproveButtons(machine: machine, draft: draft)
             }
             .padding(.horizontal, Theme.S.edge)
-            .padding(.top, 8)
             .padding(.bottom, 12)
             .frame(maxWidth: 720)
         }

@@ -89,7 +89,7 @@ struct MachineDetailScreen: View {
         let top = desktops.first { $0.state == "ready" && $0.driver != "none" }
         let agents = m.harnesses.filter { $0 != "script" }.map(Fmt.harness)
         VStack(alignment: .leading, spacing: Theme.S.section) {
-            StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", osName(m.os), Fmt.env(m.env)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+            StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", Fmt.system(m.os), Fmt.env(m.env)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                 .frame(maxWidth: .infinity)
             if let top {
                 Button { nav.open(.desktop(top.id)) } label: {
@@ -116,16 +116,12 @@ struct MachineDetailScreen: View {
                 Cell("Agents", sub: agents.isEmpty ? "None" : agents.joined(separator: " \u{00B7} "), action: { nav.open(.agents) })
             }
             Group2 {
-                Cell("Details", sub: [osName(m.os), m.arch, m.version].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+                Cell("Details", sub: [Fmt.system(m.os), m.arch, m.version].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
                      action: { nav.open(.machineDetails(m.id)) })
                     .accessibilityIdentifier("machine-details")
             }
         }
         .region("machine-detail")
-    }
-
-    private func osName(_ os: String) -> String {
-        ["darwin": "macOS", "macos": "macOS", "linux": "Linux", "windows": "Windows"][os] ?? os
     }
 
     private func screenLine(_ n: Int, _ driving: [DesktopVm]) -> String {

@@ -14,7 +14,7 @@ struct ApproveGroups: View {
             Group2 {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(machine.name).font(.scaled(size: 19, weight: .semibold)).foregroundStyle(Theme.text)
-                    Text([machine.os, machine.arch].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text([Fmt.system(machine.os), machine.arch].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 }
                 .lineLimit(1)
@@ -24,13 +24,8 @@ struct ApproveGroups: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Header(text: "Environment")
-                Picker("Environment", selection: $draft.env) {
-                    Text("Dev").tag("dev")
-                    Text("Staging").tag("staging")
-                    Text("Prod").tag("prod")
-                }
-                .formSegments()
-                .accessibilityIdentifier("approve-env")
+                FormSegments(id: "approve-env", options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
+                             selection: $draft.env)
             }
             Group2 {
                 Cell("Agents", action: agents) { ApproveCount(on: chosen, of: offered.count) }

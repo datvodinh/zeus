@@ -6,15 +6,13 @@ import SwiftUI
 /// The command that pairs a computer: which system it is for, its code (renewed when it runs out), and Copy.
 @MainActor @Observable
 final class PairCode {
-    enum System: String, CaseIterable { case mac = "Mac", linux = "Linux", windows = "Windows" }
-
-    var system = System.mac
+    var system = "mac"
     var error = ""
     private(set) var copied = false
     private var setup: Protocol_V1_SetupCode?
 
     var code: String { setup?.code ?? "" }
-    var command: String { setup.map { system == .windows ? $0.windowsCommand : $0.command } ?? "" }
+    var command: String { setup.map { system == "windows" ? $0.windowsCommand : $0.command } ?? "" }
 
     func keep(_ client: Client) async {
         while !Task.isCancelled {

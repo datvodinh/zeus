@@ -8,11 +8,8 @@ struct PairCommand: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Picker("System", selection: $pair.system) {
-                ForEach(PairCode.System.allCases, id: \.self) { Text($0.rawValue) }
-            }
-            .formSegments()
-            .accessibilityIdentifier("pair-os")
+            FormSegments(id: "pair-os", options: [("mac", "Mac"), ("linux", "Linux"), ("windows", "Windows")],
+                         selection: $pair.system)
             Text(words)
                 .font(Theme.mono(15))
                 .lineSpacing(CGFloat(7).grown)
@@ -30,7 +27,8 @@ struct PairCommand: View {
     private var words: AttributedString {
         var a = AttributedString(pair.command)
         a.foregroundColor = Theme.text2
-        if !pair.code.isEmpty, let r = a.range(of: pair.code) {
+        let code = pair.code.prefix { $0 != "#" }
+        if !code.isEmpty, let r = a.range(of: code) {
             a[r].foregroundColor = Theme.text
             a[r].font = Theme.mono(15, .semibold)
         }

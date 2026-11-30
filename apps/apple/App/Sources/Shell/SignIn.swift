@@ -81,15 +81,19 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                     content
                 }
                 .padding(.top, inline && !Theme.mac ? 4 : 0)
+                .padding(.bottom, pinned ? FadeUnder.edge : 0)
                 .padding(.horizontal, Theme.S.edge)
                 .frame(maxWidth: column, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .modifier(MiddleThird(on: centered))
             }
             .scrollBounceBehavior(.basedOnSize)
-            .modifier(PinnedFoot(on: pinned, column: column) { foot })
+            .modifier(FadeUnder(on: pinned))
             if pinned {
-                EmptyView()
+                VStack(spacing: 12) { foot }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.bottom, 38)
+                    .frame(maxWidth: column)
             } else if Theme.mac {
                 HStack(spacing: 10) {
                     if let back { Button("Back", action: back).buttonStyle(.pillLarge).accessibilityIdentifier("back") }
@@ -102,32 +106,10 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 BottomBar { foot }.frame(maxWidth: column)
             }
         }
+        .ignoresSafeArea(.container, edges: pinned ? .bottom : [])
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg.ignoresSafeArea())
         .region(id)
-    }
-}
-
-/// A foot that stays put while the page scrolls under its soft edge.
-private struct PinnedFoot<Foot: View>: ViewModifier {
-    let on: Bool
-    let column: CGFloat
-    @ViewBuilder let foot: Foot
-
-    func body(content: Content) -> some View {
-        if on {
-            content
-                .safeAreaBar(edge: .bottom, spacing: 0) {
-                    VStack(spacing: 12) { foot }
-                        .padding(.horizontal, Theme.S.edge)
-                        .padding(.top, 8)
-                        .padding(.bottom, 38)
-                        .frame(maxWidth: column)
-                }
-                .ignoresSafeArea(.container, edges: .bottom)
-        } else {
-            content
-        }
     }
 }
 
