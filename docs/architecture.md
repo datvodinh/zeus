@@ -176,6 +176,46 @@ sequenceDiagram
 | What that computer answers (a turn's or a run's events, tool calls, approval asks, the end) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
 | What the project side asks the control side (a lease, a sign-in, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `internal/seam/remote` |
 
+### A project the broker held
+
+With `-records-on-host` the broker also lets go of the projects it holds itself. Every second it looks for one whose
+coordinator's computer is connected with its project side running (a computer that never held a project is asked
+how it is, which opens its records) and that has no work in flight: no run queued or going, no coordinator turn
+running, no schedule's run. It carries that project there, one project at a time (`broker/moves.go`,
+`internal/project/carry`, `daemon/host/move.go`).
+
+```mermaid
+sequenceDiagram
+    participant B as Broker
+    participant H as Coordinator's computer
+    B->>B: one transaction: hold the project's rows still, check nothing is in flight
+    B->>H: host_frame move.begin {project, schema}
+    H->>H: open a transaction, drop what an earlier try left
+    B->>H: move.rows (table by table, about 256 KB of rows a frame)
+    B->>H: move.blob pieces of 512 KB, move.blob.end (each blob opened here, sealed again there)
+    B->>H: move.commit
+    H->>H: keep the rows
+    B->>B: project_homes: project is on H, delete its rows, end the transaction, delete its blobs
+    B->>H: move.done
+    H->>B: emit project.changed (the row, now from H)
+```
+
+- **What goes.** The project's row and every row that hangs off it: threads, runs, checkpoints, wakes, the
+  coordinator's state, schedules and their runs, conversations between threads, memory, files and their versions,
+  pull requests, approvals, questions, and the events and heads of its streams (`chat:`, `files:`, `schedules:`,
+  `thread:`). Rows cross as JSON of the row and are read back into the same columns, so both ends must be on the
+  same schema version; the broker does not start otherwise. An event keeps its seq, so an app's place in a stream
+  still holds. Blobs (file versions, checkpoints, covers, step pictures) are opened with the broker's key and sealed
+  with the computer's. Leases, your computers, settings and usage stay: they are the control side's.
+- **Nothing changes on the way.** The broker reads, sends and deletes inside one transaction that locks the
+  project's rows, so a write waits and then finds the project gone. A request about the project meanwhile is
+  `unavailable` with reason `moving` (HTTP 503); a small project takes well under a second.
+- **A move that fails changes nothing.** The computer keeps nothing before `move.commit`; when any step fails the
+  broker ends its transaction without deleting and sends `move.abort`, which also drops rows the computer kept when
+  only the answer was lost. The project stays with the broker and is tried again after 20 seconds. If the broker
+  stops between the computer's commit and its own, it still holds the project and the next `move.begin` drops the
+  computer's copy first.
+
 A computer's heartbeat lists its running runs. The broker gives each place only its own part of that list
 (`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.

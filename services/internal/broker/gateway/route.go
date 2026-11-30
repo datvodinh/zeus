@@ -13,6 +13,7 @@ import (
 	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/common/tunnel"
+	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/eventlog"
 	"example.com/app/services/internal/project/desktops"
@@ -149,6 +150,9 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	kind, id := asked(req)
 	if kind == "" {
 		return r.Local.Request(ctx, who, viewer, req)
+	}
+	if r.Homes.Moving(ctx, kind, id) {
+		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its computer", Reason: "moving"}
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {

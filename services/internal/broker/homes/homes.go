@@ -40,6 +40,8 @@ type Service struct {
 	owners map[string]string
 	// subs are the app subscriptions to streams kept on a computer.
 	subs map[string]map[*eventlog.Sub]struct{}
+	// moving are the projects on their way from the broker to a computer: requests about them wait their turn.
+	moving map[string]bool
 	// syncing lets one mirror go out at a time, so a computer never takes an older one after a newer.
 	syncing sync.Mutex
 }
@@ -64,7 +66,7 @@ type home struct {
 func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox, projects string, control *remote.Server, logger *slog.Logger) *Service {
 	s := &Service{
 		pool: pool, online: online, log: log, shared: map[string]bool{}, control: control, logger: logger,
-		homes: map[string]*home{}, owners: map[string]string{}, subs: map[string]map[*eventlog.Sub]struct{}{},
+		homes: map[string]*home{}, owners: map[string]string{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{},
 	}
 	s.shared[inbox], s.shared[projects], s.projects = true, true, projects
 	return s

@@ -170,7 +170,8 @@ sequenceDiagram
 
 Unless the broker runs with `-records-on-host`, the database holds only that mirror: the broker holds every
 project's chat, threads and the rest and answers for them. With it, a new project whose coordinator computer you
-chose is created in this database, and the broker is the road for it
+chose is created in this database, a project the broker held is carried into it
+([architecture.md](architecture.md#a-project-the-broker-held)), and the broker is the road for both
 ([architecture.md](architecture.md#a-project-on-its-computer)). What the project side asks the control side (leases,
 sign-ins, model lists) goes through the same tunnel (`internal/seam/remote`).
 

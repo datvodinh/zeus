@@ -107,7 +107,7 @@ and the broker can keep only the control side. The control side is `internal/bro
 | Side | Packages | What it is |
 | --- | --- | --- |
 | Control (`internal/broker`) | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `logins`, `models`, `push`, `github`, `web` | Who you are, your computers, your secrets |
-| Project (`internal/project`) | `side`, `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `projects`, `forge`, `desktops`, `nodes`, `agents` | The work and its records |
+| Project (`internal/project`) | `side`, `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `carry`, `projects`, `forge`, `desktops`, `nodes`, `agents` | The work and its records |
 | Edge (`internal/broker`) | `gateway`, `relay`, `homes` | The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
 | Shared (`internal`) | `db`, `eventlog`, `computers`, `seam` (with `seam/remote`, the seam carried between two computers) | The schema and its queries, the event log, the connected computers and their facts, and the seam between the sides |
 

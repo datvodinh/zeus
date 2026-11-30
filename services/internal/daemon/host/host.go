@@ -46,6 +46,11 @@ type Service struct {
 	stop   context.CancelFunc
 	// passing are the HTTP requests the broker passed on that are not answered yet.
 	passing map[string]*passing
+	blobs   *blob.Store
+
+	// taking is the project the broker is carrying here, if one is; moveMu takes its steps one at a time.
+	moveMu sync.Mutex
+	taking *taking
 }
 
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.
@@ -96,7 +101,7 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 	sd.Start(run)
 	go tick(run, sd)
 	go s.forward(run)
-	s.side, s.pool, s.events, s.schema, s.stop = sd, pool, elog, schema, stop
+	s.side, s.pool, s.events, s.schema, s.stop, s.blobs = sd, pool, elog, schema, stop, blobs
 	s.log.Info("project side running", "schema", schema)
 	go s.Hello(run)
 	return schema, nil

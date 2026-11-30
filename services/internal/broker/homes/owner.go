@@ -31,6 +31,20 @@ func (s *Service) Ask(ctx context.Context, machine string, f *pb.HostFrame) ([]b
 	return h.tun.Call(ctx, f)
 }
 
+// AskFor is Ask with its own wait, for an answer that takes the computer a while.
+func (s *Service) AskFor(ctx context.Context, machine string, f *pb.HostFrame, wait time.Duration) ([]byte, error) {
+	s.mu.Lock()
+	h := s.homes[machine]
+	s.mu.Unlock()
+	if h == nil || !h.ready {
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+	}
+	if wait <= 0 {
+		return h.tun.Call(ctx, f)
+	}
+	return h.tun.CallFor(ctx, f, wait)
+}
+
 // FromMachine passes a request one of your computers made to the computer whose records hold what it is about, and
 // returns that computer's response. It waits as long as the asking computer does.
 func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *pb.Request) (*pb.Response, error) {

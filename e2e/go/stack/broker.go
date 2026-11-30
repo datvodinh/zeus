@@ -93,6 +93,12 @@ func (b *Broker) Restart() {
 	b.start()
 }
 
+// RestartWith is Restart with more flags from here on.
+func (b *Broker) RestartWith(args ...string) {
+	b.extra = append(b.extra, args...)
+	b.Restart()
+}
+
 // Stop stops the broker process (its data and database stay).
 func (b *Broker) Stop() { b.Proc.Stop() }
 
