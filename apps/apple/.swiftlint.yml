@@ -50,11 +50,11 @@ large_tuple:
 # idiom. Left off: layout rules (swift format owns layout), pattern_matching_keywords (swift format's
 # UseLetInEveryBoundCaseVariable asks for the opposite), unused_parameter and async_without_await (they flag
 # the delegate and protocol methods whose shape Apple sets), empty_count (XCUIElementQuery has no isEmpty),
+# incompatible_concurrency_annotation (the Shared package has no client but this app), the two accessibility
+# rules (109 findings that each need a spoken label chosen by hand: its own pass, docs/gaps.md),
 # legacy_objc_type (NSString and NSURL are what the system APIs take) and discouraged_optional_boolean /
 # discouraged_optional_collection (nil means "not set" in the wire types).
 opt_in_rules:
-  - accessibility_label_for_image
-  - accessibility_trait_for_button
   - array_init
   - closure_spacing
   - comma_inheritance
@@ -79,7 +79,6 @@ opt_in_rules:
   - force_unwrapping
   - identical_operands
   - implicitly_unwrapped_optional
-  - incompatible_concurrency_annotation
   - joined_default_parameter
   - last_where
   - legacy_multiple

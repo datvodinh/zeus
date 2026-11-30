@@ -106,12 +106,12 @@ struct Haptics: ViewModifier {
         #if os(iOS)
             content.sensoryFeedback(trigger: tick) { _, new in
                 switch new?.kind {
-                case .send?, .turnDone?: .impact(weight: .light)
-                case .success?: .success
-                case .deny?: .impact(weight: .medium)
-                case .stop?: .impact(flexibility: .rigid)
-                case .warning?: .warning
-                case .error?: .error
+                case .send, .turnDone: .impact(weight: .light)
+                case .success: .success
+                case .deny: .impact(weight: .medium)
+                case .stop: .impact(flexibility: .rigid)
+                case .warning: .warning
+                case .error: .error
                 case nil: nil
                 }
             }

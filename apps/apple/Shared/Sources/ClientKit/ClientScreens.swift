@@ -55,8 +55,8 @@ extension Client {
         if want < sent {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(1))
-                guard let self, self.wantedMode(key) < (self.sentModes[key] ?? 0) else { return }
-                self.apply(key, self.wantedMode(key), frames: false)
+                guard let self, wantedMode(key) < (sentModes[key] ?? 0) else { return }
+                apply(key, wantedMode(key), frames: false)
             }
             return
         }

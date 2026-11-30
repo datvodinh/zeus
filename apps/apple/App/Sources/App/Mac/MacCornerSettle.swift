@@ -33,7 +33,10 @@
 
             @objc private func settle() {
                 guard let window, let area = window.screen?.visibleFrame else { return }
-                if NSEvent.pressedMouseButtons != 0 { return moved() }
+                if NSEvent.pressedMouseButtons != 0 {
+                    moved()
+                    return
+                }
                 let frame = window.frame
                 let inset: CGFloat = 25
                 let x = frame.midX < area.midX ? area.minX + inset : area.maxX - frame.width - inset

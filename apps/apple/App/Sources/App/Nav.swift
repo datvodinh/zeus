@@ -232,7 +232,10 @@ final class Nav {
     /// iPhone: a project's Overview, pushed from the chat's threads button, on the tab asked for.
     func openOverview(_ project: String, _ tab: OverviewTab) {
         overviewTab = tab
-        if desk { return showPane(project) }
+        if desk {
+            showPane(project)
+            return
+        }
         guard !top(.overview(project)) else { return }
         push(.overview(project))
     }
@@ -248,7 +251,10 @@ final class Nav {
 
     /// iPhone: swaps the page on top of the current tab for another (a New thread page for its thread).
     func replaceTop(with r: Route) {
-        guard compact, !current.isEmpty else { return open(r) }
+        guard compact, !current.isEmpty else {
+            open(r)
+            return
+        }
         current[current.count - 1] = r
     }
 

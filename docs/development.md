@@ -78,7 +78,7 @@ them. `tools/lint/lint.sh` runs them all; the rules live in each tool's own conf
 | Go (`services/`, `e2e/go/`) | gofumpt, goimports | golangci-lint: the standard set plus about 40 more for bugs (errorlint, nilerr, bodyclose, sqlclosecheck, rowserrcheck, exhaustive, gosec, ...), performance (gocritic's performance checks, perfsprint, modernize, intrange, unconvert) and import boundaries (depguard) | `services/.golangci.yml` |
 | Rust (`crates/`, `apps/desktop/src-tauri/`) | rustfmt | clippy: `all`, `pedantic` and `perf`, plus picked nursery and restriction rules (`redundant_clone`, `needless_collect`, `unwrap_used`, `dbg_macro`, ...), all with `-D warnings` | `[workspace.lints]` in `Cargo.toml` |
 | TypeScript and React (`packages/`, `apps/client/`, `tools/`, `e2e/web/`) | Biome | Oxlint with type-aware rules (tsgolint): the `correctness`, `suspicious` and `perf` groups, React and hooks rules, promise and import rules, and the import boundaries. Biome lints the CSS and JSON | `.oxlintrc.json`, `biome.json` |
-| Swift (`apps/apple/`, `e2e/apple/`) | swift format | SwiftLint (`--strict`, defaults plus about 65 opt-in rules: no force unwraps, performance idioms) | `apps/apple/.swift-format`, `apps/apple/.swiftlint.yml` |
+| Swift (`apps/apple/`, `e2e/apple/`) | swift format | SwiftLint (`--strict`, defaults plus about 60 opt-in rules: no force unwraps, performance idioms) | `apps/apple/.swift-format`, `apps/apple/.swiftlint.yml` |
 | Python (`sidecars/sandbox/`) | ruff format | ruff: bugs, async, performance, security, annotations | `pyproject.toml` |
 | Protobuf (`proto/`) | buf format | buf lint (`STANDARD`), buf breaking (`PACKAGE`) | `proto/buf.yaml` |
 | Workflows (`.github/workflows/`) | | actionlint | |
@@ -116,7 +116,8 @@ in TypeScript; `protogetter`, `prealloc`, `noctx` and gosec's taint and integer-
 of changes or false alarms for no measured gain; `prealloc` also turns `null` into `[]` in JSON); clippy's
 documentation and `must_use` rules (the core is an internal crate); in Swift, SwiftLint's layout rules and
 `pattern_matching_keywords` (swift format owns layout and asks for `let` inside each case), `unused_parameter` and
-`async_without_await` (they flag delegate methods whose shape Apple sets), `empty_count`, `legacy_objc_type` and the
+`async_without_await` (they flag delegate methods whose shape Apple sets), the two accessibility rules (109 findings
+that need labels chosen by hand, a gap in `docs/gaps.md`), `empty_count`, `legacy_objc_type` and the
 optional boolean and collection rules (nil means "not set" in the wire types).
 
 ## Structure

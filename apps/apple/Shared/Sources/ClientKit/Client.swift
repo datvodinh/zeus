@@ -385,7 +385,7 @@ public final class Client {
             }
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(30))
-                guard let self, let c = self.pending.removeValue(forKey: id) else { return }
+                guard let self, let c = pending.removeValue(forKey: id) else { return }
                 c.resume(throwing: BrokerError("The broker didn't answer", code: "unavailable"))
             }
         }
@@ -442,10 +442,10 @@ public final class Client {
             wanted[s] = nil
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(30))
-                guard let self, self.wanted[s] == nil, self.connection == .open else { return }
+                guard let self, wanted[s] == nil, connection == .open else { return }
                 var u = Protocol_V1_Unsubscribe()
                 u.streams = [s]
-                _ = try? await self.send(.unsubscribe(u))
+                _ = try? await send(.unsubscribe(u))
             }
         }
     }
