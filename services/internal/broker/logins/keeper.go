@@ -7,13 +7,13 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/relaytoken"
 	"example.com/app/services/internal/common/sealbox"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
 )
 
 // The keeper (ADR 0007, contract section 17): each shared sign-in is kept on one of your own computers, the one its
@@ -46,12 +46,12 @@ func (s *Service) Keeper(ctx context.Context, h string) string {
 
 // keeperFor is where a sign-in runs and is kept, among the connected computers that have the CLI: the one that keeps
 // it now, else one that hosts a project, else one paired to run coordinators, else the most recently connected.
-func (s *Service) keeperFor(ctx context.Context, h string) *fleet.Machine {
+func (s *Service) keeperFor(ctx context.Context, h string) *computers.Machine {
 	now := s.Keeper(ctx, h)
-	var best *fleet.Machine
+	var best *computers.Machine
 	bestRank := -1
 	ds := s.online.All()
-	slices.SortStableFunc(ds, func(a, b *fleet.Machine) int { return b.Connected.Compare(a.Connected) })
+	slices.SortStableFunc(ds, func(a, b *computers.Machine) int { return b.Connected.Compare(a.Connected) })
 	for _, d := range ds {
 		m, err := s.q.GetMachine(ctx, d.ID)
 		if err != nil || m.Status != "approved" || d.Box == nil || !s.host.HasCLI(m, h) {
@@ -63,7 +63,7 @@ func (s *Service) keeperFor(ctx context.Context, h string) *fleet.Machine {
 			rank = 3
 		case s.host.Hosts(ctx, d.ID) > 0:
 			rank = 2
-		case m.Role == fleet.RoleCoordinator:
+		case m.Role == computers.RoleCoordinator:
 			rank = 1
 		}
 		if rank > bestRank {
@@ -74,7 +74,7 @@ func (s *Service) keeperFor(ctx context.Context, h string) *fleet.Machine {
 }
 
 // keptBy records that a computer keeps the sign-in now. A computer that kept it before is told to forget its copy.
-func (s *Service) keptBy(ctx context.Context, d *fleet.Machine, h string, l *pb.LoginReport) error {
+func (s *Service) keptBy(ctx context.Context, d *computers.Machine, h string, l *pb.LoginReport) error {
 	prev := s.Keeper(ctx, h)
 	exp := pgval.Tsz(time.UnixMilli(l.TokenExpiresMs))
 	exp.Valid = l.TokenExpiresMs > 0
@@ -98,7 +98,7 @@ func (s *Service) forget(ctx context.Context, machine, h string) {
 }
 
 // seal asks the keeper to seal what a run needs for one computer's key and waits for the sealed bytes.
-func (s *Service) seal(ctx context.Context, keeper *fleet.Machine, h, ref string, to *pb.BoxKey) ([]byte, error) {
+func (s *Service) seal(ctx context.Context, keeper *computers.Machine, h, ref string, to *pb.BoxKey) ([]byte, error) {
 	id := ids.New("ls")
 	m := &pb.LoginSeal{Id: id, Harness: h, Ref: ref, To: to}
 	m.Token = s.signer.RelayToken(relaytoken.Claims{
@@ -136,7 +136,7 @@ func (s *Service) seal(ctx context.Context, keeper *fleet.Machine, h, ref string
 }
 
 // Sealed takes a keeper's answer. Only the computer that was asked may answer.
-func (s *Service) Sealed(d *fleet.Machine, r *pb.LoginSealed) error {
+func (s *Service) Sealed(d *computers.Machine, r *pb.LoginSealed) error {
 	s.mu.Lock()
 	w, ok := s.sealing[r.Id]
 	s.mu.Unlock()
@@ -154,7 +154,7 @@ func (s *Service) Sealed(d *fleet.Machine, r *pb.LoginSealed) error {
 // token, Grok Build and OpenCode (on ChatGPT) the login file, Claude Code its token. ref is the run or coordinator
 // turn it is for. It reports whether the lease got one. With the keeper off, the lease says so (away) and carries
 // none.
-func (s *Service) Lease(ctx context.Context, d *fleet.Machine, h, model, ref string, l *pb.Lease) bool {
+func (s *Service) Lease(ctx context.Context, d *computers.Machine, h, model, ref string, l *pb.Lease) bool {
 	if !slices.Contains(kept, h) || l.Login == "api_key" {
 		return false
 	}
@@ -192,7 +192,7 @@ func (s *Service) Lease(ctx context.Context, d *fleet.Machine, h, model, ref str
 // MachineOnline: a computer that keeps sign-ins is back, so runs waiting for them go on; a computer that holds a
 // copy it should not (signed out, or kept elsewhere now, while it was off) drops it; a renewed file that waited for
 // it is passed on; and a token pasted before any computer was here finds its keeper.
-func (s *Service) MachineOnline(ctx context.Context, d *fleet.Machine) {
+func (s *Service) MachineOnline(ctx context.Context, d *computers.Machine) {
 	for _, h := range kept {
 		s.placePending(ctx, h)
 		row, err := s.Shared(ctx, h)
@@ -227,7 +227,7 @@ func (s *Service) MachineRemoved(ctx context.Context, machine string) {
 	}
 }
 
-func (s *Service) pushKeep(ctx context.Context, keeper *fleet.Machine, h string, sealed []byte) {
+func (s *Service) pushKeep(ctx context.Context, keeper *computers.Machine, h string, sealed []byte) {
 	id := ids.New("lk")
 	token := s.signer.RelayToken(relaytoken.Claims{
 		ID: id, User: "broker", Machine: keeper.ID, Sum: relaytoken.Sum(sealbox.KeepCall(h, sealed)), ExpMs: time.Now().Add(relaytoken.Life).UnixMilli(),

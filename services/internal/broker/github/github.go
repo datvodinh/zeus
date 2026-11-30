@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
+	"example.com/app/services/internal/seam"
 )
 
 // App is one GitHub App.
@@ -204,16 +206,10 @@ func (a *App) TokenFor(ctx context.Context, repos []string) (Token, error) {
 }
 
 // PullRequest is what the broker opens.
-type PullRequest struct {
-	Repo, Head, Base, Title, Body string
-	Draft                         bool
-}
+type PullRequest = seam.PullRequest
 
 // Opened is an open pull request.
-type Opened struct {
-	Number int    `json:"number"`
-	URL    string `json:"html_url"`
-}
+type Opened = seam.Opened
 
 // OpenPullRequest opens pr with token (an installation token, or the workspace's own GitHub token as a fallback).
 // An empty Base means the repository's default branch.

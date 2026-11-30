@@ -10,13 +10,13 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/text"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
 )
 
 // Host is what credentials needs from the rest of the broker.
@@ -196,7 +196,7 @@ func (s *Service) RecordLease(ctx context.Context, kind, name, env string, r sto
 
 // leaseSecrets adds the thread's named secrets to a run's env, within each credential's scope (environment,
 // computers, agents). Each one handed out is recorded as a lease that Revoke All Leases can end.
-func (s *Service) LeaseSecrets(ctx context.Context, d *fleet.Machine, r store.Run, secrets []string, env map[string]string) {
+func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, env map[string]string) {
 	if len(secrets) == 0 {
 		return
 	}

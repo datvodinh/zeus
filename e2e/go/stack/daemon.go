@@ -1,11 +1,16 @@
 package stack
 
 import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	pb "example.com/app/services/gen/protocolv1"
 )
@@ -48,7 +53,7 @@ type MachineOpts struct {
 	Daemon string
 	Args   []string
 	// OwnRecords has the daemon run its own Postgres for the records of the projects it hosts, as it does on your
-	// computers. Left false, the test gives it an empty database, which is much faster.
+	// computers. Left false, the test gives it an empty schema of its own, which is much faster.
 	OwnRecords bool
 }
 
@@ -135,7 +140,7 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	m.args = append(m.args, o.Args...)
 	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir, "CODEX_HOME=" + b.t.TempDir()}, o.ExtraEnv...)
 	if !o.OwnRecords && o.Role != "capability" {
-		m.env = append(m.env, "DAEMON_RECORDS_URL="+FreshDB(b.t))
+		m.env = append(m.env, "DAEMON_RECORDS_URL="+b.recordsURL())
 	}
 	m.pairProc = Start(b.t, "pair-"+o.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
 	return m
@@ -216,4 +221,25 @@ func (m *Machine) StopPair() { m.pairProc.Kill() }
 // PairAgain runs `daemon pair` again for the same machine (same key and state folder) with another setup code.
 func (m *Machine) PairAgain(b *Broker, code string) {
 	m.pairProc = Start(m.t, "pair-again-"+m.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
+}
+
+// recordsURL is a database for one test daemon's records: a schema of its own in the broker's test database. A
+// database per daemon would be dropped per daemon, and on a slow disk the drops queue up while the brokers they
+// wait behind keep their connections.
+func (b *Broker) recordsURL() string {
+	b.t.Helper()
+	raw := make([]byte, 6)
+	_, _ = rand.Read(raw)
+	schema := "records_" + hex.EncodeToString(raw)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	c, err := pgx.Connect(ctx, b.DB)
+	if err != nil {
+		b.t.Fatalf("postgres: %v", err)
+	}
+	defer func() { _ = c.Close(context.Background()) }()
+	if _, err := c.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		b.t.Fatalf("create schema: %v", err)
+	}
+	return b.DB + "&search_path=" + schema
 }

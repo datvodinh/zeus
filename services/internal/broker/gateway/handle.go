@@ -4,9 +4,9 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/threads"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/threads"
 )
 
 func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, error) {

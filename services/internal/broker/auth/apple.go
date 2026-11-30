@@ -18,8 +18,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // AppleConfig turns on "Sign in with Apple" when ClientID (the Services ID) is set.

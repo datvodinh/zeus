@@ -6,11 +6,12 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/seam"
 )
 
 func (s *Service) pushLoginUpdated(ctx context.Context, h string, ended bool) {
@@ -21,7 +22,7 @@ func (s *Service) pushLoginUpdated(ctx context.Context, h string, ended bool) {
 }
 
 // signinReport is a LoginReport for a sign-in the app started, or for a renewal.
-func (s *Service) SigninReport(ctx context.Context, d *fleet.Machine, l *pb.LoginReport) error {
+func (s *Service) SigninReport(ctx context.Context, d *computers.Machine, l *pb.LoginReport) error {
 	h, err := signinHarness(l.LoginId)
 	if err != nil {
 		return err
@@ -84,7 +85,7 @@ func (s *Service) SigninReport(ctx context.Context, d *fleet.Machine, l *pb.Logi
 }
 
 // storeSignin records that the computer the sign-in ran on keeps it. The sign-in itself never comes here.
-func (s *Service) storeSignin(ctx context.Context, d *fleet.Machine, h string, l *pb.LoginReport) error {
+func (s *Service) storeSignin(ctx context.Context, d *computers.Machine, h string, l *pb.LoginReport) error {
 	return s.keptBy(ctx, d, h, l)
 }
 
@@ -113,7 +114,7 @@ func (s *Service) modelsAfterLogin(ctx context.Context, h string) {
 // loginFileChanged: in file mode the CLI renewed the file itself on the computer that ran it, so that file is now the
 // only valid copy. It arrives sealed for the keeper and is passed on; while the keeper is off it waits here, still
 // sealed, and goes on when the keeper is back.
-func (s *Service) FileChanged(ctx context.Context, d *fleet.Machine, c *pb.LoginFileChanged) error {
+func (s *Service) FileChanged(ctx context.Context, d *computers.Machine, c *pb.LoginFileChanged) error {
 	if !sharedFile(c.Harness) || len(c.Sealed) == 0 {
 		return bad("not a shared login file")
 	}
@@ -133,7 +134,7 @@ func (s *Service) FileChanged(ctx context.Context, d *fleet.Machine, c *pb.Login
 
 // PausedSignedOut is why a thread stopped when you signed out of the shared sign-in it ran on; it goes on when you
 // sign in again (or send it a message).
-const PausedSignedOut = "Signed out"
+const PausedSignedOut = seam.PausedSignedOut
 
 // signOutShared ends a shared sign-in: runs holding it stop and their threads pause, and its record is deleted (the
 // keeper deletes the sign-in itself when it hears).
@@ -164,7 +165,7 @@ func (s *Service) signOutShared(ctx context.Context, who auth.Identity, h string
 // waitOnShared: a run on a computer with no sign-in of its own waits for the shared one, so its thread needs you
 // under the harness's one sign-in item rather than a per-computer one. When the sign-in is fine and only the
 // computer that keeps it is off, the thread says which computer it waits for.
-func (s *Service) waitOnShared(ctx context.Context, d *fleet.Machine, h, run string) error {
+func (s *Service) waitOnShared(ctx context.Context, d *computers.Machine, h, run string) error {
 	r, err := s.host.OwnRun(ctx, d, run)
 	if err != nil {
 		return err

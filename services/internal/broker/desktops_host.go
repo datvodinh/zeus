@@ -6,10 +6,10 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/desktops"
-	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/desktops"
 )
 
 // desktopsHost is what the desktops package may use from the rest of the broker.

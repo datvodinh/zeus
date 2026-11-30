@@ -7,8 +7,8 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/eventlog"
 )
 
 // The Claude subscription is signed in once for the whole workspace (contract section 9): while no computer keeps a
@@ -22,7 +22,7 @@ func (s *Service) hasClaudeToken(ctx context.Context) bool {
 }
 
 // offerClaudeSetup starts the setup on a machine that just connected, when none is stored and none runs elsewhere.
-func (s *Service) OfferClaudeSetup(ctx context.Context, d *fleet.Machine, harnesses []string) {
+func (s *Service) OfferClaudeSetup(ctx context.Context, d *computers.Machine, harnesses []string) {
 	if !slices.Contains(harnesses, "claude-code") || s.hasClaudeToken(ctx) {
 		return
 	}
@@ -40,7 +40,7 @@ func (s *Service) OfferClaudeSetup(ctx context.Context, d *fleet.Machine, harnes
 
 // claudeSetupReport shows the setup's sign-in page in the Inbox, or ends it: a token is stored as the workspace's
 // Claude login.
-func (s *Service) claudeSetupReport(ctx context.Context, d *fleet.Machine, name, id string, l *pb.LoginReport) error {
+func (s *Service) claudeSetupReport(ctx context.Context, d *computers.Machine, name, id string, l *pb.LoginReport) error {
 	if !l.Done {
 		s.mu.Lock()
 		s.claudeSetup, s.claudeShown = d.ID, true

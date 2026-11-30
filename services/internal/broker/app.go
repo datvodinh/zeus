@@ -7,9 +7,9 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/policy"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/project/policy"
 )
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

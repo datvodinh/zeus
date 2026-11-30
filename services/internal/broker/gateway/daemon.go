@@ -13,14 +13,15 @@ import (
 	"github.com/coder/websocket"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/chat"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/forge"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/common/sealbox"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/chat"
+	"example.com/app/services/internal/project/forge"
 )
 
 // Daemons serves the daemon socket: a paired computer's hello, its heartbeats and its requests, routed to the features.
@@ -28,7 +29,7 @@ type Daemons struct {
 	cfg      DaemonConfig
 	q        *store.Queries
 	ca       *pairing.CA
-	online   *fleet.Online
+	online   *computers.Online
 	pairing  *fleet.Pairing
 	installs *fleet.Installs
 	logger   *slog.Logger
@@ -51,7 +52,7 @@ type DaemonHost interface {
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
 }
 
-func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *fleet.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
+func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *computers.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
 	parts Parts, fg *forge.Service, coord *chat.Coordinator, host DaemonHost,
 ) *Daemons {
 	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts, Forge: fg, Coordinator: coord}
@@ -70,7 +71,7 @@ func (s *Daemons) Serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn := wire.New(ws)
-	d := fleet.NewMachine(m.ID, m.Name, conn)
+	d := computers.NewMachine(m.ID, m.Name, conn)
 	nonce := pairing.NewNonce()
 	helloed := make(chan struct{})
 	var once sync.Once
@@ -100,7 +101,7 @@ func (s *Daemons) Serve(w http.ResponseWriter, r *http.Request) {
 	s.gone(context.Background(), d)
 }
 
-func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.PublicKey, h *pb.DaemonHello) (*pb.Response, error) {
+func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.PublicKey, h *pb.DaemonHello) (*pb.Response, error) {
 	f := h.Facts
 	if f == nil {
 		f = &pb.Machine{}
@@ -109,11 +110,11 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 	if err != nil {
 		return nil, err
 	}
-	old := fleet.FactsOf(m)
-	facts, _ := json.Marshal(fleet.Facts{
+	old := computers.FactsOf(m)
+	facts, _ := json.Marshal(computers.Facts{
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
-		AgentsOnHost: old.AgentsOnHost, Commands: fleet.CheckedCommands(m.Role, f.Commands),
+		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
 	})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	cert, err := s.ca.ClientCert(d.ID, pub)
@@ -133,7 +134,7 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 	go func() {
 		bg := context.WithoutCancel(ctx)
 		s.installs.OfferUpdate(bg, d, h.Version)
-		if m.Role != fleet.RoleCoordinator {
+		if m.Role != computers.RoleCoordinator {
 			s.Logins.OfferClaudeSetup(bg, d, f.Harnesses)
 		}
 		s.Logins.MachineOnline(bg, d)
@@ -144,7 +145,7 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
 
-func (s *Daemons) gone(ctx context.Context, d *fleet.Machine) {
+func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	if !s.online.Remove(d) {
 		return
 	}
@@ -167,7 +168,7 @@ func (s *Daemons) gone(ctx context.Context, d *fleet.Machine) {
 }
 
 func (s *Daemons) CheckHeartbeats(_ context.Context) {
-	var stale []*fleet.Machine
+	var stale []*computers.Machine
 	for _, d := range s.online.All() {
 		if time.Since(d.LastSeen()) > s.cfg.OfflineAfter {
 			stale = append(stale, d)
@@ -178,7 +179,7 @@ func (s *Daemons) CheckHeartbeats(_ context.Context) {
 	}
 }
 
-func (s *Daemons) handle(ctx context.Context, d *fleet.Machine, req *pb.Request) (*pb.Response, error) {
+func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Request) (*pb.Response, error) {
 	d.Seen()
 	switch p := req.Params.(type) {
 	case *pb.Request_Heartbeat:

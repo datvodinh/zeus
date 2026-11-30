@@ -12,24 +12,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/pairing"
 	txt "example.com/app/services/internal/common/text"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/eventlog"
 )
 
 // Machines are your computers as the apps see and manage them: the list, a setup code for a new one, approving or
 // removing one, and where and with which agents it may work.
-// RoleCoordinator is a computer paired only to run coordinators: placement gives it no agent runs.
-const RoleCoordinator = "coordinator"
-
 type Machines struct {
 	q        *store.Queries
 	pool     *pgxpool.Pool
 	ca       *pairing.CA
-	online   *Online
+	online   *computers.Online
 	pairing  *Pairing
 	installs *Installs
 	host     MachinesHost
@@ -49,7 +47,7 @@ type MachinesHost interface {
 	HostedProjects(ctx context.Context, machine string) []string
 }
 
-func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
+func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *computers.Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
 	return &Machines{q: q, pool: pool, ca: ca, online: online, pairing: pair, installs: installs, host: host}
 }
 
@@ -69,7 +67,7 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	if role == "" {
 		role = "computer"
 	}
-	if role != "computer" && role != "code" && role != "capability" && role != RoleCoordinator {
+	if role != "computer" && role != "code" && role != "capability" && role != computers.RoleCoordinator {
 		return nil, wire.Errf("bad_request", "role is computer, code, capability or coordinator")
 	}
 	env := req.Env
@@ -106,7 +104,7 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	runs, _ := s.q.ActiveRunsOnMachine(ctx, pgval.PText(m.ID))
 	last, _ := s.q.LastRunAtOnMachine(ctx, pgval.PText(m.ID))
 	v := machinePB(m, online, len(runs), last)
-	v.CanHost, v.HostBlocker = CanHost(m, s.host.HostHarnesses(ctx))
+	v.CanHost, v.HostBlocker = computers.CanHost(m, s.host.HostHarnesses(ctx))
 	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
 	return v
 }
@@ -154,7 +152,7 @@ func (s *Machines) Repos(ctx context.Context) ([]string, error) {
 		if m.Status != "approved" {
 			continue
 		}
-		for _, r := range FactsOf(m).Repos {
+		for _, r := range computers.FactsOf(m).Repos {
 			if !seen[r] {
 				seen[r] = true
 				out = append(out, r)
@@ -182,7 +180,7 @@ func (s *Machines) Scope(ctx context.Context, who string, id, env string, harnes
 		allowed = harnesses
 	}
 	if hostScripts != nil {
-		f := FactsOf(m)
+		f := computers.FactsOf(m)
 		f.HostScripts = *hostScripts
 		b, _ := json.Marshal(f)
 		if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, id, b); err != nil {
@@ -201,7 +199,7 @@ func (s *Machines) Scope(ctx context.Context, who string, id, env string, harnes
 }
 
 func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timestamptz) *pb.Machine {
-	f := FactsOf(m)
+	f := computers.FactsOf(m)
 	activity := "off"
 	if online {
 		activity = "idle"

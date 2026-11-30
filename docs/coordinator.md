@@ -3,7 +3,7 @@
 One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. Its
 turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
 (`services/internal/daemon/coordinator`), on whichever harness you set as its host. The broker
-(`services/internal/broker/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
+(`services/internal/project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
 which host is active), so no harness is locked in. There is no coordinator server (ADR 0007).
 
 ## The coordinator machine
@@ -61,7 +61,7 @@ a schedule (yours only). Schedules it creates or widens wait in your Inbox.
 ## Wakes
 
 Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
-envelope `{kind, id, from, trust, name, text}`. The broker (`Loop` in `broker/chat/hostmachine.go`) hands queued wakes to the project's coordinator
+envelope `{kind, id, from, trust, name, text}`. The broker (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
 machine, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when that
 machine disconnected is requeued; on broker start every running wake is requeued.
 
@@ -128,7 +128,7 @@ sequenceDiagram
 
 ### Answer or delegate
 
-The broker holds every host to the brief (`budget` in `broker/chat/`), whichever harness it is:
+The broker holds every host to the brief (`budget` in `project/chat/`), whichever harness it is:
 
 - **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
   `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `schedule_list`,
@@ -145,7 +145,7 @@ While a wake runs, the daemon forwards the host's thinking, text and tool calls 
 come (`live.go`, request `coord.events`, up to 200 events per call). A tool call travels on its own request, so the
 service first waits (at most 2 seconds) until the events queued so far are sent: text written before `post_message`
 lands in the chat before the message it posts. The broker accepts them only from the machine
-that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/chat/`):
+that holds the wake, and appends them to the project chat stream (`coordEvents` in `project/chat/`):
 
 | Host output | In the chat |
 | --- | --- |
@@ -213,7 +213,7 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 
 ## Project memory
 
-Memory is entries, not files (`memory_entries`, `services/internal/broker/memory`). Each has a kind (`fact`,
+Memory is entries, not files (`memory_entries`, `services/internal/project/memory`). Each has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who
 wrote it (you, the coordinator or a thread), a version, and a status: `proposed`, `active`, `rejected` or `superseded`.
 Every edit keeps the earlier text in `memory_versions`, and nothing is overwritten: a newer fact supersedes the old one.

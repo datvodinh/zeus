@@ -12,8 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // GitHubConfig turns on "Continue with GitHub" when ClientID is set. URLs default to github.com.
