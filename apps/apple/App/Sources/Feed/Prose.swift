@@ -102,9 +102,11 @@ struct NamedText: View {
             case .thread(let id, let title): out = Text("\(out)\(chip(title, id: id, state: states[id] ?? "", n: n))")
             case .pull(let repo, let number):
                 let state = pulls.first { $0.repo == repo && $0.number == number }?.state ?? ""
-                out = Text("\(out)\(git(GitMark.glyph(state), GitMark.color(state), "#\(number)", "pr:\(repo)#\(number)", n: n))")
+                let mark = Text(GitMark.glyph(state)).foregroundStyle(GitMark.color(state)).accessibilityLabel(GitMark.word(state))
+                out = Text("\(out)\(git(mark, "#\(number)", "pr:\(repo)#\(number)", n: n))")
             case .commit(let sha, let url):
-                out = Text("\(out)\(git(Image("git.commit"), Theme.text2, String(sha.prefix(7)), url, n: n))")
+                let mark = Text(Image("git.commit")).foregroundStyle(Theme.text2).accessibilityLabel("Commit")
+                out = Text("\(out)\(git(mark, String(sha.prefix(7)), url, n: n))")
             }
         }
         return out
@@ -132,15 +134,17 @@ struct NamedText: View {
     }
 
     /// A pull request or a commit: the 16 pt mark in its color, then the number or short id in mono (design system 55).
-    private static func git(_ mark: Image, _ color: Color, _ words: String, _ url: String, n: Int) -> Text {
+    private static func git(_ mark: Text, _ words: String, _ url: String, n: Int) -> Text {
         let style = TagStyle(n: n, kind: .git)
-        var link = AttributedString("\u{202F}\(words)")
+        var link = AttributedString(words)
         link.link = URL(string: url)
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 11)).customAttribute(style)
-        let glyph = Text(mark).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(color).baselineOffset(1).customAttribute(style)
+        // The whole chip sits 2 up; the mark 1 more, so its middle is the number's.
+        let glyph = mark.font(.scaled(size: 14, weight: .semibold)).baselineOffset(3).customAttribute(style)
+        let gap = Text(verbatim: "\u{2007}").font(.scaled(size: 9)).customAttribute(style)
         let body = Text(link).font(Theme.mono(17, .medium)).customAttribute(style)
         let tail = Text(verbatim: "\u{2007}").font(.scaled(size: 14)).customAttribute(style)
-        return Text("\(lead)\(glyph)\(body)\(tail)").baselineOffset(2)
+        return Text("\(lead)\(glyph)\(gap)\(body)\(tail)").baselineOffset(2)
     }
 }
 

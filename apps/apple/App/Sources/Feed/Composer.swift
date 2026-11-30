@@ -23,6 +23,7 @@ struct Composer: View {
     @State private var busy = false
     @State private var dictation = Dictation()
     @State private var attaching = false
+    @State private var here = false
     @FocusState private var focused: Bool
 
     /// Files wait in the tray for the next message (the project chat on iPhone).
@@ -91,7 +92,12 @@ struct Composer: View {
         .padding(.bottom, nav.desk ? 20 : 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
-        .task(id: !quoted.isEmpty && Quotes.shared.asked == quoted) { await takeAsked() }
+        .modifier(Arrived(here: $here))
+        .onChange(of: here && !quoted.isEmpty && Quotes.shared.asked == quoted, initial: true) { _, now in
+            guard now else { return }
+            Quotes.shared.asked = ""
+            focused = true
+        }
         .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
         .onChange(of: nav.current.count) { was, now in if now > was { focused = false } }
         .onChange(of: editing?.id) { _, now in
@@ -113,15 +119,6 @@ struct Composer: View {
         #if os(iOS)
             .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
         #endif
-    }
-
-    /// Lines were asked about: the keyboard comes once the page is back in place, or it opens over the bar.
-    private func takeAsked() async {
-        guard !quoted.isEmpty, Quotes.shared.asked == quoted else { return }
-        try? await Task.sleep(for: .milliseconds(450))
-        guard !Task.isCancelled else { return }
-        Quotes.shared.asked = ""
-        focused = true
     }
 
     /// Typed words, then the spoken ones as they come.

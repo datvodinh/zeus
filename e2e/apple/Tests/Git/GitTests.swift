@@ -113,11 +113,11 @@ final class GitTests: ShotCase {
         picture("gchatm")
 
         // A pull request no thread opened: nobody to ask, only Copy; a draft cannot be merged.
-        // Asked for alone: a link's accessibility frame is off in a sentence with several marks.
+        // Asked for alone, and tapped where it is drawn: a link's accessibility frame counts the mark's label before it.
         send("which draft")
         see(text("is the one"), 60)
         hideKeyboard()
-        app.links.matching(identifier: "pr:acme/web#143").allElementsBoundByIndex.last?.tap()
+        text("is the one").coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 45, dy: 13)).tap()
         try await eventually("the draft's page") { self.el("change-state").exists && self.el("change-state").label == "Draft" }
         XCTAssertFalse(el("merge").isEnabled)
         XCTAssertFalse(el("change-thread").exists)
