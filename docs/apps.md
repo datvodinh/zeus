@@ -197,7 +197,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
   the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
-  sends `project.read` with the chat's cursor. Project Settings and New Project have the Mascot picker.
+  sends `project.read` with the chat's cursor. Project Settings has the Mascot picker; New Project has the Mochi row
+  (the twelve in a grid on the Mac). Until a project has a message its second line is its repositories.
 - **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
   "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
   the line's bottom edge),
@@ -250,7 +251,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
 - **The coordinator's computer (component 54, contract 20):** New Project has a Coordinator row
-  (`Features/Onboarding/CoordinatorRow.swift`, `features/onboarding/CoordinatorRow.tsx` on the web): the first
+  (`Features/NewProject/CoordinatorRow.swift`, `features/onboarding/CoordinatorRow.tsx` on the web): the first
   computer that can host (`MachineVm.canHost`), a menu with two or more (an offline one can't be chosen), and "Add a
   Machine" with Create off when there is none. Project settings have a Coordinator row that opens the Coordinator
   page (`Features/Projects/CoordinatorPage.swift`; `/p/<project>/coordinator` on the web, from the cpu button in the
@@ -258,8 +259,15 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back".
   Add a Machine and the computer's page have a "Runs Threads" switch; off dims Environment and Agents and approves
   the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
-  four, then three and "+N"; the web shows the count) and "3 projects" under its name. The rest of component 54 (the
-  Mochi row, the repositories list, the first messages) is not built yet.
+  four, then three and "+N"; the web shows the count) and "3 projects" under its name.
+- **New Project (component 54, contract 20):** `Features/NewProject/`, one form in a full-height sheet, on a page in
+  first run and in a 576 sheet on the Mac. `ProjectDraft` holds what it collects: a Mochi no other project uses, the
+  name, the coordinator's computer and the repositories. `MochiRow` is the iPhone's row (native scrolling that snaps,
+  twelve looks nine times over, put back in the middle copy when it rests); `MochiGrid` is the Mac's. A repository row
+  names its computers (`Repos.items`) and picking one fills an empty name. Create is pinned under the form with a line
+  over it for a failure. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
+  the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
+  Mac). On the web the sheet has no Mochi and keeps Machines and Environment, which have no settings page there.
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:
