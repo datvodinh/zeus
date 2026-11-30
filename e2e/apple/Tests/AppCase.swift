@@ -127,6 +127,14 @@ class AppCase: XCTestCase {
         see(e, file: file, line: line)
         e.tap()
         skipKeyboardIntro()
+        #if os(iOS)
+            // A tap that lands while the screen is still settling (an iPad's columns sliding in) leaves the field
+            // without the keyboard, and typing then fails: tap again until it has it.
+            for _ in 0..<4 where !((e.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) {
+                Thread.sleep(forTimeInterval: 1)
+                if !((e.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) { e.tap() }
+            }
+        #endif
         e.typeText(s)
     }
 
