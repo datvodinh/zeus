@@ -7,6 +7,7 @@ import (
 	"context"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
@@ -42,6 +43,16 @@ type Service struct {
 	subs map[string]map[*eventlog.Sub]struct{}
 	// moving are the projects on their way from the broker to a computer: requests about them wait their turn.
 	moving map[string]bool
+	// MachinesChanged tells the apps that what Machines shows of these computers changed (empty ids are skipped);
+	// set once, at start.
+	MachinesChanged func(ctx context.Context, machines ...string)
+	// PullPoll and PullIdle are how often a pull request is asked about while an app shows it, and otherwise; the
+	// computers that hold projects follow them. Set once, at start.
+	PullPoll, PullIdle time.Duration
+	// watching orders what TellWatched sends.
+	watching sync.Mutex
+	// own is held (shared) while the broker's own project side works, and (alone) while a project is carried away.
+	own sync.RWMutex
 	// syncing lets one mirror go out at a time, so a computer never takes an older one after a newer.
 	syncing sync.Mutex
 }

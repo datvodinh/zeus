@@ -2,6 +2,7 @@ package homes
 
 import (
 	"context"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
@@ -48,6 +49,50 @@ func (s *Service) Moving(ctx context.Context, kind, id string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.moving[project]
+}
+
+// Own is taken by the broker's own project side for as long as it works on a project it holds: a request, a run that
+// moves off a computer, a pass over paused threads. A project is carried to its computer only while none is going
+// (Hold), so the broker never does half of something to rows that then leave. The caller calls the result when done.
+func (s *Service) Own() (done func()) {
+	s.own.RLock()
+	return s.own.RUnlock
+}
+
+// Hold is taken to carry a project away. ok is false when the broker's own project side is in the middle of
+// something; the caller tries again later.
+func (s *Service) Hold() (done func(), ok bool) {
+	if !s.own.TryLock() {
+		return nil, false
+	}
+	return s.own.Unlock, true
+}
+
+// settleWait is how long a request about a project that is on its way to a computer waits for it to arrive.
+const settleWait = 20 * time.Second
+
+// Settled waits while the thing's project is on its way to a computer, so a request made in that moment is answered
+// by whoever holds the project after it. It says false when the project is still moving after the wait.
+func (s *Service) Settled(ctx context.Context, kind, id string) bool {
+	if !s.Moving(ctx, kind, id) {
+		return true
+	}
+	end := time.NewTimer(settleWait)
+	defer end.Stop()
+	tick := time.NewTicker(50 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-end.C:
+			return false
+		case <-tick.C:
+			if !s.Moving(ctx, kind, id) {
+				return true
+			}
+		}
+	}
 }
 
 // Moved has every thing looked up again after a project's records went to a computer: what was remembered as the

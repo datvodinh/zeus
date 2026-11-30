@@ -39,7 +39,7 @@ func main() {
 	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")
 	flag.DurationVar(&cfg.HandBack, "hand-back", dur("BROKER_HAND_BACK", 120*time.Second), "hand a desktop back this long after the driving app goes to the background or quiet")
 	flag.DurationVar(&cfg.Retention, "retention", dur("BROKER_RETENTION", 30*24*time.Hour), "keep raw deltas and terminal chunks this long")
-	flag.BoolVar(&cfg.RecordsOnHost, "records-on-host", os.Getenv("BROKER_RECORDS_ON_HOST") == "1", "keep a new project's records on the computer chosen for its coordinator")
+	flag.BoolVar(&cfg.RecordsOnHost, "records-on-host", os.Getenv("BROKER_RECORDS_ON_HOST") != "0", "keep a project's records on the computer chosen for its coordinator")
 	flag.DurationVar(&cfg.RelayTimeout, "relay-timeout", dur("BROKER_RELAY_TIMEOUT", 15*time.Second), "how long a project's computer has to answer a relayed call")
 	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
 	flag.DurationVar(&cfg.QuestionWait, "question-wait", dur("BROKER_QUESTION_WAIT", 2*time.Minute), "how long ask_user waits for a quick answer")

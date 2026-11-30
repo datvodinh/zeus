@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -156,12 +157,18 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	if kind == "" {
 		return r.Local.Request(ctx, who, viewer, req)
 	}
-	if r.Homes.Moving(ctx, kind, id) {
+	if !r.Homes.Settled(ctx, kind, id) {
 		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its computer", Reason: "moving"}
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {
-		return r.Local.Request(ctx, who, viewer, req)
+		// The project is not carried away while this is answered; it may have left just before.
+		done := r.Homes.Own()
+		if owner = r.Homes.Owner(ctx, kind, id); owner == "" {
+			defer done()
+			return r.Local.Request(ctx, who, viewer, req)
+		}
+		done()
 	}
 	project := ""
 	if kind == "project" {
@@ -210,6 +217,11 @@ func (r *Routed) create(ctx context.Context, who auth.Identity, machine string, 
 // the rows it last sent, marked away. Pinned first, then the latest message first, as each place orders its own.
 func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, archived bool) (*pb.Response, bool, error) {
 	res, ok, err := r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+		// A project that is on its way to a computer can be in both answers for a moment: the computer's is the one
+		// that stays.
+		for _, p := range theirs.GetProjects().GetProjects() {
+			all.GetProjects().Projects = slices.DeleteFunc(all.GetProjects().Projects, func(o *pb.Project) bool { return o.Id == p.Id })
+		}
 		all.GetProjects().Projects = append(all.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
 	})
 	if err != nil || !ok {
@@ -293,6 +305,13 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
 			return res, true, err
 		}
+		done := r.Homes.Own()
+		if owner := r.Homes.Owner(ctx, kind, id); owner != "" {
+			done()
+			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
+			return res, true, err
+		}
+		defer done()
 	}
 	return r.Local.FromMachine(ctx, d, req)
 }
@@ -304,7 +323,9 @@ func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {
 func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.MachineGone(ctx, machine) }
 
 func (r *Routed) MachineLost(ctx context.Context, machine, why string) {
+	done := r.Homes.Own()
 	r.Local.MachineLost(ctx, machine, why)
+	done()
 	r.Homes.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
 }
 

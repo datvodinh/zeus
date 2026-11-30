@@ -81,6 +81,8 @@ func (s *Server) replacePaused(ctx context.Context) {
 	for _, home := range s.homes.RunningHomes() {
 		_, _ = s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideReplacePaused})
 	}
+	done := s.homes.Own()
+	defer done()
 	s.Hub.ReplacePaused(ctx)
 }
 

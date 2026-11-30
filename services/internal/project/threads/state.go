@@ -176,28 +176,47 @@ func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bo
 	if err != nil {
 		return
 	}
-	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
-		s.SetTurn(ctx, t.ID, "working", true)
-		in := input{text: msg, trust: trust, steer: steer}
-		if d := s.online.Get(pgval.Text(run.MachineID)); d != nil && (run.State == "running" || run.State == "starting") {
-			s.send(ctx, d, run.ID, in)
+	// Twice at most: a run that appears while a new one is being placed for this message takes the message.
+	for range 2 {
+		if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+			s.toRun(ctx, t, run, input{text: msg, trust: trust, steer: steer})
 			return
 		}
-		// The run's computer is away, or the run has not reached it: the message waits for this run (held.go). A
-		// second run beside it would be two agents on one thread.
-		s.hold(run.ID, in)
+		// No live process: a new run resumes the thread (same machine preferred through the resume session).
+		prompt := msg
+		if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
+			prompt = "Earlier in this thread: " + prev.Summary
+			if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
+				prompt += "\n\nYour checklist so far:\n" + cl
+			}
+			prompt += "\n\nNew message: " + msg
+		}
+		if !s.place(ctx, t, nil, prompt) {
+			return
+		}
+	}
+}
+
+// toRun gives a message to a thread's active run, now or when the run is on its computer.
+func (s *Hub) toRun(ctx context.Context, t store.Thread, run store.Run, in input) {
+	s.SetTurn(ctx, t.ID, "working", true)
+	// Only a run its computer said it has (running) takes a message directly. One that is starting is on its way
+	// there: a message sent now could pass the assignment and reach a computer that does not know the run yet,
+	// which drops it.
+	if d := s.online.Get(pgval.Text(run.MachineID)); d != nil && run.State == "running" {
+		s.send(ctx, d, run.ID, in)
 		return
 	}
-	// No live process: a new run resumes the thread (same machine preferred through the resume session).
-	prompt := msg
-	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.Summary != "" {
-		prompt = "Earlier in this thread: " + prev.Summary
-		if cl := s.Checkpoints.ChecklistText(ctx, t.ID); cl != "" {
-			prompt += "\n\nYour checklist so far:\n" + cl
+	// The run's computer is away, or the run has not reached it: the message waits for this run (held.go). A
+	// second run beside it would be two agents on one thread.
+	s.hold(run.ID, in)
+	// The run may have reached its computer between the read above and the hold: the one who saw it arrive found
+	// nothing held then, so the message is sent from here. Whichever of the two takes it, it goes once.
+	if now, err := s.q.GetRun(ctx, run.ID); err == nil && now.State == "running" {
+		if d := s.online.Get(pgval.Text(now.MachineID)); d != nil {
+			s.sendHeld(ctx, d, run.ID)
 		}
-		prompt += "\n\nNew message: " + msg
 	}
-	s.Place(ctx, t, nil, prompt)
 }
 
 func (s *Hub) SetModel(ctx context.Context, threadID, model, by string) error {

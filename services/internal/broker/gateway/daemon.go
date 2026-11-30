@@ -71,6 +71,9 @@ func (s *Daemons) Serve(w http.ResponseWriter, r *http.Request) {
 	nonce := pairing.NewNonce()
 	helloed := make(chan struct{})
 	var once sync.Once
+	// What a computer's project side sends through the tunnel keeps the order it was sent in: a message for a run
+	// never passes the assignment that starts the run.
+	conn.InOrder = func(req *pb.Request) bool { return req.GetHostFrame() != nil }
 	conn.OnRequest = func(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 		if h, ok := req.Params.(*pb.Request_DaemonHello); ok {
 			if err := pairing.Verify(pub, nonce, h.DaemonHello.Signature); err != nil {

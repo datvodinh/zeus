@@ -190,7 +190,7 @@ computers' rows with their public keys, the workspace's settings, who is connect
 credential, no sign-in, no key. The computer takes it only from the broker it is paired with, and writes only the
 mirrored rows (`machines`, and the settings keys `workspace`, `agents`, `policy.saved`, `models:*`).
 
-With `-records-on-host` the tunnel carries more, and who is trusted for what is:
+For a project on its computer (the default, `-records-on-host`) the tunnel carries more, and who is trusted for what is:
 
 - **The computer trusts the broker for who a request is from.** An app's request arrives with a relay token
   (above) naming the user. A request from another of your computers arrives as `machine.request` with that

@@ -37,6 +37,8 @@ type Log struct {
 	locks map[string]*sync.Mutex
 	smu   sync.RWMutex
 	subs  map[string]map[*Sub]struct{}
+	// far are the streams someone follows from elsewhere (SetWatched).
+	far map[string]bool
 	// tap sees every stored event (Tap).
 	tap func(ev *pb.StreamEvent)
 }
@@ -280,7 +282,19 @@ func (l *Log) Tap(f func(ev *pb.StreamEvent)) { l.tap = f }
 func (l *Log) Watched(stream string) bool {
 	l.smu.RLock()
 	defer l.smu.RUnlock()
-	return len(l.subs[stream]) > 0
+	return len(l.subs[stream]) > 0 || l.far[stream]
+}
+
+// SetWatched replaces the streams someone follows from elsewhere: on a computer that holds projects, the streams the
+// apps follow through the broker.
+func (l *Log) SetWatched(streams []string) {
+	far := make(map[string]bool, len(streams))
+	for _, s := range streams {
+		far[s] = true
+	}
+	l.smu.Lock()
+	defer l.smu.Unlock()
+	l.far = far
 }
 
 func (l *Log) publish(ev *pb.StreamEvent) {

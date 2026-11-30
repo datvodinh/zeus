@@ -79,20 +79,29 @@ func (h gatewayHost) CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreat
 	return h.s.machines.SetupCode(ctx, req)
 }
 
+// mirrored has the computers that hold projects take a change to one of your computers at once, so the next thing
+// they place is placed with it; without it they would learn of it at the next second's pass.
+func (h gatewayHost) mirrored(ctx context.Context, err error) error {
+	if err == nil {
+		h.s.homes.Sync(ctx)
+	}
+	return err
+}
+
 func (h gatewayHost) SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error {
-	return h.s.setHostScreen(ctx, who, id, screen, agents)
+	return h.mirrored(ctx, h.s.setHostScreen(ctx, who, id, screen, agents))
 }
 
 func (h gatewayHost) ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error {
-	return h.s.machines.Scope(ctx, who.UserID, id, env, harnesses, hostScripts)
+	return h.mirrored(ctx, h.s.machines.Scope(ctx, who.UserID, id, env, harnesses, hostScripts))
 }
 
 func (h gatewayHost) DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error {
-	return h.s.machines.Decide(ctx, who.UserID, id, decision)
+	return h.mirrored(ctx, h.s.machines.Decide(ctx, who.UserID, id, decision))
 }
 
 func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error {
-	return h.s.machines.SetRole(ctx, who.UserID, id, role)
+	return h.mirrored(ctx, h.s.machines.SetRole(ctx, who.UserID, id, role))
 }
 
 func (h gatewayHost) RepoList(ctx context.Context) (*pb.Repos, error) { return h.s.machines.Repos(ctx) }

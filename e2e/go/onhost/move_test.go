@@ -22,7 +22,7 @@ import (
 // its chat, its thread and its file are there as they were, with the same place in each stream, the broker keeps
 // none of it, and the project carries on from its computer.
 func TestAProjectTheBrokerHeldGoesToItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
 	br, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	host := b.StartCoordinator(coordBasic)

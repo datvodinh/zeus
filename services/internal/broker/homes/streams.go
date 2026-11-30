@@ -52,8 +52,24 @@ func (s *Service) Subscribe(stream string, sub *eventlog.Sub) {
 	defer s.mu.Unlock()
 	if s.subs[stream] == nil {
 		s.subs[stream] = map[*eventlog.Sub]struct{}{}
+		go s.TellWatched(context.Background())
 	}
 	s.subs[stream][sub] = struct{}{}
+}
+
+// TellWatched sends every computer that holds projects the streams apps follow now, so each knows what is on
+// someone's screen (a pull request shown there is kept current at the faster pace).
+func (s *Service) TellWatched(ctx context.Context) {
+	s.watching.Lock()
+	defer s.watching.Unlock()
+	s.mu.Lock()
+	names := make([]string, 0, len(s.subs))
+	for stream := range s.subs {
+		names = append(names, stream)
+	}
+	s.mu.Unlock()
+	body, _ := json.Marshal(names)
+	s.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindWatched, Body: body})
 }
 
 func (s *Service) Unsubscribe(stream string, sub *eventlog.Sub) {
@@ -62,6 +78,7 @@ func (s *Service) Unsubscribe(stream string, sub *eventlog.Sub) {
 	delete(s.subs[stream], sub)
 	if len(s.subs[stream]) == 0 {
 		delete(s.subs, stream)
+		go s.TellWatched(context.Background())
 	}
 }
 

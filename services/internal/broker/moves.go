@@ -107,6 +107,12 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	if !ok || schema != ours {
 		return fmt.Errorf("the computer's records are on schema %d and the broker's on %d", schema, ours)
 	}
+	// Not while the broker's own project side is in the middle of something: it would find the rows gone.
+	release, ok := s.homes.Hold()
+	if !ok {
+		return carry.ErrBusy
+	}
+	defer release()
 	s.homes.SetMoving(project, true)
 	defer s.homes.SetMoving(project, false)
 	ask := func(kind, stream string, body []byte, wait time.Duration) error {
@@ -173,5 +179,7 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	}
 	// The computer sends the project's row: the apps see it there, and the broker keeps it for when it is away.
 	_ = ask(tunnel.KindMoveDone, "", []byte(project), 0)
+	// A thread that was about to be placed here when its rows left is placed there.
+	_, _ = s.homes.Side(ctx, machine, tunnel.SideCall{Op: tunnel.SideReplacePaused})
 	return nil
 }

@@ -135,9 +135,10 @@ reads where it goes and passes the body on unread). The first frames are `hello`
 
 ## A project on its computer
 
-With `-records-on-host`, a new project whose coordinator computer you chose keeps its records on that computer
+A new project whose coordinator computer you chose keeps its records on that computer
 (ADR 0007). The computer runs the project side on its own database ([machines.md](machines.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
+`-records-on-host=false` turns this off: new projects are then created in the broker's database.
 
 ```mermaid
 sequenceDiagram
@@ -172,15 +173,16 @@ sequenceDiagram
 | An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
 | An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
 | A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `daemon/host/uplink.go` |
+| Which streams an app follows now | `host_frame` `stream.watched`, the whole list, when it changes and when the computer's project side starts. The computer keeps an open pull request current at the faster pace while a stream that names it is on someone's screen; the two paces themselves come with the mirror | `homes.TellWatched`, `eventlog.SetWatched`, `forge.SetPace` |
 | Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
-| What the project side sends one of your computers (a wake, a run) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run or turn it is | `homes.toMachine` |
+| What the project side sends one of your computers (a wake, a run) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run or turn it is. Frames keep the order they were sent in (the broker handles a computer's tunnel frames one after another), so a message for a run never passes the assignment that starts it | `homes.toMachine` |
 | What that computer answers (a turn's or a run's events, tool calls, approval asks, the end) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
 | What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because its key was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own for such a project: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts, and a project's computer is found in `project_homes` when the broker has no row for the project | `broker/across.go`, `homes.Side`, `daemon/host/sidecall.go` |
 | What the project side asks the control side (a lease, a sign-in, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `internal/seam/remote` |
 
 ### A project the broker held
 
-With `-records-on-host` the broker also lets go of the projects it holds itself. Every second it looks for one whose
+The broker also lets go of the projects it holds itself. Every second it looks for one whose
 coordinator's computer is connected with its project side running (a computer that never held a project is asked
 how it is, which opens its records) and that has no work in flight: no run queued or going, no coordinator turn
 running, no schedule's run. It carries that project there, one project at a time (`broker/moves.go`,
@@ -210,8 +212,10 @@ sequenceDiagram
   still holds. Blobs (file versions, checkpoints, covers, step pictures) are opened with the broker's key and sealed
   with the computer's. Leases, your computers, settings and usage stay: they are the control side's.
 - **Nothing changes on the way.** The broker reads, sends and deletes inside one transaction that locks the
-  project's rows, so a write waits and then finds the project gone. A request about the project meanwhile is
-  `unavailable` with reason `moving` (HTTP 503); a small project takes well under a second.
+  project's rows, so a write waits and then finds the project gone. A request about the project meanwhile waits for
+  it to arrive and is answered by its computer (a small project takes well under a second); after 20 seconds it is
+  `unavailable` with reason `moving` (HTTP 503). The list of projects shows a moving project once, as its computer
+  has it. A project is carried only while the broker's own project side is doing nothing (no request about a project it holds, no run moving off a computer, no pass over paused threads or schedules), so it never does half of something to rows that then leave. When the rows have left, the computer places again any thread that was waiting to be placed; the same after a project followed its coordinator from one computer to another.
 - **A move that fails changes nothing.** The computer keeps nothing before `move.commit`; when any step fails the
   broker ends its transaction without deleting and sends `move.abort`, which also drops rows the computer kept when
   only the answer was lost. The project stays with the broker and is tried again after 20 seconds. If the broker

@@ -20,14 +20,19 @@ func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Hand
 		if v := r.PathValue("run"); v != "" {
 			kind, id = "run", v
 		}
-		if s.homes.Moving(r.Context(), kind, id) {
+		if !s.homes.Settled(r.Context(), kind, id) {
 			http.Error(w, "the project is moving to its computer", http.StatusServiceUnavailable)
 			return
 		}
 		home := s.homes.Owner(r.Context(), kind, id)
 		if home == "" {
-			own(w, r)
-			return
+			done := s.homes.Own()
+			if home = s.homes.Owner(r.Context(), kind, id); home == "" {
+				defer done()
+				own(w, r)
+				return
+			}
+			done()
 		}
 		machine := ""
 		if fromMachine {

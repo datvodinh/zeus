@@ -29,7 +29,7 @@ const pullWorker = `{"rules":[
 // merges it. The changes are read from the computer that ran the thread and answered by the one that holds it.
 func TestAPullRequestOfAProjectOnItsComputer(t *testing.T) {
 	gh := codehost.Start(t, "acme", "web")
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}, Env: gh.Env()})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}, Env: append(gh.Env(), "BROKER_PULL_POLL=1s", "BROKER_PULL_IDLE=1h")})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(pullCoord)
@@ -65,6 +65,13 @@ func TestAPullRequestOfAProjectOnItsComputer(t *testing.T) {
 	if d.GetTotal() != 1 || d.GetFiles()[0].GetPath() != "README.md" || d.GetMachineName() != "box" {
 		t.Fatalf("the thread's changes: %+v", d)
 	}
+	// It changes on GitHub while the app shows the thread: the project's computer hears from the broker that someone
+	// is looking and asks GitHub at the broker's faster pace, not once an hour.
+	gh.API.Change("acme/web#1", func(f *codehost.Pull) { f.Draft = true })
+	app.Wait("thread:"+th.Id, 20*time.Second, "the pull request turns draft", func(ev *pb.StreamEvent) bool {
+		return ev.GetPullRequestChanged().GetPullRequest().GetState() == "draft"
+	})
+	gh.API.Change("acme/web#1", func(f *codehost.Pull) { f.Draft = false })
 	merged := app.Do(&pb.Request_PrMerge{PrMerge: &pb.PrMerge{Project: pr.Id, Repo: "acme/web", Number: 1, HeadSha: got.GetHeadSha()}}).GetPullRequest()
 	if merged.GetState() != "merged" {
 		t.Fatalf("merged: %+v", merged)

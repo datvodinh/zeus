@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
@@ -63,6 +64,10 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	// A computer you removed goes, unless the records still name it (its runs keep their row).
 	_, _ = pool.Exec(ctx, `DELETE FROM machines WHERE id <> ALL($1)`, ids)
 	s.connected(ctx, snap.Fields["online"].GetListValue().GetValues())
+	if p := snap.Fields["paces"].GetStructValue().GetFields(); p != nil {
+		ms := func(key string) time.Duration { return time.Duration(p[key].GetNumberValue()) * time.Millisecond }
+		sd.Forge.SetPace(ms("pull_poll_ms"), ms("pull_idle_ms"))
+	}
 	if s.announce.CompareAndSwap(true, false) {
 		if rows, err := pool.Query(ctx, `SELECT id FROM projects`); err == nil {
 			ids, _ := pgx.CollectRows(rows, pgx.RowTo[string])
