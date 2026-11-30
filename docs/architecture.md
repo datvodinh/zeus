@@ -182,7 +182,7 @@ stored events would, on top of whatever the client already holds, in far fewer e
 
 So a client can rely on this and no more: seqs in a stream only rise, they need not be consecutive in a replay, and
 the stream's head is always sent, so the cursor ends at the head. Live events are every event, one by one. The log
-itself has every seq from 1 to the head (`stream_heads`).
+itself has every seq from 1 to the head (`stream_heads`) until retention shrinks it.
 
 Retention (`-retention`, default 30 days): hourly, events older than the window are shrunk to what their stream
 folds to (`eventlog.Compact`), by the same rules as the folded replay. Events that a later whole event of the same
