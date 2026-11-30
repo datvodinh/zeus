@@ -1,6 +1,6 @@
 {
   "name": "@app/ui",
-  "description": "React components from design/components.json, with Storybook. Presentational only.",
+  "description": "React components from design/components.json. Presentational only.",
   "private": true,
   "type": "module",
   "exports": {
@@ -8,9 +8,7 @@
     "./native.css": "./src/native.css"
   },
   "scripts": {
-    "typecheck": "tsc -b",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "@app/tokens": "workspace:*",
@@ -20,12 +18,8 @@
     "react": "catalog:"
   },
   "devDependencies": {
-    "@storybook/react-vite": "catalog:",
     "@types/react": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:",
-    "storybook": "catalog:",
-    "typescript": "catalog:",
-    "vite": "catalog:"
+    "typescript": "catalog:"
   }
 }

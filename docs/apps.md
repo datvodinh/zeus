@@ -122,7 +122,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 
 - `packages/protocol` (generated types), `packages/tokens` (CSS variables from `design/tokens.json`),
   `packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API), `packages/ui` (React
-  components generated against `design/components.json`, with Storybook). `@app/ui` never imports `@app/client`
+  components generated against `design/components.json`). `@app/ui` never imports `@app/client`
   (Biome rule).
 - `apps/client/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
   agents, credentials, settings, search.
