@@ -32,6 +32,7 @@ import (
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
+	"example.com/app/services/internal/broker/web"
 	"example.com/app/services/internal/common/ids"
 )
 
@@ -289,16 +290,7 @@ func (s *Server) appMux() http.Handler {
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
 	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.installs.Download))
 	if s.cfg.WebDir != "" {
-		files := http.FileServer(http.Dir(s.cfg.WebDir))
-		mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// Single-page app: unknown paths get index.html.
-			p := filepath.Join(s.cfg.WebDir, filepath.Clean(r.URL.Path))
-			if st, err := os.Stat(p); err != nil || st.IsDir() && r.URL.Path != "/" {
-				http.ServeFile(w, r, filepath.Join(s.cfg.WebDir, "index.html"))
-				return
-			}
-			files.ServeHTTP(w, r)
-		}))
+		mux.Handle("GET /", web.New(s.cfg.WebDir))
 	}
 	return securityHeaders(mux)
 }
