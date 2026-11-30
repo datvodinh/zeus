@@ -104,8 +104,7 @@ impl Core {
                     let caption = out
                         .screen
                         .as_ref()
-                        .map(|s| s.caption.clone())
-                        .unwrap_or_default();
+                        .map_or_else(String::new, |s| s.caption.clone());
                     out.screen = Some(ScreenVm {
                         run: sc.run.clone(),
                         live: sc.live,
