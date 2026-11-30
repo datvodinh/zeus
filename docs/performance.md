@@ -26,27 +26,28 @@ and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
 
 ## Numbers
 
-Baseline, `main` at `bc73ffa` (2026-11-30), medians of two runs:
+Baseline, `main` at `bc73ffa` (2026-11-30), medians of two runs. The small numbers depend on what else the server
+is doing: an earlier round the same day gave 3.5 ms for one event and 6.3 ms for a chat message.
 
 | Path | Baseline |
 | --- | --- |
-| Open a 20,064-event thread | 370 ms (20,064 events sent for 2,128 items on screen) |
-| Open a 100,056-event thread | 1,984 ms |
-| Take in one event | 3.5 ms (p95 4.8 ms) |
-| Take in a burst of 200 events | 61 ms (3,300 events/s) |
-| Send a chat message | 6.3 ms (p95 8.9 ms) |
-| First words of a reply | 44 ms |
-| Start a thread | 83 ms to the thread, 196 ms to its first words |
+| Open a 20,064-event thread | 371 ms (20,064 events, 5.2 MB sent for 2,128 items on screen) |
+| Open a 100,056-event thread | 1,855 ms (26.1 MB sent) |
+| Take in one event | 1.8 ms (p95 3.3 ms) |
+| Take in a burst of 200 events | 41 ms (5,000 events/s) |
+| Send a chat message | 2.5 ms (p95 3.9 ms) |
+| First words of a reply | 32 ms |
+| Start a thread | 41 ms to the thread, 133 ms to its first words |
 | Broker start | 52 ms |
 | Web app, first load | 1,902,651 bytes of HTML, JS, CSS and wasm, uncompressed; nothing cached between visits |
 
 ## Where the time is
 
-- The system's own share of a turn is small: about 45 ms before a reply's first words and under 200 ms before a new
+- The system's own share of a turn is small: about 30 to 45 ms before a reply's first words and under 200 ms before a new
   thread's. What you wait for in practice is the model and the harness CLI starting (the coordinator starts its host
   process again for every wake, see [coordinator.md](coordinator.md)). Keeping that process warm between wakes is the
   one change left that a person would feel on every message; it is not built.
-- A single write (one event, one chat message) is one Postgres commit with a disk flush: 3 to 6 ms. Turning the flush
+- A single write (one event, one chat message) is one Postgres commit with a disk flush: 2 to 6 ms. Turning the flush
   off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.
 - Opening a thread costs about 18 µs per stored event, and a stream stores every delta of every streamed message
   until retention compacts it after 30 days ([architecture.md](architecture.md#streams)).
