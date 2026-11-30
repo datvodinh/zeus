@@ -1,0 +1,193 @@
+import XCTest
+
+/// New Project and a project's new chat (component 54) on iPhone.
+final class NewProjectTests: ShotCase {
+    private func picture(_ board: String) { if shots { shot(board) } }
+
+    private func repo(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == 'repo' AND label BEGINSWITH %@", name)).firstMatch
+    }
+
+    private func openSheet() {
+        tap("new-project-phone")
+        see(el("new-project-sheet"))
+        see(el("mochi-row"))
+    }
+
+    private func row(_ name: String) async throws -> JSON? {
+        try await broker.projectList().first { $0["name"] as? String == name }
+    }
+
+    func testARepositoryNamesTheProjectAndItsFirstMessage() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        _ = try await broker.project("Billing web", repos: ["acme/billing-web"])
+        let first = try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web", "acme/docs-site"])
+        let studio = try await broker.machine("mac-studio", repos: ["acme/billing-web", "acme/checkout", "acme/mobile-ci"])
+        try await launch()
+        openSheet()
+        see(repo("checkout"))
+        XCTAssertFalse(el("create-project").isEnabled, "a project needs a name")
+        XCTAssertTrue(repo("billing-web").label.contains("linux-01 \u{00B7} mac-studio"), repo("billing-web").label)
+        XCTAssertEqual(app.keyboards.count, 0, "no keyboard until you ask for it")
+        picture("NewProject")
+        print("SIZE row \(el("mochi-row").frame) name \(el("project-name").frame) create \(el("create-project").frame) screen \(app.frame)")
+
+        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String, "the project's face is in the middle")
+
+        // Another Mochi: the row moves, and its three fills are its own.
+        let face = el("mochi-row").value as? String ?? "", mochi = el("mochi-row").frame
+        el("mochi-row").swipeLeft()
+        try await eventually("another Mochi is in the middle") { (self.el("mochi-row").value as? String ?? "") != face }
+        tap("mascot-fill-3")
+        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
+        picture("NewProjectLook")
+
+        // A repository fills the name in, moves the coordinator to a computer that has it, and lets go of both.
+        repo("checkout").tap()
+        XCTAssertEqual(el("project-name").value as? String, "Checkout")
+        XCTAssertTrue(el("project-coordinator").label.contains("mac-studio"), el("project-coordinator").label)
+        XCTAssertTrue(el("create-project").isEnabled)
+        repo("checkout").tap()
+        XCTAssertFalse(el("create-project").isEnabled)
+        repo("pricing-study").tap()
+        XCTAssertEqual(el("project-name").value as? String, "Pricing study")
+        XCTAssertTrue(el("project-coordinator").label.contains("linux-01"), el("project-coordinator").label)
+        XCTAssertEqual(el("mochi-row").frame, mochi, "only the repositories scroll")
+        picture("NewProjectPicked")
+
+        // The computer you choose stays, whatever you pick after it.
+        tap("project-coordinator")
+        let other = app.buttons["mac-studio"].firstMatch
+        see(other)
+        picture("NewProjectHost")
+        other.tap()
+        try await eventually("the coordinator is on mac-studio") { self.el("project-coordinator").label.contains("mac-studio") }
+        repo("docs-site").tap()
+        XCTAssertTrue(el("project-coordinator").label.contains("mac-studio"), "your choice stays")
+        XCTAssertEqual(el("project-name").value as? String, "Pricing study", "the second repository leaves the name")
+        repo("docs-site").tap()
+
+        tap("create-project")
+        see(el("new-chat-name"))
+        XCTAssertEqual(el("new-chat-name").label, "Pricing study")
+        XCTAssertTrue(el("new-chat-line").label.contains("pricing-study") && el("new-chat-line").label.contains("mac-studio"), el("new-chat-line").label)
+        XCTAssertEqual(all("first-message").count, 3)
+        picture("NewChat")
+        let made = try await row("Pricing study")
+        XCTAssertEqual(made?["coordinatorMachine"] as? String, studio)
+        XCTAssertEqual(made?["repos"] as? [String], ["acme/pricing-study"])
+        XCTAssertEqual((made?["avatar"] as? String)?.suffix(2), "-3")
+        XCTAssertNotEqual(first, studio)
+
+        // Until there is a message the row says its repository, and it is first.
+        backFrom("Pricing study")
+        let top = all("project-row").firstMatch
+        see(top)
+        XCTAssertTrue(top.label.contains("Pricing study") && top.label.contains("pricing-study"), top.label)
+        picture("NewProjectRow")
+        top.tap()
+
+        // Your own words: the lines stay while you type.
+        see(el("new-chat-name"))
+        type("composer", "Check March prices")
+        XCTAssertEqual(all("first-message").count, 3)
+        picture("NewChatTyped")
+        el("composer").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 18))
+        app.buttons.matching(NSPredicate(format: "identifier == 'first-message' AND label BEGINSWITH 'Run the tests'")).firstMatch.tap()
+        see(el("you-message"))
+        gone(el("first-message"))
+        XCTAssertFalse(el("new-chat-name").exists)
+        picture("NewChatSent")
+    }
+
+    func testOrJustANameAndOneComputer() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        let host = try await broker.machine("linux-01")
+        try await launch()
+        tap("new-project-zero")
+        see(el("new-project-sheet"))
+        see(el("coordinator-row"))
+        XCTAssertFalse(el("project-coordinator").exists, "one computer is not a choice")
+        XCTAssertFalse(el("project-repos").exists)
+        picture("NewProjectNoRepos")
+        type("project-name", "Market notes")
+        XCTAssertTrue(el("create-project").isHittable, "Create rides above the keyboard")
+        XCTAssertTrue(el("project-name").isHittable)
+        XCTAssertLessThanOrEqual(el("coordinator-row").frame.maxY, el("create-project").frame.minY, "the Coordinator row is whole")
+        picture("NewProjectTyped")
+        el("project-name").typeText("\n")
+        see(el("new-chat-name"))
+        XCTAssertEqual(el("new-chat-line").label, "linux-01")
+        picture("NewChatNoRepos")
+        let made = try await row("Market notes")
+        XCTAssertEqual(made?["coordinatorMachine"] as? String, host)
+    }
+
+    func testNoComputerThenAddingOne() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        _ = try await broker.project("Billing web")
+        try await launch()
+        openSheet()
+        type("project-name", "Website")
+        hideKeyboard()
+        XCTAssertFalse(el("create-project").isEnabled, "a coordinator needs a computer")
+        picture("NewProjectNoHost")
+        tap("coordinator-add")
+        see(el("add-machine-sheet"))
+        tap("add-machine-close")
+        gone(el("add-machine-sheet"))
+        try await broker.machine("linux-01", repos: ["acme/pricing-study"])
+        see(el("coordinator-row"))
+        see(repo("pricing-study"))
+        XCTAssertTrue(el("create-project").isEnabled)
+    }
+
+    func testCreatingAndWhatCouldNotBeCreated() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        _ = try await broker.project("Billing web")
+        try await broker.machine("linux-01", repos: ["acme/pricing-study"])
+        try await launch(state: "failing")
+        openSheet()
+        see(repo("pricing-study"))
+        repo("pricing-study").tap()
+        let at = el("create-project").frame
+        tap("create-project")
+        see(el("create-failed"))
+        XCTAssertEqual(el("create-project").frame, at, "the line was already there")
+        XCTAssertEqual(el("project-name").value as? String, "Pricing study", "nothing you entered is lost")
+        picture("NewProjectFailed")
+
+        app.terminate()
+        try await launch(state: "slow", slow: 6)
+        openSheet()
+        see(repo("pricing-study"), 60)
+        repo("pricing-study").tap()
+        tap("create-project")
+        try await eventually("it says it is creating", 4) { self.el("create-project").label == "Creating" }
+        XCTAssertEqual(el("create-project").frame, at)
+        picture("NewProjectCreating")
+        see(el("new-chat-name"), 60)
+    }
+
+    /// The sheet and the new chat at the largest Text size, for the design review.
+    func testLargestText() async throws {
+        try XCTSkipIf(wide || ProcessInfo.processInfo.environment["E2E_SHOTS"] != "1")
+        try await broker.onboarded()
+        _ = try await broker.project("Billing web")
+        try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web"])
+        try await launch(textSize: 4)
+        openSheet()
+        see(el("project-name"))
+        XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
+        picture("NewProjectLarge")
+        type("project-name", "Pricing study")
+        picture("NewProjectLargeTyped")
+        el("project-name").typeText("\n")
+        see(el("new-chat-name"))
+        picture("NewChatLarge")
+    }
+}

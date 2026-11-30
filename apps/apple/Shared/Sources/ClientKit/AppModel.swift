@@ -33,7 +33,7 @@ public final class AppModel {
     public private(set) var projectsError: String?
     public private(set) var settings: AppSettings?
     /// Design-review states from the `-state` launch argument (Debug builds): cold (skeletons stay), slow (every
-    /// first load takes `-slow` seconds, 3 by default), offline, error, failing (sends and approvals refused).
+    /// first load takes `-slow` seconds, 3 by default), offline, error, failing (sends, approvals and new projects refused).
     public let debugState: String
     public var error = ""
     public var toast: Toast?

@@ -98,7 +98,7 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		if err != nil {
 			return nil, err
 		}
-		return &pb.Response{Result: &pb.Response_Repos{Repos: &pb.Repos{Repos: rs}}}, nil
+		return &pb.Response{Result: &pb.Response_Repos{Repos: rs}}, nil
 	case *pb.Request_DeviceRegister:
 		return nil, s.host.RegisterDevice(ctx, a.who, p.DeviceRegister)
 	case *pb.Request_DeviceUnregister:

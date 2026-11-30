@@ -20,7 +20,8 @@ struct CoordinatorRow: View {
     var body: some View {
         let name = hosts.first { $0.id == chosen }?.name ?? ""
         if hosts.isEmpty {
-            Cell("Add a Machine", action: add).accessibilityIdentifier("coordinator-add")
+            Cell("Coordinator", action: add) { Text("Add a Machine").foregroundStyle(Theme.text) }
+                .accessibilityIdentifier("coordinator-add")
         } else if hosts.count == 1 {
             Cell("Coordinator", value: name).accessibilityIdentifier("coordinator-row")
         } else {
@@ -48,7 +49,7 @@ struct CoordinatorRow: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("project-coordinator")
             }
-            .accessibilityIdentifier("coordinator-row")
+            .region("coordinator-row")
         }
     }
 }
