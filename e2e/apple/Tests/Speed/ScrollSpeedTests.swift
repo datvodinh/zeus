@@ -16,6 +16,35 @@ final class ScrollSpeedTests: AppCase {
     """#
     // swiftlint:enable line_length
 
+    /// A reply of eight hundred words that streams for about eighty seconds, three words at a time.
+    private static var streaming: String {
+        let words = Array(repeating: "the refund batch ran for the three October invoices and two went through", count: 62).joined(separator: " ")
+        return #"""
+        {"rules":[
+         {"match":["chat.message","Tell me"],"steps":[{"text":"\#(words)","chunk_ms":300}]},
+         {"match":["New event"],"steps":[{"sleep_ms":1}]}
+        ]}
+        """#
+    }
+
+    /// What the app spends while a reply streams and nothing else happens: four seconds of it, three times over.
+    func testAStreamingReplyCPU() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["E2E_SPEED"] == "1")
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Self.streaming)
+        try await launch()
+        openChat("Billing web")
+        send("Tell me everything")
+        see(text("the refund batch"), 60)
+        let began = Date()
+        let opts = XCTMeasureOptions()
+        opts.iterationCount = 3
+        measure(metrics: [XCTCPUMetric(application: app)], options: opts) { Thread.sleep(forTimeInterval: 4) }
+        // The reply streams for about eighty seconds: the repeats must all have ended inside it.
+        XCTAssertLessThan(Date().timeIntervalSince(began), 70, "the reply may have finished before the measuring did")
+    }
+
     func testScrollingALongChatCPU() async throws {
         let feed = try await longChat()
         let opts = XCTMeasureOptions()
