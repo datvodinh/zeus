@@ -1,4 +1,3 @@
-export * from "./gen/protocol/v1/chat_pb.ts";
 export * from "./gen/protocol/v1/common_pb.ts";
 export * from "./gen/protocol/v1/coordinator_pb.ts";
 export * from "./gen/protocol/v1/desktops_pb.ts";
