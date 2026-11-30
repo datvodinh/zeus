@@ -1,8 +1,8 @@
 import XCTest
 
 /// A computer's desktops on iPhone: Machines > computer > Screen, the standing sandbox opened, watched and driven
-/// (key bar with a held modifier), then handed back; the real screen's two switches (the passkey is confirmed through
-/// the stack, as Face ID would); and New Thread from a thread's menu.
+/// (key bar with a held modifier), then handed back; the real screen's two switches (the app confirms with its device key,
+/// as Face ID would; taking control is confirmed through the stack); and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
     func testOpenTheSandboxControlItAndHandBack() async throws {
         try XCTSkipIf(wide)
@@ -51,7 +51,6 @@ final class DesktopTests: AppCase {
         see(el("desktop-host"), 30)
         see(el("real-screen"))
         XCTAssertFalse(el("agents-on-host").isEnabled)
-        try await broker.stepUp()
         tap("host-screen")
         see(el("host-sheet-title"))
         tap("host-continue")

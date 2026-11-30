@@ -157,7 +157,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   passkey because the host's association isn't verified yet (a tailnet name Apple's CDN can't fetch). The page
   normally carries the app's session in with a one-time ticket; "Sign In with Passkey" from a signed-out app has no
   session, so it opens the page without one, and the page hands the new session back as a one-time redeem code
-  (`/v1/auth/native/handback`). No extra Secure Enclave factor.
+  (`/v1/auth/native/handback`).
+- **Confirming (step-up):** Face ID with this device's key first (`Support/DeviceKey.swift`): a Secure Enclave key
+  per broker host, enrolled for the session right after sign-in, signing the broker's challenge. No browser sheet and
+  no associated domain, so it works on a tailnet broker and on a phone that holds no passkey. A passkey is the
+  fallback (a Mac build without a provisioning profile cannot keep the key). The simulator's key is a plain keychain
+  key with no prompt. See [security.md](security.md#owner-sign-in).
 - **Push:** the app registers its APNs token per signed-in session (`device.register`); sign-out removes it. A push
   carries the project name, an action word and the thread title. Approve and Deny on the notification appear only for
   non-production approvals that need no step-up; production and secret approvals open the app.
