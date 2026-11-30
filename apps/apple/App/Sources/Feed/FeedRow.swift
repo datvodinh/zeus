@@ -143,7 +143,6 @@ struct FeedRowView: View {
                 }
                 QuestionPanel(q: q, from: inThread ? "thread" : "chat")
             }
-            .id("q:\(q.id)")
         case .finished(_, let ts, let summary, let failed, let outputs):
             if inThread, failed {
                 if live?.thread?.state != "failed" { QuietLine(text: "Stopped · \(Fmt.clock(ts))") }

@@ -120,6 +120,13 @@ core for the project's whole thread list. That work grows with the chat and with
 project paid most. The client now keeps the chat, thread and thread-list views it last got (`ViewCache`) and drops
 all of them on any event.
 
+The cost that grew with the chat was in the feed's stack. Each row of the feed drew none, one or two views (a time
+mark, a folded run of notes, a row that shows nothing), so to place the rows on screen the lazy stack walked every
+row before them, on every frame, copying each one. A profile of the app scrolling at the end of a 2,000-item chat
+showed that walk (`ForEachState.forEachItem` under `LazyStack.place`) and the copies of `FeedRow` at the top. The
+feed now builds a list of entries (`FeedEntry`): each is one view and holds only its id and place, and rows that
+draw nothing are left out before the stack sees them.
+
 A small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
 frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.

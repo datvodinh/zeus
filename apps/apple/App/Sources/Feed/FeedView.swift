@@ -46,19 +46,25 @@ struct FeedView: View {
                 return []
             }
         })
+        let sight = FeedSight(inThread: inThread, compact: nav.compact, failedThread: live?.thread?.state == "failed",
+                              openThought: marks.openThought, turnMs: marks.turnMs, tagged: tagged)
+        let entries = FeedEntry.list(rows, layout: layout, unfolded: unfolded, sight: sight)
         LazyVStack(alignment: .leading, spacing: 12) {
-            ForEach(rows) { r in
-                if let ts = layout.timeMarks[r.id] { TimeMark(ts: ts) }
-                if let head = layout.foldOf[r.id], !unfolded.contains(head) {
-                    if head == r.id {
-                        CoordinatorNotes(count: layout.foldCount[head] ?? 1) {
-                            withAnimation(.easeOut(duration: 0.2)) { _ = unfolded.insert(head) }
+            ForEach(entries) { e in
+                // One view for each entry, whatever it holds: a stack whose rows may each be none, one or two views
+                // has to walk every row before it to place the ones on screen.
+                VStack(alignment: .leading, spacing: 12) {
+                    if let ts = e.mark { TimeMark(ts: ts) }
+                    if e.notes > 0 {
+                        CoordinatorNotes(count: e.notes) {
+                            withAnimation(.easeOut(duration: 0.2)) { _ = unfolded.insert(e.id) }
                         }
+                    } else if e.notes == 0 {
+                        FeedRowView(row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
+                                    tagged: tagged, continued: layout.continued.contains(e.id))
                     }
-                } else {
-                    FeedRowView(row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, tagged: tagged,
-                                continued: layout.continued.contains(r.id))
                 }
+                .id(e.anchor)
             }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
