@@ -177,7 +177,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	a, err := auth.New(q, auth.Config{
 		RPID: pu.Hostname(), Origins: []string{strings.TrimRight(cfg.PublicURL, "/")},
 		SetupToken: setupToken, Secure: pu.Scheme == "https", PublicURL: cfg.PublicURL,
-		Mail: smtpMailer(cfg.SMTPURL, cfg.MailFrom), MailOutbox: filepath.Join(cfg.DataDir, "mail-outbox.jsonl"),
+		Mail: auth.SMTPMailer(cfg.SMTPURL, cfg.MailFrom), MailOutbox: filepath.Join(cfg.DataDir, "mail-outbox.jsonl"),
 		GitHub: auth.GitHubConfig{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL},
 		Apple:  auth.AppleConfig{ClientID: cfg.AppleClientID, TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, KeyFile: cfg.AppleKeyFile, URL: cfg.AppleURL},
 		AppIDs: cfg.AppIDs,

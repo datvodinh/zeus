@@ -2,8 +2,6 @@
   "warn_only": [],
   "generated": [],
   "files": {},
-  "folders": {
-    "services/internal/broker": 20
-  },
+  "folders": {},
   "stubs": []
 }

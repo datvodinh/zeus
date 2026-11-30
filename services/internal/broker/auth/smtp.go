@@ -1,4 +1,4 @@
-package broker
+package auth
 
 import (
 	"fmt"
@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-// smtpMailer sends sign-in codes through smtp://user:pass@host:port (STARTTLS when the server offers it).
+// SMTPMailer sends sign-in codes through smtp://user:pass@host:port (STARTTLS when the server offers it).
 // Empty url returns nil, and codes go to the outbox file instead.
-func smtpMailer(raw, from string) func(to, subject, body string) error {
+func SMTPMailer(raw, from string) func(to, subject, body string) error {
 	if raw == "" {
 		return nil
 	}
