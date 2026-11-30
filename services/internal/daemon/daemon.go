@@ -282,7 +282,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_Challenge:
 		go d.hello(ctx, conn, k.Challenge.Nonce)
 	case *pb.Event_RunAssigned:
-		go d.runner.Start(ctx, k.RunAssigned)
+		// Taken in order with what follows: a message for the run that comes next must find it.
+		d.runner.Start(ctx, k.RunAssigned)
 	case *pb.Event_Wake:
 		d.records.Ensure(d.logins.Life())
 		go d.coord.RunWake(ctx, conn, k.Wake)

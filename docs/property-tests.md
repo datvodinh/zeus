@@ -71,3 +71,5 @@ test too, so they stay true.
 
 No bug fix so far was in the Rust core or the web packages, so there are no proptest or fast-check tests yet. The
 first one brings the library with it.
+| A message sent to a thread right after it started was lost without a trace: the daemon handed the assignment and the message to two goroutines, and when the message's ran first the run was not known yet | This pull request | For any runs and messages, each sent after its run's assignment, every message is kept for its run in order before any harness has started | `runner.TestAMessageAfterTheAssignmentFindsTheRun` |
+| A file downloaded from a project on its computer came back with a block of wrong bytes, about one time in thirty: a piece of the answer was copied after the lock was let go, and the handler's next write moved what the buffer held | This pull request | However the handler's writes and the broker's reads take turns, the pieces put together are the bytes the handler wrote | `host.TestThePiecesOfAnAnswerAreWhatTheHandlerWrote` |
