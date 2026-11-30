@@ -455,10 +455,13 @@ func (x *PairResult) GetDaemonUrl() string {
 
 // DaemonHello opens an approved machine's session.
 type DaemonHello struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Signature     string                 `protobuf:"bytes,1,opt,name=signature,proto3" json:"signature,omitempty"`
-	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
-	Facts         *Machine               `protobuf:"bytes,3,opt,name=facts,proto3" json:"facts,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Signature string                 `protobuf:"bytes,1,opt,name=signature,proto3" json:"signature,omitempty"`
+	Version   string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	Facts     *Machine               `protobuf:"bytes,3,opt,name=facts,proto3" json:"facts,omitempty"`
+	// The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
+	BoxKey        []byte `protobuf:"bytes,4,opt,name=box_key,json=boxKey,proto3" json:"box_key,omitempty"`
+	BoxSig        []byte `protobuf:"bytes,5,opt,name=box_sig,json=boxSig,proto3" json:"box_sig,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -510,6 +513,20 @@ func (x *DaemonHello) GetVersion() string {
 func (x *DaemonHello) GetFacts() *Machine {
 	if x != nil {
 		return x.Facts
+	}
+	return nil
+}
+
+func (x *DaemonHello) GetBoxKey() []byte {
+	if x != nil {
+		return x.BoxKey
+	}
+	return nil
+}
+
+func (x *DaemonHello) GetBoxSig() []byte {
+	if x != nil {
+		return x.BoxSig
 	}
 	return nil
 }
@@ -1578,11 +1595,13 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x15\n" +
 	"\x06ca_pem\x18\x03 \x01(\tR\x05caPem\x12\x1d\n" +
 	"\n" +
-	"daemon_url\x18\x04 \x01(\tR\tdaemonUrl\"q\n" +
+	"daemon_url\x18\x04 \x01(\tR\tdaemonUrl\"\xa3\x01\n" +
 	"\vDaemonHello\x12\x1c\n" +
 	"\tsignature\x18\x01 \x01(\tR\tsignature\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12*\n" +
-	"\x05facts\x18\x03 \x01(\v2\x14.protocol.v1.MachineR\x05facts\"y\n" +
+	"\x05facts\x18\x03 \x01(\v2\x14.protocol.v1.MachineR\x05facts\x12\x17\n" +
+	"\abox_key\x18\x04 \x01(\fR\x06boxKey\x12\x17\n" +
+	"\abox_sig\x18\x05 \x01(\fR\x06boxSig\"y\n" +
 	"\vHelloResult\x12.\n" +
 	"\amachine\x18\x01 \x01(\v2\x14.protocol.v1.MachineR\amachine\x12\x19\n" +
 	"\bcert_pem\x18\x02 \x01(\tR\acertPem\x12\x1f\n" +

@@ -7,19 +7,18 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
 )
 
-// The Claude subscription is signed in once for the whole workspace (contract section 9): while no claude_token is
-// stored, the first machine with Claude Code runs `claude setup-token`. Its Inbox item opens the sign-in page, the
-// code that page shows is pasted back (LoginCode), and the token the setup prints is stored here, so every machine
-// paired later gets it as its login without signing in.
+// The Claude subscription is signed in once for the whole workspace (contract section 9): while no computer keeps a
+// Claude token, the first machine with Claude Code runs `claude setup-token`. Its Inbox item opens the sign-in page,
+// the code that page shows is pasted back (LoginCode), and the token the setup prints is kept on that machine, so
+// every machine paired later gets it from there, sealed, without signing in.
 
 func (s *Service) hasClaudeToken(ctx context.Context) bool {
-	_, err := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: "claude_token", Name: "claude", Env: ""})
-	return err == nil
+	_, err := s.Shared(ctx, "claude-code")
+	return err == nil || s.hasPending("claude-code")
 }
 
 // offerClaudeSetup starts the setup on a machine that just connected, when none is stored and none runs elsewhere.
@@ -52,10 +51,13 @@ func (s *Service) claudeSetupReport(ctx context.Context, d *fleet.Machine, name,
 		s.host.Audit(ctx, d.ID, "login.required", map[string]any{"harness": l.Harness})
 		return nil
 	}
-	if l.Ok && strings.TrimSpace(l.Token) != "" {
-		if err := s.host.SetCredential(ctx, auth.Identity{UserID: d.ID}, &pb.CredentialSet{Kind: "claude_token", Value: l.Token}); err != nil {
+	if l.Ok {
+		if err := s.keptBy(ctx, d, l.Harness, l); err != nil {
 			s.logger.Warn("claude setup token", "machine", d.ID, "err", err)
 			l.Ok = false
+		} else {
+			s.loginChanged(ctx, l.Harness)
+			go s.host.ReplacePaused(context.WithoutCancel(ctx))
 		}
 	}
 	s.host.Audit(ctx, d.ID, "login.done", map[string]any{"harness": l.Harness, "ok": l.Ok})

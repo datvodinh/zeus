@@ -38,8 +38,10 @@ type StandIn struct {
 	ws  *websocket.Conn
 	// Joined gets a value each time a daemon says hello.
 	Joined chan struct{}
-	// Replies are the relay answers daemons sent.
+	// Replies are the relay answers daemons sent; Sealed their answers to LoginSeal; Hellos what each said at hello.
 	Replies chan *pb.RelayReply
+	Sealed  chan *pb.LoginSealed
+	Hellos  chan *pb.DaemonHello
 }
 
 // RelayClaims are a relay token's claims, written from the contract (docs/security.md, Relay tokens).
@@ -128,7 +130,10 @@ func (b *Broker) StandIn() *StandIn {
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	s := &StandIn{t: b.t, key: key, Joined: make(chan struct{}, 16), Replies: make(chan *pb.RelayReply, 64)}
+	s := &StandIn{
+		t: b.t, key: key, Joined: make(chan struct{}, 16), Replies: make(chan *pb.RelayReply, 64),
+		Sealed: make(chan *pb.LoginSealed, 64), Hellos: make(chan *pb.DaemonHello, 16),
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/daemon", s.serve)
 	s.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, TLSConfig: &tls.Config{
@@ -172,9 +177,12 @@ func (s *StandIn) serve(w http.ResponseWriter, r *http.Request) {
 			s.mu.Lock()
 			s.ws = ws
 			s.mu.Unlock()
+			s.Hellos <- req.GetDaemonHello()
 			s.Joined <- struct{}{}
 		case req.GetRelayReply() != nil:
 			s.Replies <- req.GetRelayReply()
+		case req.GetLoginSealed() != nil:
+			s.Sealed <- req.GetLoginSealed()
 		}
 		s.write(ctx, ws, &pb.Frame{Kind: &pb.Frame_Res{Res: res}})
 	}
@@ -204,6 +212,28 @@ func (s *StandIn) Relay(req *pb.RelayRequest) *pb.RelayReply {
 			}
 		case <-time.After(15 * time.Second):
 			s.t.Fatalf("the daemon did not answer relayed call %s", req.Id)
+			return nil
+		}
+	}
+}
+
+// Seal asks the daemon that joined last to seal a shared sign-in and returns its answer.
+func (s *StandIn) Seal(m *pb.LoginSeal) *pb.LoginSealed {
+	s.mu.Lock()
+	ws := s.ws
+	s.mu.Unlock()
+	if ws == nil {
+		s.t.Fatalf("no daemon has joined the stand-in")
+	}
+	s.write(context.Background(), ws, &pb.Frame{Kind: &pb.Frame_Event{Event: &pb.Event{Kind: &pb.Event_LoginSeal{LoginSeal: m}}}})
+	for {
+		select {
+		case r := <-s.Sealed:
+			if r.Id == m.Id {
+				return r
+			}
+		case <-time.After(15 * time.Second):
+			s.t.Fatalf("the daemon did not answer seal %s", m.Id)
 			return nil
 		}
 	}

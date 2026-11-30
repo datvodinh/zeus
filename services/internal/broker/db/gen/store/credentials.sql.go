@@ -55,6 +55,15 @@ func (q *Queries) DeleteCredential(ctx context.Context, arg DeleteCredentialPara
 	return err
 }
 
+const deleteSharedLogin = `-- name: DeleteSharedLogin :exec
+DELETE FROM shared_logins WHERE harness = $1
+`
+
+func (q *Queries) DeleteSharedLogin(ctx context.Context, harness string) error {
+	_, err := q.db.Exec(ctx, deleteSharedLogin, harness)
+	return err
+}
+
 const findCredentialSealed = `-- name: FindCredentialSealed :one
 SELECT kind, name, env, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint FROM credentials WHERE kind = $1 AND provider = $2 ORDER BY updated_at DESC LIMIT 1
 `
@@ -147,6 +156,27 @@ func (q *Queries) GetCredentialSealed(ctx context.Context, arg GetCredentialSeal
 		&i.LeaseS,
 		&i.AskEachTime,
 		&i.Hint,
+	)
+	return i, err
+}
+
+const getSharedLogin = `-- name: GetSharedLogin :one
+SELECT harness, machine_id, account, plan, expires_at, renewed_at, state, hint, pending FROM shared_logins WHERE harness = $1
+`
+
+func (q *Queries) GetSharedLogin(ctx context.Context, harness string) (SharedLogin, error) {
+	row := q.db.QueryRow(ctx, getSharedLogin, harness)
+	var i SharedLogin
+	err := row.Scan(
+		&i.Harness,
+		&i.MachineID,
+		&i.Account,
+		&i.Plan,
+		&i.ExpiresAt,
+		&i.RenewedAt,
+		&i.State,
+		&i.Hint,
+		&i.Pending,
 	)
 	return i, err
 }
@@ -359,6 +389,40 @@ func (q *Queries) ListLiveLeases(ctx context.Context) ([]ListLiveLeasesRow, erro
 	return items, nil
 }
 
+const listSharedLoginsKeptBy = `-- name: ListSharedLoginsKeptBy :many
+SELECT harness, machine_id, account, plan, expires_at, renewed_at, state, hint, pending FROM shared_logins WHERE machine_id = $1
+`
+
+func (q *Queries) ListSharedLoginsKeptBy(ctx context.Context, machineID string) ([]SharedLogin, error) {
+	rows, err := q.db.Query(ctx, listSharedLoginsKeptBy, machineID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SharedLogin
+	for rows.Next() {
+		var i SharedLogin
+		if err := rows.Scan(
+			&i.Harness,
+			&i.MachineID,
+			&i.Account,
+			&i.Plan,
+			&i.ExpiresAt,
+			&i.RenewedAt,
+			&i.State,
+			&i.Hint,
+			&i.Pending,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const putCredential = `-- name: PutCredential :exec
 INSERT INTO credentials (kind, name, env, provider, value_sealed, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -381,6 +445,33 @@ func (q *Queries) PutCredential(ctx context.Context, arg PutCredentialParams) er
 		arg.Env,
 		arg.Provider,
 		arg.ValueSealed,
+		arg.ExpiresAt,
+	)
+	return err
+}
+
+const putSharedLogin = `-- name: PutSharedLogin :exec
+INSERT INTO shared_logins (harness, machine_id, account, plan, expires_at, renewed_at, state, hint)
+VALUES ($1, $2, $3, $4, $5, now(), 'ok', '')
+ON CONFLICT (harness) DO UPDATE SET machine_id = excluded.machine_id, account = excluded.account, plan = excluded.plan,
+  expires_at = excluded.expires_at, renewed_at = now(), state = 'ok', hint = '',
+  pending = CASE WHEN shared_logins.machine_id = excluded.machine_id THEN shared_logins.pending END
+`
+
+type PutSharedLoginParams struct {
+	Harness   string
+	MachineID string
+	Account   string
+	Plan      string
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) PutSharedLogin(ctx context.Context, arg PutSharedLoginParams) error {
+	_, err := q.db.Exec(ctx, putSharedLogin,
+		arg.Harness,
+		arg.MachineID,
+		arg.Account,
+		arg.Plan,
 		arg.ExpiresAt,
 	)
 	return err
@@ -452,5 +543,34 @@ func (q *Queries) SetCredentialScope(ctx context.Context, arg SetCredentialScope
 		arg.AskEachTime,
 		arg.Hint,
 	)
+	return err
+}
+
+const setSharedLoginPending = `-- name: SetSharedLoginPending :exec
+UPDATE shared_logins SET pending = $2 WHERE harness = $1
+`
+
+type SetSharedLoginPendingParams struct {
+	Harness string
+	Pending []byte
+}
+
+func (q *Queries) SetSharedLoginPending(ctx context.Context, arg SetSharedLoginPendingParams) error {
+	_, err := q.db.Exec(ctx, setSharedLoginPending, arg.Harness, arg.Pending)
+	return err
+}
+
+const setSharedLoginState = `-- name: SetSharedLoginState :exec
+UPDATE shared_logins SET state = $2, hint = $3 WHERE harness = $1
+`
+
+type SetSharedLoginStateParams struct {
+	Harness string
+	State   string
+	Hint    string
+}
+
+func (q *Queries) SetSharedLoginState(ctx context.Context, arg SetSharedLoginStateParams) error {
+	_, err := q.db.Exec(ctx, setSharedLoginState, arg.Harness, arg.State, arg.Hint)
 	return err
 }

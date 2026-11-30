@@ -26,6 +26,8 @@ type Host interface {
 	Audit(ctx context.Context, actor, action string, detail any)
 	// MachineWith is an online, approved machine that has the harness (that machine only, when set).
 	MachineWith(ctx context.Context, harness, only string) *fleet.Machine
+	// Keeper is the computer that keeps the harness's shared sign-in, or "".
+	Keeper(ctx context.Context, harness string) string
 	// ProviderOf is the provider a harness's model comes from.
 	ProviderOf(harness, model string) string
 }
@@ -120,7 +122,14 @@ func (s *Service) Probe(ctx context.Context, h, only string) bool {
 	if s.probeRunning(h) {
 		return true
 	}
-	d := s.host.MachineWith(ctx, h, only)
+	var d *fleet.Machine
+	if keeper := s.host.Keeper(ctx, h); only == "" && keeper != "" {
+		// The computer that keeps the harness's sign-in lists signed in as runs are.
+		d = s.host.MachineWith(ctx, h, keeper)
+	}
+	if d == nil {
+		d = s.host.MachineWith(ctx, h, only)
+	}
 	if d == nil {
 		return false
 	}

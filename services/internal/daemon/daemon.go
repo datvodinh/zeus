@@ -2,6 +2,8 @@ package daemon
 
 import (
 	"context"
+	"crypto/ecdh"
+	"crypto/x509"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -18,6 +20,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
+	"example.com/app/services/internal/common/sealbox"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/daemon/coordinator"
 	"example.com/app/services/internal/daemon/desktops"
@@ -102,7 +105,9 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
 	}, log, d.logins, d.desks, runnerHost{d})
-	d.coord = coordinator.New(coordinator.Config{Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator")}, log)
+	d.coord = coordinator.New(coordinator.Config{
+		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
+	}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
 }
@@ -296,6 +301,10 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		d.logins.OnRenew(k.LoginRenew)
 	case *pb.Event_LoginUpdated:
 		d.logins.OnUpdated(k.LoginUpdated)
+	case *pb.Event_LoginSeal:
+		d.logins.OnSeal(k.LoginSeal)
+	case *pb.Event_LoginKeep:
+		d.logins.OnKeep(k.LoginKeep)
 	case *pb.Event_ModelsProbe:
 		go d.logins.OnModelsProbe(d.logins.Life(), k.ModelsProbe)
 	case *pb.Event_ScreenInput:
@@ -308,6 +317,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_DaemonHello{DaemonHello: &pb.DaemonHello{
 		Signature: d.st.sign(nonce), Version: common.Version, Facts: d.Facts(),
+		BoxKey: d.st.box.PublicKey().Bytes(), BoxSig: sealbox.SignKey(d.st.key, d.st.box.PublicKey().Bytes()),
 	}}})
 	if err != nil {
 		d.log.Error("hello refused", "err", err)
@@ -374,6 +384,13 @@ type loginsHost struct{ d *Daemon }
 
 func (h loginsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	return h.d.call(ctx, req)
+}
+
+func (h loginsHost) Box() *ecdh.PrivateKey          { return h.d.st.box }
+func (h loginsHost) CA() (*x509.Certificate, error) { return h.d.st.caCert() }
+func (h loginsHost) CheckToken(token string, call []byte) error {
+	_, err := h.d.checkToken(token, call)
+	return err
 }
 
 // runnerHost is what runs need from the daemon.

@@ -6,6 +6,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/agents"
+	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/policy"
@@ -22,7 +23,18 @@ func (h agentsHost) ReplacePaused(ctx context.Context) { h.s.hub.ReplacePaused(c
 
 type credentialsHost struct{ agentsHost }
 
-func (h credentialsHost) StopClaudeSetup(ctx context.Context) { h.s.logins.StopClaudeSetup(ctx) }
+func (h credentialsHost) TakeClaudeToken(ctx context.Context, who auth.Identity, token string) error {
+	return h.s.logins.TakeToken(ctx, who, "claude-code", token)
+}
+
+func (h credentialsHost) EndClaudeToken(ctx context.Context, who auth.Identity) error {
+	_, err := h.s.logins.End(ctx, who, &pb.LoginEnd{Id: "login:claude-code"})
+	return err
+}
+
+func (h credentialsHost) ClaudeToken(ctx context.Context) []*pb.CredentialInfo {
+	return h.s.logins.Credentials(ctx)
+}
 
 func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
 	d := h.s.daemonFor(text(r.MachineID))
@@ -50,6 +62,10 @@ func (h modelsHost) ProviderOf(harness, model string) string { return providerOf
 
 // MachineWith is an online machine that has the harness (that machine only, when set). One paired only to run
 // coordinators is left out: agents never run there.
+func (h modelsHost) Keeper(ctx context.Context, harness string) string {
+	return h.s.logins.Keeper(ctx, harness)
+}
+
 func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *fleet.Machine {
 	var ds []*fleet.Machine
 	for _, d := range h.s.online.All() {

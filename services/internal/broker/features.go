@@ -84,7 +84,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, s.log, scheduleHost{s})
 	f.memory = memory.New(q, s.log, memoryHost{s})
 	f.files = files.New(q, s.blobs, filesHost{s})
-	f.logins = logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery}, q, s.lease, online, s.logger, loginsHost{s})
+	f.logins = logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery, SealWait: cfg.RelayTimeout}, q, s.lease, s.ca, online, s.logger, loginsHost{s})
 	f.desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
 		q, s.auth, online, desktopsHost{s})
 	f.inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, s.auth, s.logger, inboxHost{s})

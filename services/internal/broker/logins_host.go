@@ -43,19 +43,19 @@ func (h loginsHost) SetCredential(ctx context.Context, who auth.Identity, c *pb.
 	return h.s.credentials.Set(ctx, who, c)
 }
 
-func (h loginsHost) RevokeCredential(ctx context.Context, who auth.Identity, c *pb.CredentialRevoke) error {
-	return h.s.credentials.Revoke(ctx, who, c)
-}
-
 func (h loginsHost) ModelsChanged(ctx context.Context, harness string) {
 	if slices.Contains(models.Harnesses, harness) {
 		h.s.models.Probe(ctx, harness, "")
 	}
 }
 
-// HasHarness: a computer paired only to run coordinators is not where an agent's sign-in runs.
-func (h loginsHost) HasHarness(m store.Machine, harness string) bool {
-	return m.Role != fleet.RoleCoordinator && slices.Contains(factsOf(m).Harnesses, harness)
+// HasCLI: a sign-in runs, and is kept, on any of your computers that has the CLI, whatever it is paired to run.
+func (h loginsHost) HasCLI(m store.Machine, harness string) bool {
+	return slices.Contains(factsOf(m).Harnesses, harness)
+}
+
+func (h loginsHost) Hosts(ctx context.Context, machine string) int {
+	return len(machinesHost(h).HostedProjects(ctx, machine))
 }
 
 func (h loginsHost) Provider(harness, model string) string { return providerOf(harness, model) }

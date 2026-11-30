@@ -316,6 +316,18 @@ type SetupCode struct {
 	MachineID pgtype.Text
 }
 
+type SharedLogin struct {
+	Harness   string
+	MachineID string
+	Account   string
+	Plan      string
+	ExpiresAt pgtype.Timestamptz
+	RenewedAt pgtype.Timestamptz
+	State     string
+	Hint      string
+	Pending   []byte
+}
+
 type StreamHead struct {
 	Stream string
 	Seq    int64

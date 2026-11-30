@@ -10,7 +10,7 @@ import (
 )
 
 // loginNames are what a thread waiting on each harness's sign-in says; harness names stay in the Inbox row.
-var loginNames = map[string]string{"codex": "ChatGPT", "opencode": "ChatGPT", "grok-build": "Grok"}
+var loginNames = map[string]string{"codex": "ChatGPT", "opencode": "ChatGPT", "grok-build": "Grok", "claude-code": "Claude"}
 
 // loginReport: a machine's device-code sign-in shows in the Inbox under Sign In until it ends. A run waiting on it
 // leaves its thread needing you.

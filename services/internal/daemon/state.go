@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/tls"
@@ -24,6 +25,8 @@ type State struct {
 	MachineID string `json:"machine_id"`
 	DaemonURL string `json:"daemon_url"`
 	key       ed25519.PrivateKey
+	// box is the key this computer takes sealed messages on.
+	box *ecdh.PrivateKey
 }
 
 // Open loads the state directory, creating the machine key on first use.
@@ -35,7 +38,11 @@ func Open(dir string) (*State, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &State{Dir: dir, key: k}
+	box, err := keystore.LoadOrCreateBox(dir)
+	if err != nil {
+		return nil, err
+	}
+	s := &State{Dir: dir, key: k, box: box}
 	if b, err := os.ReadFile(filepath.Join(dir, "machine.json")); err == nil {
 		_ = json.Unmarshal(b, s)
 	}

@@ -125,6 +125,7 @@ message Request {
     DesktopReport desktop_report = 65;
     ModelsReport models_report = 66;
     LoginFileChanged login_file_changed = 67;
+    LoginSealed login_sealed = 152;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
@@ -212,6 +213,8 @@ message Event {
     LoginRenew login_renew = 28;
     LoginUpdated login_updated = 29;
     RelayRequest relay_request = 31;
+    LoginSeal login_seal = 32;
+    LoginKeep login_keep = 33;
   }
 }
 

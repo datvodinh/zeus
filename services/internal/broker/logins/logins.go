@@ -1,4 +1,5 @@
-// Package logins is the shared sign-ins: one per harness, started from the app, held by the broker for every computer.
+// Package logins is the shared sign-ins: one per harness, started from the app, kept on one of your own computers
+// and handed to the others sealed (ADR 0007). The broker records who keeps each one and never holds the sign-in.
 package logins
 
 import (
@@ -7,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"example.com/app/services/internal/common/relaytoken"
 	"example.com/app/services/internal/common/wire"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -29,12 +31,14 @@ type Host interface {
 	EmitThreadState(ctx context.Context, t store.Thread)
 	// ReplacePaused places paused threads again.
 	ReplacePaused(ctx context.Context)
+	// SetCredential stores an API key (never a subscription sign-in).
 	SetCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error
-	RevokeCredential(ctx context.Context, who auth.Identity, c *pb.CredentialRevoke) error
 	// ModelsChanged reads the harness's model list again, where its CLI lists models.
 	ModelsChanged(ctx context.Context, harness string)
-	// HasHarness reports whether a computer has the harness's CLI.
-	HasHarness(m store.Machine, harness string) bool
+	// HasCLI reports whether a computer has the harness's CLI, whatever it is paired to run.
+	HasCLI(m store.Machine, harness string) bool
+	// Hosts is how many projects' coordinators run on a computer.
+	Hosts(ctx context.Context, machine string) int
 	// Provider is the model provider behind a harness and model.
 	Provider(harness, model string) string
 }
@@ -43,12 +47,20 @@ type Host interface {
 type Config struct {
 	// RenewEvery is the longest a shared sign-in goes without the keeper renewing it.
 	RenewEvery time.Duration
+	// SealWait is how long the computer that keeps a sign-in has to seal it for a run (10 s when zero).
+	SealWait time.Duration
+}
+
+// Signer signs relay tokens with the key every paired computer can check (the broker CA).
+type Signer interface {
+	RelayToken(c relaytoken.Claims) string
 }
 
 type Service struct {
 	cfg    Config
 	q      *store.Queries
 	lease  *lease.Leaser
+	signer Signer
 	online *fleet.Online
 	logger *slog.Logger
 	host   Host
@@ -61,10 +73,17 @@ type Service struct {
 	// being renewed, since when.
 	signins  map[string]*signinRun
 	renewing map[string]time.Time
+	// sealing are the seals asked of a keeper, by id; pendingToken a token pasted before any computer could keep it,
+	// by harness, held in memory only until one takes it.
+	sealing      map[string]sealWait
+	pendingToken map[string]string
 }
 
-func New(cfg Config, q *store.Queries, leaser *lease.Leaser, online *fleet.Online, logger *slog.Logger, host Host) *Service {
-	return &Service{cfg: cfg, q: q, lease: leaser, online: online, logger: logger, host: host}
+func New(cfg Config, q *store.Queries, leaser *lease.Leaser, signer Signer, online *fleet.Online, logger *slog.Logger, host Host) *Service {
+	if cfg.SealWait <= 0 {
+		cfg.SealWait = 10 * time.Second
+	}
+	return &Service{cfg: cfg, q: q, lease: leaser, signer: signer, online: online, logger: logger, host: host}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

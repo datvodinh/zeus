@@ -47,3 +47,25 @@ UPDATE leases SET revoked_at = now() WHERE run_id = $1 AND revoked_at IS NULL;
 
 -- name: LeaseRevoked :one
 SELECT count(*)::int FROM leases WHERE run_id = $1 AND revoked_at IS NOT NULL AND kind = $2 AND name = $3;
+
+-- name: GetSharedLogin :one
+SELECT * FROM shared_logins WHERE harness = $1;
+
+-- name: PutSharedLogin :exec
+INSERT INTO shared_logins (harness, machine_id, account, plan, expires_at, renewed_at, state, hint)
+VALUES ($1, $2, $3, $4, $5, now(), 'ok', '')
+ON CONFLICT (harness) DO UPDATE SET machine_id = excluded.machine_id, account = excluded.account, plan = excluded.plan,
+  expires_at = excluded.expires_at, renewed_at = now(), state = 'ok', hint = '',
+  pending = CASE WHEN shared_logins.machine_id = excluded.machine_id THEN shared_logins.pending END;
+
+-- name: SetSharedLoginState :exec
+UPDATE shared_logins SET state = $2, hint = $3 WHERE harness = $1;
+
+-- name: DeleteSharedLogin :exec
+DELETE FROM shared_logins WHERE harness = $1;
+
+-- name: ListSharedLoginsKeptBy :many
+SELECT * FROM shared_logins WHERE machine_id = $1;
+
+-- name: SetSharedLoginPending :exec
+UPDATE shared_logins SET pending = $2 WHERE harness = $1;

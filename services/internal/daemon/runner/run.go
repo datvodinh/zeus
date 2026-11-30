@@ -23,12 +23,15 @@ type run struct {
 	spool     *spool.Spool
 	cwd       string
 	keyHelper bool
-	// shared is the shared sign-in the lease carried (a Codex token or a login file), if any; sharedFile is where
-	// that file was written and what it held, to send it back if the CLI renewed it.
-	shared     *pb.Lease
+	// shared is the shared sign-in the lease carried, opened here (a Codex token, a login file or Claude's token),
+	// if any; sharedID names it and keeper is the key of the computer that keeps it. sharedPath is where a login
+	// file was written, to send it back if the CLI renewed it.
+	shared     *pb.LoginGrant
+	sharedID   string
+	keeper     *pb.BoxKey
 	sharedPath string
-	// waitLogin is the shared sign-in this run waits for when the broker's copy has ended and this computer has no
-	// sign-in of its own.
+	// waitLogin is the shared sign-in this run waits for when it has ended or the computer that keeps it is off,
+	// and this computer has no sign-in of its own.
 	waitLogin string
 	// halt closes when the run is told to stop.
 	halt chan struct{}

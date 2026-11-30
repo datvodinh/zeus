@@ -54,7 +54,7 @@ func (s *Hub) RunLease(ctx context.Context, d *fleet.Machine, req *pb.LeaseGet) 
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
 	l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
-	if s.Logins.Lease(ctx, r.Harness, r.Model, l) {
+	if s.Logins.Lease(ctx, d, r.Harness, r.Model, r.ID, l) {
 		s.Credentials.RecordLease(ctx, logins.Kind, r.Harness, "", r, g.Expires)
 	}
 	// Claude Code on the key reads it through apiKeyHelper, never from its environment.

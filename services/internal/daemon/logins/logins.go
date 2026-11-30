@@ -1,9 +1,12 @@
 // Package logins is the daemon's side of signing in: each harness's own sign-in run on this computer (device codes,
-// the Claude token setup, sign-ins the app started), the shared sign-in files runs use, and the model lists.
+// the Claude token setup, sign-ins the app started), the shared sign-ins this computer keeps for your others, and
+// the model lists.
 package logins
 
 import (
 	"context"
+	"crypto/ecdh"
+	"crypto/x509"
 	"log/slog"
 	"sync"
 	"time"
@@ -36,9 +39,16 @@ type Service struct {
 	loginWatch map[string]chan struct{}
 }
 
-// Host is what sign-ins need from the daemon: a request to the broker on the current connection.
+// Host is what sign-ins need from the daemon: a request to the broker on the current connection, and this computer's
+// keys.
 type Host interface {
 	Call(ctx context.Context, req *pb.Request) (*pb.Response, error)
+	// Box is the key this computer takes sealed messages on.
+	Box() *ecdh.PrivateKey
+	// CA is the broker CA's certificate, pinned at pairing.
+	CA() (*x509.Certificate, error)
+	// CheckToken says whether the broker CA signed this relay token for this computer and these bytes, once.
+	CheckToken(token string, call []byte) error
 }
 
 // New makes the service. dir is the daemon's state folder, bins the harness executables set by hand, setupPage how

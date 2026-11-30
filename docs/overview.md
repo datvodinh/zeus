@@ -33,7 +33,7 @@ flowchart LR
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only) or `capability` (answers typed commands) | `machines` table; stream `fleet` |
 | Agent | A harness and model config (which login, which machines, how many in parallel) | `settings`; Settings > Agents |
-| Credential | A sealed secret: Claude token, API key, env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent | `credentials` table, sealed by the vault |
+| Credential | A sealed secret: API key, env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent. A harness subscription sign-in is not one: a computer of yours keeps it | `credentials` table, sealed by the vault; `shared_logins` says which computer keeps a sign-in |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
 | Output | A file, pull request, screenshot or link a thread produced | Events; the Library |

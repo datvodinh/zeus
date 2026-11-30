@@ -181,8 +181,9 @@ On `WakeDone`:
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
   its limit" (or "no host has a login for its model").
 
-Logins per wake: the host leases its model login from the vault like a worker (the Claude token for Claude Code, a
-provider key where needed). OpenCode hosts get the key in a `{file:}` in the host's own home, removed at turn end;
+Logins per wake: the host leases its model login like a worker: the Claude token from the computer that keeps it,
+sealed for the computer running the turn (`LeaseGet` with `ref`, the wake), or a provider key from the vault where
+needed. OpenCode hosts get the key in a `{file:}` in the host's own home, removed at turn end;
 an OpenAI model on OpenCode can use a ChatGPT sign-in made for the coordinator (an Inbox row). A host with no usable
 login is skipped and shown as "No login for \<model\>".
 
