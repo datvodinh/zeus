@@ -208,6 +208,11 @@ public nonisolated struct Protocol_V1_DaemonHello: Sendable {
   /// Clears the value of `facts`. Subsequent reads from it will return its default value.
   public mutating func clearFacts() {self._facts = nil}
 
+  /// The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
+  public var boxKey: Data = Data()
+
+  public var boxSig: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -829,7 +834,7 @@ nonisolated extension Protocol_V1_PairResult: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_DaemonHello: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DaemonHello"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}signature\0\u{1}version\0\u{1}facts\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}signature\0\u{1}version\0\u{1}facts\0\u{3}box_key\0\u{3}box_sig\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -840,6 +845,8 @@ nonisolated extension Protocol_V1_DaemonHello: SwiftProtobuf.Message, SwiftProto
       case 1: try { try decoder.decodeSingularStringField(value: &self.signature) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.version) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._facts) }()
+      case 4: try { try decoder.decodeSingularBytesField(value: &self.boxKey) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.boxSig) }()
       default: break
       }
     }
@@ -859,6 +866,12 @@ nonisolated extension Protocol_V1_DaemonHello: SwiftProtobuf.Message, SwiftProto
     try { if let v = self._facts {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
+    if !self.boxKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.boxKey, fieldNumber: 4)
+    }
+    if !self.boxSig.isEmpty {
+      try visitor.visitSingularBytesField(value: self.boxSig, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -866,6 +879,8 @@ nonisolated extension Protocol_V1_DaemonHello: SwiftProtobuf.Message, SwiftProto
     if lhs.signature != rhs.signature {return false}
     if lhs.version != rhs.version {return false}
     if lhs._facts != rhs._facts {return false}
+    if lhs.boxKey != rhs.boxKey {return false}
+    if lhs.boxSig != rhs.boxSig {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
