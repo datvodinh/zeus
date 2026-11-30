@@ -114,6 +114,12 @@ Three things in the feed (`apps/apple/App/Sources/Feed`) cost work on every scro
 | Instructions retired by the app | 14.55 billion | 13.48 billion | 7% less |
 | CPU time of the app | 3.19 s | 2.97 s | 7% less |
 
+A fourth cost sat under the feed, in the client (`ClientKit`): every time the chat was drawn the core folded the
+whole chat stream again and copied it out, and every thread post or tagged reply that scrolled on screen asked the
+core for the project's whole thread list. That work grows with the chat and with the number of threads, so a long
+project paid most. The client now keeps the chat, thread and thread-list views it last got (`ViewCache`) and drops
+all of them on any event.
+
 A small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
 frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.
