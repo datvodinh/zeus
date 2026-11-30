@@ -2796,6 +2796,28 @@ pub struct HostInfo {
     /// Its clock when it answered.
     #[prost(int64, tag="6")]
     pub at_ms: i64,
+    /// The database that holds the records of the projects it hosts.
+    #[prost(message, optional, tag="7")]
+    pub records: ::core::option::Option<Records>,
+}
+/// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Records {
+    /// starting | ready | failed. Empty on a computer whose daemon has no such database yet.
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    /// What answers, e.g. "PostgreSQL 17.12".
+    #[prost(string, tag="2")]
+    pub engine: ::prost::alloc::string::String,
+    /// The daemon runs the database itself, in its state folder; false when it was given one to use.
+    #[prost(bool, tag="3")]
+    pub managed: bool,
+    /// Why it failed, in plain words.
+    #[prost(string, tag="4")]
+    pub error: ::prost::alloc::string::String,
+    /// When this computer first made the database: it stays the same for as long as the records are kept.
+    #[prost(int64, tag="5")]
+    pub since_ms: i64,
 }
 /// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

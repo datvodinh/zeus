@@ -13,6 +13,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/pressly/goose/v3 v3.30.1
+	github.com/ulikunitz/xz v0.5.15
 	google.golang.org/protobuf v1.36.12
 	pgregory.net/rapid v1.3.0
 )

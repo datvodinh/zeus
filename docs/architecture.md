@@ -124,7 +124,8 @@ The broker passes an app's call to the computer that hosts a project and returns
 for that computer and those bytes ([security.md](security.md#relay-tokens)), pushes `relay_request` on the
 computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
 own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
-whether it holds a coordinator home. The project's records move behind this road in a later step; until then chat,
+whether it holds a coordinator home, and how the database for its records is (`HostInfo.records`,
+[machines.md](machines.md#records)). The project's records move behind this road in a later step; until then chat,
 threads and the rest are still answered by the broker.
 
 ## Wire protocol

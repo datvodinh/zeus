@@ -496,6 +496,44 @@ public nonisolated struct Protocol_V1_HostInfo: Sendable {
   /// Its clock when it answered.
   public var atMs: Int64 = 0
 
+  /// The database that holds the records of the projects it hosts.
+  public var records: Protocol_V1_Records {
+    get {_records ?? Protocol_V1_Records()}
+    set {_records = newValue}
+  }
+  /// Returns true if `records` has been explicitly set.
+  public var hasRecords: Bool {self._records != nil}
+  /// Clears the value of `records`. Subsequent reads from it will return its default value.
+  public mutating func clearRecords() {self._records = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _records: Protocol_V1_Records? = nil
+}
+
+/// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+public nonisolated struct Protocol_V1_Records: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// starting | ready | failed. Empty on a computer whose daemon has no such database yet.
+  public var state: String = String()
+
+  /// What answers, e.g. "PostgreSQL 17.12".
+  public var engine: String = String()
+
+  /// The daemon runs the database itself, in its state folder; false when it was given one to use.
+  public var managed: Bool = false
+
+  /// Why it failed, in plain words.
+  public var error: String = String()
+
+  /// When this computer first made the database: it stays the same for as long as the records are kept.
+  public var sinceMs: Int64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1413,7 +1451,7 @@ nonisolated extension Protocol_V1_RelayResult: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_HostInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}version\0\u{1}harnesses\0\u{1}turns\0\u{3}has_home\0\u{3}at_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}version\0\u{1}harnesses\0\u{1}turns\0\u{3}has_home\0\u{3}at_ms\0\u{1}records\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1427,12 +1465,17 @@ nonisolated extension Protocol_V1_HostInfo: SwiftProtobuf.Message, SwiftProtobuf
       case 4: try { try decoder.decodeSingularInt32Field(value: &self.turns) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.hasHome_p) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.atMs) }()
+      case 7: try { try decoder.decodeSingularMessageField(value: &self._records) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.machine.isEmpty {
       try visitor.visitSingularStringField(value: self.machine, fieldNumber: 1)
     }
@@ -1451,6 +1494,9 @@ nonisolated extension Protocol_V1_HostInfo: SwiftProtobuf.Message, SwiftProtobuf
     if self.atMs != 0 {
       try visitor.visitSingularInt64Field(value: self.atMs, fieldNumber: 6)
     }
+    try { if let v = self._records {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1461,6 +1507,57 @@ nonisolated extension Protocol_V1_HostInfo: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.turns != rhs.turns {return false}
     if lhs.hasHome_p != rhs.hasHome_p {return false}
     if lhs.atMs != rhs.atMs {return false}
+    if lhs._records != rhs._records {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_Records: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Records"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}engine\0\u{1}managed\0\u{1}error\0\u{3}since_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.state) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.engine) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.managed) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.error) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.sinceMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.state.isEmpty {
+      try visitor.visitSingularStringField(value: self.state, fieldNumber: 1)
+    }
+    if !self.engine.isEmpty {
+      try visitor.visitSingularStringField(value: self.engine, fieldNumber: 2)
+    }
+    if self.managed != false {
+      try visitor.visitSingularBoolField(value: self.managed, fieldNumber: 3)
+    }
+    if !self.error.isEmpty {
+      try visitor.visitSingularStringField(value: self.error, fieldNumber: 4)
+    }
+    if self.sinceMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.sinceMs, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_Records, rhs: Protocol_V1_Records) -> Bool {
+    if lhs.state != rhs.state {return false}
+    if lhs.engine != rhs.engine {return false}
+    if lhs.managed != rhs.managed {return false}
+    if lhs.error != rhs.error {return false}
+    if lhs.sinceMs != rhs.sinceMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

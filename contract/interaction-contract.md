@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.36
+# Zeus interaction contract v1.37
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -308,7 +308,7 @@ Each project's coordinator runs on one of your own computers (ADR 0007), and you
 - **Moving.** The Coordinator page (from Project settings) shows the computer and its state (Online, Offline), then Move To with the other computers that can host. Moving sends `project.update` with the new computer; the coordinator starts a new host session there. A project does not move while its computer is off.
 - **Away.** While the coordinator's computer is off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back". Messages are stored and answered when the computer is back.
 - **A computer for coordinators only.** `machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role does not change. Add a Machine and the computer's page have a "Runs Threads" switch: off is the `coordinator` role, which takes no agent runs, sign-ins or model probes; its runs move to your other computers. Its tile shows the projects it hosts.
-- **Asking the computer.** `relay.call {project, host_info}` reaches the project's computer through the broker and returns its `HostInfo` (machine, daemon version, harnesses, running turns), or `unavailable` with reason `no_host`, `away` or `timeout`. No screen uses it yet.
+- **Asking the computer.** `relay.call {project, host_info}` reaches the project's computer through the broker and returns its `HostInfo` (machine, daemon version, harnesses, running turns, and since v1.37 `records`: the state of the database that computer keeps its projects' records in, `starting`, `ready` or `failed` with the reason), or `unavailable` with reason `no_host`, `away` or `timeout`. No screen uses it yet.
 - **Not built yet:** the standby computer, moving a project's records, and the rest of component 54 (the Mochi row, the repositories list, the first messages).
 
 ## 7. Resolved questions
@@ -357,3 +357,4 @@ Each project's coordinator runs on one of your own computers (ADR 0007), and you
 - v1.34: Short answers, threads one tap away, message actions (Dat, the Chat and Thread Audit): the coordinator answers in three sentences at most and summarizes one line per thread, thread posts are milestones of at most 280 characters, the plan's current step on the thread (`plan_step`), reactions (five emoji, agents too), reply, forward, edit and delete, each re-sending the message under its id with `marks` (section 19).
 - v1.35: The coordinator's computer (Dat, ADR 0007): a project's coordinator runs on one of your own computers, chosen in New Project and moved from the Coordinator page; the chat says when that computer is off; a computer can be for coordinators only ("Runs Threads" off) (section 20).
 - v1.36: Sign-ins stay on your computers (Dat, ADR 0007): a harness subscription sign-in is kept on the computer it was made on and reaches your other computers sealed for each one's key; the broker stores none; runs wait by name for a keeper that is off (section 17).
+- v1.37: The records database (ADR 0007): the computer that hosts a project opens a database for its records and says how it is in `HostInfo.records`. No screen shows it yet; the records themselves move in the next steps (section 20).
