@@ -10,6 +10,25 @@ import Security
 enum DeviceKey {
     private static func tag(_ host: String) -> Data { Data("\(AppInfo.scheme).device-key.\(host)".utf8) }
 
+    #if targetEnvironment(simulator)
+    // The simulator has no Secure Enclave, nobody to answer Face ID, and (unsigned, as the tests build it) no
+    // keychain: its key is a plain P-256 key kept in the app's defaults. Never compiled into a device build.
+    private static func load(_ host: String, context: LAContext? = nil) -> SecKey? {
+        guard let raw = UserDefaults.standard.data(forKey: String(decoding: tag(host), as: UTF8.self)) else { return nil }
+        let attrs: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeyClass as String: kSecAttrKeyClassPrivate]
+        return SecKeyCreateWithData(raw as CFData, attrs as CFDictionary, nil)
+    }
+
+    private static func make(_ host: String) throws -> SecKey {
+        let attrs: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256]
+        var err: Unmanaged<CFError>?
+        guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err), let raw = SecKeyCopyExternalRepresentation(key, &err) else {
+            throw err?.takeRetainedValue() as Error? ?? BrokerError("No device key")
+        }
+        UserDefaults.standard.set(raw as Data, forKey: String(decoding: tag(host), as: UTF8.self))
+        return key
+    }
+    #else
     private static func load(_ host: String, context: LAContext? = nil) -> SecKey? {
         var q: [String: Any] = [
             kSecClass as String: kSecClassKey, kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
@@ -25,28 +44,26 @@ enum DeviceKey {
     }
 
     private static func make(_ host: String) throws -> SecKey {
-        var priv: [String: Any] = [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag(host)]
-        var attrs: [String: Any] = [
-            kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256,
-            kSecUseDataProtectionKeychain as String: true
-        ]
-        // The simulator has no Secure Enclave and nobody to answer Face ID: its key is a plain keychain key.
-        #if !targetEnvironment(simulator)
         var acErr: Unmanaged<CFError>?
         guard let ac = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
                                                        [.privateKeyUsage, .userPresence], &acErr) else {
             throw acErr?.takeRetainedValue() as Error? ?? BrokerError("No device key")
         }
-        priv[kSecAttrAccessControl as String] = ac
-        attrs[kSecAttrTokenID as String] = kSecAttrTokenIDSecureEnclave
-        #endif
-        attrs[kSecPrivateKeyAttrs as String] = priv
+        let attrs: [String: Any] = [
+            kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256,
+            kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave, kSecUseDataProtectionKeychain as String: true,
+            kSecPrivateKeyAttrs as String: [
+                kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag(host),
+                kSecAttrAccessControl as String: ac
+            ] as [String: Any]
+        ]
         var err: Unmanaged<CFError>?
         guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err) else {
             throw err?.takeRetainedValue() as Error? ?? BrokerError("No device key")
         }
         return key
     }
+    #endif
 
     /// The public half (X9.63, base64url), making the key the first time. Never prompts.
     private static func publicKey(_ host: String) throws -> String {
