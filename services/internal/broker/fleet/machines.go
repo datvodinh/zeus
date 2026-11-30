@@ -3,8 +3,8 @@ package fleet
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -140,26 +140,27 @@ func (s *Machines) Decide(ctx context.Context, who string, id, decision string) 
 	return nil
 }
 
-// Repos is every repository a paired machine reported.
-func (s *Machines) Repos(ctx context.Context) ([]string, error) {
+// Repos is every repository a paired machine reported, by name, with the machines that have it.
+func (s *Machines) Repos(ctx context.Context) (*pb.Repos, error) {
 	rows, err := s.q.ListMachines(ctx)
 	if err != nil {
 		return nil, err
 	}
-	seen := map[string]bool{}
-	var out []string
+	have := map[string][]string{}
 	for _, m := range rows {
 		if m.Status != "approved" {
 			continue
 		}
 		for _, r := range computers.FactsOf(m).Repos {
-			if !seen[r] {
-				seen[r] = true
-				out = append(out, r)
+			if !slices.Contains(have[r], m.ID) {
+				have[r] = append(have[r], m.ID)
 			}
 		}
 	}
-	sort.Strings(out)
+	out := &pb.Repos{Repos: slices.Sorted(maps.Keys(have))}
+	for _, r := range out.Repos {
+		out.Items = append(out.Items, &pb.RepoItem{Repo: r, Machines: have[r]})
+	}
 	return out, nil
 }
 

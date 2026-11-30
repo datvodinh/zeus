@@ -95,7 +95,7 @@ func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, 
 	return h.s.machines.SetRole(ctx, who.UserID, id, role)
 }
 
-func (h gatewayHost) RepoList(ctx context.Context) ([]string, error) { return h.s.machines.Repos(ctx) }
+func (h gatewayHost) RepoList(ctx context.Context) (*pb.Repos, error) { return h.s.machines.Repos(ctx) }
 
 func (h gatewayHost) RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error {
 	return h.s.registerDevice(ctx, who, d)
