@@ -213,7 +213,8 @@ struct ScheduleDetail: View {
                 .with {
                     $0.id = s.id
                     $0.action = action
-                })) != nil {
+                })) != nil
+        {
             await changed()
         }
     }
@@ -289,7 +290,8 @@ struct ScheduleRunScreen: View {
                                         .with {
                                             $0.id = schedule
                                             $0.action = "run_now"
-                                        })) != nil {
+                                        })) != nil
+                                {
                                     nav.back()
                                 }
                             }

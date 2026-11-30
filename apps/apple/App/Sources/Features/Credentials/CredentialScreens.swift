@@ -249,7 +249,8 @@ struct CredentialDetail: View {
                     $0.kind = c.kind
                     $0.name = c.name
                     $0.env = c.env
-                })) != nil {
+                })) != nil
+        {
             model.show("Leases revoked")
             await changed()
         }

@@ -274,7 +274,8 @@ struct ApprovalScreen: View {
                     .with {
                         $0.thread = a.thread
                         $0.text = text
-                    })) != nil {
+                    })) != nil
+            {
                 nav.open(.thread(a.thread))
             }
         } else if !a.project.isEmpty {
@@ -283,7 +284,8 @@ struct ApprovalScreen: View {
                     .with {
                         $0.project = a.project
                         $0.text = text
-                    })) != nil {
+                    })) != nil
+            {
                 nav.select(.chat(a.project))
             }
         }

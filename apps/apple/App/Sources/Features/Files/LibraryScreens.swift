@@ -172,6 +172,7 @@ struct LibraryScreen: View {
     }
 }
 
+// swift-format-ignore: AvoidRetroactiveConformances
 extension URL: @retroactive Identifiable {
     public var id: String { absoluteString }
 }

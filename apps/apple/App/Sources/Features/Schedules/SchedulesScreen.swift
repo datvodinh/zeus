@@ -155,7 +155,8 @@ struct SchedulesScreen: View {
                 .with {
                     $0.id = id
                     $0.action = action
-                })) != nil {
+                })) != nil
+        {
             await reload()
         }
     }

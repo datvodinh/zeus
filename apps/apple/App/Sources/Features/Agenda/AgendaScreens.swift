@@ -275,7 +275,8 @@ struct SchedulesHome: View {
                 .with {
                     $0.id = s.id
                     $0.action = action
-                })) != nil {
+                })) != nil
+        {
             model.show(action == "run_now" ? "Running \(s.name)" : "Done")
             await reload()
         }

@@ -127,7 +127,8 @@ public enum Feed {
         for it in items {
             if case .tool(
                 let id, let ts, let status, let category, let title, let native, let input, let output,
-                let exit, let content) = it {
+                let exit, let content) = it
+            {
                 if native.hasPrefix("mcp__agent__") { continue }
                 let t = ToolCall(
                     id: id, tsMs: ts, status: status, category: category, title: title, native: native,
@@ -162,7 +163,8 @@ public enum Feed {
             else { continue }
             var cmd = title
             if let d = input.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-                let c = o["command"] as? String {
+                let c = o["command"] as? String
+            {
                 cmd = c
             }
             let text = output.isEmpty ? content.map(\.text).joined(separator: "\n") : output

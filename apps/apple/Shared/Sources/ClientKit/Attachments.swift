@@ -180,8 +180,8 @@ public final class Attachments {
 
     private struct Uploaded: Decodable {
         // The broker's JSON key.
-        // swiftlint:disable:next identifier_name
-        let upload_id: String
+        // swift-format-ignore: AlwaysUseLowerCamelCase
+        let upload_id: String  // swiftlint:disable:this identifier_name
         let path: String
     }
 }

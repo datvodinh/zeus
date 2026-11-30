@@ -269,7 +269,8 @@ struct MachineDetailScreen: View {
                                 .with {
                                     $0.machine = m.id
                                     $0.decision = "revoke"
-                                })) != nil {
+                                })) != nil
+                        {
                             nav.back()
                         }
                     }

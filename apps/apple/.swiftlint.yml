@@ -38,6 +38,10 @@ cyclomatic_complexity:
   error: 40
 nesting:
   type_level: 2
+# swift format puts the brace on its own line after a condition or a signature that wraps.
+opening_brace:
+  ignore_multiline_statement_conditions: true
+  ignore_multiline_function_signatures: true
 large_tuple:
   warning: 4
   error: 5
