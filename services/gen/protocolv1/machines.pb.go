@@ -138,7 +138,10 @@ type MachineDecide struct {
 	// off and hands its screen back. Unset keeps it.
 	HostScreen *bool `protobuf:"varint,6,opt,name=host_screen,json=hostScreen,proto3,oneof" json:"host_screen,omitempty"`
 	// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
-	AgentsOnHost  *bool `protobuf:"varint,7,opt,name=agents_on_host,json=agentsOnHost,proto3,oneof" json:"agents_on_host,omitempty"`
+	AgentsOnHost *bool `protobuf:"varint,7,opt,name=agents_on_host,json=agentsOnHost,proto3,oneof" json:"agents_on_host,omitempty"`
+	// approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+	// role. A capability node's role does not change.
+	Role          string `protobuf:"bytes,8,opt,name=role,proto3" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -220,6 +223,13 @@ func (x *MachineDecide) GetAgentsOnHost() bool {
 		return *x.AgentsOnHost
 	}
 	return false
+}
+
+func (x *MachineDecide) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
 }
 
 // Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
@@ -1132,7 +1142,7 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x10\n" +
 	"\x03env\x18\x03 \x01(\tR\x03env\"\r\n" +
-	"\vMachineList\"\xa2\x02\n" +
+	"\vMachineList\"\xb6\x02\n" +
 	"\rMachineDecide\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x1a\n" +
 	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x10\n" +
@@ -1141,7 +1151,8 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\fhost_scripts\x18\x05 \x01(\bH\x00R\vhostScripts\x88\x01\x01\x12$\n" +
 	"\vhost_screen\x18\x06 \x01(\bH\x01R\n" +
 	"hostScreen\x88\x01\x01\x12)\n" +
-	"\x0eagents_on_host\x18\a \x01(\bH\x02R\fagentsOnHost\x88\x01\x01B\x0f\n" +
+	"\x0eagents_on_host\x18\a \x01(\bH\x02R\fagentsOnHost\x88\x01\x01\x12\x12\n" +
+	"\x04role\x18\b \x01(\tR\x04roleB\x0f\n" +
 	"\r_host_scriptsB\x0e\n" +
 	"\f_host_screenB\x11\n" +
 	"\x0f_agents_on_host\"!\n" +

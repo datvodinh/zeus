@@ -14806,6 +14806,9 @@ impl serde::Serialize for Machine {
         if !self.host_blocker.is_empty() {
             len += 1;
         }
+        if !self.hosted_projects.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Machine", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -14874,6 +14877,9 @@ impl serde::Serialize for Machine {
         if !self.host_blocker.is_empty() {
             struct_ser.serialize_field("hostBlocker", &self.host_blocker)?;
         }
+        if !self.hosted_projects.is_empty() {
+            struct_ser.serialize_field("hostedProjects", &self.hosted_projects)?;
+        }
         struct_ser.end()
     }
 }
@@ -14910,6 +14916,8 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "canHost",
             "host_blocker",
             "hostBlocker",
+            "hosted_projects",
+            "hostedProjects",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -14935,6 +14943,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Screen,
             CanHost,
             HostBlocker,
+            HostedProjects,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -14977,6 +14986,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "screen" => Ok(GeneratedField::Screen),
                             "canHost" | "can_host" => Ok(GeneratedField::CanHost),
                             "hostBlocker" | "host_blocker" => Ok(GeneratedField::HostBlocker),
+                            "hostedProjects" | "hosted_projects" => Ok(GeneratedField::HostedProjects),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -15017,6 +15027,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut screen__ = None;
                 let mut can_host__ = None;
                 let mut host_blocker__ = None;
+                let mut hosted_projects__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -15149,6 +15160,12 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             host_blocker__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::HostedProjects => {
+                            if hosted_projects__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("hostedProjects"));
+                            }
+                            hosted_projects__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Machine {
@@ -15173,6 +15190,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     screen: screen__,
                     can_host: can_host__.unwrap_or_default(),
                     host_blocker: host_blocker__.unwrap_or_default(),
+                    hosted_projects: hosted_projects__.unwrap_or_default(),
                 })
             }
         }
@@ -15208,6 +15226,9 @@ impl serde::Serialize for MachineDecide {
         if self.agents_on_host.is_some() {
             len += 1;
         }
+        if !self.role.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.MachineDecide", len)?;
         if !self.machine.is_empty() {
             struct_ser.serialize_field("machine", &self.machine)?;
@@ -15230,6 +15251,9 @@ impl serde::Serialize for MachineDecide {
         if let Some(v) = self.agents_on_host.as_ref() {
             struct_ser.serialize_field("agentsOnHost", v)?;
         }
+        if !self.role.is_empty() {
+            struct_ser.serialize_field("role", &self.role)?;
+        }
         struct_ser.end()
     }
 }
@@ -15250,6 +15274,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             "hostScreen",
             "agents_on_host",
             "agentsOnHost",
+            "role",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -15261,6 +15286,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             HostScripts,
             HostScreen,
             AgentsOnHost,
+            Role,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -15289,6 +15315,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             "hostScripts" | "host_scripts" => Ok(GeneratedField::HostScripts),
                             "hostScreen" | "host_screen" => Ok(GeneratedField::HostScreen),
                             "agentsOnHost" | "agents_on_host" => Ok(GeneratedField::AgentsOnHost),
+                            "role" => Ok(GeneratedField::Role),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -15315,6 +15342,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                 let mut host_scripts__ = None;
                 let mut host_screen__ = None;
                 let mut agents_on_host__ = None;
+                let mut role__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Machine => {
@@ -15359,6 +15387,12 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             }
                             agents_on_host__ = map_.next_value()?;
                         }
+                        GeneratedField::Role => {
+                            if role__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("role"));
+                            }
+                            role__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(MachineDecide {
@@ -15369,6 +15403,7 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                     host_scripts: host_scripts__,
                     host_screen: host_screen__,
                     agents_on_host: agents_on_host__,
+                    role: role__.unwrap_or_default(),
                 })
             }
         }

@@ -810,9 +810,11 @@ type Machine struct {
 	// It can run a project's coordinator: approved, not a capability node, and it has a coordinator host's CLI.
 	CanHost bool `protobuf:"varint,20,opt,name=can_host,json=canHost,proto3" json:"can_host,omitempty"`
 	// Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
-	HostBlocker   string `protobuf:"bytes,21,opt,name=host_blocker,json=hostBlocker,proto3" json:"host_blocker,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	HostBlocker string `protobuf:"bytes,21,opt,name=host_blocker,json=hostBlocker,proto3" json:"host_blocker,omitempty"`
+	// The projects whose coordinator runs on it (Project ids).
+	HostedProjects []string `protobuf:"bytes,22,rep,name=hosted_projects,json=hostedProjects,proto3" json:"hosted_projects,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Machine) Reset() {
@@ -990,6 +992,13 @@ func (x *Machine) GetHostBlocker() string {
 		return x.HostBlocker
 	}
 	return ""
+}
+
+func (x *Machine) GetHostedProjects() []string {
+	if x != nil {
+		return x.HostedProjects
+	}
+	return nil
 }
 
 // MachineScreen is what Machines > computer > Screen offers.
@@ -2554,7 +2563,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xd8\x04\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x81\x05\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2578,7 +2587,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x0elast_active_ms\x18\x12 \x01(\x03R\flastActiveMs\x122\n" +
 	"\x06screen\x18\x13 \x01(\v2\x1a.protocol.v1.MachineScreenR\x06screen\x12\x19\n" +
 	"\bcan_host\x18\x14 \x01(\bR\acanHost\x12!\n" +
-	"\fhost_blocker\x18\x15 \x01(\tR\vhostBlocker\"|\n" +
+	"\fhost_blocker\x18\x15 \x01(\tR\vhostBlocker\x12'\n" +
+	"\x0fhosted_projects\x18\x16 \x03(\tR\x0ehostedProjects\"|\n" +
 	"\rMachineScreen\x12\x18\n" +
 	"\asandbox\x18\x01 \x01(\bR\asandbox\x12\x12\n" +
 	"\x04host\x18\x02 \x01(\bR\x04host\x12\x17\n" +
