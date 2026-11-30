@@ -48,6 +48,9 @@ const (
 	// KindAppend has the project side append an event (body, a StreamEvent) to stream, as the broker would to its
 	// own log: who drives a run's screen is the thread's news, and the thread is kept there. Nothing answers it.
 	KindAppend = "stream.append"
+	// KindWatched: every stream an app follows now, as a JSON list of names. The broker sends it when the list
+	// changes and when a computer's project side starts, so that computer knows what is on someone's screen.
+	KindWatched = "stream.watched"
 )
 
 // Tables is where each kind of thing a request can name is kept, for KindOwns.

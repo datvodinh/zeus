@@ -125,6 +125,12 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 			sd.Emit(ctx, f.Stream, ev)
 		}
 		return nil, nil
+	case tunnel.KindWatched:
+		var names []string
+		if l := s.elog(); l != nil && json.Unmarshal(f.Body, &names) == nil {
+			l.SetWatched(names)
+		}
+		return nil, nil
 	case tunnel.KindSideCall:
 		return s.sideCall(ctx, f.Body)
 	case tunnel.KindHTTPOpen:

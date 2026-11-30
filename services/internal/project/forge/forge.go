@@ -52,6 +52,8 @@ type Service struct {
 	mu sync.Mutex
 	// denied is when GitHub last refused a token that reads a repository's checks.
 	denied map[string]time.Time
+	// pace, when set, replaces the paces Poll was started with (SetPace).
+	pace *pace
 	// waiting are the machines asked for a thread's changes, by request id.
 	waiting map[string]waiter
 }

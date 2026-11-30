@@ -77,7 +77,9 @@ func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
 	sort.Slice(online, func(i, j int) bool {
 		return online[i].(map[string]any)["id"].(string) < online[j].(map[string]any)["id"].(string)
 	})
-	return structpb.NewStruct(map[string]any{"machines": machines, "settings": settings, "online": online})
+	// What the broker was started with and the project side on a computer follows too.
+	paces := map[string]any{"pull_poll_ms": float64(s.PullPoll.Milliseconds()), "pull_idle_ms": float64(s.PullIdle.Milliseconds())}
+	return structpb.NewStruct(map[string]any{"machines": machines, "settings": settings, "online": online, "paces": paces})
 }
 
 // Sync sends the mirror to each computer whose project side runs, when it differs from what that computer last
@@ -119,7 +121,12 @@ func (s *Service) Sync(ctx context.Context) {
 			continue
 		}
 		s.mu.Lock()
+		first := !h.ready
 		h.sent, h.ready = sum, true
 		s.mu.Unlock()
+		if first {
+			// It also learns which streams the apps follow now.
+			go s.TellWatched(context.WithoutCancel(ctx))
+		}
 	}
 }

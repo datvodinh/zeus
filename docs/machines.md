@@ -163,7 +163,7 @@ sequenceDiagram
     participant H as Computer with records
     participant B as Broker
     H->>B: host_frame hello {schema}
-    B->>H: host_frame mirror {machines, settings, online}
+    B->>H: host_frame mirror {machines, settings, online, paces}
     H->>H: write the rows into its records
     Note over B: a computer is paired, changed, connects or leaves, or a setting changes
     B->>H: host_frame mirror (only when it differs from the last one taken)
