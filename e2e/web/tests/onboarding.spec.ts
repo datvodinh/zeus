@@ -27,7 +27,7 @@ test("first run: claim with the setup link, email code, connect Claude, pair a c
 
   // Pair: one command with its code; the machine checks in and waits for approval.
   await expect(page.getByTestId("command")).toContainText("install.sh");
-  const cmd = (await page.getByTestId("command").innerText()).replace(/\s*Copy\s*$/, "").trim();
+  const cmd = (await page.getByTestId("command").innerText()).trim();
   expect(cmd).toMatch(/^curl -fsSL http:\/\/localhost:\d+\/v1\/install\.sh \| sh -s -- [A-Z0-9-]+#[0-9a-z]+$/);
   await page.getByRole("tab", { name: "Windows" }).click();
   await expect(page.getByTestId("command")).toContainText("irm ");
@@ -36,7 +36,12 @@ test("first run: claim with the setup link, email code, connect Claude, pair a c
   const host = hostname();
   await expect(page.getByTestId("approve-machine")).toContainText(host);
   await expect(page.getByTestId("approve-machine")).not.toContainText("Script");
-  await page.getByTestId("env-dev").click();
+  await page.getByRole("tab", { name: "Dev" }).click();
+  await page.getByTestId("approve-agents").click();
+  await expect(page.getByTestId("approve-agents-page")).toBeVisible();
+  await expect(page.getByTestId("approve-add")).toBeInViewport();
+  await page.getByTestId("back").click();
+  await expect(page.getByTestId("approve-machine")).toBeVisible();
   await page.getByTestId("approve-add").click();
   await expect(page.getByTestId("pair")).toContainText(host);
   await expect(page.getByTestId("toast")).toContainText(`${host} is ready`);
