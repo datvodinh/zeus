@@ -55,7 +55,7 @@ public final class Outbox {
         pumping = true
         Task { [weak self] in
             while let self, let next = items.first(where: { $0.state == .queued }) {
-                guard let client = client else { break }
+                guard let client else { break }
                 if client.connection != .open || client.forceOffline {
                     try? await Task.sleep(for: .milliseconds(500))
                     continue
