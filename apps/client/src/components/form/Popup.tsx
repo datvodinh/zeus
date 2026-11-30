@@ -8,7 +8,7 @@ export function Popup<T extends string>({
   testId,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; disabled?: boolean }[];
   onChange: (v: T) => void;
   label: string;
   testId?: string;
@@ -24,7 +24,7 @@ export function Popup<T extends string>({
         style={{ position: "absolute", inset: 0, opacity: 0, width: "100%" }}
       >
         {options.map((o) => (
-          <option key={o.value} value={o.value}>
+          <option key={o.value} value={o.value} disabled={o.disabled}>
             {o.label}
           </option>
         ))}

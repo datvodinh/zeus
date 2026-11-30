@@ -21,6 +21,12 @@ export function ChatScreen({ project }: { project: string }) {
   const p = projects.find((x) => x.id === project);
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
   const feed = useStickToBottom(chat.items.length + (chat.items.at(-1)?.tsMs ?? 0));
+  // The coordinator runs on one of your computers: while that one is off, the chat says so and messages wait.
+  const fleet = useView(["fleet"], (c) => c.core.fleet());
+  const host = fleet.machines.find((m) => m.id === p?.coordinatorMachine);
+  const away = host ? !host.online : p?.coordinatorState === "away";
+  const last = chat.items.at(-1);
+  const waits = away && !!host && last?.type === "message" && last.author === "human";
   const working = chat.threads.filter((t) => t.state === "working");
   const needs = chat.threads.filter(
     (t) => t.state === "needs_you" || t.state === "paused" || t.state === "failed",
@@ -37,11 +43,18 @@ export function ChatScreen({ project }: { project: string }) {
     <>
       <Tbar
         title={p?.name ?? ""}
+        sub={away && host ? <span data-testid="coordinator-away">{host.name} is offline</span> : undefined}
         left={!wide && <Back to="/" label="Projects" />}
         right={
           wide ? (
             <Mg
               items={[
+                {
+                  icon: "cpu",
+                  label: "Coordinator",
+                  onClick: () => navigate(`/p/${project}/coordinator`),
+                  testId: "open-coordinator",
+                },
                 {
                   icon: "grid",
                   label: "Threads",
@@ -51,12 +64,20 @@ export function ChatScreen({ project }: { project: string }) {
               ]}
             />
           ) : (
-            <Gb
-              icon="grid"
-              label="Threads"
-              onClick={() => navigate(`/p/${project}/threads`)}
-              testId="open-threads"
-            />
+            <>
+              <Gb
+                icon="cpu"
+                label="Coordinator"
+                onClick={() => navigate(`/p/${project}/coordinator`)}
+                testId="open-coordinator"
+              />
+              <Gb
+                icon="grid"
+                label="Threads"
+                onClick={() => navigate(`/p/${project}/threads`)}
+                testId="open-threads"
+              />
+            </>
           )
         }
       />
@@ -72,6 +93,15 @@ export function ChatScreen({ project }: { project: string }) {
               </div>
             ) : (
               <Feed items={chat.items} stream={`chat:${project}`} project={project} threads={chat.threads} />
+            )}
+            {waits && (
+              <p
+                className="t-fn l3"
+                style={{ textAlign: "right", padding: "4px 16px 0" }}
+                data-testid="chat-waits"
+              >
+                Sends when {host.name} is back
+              </p>
             )}
           </div>
           <Composer onSend={send} />

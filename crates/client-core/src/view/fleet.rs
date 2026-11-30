@@ -34,6 +34,11 @@ pub struct MachineVm {
     pub host: bool,
     pub host_on: bool,
     pub agents_on_host: bool,
+    /// It can run a project's coordinator; when it can't, `host_blocker` says why (capability | no_agent).
+    pub can_host: bool,
+    pub host_blocker: String,
+    /// The projects whose coordinator runs here.
+    pub hosted_projects: Vec<String>,
 }
 
 /// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
@@ -125,6 +130,9 @@ impl From<&pb::Machine> for MachineVm {
             host: m.screen.as_ref().is_some_and(|s| s.host),
             host_on: m.screen.as_ref().is_some_and(|s| s.host_on),
             agents_on_host: m.screen.as_ref().is_some_and(|s| s.agents_on_host),
+            can_host: m.can_host,
+            host_blocker: m.host_blocker.clone(),
+            hosted_projects: m.hosted_projects.clone(),
         }
     }
 }
