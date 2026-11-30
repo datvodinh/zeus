@@ -52,7 +52,8 @@ struct ProseText: View {
 
     var body: some View {
         // Only prose with a thread tag follows the threads: the rest is not drawn again when one changes state.
-        let states = text.contains("](thread:")
+        let states =
+            text.contains("](thread:")
             ? Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a }) : [:]
         Self.build(text, states: states)
             .font(.scaled(size: Theme.mac ? 14 : 21))
