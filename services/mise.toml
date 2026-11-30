@@ -2,7 +2,7 @@
 run = "go build -o bin/ ./cmd/..."
 
 [tasks.compile]
-description = "Compile every package, and the daemon for every OS it ships on (tests are end-to-end only, in e2e/go)"
+description = "Compile every package, and the daemon for every OS it ships on (end-to-end tests are in e2e/go; props runs the property tests)"
 run = [
   "go build ./...",
   "GOOS=darwin GOARCH=arm64 go build -o /dev/null ./cmd/daemon",
@@ -12,8 +12,12 @@ run = [
 [tasks.lint]
 run = ["go vet ./...", "golangci-lint run ./..."]
 
+[tasks.props]
+description = "Property tests for past bugs (docs/property-tests.md); the only tests in this module"
+run = "go test ./internal/..."
+
 [tasks.check]
-depends = ["lint", "compile"]
+depends = ["lint", "compile", "props"]
 
 [tasks."sqlc:gen"]
 description = "Regenerate internal/broker/db/gen/store from migrations + queries"

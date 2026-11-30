@@ -199,6 +199,17 @@ func (q *Queries) GetEmailCode(ctx context.Context, lower string) (EmailCode, er
 	return i, err
 }
 
+const getSessionDeviceKey = `-- name: GetSessionDeviceKey :one
+SELECT device_key FROM web_sessions WHERE token_hash = $1 AND expires_at > now()
+`
+
+func (q *Queries) GetSessionDeviceKey(ctx context.Context, tokenHash []byte) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getSessionDeviceKey, tokenHash)
+	var device_key []byte
+	err := row.Scan(&device_key)
+	return device_key, err
+}
+
 const getUser = `-- name: GetUser :one
 SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE id = $1
 `
@@ -331,6 +342,23 @@ type PutEmailCodeParams struct {
 func (q *Queries) PutEmailCode(ctx context.Context, arg PutEmailCodeParams) error {
 	_, err := q.db.Exec(ctx, putEmailCode, arg.Lower, arg.CodeHash, arg.ExpiresAt)
 	return err
+}
+
+const setSessionDeviceKey = `-- name: SetSessionDeviceKey :execrows
+UPDATE web_sessions SET device_key = $2 WHERE token_hash = $1 AND device_key IS NULL
+`
+
+type SetSessionDeviceKeyParams struct {
+	TokenHash []byte
+	DeviceKey []byte
+}
+
+func (q *Queries) SetSessionDeviceKey(ctx context.Context, arg SetSessionDeviceKeyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setSessionDeviceKey, arg.TokenHash, arg.DeviceKey)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setSessionMFA = `-- name: SetSessionMFA :exec

@@ -73,6 +73,17 @@ Code: `services/internal/broker/auth`.
   command always needs the passkey. So do turning on a computer's real screen or letting agents use it, and taking
   control of a real screen (see [agents.md](agents.md#the-real-screen-linux)); turning them off never does. Until the
   owner registers a passkey, step-up is treated as satisfied: register one early.
+- **Step-up with a device key (iPhone, iPad, Mac apps).** Apple checks an app's passkey association from the public
+  internet, so on a broker only a private network reaches (a tailnet name) the app's passkeys never run natively, and
+  a phone that signed in with a recovery code holds no passkey for the browser sheet either. So the app confirms
+  with a key of its own first: P-256, made in the Secure Enclave, never out of it, and every signature takes Face ID,
+  Touch ID or the device passcode. The session enrolls the public key once (`POST /v1/auth/device/enroll`, right
+  after sign-in); the column is written only while empty, so a copied cookie cannot swap in its own key later.
+  `device/begin` hands out a 32-byte challenge (two minutes, one per session, used up by any answer) and
+  `device/finish` checks an ECDSA signature over `app-stepup-v1\n<relying party host>\n<challenge>`, then marks that
+  session stepped up for two minutes, exactly like a passkey assertion. The app falls back to a passkey when the
+  device cannot hold such a key or the session holds another. Limit: a session that never enrolled takes the first
+  key offered, the same trust a signed-in session already has to add a passkey.
 - **Native apps:** the same endpoints. Provider sign-in runs in a browser sheet whose callback hands the app a
   one-time redeem code on its URL scheme; where the app cannot use passkeys for the host, a one-time ticket carries
   the session into a broker passkey page. Passkeys and links rely on `/.well-known/apple-app-site-association`, served
@@ -321,7 +332,7 @@ snapshot with counts and titles only, never the session cookie.
 | Threat | What stops it today | Residual risk |
 | --- | --- | --- |
 | Someone claims a fresh broker | Setup token in the data folder and log only | Anyone with log or data-folder access before you claim it |
-| Stolen session cookie | HttpOnly cookie, hashed at rest; prod approvals need a fresh passkey | A thief can act as you on non-production items for up to 30 days; sign out to revoke |
+| Stolen session cookie | HttpOnly cookie, hashed at rest; prod approvals need a fresh passkey or the session's device key, which cannot be replaced once enrolled | A thief can act as you on non-production items for up to 30 days; a signed-in session can still add a passkey, or enroll a device key where the app never did; sign out to revoke |
 | Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card; prod approval from Machines skips step-up |
 | Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
 | Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key` | A dump plus the data folder opens everything: back them up separately |

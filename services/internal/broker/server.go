@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -428,6 +427,3 @@ func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *p
 	}
 	return out
 }
-
-// ListenAddr helps tests that bind port 0.
-func ListenAddr(l net.Listener) string { return l.Addr().String() }

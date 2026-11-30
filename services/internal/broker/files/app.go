@@ -23,10 +23,7 @@ import (
 // the chat composer, downloads with Range and image thumbnails. Every change is a file.changed event on
 // files:<project>, so open lists update in place.
 
-const (
-	keepDays  = 30 // Recently Deleted and earlier versions
-	thumbSide = 132
-)
+const thumbSide = 132
 
 func filesStream(project string) string { return "files:" + project }
 

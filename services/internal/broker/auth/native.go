@@ -213,6 +213,10 @@ func (a *Auth) nativeHandback(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"redeem": a.saveRedeem(c.Value)})
 }
 
+// pageTakesTicket says whether the passkey page must redeem a ticket before it opens. Only a first-factor sign-in
+// that brings no ticket opens without one; step-up and adding a passkey always need the app's session.
+func pageTakesTicket(mode, ticket string) bool { return ticket != "" || mode != "login" }
+
 // webPasskey runs a passkey step for the app in the sheet: step-up before a production approval, the second factor
 // of a sign-in, or adding a passkey, each with the app's session from a ticket. A first-factor sign-in (an owner with
 // only a passkey) has no session yet: it runs without a ticket and hands the new session back as a redeem code. It
@@ -226,7 +230,7 @@ func (a *Auth) webPasskey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	handback := false
-	if t := q.Get("ticket"); t != "" || mode != "login" {
+	if t := q.Get("ticket"); pageTakesTicket(mode, t) {
 		tok, ok := a.takeTicket(t)
 		if !ok {
 			http.Error(w, "start again", http.StatusBadRequest)

@@ -386,4 +386,5 @@ type WebSession struct {
 	CreatedAt pgtype.Timestamptz
 	MfaOk     bool
 	StepupAt  pgtype.Timestamptz
+	DeviceKey []byte
 }

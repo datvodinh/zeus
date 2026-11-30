@@ -91,13 +91,23 @@ func (d *Service) runClaudeSetup(bin string, c *claudeSetup) string {
 		return ""
 	}
 	defer func() { _ = os.RemoveAll(home) }()
-	for tries := 0; tries < setupTries && life.Err() == nil; {
+	return setupLoop(life, func() (string, bool, error) {
 		token, asked, err := d.claudeSetupOnce(life, bin, home, c)
+		if token == "" && err != nil && !errors.Is(err, context.DeadlineExceeded) {
+			d.log.Warn("claude setup", "err", err)
+		}
+		return token, asked, err
+	})
+}
+
+// setupLoop runs sign-in pages until one gives a token. A page that took a wrong code counts as a try, and three
+// end the setup. A page that ran out with no code pasted is replaced by a fresh one and never counts. Any other
+// failure ends it.
+func setupLoop(life context.Context, once func() (token string, asked bool, err error)) string {
+	for tries := 0; tries < setupTries && life.Err() == nil; {
+		token, asked, err := once()
 		if token != "" {
 			return token
-		}
-		if err != nil && !errors.Is(err, context.DeadlineExceeded) {
-			d.log.Warn("claude setup", "err", err)
 		}
 		switch {
 		case asked:

@@ -22,6 +22,3 @@ func MethodName(req *pb.Request) string {
 func dotted(n protoreflect.Name) string {
 	return strings.Replace(string(n), "_", ".", 1)
 }
-
-// Res builds a successful response with a result set by the caller.
-func Res() *pb.Response { return &pb.Response{Ok: true} }
