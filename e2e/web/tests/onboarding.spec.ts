@@ -45,6 +45,7 @@ test("first run: claim with the setup link, email code, connect Claude, pair a c
   await page.getByTestId("approve-add").click();
   await expect(page.getByTestId("pair")).toContainText(host);
   await expect(page.getByTestId("toast")).toContainText(`${host} is ready`);
+  await expect(page.getByTestId("command")).toHaveCount(0);
   await page.getByTestId("continue").click();
 
   // First project, then its empty chat.

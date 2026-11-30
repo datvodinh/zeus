@@ -232,13 +232,13 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
-  sheet's shape, 548 tall at both steps (468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
+  sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:
   the computer, Environment as Dev, Staging and Prod, and one Agents row with a count ("All", "5 of 6", "None") that
   opens a page of switches (all on but Codex). Reject and Approve and Add belong to the sheet, the first-run page or
   the waiting machine's page, never to what scrolls, and stay on the Agents page; errors take the status line above
   them. First run has Skip as plain words in the nav row, and one row of buttons: Copy Command, then Reject and
-  Approve and Add, then Continue. The web and desktop client has the same steps in `StepSheet`.
+  Approve and Add, then Continue under the approved computers alone. The web and desktop client has the same steps in `StepSheet`.
 - **The thread (iPhone, design system v2.1):** a thread is a pushed full page (component 51), zooming out of its
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
   the back circle, the capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···

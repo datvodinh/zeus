@@ -59,9 +59,11 @@ export function PairScreen({ onBack, onContinue }: { onBack: () => void; onConti
           ))}
         </Grp>
       )}
-      <div key={waiting ? "approve" : "command"} className="stepin">
-        {waiting ? <ApproveGroups approve={approve} /> : <PairCommand pair={pair} />}
-      </div>
+      {!done && (
+        <div key={waiting ? "approve" : "command"} className="stepin">
+          {waiting ? <ApproveGroups approve={approve} /> : <PairCommand pair={pair} />}
+        </div>
+      )}
     </Onb>
   );
 }

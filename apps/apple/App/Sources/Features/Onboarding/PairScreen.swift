@@ -23,7 +23,7 @@ struct PairScreen: View {
             Group {
                 if let waiting, let draft {
                     ApprovePages(machine: waiting, draft: draft, agents: $agents).transition(.opacity)
-                } else {
+                } else if !done {
                     PairCommand(pair: pair).transition(.opacity)
                 }
             }
@@ -33,7 +33,6 @@ struct PairScreen: View {
                 if !draft.error.isEmpty { PairStatus(error: draft.error) }
                 ApproveButtons(machine: waiting, draft: draft)
             } else if done {
-                if !pair.error.isEmpty { PairStatus(error: pair.error) }
                 Button("Continue", action: next)
                     .buttonStyle(.pillPrimaryLarge)
                     .accessibilityIdentifier("continue")

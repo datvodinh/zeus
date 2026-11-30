@@ -45,6 +45,8 @@ final class OnboardingTests: AppCase {
         see(el("approve-machine"))
         tap("approve-add")
         try await eventually("the machine is approved; on screen: \(screen())") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
+        see(el("continue"))
+        XCTAssertFalse(el("command").exists, "only the computers and Continue after approval")
         tap("continue")
 
         // First project, then its chat.
