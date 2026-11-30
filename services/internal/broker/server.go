@@ -58,6 +58,9 @@ type Config struct {
 	ApprovalTTL time.Duration
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
+	// RecordsOnHost keeps a new project's records on the computer chosen for its coordinator, once that computer's
+	// project side runs (ADR 0007). Off: every project's records are in the broker's database.
+	RecordsOnHost bool
 	// How long ask_user waits for a quick answer before the agent goes on.
 	QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
@@ -259,11 +262,9 @@ func (s *Server) appMux() http.Handler {
 	mux := http.NewServeMux()
 	s.auth.Routes(mux)
 	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.gateway.Serve)))
-	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.Covers.Serve)))
-	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.Steps.Shot)))
-	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.Files.Upload)))
-	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.Files.Download)))
-	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.Files.Thumb)))
+	for pattern, h := range s.AppRoutes() {
+		mux.Handle(pattern, s.auth.Require(s.onItsComputer(false, h)))
+	}
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
@@ -301,12 +302,9 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
 	mux.HandleFunc("GET /v1/daemon", s.daemons.Serve)
-	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.Checkpoints.Put)
-	mux.HandleFunc("GET /v1/checkpoints/{run}", s.Checkpoints.Get)
-	mux.HandleFunc("GET /v1/files/{run}", s.Files.RunList)
-	mux.HandleFunc("GET /v1/files/{run}/raw", s.Files.RunGet)
-	mux.HandleFunc("PUT /v1/files/{run}/raw", s.Files.RunPut)
-	mux.HandleFunc("DELETE /v1/files/{run}/raw", s.Files.RunDelete)
+	for pattern, h := range s.MachineRoutes() {
+		mux.Handle(pattern, s.onItsComputer(true, h))
+	}
 	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
 	return &http.Server{
 		Addr:              s.cfg.DaemonAddr,
@@ -336,6 +334,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		}
 		s.daemons.CheckHeartbeats(ctx)
 		s.Tick(ctx)
+		s.homes.Sync(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)

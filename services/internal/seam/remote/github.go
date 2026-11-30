@@ -1,0 +1,94 @@
+package remote
+
+import (
+	"context"
+
+	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/seam"
+)
+
+// ChecksToken asks the control side for a token that reads checks.
+func (c *Client) ChecksToken(ctx context.Context, repos []string) (string, error) {
+	var tok string
+	err := c.do(ctx, "github.checks_token", &tok, repos)
+	return tok, err
+}
+
+// On is a repository read and changed through the control side, which is the one that reaches GitHub.
+func (c *Client) On(repo, token string) seam.Repo { return repoClient{c: c, repo: repo, token: token} }
+
+type repoClient struct {
+	c           *Client
+	repo, token string
+}
+
+func (r repoClient) Open(ctx context.Context, p seam.NewPull) (seam.Opened, error) {
+	var o seam.Opened
+	err := r.c.do(ctx, "github.repo.open", &o, r.repo, r.token, p)
+	return o, err
+}
+
+func (r repoClient) Pull(ctx context.Context, n int) (*seam.Pull, error) {
+	p := &seam.Pull{}
+	if err := r.c.do(ctx, "github.repo.pull", p, r.repo, r.token, n); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+func (r repoClient) Files(ctx context.Context, n, page int) ([]seam.File, error) {
+	var fs []seam.File
+	err := r.c.do(ctx, "github.repo.files", &fs, r.repo, r.token, n, page)
+	return fs, err
+}
+
+func (r repoClient) Checks(ctx context.Context, sha string) ([]seam.Check, error) {
+	var cs []seam.Check
+	err := r.c.do(ctx, "github.repo.checks", &cs, r.repo, r.token, sha)
+	return cs, err
+}
+
+func (r repoClient) Merge(ctx context.Context, n int, sha string) error {
+	return r.c.do(ctx, "github.repo.merge", nil, r.repo, r.token, n, sha)
+}
+
+// repo answers a question about one repository: its first arguments are the repository and the token.
+func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
+	on := s.GitHub.On(a.str(), a.str())
+	switch method {
+	case "github.repo.open":
+		var p seam.NewPull
+		if a.next(&p); a.err != nil {
+			return nil, a.err
+		}
+		return on.Open(ctx, p)
+	case "github.repo.pull":
+		var n int
+		if a.next(&n); a.err != nil {
+			return nil, a.err
+		}
+		return on.Pull(ctx, n)
+	case "github.repo.files":
+		var n, page int
+		a.next(&n)
+		if a.next(&page); a.err != nil {
+			return nil, a.err
+		}
+		return on.Files(ctx, n, page)
+	case "github.repo.checks":
+		sha := a.str()
+		if a.err != nil {
+			return nil, a.err
+		}
+		return on.Checks(ctx, sha)
+	case "github.repo.merge":
+		var n int
+		a.next(&n)
+		sha := a.str()
+		if a.err != nil {
+			return nil, a.err
+		}
+		return nil, on.Merge(ctx, n, sha)
+	}
+	return nil, wire.Errf("bad_request", "the control side does not know %q", method)
+}

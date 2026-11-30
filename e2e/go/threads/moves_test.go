@@ -30,31 +30,6 @@ const workerMoves = `{"rules":[
    {"text":"Made a big file."}]}
 ]}`
 
-// origin makes a bare repo with one commit on main (README.md, and .gitignore for build/) and clones of it.
-func origin(t *testing.T, clones ...string) (string, map[string]string) {
-	t.Helper()
-	root := t.TempDir()
-	bare := filepath.Join(root, "web.git")
-	kit.GitRun(t, "", "init", "-q", "--bare", "-b", "main", bare)
-	seed := filepath.Join(root, "seed")
-	kit.GitRun(t, "", "clone", "-q", bare, seed)
-	if err := os.WriteFile(filepath.Join(seed, "README.md"), []byte("web\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(seed, ".gitignore"), []byte("build/\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	kit.GitRun(t, seed, "add", ".")
-	kit.GitRun(t, seed, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "First")
-	kit.GitRun(t, seed, "push", "-q", "origin", "main")
-	out := map[string]string{}
-	for _, c := range clones {
-		out[c] = filepath.Join(root, c)
-		kit.GitRun(t, "", "clone", "-q", bare, out[c])
-	}
-	return bare, out
-}
-
 // blobFiles are the sealed objects in the broker's blob store.
 func blobFiles(t *testing.T, b *stack.Broker) []string {
 	t.Helper()
@@ -80,7 +55,7 @@ func lastToolOutput(app *stack.App, thread string) string {
 // computer gets the work back exactly as it was, with the checklist and summary. A thread keeps 3 checkpoints, and
 // they go some time after it is resolved.
 func TestMoveCarriesTheWork(t *testing.T) {
-	_, co := origin(t, "a", "b")
+	_, co := kit.Origin(t, "a", "b")
 	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Env: []string{"BROKER_CHECKPOINT_KEEP=3s"}})
 	_, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"acme/web"}}}).GetProject().GetProject()
@@ -163,7 +138,7 @@ func TestMoveCarriesTheWork(t *testing.T) {
 // Work over the size a move carries is pushed as the thread's own work branch, with a quiet line and no card; a move
 // fetches it from origin. When a restore fails, the run starts from origin's base branch with the checklist and summary and says so.
 func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
-	bare, co := origin(t, "a", "b", "c")
+	bare, co := kit.Origin(t, "a", "b", "c")
 	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Env: []string{"BROKER_CHECKPOINT_MAX_BYTES=65536"}})
 	_, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"acme/web"}}}).GetProject().GetProject()

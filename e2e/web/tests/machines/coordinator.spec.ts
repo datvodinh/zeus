@@ -14,7 +14,7 @@ const host = JSON.stringify({
 const having = (...repos: string[]) => ["dev", [], false, [], ["claude-code"], "", repos] as [string, string[], boolean, string[], string[], string, string[]];
 
 type Projects = { projects: { projects: { id: string; name: string; coordinatorMachine?: string; coordinatorState?: string }[] } };
-type Machines = { machines: { machines?: { id: string; name: string; role: string; hostedProjects?: string[] }[] } };
+type Machines = { machines: { machines?: { id: string; name: string; role: string; status?: string; hostedProjects?: string[] }[] } };
 
 test("New Project: no computer asks for one, one is taken, and with two you choose the coordinator's", async ({ app, broker }) => {
   await broker.project("Billing web");
@@ -133,8 +133,16 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   const card = app.getByTestId("machine-card").filter({ hasText: name });
   await expect(card).toContainText("Coordinator");
   await expect(card.getByTestId("coordinator-face")).toHaveText("0 projects");
-  const ms = await broker.do<Machines>({ machineList: {} });
-  const m = ms.machines.machines?.find((x) => x.name === name);
+  // Approving sets the role first and the approval last, and the card shows the role as soon as it is set: wait for
+  // the approval itself before a project is given this computer.
+  let m: { id: string; role: string; status?: string } | undefined;
+  await expect
+    .poll(async () => {
+      const ms = await broker.do<Machines>({ machineList: {} });
+      m = ms.machines.machines?.find((x) => x.name === name);
+      return m?.status;
+    })
+    .toBe("approved");
   expect(m?.role).toBe("coordinator");
 
   // A new project takes it, and its tile says so.

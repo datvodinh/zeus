@@ -31,3 +31,13 @@ UPDATE machines SET env = $2, allowed = $3 WHERE id = $1 RETURNING *;
 
 -- name: SetMachineRole :one
 UPDATE machines SET role = $2 WHERE id = $1 RETURNING *;
+
+-- name: PutProjectHome :exec
+INSERT INTO project_homes (project_id, machine_id) VALUES ($1, $2)
+ON CONFLICT (project_id) DO UPDATE SET machine_id = EXCLUDED.machine_id;
+
+-- name: GetProjectHome :one
+SELECT machine_id FROM project_homes WHERE project_id = $1;
+
+-- name: ListProjectHomes :many
+SELECT project_id, machine_id FROM project_homes ORDER BY created_at;

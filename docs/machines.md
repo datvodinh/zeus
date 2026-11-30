@@ -129,7 +129,8 @@ flowchart LR
 ```
 
 - **When it opens.** With the first coordinator turn or relayed call the computer gets, and at start on a computer
-  that has a `records/` folder from before. It opens in the background: a turn never waits for it.
+  that has a `records/` folder from before (the folder is made also when the database is one it was given, as the
+  mark that this computer keeps records). It opens in the background: a turn never waits for it.
 - **Its own Postgres.** Without `-records-url` the daemon runs PostgreSQL 17 itself. The build comes from the
   embedded-postgres-binaries releases on Maven Central (Linux and macOS on x86-64 and arm64, Windows on x86-64), is
   checked against a SHA-256 pinned in the daemon and unpacked once into `<user cache dir>/app-daemon`. `-records-bin`
@@ -147,10 +148,31 @@ flowchart LR
   assembly the broker runs (`internal/project/side`), with its own event log, its housekeeping every second and
   its files in `<state>/project/blobs`. The records count as ready only after that.
 
-Today the database has the full schema and no rows: the broker still holds every project's chat, threads and the
-rest and answers for them, and the project side on the computer has nothing to do. What it would ask the control
-side (leases, sign-ins, your computers) is answered "unavailable" until the relay carries it. Routing a project's
-requests to this computer is the next step ([gaps.md](gaps.md)).
+- **The mirror.** The project side reads your computers' rows and the workspace's settings (the settings, the
+  agents, the saved approval rules, the model lists) from its own database, and the control side owns them. So the
+  computer says hello to the broker when its project side starts and each time it connects, and the broker sends
+  it a copy: at hello, when a computer connects or leaves, and within a second of a change
+  (`services/internal/broker/homes`). The copy also says which computers are connected.
+  A change to them goes to the broker, never into the copy: the settings, agents and rules you save in an app are
+  the broker's own requests, and an "always allow" you answer on a card of such a project is sent to the broker by
+  that computer (`control.save_rule`), which sends the new copy at once.
+
+```mermaid
+sequenceDiagram
+    participant H as Computer with records
+    participant B as Broker
+    H->>B: host_frame hello {schema}
+    B->>H: host_frame mirror {machines, settings, online}
+    H->>H: write the rows into its records
+    Note over B: a computer is paired, changed, connects or leaves, or a setting changes
+    B->>H: host_frame mirror (only when it differs from the last one taken)
+```
+
+Unless the broker runs with `-records-on-host`, the database holds only that mirror: the broker holds every
+project's chat, threads and the rest and answers for them. With it, a new project whose coordinator computer you
+chose is created in this database, and the broker is the road for it
+([architecture.md](architecture.md#a-project-on-its-computer)). What the project side asks the control side (leases,
+sign-ins, model lists) goes through the same tunnel (`internal/seam/remote`).
 
 ## Capability nodes
 

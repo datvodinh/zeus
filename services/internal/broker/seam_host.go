@@ -2,6 +2,7 @@ package broker
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -63,6 +64,23 @@ func (h controlHost) MachinesChanged(ctx context.Context, machines ...string) {
 			h.s.machines.Changed(ctx, m)
 		}
 	}
+}
+
+// SaveRule adds the rule to the saved ones, and sends it on to the computers that hold projects.
+func (h controlHost) SaveRule(ctx context.Context, rule []byte) error {
+	var saved []json.RawMessage
+	if b, err := h.s.q.GetSetting(ctx, "policy.saved"); err == nil {
+		_ = json.Unmarshal(b, &saved)
+	}
+	b, err := json.Marshal(append(saved, rule))
+	if err != nil {
+		return err
+	}
+	if err := h.s.q.PutSetting(ctx, store.PutSettingParams{Key: "policy.saved", Value: b}); err != nil {
+		return err
+	}
+	h.s.homes.Sync(ctx)
+	return nil
 }
 
 func (h controlHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }

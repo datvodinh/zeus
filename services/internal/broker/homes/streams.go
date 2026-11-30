@@ -1,0 +1,99 @@
+package homes
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"strconv"
+
+	"google.golang.org/protobuf/encoding/protodelim"
+	"google.golang.org/protobuf/proto"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/tunnel"
+	"example.com/app/services/internal/eventlog"
+)
+
+// Head is the newest seq of a stream kept on a computer.
+func (s *Service) Head(ctx context.Context, machine, stream string) (uint64, error) {
+	res, err := s.Ask(ctx, machine, &pb.HostFrame{Kind: tunnel.KindStreamHead, Stream: stream})
+	if err != nil {
+		return 0, err
+	}
+	return strconv.ParseUint(string(res), 10, 64)
+}
+
+// Replay reads a window of a stream kept on a computer, folded the way that computer's log folds it.
+func (s *Service) Replay(ctx context.Context, machine, stream string, after, upto uint64) ([]*pb.StreamEvent, error) {
+	w, _ := json.Marshal(tunnel.Window{After: after, Upto: upto})
+	res, err := s.Ask(ctx, machine, &pb.HostFrame{Kind: tunnel.KindStreamReplay, Stream: stream, Body: w})
+	if err != nil {
+		return nil, err
+	}
+	var out []*pb.StreamEvent
+	r := bufio.NewReader(bytes.NewReader(res))
+	for {
+		ev := &pb.StreamEvent{}
+		if err := protodelim.UnmarshalFrom(r, ev); errors.Is(err, io.EOF) {
+			return out, nil
+		} else if err != nil {
+			return nil, err
+		}
+		out = append(out, ev)
+	}
+}
+
+// Subscribe has sub get the events computers send for a stream, as they come.
+func (s *Service) Subscribe(stream string, sub *eventlog.Sub) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.subs[stream] == nil {
+		s.subs[stream] = map[*eventlog.Sub]struct{}{}
+	}
+	s.subs[stream][sub] = struct{}{}
+}
+
+func (s *Service) Unsubscribe(stream string, sub *eventlog.Sub) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.subs[stream], sub)
+	if len(s.subs[stream]) == 0 {
+		delete(s.subs, stream)
+	}
+}
+
+// emitted takes an event a computer stored in its log. The apps that follow its stream get it as it is, with that
+// log's seq. An event on a stream every project shares (the Inbox, the list of projects) is added to the broker's
+// own stream of that name, which gives it its place among the others.
+func (s *Service) emitted(ctx context.Context, f *pb.HostFrame) {
+	ev := &pb.StreamEvent{}
+	if proto.Unmarshal(f.Body, ev) != nil {
+		return
+	}
+	if pr := ev.GetProjectChanged().GetProject(); pr != nil {
+		s.SaveProject(ctx, pr)
+	}
+	if s.shared[f.Stream] {
+		ev.Seq = 0
+		if _, err := s.log.Append(ctx, f.Stream, ev); err != nil {
+			s.logger.Error("append a computer's event", "stream", f.Stream, "err", err)
+		}
+		return
+	}
+	ev.Stream = f.Stream
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for sub := range s.subs[f.Stream] {
+		select {
+		case sub.C <- ev:
+		default:
+			select {
+			case sub.Behind <- struct{}{}:
+			default:
+			}
+		}
+	}
+}
