@@ -50,7 +50,13 @@ func xvfb(t *testing.T) string {
 
 func machineScreen(t *testing.T, app *stack.App) (string, *pb.MachineScreen) {
 	t.Helper()
-	ms := app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().Machines
+	var ms []*pb.Machine
+	for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().Machines {
+		// The computer that runs the coordinator is not the one under test.
+		if m.Role != "coordinator" {
+			ms = append(ms, m)
+		}
+	}
 	if len(ms) != 1 {
 		t.Fatalf("machines %+v", ms)
 	}

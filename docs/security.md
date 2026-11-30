@@ -26,18 +26,18 @@ flowchart LR
     broker["Broker"]
     pg[("Postgres")]
     data["data folder: ca.key, vault.key, blob.key, tokens"]
-    coord["Coordinator service"]
   end
   subgraph machine["Each paired machine (trusted to run work, not to hold secrets at rest)"]
     daemon["Daemon (machine key, 24 h cert)"]
     harness["Harness process (leased env, egress proxy)"]
+    coord["Coordinator host (on the coordinator machine, tools off)"]
     desk["Cua desktop container"]
   end
   apis["Model APIs, GitHub, package registries"]
   app -- "HTTPS, cookie" --> broker
-  coord -- "bearer token" --> broker
   daemon -- "mutual TLS + signed nonce" --> broker
   daemon --> harness
+  daemon --> coord
   harness -- "only via egress proxy" --> apis
   daemon --> desk
   broker --> pg
@@ -47,8 +47,8 @@ flowchart LR
 | Actor | Can | Cannot |
 | --- | --- | --- |
 | You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Approve production without a fresh passkey (unless you set Hold only); always-allow anything in `prod`; approve an always-blocked action |
-| Coordinator service | Read the project's chat, threads and memory; start, message, steer, resolve threads; create schedules (they wait for your approval); lease its own model login per wake | Approve anything; read stored secrets other than model logins; touch files (its host's tools are off) |
-| Daemon | Act on runs assigned to it: lease that run's model login and secrets, ask approvals, report events, fetch its checkpoints | Act on another machine's runs; resolve approvals; read the vault |
+| Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; create schedules (they wait for your approval); lease its own model login per wake | Approve anything; read stored secrets other than model logins; touch files (its host's tools are off) |
+| Daemon | Act on runs assigned to it: lease that run's model login and secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
 | Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push with its own token (PRs go through the broker's GitHub App) |
 | Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
 
@@ -135,10 +135,15 @@ sequenceDiagram
 
 ## Coordinator identity
 
-The broker writes `<data>/coordinator-token` (24 random bytes) on first start. The coordinator service sends it as a
-bearer token on `/v1/coordinator`. A process with this token can run as the coordinator **and can lease model logins**
-(the stored Claude token or any provider API key, through `LeaseGet` for its host), so treat it like a credential:
-keep the data folder private and run the coordinator on the broker host.
+The coordinator has no identity of its own. A project's coordinator runs on one of your paired machines
+([coordinator.md](coordinator.md#the-coordinator-machine)), and its turns speak on that machine's daemon socket:
+mutual TLS with the machine's certificate, then the signed nonce. The broker takes a turn's tool calls, live output
+and end only from the machine it handed that turn to, and hands the host's model login (`LeaseGet` with no run) only
+to a machine that is running a turn right now. There is no coordinator token and no `/v1/coordinator` socket: a
+broker that still has an old `<data>/coordinator-token` deletes it on start.
+
+The host's model login is still leased from the broker's vault for each turn. ADR 0007 moves subscription sign-ins
+onto the coordinator machine; until that step lands, see [gaps.md](gaps.md).
 
 Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with a token for that wake only.
 

@@ -55,7 +55,7 @@ type features struct {
 }
 
 //nolint:gocritic // hugeParam: called once at start
-func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, coordToken string) features {
+func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
 	online := fleet.NewOnline()
 	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
 	f := features{
@@ -87,7 +87,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, co
 	}, hubHost{threadsHost{s}})
 	f.sessions = sessions.New(q, s.log, f.hub, f.nodes, f.inbox, sessionsHost{hubHost{threadsHost{s}}})
 	f.messages = chat.NewMessages(q, s.log, f.hub, hubHost{threadsHost{s}})
-	f.coordinator = chat.NewCoordinator(q, s.log, s.lease, s.logger, coordToken, chat.Parts{
+	f.coordinator = chat.NewCoordinator(q, s.log, s.lease, online, s.logger, chat.Parts{
 		Hub: f.hub, Messages: f.messages, Sessions: f.sessions,
 		Memory: f.memory, Inbox: f.inbox, Files: f.files, Schedules: f.schedules, Logins: f.logins,
 	}, chatHost{hubHost{threadsHost{s}}})
@@ -98,6 +98,6 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries, co
 	}
 	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{chatHost{hubHost{threadsHost{s}}}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
-		q, s.ca, online, pair, f.installs, s.logger, parts, f.forge, hubHost{threadsHost{s}})
+		q, s.ca, online, pair, f.installs, s.logger, parts, f.forge, f.coordinator, hubHost{threadsHost{s}})
 	return f
 }

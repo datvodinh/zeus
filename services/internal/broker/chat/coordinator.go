@@ -2,16 +2,13 @@ package chat
 
 import (
 	"context"
-	"crypto/subtle"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"github.com/coder/websocket"
 	"github.com/jackc/pgx/v5/pgtype"
 	"google.golang.org/protobuf/encoding/protojson"
 
@@ -19,6 +16,7 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/files"
+	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/logins"
@@ -30,21 +28,20 @@ import (
 	"example.com/app/services/internal/common/wire"
 )
 
-// Coordinator is the coordinator's side of the broker: its socket, the wake queue, its tools and the agents' tools
-// that reach the chat, and the daily brief.
+// Coordinator is the coordinator's side of the broker: the wake queue, the computers that run its turns, its tools and
+// the agents' tools that reach the chat, and the daily brief.
 type Coordinator struct {
 	q      *store.Queries
 	log    *eventlog.Log
 	lease  *lease.Leaser
 	logger *slog.Logger
-	token  string
+	online *fleet.Online
 	host   CoordinatorHost
 	Parts
 
 	mu       sync.Mutex
-	coords   map[*coordSess]struct{}
 	wakeKick chan struct{}
-	inflight map[string]*coordSess // wake id -> coordinator running it
+	inflight map[string]string // wake id -> the computer running it
 	// replied holds a *wakeReply per running wake that posted its reply with post_message.
 	replied sync.Map
 	// wakes holds a *wakeTurn per running wake: its kind, start and the read calls it used.
@@ -71,10 +68,10 @@ type CoordinatorHost interface {
 	Machines(ctx context.Context) ([]*pb.Machine, error)
 }
 
-func NewCoordinator(q *store.Queries, log *eventlog.Log, leaser *lease.Leaser, logger *slog.Logger, token string, parts Parts, host CoordinatorHost) *Coordinator {
+func NewCoordinator(q *store.Queries, log *eventlog.Log, leaser *lease.Leaser, online *fleet.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
 	return &Coordinator{
-		q: q, log: log, lease: leaser, logger: logger, token: token, host: host, Parts: parts,
-		coords: map[*coordSess]struct{}{}, wakeKick: make(chan struct{}, 1), inflight: map[string]*coordSess{},
+		q: q, log: log, lease: leaser, online: online, logger: logger, host: host, Parts: parts,
+		wakeKick: make(chan struct{}, 1), inflight: map[string]string{},
 	}
 }
 
@@ -160,51 +157,6 @@ func (s *Coordinator) budget(wake, tool string) error {
 	return nil
 }
 
-// coordSess is the coordinator service's socket. It holds no secrets and can't approve anything.
-type coordSess struct {
-	conn *wire.Conn
-	busy int
-}
-
-func (s *Coordinator) Serve(w http.ResponseWriter, r *http.Request) {
-	tok := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if subtle.ConstantTimeCompare([]byte(tok), []byte(s.token)) != 1 {
-		http.Error(w, "bad coordinator token", http.StatusUnauthorized)
-		return
-	}
-	ws, err := websocket.Accept(w, r, nil)
-	if err != nil {
-		return
-	}
-	c := &coordSess{conn: wire.New(ws)}
-	c.conn.OnRequest = func(ctx context.Context, req *pb.Request) (*pb.Response, error) { return s.handleCoord(ctx, c, req) }
-	s.mu.Lock()
-	s.coords[c] = struct{}{}
-	s.mu.Unlock()
-	s.kickWakes()
-	ctx := context.WithoutCancel(r.Context())
-	_ = c.conn.Serve(ctx)
-	s.mu.Lock()
-	delete(s.coords, c)
-	var lost []string
-	for id, cs := range s.inflight {
-		if cs == c {
-			lost = append(lost, id)
-			delete(s.inflight, id)
-			s.replied.Delete(id)
-			s.wakes.Delete(id)
-		}
-	}
-	s.mu.Unlock()
-	for _, id := range lost {
-		_ = s.q.RequeueWake(context.Background(), id)
-		if w, err := s.q.GetWake(context.Background(), id); err == nil {
-			s.coordWorking(context.Background(), w.ProjectID, w.ID, false)
-		}
-	}
-	s.kickWakes()
-}
-
 func (s *Coordinator) kickWakes() {
 	select {
 	case s.wakeKick <- struct{}{}:
@@ -219,61 +171,6 @@ func (s *Coordinator) Wake(ctx context.Context, project, kind, env string) {
 		return
 	}
 	s.kickWakes()
-}
-
-// Loop hands queued wakes to a connected coordinator, one running wake per project.
-func (s *Coordinator) Loop(ctx context.Context) {
-	t := time.NewTicker(2 * time.Second)
-	defer t.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-s.wakeKick:
-		case <-t.C:
-		}
-		for {
-			c := s.pickCoordinator()
-			if c == nil {
-				break
-			}
-			w, err := s.q.ClaimWake(ctx)
-			if err != nil {
-				break
-			}
-			wk, err := s.buildWake(ctx, w)
-			if err != nil {
-				_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
-				continue
-			}
-			s.mu.Lock()
-			s.inflight[w.ID] = c
-			c.busy++
-			s.mu.Unlock()
-			s.wakes.Store(w.ID, &wakeTurn{kind: w.Kind, start: time.Now()})
-			if err := c.conn.Push(ctx, &pb.Event{Kind: &pb.Event_Wake{Wake: wk}}); err != nil {
-				s.mu.Lock()
-				delete(s.inflight, w.ID)
-				c.busy--
-				s.mu.Unlock()
-				_ = s.q.RequeueWake(ctx, w.ID)
-				break
-			}
-			s.coordWorking(ctx, w.ProjectID, w.ID, true)
-		}
-	}
-}
-
-func (s *Coordinator) pickCoordinator() *coordSess {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	var best *coordSess
-	for c := range s.coords {
-		if best == nil || c.busy < best.busy {
-			best = c
-		}
-	}
-	return best
 }
 
 // buildWake adds the host to use and, for a new host, the context pack.

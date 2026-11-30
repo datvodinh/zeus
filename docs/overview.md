@@ -15,8 +15,7 @@ more threads on other computers, and move to another computer between turns with
 flowchart LR
   you([You]) -->|chat, Inbox, live screen| apps[Apps<br/>iPhone · iPad · Mac · web]
   apps <-->|WebSocket /v1/ws| broker[(Broker<br/>+ Postgres)]
-  coord[Coordinator service] <-->|WebSocket /v1/coordinator| broker
-  broker <-->|mutual TLS WebSocket /v1/daemon| d1[Daemon<br/>Linux server]
+  broker <-->|mutual TLS WebSocket /v1/daemon| d1[Daemon<br/>Linux server<br/>runs the coordinator]
   broker <-->|mTLS| d2[Daemon<br/>Mac]
   broker <-->|mTLS| d3[Daemon<br/>capability node]
   d1 --> h1[Claude Code / Codex / ACP agents]
@@ -66,7 +65,7 @@ credentials first (see [gaps.md](gaps.md)).
 
 Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](gaps.md):
 
-- Broker, coordinator service and daemon (Go), with pairing, placement, the event log, the Inbox and policy, the
+- Broker and daemon (Go; the daemon also runs the coordinator's turns), with pairing, placement, the event log, the Inbox and policy, the
   vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens over
   LiveKit or JPEG frames, APNs pushes and signed daemon self-update.
 - Adapters for Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, plus the daemon's own computer-use agent and

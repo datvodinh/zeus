@@ -74,7 +74,9 @@ test("machine detail: what it works on, change its environment, remove it", asyn
   await app.getByTestId("remove").click();
   await app.getByTestId("remove-confirm").click();
   await expect(app).toHaveURL(/\/machines$/);
-  await expect(app.getByTestId("machine-card")).toHaveCount(0);
+  // Only the computer that runs the coordinator is left.
+  await expect(card).toHaveCount(0);
+  await expect(app.getByTestId("machine-card")).toHaveCount(1);
   // The thread it was running loses its machine and waits.
   await app.goto(`${broker.url}/p/${p}`);
   await expect(app.getByTestId("chat-inspector")).toContainText("Needs you", { timeout: 20_000 });

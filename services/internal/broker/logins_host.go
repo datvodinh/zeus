@@ -53,8 +53,9 @@ func (h loginsHost) ModelsChanged(ctx context.Context, harness string) {
 	}
 }
 
+// HasHarness: a computer paired only to run coordinators is not where an agent's sign-in runs.
 func (h loginsHost) HasHarness(m store.Machine, harness string) bool {
-	return slices.Contains(factsOf(m).Harnesses, harness)
+	return m.Role != fleet.RoleCoordinator && slices.Contains(factsOf(m).Harnesses, harness)
 }
 
 func (h loginsHost) Provider(harness, model string) string { return providerOf(harness, model) }

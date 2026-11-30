@@ -281,7 +281,6 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	_, app := b.Owner()
 	app.Subscribe("inbox")
 	pr := kit.NewProject(t, app, "OpenCode host")
-	home := t.TempDir()
 	answer := func(text string) {
 		t.Helper()
 		app.Wait("chat:"+pr.Id, 30*time.Second, text, func(ev *pb.StreamEvent) bool {
@@ -302,7 +301,8 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	 {"match":["signed in now"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT after signing in."}}]},
 	 {"match":["hello chatgpt"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT."}}]},
 	 {"match":["hello chatgpt"],"model":"opus","steps":[{"mcp":"post_message","args":{"text":"Answered on Claude."}}]}
-	]}`, "COORDINATOR_HOME="+home)
+	]}`)
+	home := c.CoordinatorHome()
 
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello grok"}})
 	answer("Answered on OpenCode.")

@@ -12,12 +12,11 @@ import (
 	"example.com/app/services/internal/common/wire"
 )
 
-func (s *Coordinator) handleCoord(ctx context.Context, c *coordSess, req *pb.Request) (*pb.Response, error) {
+// handleCoord answers a coordinator method from the computer that runs the wake (FromMachine checked that).
+func (s *Coordinator) handleCoord(ctx context.Context, machine string, req *pb.Request) (*pb.Response, error) {
 	switch p := req.Params.(type) {
-	case *pb.Request_CoordHello:
-		return nil, nil
 	case *pb.Request_WakeDone:
-		s.wakeDone(ctx, c, p.WakeDone)
+		s.wakeDone(ctx, p.WakeDone)
 		return nil, nil
 	case *pb.Request_LoginReport:
 		s.Logins.CoordinatorReport(ctx, p.LoginReport)
@@ -29,7 +28,7 @@ func (s *Coordinator) handleCoord(ctx context.Context, c *coordSess, req *pb.Req
 		}
 		return &pb.Response{Result: &pb.Response_CoordToolResult{CoordToolResult: &pb.CoordToolResult{ResultJson: res}}}, nil
 	case *pb.Request_CoordEvents:
-		s.coordEvents(ctx, c, p.CoordEvents)
+		s.coordEvents(ctx, machine, p.CoordEvents)
 		return nil, nil
 	case *pb.Request_LeaseGet:
 		// The host's model login, for the host process only; "api_key" in kinds asks for the provider key.
@@ -43,11 +42,8 @@ func (s *Coordinator) handleCoord(ctx context.Context, c *coordSess, req *pb.Req
 // text as the coordinator's message, streamed by append. post_message calls show as the message they post. Once
 // post_message has posted the reply (no thread_refs), later text in the wake is the host narrating what it did, not a
 // message for the person, and is left out.
-func (s *Coordinator) coordEvents(ctx context.Context, c *coordSess, b *pb.CoordEvents) {
-	s.mu.Lock()
-	mine := s.inflight[b.Wake] == c
-	s.mu.Unlock()
-	if !mine {
+func (s *Coordinator) coordEvents(ctx context.Context, machine string, b *pb.CoordEvents) {
+	if !s.runs(machine, b.Wake) {
 		return
 	}
 	w, err := s.q.GetWake(ctx, b.Wake)
@@ -85,12 +81,9 @@ func firstOr(xs []string, d string) string {
 }
 
 // wakeDone records the host session, or fails over to the next host on a limit or repeated error.
-func (s *Coordinator) wakeDone(ctx context.Context, c *coordSess, d *pb.WakeDone) {
+func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
 	s.mu.Lock()
-	if _, ok := s.inflight[d.Wake]; ok {
-		delete(s.inflight, d.Wake)
-		c.busy--
-	}
+	delete(s.inflight, d.Wake)
 	s.mu.Unlock()
 	s.replied.Delete(d.Wake)
 	turn, _ := s.wakes.LoadAndDelete(d.Wake)
