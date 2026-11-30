@@ -29,13 +29,7 @@ func (s *Hub) findLost(ctx context.Context, d *fleet.Machine, running []string) 
 	var lost []store.Run
 	s.mu.Lock()
 	for _, r := range runs {
-		if r.State != "running" || here[r.ID] {
-			delete(s.missing, r.ID)
-			continue
-		}
-		s.missing[r.ID]++
-		if s.missing[r.ID] >= lostAfter {
-			delete(s.missing, r.ID)
+		if missed(s.missing, r.ID, r.State == "running" && !here[r.ID]) {
 			lost = append(lost, r)
 		}
 	}
@@ -43,6 +37,21 @@ func (s *Hub) findLost(ctx context.Context, d *fleet.Machine, running []string) 
 	for _, r := range lost {
 		s.runLost(ctx, d, r)
 	}
+}
+
+// missed counts one heartbeat for a run and reports whether the run is now lost. absent says the run is shown as
+// running and the heartbeat did not list it; any other heartbeat starts the count again.
+func missed(missing map[string]int, run string, absent bool) bool {
+	if !absent {
+		delete(missing, run)
+		return false
+	}
+	missing[run]++
+	if missing[run] < lostAfter {
+		return false
+	}
+	delete(missing, run)
+	return true
 }
 
 // runLost fails a lost run and, when the thread was mid-turn or has messages waiting, starts it again from the last
