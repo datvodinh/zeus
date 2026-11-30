@@ -2,6 +2,8 @@ package side
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -9,6 +11,7 @@ import (
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
+	"github.com/jackc/pgx/v5"
 )
 
 // projectsHost is what the projects package may use from the rest of the broker.
@@ -27,7 +30,12 @@ func (h projectsHost) MachineOnline(machine string) bool { return h.s.online.Is(
 // CheckHost refuses a computer that cannot run a coordinator.
 func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 	m, err := h.s.q.GetMachine(ctx, machine)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		// Not an answer about the computer: the records could not be read.
+		return fmt.Errorf("read computer %s: %w", machine, err)
+	}
 	if err != nil || m.Status != "approved" {
+		h.s.logger.Info("not a computer for a coordinator", "machine", machine, "status", m.Status, "found", err == nil)
 		return wire.Errf("bad_request", "no such computer")
 	}
 	if ok, why := computers.CanHost(m, HostHarnesses(h.s.Settings(ctx))); !ok {
