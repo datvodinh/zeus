@@ -54,7 +54,10 @@ jobs:
   apple:
     needs: release-please
     if: needs.release-please.outputs.apple == 'true'
-    runs-on: [self-hosted, macOS, ARM64]
+    # GitHub's own Mac runners once the repository is public (free there, and no stranger's code reaches a personal
+    # Mac). While it is private: the self-hosted Mac only, since hosted macOS minutes are billed. Anything but a
+    # clear "public" picks the self-hosted Mac.
+    runs-on: ${{ github.event.repository.private == false && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     permissions:
       contents: read
     steps:

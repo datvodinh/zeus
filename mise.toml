@@ -101,6 +101,10 @@ run = "tools/affected/affected.sh"
 description = "Build the public snapshot in a new folder: one commit, no history, never pushes (docs/public-release.md)"
 run = "tools/publish/snapshot.sh"
 
+[tasks."publish:clean-actions"]
+description = "List the Actions runs, artifacts and caches a public repository would expose; --delete removes them (docs/public-release.md)"
+run = "tools/publish/clean-actions.sh"
+
 [tasks.rename]
 description = "Apply product.json (Go module path, binary names) across the repo"
 run = "tools/rename/rename.sh"

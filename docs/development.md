@@ -97,7 +97,9 @@ the ones the change touches. [ci.md](ci.md) has the full rules and the "what to 
 | `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `mac` |
 | `desktop.yml` | Manual only | Tauri builds for Windows and Linux |
 
-- Never GitHub-hosted macOS runners: Apple jobs run only on `[self-hosted, macOS, ARM64]`.
+- Never GitHub-hosted macOS runners while the repository is private: Apple jobs run only on
+  `[self-hosted, macOS, ARM64]`. In a public repository they pick GitHub's own Mac runners
+  ([apple-runner.md](apple-runner.md#which-runner-a-job-picks)).
 - Docs are updated in every change.
 
 Affected lanes (`tools/affected/affected.sh`):

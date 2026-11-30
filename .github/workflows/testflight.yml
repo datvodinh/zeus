@@ -21,7 +21,10 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: [self-hosted, macOS, ARM64]
+    # GitHub's own Mac runners once the repository is public (free there, and no stranger's code reaches a personal
+    # Mac). While it is private: the self-hosted Mac only, since hosted macOS minutes are billed. Anything but a
+    # clear "public" picks the self-hosted Mac.
+    runs-on: ${{ github.event.repository.private == false && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 45
     env:
       # The runner service starts without a locale; xcpretty crashes on non-ASCII build output without one.

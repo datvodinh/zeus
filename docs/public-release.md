@@ -8,14 +8,27 @@ side. The public repository does not exist yet: creating it is the owner's step.
 
 Making a private repository public also publishes things that are not code:
 
-- **The Mac runner.** The Apple workflows run on a self-hosted runner on a personal Mac
-  ([apple-runner.md](apple-runner.md)). On a public repository a pull request from a fork can add its own workflow
-  with the runner's labels and run it there. The runner stays on the private repository.
+- **The Mac runner.** While the repository is private the Apple workflows run on a self-hosted runner on a personal
+  Mac ([apple-runner.md](apple-runner.md)). On a public repository a pull request from a fork can add its own
+  workflow with the runner's labels and run it there. So a public repository never has that runner: the Apple jobs
+  pick GitHub's own Mac runners there, and the self-hosted runners must be removed in Settings, Actions, Runners
+  before a repository that has them is made public.
 - **Actions history.** Every past run's logs and artifacts become readable by everyone.
 - **Commit history.** Author mail addresses, private session links in commit messages and files that were removed
   long ago all stay in history.
 
 A snapshot has none of these: one commit, one public author, no runs.
+
+## If this repository is made public instead
+
+It can be, once three things are done, in this order:
+
+1. Remove both self-hosted runners (Settings, Actions, Runners). The workflows already pick GitHub's runners in a
+   public repository, but a registered runner would still take a job that a fork's pull request aims at its labels.
+2. Delete the Actions history. `tools/publish/clean-actions.sh` (`mise run publish:clean-actions`) lists every
+   workflow run, artifact and cache; with `--delete` it removes them and fails unless none are left. Deleting cannot
+   be undone, and Xcode Cloud's builds are not touched (they live at Apple).
+3. Accept what stays: the commit history with its author addresses and old files, and every pull request.
 
 ## What is published
 
@@ -36,9 +49,9 @@ PUBLIC_AUTHOR_NAME="Your Name" PUBLIC_AUTHOR_EMAIL="ID+login@users.noreply.githu
 
 ## What stays private
 
-- The self-hosted runners and every Apple signing secret. The public repository gets no runner and no secrets.
-- `apple.yml`, `testflight.yml` and the `apple` job of `release.yml` are published as files but can only run where a
-  runner with their labels exists, which is the private repository.
+- The self-hosted runners. The public repository gets no self-hosted runner: its Apple jobs run on GitHub's own.
+- Apple signing secrets, unless the owner adds them to the public repository so `testflight.yml` can upload from
+  there. The workflows are dispatch-only, so only people with write access can start a job that reads them.
 - This repository's branches, pull requests, Actions runs and history.
 
 ## Settings for the public repository

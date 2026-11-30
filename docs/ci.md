@@ -29,7 +29,9 @@ After a merge that touches the app, do nothing to ship it: the build shows up as
 and reaches TestFlight in about ten minutes. Never dispatch `testflight.yml` for a commit Xcode Cloud has; two uploads
 of one merge only produce duplicate builds.
 
-No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
+No GitHub-hosted macOS runners while the repository is private: Apple jobs run on `[self-hosted, macOS, ARM64]` only.
+In a public repository the same jobs pick GitHub's own Mac runners, which are free there
+([apple-runner.md](apple-runner.md#which-runner-a-job-picks)).
 
 ## The Mac app's pictures
 

@@ -9,6 +9,22 @@ dispatched (Xcode Cloud uploads merges to `main`).
 fork that adds its own workflow with these labels, and GitHub would run it on the Mac as the signed-in user. The
 runner belongs to the private repository only ([public-release.md](public-release.md)).
 
+## Which runner a job picks
+
+Every Apple job (`apple.yml`, `testflight.yml`, the `apple` job of `release.yml`) picks its runner from the
+repository's visibility:
+
+| Repository | Runner | Why |
+| --- | --- | --- |
+| Private | `[self-hosted, macOS, ARM64]` | Hosted macOS minutes are billed on private repositories and are never used |
+| Public | `macos-latest` (GitHub's own) | Free on public repositories, a fresh machine for every job, and no outside code on a personal Mac |
+
+The rule is one expression on `runs-on`. Anything but a clear "public" picks the self-hosted Mac, so a missing value
+can never start a billed hosted job. The hosted path has **not run yet**: it cannot be tried while the repository is
+private. Expect a first run to need fixes, most likely the Xcode version on GitHub's image and the simulator it
+picks. `mac_pictures` needs Accessibility, which hosted runners do not grant, so the Mac app's pictures stay on the
+owner's Mac.
+
 ## The Mac
 
 - Apple silicon with the current Xcode and at least one iOS Simulator runtime (the workflow picks the newest iPhone and

@@ -1,6 +1,7 @@
 name: apple
 
-# Runs only on the owner's own Mac, registered as a self-hosted runner (hosted macOS minutes are not used).
+# While the repository is private this runs only on the owner's own Mac, registered as a self-hosted runner (hosted
+# macOS minutes are not used). In a public repository it runs on GitHub's own Mac runners (docs/apple-runner.md).
 # Builds the iPhone, iPad and Mac apps, then runs the iPhone and iPad end-to-end UI tests (e2e/apple) against real
 # brokers started by the e2e/go web stack. Dispatch only, never on pull requests: pass `only` for the tests a change
 # touches (docs/ci.md).
@@ -42,7 +43,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: [self-hosted, macOS, ARM64]
+    # GitHub's own Mac runners once the repository is public (free there, and no stranger's code reaches a personal
+    # Mac). While it is private: the self-hosted Mac only, since hosted macOS minutes are billed. Anything but a
+    # clear "public" picks the self-hosted Mac.
+    runs-on: ${{ github.event.repository.private == false && 'macos-latest' || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 90
     env:
       LANG: en_US.UTF-8
