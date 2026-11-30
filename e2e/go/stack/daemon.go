@@ -205,3 +205,11 @@ func (m *Machine) PairWait(d time.Duration) error { return m.pairProc.Wait(d) }
 
 // PairOutput is what `daemon pair` printed.
 func (m *Machine) PairOutput() string { return m.pairProc.Output() }
+
+// StopPair kills `daemon pair` where it is (a terminal closed before you approved).
+func (m *Machine) StopPair() { m.pairProc.Kill() }
+
+// PairAgain runs `daemon pair` again for the same machine (same key and state folder) with another setup code.
+func (m *Machine) PairAgain(b *Broker, code string) {
+	m.pairProc = Start(m.t, "pair-again-"+m.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
+}
