@@ -20,12 +20,6 @@
   right: 0;
   bottom: 0;
 }
-.mscroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  position: relative;
-}
 .mlist {
   overflow-y: auto;
 }
