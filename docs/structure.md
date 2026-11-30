@@ -36,7 +36,7 @@ queries are not counted.
 shrink or go, never grow or appear: a file on the list fails the check when it gets longer, so new code goes into a
 new file in the right folder. When you bring something under a limit, run `mise run structure:update` and commit the
 smaller baseline. Never add to it by hand. `warn_only` listed the areas whose move had not happened yet (there the
-check only warned); it is empty now, so the Apple code is checked like the rest. The baseline is empty when the refactor below is done.
+check only warned); it is empty now, so the Apple code is checked like the rest. The baseline is empty: the refactor below is done.
 
 `mise install` points git at `.githooks/`, so every push runs the check (`mise run hooks` does the same by hand). It
 takes well under a second.
@@ -73,7 +73,9 @@ services/internal/daemon/
 ```
 
 Today every broker feature is its own package and the broker root (`internal/broker/*.go`) holds only the wiring:
-config, HTTP, housekeeping, settings, phone pushes and the host adapters. In the daemon, `update/`, `logins/`, `desktops/` and `runner/` are out of the root, which keeps the broker connection,
+config, HTTP, housekeeping, settings, phone pushes and the host adapters. The root is under the folder limit (14 files): adapters
+that serve one area share a file (`threads_host.go`: threads, forge, the hub, sessions and chat; `agents_host.go`: agents,
+credentials and models; `fleet_host.go`: pairing, machines and nodes; `projects_host.go`: projects and files). In the daemon, `update/`, `logins/`, `desktops/` and `runner/` are out of the root, which keeps the broker connection,
 pairing, state and the capability commands.
 
 How a feature package is cut out (`schedules` is the model):
@@ -81,7 +83,8 @@ How a feature package is cut out (`schedules` is the model):
 - `schedules.Service` holds the store, the pool, the event log and its own config. Its exported methods are what the
   broker calls: `Request`, `Tick`, `List`, `Set`, `Act`, `Runs`, `Decided`, `ThreadEnded`, `OfThread`, `Tool`.
 - `schedules.Host` is the short list of things it needs from the rest of the broker (emit an event, start a thread,
-  cancel a run, …). `schedules_host.go` in the broker implements it over `Server`. As more features move out, a
+  cancel a run, …). `schedules_host.go` in the broker implements it over `Server` (small adapters share a file with
+  their area, see above). As more features move out, a
   host method ends up pointing at another feature's service instead of at `Server`.
 - The services are built in one place, `features.go`, and embedded in `Server` (`s.schedules`, `s.memory`, `s.files`).
 - A feature keeps its own state under its own lock (`logins` holds the running sign-ins, `desktops` who watches and drives each screen; they left `Server`). It may

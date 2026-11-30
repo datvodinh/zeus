@@ -25,7 +25,7 @@ import (
 )
 
 // features are the broker's feature packages (docs/structure.md). Each one reaches the rest of the broker only
-// through its Host, implemented in <feature>_host.go.
+// through its Host, implemented in a *_host.go file: its own, or its area's (threads, agents, fleet, projects).
 type features struct {
 	online      *fleet.Online
 	installs    *fleet.Installs
