@@ -167,7 +167,7 @@ func (s *Service) Control(ctx context.Context, a Viewer, c *pb.ScreenControl) er
 // drive tells the daemon and everyone watching who drives a desktop now.
 func (s *Service) drive(ctx context.Context, d *computers.Machine, key, run, machine string, you, changed bool, reason string) error {
 	if run != "" {
-		if r, err := s.q.GetRun(ctx, run); err == nil {
+		if r, _, err := s.host.Run(ctx, run); err == nil {
 			driving := "agent"
 			if you {
 				driving = "you"

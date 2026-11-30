@@ -35,6 +35,8 @@ type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	Facts(m store.Machine) Facts
+	// Run is a run and its thread, wherever their records are kept.
+	Run(ctx context.Context, id string) (store.Run, store.Thread, error)
 	// KeepCover stores a cover frame as its thread's cover.
 	KeepCover(ctx context.Context, f *pb.ScreenFrame)
 }

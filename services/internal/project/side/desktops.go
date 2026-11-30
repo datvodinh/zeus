@@ -2,6 +2,7 @@ package side
 
 import (
 	"context"
+	"strings"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/computers"
@@ -14,7 +15,22 @@ import (
 type desktopsHost struct{ s *Side }
 
 func (h desktopsHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	if h.s.elsewhere != nil && strings.HasPrefix(stream, "thread:") && h.s.elsewhere.Append(ctx, stream, ev) {
+		return ev
+	}
 	return h.s.Emit(ctx, stream, ev)
+}
+
+func (h desktopsHost) Run(ctx context.Context, id string) (store.Run, store.Thread, error) {
+	r, err := h.s.q.GetRun(ctx, id)
+	if err != nil {
+		if h.s.elsewhere != nil {
+			return h.s.elsewhere.Run(ctx, id)
+		}
+		return r, store.Thread{}, err
+	}
+	t, _ := h.s.q.GetThread(ctx, r.ThreadID)
+	return r, t, nil
 }
 
 func (h desktopsHost) Audit(ctx context.Context, actor, action string, detail any) {
