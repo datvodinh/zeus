@@ -59,17 +59,18 @@ struct ChatScreen: View {
                 if nav.compact {
                     ChatStatusLine(
                         working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
-                        away: away ? host?.name ?? "" : "")
-                        .background {
-                            VStack(spacing: 0) {
-                                Theme.bg
-                                LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
-                                    .frame(height: 16)
-                            }
-                            .padding(.bottom, -16)
-                            .ignoresSafeArea(edges: .top)
-                            .allowsHitTesting(false)
+                        away: away ? host?.name ?? "" : ""
+                    )
+                    .background {
+                        VStack(spacing: 0) {
+                            Theme.bg
+                            LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 16)
                         }
+                        .padding(.bottom, -16)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                    }
                 }
             }
             .safeAreaBar(edge: .bottom) {
