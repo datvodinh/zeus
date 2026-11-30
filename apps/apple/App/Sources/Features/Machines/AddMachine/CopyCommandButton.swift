@@ -8,7 +8,9 @@ struct CopyCommandButton: View {
     let pair: PairCode
 
     var body: some View {
-        Button { pair.copy(model) } label: {
+        Button {
+            pair.copy(model)
+        } label: {
             HStack(spacing: 6) {
                 if pair.copied { Image(systemName: "checkmark") }
                 Text(pair.copied ? "Copied" : "Copy Command")

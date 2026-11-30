@@ -67,11 +67,13 @@ extension Held {
     static func send(_ id: String, model: AppModel) async {
         guard let client = model.client else { return }
         do {
-            try await client.send(.approvalResolve(.with {
-                $0.id = id
-                $0.decision = "allow"
-                $0.scope = "once"
-            }))
+            try await client.send(
+                .approvalResolve(
+                    .with {
+                        $0.id = id
+                        $0.decision = "allow"
+                        $0.scope = "once"
+                    }))
         } catch {
             model.failed("Couldn\u{2019}t approve") { Task { await Held.send(id, model: model) } }
         }
@@ -104,7 +106,13 @@ enum Decide {
     static func deny(_ a: ApprovalVm, model: AppModel) async -> Bool {
         guard let client = model.client else { return false }
         do {
-            try await client.send(.approvalResolve(.with { $0.id = a.id; $0.decision = "deny"; $0.scope = "once" }))
+            try await client.send(
+                .approvalResolve(
+                    .with {
+                        $0.id = a.id
+                        $0.decision = "deny"
+                        $0.scope = "once"
+                    }))
             model.haptic(.deny)
             Held.shared.denied(a)
             return true

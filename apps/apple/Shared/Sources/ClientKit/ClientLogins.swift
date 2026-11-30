@@ -3,8 +3,9 @@ import Foundation
 import Observation
 import SwiftProtobuf
 import Wire
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// Sign-ins and model lists: one sign-in per harness, held by the broker for every computer.

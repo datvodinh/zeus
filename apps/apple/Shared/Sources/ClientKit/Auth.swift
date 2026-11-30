@@ -1,6 +1,7 @@
 import Foundation
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// What /v1/auth/state says about this session.
@@ -136,7 +137,8 @@ public struct AuthAPI: Sendable {
         guard let h = res as? HTTPURLResponse else { return }
         if (200..<300).contains(h.statusCode) { return }
         let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        throw BrokerError(text.isEmpty ? HTTPURLResponse.localizedString(forStatusCode: h.statusCode) : text,
-                          code: h.statusCode == 401 ? "unauthorized" : "http_\(h.statusCode)")
+        throw BrokerError(
+            text.isEmpty ? HTTPURLResponse.localizedString(forStatusCode: h.statusCode) : text,
+            code: h.statusCode == 401 ? "unauthorized" : "http_\(h.statusCode)")
     }
 }

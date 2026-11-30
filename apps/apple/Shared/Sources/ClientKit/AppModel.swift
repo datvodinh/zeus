@@ -2,8 +2,9 @@ import CoreFFI
 import Foundation
 import Observation
 import Wire
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 public typealias Project = Protocol_V1_Project
@@ -60,9 +61,9 @@ public final class AppModel {
 
     public init() {
         #if DEBUG
-        debugState = UserDefaults.standard.string(forKey: "state") ?? ""
+            debugState = UserDefaults.standard.string(forKey: "state") ?? ""
         #else
-        debugState = ""
+            debugState = ""
         #endif
         if let s = UserDefaults.standard.string(forKey: "broker"), let u = URL(string: s) { broker = u }
         restoreCache()
@@ -74,7 +75,8 @@ public final class AppModel {
     /// checks the session in the background.
     private func restoreCache() {
         guard debugState != "cold", debugState != "error", let cache,
-              let st = cache.readJSON("auth.json", as: AuthState.self), st.signedIn else { return }
+            let st = cache.readJSON("auth.json", as: AuthState.self), st.signedIn
+        else { return }
         if let list = cache.readMessage("projects.pb", as: Protocol_V1_Projects.self) {
             projects = list.projects
             projectsLoaded = true
@@ -127,8 +129,10 @@ public final class AppModel {
     /// The broker can be briefly out of reach at launch (a VPN coming up, the network waking), so a failed connection
     /// is tried a few more times before the app asks for the server.
     private func stateRetrying(_ auth: AuthAPI) async throws -> AuthState {
-        let transient: Set<URLError.Code> = [.cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet, .timedOut,
-                                             .cannotFindHost, .dnsLookupFailed]
+        let transient: Set<URLError.Code> = [
+            .cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet, .timedOut,
+            .cannotFindHost, .dnsLookupFailed
+        ]
         var wait = 0.5
         for _ in 0..<4 {
             do {
@@ -242,8 +246,10 @@ public final class AppModel {
 
     static func isNetwork(_ error: any Error) -> Bool {
         guard let e = error as? URLError else { return false }
-        return [.notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
-                .dnsLookupFailed, .secureConnectionFailed].contains(e.code)
+        return [
+            .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
+            .dnsLookupFailed, .secureConnectionFailed
+        ].contains(e.code)
     }
 
     static func isOffline(_ error: any Error) -> Bool {

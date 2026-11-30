@@ -62,8 +62,10 @@ struct ConnectGroups: View {
     @State private var sheet: String?
     @State private var signIn: String?
 
-    private static let rows = [("claude-code", "Claude subscription or API key"), ("codex", "ChatGPT or API key"),
-                               ("opencode", "Any provider"), ("grok-build", "Grok or API key"), ("gemini-cli", "Google API key")]
+    private static let rows = [
+        ("claude-code", "Claude subscription or API key"), ("codex", "ChatGPT or API key"),
+        ("opencode", "Any provider"), ("grok-build", "Grok or API key"), ("gemini-cli", "Google API key")
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.S.section) {
@@ -170,7 +172,12 @@ struct TokenSheet: View {
         defer { busy = false }
         guard let client = model.client else { return }
         do {
-            try await client.send(.credentialSet(.with { $0.kind = kind; $0.value = value.trimmingCharacters(in: .whitespaces) }))
+            try await client.send(
+                .credentialSet(
+                    .with {
+                        $0.kind = kind
+                        $0.value = value.trimmingCharacters(in: .whitespaces)
+                    }))
             model.show("\(title) connected")
             saved()
         } catch {
@@ -214,7 +221,7 @@ struct NewProjectFields: View {
                         .frame(maxWidth: .infinity)
                         .autocorrectionDisabled()
                         #if os(iOS)
-                        .textInputAutocapitalization(.words)
+                            .textInputAutocapitalization(.words)
                         #endif
                         .onSubmit(create)
                         .accessibilityLabel("Name")
@@ -244,8 +251,9 @@ struct NewProjectFields: View {
             Group2 {
                 PickCell(label: "Machines", selection: $machine, options: [("all", "All")] + machines.map { ($0.id, $0.name) })
                 Sep()
-                PickCell(label: "Environment", selection: $env, options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
-                         id: "project-env")
+                PickCell(
+                    label: "Environment", selection: $env, options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
+                    id: "project-env")
             }
             Group2(head: "Mascot") {
                 MascotPicker(look: $look, tone: $tone)
@@ -267,13 +275,15 @@ struct NewProjectFields: View {
         Task {
             defer { draft.busy = false }
             do {
-                let r = try await client.call(.projectCreate(.with {
-                    $0.name = n
-                    $0.repos = repos.filter(picked.contains)
-                    $0.machines = machine == "all" ? [] : [machine]
-                    $0.env = env
-                    if !look.isEmpty { $0.avatar = "\(look)-\(tone)" }
-                }), { if case .project(let x) = $0 { x } else { nil } })
+                let r = try await client.call(
+                    .projectCreate(
+                        .with {
+                            $0.name = n
+                            $0.repos = repos.filter(picked.contains)
+                            $0.machines = machine == "all" ? [] : [machine]
+                            $0.env = env
+                            if !look.isEmpty { $0.avatar = "\(look)-\(tone)" }
+                        }), { if case .project(let x) = $0 { x } else { nil } })
                 await model.loadProjects()
                 created(r.project.id)
             } catch {
@@ -297,7 +307,11 @@ struct NewProjectSheet: View {
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
                     .padding(.bottom, 20)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        height = $0
+                    }
                 if Theme.mac {
                     HStack(spacing: 10) {
                         Spacer()
@@ -317,13 +331,21 @@ struct NewProjectSheet: View {
             .toolbar {
                 if !Theme.mac {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                        }.accessibilityLabel("Cancel")
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button { draft.submit += 1 } label: { Image(systemName: "checkmark") }
-                            .disabled(!draft.ready)
-                            .accessibilityLabel("Create Project")
-                            .accessibilityIdentifier("create-project")
+                        Button {
+                            draft.submit += 1
+                        } label: {
+                            Image(systemName: "checkmark")
+                        }
+                        .disabled(!draft.ready)
+                        .accessibilityLabel("Create Project")
+                        .accessibilityIdentifier("create-project")
                     }
                 }
             }

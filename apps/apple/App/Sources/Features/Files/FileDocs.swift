@@ -1,6 +1,6 @@
 import ClientKit
-import PDFKit
 import DesignSystem
+import PDFKit
 import SwiftUI
 
 /// Markdown in blocks (headings, lists, code, paragraphs) at chat size; scrolls to the block holding `line`.
@@ -158,56 +158,56 @@ struct PDFDoc: View {
 }
 
 #if os(iOS)
-private struct PDFKitView: UIViewRepresentable {
-    let data: Data
-    @Binding var page: Int
-    @Binding var pages: Int
+    private struct PDFKitView: UIViewRepresentable {
+        let data: Data
+        @Binding var page: Int
+        @Binding var pages: Int
 
-    func makeUIView(context: Context) -> PDFView {
-        let v = PDFView()
-        v.displayMode = .singlePageContinuous
-        v.displayDirection = .vertical
-        v.autoScales = true
-        v.backgroundColor = .clear
-        v.document = PDFDocument(data: data)
-        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.changed(_:)), name: .PDFViewPageChanged, object: v)
-        let n = v.document?.pageCount ?? 1
-        Task { @MainActor in pages = n }
-        return v
-    }
+        func makeUIView(context: Context) -> PDFView {
+            let v = PDFView()
+            v.displayMode = .singlePageContinuous
+            v.displayDirection = .vertical
+            v.autoScales = true
+            v.backgroundColor = .clear
+            v.document = PDFDocument(data: data)
+            NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.changed(_:)), name: .PDFViewPageChanged, object: v)
+            let n = v.document?.pageCount ?? 1
+            Task { @MainActor in pages = n }
+            return v
+        }
 
-    func updateUIView(_ v: PDFView, context: Context) {}
+        func updateUIView(_ v: PDFView, context: Context) {}
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+        func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    @MainActor
-    final class Coordinator: NSObject {
-        let parent: PDFKitView
-        init(_ p: PDFKitView) { parent = p }
-        @objc func changed(_ n: Notification) {
-            guard let v = n.object as? PDFView, let p = v.currentPage, let doc = v.document else { return }
-            parent.page = doc.index(for: p) + 1
+        @MainActor
+        final class Coordinator: NSObject {
+            let parent: PDFKitView
+            init(_ p: PDFKitView) { parent = p }
+            @objc func changed(_ n: Notification) {
+                guard let v = n.object as? PDFView, let p = v.currentPage, let doc = v.document else { return }
+                parent.page = doc.index(for: p) + 1
+            }
         }
     }
-}
 #else
-private struct PDFKitView: NSViewRepresentable {
-    let data: Data
-    @Binding var page: Int
-    @Binding var pages: Int
+    private struct PDFKitView: NSViewRepresentable {
+        let data: Data
+        @Binding var page: Int
+        @Binding var pages: Int
 
-    func makeNSView(context: Context) -> PDFView {
-        let v = PDFView()
-        v.displayMode = .singlePageContinuous
-        v.autoScales = true
-        v.document = PDFDocument(data: data)
-        let n = v.document?.pageCount ?? 1
-        Task { @MainActor in pages = n }
-        return v
+        func makeNSView(context: Context) -> PDFView {
+            let v = PDFView()
+            v.displayMode = .singlePageContinuous
+            v.autoScales = true
+            v.document = PDFDocument(data: data)
+            let n = v.document?.pageCount ?? 1
+            Task { @MainActor in pages = n }
+            return v
+        }
+
+        func updateNSView(_ v: PDFView, context: Context) {}
     }
-
-    func updateNSView(_ v: PDFView, context: Context) {}
-}
 #endif
 
 /// An image that fits the screen; pinch to zoom, double-tap to fill.
@@ -228,18 +228,25 @@ struct ZoomImage: View {
                     .clipped()
                     .scaleEffect(scale)
                     .offset(offset)
-                    .gesture(MagnifyGesture()
-                        .onChanged { scale = max(1, base * $0.magnification) }
-                        .onEnded { _ in
-                            base = scale
-                            if scale == 1 { offset = .zero; last = .zero }
-                        })
-                    .simultaneousGesture(DragGesture()
-                        .onChanged { v in
-                            guard scale > 1 else { return }
-                            offset = CGSize(width: last.width + v.translation.width, height: last.height + v.translation.height)
-                        }
-                        .onEnded { _ in last = offset })
+                    .gesture(
+                        MagnifyGesture()
+                            .onChanged { scale = max(1, base * $0.magnification) }
+                            .onEnded { _ in
+                                base = scale
+                                if scale == 1 {
+                                    offset = .zero
+                                    last = .zero
+                                }
+                            }
+                    )
+                    .simultaneousGesture(
+                        DragGesture()
+                            .onChanged { v in
+                                guard scale > 1 else { return }
+                                offset = CGSize(width: last.width + v.translation.width, height: last.height + v.translation.height)
+                            }
+                            .onEnded { _ in last = offset }
+                    )
                     .onTapGesture(count: 2) {
                         withAnimation(.snappy(duration: 0.25)) {
                             fill.toggle()
@@ -256,9 +263,9 @@ struct ZoomImage: View {
 
     private var image: Image? {
         #if os(iOS)
-        UIImage(data: data).map { Image(uiImage: $0) }
+            UIImage(data: data).map { Image(uiImage: $0) }
         #else
-        NSImage(data: data).map { Image(nsImage: $0) }
+            NSImage(data: data).map { Image(nsImage: $0) }
         #endif
     }
 }

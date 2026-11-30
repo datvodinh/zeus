@@ -3,8 +3,9 @@ import Components
 import CoreFFI
 import DesignSystem
 import SwiftUI
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// Thread covers: the still the broker keeps of each thread's screen (`GET /v1/threads/{id}/cover`, a new one every
@@ -26,8 +27,9 @@ final class Covers {
         }
         if let m = modified[thread] { req.setValue(m, forHTTPHeaderField: "If-Modified-Since") }
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              let h = resp as? HTTPURLResponse, h.statusCode == 200,
-              let img = PlatformImage(data: data) else { return }
+            let h = resp as? HTTPURLResponse, h.statusCode == 200,
+            let img = PlatformImage(data: data)
+        else { return }
         modified[thread] = h.value(forHTTPHeaderField: "Last-Modified")
         images[thread] = img
     }
@@ -155,11 +157,13 @@ enum ArtShapes {
         var out: [ArtShape] = []
         switch kind {
         case 0:
-            let cx = 120 + r(30), cy = 96 + r(20)
+            let cx = 120 + r(30)
+            let cy = 96 + r(20)
             out.append(ArtShape(path: circle(cx, cy, 92), tone: 0))
             out.append(ArtShape(path: circle(cx, cy, 64), tone: 1))
             out.append(ArtShape(path: circle(cx, cy, 36), tone: 2))
-            let dx = 28 + r(20), dy = 28 + r(12)
+            let dx = 28 + r(20)
+            let dy = 28 + r(12)
             out.append(ArtShape(path: circle(dx, dy, 5), tone: -1, alpha: 0.85))
         case 1:
             out.append(ArtShape(path: rect(18, 40, 96, 70, 14), tone: 0))
@@ -176,7 +180,8 @@ enum ArtShapes {
                 out.append(i == hi ? ArtShape(path: p, tone: -1, alpha: 0.85) : ArtShape(path: p, tone: 1 + i % 2))
             }
         case 3:
-            let cx = Int(2 + r(4)), cy = Int(1 + r(2))
+            let cx = Int(2 + r(4))
+            let cy = Int(1 + r(2))
             for y in 0..<5 {
                 for x in 0..<8 {
                     let on = x >= cx && x < cx + 2 && y >= cy && y < cy + 2
@@ -193,7 +198,8 @@ enum ArtShapes {
             out.append(ArtShape(path: circle(left ? 150 : 28, 110, 5), tone: -1, alpha: 0.85))
         default:
             for j in 0..<7 {
-                let y0 = 24 + CGFloat(j) * 14, a = 6 + r(10)
+                let y0 = 24 + CGFloat(j) * 14
+                let a = 6 + r(10)
                 var p = Path()
                 p.move(to: CGPoint(x: -4, y: y0))
                 p.addCurve(to: CGPoint(x: 120, y: y0), control1: CGPoint(x: 40, y: y0 - a), control2: CGPoint(x: 80, y: y0 + a))
@@ -245,9 +251,9 @@ struct ZoomSource: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        if let ns { content.matchedTransitionSource(id: id, in: ns) } else { content }
+            if let ns { content.matchedTransitionSource(id: id, in: ns) } else { content }
         #else
-        content
+            content
         #endif
     }
 }
@@ -273,9 +279,10 @@ struct SearchResults: View {
     var body: some View {
         let k = query.trimmingCharacters(in: .whitespaces)
         let ps = project != nil ? [] : model.projects.filter { $0.name.localizedCaseInsensitiveContains(k) }
-        let ts = Array(model.allThreads().filter {
-            (project == nil || $0.project == project) && ($0.title.localizedCaseInsensitiveContains(k) || $0.goal.localizedCaseInsensitiveContains(k))
-        }.prefix(20))
+        let ts = Array(
+            model.allThreads().filter {
+                (project == nil || $0.project == project) && ($0.title.localizedCaseInsensitiveContains(k) || $0.goal.localizedCaseInsensitiveContains(k))
+            }.prefix(20))
         let ms = Array(messages(k).filter { project == nil || $0.project == project }.prefix(20))
         Group {
             if ps.isEmpty, ts.isEmpty, ms.isEmpty, files.names.isEmpty, files.lines.isEmpty {
@@ -290,11 +297,13 @@ struct SearchResults: View {
         .task(id: "\(k)|\(project ?? "")") {
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled, !k.isEmpty else { return }
-            let got = try? await client.call(.filesSearch(.with {
-                $0.project = project ?? ""
-                $0.query = k
-                $0.limit = 20
-            }), { if case .fileSearch(let x) = $0 { x } else { nil } })
+            let got = try? await client.call(
+                .filesSearch(
+                    .with {
+                        $0.project = project ?? ""
+                        $0.query = k
+                        $0.limit = 20
+                    }), { if case .fileSearch(let x) = $0 { x } else { nil } })
             if !Task.isCancelled { files = got ?? Protocol_V1_FileSearchResult() }
         }
     }
@@ -344,7 +353,9 @@ struct SearchResults: View {
                 ForEach(Array(files.lines.enumerated()), id: \.offset) { i, l in
                     if i > 0 { Sep() }
                     let p = fileProject(l.project)
-                    Button { openFile?(FileOpen(project: p, path: l.path, line: Int(l.line))) } label: {
+                    Button {
+                        openFile?(FileOpen(project: p, path: l.path, line: Int(l.line)))
+                    } label: {
                         HStack(alignment: .top, spacing: 14) {
                             FileIcon(project: p, path: l.path, symbol: FileWords.icon(name: l.path))
                             VStack(alignment: .leading, spacing: 2) {
@@ -394,9 +405,11 @@ struct SearchResults: View {
                     Group2(head: "Messages") {
                         ForEach(Array(ms.enumerated()), id: \.element.id) { i, m in
                             if i > 0 { Sep() }
-                            Cell(m.text, sub: "\(model.project(m.project)?.name ?? "") \u{00B7} \(Fmt.day(m.ts))",
-                                 action: { nav.open(.chat(m.project)) })
-                                .accessibilityIdentifier("search-message")
+                            Cell(
+                                m.text, sub: "\(model.project(m.project)?.name ?? "") \u{00B7} \(Fmt.day(m.ts))",
+                                action: { nav.open(.chat(m.project)) }
+                            )
+                            .accessibilityIdentifier("search-message")
                         }
                     }
                 }
@@ -431,9 +444,9 @@ struct ZoomDestination: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        if let ns, on { content.navigationTransition(.zoom(sourceID: id, in: ns)) } else { content }
+            if let ns, on { content.navigationTransition(.zoom(sourceID: id, in: ns)) } else { content }
         #else
-        content
+            content
         #endif
     }
 }

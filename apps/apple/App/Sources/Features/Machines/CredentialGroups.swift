@@ -34,7 +34,9 @@ struct CredentialGroups: View {
         let live = c.liveLeases()
         let left = live.map(\.expiresMs).max().map { Fmt.minutesLeft($0) } ?? ""
         let use = c.env == "prod" ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left
-        return Button { nav.open(.credential(c.key)) } label: {
+        return Button {
+            nav.open(.credential(c.key))
+        } label: {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 0) {

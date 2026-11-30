@@ -12,16 +12,16 @@ struct ApproveButtons: View {
 
     var body: some View {
         #if os(macOS)
-        HStack(spacing: 10) {
-            reject.buttonStyle(.pillDestructive)
-            Spacer()
-            approve.buttonStyle(.pillPrimary)
-        }
+            HStack(spacing: 10) {
+                reject.buttonStyle(.pillDestructive)
+                Spacer()
+                approve.buttonStyle(.pillPrimary)
+            }
         #else
-        Theme.pair {
-            reject.buttonStyle(.pillDestructiveLarge).frame(maxWidth: TextScale.shared.roomy ? .infinity : 120)
-            approve.buttonStyle(.pillPrimaryLarge)
-        }
+            Theme.pair {
+                reject.buttonStyle(.pillDestructiveLarge).frame(maxWidth: TextScale.shared.roomy ? .infinity : 120)
+                approve.buttonStyle(.pillPrimaryLarge)
+            }
         #endif
     }
 

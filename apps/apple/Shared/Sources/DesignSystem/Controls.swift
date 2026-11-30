@@ -86,11 +86,15 @@ public struct PillButtonStyle: ButtonStyle {
             case .approveInk: label.background(Capsule().fill(Theme.ink))
             case .onWhite: label.background(Capsule().fill(Theme.ink.opacity(0.07)))
             case .tinted, .approve:
-                if Theme.mac { label.background(Capsule().fill(Color.white.opacity(0.17))) } else {
+                if Theme.mac {
+                    label.background(Capsule().fill(Color.white.opacity(0.17)))
+                } else {
                     label.glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
                 }
             case .glass, .destructive:
-                if Theme.mac { label.background(Capsule().fill(Theme.fill3)) } else {
+                if Theme.mac {
+                    label.background(Capsule().fill(Theme.fill3))
+                } else {
                     label.glassEffect(.regular.interactive(), in: .capsule)
                 }
             }

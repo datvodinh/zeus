@@ -32,7 +32,7 @@ struct KeyBar: View {
             }
             key("Paste") {
                 #if os(iOS)
-                if let s = UIPasteboard.general.string, !s.isEmpty { send(ScreenInputEvent(action: "paste", text: s)) }
+                    if let s = UIPasteboard.general.string, !s.isEmpty { send(ScreenInputEvent(action: "paste", text: s)) }
                 #endif
             }
             .accessibilityIdentifier("key-paste")
@@ -100,8 +100,8 @@ private struct TypingField: View {
         TextField("", text: $text)
             .focused(focused)
             #if os(iOS)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
             #endif
             .onChange(of: text) { was, now in
                 if now.count > was.count, now.hasPrefix(was) {

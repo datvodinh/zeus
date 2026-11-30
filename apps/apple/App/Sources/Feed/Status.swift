@@ -36,8 +36,9 @@ struct PlanCard: View {
                                 MarkGlyph(mark: .failed)
                             } else if current {
                                 Circle().fill(Theme.text).frame(width: 10, height: 10)
-                                    .background(Circle().stroke(Theme.text.opacity(pulse ? 0 : 0.5), lineWidth: 1.5)
-                                        .frame(width: pulse ? 22 : 10, height: pulse ? 22 : 10))
+                                    .background(
+                                        Circle().stroke(Theme.text.opacity(pulse ? 0 : 0.5), lineWidth: 1.5)
+                                            .frame(width: pulse ? 22 : 10, height: pulse ? 22 : 10))
                             } else {
                                 Circle().fill(done ? Theme.text2 : Color.clear)
                                     .overlay(Circle().strokeBorder(done ? Color.clear : Theme.text3, lineWidth: 1.5))

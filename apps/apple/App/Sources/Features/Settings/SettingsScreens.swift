@@ -13,11 +13,11 @@ private func quietLabel(_ v: String) -> String {
 private let topicSets = ["threads,approvals", "threads,approvals,usage", "threads,approvals,usage,schedules", ""]
 
 private func topicLabel(_ k: String) -> String {
-    k.isEmpty ? "Off" : k.split(separator: ",").map { $0 == "approvals" ? "Questions" : $0.prefix(1).uppercased() + $0.dropFirst() }
-        .joined(separator: ", ")
+    k.isEmpty
+        ? "Off"
+        : k.split(separator: ",").map { $0 == "approvals" ? "Questions" : $0.prefix(1).uppercased() + $0.dropFirst() }
+            .joined(separator: ", ")
 }
-
-private let envModes = [("auto", "Work on their own"), ("ask_installs", "Ask for installs and deploys"), ("ask_every", "Ask every step")]
 
 /// Settings: your accounts, text size, questions, notifications and the daily brief, General and Advanced, Sign Out.
 /// The Account sheet on iPhone and iPad; the same groups in the Settings window on the Mac (mac-spec, Settings).
@@ -44,9 +44,9 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var content: some View {
         #if os(macOS)
-        NavigationStack { PhoneSettings() }.region("settings")
+            NavigationStack { PhoneSettings() }.region("settings")
         #else
-        PhoneSettings()
+            PhoneSettings()
         #endif
     }
 }
@@ -82,11 +82,13 @@ struct TextSizeRow: View {
             Text(verbatim: "A").font(.system(size: 15)).foregroundStyle(Theme.text2).accessibilityHidden(true)
             Slider(value: Binding(get: { Double(scale.step) }, set: { scale.step = Int($0.rounded()) }), in: 0...last, step: 1) {
                 Text("Text size")
-            } tick: { SliderTick($0) }
-                .tint(Theme.text)
-                .accessibilityLabel("Text size")
-                .accessibilityValue("\(scale.step + 1) of \(TextScale.sizes.count)")
-                .accessibilityIdentifier("text-size")
+            } tick: {
+                SliderTick($0)
+            }
+            .tint(Theme.text)
+            .accessibilityLabel("Text size")
+            .accessibilityValue("\(scale.step + 1) of \(TextScale.sizes.count)")
+            .accessibilityIdentifier("text-size")
             Text(verbatim: "A").font(.system(size: 25)).foregroundStyle(Theme.text2).accessibilityHidden(true)
         }
         .padding(.horizontal, 16)
@@ -102,10 +104,10 @@ struct PhoneSettings: View {
     @Environment(\.openURL) private var openURL
     @State private var creds: [Protocol_V1_CredentialInfo] = []
     #if os(macOS)
-    @AppStorage("menuBar") private var menuBar = true
-    private static let title = "Settings", unlock = "Touch ID for production", updates = "Updates"
+        @AppStorage("menuBar") private var menuBar = true
+        private static let title = "Settings", unlock = "Touch ID for production", updates = "Updates"
     #else
-    private static let title = "Account", unlock = "Face ID for production", updates = "Notifications"
+        private static let title = "Account", unlock = "Face ID for production", updates = "Notifications"
     #endif
 
     var body: some View {
@@ -138,30 +140,42 @@ struct PhoneSettings: View {
             if let s = model.settings {
                 Group2(head: "Questions") {
                     #if os(macOS)
-                    NavigationLink { Form { ApprovalSettings() }.boardForm().navigationTitle("Agents Ask Before") } label: {
-                        Cell("Agents Ask Before", chevron: true) { EmptyView() }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("ask-before")
-                    Sep()
+                        NavigationLink {
+                            Form { ApprovalSettings() }.boardForm().navigationTitle("Agents Ask Before")
+                        } label: {
+                            Cell("Agents Ask Before", chevron: true) { EmptyView() }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("ask-before")
+                        Sep()
                     #endif
-                    ToggleCell(label: Self.unlock, isOn: Binding(get: { s.approveProdWith != "hold" }, set: { v in
-                        save(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
-                    }), id: "face-id-prod")
+                    ToggleCell(
+                        label: Self.unlock,
+                        isOn: Binding(
+                            get: { s.approveProdWith != "hold" },
+                            set: { v in
+                                saveSetting(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
+                            }), id: "face-id-prod")
                 }
                 Group2(head: Self.updates) {
                     NavigationLink {
                         ScrollView {
                             Group2 {
                                 #if os(iOS)
-                                Cell("Notification Settings", action: {
-                                    if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
-                                })
-                                Sep()
+                                    Cell(
+                                        "Notification Settings",
+                                        action: {
+                                            if let u = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(u) }
+                                        })
+                                    Sep()
                                 #endif
-                                PickCell(label: "Quiet Hours", selection: Binding(get: { model.settings?.quietHours ?? "" }, set: { v in
-                                    if let cur = model.settings { save(model, cur) { $0.quietHours = v } }
-                                }), options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
+                                PickCell(
+                                    label: "Quiet Hours",
+                                    selection: Binding(
+                                        get: { model.settings?.quietHours ?? "" },
+                                        set: { v in
+                                            if let cur = model.settings { saveSetting(model, cur) { $0.quietHours = v } }
+                                        }), options: Array(Set([s.quietHours] + quietOptions)).sorted().map { ($0, quietLabel($0)) })
                             }
                             .padding(.top, 4)
                             .padding(.horizontal, Theme.S.edge)
@@ -176,39 +190,52 @@ struct PhoneSettings: View {
                     .accessibilityIdentifier("notifications")
                     Sep()
                     #if os(macOS)
-                    NavigationLink { Form { BriefPickers(s: s) }.boardForm().navigationTitle("Daily brief") } label: {
-                        Cell("Daily brief") { Text(verbatim: s.briefTime.isEmpty ? "Off" : s.briefTime).font(Theme.mono(15)) }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("brief-time")
-                    Sep()
-                    ToggleCell(label: "Show in menu bar", isOn: $menuBar, id: "show-menu-bar")
+                        NavigationLink {
+                            Form { BriefPickers(s: s) }.boardForm().navigationTitle("Daily brief")
+                        } label: {
+                            Cell("Daily brief") { Text(verbatim: s.briefTime.isEmpty ? "Off" : s.briefTime).font(Theme.mono(15)) }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("brief-time")
+                        Sep()
+                        ToggleCell(label: "Show in menu bar", isOn: $menuBar, id: "show-menu-bar")
                     #else
-                    PickCell(label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } }),
-                             options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
-                    Sep()
-                    let topics = s.briefTopics.joined(separator: ",")
-                    PickCell(label: "Brief Topics", selection: Binding(get: { topics }, set: { v in
-                        save(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
-                    }), options: Array(Set([topics] + topicSets)).sorted().map { ($0, topicLabel($0)) })
+                        PickCell(
+                            label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in saveSetting(model, s) { $0.briefTime = v } }),
+                            options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
+                        Sep()
+                        let topics = s.briefTopics.joined(separator: ",")
+                        PickCell(
+                            label: "Brief Topics",
+                            selection: Binding(
+                                get: { topics },
+                                set: { v in
+                                    saveSetting(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
+                                }), options: Array(Set([topics] + topicSets)).sorted().map { ($0, topicLabel($0)) })
                     #endif
                 }
                 #if os(iOS)
-                Group2 {
-                    NavigationLink { Form { GeneralSettings() }.boardForm().navigationTitle("General") } label: {
-                        Cell("General", chevron: true) { EmptyView() }
+                    Group2 {
+                        NavigationLink {
+                            Form { GeneralSettings() }.boardForm().navigationTitle("General")
+                        } label: {
+                            Cell("General", chevron: true) { EmptyView() }
+                        }
+                        .buttonStyle(.plain)
+                        Sep()
+                        NavigationLink {
+                            Form { AdvancedSettings() }.boardForm().navigationTitle("Advanced")
+                        } label: {
+                            Cell("Advanced", chevron: true) { EmptyView() }
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                    Sep()
-                    NavigationLink { Form { AdvancedSettings() }.boardForm().navigationTitle("Advanced") } label: {
-                        Cell("Advanced", chevron: true) { EmptyView() }
-                    }
-                    .buttonStyle(.plain)
-                }
                 #endif
             }
             Group2 {
-                Button { Task { await model.signOut() } } label: {
+                Button {
+                    Task { await model.signOut() }
+                } label: {
                     Text("Sign Out")
                         .font(Theme.F.body)
                         .foregroundStyle(Theme.danger)
@@ -243,7 +270,7 @@ struct PhoneSettings: View {
 
 /// Settings rows save the whole Settings message with one field changed.
 @MainActor
-private func save(_ model: AppModel, _ s: AppSettings, _ change: (inout AppSettings) -> Void) {
+func saveSetting(_ model: AppModel, _ s: AppSettings, _ change: (inout AppSettings) -> Void) {
     var n = s
     change(&n)
     Task { await model.saveSettings(n) }
@@ -255,14 +282,19 @@ struct BriefPickers: View {
 
     var body: some View {
         let topics = s.briefTopics.joined(separator: ",")
-        Picker("Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in save(model, s) { $0.briefTime = v } })) {
+        Picker("Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in saveSetting(model, s) { $0.briefTime = v } })) {
             Text("Off").tag("")
             ForEach(hours, id: \.self) { Text($0).tag($0) }
         }
         .accessibilityIdentifier("brief-time")
-        Picker("Brief Topics", selection: Binding(get: { topics }, set: { v in
-            save(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
-        })) {
+        Picker(
+            "Brief Topics",
+            selection: Binding(
+                get: { topics },
+                set: { v in
+                    saveSetting(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
+                })
+        ) {
             ForEach(Array(Set([topics] + topicSets)).sorted(), id: \.self) { Text(topicLabel($0)).tag($0) }
         }
     }
@@ -273,7 +305,7 @@ struct QuietPicker: View {
     let s: AppSettings
 
     var body: some View {
-        Picker("Quiet Hours", selection: Binding(get: { s.quietHours }, set: { v in save(model, s) { $0.quietHours = v } })) {
+        Picker("Quiet Hours", selection: Binding(get: { s.quietHours }, set: { v in saveSetting(model, s) { $0.quietHours = v } })) {
             ForEach(Array(Set([s.quietHours] + quietOptions)).sorted(), id: \.self) { Text(quietLabel($0)).tag($0) }
         }
     }
@@ -284,11 +316,11 @@ struct GeneralSettings: View {
 
     var body: some View {
         if let s = model.settings {
-            Picker("Time Zone", selection: Binding(get: { s.timeZone }, set: { v in save(model, s) { $0.timeZone = v } })) {
+            Picker("Time Zone", selection: Binding(get: { s.timeZone }, set: { v in saveSetting(model, s) { $0.timeZone = v } })) {
                 ForEach(Array(Set([s.timeZone] + TimeZone.knownTimeZoneIdentifiers)).sorted(), id: \.self) { Text($0).tag($0) }
             }
             ModelCell(label: "Model for New Threads", harness: "claude-code", selected: s.defaultWorkerModel, id: "default-model") { v in
-                save(model, s) { $0.defaultWorkerModel = v }
+                saveSetting(model, s) { $0.defaultWorkerModel = v }
             }
         }
     }
@@ -351,105 +383,6 @@ struct AccountsSettings: View {
                 await model.refresh()
             } catch {
                 model.show(error.localizedDescription)
-            }
-        }
-    }
-}
-
-struct ApprovalSettings: View {
-    @Environment(AppModel.self) private var model
-    @State private var rules: [Protocol_V1_RuleInfo] = []
-
-    var body: some View {
-        if let s = model.settings {
-            Sec("Coordinator") { BriefPickers(s: s) }
-                .task { await loadRules() }
-            Sec("How You Approve") {
-                Picker("Approve Production With", selection: Binding(get: { s.approveProdWith }, set: { v in
-                    save(model, s) { $0.approveProdWith = v }
-                })) {
-                    #if os(macOS)
-                    Text("Hold + Touch ID").tag("hold_passkey")
-                    #else
-                    Text("Hold + Face ID").tag("hold_passkey")
-                    #endif
-                    Text("Hold").tag("hold")
-                }
-                .accessibilityIdentifier("approve-prod-with")
-                Toggle("Approvals on iPhone", isOn: Binding(get: { s.approvalsOnPhone }, set: { v in save(model, s) { $0.approvalsOnPhone = v } }))
-                QuietPicker(s: s)
-            }
-            Sec("Defaults by Environment") {
-                ForEach(["dev", "staging", "prod"], id: \.self) { e in
-                    Picker(Fmt.env(e), selection: Binding(get: { s.envDefaults[e] ?? "auto" }, set: { v in
-                        save(model, s) { $0.envDefaults[e] = v }
-                    })) {
-                        ForEach(envModes, id: \.0) { Text($0.1).tag($0.0) }
-                    }
-                }
-            }
-            Sec("Messages from Threads") {
-                ForEach(["dev", "staging", "prod"], id: \.self) { e in
-                    Picker(Fmt.env(e), selection: Binding(get: { (s.envInbound[e] ?? "").isEmpty ? "accept" : s.envInbound[e]! },
-                                                          set: { v in save(model, s) { $0.envInbound[e] = v } })) {
-                        Text("Accept").tag("accept")
-                        Text("Ask").tag("ask")
-                        Text("Refuse").tag("refuse")
-                    }
-                    .accessibilityIdentifier("inbound-\(e)")
-                }
-            }
-            if !rules.isEmpty {
-                Sec("Standing Rules") {
-                    ForEach(rules, id: \.id) { r in
-                        HStack {
-                            Text(r.pattern).font(Theme.F.monoBody)
-                            Text([r.harness.isEmpty ? "" : Fmt.harness(r.harness), r.env.isEmpty ? "" : Fmt.env(r.env)]
-                                .filter { !$0.isEmpty }.map { " · " + $0 }.joined())
-                            Spacer()
-                            Text(r.expiresMs > 0 ? "\(max(0, Int(ceil(Double(r.expiresMs - Fmt.nowMs()) / 86_400_000)))) days left" : "No end")
-                                .foregroundStyle(Theme.text2)
-                        }
-                        .swipeActions {
-                            Button("Delete Rule", role: .destructive) { Task { await delete(r.id) } }
-                        }
-                        .contextMenu {
-                            Button("Delete Rule", role: .destructive) { Task { await delete(r.id) } }
-                        }
-                        .accessibilityIdentifier("rule")
-                    }
-                }
-                .region("rules")
-            }
-        }
-    }
-
-    private func loadRules() async {
-        guard let client = model.client else { return }
-        if let r = try? await client.call(.ruleList(.init()), { if case .rules(let x) = $0 { x } else { nil } }) { rules = r.rules }
-    }
-
-    private func delete(_ id: String) async {
-        if await model.run(.ruleDelete(.with { $0.id = id })) != nil { await loadRules() }
-    }
-}
-
-struct AdvancedSettings: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let s = model.settings {
-            Picker("Threads at Once per Subscription", selection: Binding(get: { Int(s.maxParallelPerSubscription) }, set: { v in
-                save(model, s) { $0.maxParallelPerSubscription = Int32(v) }
-            })) {
-                ForEach(Array(Set([Int(s.maxParallelPerSubscription), 1, 2, 3, 4, 5, 8])).sorted(), id: \.self) { Text("\($0)").tag($0) }
-            }
-            Picker("API Key Spend a Day", selection: Binding(get: { Int(s.dailySpendCapUsd) }, set: { v in
-                save(model, s) { $0.dailySpendCapUsd = Double(v) }
-            })) {
-                ForEach(Array(Set([Int(s.dailySpendCapUsd), 0, 5, 10, 20, 50, 100])).sorted(), id: \.self) {
-                    Text($0 == 0 ? "No API key use" : "$\($0)").tag($0)
-                }
             }
         }
     }

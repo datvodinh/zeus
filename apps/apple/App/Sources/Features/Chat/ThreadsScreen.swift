@@ -4,7 +4,9 @@ import DesignSystem
 import SwiftUI
 
 enum ThreadFilter: String, CaseIterable {
-    case all = "All", working = "Working", done = "Done"
+    case all = "All"
+    case working = "Working"
+    case done = "Done"
 }
 
 /// A project's threads as cards (Mac and iPad), what needs you first, filtered from the toolbar menu.
@@ -36,8 +38,10 @@ struct ThreadsScreen: View {
                 StateView(scene: .search, title: query.isEmpty ? (filter == .working ? "Nothing working" : "Nothing done yet") : "No results for \u{201C}\(query)\u{201D}")
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 220 : 150), spacing: Theme.mac ? 18 : 12)],
-                              spacing: Theme.mac ? 18 : 12) {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: Theme.mac ? 220 : 150), spacing: Theme.mac ? 18 : 12)],
+                        spacing: Theme.mac ? 18 : 12
+                    ) {
                         ForEach(list) { ThreadCard(thread: $0) }
                     }
                     .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)

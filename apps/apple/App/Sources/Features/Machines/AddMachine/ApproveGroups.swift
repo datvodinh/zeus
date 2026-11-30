@@ -24,8 +24,9 @@ struct ApproveGroups: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Header(text: "Environment")
-                FormSegments(id: "approve-env", options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
-                             selection: $draft.env)
+                FormSegments(
+                    id: "approve-env", options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
+                    selection: $draft.env)
             }
             Group2 {
                 Cell("Agents", action: agents) { ApproveCount(on: chosen, of: offered.count) }

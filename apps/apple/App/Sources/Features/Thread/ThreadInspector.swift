@@ -27,7 +27,7 @@ struct ThreadInspector: View {
         }
         .environment(\.groupFill, nav.compact ? Theme.bg3 : nil)
         #if os(iOS)
-        .presentationBackground(Theme.bg2)
+            .presentationBackground(Theme.bg2)
         #endif
         .region("thread-inspector")
     }
@@ -36,7 +36,9 @@ struct ThreadInspector: View {
         ZStack {
             Text("Details").font(Theme.F.headline)
             HStack {
-                Button { nav.inspector = false } label: {
+                Button {
+                    nav.inspector = false
+                } label: {
                     Image(systemName: "xmark").font(.scaled(size: 17, weight: .semibold)).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
@@ -53,16 +55,28 @@ struct ThreadInspector: View {
         if let t = tv.thread {
             HStack(spacing: 8) {
                 if tv.screen?.live == true {
-                    Button { nav.open(.takeover(t.id)) } label: { Text("Take Over").frame(maxWidth: .infinity) }
-                        .buttonStyle(.pillPrimary)
-                        .accessibilityIdentifier("take-over")
+                    Button {
+                        nav.open(.takeover(t.id))
+                    } label: {
+                        Text("Take Over").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.pillPrimary)
+                    .accessibilityIdentifier("take-over")
                 }
                 if t.state == "paused" {
-                    Button { act(t.id, "resume") } label: { Text("Resume").frame(maxWidth: .infinity) }
-                        .buttonStyle(.pill).accessibilityIdentifier("resume")
+                    Button {
+                        act(t.id, "resume")
+                    } label: {
+                        Text("Resume").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.pill).accessibilityIdentifier("resume")
                 } else if t.state == "working", t.active {
-                    Button { act(t.id, "pause") } label: { Text("Pause").frame(maxWidth: .infinity) }
-                        .buttonStyle(.pill).accessibilityIdentifier("pause")
+                    Button {
+                        act(t.id, "pause")
+                    } label: {
+                        Text("Pause").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.pill).accessibilityIdentifier("pause")
                 }
             }
         }
@@ -70,10 +84,12 @@ struct ThreadInspector: View {
 
     private func act(_ thread: String, _ action: String) {
         Task {
-            await model.run(.threadAct(.with {
-                $0.thread = thread
-                $0.action = action
-            }))
+            await model.run(
+                .threadAct(
+                    .with {
+                        $0.thread = thread
+                        $0.action = action
+                    }))
         }
     }
 }
@@ -101,15 +117,34 @@ struct DetailsGroup: View {
                 Cell("Agent", value: Fmt.harness(t.harness))
                 Sep()
                 ModelCell(harness: t.harness, selected: current, retired: true) { m in
-                    Task { await model.run(.threadSetModel(.with { $0.thread = t.id; $0.model = m })) }
+                    Task {
+                        await model.run(
+                            .threadSetModel(
+                                .with {
+                                    $0.thread = t.id
+                                    $0.model = m
+                                }))
+                    }
                 }
                 Sep()
                 Cell("State", value: stateWord(t))
                 Sep()
                 Cell(label: "Thread messages") {
-                    Picker("Thread messages", selection: Binding(get: { t.inbound }, set: { v in
-                        Task { await model.run(.threadSetInbound(.with { $0.thread = t.id; $0.inbound = v })) }
-                    })) {
+                    Picker(
+                        "Thread messages",
+                        selection: Binding(
+                            get: { t.inbound },
+                            set: { v in
+                                Task {
+                                    await model.run(
+                                        .threadSetInbound(
+                                            .with {
+                                                $0.thread = t.id
+                                                $0.inbound = v
+                                            }))
+                                }
+                            })
+                    ) {
                         Text("\(Self.inboundWord[inherited] ?? inherited) · \(Fmt.env(env))").tag("")
                         ForEach(["accept", "ask", "refuse"], id: \.self) { Text(Self.inboundWord[$0] ?? $0).tag($0) }
                     }

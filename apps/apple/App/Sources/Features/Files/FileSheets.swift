@@ -1,6 +1,6 @@
 import ClientKit
-import PDFKit
 import DesignSystem
+import PDFKit
 import SwiftUI
 
 /// Every version of a file, newest first; tapping one opens it.
@@ -23,7 +23,9 @@ struct FileVersionsSheet: View {
                     Group2 {
                         ForEach(Array(list.enumerated()), id: \.element.version) { i, v in
                             if i > 0 { Sep() }
-                            Button { open(v.version) } label: {
+                            Button {
+                                open(v.version)
+                            } label: {
                                 HStack(spacing: 14) {
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 6) {
@@ -51,7 +53,11 @@ struct FileVersionsSheet: View {
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }.accessibilityLabel("Close")
                 }
             }
         }
@@ -59,10 +65,13 @@ struct FileVersionsSheet: View {
         .presentationDetents([.medium, .large])
         .region("file-versions-sheet")
         .task {
-            list = (try? await client.call(.fileVersions(.with {
-                $0.project = project
-                $0.path = path
-            }), { if case .fileVersions(let x) = $0 { x.versions } else { nil } })) ?? []
+            list =
+                (try? await client.call(
+                    .fileVersions(
+                        .with {
+                            $0.project = project
+                            $0.path = path
+                        }), { if case .fileVersions(let x) = $0 { x.versions } else { nil } })) ?? []
             loaded = true
         }
     }
@@ -84,7 +93,9 @@ struct FileMoveSheet: View {
                 Group2 {
                     ForEach(Array(([""] + dirs).enumerated()), id: \.element) { i, d in
                         if i > 0 { Sep() }
-                        Button { move(d) } label: {
+                        Button {
+                            move(d)
+                        } label: {
                             HStack(spacing: 14) {
                                 FileIcon(project: project, path: d, symbol: "folder")
                                 Text(d.isEmpty ? "Root" : d).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
@@ -105,17 +116,24 @@ struct FileMoveSheet: View {
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Close")
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }.accessibilityLabel("Close")
                 }
             }
         }
         .sheetStyle()
         .presentationDetents([.medium, .large])
         .task {
-            let all: [Protocol_V1_FileEntry] = (try? await client.call(.filesList(.with {
-                $0.project = project
-                $0.recursive = true
-            }), { if case .files(let x) = $0 { x.files } else { nil } })) ?? []
+            let all: [Protocol_V1_FileEntry] =
+                (try? await client.call(
+                    .filesList(
+                        .with {
+                            $0.project = project
+                            $0.recursive = true
+                        }), { if case .files(let x) = $0 { x.files } else { nil } })) ?? []
             var set = Set<String>()
             for f in all where !f.path.hasPrefix(".trash/") && !f.path.hasPrefix("memory/") {
                 var d = (f.path as NSString).deletingLastPathComponent

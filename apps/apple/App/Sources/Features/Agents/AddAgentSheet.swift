@@ -61,9 +61,13 @@ struct AddAgentSheet: View {
                 default:
                     Sec("Can Run On") {
                         ForEach(approved, id: \.self) { m in
-                            Toggle(m, isOn: Binding(get: { machines.contains(m) }, set: { on in
-                                machines = on ? machines + [m] : machines.filter { $0 != m }
-                            }))
+                            Toggle(
+                                m,
+                                isOn: Binding(
+                                    get: { machines.contains(m) },
+                                    set: { on in
+                                        machines = on ? machines + [m] : machines.filter { $0 != m }
+                                    }))
                         }
                     }
                     Sec("Without Asking, on Dev") {
