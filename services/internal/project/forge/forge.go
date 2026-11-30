@@ -4,20 +4,23 @@ package forge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"time"
-
-	"example.com/app/services/internal/seam"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/who"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/blob"
+	"example.com/app/services/internal/seam"
 )
 
 // Host is what forge needs from the rest of the broker.
@@ -30,37 +33,87 @@ type Host interface {
 	Repo(t store.Thread) string
 	// Ask asks you to approve an action of a run.
 	Ask(ctx context.Context, d *computers.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error)
+	// SteppedUp says the session confirmed with a passkey just now.
+	SteppedUp(ctx context.Context, id who.Identity) bool
+	// MachineName is a machine's name, empty when it is gone.
+	MachineName(ctx context.Context, id string) string
 }
 
 type Service struct {
 	q      *store.Queries
 	gh     seam.GitHub
 	lease  seam.Leases
+	log    *eventlog.Log
+	online *computers.Online
+	blobs  *blob.Store
 	logger *slog.Logger
 	host   Host
+
+	mu sync.Mutex
+	// denied is when GitHub last refused a token that reads a repository's checks.
+	denied map[string]time.Time
+	// waiting are the machines asked for a thread's changes, by request id.
+	waiting map[string]waiter
 }
 
-// New: gh is nil when no GitHub App is set up; apiURL is the GitHub API to open pull requests on.
-func New(q *store.Queries, gh seam.GitHub, leaser seam.Leases, logger *slog.Logger, host Host) *Service {
-	return &Service{q: q, gh: gh, lease: leaser, logger: logger, host: host}
+func New(q *store.Queries, gh seam.GitHub, leaser seam.Leases, log *eventlog.Log, online *computers.Online, blobs *blob.Store, logger *slog.Logger, host Host) *Service {
+	return &Service{
+		q: q, gh: gh, lease: leaser, log: log, online: online, blobs: blobs, logger: logger, host: host,
+		denied: map[string]time.Time{}, waiting: map[string]waiter{},
+	}
 }
 
 // taskRepos are the repositories a thread may push to and open pull requests on: its own repo and its project's.
 func (s *Service) taskRepos(ctx context.Context, t store.Thread) []string {
 	var out []string
-	add := func(r string) {
-		r = strings.ToLower(strings.Trim(strings.TrimSuffix(strings.TrimSpace(r), ".git"), "/"))
-		if strings.Count(r, "/") == 1 && !slices.Contains(out, r) {
+	if r := repoName(s.host.Repo(t)); r != "" {
+		out = append(out, r)
+	}
+	for _, r := range s.projectRepos(ctx, t.ProjectID) {
+		if !slices.Contains(out, r) {
 			out = append(out, r)
 		}
 	}
-	add(s.host.Repo(t))
-	if pr, err := s.q.GetProject(ctx, t.ProjectID); err == nil {
-		for _, r := range pr.Repos {
-			add(r)
+	return out
+}
+
+// projectRepos are the project's own repositories.
+func (s *Service) projectRepos(ctx context.Context, project string) []string {
+	pr, err := s.q.GetProject(ctx, project)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, r := range pr.Repos {
+		if r = repoName(r); r != "" && !slices.Contains(out, r) {
+			out = append(out, r)
 		}
 	}
 	return out
+}
+
+// repoName is owner/name in lower case, or nothing when r is not one.
+func repoName(r string) string {
+	r = strings.ToLower(strings.Trim(strings.TrimSuffix(strings.TrimSpace(r), ".git"), "/"))
+	if strings.Count(r, "/") != 1 {
+		return ""
+	}
+	return r
+}
+
+// repo is the repository on GitHub, with the app's token or the workspace's own GitHub token.
+func (s *Service) repo(ctx context.Context, repo string) (seam.Repo, error) {
+	if _, _, ok := s.gh.App(); ok {
+		tok, _, err := s.gh.AppToken(ctx, []string{repo})
+		if err != nil {
+			return nil, err
+		}
+		return s.gh.On(repo, tok), nil
+	}
+	if v, err := s.lease.Named(ctx, "github_token", "github", ""); err == nil && v != "" {
+		return s.gh.On(repo, v), nil
+	}
+	return nil, errors.New("GitHub is not connected: install the GitHub App or connect GitHub in Settings")
 }
 
 // GitCredential answers the daemon's git credential helper: an installation token for one of the run's task
@@ -144,28 +197,20 @@ func (s *Service) OpenPullRequest(ctx context.Context, d *computers.Machine, c *
 	if dec.GetDecision() != "allow" {
 		return refuse("not approved: " + dec.GetReason())
 	}
-	token := ""
-	if _, _, ok := s.gh.App(); ok {
-		v, _, err := s.gh.AppToken(ctx, []string{repo})
-		if err != nil {
-			return refuse(err.Error())
-		}
-		token = v
-	} else if v, err := s.lease.Named(ctx, "github_token", "github", ""); err == nil {
-		token = v
-	}
-	if token == "" {
-		return refuse("GitHub is not connected: install the GitHub App or connect GitHub in Settings")
-	}
 	cctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	op, err := s.gh.OpenPullRequest(cctx, token, seam.PullRequest{Repo: repo, Head: a.Head, Base: a.Base, Title: a.Title, Body: a.Body, Draft: a.Draft})
+	gr, err := s.repo(cctx, repo)
+	if err != nil {
+		return refuse(err.Error())
+	}
+	op, err := gr.Open(cctx, seam.NewPull{Head: a.Head, Base: a.Base, Title: a.Title, Body: a.Body, Draft: a.Draft})
 	if err != nil {
 		return refuse(err.Error())
 	}
 	s.host.Audit(ctx, "machine:"+d.ID, "github.pull_request", map[string]any{"run": r.ID, "repo": repo, "number": op.Number})
 	o := &pb.Output{Id: ids.New("out"), Kind: "pr", Name: fmt.Sprintf("#%d %s", op.Number, a.Title), Url: op.URL}
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
-	b, _ := json.Marshal(map[string]any{"ok": true, "number": op.Number, "url": op.URL})
+	s.track(ctx, key{t.ProjectID, repo, op.Number}, t.ID, eventlog.ThreadStream(t.ID))
+	b, _ := json.Marshal(map[string]any{"ok": true, "number": op.Number, "url": op.URL, "link": link(repo, op.Number)})
 	return string(b), nil
 }

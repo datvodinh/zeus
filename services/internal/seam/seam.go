@@ -70,25 +70,3 @@ type StepUp interface {
 type Certs interface {
 	CertMachine(r *http.Request) (machine string, code int, why string)
 }
-
-// PullRequest is what the forge opens.
-type PullRequest struct {
-	Repo, Head, Base, Title, Body string
-	Draft                         bool
-}
-
-// Opened is an open pull request.
-type Opened struct {
-	Number int    `json:"number"`
-	URL    string `json:"html_url"`
-}
-
-// GitHub is the forge's way to GitHub: the App's installation tokens, and opening a pull request.
-type GitHub interface {
-	// App is where the GitHub App's remotes live and their host; ok is false when no App is set up.
-	App() (web, host string, ok bool)
-	// AppToken is an installation token for these repositories.
-	AppToken(ctx context.Context, repos []string) (value string, expires time.Time, err error)
-	// OpenPullRequest opens pr with token.
-	OpenPullRequest(ctx context.Context, token string, pr PullRequest) (Opened, error)
-}

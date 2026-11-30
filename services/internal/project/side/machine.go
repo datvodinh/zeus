@@ -65,6 +65,9 @@ func (s *Side) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Re
 	case *pb.Request_CapabilityResult:
 		s.Nodes.Result(d, p.CapabilityResult)
 		return nil, true, nil
+	case *pb.Request_DiffReport:
+		s.Forge.DiffReport(d, p.DiffReport)
+		return nil, true, nil
 	case *pb.Request_GitCredentialGet:
 		c, err := s.Forge.GitCredential(ctx, d, p.GitCredentialGet)
 		if err != nil {

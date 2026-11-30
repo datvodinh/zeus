@@ -143,12 +143,13 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 			t.Value, t.Expires, err = s.GitHub.AppToken(ctx, repos)
 			out = t
 		}
-	case "github.open_pull_request":
-		tok := a.str()
-		var pr seam.PullRequest
-		if a.next(&pr); a.err == nil {
-			out, err = s.GitHub.OpenPullRequest(ctx, tok, pr)
+	case "github.checks_token":
+		var repos []string
+		if a.next(&repos); a.err == nil {
+			out, err = s.GitHub.ChecksToken(ctx, repos)
 		}
+	case "github.repo.open", "github.repo.pull", "github.repo.files", "github.repo.checks", "github.repo.merge":
+		out, err = s.repo(ctx, q.Method, a)
 	case "control.machine_view":
 		var m store.Machine
 		if a.next(&m); a.err == nil {

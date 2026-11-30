@@ -46,8 +46,11 @@ final class Broker: @unchecked Sendable {
         self.setupToken = setupToken
     }
 
-    static func start(github: Bool = false, livekit: Bool = false, livekitDown: Bool = false, args: [String] = []) async throws -> Broker {
-        let r = try await Stack.call("/broker", ["github": github, "livekit": livekit, "livekitDown": livekitDown, "args": args])
+    static func start(
+        github: Bool = false, livekit: Bool = false, livekitDown: Bool = false, codeHost: Bool = false, args: [String] = []
+    ) async throws -> Broker {
+        let r = try await Stack.call(
+            "/broker", ["github": github, "livekit": livekit, "livekitDown": livekitDown, "codeHost": codeHost, "args": args])
         return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
     }
 
@@ -81,8 +84,8 @@ final class Broker: @unchecked Sendable {
     @discardableResult
     func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
 
-    func project(_ name: String, env: String = "dev") async throws -> String {
-        let r = try await self.do(["projectCreate": ["name": name, "env": env]])
+    func project(_ name: String, env: String = "dev", repos: [String] = []) async throws -> String {
+        let r = try await self.do(["projectCreate": ["name": name, "env": env, "repos": repos]])
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
     }
 

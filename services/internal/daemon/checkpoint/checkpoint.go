@@ -3,7 +3,7 @@
 // A git worktree becomes a work-in-progress commit (tracked and untracked files git does not ignore, with secrets
 // left out) on top of the branch, carried as a git bundle against the base commit; restoring fetches it and steps
 // back one commit so the changes are uncommitted again. A plain folder is carried as its files. Either way the
-// archive is a gzipped tar with meta.json first.
+// archive is a gzipped tar with meta.json first (and, for git work, changes.json: what it changes, for the apps).
 package checkpoint
 
 import (
@@ -19,6 +19,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"google.golang.org/protobuf/encoding/protojson"
+
+	pb "example.com/app/services/gen/protocolv1"
 )
 
 // Meta says what an archive holds.
@@ -34,6 +38,10 @@ type Meta struct {
 	// Pushed: the work is on origin under this branch instead of in the bundle.
 	Pushed  string   `json:"pushed,omitempty"`
 	Dropped []string `json:"dropped,omitempty"`
+	// What the work changes against the base.
+	Files     int32 `json:"changed_files,omitempty"`
+	Additions int32 `json:"additions,omitempty"`
+	Deletions int32 `json:"deletions,omitempty"`
 }
 
 // BaseFile is where the base commit of a thread's worktree is kept, beside the worktree.
@@ -150,7 +158,16 @@ func Save(dir, thread, repo string, sc Scanner, w io.Writer) (Meta, error) {
 		if _, err := git(dir, nil, "bundle", "create", bundle, ref, "^"+m.Base); err != nil {
 			return m, err
 		}
+		ch, err := changes(dir, m.Base, wip)
+		if err != nil {
+			return m, err
+		}
+		ch.Branch = m.Branch
+		m.Files, m.Additions, m.Deletions = ch.Total, ch.Additions, ch.Deletions
 		if err := writeJSON(tw, m); err != nil {
+			return m, err
+		}
+		if err := writeChanges(tw, ch); err != nil {
 			return m, err
 		}
 		if err := addFile(tw, bundle, "repo.bundle"); err != nil {
@@ -215,6 +232,19 @@ func writeJSON(tw *tar.Writer, m Meta) error {
 		return err
 	}
 	_, err := tw.Write(b)
+	return err
+}
+
+// writeChanges keeps the list of changes right after meta.json, so it can be read while this computer is off.
+func writeChanges(tw *tar.Writer, ch *pb.ChangedFiles) error {
+	b, err := protojson.Marshal(ch)
+	if err != nil {
+		return err
+	}
+	if err := tw.WriteHeader(&tar.Header{Name: "changes.json", Mode: 0o600, Size: int64(len(b)), Typeflag: tar.TypeReg}); err != nil {
+		return err
+	}
+	_, err = tw.Write(b)
 	return err
 }
 

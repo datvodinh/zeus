@@ -52,7 +52,7 @@ struct ThreadScreen: View {
                             last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
                             top: !nav.compact, fade: nav.compact
                         ) {
-                            FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
+                            FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
                         } header: { _ in
                             EmptyView()
                         }
@@ -111,8 +111,12 @@ struct ThreadScreen: View {
                                         $0.thread = id
                                         $0.text = text
                                         $0.replyTo = reply
+                                        if let q = Quotes.shared.held[id] { $0.quote = q }
                                     })) != nil
-                        if ok { model.haptic(.send) }
+                        if ok {
+                            model.haptic(.send)
+                            Quotes.shared.held[id] = nil
+                        }
                         return ok
                     }
                 }
@@ -365,7 +369,7 @@ struct ThreadScreenFace: View {
 extension ThreadView {
     /// A thread page before its thread exists (New thread).
     static var empty: ThreadView {
-        ThreadView(thread: nil, plan: [], items: [], runs: [], screen: nil, outputs: [], session: "", loaded: true)
+        ThreadView(thread: nil, plan: [], items: [], runs: [], screen: nil, outputs: [], pulls: [], session: "", loaded: true)
     }
 }
 

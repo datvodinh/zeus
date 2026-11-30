@@ -168,6 +168,7 @@ sequenceDiagram
 | A project whose computer is off | The broker keeps the project's row as that computer last sent it (`project_homes.project`), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again | `homes.AwayProjects`, `homes.MachineGone`, `daemon/host/mirror.go` |
 | HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/passed.go`, `homes.Pass`, `daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
 | The screen of a run of the project | Shown by the broker, as every screen: frames go from the computer that runs the thread to the apps that watch, and are stored nowhere. The broker asks the project's computer which computer and thread the run is on (`run.info`), and has it write who drives into the thread (`stream.append`). The still for the thread's cover goes to the project's computer | `homes/screens.go`, `side.Elsewhere`, `Routed.FromMachine` |
+| Git for the project: pull requests and a thread's changes | The project's computer asks the broker for what only the broker has, the GitHub App: tokens and each read or change of a repository cross as `control.call` (`github.*`). A thread's changes are asked of the computer that ran it (`diff_get`), and its answer goes back to the computer that asked | `seam/remote/github.go`, `homes.toMachine` |
 | An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
 | An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
 | A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `daemon/host/uplink.go` |
@@ -193,7 +194,7 @@ carries **protojson** text frames.
 | File | Contents |
 | --- | --- |
 | `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, idem, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
-| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
+| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files`, `git` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
 | `common.proto` | Records several features share: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Usage`, capability commands |
 | `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
 
@@ -223,8 +224,8 @@ moves the head on by their count and inserts every row at its seq, all or none.
 
 | Stream | Carries |
 | --- | --- |
-| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), decisions, quiet lines, host changes, briefs |
-| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, turn ends, placement and moves, computer-use steps, screen info, peer messages, outputs |
+| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), decisions, quiet lines, host changes, briefs, the pull requests it names (`pr.changed`) |
+| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, turn ends, placement and moves, computer-use steps, screen info, peer messages, outputs, the pull requests it names |
 | `inbox` | `approval.requested` / `approval.resolved`, sign-in rows |
 | `fleet` | `computer.joined`, `computer.offline`, `computer.updated` |
 | `schedules:<project>` | `schedule.*` events |

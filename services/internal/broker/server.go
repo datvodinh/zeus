@@ -84,6 +84,9 @@ type Config struct {
 	AppIDs []string
 	// APNs for approval pushes to the apps. The .p8 key file stays on the broker; URL overrides the Apple host.
 	APNsKeyFile, APNsKeyID, APNsTeamID, APNsURL string
+	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
+	// how often otherwise.
+	PullPoll, PullIdle time.Duration
 	// LoginRenewEvery is the longest a shared sign-in goes without the keeper renewing it.
 	LoginRenewEvery time.Duration
 }

@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::{Item, OutputVm};
+use super::{ChangesVm, Item, OutputVm, PullVm};
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -34,6 +34,7 @@ pub struct ThreadVm {
     pub plan_now: i32,
     pub plan_total: i32,
     pub plan_step: String,
+    pub changes: ChangesVm,
 }
 
 impl From<&pb::Thread> for ThreadVm {
@@ -62,6 +63,7 @@ impl From<&pb::Thread> for ThreadVm {
             plan_now: t.plan_now,
             plan_total: t.plan_total,
             plan_step: t.plan_step.clone(),
+            changes: ChangesVm::from(t.changes.as_ref()),
         }
     }
 }
@@ -170,6 +172,8 @@ pub struct ThreadView {
     pub runs: Vec<RunVm>,
     pub screen: Option<ScreenVm>,
     pub outputs: Vec<OutputVm>,
+    /// The project's pull requests this client knows, for the chips.
+    pub pulls: Vec<PullVm>,
     /// starting | running | idle | blocked | ended
     pub session: String,
     pub loaded: bool,

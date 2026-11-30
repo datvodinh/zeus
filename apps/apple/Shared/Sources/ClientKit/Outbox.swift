@@ -106,7 +106,7 @@ public final class Outbox {
         return client.core.chat(project: item.project).items.reduce(0) { n, it in
             switch it {
             case .message(_, _, let author, _, let text, _, _, _, let files, _, _, _) where author == "human" && text == item.text && files.count == item.files.count: n + 1
-            case .you(_, _, let text, _, _, _) where text == item.text: n + 1
+            case .you(_, _, let text, _, _, _, _) where text == item.text: n + 1
             default: n
             }
         }

@@ -3,6 +3,7 @@ package threads
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -206,9 +207,7 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 	if latest != "" && latest != t.Latest {
 		_ = s.q.SetThreadLatest(ctx, store.SetThreadLatestParams{ID: t.ID, Latest: latest})
 		t.Latest = latest
-		if t.Harness != "script" {
-			s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
-		}
+		s.latest(ctx, t, func(t store.Thread) { s.emitCard(ctx, t) })
 	}
 	done, reason := false, ""
 	for _, why := range ends {
@@ -272,6 +271,7 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 	proposals := s.Memory.TakeProposals(r.ID)
 	summary := s.LastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
+	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, r.ID), false)
 	state, kind := "", "thread.idle"
 	switch {
 	case reason == "error":
@@ -289,7 +289,7 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 		t = nt
 		s.EmitState(ctx, t)
 	}
-	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: PB(t), Summary: summary}}})
+	s.emitFinished(ctx, t, r.ID, kind, summary)
 	s.host.SessionFinished(ctx, t, summary, true)
 	s.Schedules.ThreadEnded(ctx, t, state == "failed", false)
 	if t.Harness != "script" {
@@ -304,13 +304,27 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 	go s.ReplacePaused(context.WithoutCancel(ctx))
 }
 
+// LastAgentText is the last message of a run.
 func (s *Hub) LastAgentText(ctx context.Context, thread, run string) string {
-	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"agent_message"}, 400)
-	if err != nil {
+	texts := s.runTexts(ctx, thread, run)
+	if len(texts) == 0 {
 		return ""
 	}
-	// Rebuild the last message of this run from its deltas.
-	var lastID string
+	return strings.TrimSpace(texts[len(texts)-1])
+}
+
+// agentTexts are a run's messages, one after another.
+func (s *Hub) agentTexts(ctx context.Context, thread, run string) string {
+	return strings.Join(s.runTexts(ctx, thread, run), "\n")
+}
+
+// runTexts rebuilds the latest messages of a run from their deltas, oldest first.
+func (s *Hub) runTexts(ctx context.Context, thread, run string) []string {
+	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"agent_message"}, 400)
+	if err != nil {
+		return nil
+	}
+	var order []string
 	texts := map[string]string{}
 	for _, ev := range evs {
 		if !strings.HasPrefix(ev.Id, run+":") {
@@ -320,14 +334,21 @@ func (s *Hub) LastAgentText(ctx context.Context, thread, run string) string {
 		if m == nil {
 			continue
 		}
+		if _, ok := texts[ev.Id]; ok {
+			order = slices.DeleteFunc(order, func(id string) bool { return id == ev.Id })
+		}
+		order = append(order, ev.Id)
 		if m.Append {
 			texts[ev.Id] += m.Text
 		} else {
 			texts[ev.Id] = m.Text
 		}
-		lastID = ev.Id
 	}
-	return strings.TrimSpace(texts[lastID])
+	out := make([]string, 0, len(order))
+	for _, id := range order {
+		out = append(out, texts[id])
+	}
+	return out
 }
 
 func firstLine(s string) string {
@@ -372,7 +393,7 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 	}
 	if state == "failed" && t.State == "working" {
 		t = s.SetState(ctx, t.ID, "failed", f.Error, "")
-		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + r.ID, Kind: "thread.failed", Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: PB(t), Summary: f.Error}}})
+		s.emitFinished(ctx, t, r.ID, "thread.failed", f.Error)
 		s.Schedules.ThreadEnded(ctx, t, true, true)
 		if t.Harness != "script" {
 			s.host.Wake(ctx, t.ProjectID, "thread.failed", s.host.Envelope("thread.failed", t.ID, "thread", "relay", t.Title, f.Error))

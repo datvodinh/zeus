@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::{ApprovalVm, ContentVm, QuestionVm, StepVm, ThreadVm};
+use super::{ApprovalVm, ContentVm, PullVm, QuestionVm, QuoteVm, StepVm, ThreadVm};
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -142,6 +142,8 @@ pub enum Item {
         author_name: String,
         author: String,
         marks: MarksVm,
+        /// The lines of a diff you asked about.
+        quote: QuoteVm,
     },
     /// Agent text (markdown).
     Agent {
@@ -234,5 +236,7 @@ pub struct ChatView {
     pub working_since_ms: i64,
     /// The project's threads, newest first, for the inspector.
     pub threads: Vec<ThreadVm>,
+    /// The project's pull requests this client knows, for the chips.
+    pub pulls: Vec<PullVm>,
     pub loaded: bool,
 }

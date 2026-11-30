@@ -96,7 +96,7 @@ func params(req *pb.Request) protoreflect.Message {
 	return r.Get(fd).Message()
 }
 
-// madeBy is what a computer's request is about: a run or a coordinator turn (a wake).
+// madeBy is what a computer's request is about: a run, a coordinator turn (a wake), or a question it was asked.
 func madeBy(req *pb.Request) (kind, id string) {
 	switch p := req.Params.(type) {
 	case *pb.Request_WakeDone:
@@ -105,6 +105,8 @@ func madeBy(req *pb.Request) (kind, id string) {
 		return "wake", p.CoordTool.GetWake()
 	case *pb.Request_CoordEvents:
 		return "wake", p.CoordEvents.GetWake()
+	case *pb.Request_DiffReport:
+		return "diff", p.DiffReport.GetId()
 	case *pb.Request_LeaseGet:
 		if p.LeaseGet.GetRun() == "" {
 			return "wake", p.LeaseGet.GetRef()

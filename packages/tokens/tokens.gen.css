@@ -30,6 +30,11 @@
   --native-color-fill-3: rgba(118, 118, 128, 0.24);
   --native-color-fill-4: rgba(118, 118, 128, 0.18);
   --native-color-danger: #ff453a;
+  --native-color-git-open: #3fb950;
+  --native-color-git-merged: #a371f7;
+  --native-color-git-closed: #ff453a;
+  --native-color-diff-added: rgba(63, 185, 80, 0.16);
+  --native-color-diff-removed: rgba(255, 69, 58, 0.16);
   --native-color-code: #1e1e21;
   --native-color-mac-inspector: #1d1d20;
   --native-color-mac-group: rgba(255, 255, 255, 0.05);

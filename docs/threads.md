@@ -90,6 +90,34 @@ it is sent (contract 19). Code: `services/internal/project/chat/`.
 - **Short posts.** `message_coordinator` refuses a post over 280 characters and tells the agent to put the details in
   a file with `report_output` and post one line; a thread posts milestones only (started, needs you, blocked, done).
 
+## Pull requests and changes
+
+A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
+both open one page (contract 21). Code: `services/internal/project/forge/`, requests in `project/side/git.go`.
+
+- **Naming.** Agents write `[#142](pr:<owner>/<repo>#142)` (their briefs say so); an address on the code host counts
+  too. Before an agent's message is stored, a link to a pull request that is not the project's own becomes a plain link
+  (`forge.Links`). The project's own are those on its repositories and those its threads opened.
+- **Following.** The first time a stream names a pull request, the broker reads it, keeps it (`pull_requests`, and
+  `pull_request_streams` for the streams that name it) and sends `pr.changed` (id `pr:<repo>#<number>`) there. It is
+  sent again, to every one of those streams, whenever what GitHub says differs. Open and draft ones are asked about
+  every `-pull-poll` while an app has such a stream open and every `-pull-idle` otherwise; merged and closed ones stop.
+- **Checks.** Check runs and commit statuses on the head become `passed`, `failed`, `running` or `none`. They are read
+  with a token of their own, so when the GitHub App may not read checks everything else still works: the summary is
+  `unknown`, `pr.checks` answers `denied`, and the broker asks again after ten minutes.
+- **The page.** `pr.get` asks GitHub now. `pr.files` reads a page of files with their patches (each cut at 400 KB, at a
+  line end) and `pr.checks` the checks; neither is stored.
+- **Merge.** `pr.merge {head_sha}` is an app request only. The broker asks GitHub first and refuses with a reason when
+  the pull request is not open (`not_open`), a check failed or runs (`checks_failed`, `checks_running`), the head is not
+  the one you looked at (`head_moved`), or GitHub says no (`blocked`). With checks `unknown` GitHub's own branch rules
+  decide. A production project needs a fresh step-up. Merges and refusals are audited.
+- **A thread's changes.** When a turn is saved, the daemon counts the work against the commit the thread started from
+  (`Thread.changes`) and puts the files, with secrets redacted, in the checkpoint as `changes.json`. `thread.diff` asks
+  the thread's computer (`DiffGet`, answered with `DiffReport` within 20 s) and falls back to that file, so the page
+  works with the computer off: `source` is `live`, `saved` or `none`.
+- **Quotes.** `thread.send` takes the lines you held, `quote {path, start_line, end_line, side, text}`. The message
+  keeps them and the agent reads them above your words.
+
 ## Steps
 
 A thread has one ordered list of what its agents did (contract section 15): a `step` event (id `step:<index>`) for

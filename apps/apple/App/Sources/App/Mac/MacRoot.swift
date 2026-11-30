@@ -157,8 +157,8 @@
         }
     }
 
-    /// A page over the pane's Overview. A thread and New thread draw their own back button beside their capsule; any
-    /// other page gets a back row above it.
+    /// A page over the pane's Overview. A thread, New thread and a change draw their own back button; any other page
+    /// gets a back row above it.
     private struct MacPanePage: View {
         @Environment(Nav.self) private var nav
         let route: Route
@@ -183,7 +183,7 @@
 
         private var ownsBack: Bool {
             switch route {
-            case .thread, .newThread: true
+            case .thread, .change, .newThread: true
             default: false
             }
         }

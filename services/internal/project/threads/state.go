@@ -24,12 +24,37 @@ func (s *Hub) SetState(ctx context.Context, id, state, reason, fix string) store
 	return t
 }
 
+// EmitState tells the apps how a thread stands.
 func (s *Hub) EmitState(ctx context.Context, t store.Thread) {
-	tp := PB(t)
-	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	s.latest(ctx, t, func(t store.Thread) {
+		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
+		s.emitCard(ctx, t)
+	})
+}
+
+// emitCard tells the project's chat; a script's thread has no card there.
+func (s *Hub) emitCard(ctx context.Context, t store.Thread) {
 	if t.Harness != "script" {
-		s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+		s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
 	}
+}
+
+// emitFinished puts a turn's end on the thread's stream.
+func (s *Hub) emitFinished(ctx context.Context, t store.Thread, run, kind, summary string) {
+	s.latest(ctx, t, func(t store.Thread) {
+		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "finished:" + run, Kind: kind, Body: &pb.StreamEvent_ThreadFinished{ThreadFinished: &pb.ThreadFinished{Thread: PB(t), Summary: summary}}})
+	})
+}
+
+// latest runs emit with the thread as it stands now, one at a time: a record read before another writer's change must
+// not go out after it.
+func (s *Hub) latest(ctx context.Context, t store.Thread, emit func(store.Thread)) {
+	s.stateMu.Lock()
+	defer s.stateMu.Unlock()
+	if cur, err := s.q.GetThread(ctx, t.ID); err == nil {
+		t = cur
+	}
+	emit(t)
 }
 
 // SetTurn moves a thread into a turn (working, live dot) or between turns (working or review_ready, no dot).
@@ -113,31 +138,35 @@ func (s *Hub) LastSummary(ctx context.Context, thread string) string {
 }
 
 // Message is your message (or the coordinator's) to a thread: into the running process, or a new run.
-func (s *Hub) Message(ctx context.Context, threadID, msg, trust, name string, steer bool, replyTo string) (string, error) {
-	msg = strings.TrimSpace(msg)
+func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
+	msg, trust := strings.TrimSpace(m.Text), m.Trust
 	if msg == "" {
 		return "", bad("empty message")
 	}
-	t, err := s.q.GetThread(ctx, threadID)
+	quote, err := checkQuote(m.Quote)
+	if err != nil {
+		return "", err
+	}
+	t, err := s.q.GetThread(ctx, m.Thread)
 	if err != nil {
 		return "", wire.Errf("not_found", "no such thread")
 	}
 	stream := eventlog.ThreadStream(t.ID)
-	um := &pb.UserMessage{Text: msg, AuthorName: name}
+	um := &pb.UserMessage{Text: msg, AuthorName: m.Name, Quote: quote}
 	if trust == "coordinator" {
 		um.Author = "coordinator"
 	}
-	agentText := msg
-	if replyTo != "" {
-		reply, _, err := s.host.ReplyRef(ctx, stream, replyTo)
+	agentText := quoted(quote) + msg
+	if m.ReplyTo != "" {
+		reply, _, err := s.host.ReplyRef(ctx, stream, m.ReplyTo)
 		if err != nil {
 			return "", err
 		}
 		um.Marks = &pb.MessageMarks{Reply: reply}
-		agentText = "(Replying to your message: \"" + reply.Excerpt + "\") " + msg
+		agentText = "(Replying to your message: \"" + reply.Excerpt + "\") " + agentText
 	}
 	ev := s.host.Emit(ctx, stream, &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: um}})
-	s.Deliver(ctx, t.ID, agentText, trust, steer)
+	s.Deliver(ctx, t.ID, agentText, trust, m.Steer)
 	return ev.Id, nil
 }
 
