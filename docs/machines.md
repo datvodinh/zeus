@@ -27,6 +27,10 @@ environment and which agents may run there later (Machines > the machine, `machi
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
    waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there or from
    Machines. Details of the handshake: [security.md](security.md#machine-identity).
+4. A pairing that was cut off (the command stopped, the network dropped, the wait ran out) is finished by running
+   `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name, role and
+   environment it first joined with, asks for the key proof again, and does not ask you twice if you already
+   approved it. A computer you removed stays out until its key file is deleted.
 
 The install script does not register a service: the daemon does not restart after a reboot or logout until you start
 it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](gaps.md)).
