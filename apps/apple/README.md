@@ -204,7 +204,8 @@ this run touches the Mac's own screen. The seed matches the boards: two projects
 repositories, and Claude and GitHub connected during onboarding. `ShotsTests` captures the design system's boards by
 name (Projects, Search, ProjectChat, PanelThreads, Thread, Inbox, ProductionApproval, DevApproval, Approved, Agenda,
 SchedulesAll, Schedule, SchedulePaused, NewSchedule, Machines, Agents, Credentials, Account); `StatesShotsTests` the
-loading, empty, offline and failure states.
+loading, empty, offline and failure states; `AddMachineShotsTests` pairing a computer, at the default and the largest
+Text size.
 
 The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead: `e2e/apple/mac_pictures.py` starts the built
 app in the background and drives it with agent-desktop accessibility actions only, then captures the app's own window

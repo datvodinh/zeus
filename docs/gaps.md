@@ -120,4 +120,5 @@ in the pull request that closes it.
 | Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Built and compiled; not yet seen in a picture (the picture run opens no menus) |
 | Sheets | Sign in 468 wide and New Project 576 wide, centered, radius 32 | The iPhone's sheets at 0.9 with the system's sheet size and buttons |
 | Settings | A 558 scene with the account, Text size, Questions, Updates, Sign Out | Built from the Account sheet's page with only the board's rows; Brief Topics sits under the time on the Daily brief page. General and Advanced have no place on the Mac yet |
+| Add a Machine | The sign-in sheet, 468 wide, the iPhone's two steps at 0.9 (component 52) | Built and compiled; not yet seen in a picture, so not reviewed |
 | Keyboard and drag | Command N new thread, Command F find in chat, number keys answer, Up edits; files drag in and out | Return sends, Shift Return adds a line, Escape closes the pane |

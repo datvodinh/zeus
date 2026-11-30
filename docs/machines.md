@@ -13,8 +13,8 @@ environment and which agents may run there later (Machines > the machine, `machi
 
 ## Pairing and installing
 
-1. In the app: Machines > Add (or onboarding). Pick a name, role and environment; the broker returns a one-use code
-   valid 10 minutes and the command for each OS:
+1. In the app: Machines > Add (or onboarding). The broker returns a one-use code valid 10 minutes and the command for each
+   OS:
 
    ```sh
    curl -fsSL <public-url>/v1/install.sh | sh -s -- CODE-CODE#fingerprint          # macOS, Linux
@@ -25,8 +25,8 @@ environment and which agents may run there later (Machines > the machine, `machi
    `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts `daemon run` in the background
    (`nohup`, log in `~/.local/state/daemon.log`; Windows: a hidden process). No admin rights are needed.
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
-   waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there or from
-   Machines. Details of the handshake: [security.md](security.md#machine-identity).
+   waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there, in the
+   Add a Machine sheet or from Machines, with its environment and agents. Details of the handshake: [security.md](security.md#machine-identity).
 
 The install script does not register a service: the daemon does not restart after a reboot or logout until you start
 it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](gaps.md)).
