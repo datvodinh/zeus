@@ -11,6 +11,8 @@ follows it.
 | Model | What it covers | Rules | Test |
 | --- | --- | --- | --- |
 | `Runs.tla` | One thread, its runs and the computers they run on: messages, placement, moves, pause and resolve, sockets that drop, daemons that die | One active run per thread; a paused or resolved thread has none; a run shown as running is alive after a heartbeat; an ended run stays ended; a held message is never forgotten | `e2e/go/threads/invariants_test.go` |
+| `Delivery.tla` | A run's events from the daemon's spool into the thread's stream: batches, acknowledgements, a socket that drops mid-call, a broker that dies mid-batch | Every event stored once, in order; the daemon never drops one the broker has not stored; everything ends up stored | `e2e/go/threads/events_test.go` `TestSameBatchAtOnceIsStoredOnce` |
+| `Subscribe.tla` | One app's subscription to one stream: replay, live events, a live buffer that overflows | Events reach the app in seq order with no gap; once the stream is quiet the app has all of it | `e2e/go/threads/events_test.go` `TestBurstLargerThanTheLiveBufferStillArrives` |
 
 Every model has a `Fixed` switch. `<Model>.cfg` checks the code as it is and must pass. `<Model>.before.cfg` checks
 the code as it was before the fix that came with the model and must fail: it is the counterexample, kept so the

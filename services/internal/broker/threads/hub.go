@@ -50,6 +50,7 @@ type Hub struct {
 	runLogin sync.Map   // run id -> subscription | api_key (from its last lease)
 	placeMu  sync.Mutex // one re-placement pass at a time
 	turns    sync.Map   // run id -> *turnState
+	batches  sync.Map   // run id -> *sync.Mutex: one batch of a run's events is stored at a time
 }
 
 // Parts are the broker's parts the hub works with.

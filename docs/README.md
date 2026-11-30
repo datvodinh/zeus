@@ -25,7 +25,7 @@ Start with the overview, then read the page for the part you are changing.
 | [apple-runner.md](apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
 | [public-release.md](public-release.md) | The public repository: what is published, how the snapshot is made, what stays private |
 | [gaps.md](gaps.md) | Every known difference between the design and the code, in one list |
-| [formal/](formal/README.md) | TLA+ models of the run lifecycle, checked with TLC: the rules they prove and how to run them |
+| [formal/](formal/README.md) | TLA+ models of the run lifecycle, event delivery and subscriptions, checked with TLC: the rules they prove and how to run them |
 | [adr/](adr/) | One decision per file |
 | [spikes/week0.md](spikes/week0.md) | What each harness CLI actually emits, recorded before the adapters were written |
 
