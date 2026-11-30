@@ -63,6 +63,10 @@ message Project {
   bool muted = 19;
   // Out of the list (project.list {archived: true} lists them); no notifications except questions.
   bool archived = 20;
+  // The computer that runs the project's coordinator (a Machine id). Empty until one is chosen or taken.
+  string coordinator_machine = 21;
+  // ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+  string coordinator_state = 22;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -135,7 +139,7 @@ message Run {
 message Machine {
   string id = 1;
   string name = 2;
-  // computer | code | capability
+  // computer | code | capability | coordinator (runs coordinators only)
   string role = 3;
   string env = 4;
   string os = 5;
@@ -160,6 +164,10 @@ message Machine {
   int64 last_active_ms = 18;
   // The screens it can show.
   MachineScreen screen = 19;
+  // It can run a project's coordinator: approved, not a capability node, and it has a coordinator host's CLI.
+  bool can_host = 20;
+  // Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
+  string host_blocker = 21;
 }
 
 // MachineScreen is what Machines > computer > Screen offers.
