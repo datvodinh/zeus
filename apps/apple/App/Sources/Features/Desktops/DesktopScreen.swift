@@ -22,8 +22,10 @@ struct DesktopScreen: View {
                 let locked = DesktopWords.locked(d, fleet.machines)
                 let computer = fleet.machines.first { $0.id == d.machine }?.name ?? ""
                 ScrollView {
-                    VStack(spacing: 16) {
+                    // The picture starts 8 under the status line, as in Control, and the steps 12 under the picture.
+                    VStack(spacing: 12) {
                         StatusWords(DesktopWords.mark(d), [DesktopWords.driver(d), computer].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+                            .padding(.bottom, -4)
                             .accessibilityIdentifier("desktop-driver")
                         DesktopPicture(desktop: d, locked: locked, radius: Theme.R.card)
                             .frame(maxWidth: .infinity)
