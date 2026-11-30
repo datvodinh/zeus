@@ -1,5 +1,5 @@
 import { hostname } from "node:os";
-import { expect, test } from "../support/stack.ts";
+import { expect, test } from "../../support/stack.ts";
 
 // The coordinator's computer answers "are you there" with "Back." and anything else with "Noted.".
 const host = JSON.stringify({

@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
-import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, startThread, test } from "../support/stack.ts";
+import { coordinator, worker } from "../../support/scenarios.ts";
+import { expect, startThread, test } from "../../support/stack.ts";
 
 test("Add a Machine: command, the machine checks in, approve with an environment, it shows Ready", async ({ app, broker }) => {
   await broker.project("Billing web");

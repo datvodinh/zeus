@@ -34,7 +34,7 @@ pub struct MachineVm {
     pub host: bool,
     pub host_on: bool,
     pub agents_on_host: bool,
-    /// It can run a project's coordinator; when it can't, `host_blocker` says why (capability | no_agent).
+    /// It can run a project's coordinator; when it can't, `host_blocker` says why (`capability` | `no_agent`).
     pub can_host: bool,
     pub host_blocker: String,
     /// The projects whose coordinator runs here.
