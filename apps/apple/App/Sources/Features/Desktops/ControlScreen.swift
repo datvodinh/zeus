@@ -12,10 +12,10 @@ struct ControlScreen: View {
     @Environment(Nav.self) private var nav
     @Environment(\.scenePhase) private var phase
     #if os(iOS)
-    @Environment(\.verticalSizeClass) private var sizeClass
-    private var landscapeLayout: Bool { sizeClass == .compact }
+        @Environment(\.verticalSizeClass) private var sizeClass
+        private var landscapeLayout: Bool { sizeClass == .compact }
     #else
-    private var landscapeLayout: Bool { false }
+        private var landscapeLayout: Bool { false }
     #endif
     let desktop: String
     @State private var pointer = ControlPointer()
@@ -54,20 +54,28 @@ struct ControlScreen: View {
         .toolbar {
             if !landscapeLayout {
                 ToolbarItem(placement: .navigation) {
-                    Button { Task { await handBack() } } label: { Image(systemName: "chevron.left") }
-                        .accessibilityLabel("Hand Back")
-                        .accessibilityIdentifier("hand-back")
+                    Button {
+                        Task { await handBack() }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                    }
+                    .accessibilityLabel("Hand Back")
+                    .accessibilityIdentifier("hand-back")
                 }
             }
             if !landscapeLayout, let d, !d.thread.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { Task { await pause(d) } } label: { Image(systemName: "pause.fill") }
-                        .accessibilityLabel("Pause")
+                    Button {
+                        Task { await pause(d) }
+                    } label: {
+                        Image(systemName: "pause.fill")
+                    }
+                    .accessibilityLabel("Pause")
                 }
             }
         }
         #if os(iOS)
-        .toolbar(landscapeLayout ? .hidden : .visible, for: .navigationBar)
+            .toolbar(landscapeLayout ? .hidden : .visible, for: .navigationBar)
         #endif
         .onAppear { trackpad = UserDefaults.standard.string(forKey: "control-mode-\(d?.machine ?? "")") == "trackpad" }
         .onDisappear { Rotation.free() }
@@ -75,7 +83,13 @@ struct ControlScreen: View {
         .onChange(of: phase) { _, now in
             if now == .background {
                 away = true
-                Task { await model.run(.screenControl(.with { $0.desktop = desktop; $0.background = true })) }
+                Task {
+                    await model.run(
+                        .screenControl(
+                            .with {
+                                $0.desktop = desktop; $0.background = true
+                            }))
+                }
             } else if now == .active, away {
                 away = false
                 if d?.driver == "you" {
@@ -161,25 +175,35 @@ struct ControlScreen: View {
         layout {
             if vertical {
                 if full {
-                    Button { setFull(false) } label: { Image(systemName: "arrow.down.right.and.arrow.up.left") }
-                        .buttonStyle(.pill)
-                        .accessibilityLabel("Exit Full Screen")
-                        .accessibilityIdentifier("control-full-exit")
+                    Button {
+                        setFull(false)
+                    } label: {
+                        Image(systemName: "arrow.down.right.and.arrow.up.left")
+                    }
+                    .buttonStyle(.pill)
+                    .accessibilityLabel("Exit Full Screen")
+                    .accessibilityIdentifier("control-full-exit")
                 }
-                Button { setMode(!trackpad) } label: {
+                Button {
+                    setMode(!trackpad)
+                } label: {
                     Image(systemName: trackpad ? "rectangle.inset.bottomleft.filled" : "hand.point.up.left")
                 }
                 .buttonStyle(.pill)
                 .accessibilityLabel(trackpad ? "Trackpad" : "Touch")
                 .accessibilityIdentifier("control-mode")
             } else {
-                Button { setFull(true) } label: {
+                Button {
+                    setFull(true)
+                } label: {
                     Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right").lineLimit(1).fixedSize()
                 }
                 .buttonStyle(.pill)
                 .accessibilityIdentifier("control-full")
             }
-            Button { keyboard.toggle() } label: {
+            Button {
+                keyboard.toggle()
+            } label: {
                 if vertical {
                     Image(systemName: "keyboard")
                 } else {
@@ -192,9 +216,11 @@ struct ControlScreen: View {
             Menu {
                 Button("Paste from iPhone", systemImage: "doc.on.clipboard") { paste() }
                 Button("Right Click", systemImage: "cursorarrow.click.2") { input(ScreenInputEvent(action: "click", button: "right")) }
-            } label: { Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 28) }
-                .accessibilityLabel("More")
-                .accessibilityIdentifier("control-more")
+            } label: {
+                Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 28)
+            }
+            .accessibilityLabel("More")
+            .accessibilityIdentifier("control-more")
         }
         .padding(6)
         .glassEffect(.regular, in: .capsule)
@@ -223,7 +249,11 @@ struct ControlScreen: View {
 
     /// Takes control; the real screen asks for your passkey once per control session.
     private func take() async {
-        let r = await RealScreen.stepped(.screenControl(.with { $0.desktop = desktop; $0.takeOver = true }), model: model)
+        let r = await RealScreen.stepped(
+            .screenControl(
+                .with {
+                    $0.desktop = desktop; $0.takeOver = true
+                }), model: model)
         if r == nil, !took, !leaving, DesktopWords.find(client.fleet().desktops, desktop)?.kind == "host" {
             leaving = true
             nav.back()
@@ -235,20 +265,28 @@ struct ControlScreen: View {
     private func handBack() async {
         guard !leaving else { return }
         leaving = true
-        _ = await model.run(.screenControl(.with { $0.desktop = desktop; $0.takeOver = false }))
+        _ = await model.run(
+            .screenControl(
+                .with {
+                    $0.desktop = desktop; $0.takeOver = false
+                }))
         nav.back()
     }
 
     private func pause(_ d: DesktopVm) async {
-        _ = await model.run(.threadAct(.with { $0.thread = d.thread; $0.action = "pause" }))
+        _ = await model.run(
+            .threadAct(
+                .with {
+                    $0.thread = d.thread; $0.action = "pause"
+                }))
         await handBack()
     }
 
     private func paste() {
         #if os(iOS)
-        let text = UIPasteboard.general.string ?? ""
+            let text = UIPasteboard.general.string ?? ""
         #else
-        let text = NSPasteboard.general.string(forType: .string) ?? ""
+            let text = NSPasteboard.general.string(forType: .string) ?? ""
         #endif
         guard !text.isEmpty else { return }
         input(ScreenInputEvent(action: "paste", text: text))
@@ -266,18 +304,20 @@ struct ControlScreen: View {
             if !held.isEmpty { held = [] }
         }
         Task {
-            await model.run(.screenInput(.with {
-                $0.desktop = desktop
-                $0.action = e.action
-                $0.x = Int32(e.x)
-                $0.y = Int32(e.y)
-                $0.toX = Int32(e.toX)
-                $0.toY = Int32(e.toY)
-                $0.text = e.text
-                $0.dy = Int32(e.dy)
-                $0.button = e.button
-                $0.mods = e.mods
-            }))
+            await model.run(
+                .screenInput(
+                    .with {
+                        $0.desktop = desktop
+                        $0.action = e.action
+                        $0.x = Int32(e.x)
+                        $0.y = Int32(e.y)
+                        $0.toX = Int32(e.toX)
+                        $0.toY = Int32(e.toY)
+                        $0.text = e.text
+                        $0.dy = Int32(e.dy)
+                        $0.button = e.button
+                        $0.mods = e.mods
+                    }))
         }
     }
 }
