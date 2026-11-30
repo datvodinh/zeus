@@ -121,3 +121,26 @@ func TestARunOfAProjectOnItsComputerMovesWhenAMachineDies(t *testing.T) {
 		t.Fatalf("texts %q", txt)
 	}
 }
+
+const workerUsage = `{"rules":[
+ {"match":["start: there"],"steps":[{"usage":0.6},{"text":"Done there."}]},
+ {"match":["start: here"],"steps":[{"usage":0.3},{"text":"Done here."}]}
+]}`
+
+// Usage is one list across your projects, wherever each is kept: a subscription used by a project on its computer
+// and by one the broker holds is one row, with the fuller reading of its window.
+func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerUsage})
+	there := onHost(t, app, "There")
+	here := kit.NewProject(t, app, "Here")
+	kit.WaitFinished(t, app, kit.StartThread(t, app, there.Id, "start: there").Id, 1)
+	kit.WaitFinished(t, app, kit.StartThread(t, app, here.Id, "start: here").Id, 1)
+	stack.Eventually(t, 10*time.Second, "one row with the fuller reading", func() bool {
+		us := app.Do(&pb.Request_UsageList{UsageList: &pb.UsageList{}}).GetUsages().GetUsages()
+		return len(us) == 1 && us[0].Utilization > 0.59 && us[0].Utilization < 0.61
+	})
+}

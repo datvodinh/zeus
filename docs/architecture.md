@@ -164,7 +164,7 @@ sequenceDiagram
 | What | How it travels | Code |
 | --- | --- | --- |
 | An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `daemon/relay.go` |
-| The lists that span projects (projects, approvals, questions) | The broker's own list plus each such computer's | `Routed.everywhere` |
+| The lists that span projects (projects, approvals, questions, usage) | The broker's own list plus each such computer's. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `gateway/usage.go` |
 | A project whose computer is off | The broker keeps the project's row as that computer last sent it (`project_homes.project`), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again | `homes.AwayProjects`, `homes.MachineGone`, `daemon/host/mirror.go` |
 | An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
 | An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |

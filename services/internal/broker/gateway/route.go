@@ -141,6 +141,8 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
 			all.GetQuestions().Questions = append(all.GetQuestions().Questions, theirs.GetQuestions().GetQuestions()...)
 		})
+	case *pb.Request_UsageList:
+		return r.everywhere(ctx, who, viewer, req, addUsage)
 	}
 	kind, id := asked(req)
 	if kind == "" {
