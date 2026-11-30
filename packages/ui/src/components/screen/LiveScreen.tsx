@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { cx } from "../../lib/cx.ts";
 
 export function LiveScreen({
@@ -37,9 +37,10 @@ export function LiveScreen({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
-  const held = useRef<string | null | undefined>(src);
-  if (!frozen || !held.current) held.current = src;
-  const shown = frozen ? held.current : src;
+  // The last picture before the screen froze; kept in state so a frozen screen never reads a ref while rendering.
+  const [held, setHeld] = useState(src);
+  if ((!frozen || !held) && held !== src) setHeld(src);
+  const shown = frozen ? held || src : src;
   useEffect(() => {
     if (vid.current && vid.current.srcObject !== (video ?? null)) vid.current.srcObject = video ?? null;
   }, [video]);
@@ -71,11 +72,11 @@ export function LiveScreen({
     else onInput({ action: "key", text: e.key });
   };
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the live screen takes pointer and key input while you drive
     <div
       ref={ref}
       className={cx("scr", driving && "drive", className)}
       style={style}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- takes key input while you drive
       tabIndex={onInput ? 0 : undefined}
       data-testid="live-screen"
       data-frozen={frozen ? "" : undefined}

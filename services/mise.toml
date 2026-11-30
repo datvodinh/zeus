@@ -10,7 +10,9 @@ run = [
 ]
 
 [tasks.lint]
-run = ["go vet ./...", "golangci-lint run ./..."]
+description = "golangci-lint over this module and e2e/go, with the format check (config: .golangci.yml)"
+dir = "{{config_root}}/.."
+run = "tools/lint/lint.sh go"
 
 [tasks.props]
 description = "Property tests for past bugs (docs/property-tests.md); the only tests in this module"

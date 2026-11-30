@@ -30,6 +30,7 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
     setErr("");
     setEnv(machine?.env || "dev");
     setOn(machine ? offeredBy(machine).filter((h) => h !== "codex") : []);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- start over only when another computer asks
   }, [id]);
   const offered = machine ? offeredBy(machine) : [];
   const decide = async (decision: "approve" | "revoke") => {

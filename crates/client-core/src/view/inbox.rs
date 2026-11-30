@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ApprovalVm {
@@ -35,7 +35,7 @@ pub struct ApprovalVm {
 
 impl From<&pb::Approval> for ApprovalVm {
     fn from(a: &pb::Approval) -> Self {
-        ApprovalVm {
+        Self {
             id: a.id.clone(),
             project: a.project.clone(),
             project_name: a.project_name.clone(),
@@ -64,7 +64,7 @@ impl From<&pb::Approval> for ApprovalVm {
     }
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct QuestionOptionVm {
@@ -72,7 +72,7 @@ pub struct QuestionOptionVm {
     pub detail: String,
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct QuestionItemVm {
@@ -84,7 +84,7 @@ pub struct QuestionItemVm {
     pub multi: bool,
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct AnswerVm {
@@ -94,7 +94,7 @@ pub struct AnswerVm {
 
 /// A question for you (contract 16): from an agent, the coordinator or policy (a confirmation with Allow and Don't
 /// allow). The same item shows in the chat, its thread and the Inbox.
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct QuestionVm {
@@ -146,7 +146,7 @@ impl From<&pb::Question> for QuestionVm {
                 ..Default::default()
             });
         }
-        QuestionVm {
+        Self {
             id: q.id.clone(),
             project: q.project.clone(),
             project_name: q.project_name.clone(),
@@ -178,7 +178,7 @@ impl From<&pb::Question> for QuestionVm {
     }
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct LoginVm {
@@ -195,7 +195,7 @@ pub struct LoginVm {
     pub created_ms: i64,
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct InboxView {

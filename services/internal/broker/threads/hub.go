@@ -86,9 +86,11 @@ type Host interface {
 }
 
 func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, leaser *lease.Leaser, online *fleet.Online, logger *slog.Logger, parts Parts, host Host) *Hub {
-	return &Hub{q: q, pool: pool, log: log, lease: leaser, online: online, logger: logger, host: host, Parts: parts,
+	return &Hub{
+		q: q, pool: pool, log: log, lease: leaser, online: online, logger: logger, host: host, Parts: parts,
 		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
-		held: map[string][]input{}, missing: map[string]int{}}
+		held: map[string][]input{}, missing: map[string]int{},
+	}
 }
 
 // ReleaseWhenStopped marks a run whose thread is placed again when the run stops (its credential was revoked).

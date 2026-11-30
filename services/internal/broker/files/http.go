@@ -152,9 +152,9 @@ func shrink(img image.Image, side int) image.Image {
 	}
 	ow, oh := max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
 	out := image.NewRGBA(image.Rect(0, 0, ow, oh))
-	for y := 0; y < oh; y++ {
+	for y := range oh {
 		y0, y1 := b.Min.Y+y*h/oh, b.Min.Y+max((y+1)*h/oh, y*h/oh+1)
-		for x := 0; x < ow; x++ {
+		for x := range ow {
 			x0, x1 := b.Min.X+x*w/ow, b.Min.X+max((x+1)*w/ow, x*w/ow+1)
 			var r, g, bl, a, n uint64
 			for yy := y0; yy < y1; yy++ {

@@ -47,7 +47,8 @@ func (s *Service) claudeSetupReport(ctx context.Context, d *fleet.Machine, name,
 		s.claudeSetup, s.claudeShown = d.ID, true
 		s.mu.Unlock()
 		s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: id, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
-			Harness: l.Harness, Machine: d.ID, MachineName: name, Url: l.Url, ExpiresMs: l.ExpiresMs, Paste: true}}})
+			Harness: l.Harness, Machine: d.ID, MachineName: name, Url: l.Url, ExpiresMs: l.ExpiresMs, Paste: true,
+		}}})
 		s.host.Audit(ctx, d.ID, "login.required", map[string]any{"harness": l.Harness})
 		return nil
 	}
@@ -74,7 +75,8 @@ func (s *Service) EndClaudeSetup(ctx context.Context, machine string) {
 	s.mu.Unlock()
 	if shown {
 		s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "login:claude-code:" + machine, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
-			Harness: "claude-code", Machine: machine, MachineName: s.host.MachineName(ctx, machine), ExpiresMs: 1}}})
+			Harness: "claude-code", Machine: machine, MachineName: s.host.MachineName(ctx, machine), ExpiresMs: 1,
+		}}})
 	}
 }
 

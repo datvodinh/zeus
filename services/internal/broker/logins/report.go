@@ -117,7 +117,8 @@ func (s *Service) clearLoginRequired(ctx context.Context, h string) {
 	}
 	for _, m := range ms {
 		s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "login:" + h + ":" + m.ID, Kind: "login.required", Body: &pb.StreamEvent_LoginRequired{LoginRequired: &pb.LoginRequired{
-			Harness: h, Machine: m.ID, MachineName: m.Name, ExpiresMs: 1}}})
+			Harness: h, Machine: m.ID, MachineName: m.Name, ExpiresMs: 1,
+		}}})
 	}
 }
 
@@ -222,7 +223,7 @@ func (s *Service) waitOnShared(ctx context.Context, d *fleet.Machine, h, run str
 	}
 	t, err := s.q.GetThread(ctx, r.ThreadID)
 	if err != nil || (t.State != "working" && t.State != "review_ready" && t.State != "needs_you") {
-		return nil
+		return nil //nolint:nilerr // the thread is gone or settled: nobody to tell
 	}
 	if t.State != "needs_you" {
 		t = s.host.SetThreadState(ctx, t.ID, "needs_you", "Waiting for you to sign in to "+what, "")

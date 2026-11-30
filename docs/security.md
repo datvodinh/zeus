@@ -220,8 +220,8 @@ rules, then allows**. Defaults (`policy.ForModes`):
   writes; anywhere, publishing (`npm publish`, `docker push`, `cargo publish`, `twine upload`, `gh release`,
   `gh pr merge`) and `git push` to `main` or `master`. Pushing any other branch and opening a pull request are free.
 - Each environment's mode (Settings > Defaults by environment): `auto` (the default everywhere) adds nothing;
-  `ask_installs` also asks for installs and deploys; `ask_every` asks for every step except reads, and for every host
-  outside the allowlist. The retired `ask_risky` reads as `auto`.
+  `ask_installs` also asks for installs and deploys; `ask_every` asks for every step except reads and connections.
+  A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
 
 A step that asks waits on an approval, shown as a question from policy in the chat, the thread and the Inbox, and the
@@ -247,8 +247,7 @@ Code: `services/internal/daemon/egress`, `services/internal/daemon/runner/sandbo
   a host outside the allowlist is a quiet line in its Details ("Reached api.datadoghq.com") and an audit row.
 - Allowlist: model APIs (Anthropic, OpenAI and ChatGPT, Google Generative Language, xAI, OpenRouter), GitHub hosts,
   and the npm, PyPI, Go, crates.io registries; a schedule's grant can add hosts. It matters only for an environment
-  set to "only listed hosts" (`Settings.network.listed_only`), which refuses everything else without a card, and for
-  `ask_every`, which asks for everything else.
+  set to "only listed hosts" (`Settings.network.listed_only`), which refuses everything else without a card.
 - **Linux with working bubblewrap:** each agent process runs in its own network namespace whose only way out is a
   bridge to the proxy's unix socket, so a tool that ignores `HTTPS_PROXY` cannot connect directly. Scripts also get a
   read-only file system with the home folder, the daemon state and `/tmp` hidden.

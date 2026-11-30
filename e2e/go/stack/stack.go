@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -27,7 +28,7 @@ var Root = func() string {
 
 var (
 	buildOnce sync.Once
-	buildErr  error
+	errBuild  error
 	binDir    string
 )
 
@@ -44,15 +45,15 @@ func envOr(k, d string) string {
 // Bin returns a built binary path (broker, daemon, coordinator, claude).
 func Bin(t testing.TB, name string) string {
 	buildOnce.Do(build)
-	if buildErr != nil {
-		t.Fatalf("build: %v", buildErr)
+	if errBuild != nil {
+		t.Fatalf("build: %v", errBuild)
 	}
 	return filepath.Join(binDir, name)
 }
 
 func build() {
-	binDir, buildErr = os.MkdirTemp("", "e2e-bin-")
-	if buildErr != nil {
+	binDir, errBuild = os.MkdirTemp("", "e2e-bin-")
+	if errBuild != nil {
 		return
 	}
 	for _, c := range []struct{ dir, pkg, out string }{
@@ -69,11 +70,11 @@ func build() {
 		cmd := exec.Command("go", "build", "-o", filepath.Join(binDir, c.out), c.pkg)
 		cmd.Dir = filepath.Join(Root, c.dir)
 		if out, err := cmd.CombinedOutput(); err != nil {
-			buildErr = fmt.Errorf("%s: %v\n%s", c.out, err, out)
+			errBuild = fmt.Errorf("%s: %w\n%s", c.out, err, out)
 			return
 		}
 	}
-	buildErr = ensurePostgres()
+	errBuild = ensurePostgres()
 }
 
 // DaemonAt builds the daemon reporting the given version into dir/name.
@@ -98,7 +99,7 @@ func ensurePostgres() error {
 	}
 	cmd := exec.Command("docker", "compose", "-f", filepath.Join(Root, "deploy", "compose.yaml"), "up", "-d", "--wait", "postgres")
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("start postgres: %v\n%s", err, out)
+		return fmt.Errorf("start postgres: %w\n%s", err, out)
 	}
 	for range 60 {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -110,7 +111,7 @@ func ensurePostgres() error {
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
-	return fmt.Errorf("postgres did not come up")
+	return errors.New("postgres did not come up")
 }
 
 // FreshDB creates an empty database and drops it after the test.

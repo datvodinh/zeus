@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -41,7 +42,7 @@ func newMapper(out func(harness.Item)) *mapper {
 }
 
 func (m *mapper) ev(id string, body any) *pb.StreamEvent {
-	ev := &pb.StreamEvent{Id: id, TsMs: time.Now().UnixMilli(), Turn: fmt.Sprint(m.turn)}
+	ev := &pb.StreamEvent{Id: id, TsMs: time.Now().UnixMilli(), Turn: strconv.Itoa(m.turn)}
 	switch b := body.(type) {
 	case *pb.AgentMessage:
 		ev.Body = &pb.StreamEvent_AgentMessage{AgentMessage: b}
@@ -187,7 +188,8 @@ func usageOf(status, kind string, resets int64, windows map[string]struct {
 	Utilization float64 `json:"utilization"`
 	ResetsAt    int64   `json:"resetsAt"`
 	Status      string  `json:"status"`
-}) *pb.Usage {
+},
+) *pb.Usage {
 	u := &pb.Usage{Provider: "anthropic", Window: kind, ResetsMs: resets * 1000, Status: "allowed"}
 	if status == "rejected" {
 		u.Status = "limited"
@@ -442,12 +444,12 @@ func diff(old, nu string) string {
 	old, nu = strings.TrimSuffix(old, "\n"), strings.TrimSuffix(nu, "\n")
 	var sb strings.Builder
 	if old != "" {
-		for _, l := range strings.Split(old, "\n") {
+		for l := range strings.SplitSeq(old, "\n") {
 			sb.WriteString("-" + l + "\n")
 		}
 	}
 	if nu != "" {
-		for _, l := range strings.Split(nu, "\n") {
+		for l := range strings.SplitSeq(nu, "\n") {
 			sb.WriteString("+" + l + "\n")
 		}
 	}

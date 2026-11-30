@@ -2,6 +2,7 @@ package quirks
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 )
@@ -24,19 +25,22 @@ type Agent struct {
 
 // OpenCode keeps its data, config and cache under the run's home and takes its settings inline; a key is read from
 // a file named in the config ({file:…}), never from the environment.
-var OpenCode = Agent{Name: "opencode", Binary: "opencode", Args: []string{"acp"},
-	KeyVars: map[string]string{"ANTHROPIC_API_KEY": "anthropic", "OPENAI_API_KEY": "openai", "OPENROUTER_API_KEY": "openrouter",
+var OpenCode = Agent{
+	Name: "opencode", Binary: "opencode", Args: []string{"acp"},
+	KeyVars: map[string]string{
+		"ANTHROPIC_API_KEY": "anthropic", "OPENAI_API_KEY": "openai", "OPENROUTER_API_KEY": "openrouter",
 		"GOOGLE_GENERATIVE_AI_API_KEY": "google", "XAI_API_KEY": "xai", "GROQ_API_KEY": "groq", "DEEPSEEK_API_KEY": "deepseek",
-		"MISTRAL_API_KEY": "mistral", "OPENCODE_API_KEY": "opencode"},
+		"MISTRAL_API_KEY": "mistral", "OPENCODE_API_KEY": "opencode",
+	},
 	Setup: func(home, keyDir string, noTools bool, keys map[string]string) (map[string]string, error) {
 		env := map[string]string{}
 		if home != "" {
-			for k, d := range DataDirs(home) {
-				env[k] = d
-			}
+			maps.Copy(env, DataDirs(home))
 		}
-		cfg := map[string]any{"share": "disabled", "autoupdate": false,
-			"permission": map[string]any{"bash": "ask", "edit": "ask", "webfetch": "ask"}}
+		cfg := map[string]any{
+			"share": "disabled", "autoupdate": false,
+			"permission": map[string]any{"bash": "ask", "edit": "ask", "webfetch": "ask"},
+		}
 		if noTools {
 			cfg["permission"] = map[string]any{"bash": "deny", "edit": "deny", "webfetch": "deny"}
 			cfg["tools"] = map[string]any{"bash": false, "edit": false, "write": false, "patch": false, "webfetch": false}
@@ -58,19 +62,23 @@ var OpenCode = Agent{Name: "opencode", Binary: "opencode", Args: []string{"acp"}
 		b, _ := json.Marshal(cfg)
 		env["OPENCODE_CONFIG_CONTENT"] = string(b)
 		return env, nil
-	}}
+	},
+}
 
 // Gemini keeps its settings and sessions under the run's home (GEMINI_CLI_HOME). It reads its key only from the
 // environment, so the key is set for the agent alone; usage statistics, updates and its own memory tool are off.
-var Gemini = Agent{Name: "gemini-cli", Binary: "gemini", Args: []string{"--acp"},
+var Gemini = Agent{
+	Name: "gemini-cli", Binary: "gemini", Args: []string{"--acp"},
 	KeyVars: map[string]string{"GEMINI_API_KEY": "google", "GOOGLE_API_KEY": "google"},
 	Setup: func(home, _ string, noTools bool, keys map[string]string) (map[string]string, error) {
 		env := map[string]string{}
 		if home != "" {
 			env["GEMINI_CLI_HOME"] = home
 		}
-		cfg := map[string]any{"privacy": map[string]any{"usageStatisticsEnabled": false}, "telemetry": map[string]any{"enabled": false},
-			"general": map[string]any{"enableAutoUpdate": false, "enableAutoUpdateNotification": false}}
+		cfg := map[string]any{
+			"privacy": map[string]any{"usageStatisticsEnabled": false}, "telemetry": map[string]any{"enabled": false},
+			"general": map[string]any{"enableAutoUpdate": false, "enableAutoUpdateNotification": false},
+		}
 		// save_memory is always off: project memory lives on the broker, not in each machine's GEMINI.md.
 		exclude := []string{"save_memory"}
 		if noTools {
@@ -99,11 +107,13 @@ var Gemini = Agent{Name: "gemini-cli", Binary: "gemini", Args: []string{"--acp"}
 			return "gemini-api-key"
 		}
 		return ""
-	}}
+	},
+}
 
 // Grok keeps its sign-in, sessions and config under the run's home (GROK_HOME) and starts its own agent, not a
 // shared leader. A key is set for the agent alone; without one it uses the machine's Grok sign-in kept there.
-var Grok = Agent{Name: "grok-build", Binary: "grok", Args: []string{"agent", "--no-leader", "stdio"},
+var Grok = Agent{
+	Name: "grok-build", Binary: "grok", Args: []string{"agent", "--no-leader", "stdio"},
 	KeyVars: map[string]string{"XAI_API_KEY": "xai"},
 	Setup: func(home, _ string, _ bool, keys map[string]string) (map[string]string, error) {
 		env := map[string]string{}
@@ -120,12 +130,15 @@ var Grok = Agent{Name: "grok-build", Binary: "grok", Args: []string{"agent", "--
 			return "xai.api_key"
 		}
 		return ""
-	}}
+	},
+}
 
 // DataDirs are OpenCode's folders under home: its sessions and its own sign-ins (auth.json in data/opencode).
 func DataDirs(home string) map[string]string {
-	return map[string]string{"XDG_DATA_HOME": filepath.Join(home, "data"), "XDG_CONFIG_HOME": filepath.Join(home, "config"),
-		"XDG_CACHE_HOME": filepath.Join(home, "cache"), "XDG_STATE_HOME": filepath.Join(home, "state")}
+	return map[string]string{
+		"XDG_DATA_HOME": filepath.Join(home, "data"), "XDG_CONFIG_HOME": filepath.Join(home, "config"),
+		"XDG_CACHE_HOME": filepath.Join(home, "cache"), "XDG_STATE_HOME": filepath.Join(home, "state"),
+	}
 }
 
 // IsKeyVar says whether an environment variable holds a provider key or token of any agent; none of them reaches

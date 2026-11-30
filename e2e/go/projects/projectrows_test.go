@@ -93,12 +93,12 @@ func TestProjectsAreAChatList(t *testing.T) {
 	}
 
 	// Pinned rows come first; archived ones leave the list and are listed on their own.
-	app.Do(&pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: billing.Id, Pinned: ptr(true)}})
+	app.Do(&pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: billing.Id, Pinned: new(true)}})
 	waitRow(t, app, billing.Id, "pinned", func(p *pb.Project) bool { return p.Pinned })
 	if ids := listIDs(app, false); ids[0] != billing.Id {
 		t.Fatalf("pinned first: %v", ids)
 	}
-	app.Do(&pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: docs.Id, Archived: ptr(true), Muted: ptr(true)}})
+	app.Do(&pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: docs.Id, Archived: new(true), Muted: new(true)}})
 	waitRow(t, app, docs.Id, "archived", func(p *pb.Project) bool { return p.Archived && p.Muted && !p.Pinned })
 	if ids := listIDs(app, false); len(ids) != 1 || ids[0] != billing.Id {
 		t.Fatalf("archived still listed: %v", ids)
@@ -107,5 +107,3 @@ func TestProjectsAreAChatList(t *testing.T) {
 		t.Fatalf("archived list: %v", ids)
 	}
 }
-
-func ptr[T any](v T) *T { return &v }

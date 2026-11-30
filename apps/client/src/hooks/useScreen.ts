@@ -13,7 +13,7 @@ export function useScreen(run: string | undefined, on = true): ScreenFrame | nul
     setF(null);
     if (!run || !on) return;
     return c.watchScreen(run, (fr) => {
-      if (fr?.url) lastFrames.set(run, fr);
+      if (fr.url) lastFrames.set(run, fr);
       setF(fr);
     });
   }, [c, run, on]);

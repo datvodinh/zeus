@@ -41,8 +41,10 @@ type Host interface {
 }
 
 func New(q *store.Queries, log *eventlog.Log, hub *threads.Hub, n *nodes.Service, in *inbox.Service, host Host) *Service {
-	return &Service{q: q, log: log, hub: hub, nodes: n, inbox: in, host: host,
-		waits: waits{replies: map[string]chan store.PeerMessage{}, waits: map[string]*spawnWait{}}}
+	return &Service{
+		q: q, log: log, hub: hub, nodes: n, inbox: in, host: host,
+		waits: waits{replies: map[string]chan store.PeerMessage{}, waits: map[string]*spawnWait{}},
+	}
 }
 
 var (
@@ -86,7 +88,7 @@ func EnvOf(t store.Thread) string {
 	return "dev"
 }
 
-func (s *Service) status(ctx context.Context, t store.Thread) string {
+func (s *Service) status(_ context.Context, t store.Thread) string {
 	switch {
 	case t.State == "needs_you":
 		return "blocked"

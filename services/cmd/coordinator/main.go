@@ -33,6 +33,7 @@ func main() {
 		_ = fs.Parse(os.Args[2:])
 		if err := mcpstdio.Serve(ctx, "coordinator", coordinator.Tools(), *sock); err != nil {
 			fmt.Fprintln(os.Stderr, err)
+			stop()
 			os.Exit(1)
 		}
 		return

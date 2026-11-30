@@ -80,7 +80,7 @@ test("Model for new threads, and the daily brief posts in the chat at its time",
   await expect(app.getByTestId("brief-time")).toHaveValue(hour);
   await app.goto(`${broker.url}/p/${p}`);
   const brief = app.getByTestId("brief");
-  await expect(brief).toContainText("Morning brief", { timeout: 10_000 });
+  await expect(brief).toContainText("Daily brief", { timeout: 10_000 });
   await expect(brief).toContainText("1 thread working");
   // Once a day.
   await app.reload();

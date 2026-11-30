@@ -105,6 +105,8 @@ func (s *Service) Ask(ctx context.Context, d *fleet.Machine, ask *pb.ApprovalAsk
 			return &pb.ApprovalDecision{Decision: "deny", Reason: ap.Detail + " is blocked in Settings > Network"}, nil
 		}
 		return &pb.ApprovalDecision{Decision: "deny", Reason: "Blocked by policy: this action is never allowed"}, nil
+	case policy.Ask:
+		// Asked below.
 	}
 	if unattended {
 		return s.RefuseUnattended(ctx, t, ap.Detail), nil
@@ -270,7 +272,7 @@ func (s *Service) waiter(id string) chan *pb.ApprovalDecision {
 	return ch
 }
 
-func (s *Service) await(ctx context.Context, runID, id string, ch chan *pb.ApprovalDecision) (*pb.ApprovalDecision, error) {
+func (s *Service) await(ctx context.Context, _, _ string, ch chan *pb.ApprovalDecision) (*pb.ApprovalDecision, error) {
 	select {
 	case d := <-ch:
 		// Re-broadcast for other waiters on the same collapsed card.
@@ -340,8 +342,10 @@ func (s *Service) Resolve(ctx context.Context, who auth.Identity, res *pb.Approv
 	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" && ap.Action != "peer_message" && ap.Action != "push_branch" {
 		parts := strings.SplitN(row.Pattern, "|", 3)
 		if len(parts) == 3 {
-			rule := policy.Rule{Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,
-				ID: ids.New("rule"), CreatedBy: who.Name, CreatedMs: time.Now().UnixMilli()}
+			rule := policy.Rule{
+				Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,
+				ID: ids.New("rule"), CreatedBy: who.Name, CreatedMs: time.Now().UnixMilli(),
+			}
 			if rs := res.Rule; rs != nil {
 				// A capability rule always covers one node's command, whatever the arguments.
 				if strings.TrimSpace(rs.Pattern) != "" && ap.Action != "capability" {

@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,8 +13,9 @@ import (
 	"example.com/app/services/internal/broker/eventlog"
 )
 
-// BriefTick posts each project's daily brief (Settings › Approvals › Daily brief) once a day, in the hour after its
-// time in your time zone. It says what is working, what needs you, what finished, and the topics you picked.
+// BriefTick posts each project's daily brief (Settings › Approvals › Daily brief) at most once a day, in the hour
+// after its time in your time zone. It says what is working, what needs you, what finished, and the topics you picked.
+// A brief that would say what the project's last one said is not posted: no news, no brief.
 func (s *Coordinator) BriefTick(ctx context.Context) {
 	st := s.host.Settings(ctx)
 	if st.BriefTime == "" {
@@ -40,8 +42,24 @@ func (s *Coordinator) BriefTick(ctx context.Context) {
 		}
 		_ = s.q.PutSetting(ctx, store.PutSettingParams{Key: key, Value: []byte(`"` + day + `"`)})
 		b := s.composeBrief(ctx, p.ID, st.BriefTopics, at.Add(-24*time.Hour))
+		words, saidKey := briefWords(b), "brief.said."+p.ID
+		var prev string
+		if v, err := s.q.GetSetting(ctx, saidKey); err == nil && json.Unmarshal(v, &prev) == nil && prev == words {
+			continue
+		}
+		said, _ := json.Marshal(words)
+		_ = s.q.PutSetting(ctx, store.PutSettingParams{Key: saidKey, Value: said})
 		s.host.Emit(ctx, eventlog.ChatStream(p.ID), &pb.StreamEvent{Id: "brief:" + day, Kind: "brief.posted", Body: &pb.StreamEvent_BriefPosted{BriefPosted: b}})
 	}
+}
+
+// briefWords is what a brief says, to tell a new one from a repeat.
+func briefWords(b *pb.BriefPosted) string {
+	lines := make([]string, 0, len(b.Items))
+	for _, it := range b.Items {
+		lines = append(lines, it.State+": "+it.Text)
+	}
+	return strings.Join(lines, "\n")
 }
 
 func (s *Coordinator) composeBrief(ctx context.Context, project string, topics []string, since time.Time) *pb.BriefPosted {
@@ -122,7 +140,7 @@ func (s *Coordinator) composeBrief(ctx context.Context, project string, topics [
 	if len(items) == 0 {
 		add("done", "Nothing needs you")
 	}
-	return &pb.BriefPosted{Text: "Morning brief", Items: items}
+	return &pb.BriefPosted{Text: "Daily brief", Items: items}
 }
 
 func loginWord(login string) string {

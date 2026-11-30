@@ -1,5 +1,7 @@
-//! UniFFI surface for Swift. `cargo xtask apple` builds the XCFramework and bindings.
+//! `UniFFI` surface for Swift. `cargo xtask apple` builds the `XCFramework` and bindings.
 //! Swift owns the socket and hands every stream event (protojson) to [`Core`]; views come back as records.
+// Exported functions take owned values: that is the shape UniFFI generates the Swift bindings from.
+#![allow(clippy::needless_pass_by_value)]
 
 use std::sync::Mutex;
 
@@ -21,7 +23,7 @@ pub enum CoreError {
 impl std::fmt::Display for CoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            CoreError::BadEvent { message } => f.write_str(message),
+            Self::BadEvent { message } => f.write_str(message),
         }
     }
 }

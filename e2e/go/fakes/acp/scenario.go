@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 )
 
@@ -33,14 +34,14 @@ type Step struct {
 	Limit   bool                `json:"limit,omitempty"`
 }
 
-var keyVars = map[string]string{"ANTHROPIC_API_KEY": "anthropic", "OPENAI_API_KEY": "openai", "OPENROUTER_API_KEY": "openrouter",
+var keyVars = map[string]string{
+	"ANTHROPIC_API_KEY": "anthropic", "OPENAI_API_KEY": "openai", "OPENROUTER_API_KEY": "openrouter",
 	"GOOGLE_GENERATIVE_AI_API_KEY": "google", "XAI_API_KEY": "xai", "OPENCODE_API_KEY": "opencode", "CLAUDE_CODE_OAUTH_TOKEN": "claude",
-	"GEMINI_API_KEY": "google", "GOOGLE_API_KEY": "google"}
+	"GEMINI_API_KEY": "google", "GOOGLE_API_KEY": "google",
+}
 
 func merge(a, b map[string]any) map[string]any {
-	for k, v := range b {
-		a[k] = v
-	}
+	maps.Copy(a, b)
 	return a
 }
 

@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -40,8 +41,10 @@ const (
 )
 
 // enabled are the members this daemon can carry out on its screens; the rest are withheld from the model.
-var enabled = map[string]bool{"screenshot": true, "left_click": true, "right_click": true, "double_click": true,
-	"type": true, "key": true, "scroll": true, "wait": true}
+var enabled = map[string]bool{
+	"screenshot": true, "left_click": true, "right_click": true, "double_click": true,
+	"type": true, "key": true, "scroll": true, "wait": true,
+}
 
 func toolset() anthropic.BetaToolUnionParam {
 	off := param(false)
@@ -87,7 +90,7 @@ func (adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 		client: anthropic.NewClient(opts...), spec: s, model: model, dir: dir,
 		items: make(chan harness.Item, 256), inbox: make(chan string, 16), done: make(chan struct{}),
 	}
-	p.ctx, p.cancel = context.WithCancel(context.WithoutCancel(ctx))
+	p.ctx, p.cancel = context.WithCancel(context.WithoutCancel(ctx)) //nolint:gosec // G118: Close calls p.cancel
 	p.session = s.Resume
 	if p.session == "" || !p.load() {
 		p.session = ids.New("cus")
@@ -162,7 +165,7 @@ func (p *proc) save() {
 }
 
 func (p *proc) emit(id string, ev *pb.StreamEvent) {
-	ev.Id, ev.TsMs, ev.Turn = id, time.Now().UnixMilli(), fmt.Sprint(p.turn)
+	ev.Id, ev.TsMs, ev.Turn = id, time.Now().UnixMilli(), strconv.Itoa(p.turn)
 	select {
 	case p.items <- harness.Item{Event: ev}:
 	case <-p.ctx.Done():
@@ -194,7 +197,7 @@ func (p *proc) run() {
 
 // loop runs one turn: ask the model, carry out its tool calls, repeat until it answers without a tool.
 func (p *proc) loop(ctx context.Context) (reason string, cost float64) {
-	for step := 0; step < maxSteps; step++ {
+	for step := range maxSteps {
 		p.mu.Lock()
 		params := anthropic.BetaMessageNewParams{
 			Model: p.model, MaxTokens: 16000, Messages: p.msgs, Tools: p.tools,
@@ -215,12 +218,13 @@ func (p *proc) loop(ctx context.Context) (reason string, cost float64) {
 			p.emit(fmt.Sprintf("m:%d:%d:error", p.turn, step), &pb.StreamEvent{Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "The model could not be reached: " + short(err)}}})
 			return "error", cost
 		}
-		cost += price(string(res.Model), res.Usage)
+		cost += price(res.Model, &res.Usage)
 		p.mu.Lock()
 		p.msgs = append(p.msgs, res.ToParam())
 		p.mu.Unlock()
 		var uses []anthropic.BetaToolUseBlock
-		for i, b := range res.Content {
+		for i := range res.Content {
+			b := &res.Content[i]
 			switch b.Type {
 			case "text":
 				if t := strings.TrimSpace(b.Text); t != "" {
@@ -290,7 +294,9 @@ func (p *proc) runTools(ctx context.Context, uses []anthropic.BetaToolUseBlock) 
 		} else if computer && len(res.Image) > 0 && u.Name == "screenshot" {
 			r.Content = []anthropic.BetaToolResultBlockParamContentUnion{{OfImage: &anthropic.BetaImageBlockParam{
 				Source: anthropic.BetaImageBlockParamSourceUnion{OfBase64: &anthropic.BetaBase64ImageSourceParam{
-					Data: base64.StdEncoding.EncodeToString(res.Image), MediaType: "image/jpeg"}}}}}
+					Data: base64.StdEncoding.EncodeToString(res.Image), MediaType: "image/jpeg",
+				}},
+			}}}
 		} else if computer {
 			r.Content = text("OK")
 		} else {
@@ -405,7 +411,7 @@ func titleOf(name string, in json.RawMessage) string {
 }
 
 // price is the request's cost in dollars; the broker adds it to the API key's spend for the day.
-func price(model string, u anthropic.BetaUsage) float64 {
+func price(model string, u *anthropic.BetaUsage) float64 {
 	in, out := 4.0, 20.0
 	switch {
 	case strings.HasPrefix(model, "claude-opus-5-5"):

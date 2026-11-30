@@ -53,8 +53,10 @@ func (a *Auth) appleStart(w http.ResponseWriter, r *http.Request) {
 	sid := a.newState(st)
 	// Apple posts the answer back cross-site, so this cookie must be SameSite=None (and needs https).
 	http.SetCookie(w, &http.Cookie{Name: "app_oauth", Value: sid, Path: "/v1/auth/", MaxAge: 600, HttpOnly: true, Secure: true, SameSite: http.SameSiteNoneMode})
-	q := url.Values{"client_id": {c.ClientID}, "redirect_uri": {a.redirectURI("apple")}, "response_type": {"code"},
-		"response_mode": {"form_post"}, "scope": {"name email"}, "state": {sid}}
+	q := url.Values{
+		"client_id": {c.ClientID}, "redirect_uri": {a.redirectURI("apple")}, "response_type": {"code"},
+		"response_mode": {"form_post"}, "scope": {"name email"}, "state": {sid},
+	}
 	http.Redirect(w, r, c.base()+"/auth/authorize?"+q.Encode(), http.StatusFound)
 }
 
@@ -84,7 +86,7 @@ func (a *Auth) appleCallback(w http.ResponseWriter, r *http.Request) {
 		a.back(w, r, "linked:apple")
 		return
 	}
-	uid := ""
+	var uid string
 	if u, err := a.q.UserByApple(ctx, ptext(sub)); err == nil {
 		uid = u.ID
 	} else if a.ownerCount(ctx) == 0 && a.setupOK(st.setup) {

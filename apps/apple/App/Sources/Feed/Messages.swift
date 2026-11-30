@@ -251,7 +251,7 @@ struct TimeMark: View {
     let ts: Int64
 
     var body: some View {
-        Text(verbatim: Fmt.clock(ts))
+        Text(verbatim: Fmt.mark(ts))
             .font(Theme.mono(14))
             .foregroundStyle(Theme.text3)
             .frame(maxWidth: .infinity)

@@ -105,7 +105,7 @@ func deviceLogin(ctx context.Context, cmd *exec.Cmd, urlRe, codeRe *regexp.Regex
 	cmd.Stdout, cmd.Stderr = pw, pw
 	procgroup.Own(cmd)
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("%w: %v", harness.ErrNoDevice, err)
+		return fmt.Errorf("%w: %w", harness.ErrNoDevice, err)
 	}
 	exited := make(chan error, 1)
 	go func() {
@@ -145,7 +145,7 @@ func deviceLogin(ctx context.Context, cmd *exec.Cmd, urlRe, codeRe *regexp.Regex
 	case d := <-got:
 		onCode(d)
 	case err := <-exited:
-		return fmt.Errorf("%w: %v %s", harness.ErrNoDevice, err, tail())
+		return fmt.Errorf("%w: %w %s", harness.ErrNoDevice, err, tail())
 	case <-ctx.Done():
 		_ = procgroup.Kill(cmd)
 		return errors.New("the sign-in was stopped")

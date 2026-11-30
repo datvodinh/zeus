@@ -39,7 +39,7 @@ func xvfb(t *testing.T) string {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	w.Close()
+	_ = w.Close()
 	t.Cleanup(func() { _ = cmd.Process.Kill(); _ = cmd.Wait() })
 	n, err := bufio.NewReader(r).ReadString('\n')
 	if err != nil {
@@ -74,8 +74,10 @@ func TestRealScreen(t *testing.T) {
 	br, app := b.Owner()
 	pr := kit.NewProject(t, app, "Desk")
 	b.StartCoordinator(kit.CoordStart)
-	m := b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerHost,
-		HostScreen: "uv run --quiet --project " + filepath.Join(stack.Root, "sidecars", "sandbox") + " python -m sandbox host --display " + display})
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "desk", Role: "computer", Scenario: workerHost,
+		HostScreen: "uv run --quiet --project " + filepath.Join(stack.Root, "sidecars", "sandbox") + " python -m sandbox host --display " + display,
+	})
 
 	machine, sc := machineScreen(t, app)
 	if !sc.Sandbox || !sc.Host || sc.HostOn || sc.AgentsOnHost {

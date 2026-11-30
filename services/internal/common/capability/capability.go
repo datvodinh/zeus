@@ -40,7 +40,7 @@ func Check(c *pb.CapabilityCommand) error {
 		}
 		if a.Pattern != "" {
 			if _, err := regexp.Compile(a.Pattern); err != nil {
-				return fmt.Errorf("%s: argument %s pattern: %v", c.Name, a.Name, err)
+				return fmt.Errorf("%s: argument %s pattern: %w", c.Name, a.Name, err)
 			}
 		}
 	}

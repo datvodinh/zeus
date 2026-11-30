@@ -18,7 +18,7 @@ export function Onb({
   return (
     <div className="center-page dk">
       <div className="onb" data-testid={testId}>
-        {(onBack || onSkip) && (
+        {(onBack ?? onSkip) && (
           <div className="onbhead">
             {onBack && (
               <button

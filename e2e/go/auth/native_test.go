@@ -163,7 +163,7 @@ func TestNativeAppSignIn(t *testing.T) {
 	pageSheet := newSheet(t, b)
 	tk := ticket(t, app)
 	res, err := pageSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=register&scheme=" + appScheme + "&ticket=" + tk)
-	if err != nil || res.StatusCode != 200 || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/html") {
+	if err != nil || res.StatusCode != http.StatusOK || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/html") {
 		t.Fatalf("passkey page %v %v", err, res)
 	}
 	_ = res.Body.Close()
@@ -179,10 +179,10 @@ func TestNativeAppSignIn(t *testing.T) {
 		t.Fatalf("passkeys after the page %v", s)
 	}
 	// A ticket works once, and only for the app's own scheme.
-	if r, _ := newSheet(t, b).http.Get(b.URL + "/v1/auth/web/passkey?mode=register&scheme=" + appScheme + "&ticket=" + tk); r.StatusCode == 200 {
+	if r, _ := newSheet(t, b).http.Get(b.URL + "/v1/auth/web/passkey?mode=register&scheme=" + appScheme + "&ticket=" + tk); r.StatusCode == http.StatusOK {
 		t.Fatal("a ticket worked twice")
 	}
-	if r, _ := newSheet(t, b).http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=evil.example&ticket=" + ticket(t, app)); r.StatusCode == 200 {
+	if r, _ := newSheet(t, b).http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=evil.example&ticket=" + ticket(t, app)); r.StatusCode == http.StatusOK {
 		t.Fatal("the passkey page served an unknown scheme")
 	}
 	if st, _ := anon.Post("/v1/auth/native/ticket", nil); st != 401 {
@@ -199,7 +199,7 @@ func TestNativeAppSignIn(t *testing.T) {
 		t.Fatal("the app socket opened before the second factor")
 	}
 	loginSheet := newSheet(t, b)
-	if r, err := loginSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=login&scheme=" + appScheme + "&ticket=" + ticket(t, phone)); err != nil || r.StatusCode != 200 {
+	if r, err := loginSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=login&scheme=" + appScheme + "&ticket=" + ticket(t, phone)); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("login page %v %v", err, r)
 	}
 	if st := loginSheet.browser(pk).SignIn(); st != 200 {
@@ -213,7 +213,7 @@ func TestNativeAppSignIn(t *testing.T) {
 
 	// Step-up for production on the page confirms the app's own session.
 	stepSheet := newSheet(t, b)
-	if r, err := stepSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=" + appScheme + "&ticket=" + ticket(t, phone)); err != nil || r.StatusCode != 200 {
+	if r, err := stepSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=" + appScheme + "&ticket=" + ticket(t, phone)); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("step-up page %v %v", err, r)
 	}
 	kit.StepUp(t, stepSheet.browser(pk))
@@ -223,14 +223,14 @@ func TestNativeAppSignIn(t *testing.T) {
 
 	// An app with no session (an owner with only a passkey): the page runs without a ticket, the passkey alone signs
 	// in, and the new session comes back to the app as a redeem code, leaving none in the sheet.
-	if r, _ := newSheet(t, b).http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=" + appScheme); r.StatusCode == 200 {
+	if r, _ := newSheet(t, b).http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=" + appScheme); r.StatusCode == http.StatusOK {
 		t.Fatal("step-up page opened without a ticket")
 	}
 	if st, _ := b.NewBrowser().Post("/v1/auth/native/handback", nil); st != 401 {
 		t.Fatalf("handback without a session: %d", st)
 	}
 	firstSheet := newSheet(t, b)
-	if r, err := firstSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=login&scheme=" + appScheme); err != nil || r.StatusCode != 200 {
+	if r, err := firstSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=login&scheme=" + appScheme); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("ticketless login page %v %v", err, r)
 	}
 	if firstSheet.hasSession() {

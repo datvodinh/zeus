@@ -17,7 +17,7 @@ import (
 
 func get(t *testing.T, url string, header ...string) (*http.Response, []byte) {
 	t.Helper()
-	req, _ := http.NewRequest("GET", url, nil)
+	req, _ := http.NewRequest(http.MethodGet, url, nil)
 	for i := 0; i+1 < len(header); i += 2 {
 		req.Header.Set(header[i], header[i+1])
 	}
@@ -97,7 +97,7 @@ func TestWebAppIsCompressedAndCached(t *testing.T) {
 	// The page, and any app path that falls back to it, is compressed and checked on every load.
 	for _, path := range []string{"/", "/index.html", "/projects/p_1/threads/th_1"} {
 		res, body = get(t, b.URL+path, "Accept-Encoding", "gzip")
-		if res.StatusCode != 200 || res.Header.Get("Cache-Control") != "no-cache" || res.Header.Get("Content-Encoding") != "gzip" || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
+		if res.StatusCode != http.StatusOK || res.Header.Get("Cache-Control") != "no-cache" || res.Header.Get("Content-Encoding") != "gzip" || !strings.Contains(res.Header.Get("Content-Type"), "text/html") {
 			t.Fatalf("%s: status %d, cache %q, encoding %q, type %q", path, res.StatusCode, res.Header.Get("Cache-Control"), res.Header.Get("Content-Encoding"), res.Header.Get("Content-Type"))
 		}
 		zr, _ := gzip.NewReader(bytes.NewReader(body))

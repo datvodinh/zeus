@@ -17,7 +17,7 @@ const workerBrief = `{"rules":[
 ]}`
 
 // The daily brief arrives in each project's chat at its time in your time zone, once a day, with the topics you
-// picked; a quiet project says nothing needs you.
+// picked; a quiet project says nothing needs you. A brief that would repeat the last one is not posted.
 func TestDailyBrief(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -60,7 +60,7 @@ func TestDailyBrief(t *testing.T) {
 			t.Fatalf("brief lacks %q:\n%s", want, got)
 		}
 	}
-	if brief.Text != "Morning brief" || ev.Kind != "brief.posted" {
+	if brief.Text != "Daily brief" || ev.Kind != "brief.posted" {
 		t.Fatalf("brief %+v", ev)
 	}
 	q := app.Wait("chat:"+quiet.Id, 15*time.Second, "brief in Quiet", func(ev *pb.StreamEvent) bool { return ev.GetBriefPosted() != nil }).GetBriefPosted()
@@ -81,6 +81,26 @@ func TestDailyBrief(t *testing.T) {
 	}
 	if n != 1 {
 		t.Fatalf("%d briefs after a restart", n)
+	}
+
+	// No news, no brief: the next day both briefs would say what the last ones said, so neither is posted again.
+	b.Stop()
+	b.SQL(`UPDATE settings SET value = '"2000-01-01"' WHERE key LIKE 'brief.last.%'`)
+	b.Start()
+	app2 = br.Open()
+	app2.Subscribe("chat:" + pr.Id)
+	app2.Subscribe("chat:" + quiet.Id)
+	time.Sleep(4 * time.Second)
+	for _, id := range []string{pr.Id, quiet.Id} {
+		n = 0
+		for _, ev := range app2.Events("chat:" + id) {
+			if ev.GetBriefPosted() != nil {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Fatalf("%d briefs in %s after a day with no news, want the first one only", n, id)
+		}
 	}
 
 	// Off: an empty time posts nothing (a fresh project would otherwise get one).

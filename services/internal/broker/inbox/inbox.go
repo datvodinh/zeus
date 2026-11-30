@@ -67,8 +67,10 @@ type Service struct {
 }
 
 func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, a *auth.Auth, logger *slog.Logger, host Host) *Service {
-	return &Service{cfg: cfg, pool: pool, q: q, auth: a, logger: logger, host: host,
-		approvals: map[string]chan *pb.ApprovalDecision{}, hostsSeen: map[string]bool{}, questionWaits: map[string]chan *pb.Question{}}
+	return &Service{
+		cfg: cfg, pool: pool, q: q, auth: a, logger: logger, host: host,
+		approvals: map[string]chan *pb.ApprovalDecision{}, hostsSeen: map[string]bool{}, questionWaits: map[string]chan *pb.Question{},
+	}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

@@ -134,7 +134,9 @@ func ForModes(modes map[string]string, net Network) []Rule {
 		Rule{Effect: Ask, Firm: true, Env: []string{"prod"}, Action: []string{"capability"}, WriteOnly: true, Note: "production: capability writes"},
 		Rule{Effect: Ask, Firm: true, Action: []string{"shell", "push"}, Publishes: true, Note: "publishing"},
 		Rule{Effect: Allow, Action: []string{"file_read", "search"}},
-		Rule{Effect: Allow, Action: []string{"network"}, Host: []string{"@egress-allowlist"}},
+		// A connection is never a card: a host is reached or refused (the block list, "only listed hosts"), in
+		// every mode, "ask every step" included.
+		Rule{Effect: Allow, Action: []string{"network"}},
 	)
 	for _, env := range []string{"dev", "staging", "prod"} {
 		switch Mode(modes, env) {
@@ -292,7 +294,7 @@ func actionMatch(rule, action string) bool {
 
 func globAny(patterns, s string) bool {
 	s = strings.TrimSpace(s)
-	for _, p := range strings.Split(patterns, "|") {
+	for p := range strings.SplitSeq(patterns, "|") {
 		p = strings.TrimSpace(p)
 		if p == "" {
 			continue

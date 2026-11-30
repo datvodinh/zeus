@@ -84,7 +84,8 @@ func (s *Hub) runLost(ctx context.Context, d *fleet.Machine, r store.Run) {
 		return
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "lost:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-		Text: d.Name + " restarted, so this run started again from where it stopped"}}})
+		Text: d.Name + " restarted, so this run started again from where it stopped",
+	}}})
 	prompt := "Continue where you stopped. The goal: " + t.Goal
 	if summary != "" {
 		prompt += "\n\nWhere you were: " + summary

@@ -127,11 +127,10 @@ export function SignInScreen({
               placeholder="Code"
               maxLength={6}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              onChange={(e) => setCode(e.target.value.replaceAll(/\D/g, ""))}
               className="mono"
               style={{ textAlign: "center", letterSpacing: 6 }}
               data-testid="code"
-              // biome-ignore lint/a11y/noAutofocus: the code field is the only thing to do here
               autoFocus
             />
           </>
