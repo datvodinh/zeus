@@ -15,14 +15,14 @@ export default {
     css: {
       transformGroup: "css",
       buildPath: "../packages/tokens/",
-      files: [{ destination: "tokens.css", format: "css/variables" }],
+      files: [{ destination: "tokens.gen.css", format: "css/variables" }],
     },
     swift: {
       transforms: ["attribute/cti", "name/camel", "color/ColorSwiftUI", "size/swift/px"],
       buildPath: "../apps/apple/Shared/Sources/Tokens/",
       files: [
         {
-          destination: "Tokens.swift",
+          destination: "Tokens.gen.swift",
           format: "ios-swift/enum.swift",
           options: { className: "Tokens", import: ["SwiftUI"] },
         },

@@ -221,7 +221,7 @@ func fileSub(_ e: Protocol_V1_FileEntry, size: Bool = true) -> Text {
 
 extension EnvironmentValues {
     /// Opens a file full screen, from the nearest screen that hosts the viewer.
-    @Entry var openFile: (@MainActor @Sendable (FileOpen) -> Void)? = nil
+    @Entry var openFile: (@MainActor @Sendable (FileOpen) -> Void)?
 }
 
 private struct FileHost: ViewModifier {

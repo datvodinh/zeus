@@ -65,7 +65,7 @@ enum MacPaletteHits {
             Group(head: "Projects", hits: Array(projects)),
             Group(head: "Threads", hits: Array(threads)),
             Group(head: "Messages", hits: Array(messages)),
-            Group(head: "Files", hits: named + inside),
+            Group(head: "Files", hits: named + inside)
         ]
         .filter { !$0.hits.isEmpty }
     }

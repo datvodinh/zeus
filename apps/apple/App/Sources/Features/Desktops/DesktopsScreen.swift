@@ -73,8 +73,7 @@ struct DesktopPicture: View {
                 Rectangle().fill(Theme.bg3)
                 if let image {
                     Image(platform: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
+                        .resizable().scaledToFit()
                         .accessibilityIdentifier(thumb ? "desktop-thumb" : "live-frame")
                 } else if desktop.state == "booting" || live {
                     ProgressView().controlSize(.small)

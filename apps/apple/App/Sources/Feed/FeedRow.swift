@@ -29,6 +29,8 @@ struct FeedRowView: View {
     }
 
     @ViewBuilder
+    // One case per kind of feed item, each a line or two.
+    // swiftlint:disable:next cyclomatic_complexity
     private func item(_ it: Item) -> some View {
         switch it {
         case .message(let id, let ts, let author, let authorName, let text, _, _, let outputs, let files, let thread, let threadTitle, let mk):

@@ -1,7 +1,7 @@
 # design
 
 `tokens.json` (DTCG, dark first) and `components.json` (frozen names, props, states). `mise run //design:gen` writes
-`packages/tokens/tokens.css`, `apps/apple/Shared/Sources/Tokens/Tokens.swift` and both component contracts.
+`packages/tokens/tokens.gen.css`, `apps/apple/Shared/Sources/Tokens/Tokens.gen.swift` and both component contracts.
 `fixtures/<Component>/<state>.json` feed Storybook and SwiftUI Previews. `prototype/` is reference, not app code.
 
 `icons.json` is the shared project icon set and palette (contract v1.22): neutral keys on the wire, mapped to an SF

@@ -62,7 +62,7 @@ enum PhoneTab: Hashable {
 
 extension EnvironmentValues {
     /// iPhone: the tab whose stack a screen is in.
-    @Entry var phoneTab: PhoneTab? = nil
+    @Entry var phoneTab: PhoneTab?
 }
 
 /// Words typed in the composer to answer a question.

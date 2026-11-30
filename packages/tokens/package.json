@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./tokens.css": "./tokens.css"
+    "./tokens.css": "./tokens.gen.css"
   },
   "files": [
-    "tokens.css"
+    "tokens.gen.css"
   ]
 }
