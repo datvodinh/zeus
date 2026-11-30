@@ -1,0 +1,52 @@
+# Performance
+
+How fast the paths people wait on are, how they are measured, and what a change did to them. The numbers are from
+the Linux server (Core i5-14600K, NVMe, Postgres 18 in Docker with `synchronous_commit=on`), the real binaries, and
+fake agents that answer at once, so they show what the system itself adds. A real model's own wait comes on top.
+
+## Measure
+
+```sh
+mise run perf                                  # every speed test, one PERF line per number
+cd e2e/go && PERF=1 go test -count=1 -v -run TestSpeedIngest ./perf    # one of them
+PERF_EVENTS=100000 PERF=1 go test -count=1 -v -run TestSpeedOpenLongThread ./perf
+```
+
+The tests are `e2e/go/perf`. They are skipped unless `PERF=1`, so `mise run e2e:go` passes over them. Run them twice
+and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
+
+| Test | What it times |
+| --- | --- |
+| `TestSpeedOpenLongThread` | A new device opening a long thread: `subscribe` from seq 0 until the answer, over a seeded thread (default 20,064 events: streamed thoughts and answers, tool calls with output). `open_thread.fold_print` is a fingerprint of the folded result; a change to replay must leave it the same |
+| `TestSpeedIngest` | The broker taking in live output on the coordinator socket: one event per call (a streaming reply) and 200 per call (a burst) |
+| `TestSpeedChatSend` | Your message: `chat.send` until it is back on the chat stream |
+| `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the host process starting, its tools connecting, the text streaming back |
+| `TestSpeedStartThread` | Your message until the thread exists, and until its agent's first words on a paired machine |
+| `TestSpeedStartup` | The broker from start until `/v1/health` answers, on a migrated database |
+
+## Numbers
+
+Baseline, `main` at `bc73ffa` (2026-11-30), medians of two runs:
+
+| Path | Baseline |
+| --- | --- |
+| Open a 20,064-event thread | 370 ms (20,064 events sent for 2,128 items on screen) |
+| Open a 100,056-event thread | 1,984 ms |
+| Take in one event | 3.5 ms (p95 4.8 ms) |
+| Take in a burst of 200 events | 61 ms (3,300 events/s) |
+| Send a chat message | 6.3 ms (p95 8.9 ms) |
+| First words of a reply | 44 ms |
+| Start a thread | 83 ms to the thread, 196 ms to its first words |
+| Broker start | 52 ms |
+| Web app, first load | 1,902,651 bytes of HTML, JS, CSS and wasm, uncompressed; nothing cached between visits |
+
+## Where the time is
+
+- The system's own share of a turn is small: about 45 ms before a reply's first words and under 200 ms before a new
+  thread's. What you wait for in practice is the model and the harness CLI starting (the coordinator starts its host
+  process again for every wake, see [coordinator.md](coordinator.md)). Keeping that process warm between wakes is the
+  one change left that a person would feel on every message; it is not built.
+- A single write (one event, one chat message) is one Postgres commit with a disk flush: 3 to 6 ms. Turning the flush
+  off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.
+- Opening a thread costs about 18 µs per stored event, and a stream stores every delta of every streamed message
+  until retention compacts it after 30 days ([architecture.md](architecture.md#streams)).

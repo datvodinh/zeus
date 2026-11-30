@@ -62,10 +62,13 @@ func seedThread(t *testing.T, b *stack.Broker, stream string, events int) int {
 	defer func() { _ = c.Close(ctx) }()
 	var rows [][]any
 	seq := int64(0)
+	// The events carry a fixed time, so the same seed folds to the same print on every run; their rows are an
+	// hour old, well inside the retention window.
+	fixed := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli()
 	now := time.Now().Add(-time.Hour)
 	add := func(id string, body *pb.StreamEvent) {
 		seq++
-		body.Stream, body.Seq, body.Id, body.Visibility, body.TsMs = stream, uint64(seq), id, "chat", now.UnixMilli()+seq
+		body.Stream, body.Seq, body.Id, body.Visibility, body.TsMs = stream, uint64(seq), id, "chat", fixed+seq
 		j, err := protojson.Marshal(body)
 		if err != nil {
 			t.Fatal(err)

@@ -21,6 +21,7 @@ Start with the overview, then read the page for the part you are changing.
 | [development.md](development.md) | Working in the repo: tools, codegen, tests (end-to-end only), workflows and lanes |
 | [structure.md](structure.md) | Where code goes in every language, the size limits, and the check that enforces them |
 | [ci.md](ci.md) | What runs on GitHub (only release and deploy) and which tests to run before you push |
+| [performance.md](performance.md) | How fast the paths people wait on are, the speed tests (`mise run perf`), and the numbers before and after each change |
 | [apple-runner.md](apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
 | [public-release.md](public-release.md) | The public repository: what is published, how the snapshot is made, what stays private |
 | [gaps.md](gaps.md) | Every known difference between the design and the code, in one list |
