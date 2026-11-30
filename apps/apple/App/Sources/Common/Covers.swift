@@ -49,8 +49,7 @@ struct CoverImage: View {
             if let t = thread, let img = Covers.shared.images[t.id] {
                 GeometryReader { g in
                     Image(platform: img)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+                        .resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                         .clipped()
                 }

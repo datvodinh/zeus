@@ -86,7 +86,6 @@ struct PairCommand: View {
     @State private var error = ""
     @State private var copied = false
 
-
     /// The command in l2 with its pairing code in semibold white.
     private func highlighted(_ cmd: String, code: String) -> AttributedString {
         var a = AttributedString(cmd)

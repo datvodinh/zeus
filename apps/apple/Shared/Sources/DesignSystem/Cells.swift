@@ -133,7 +133,7 @@ public struct Cell<Right: View>: View {
 
 extension Cell {
     public init(_ label: String, sub: String = "", mono: Bool = false, bold: Bool = false, chevron: Bool = false,
-         action: (() -> Void)? = nil, @ViewBuilder right: () -> Right) {
+                action: (() -> Void)? = nil, @ViewBuilder right: () -> Right) {
         self.label = label
         self.sub = sub
         self.mono = mono

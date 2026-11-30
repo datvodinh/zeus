@@ -164,7 +164,7 @@ enum Passkeys {
         let r = try await auth.post("/v1/auth/register/finish", [
             "id": c.credentialID.base64url, "rawId": c.credentialID.base64url, "type": "public-key",
             "response": ["clientDataJSON": c.rawClientDataJSON.base64url, "attestationObject": att.base64url,
-                         "transports": ["internal", "hybrid"]] as [String: any Sendable],
+                         "transports": ["internal", "hybrid"]] as [String: any Sendable]
         ])
         return (try? object(r))?["recoveryCodes"] as? [String] ?? []
     }
@@ -188,11 +188,11 @@ enum Passkeys {
         }
         var response: [String: any Sendable] = [
             "clientDataJSON": c.rawClientDataJSON.base64url, "authenticatorData": c.rawAuthenticatorData.base64url,
-            "signature": c.signature.base64url,
+            "signature": c.signature.base64url
         ]
         if !c.userID.isEmpty { response["userHandle"] = c.userID.base64url }
         try await auth.post("/v1/auth/\(base)/finish", [
-            "id": c.credentialID.base64url, "rawId": c.credentialID.base64url, "type": "public-key", "response": response,
+            "id": c.credentialID.base64url, "rawId": c.credentialID.base64url, "type": "public-key", "response": response
         ])
     }
 

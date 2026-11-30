@@ -137,7 +137,8 @@ struct ApprovalScreen: View {
             if !facts.isEmpty {
                 let w = max(8, (facts.map(\.key.count).max() ?? 0) + 2)
                 codeBlock(facts.map { f in
-                    Text("\(Text(verbatim: f.key.padding(toLength: w, withPad: " ", startingAt: 0)).foregroundStyle(Theme.text2))\(Text(verbatim: f.value).foregroundStyle(Theme.text))")
+                    let key = Text(verbatim: f.key.padding(toLength: w, withPad: " ", startingAt: 0)).foregroundStyle(Theme.text2)
+                    return Text("\(key)\(Text(verbatim: f.value).foregroundStyle(Theme.text))")
                 })
                 .padding(.top, 14)
                 .accessibilityIdentifier("facts")

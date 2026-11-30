@@ -2,7 +2,7 @@
 import PackageDescription
 
 // CoreFFI.xcframework is built by `mise run //apps/apple:core` (cargo xtask apple) and is not committed;
-// client_core.swift and ffi.swift beside it are the generated UniFFI bindings.
+// Sources/CoreFFI/gen holds the generated UniFFI bindings (client_core.swift, ffi.swift).
 let package = Package(
     name: "Shared",
     platforms: [.iOS("26.0"), .macOS("26.0")],

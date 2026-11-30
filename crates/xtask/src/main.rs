@@ -61,7 +61,7 @@ fn target_dir(root: &Path) -> PathBuf {
         .unwrap_or_else(|_| root.join("target"))
 }
 
-/// Writes the Swift bindings of crates/ffi to apps/apple/Shared/Sources/CoreFFI and returns the folder holding the
+/// Writes the Swift bindings of crates/ffi to apps/apple/Shared/Sources/CoreFFI/gen and returns the folder holding the
 /// C header and module map. Runs on any host: the bindings do not depend on the target.
 fn swift(root: &Path) -> Option<PathBuf> {
     if !run(Command::new("cargo")
@@ -99,24 +99,26 @@ fn swift(root: &Path) -> Option<PathBuf> {
     {
         return None;
     }
-    let sources = root.join("apps/apple/Shared/Sources/CoreFFI");
+    let sources = root.join("apps/apple/Shared/Sources/CoreFFI/gen");
     let headers = out.join("headers");
     let mut modulemap = String::from("module CoreFFIC {\n");
-    let made = std::fs::create_dir_all(&headers).and_then(|_| {
-        for name in ["client_core", "ffi"] {
-            std::fs::copy(
-                out.join(format!("{name}.swift")),
-                sources.join(format!("{name}.swift")),
-            )?;
-            std::fs::copy(
-                out.join(format!("{name}FFI.h")),
-                headers.join(format!("{name}FFI.h")),
-            )?;
-            modulemap.push_str(&format!("    header \"{name}FFI.h\"\n"));
-        }
-        modulemap.push_str("    export *\n}\n");
-        std::fs::write(headers.join("module.modulemap"), &modulemap)
-    });
+    let made = std::fs::create_dir_all(&headers)
+        .and_then(|_| std::fs::create_dir_all(&sources))
+        .and_then(|_| {
+            for name in ["client_core", "ffi"] {
+                std::fs::copy(
+                    out.join(format!("{name}.swift")),
+                    sources.join(format!("{name}.swift")),
+                )?;
+                std::fs::copy(
+                    out.join(format!("{name}FFI.h")),
+                    headers.join(format!("{name}FFI.h")),
+                )?;
+                modulemap.push_str(&format!("    header \"{name}FFI.h\"\n"));
+            }
+            modulemap.push_str("    export *\n}\n");
+            std::fs::write(headers.join("module.modulemap"), &modulemap)
+        });
     if let Err(e) = made {
         eprintln!("bindings: {e}");
         return None;

@@ -12,7 +12,7 @@
       "tools/**",
       "!**/src/gen",
       "!**/*.gen.ts",
-      "!packages/tokens/tokens.css",
+      "!packages/tokens/tokens.gen.css",
       "!tools/structure/baseline.json"
     ]
   },

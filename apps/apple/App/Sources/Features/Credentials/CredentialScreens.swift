@@ -18,7 +18,7 @@ struct CredentialsScreen: View {
         let list = creds.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         let groups: [(String, [Credential])] = [
             ("Accounts", list.filter { $0.env.isEmpty }), ("Dev", list.filter { $0.env == "dev" }),
-            ("Staging", list.filter { $0.env == "staging" }), ("Production", list.filter { $0.env == "prod" }),
+            ("Staging", list.filter { $0.env == "staging" }), ("Production", list.filter { $0.env == "prod" })
         ].filter { !$0.1.isEmpty }
         let wide = !nav.compact
         let failure = failed.map { cause in

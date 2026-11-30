@@ -1,13 +1,6 @@
 {
-  "warn_only": [
-    "apps/apple/",
-    "e2e/apple/"
-  ],
-  "generated": [
-    "apps/apple/Shared/Sources/CoreFFI/",
-    "apps/apple/Shared/Sources/Tokens/Tokens.swift",
-    "packages/tokens/tokens.css"
-  ],
+  "warn_only": [],
+  "generated": [],
   "files": {},
   "folders": {
     "services/internal/broker": 20

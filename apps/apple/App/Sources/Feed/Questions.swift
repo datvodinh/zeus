@@ -66,7 +66,7 @@ final class HeldAnswers {
 
 extension EnvironmentValues {
     /// Tells the chat whether a question's panel is on screen, for the jump capsule.
-    @Entry var questionSeen: (@MainActor @Sendable (String, Bool) -> Void)? = nil
+    @Entry var questionSeen: (@MainActor @Sendable (String, Bool) -> Void)?
 }
 
 /// An option row pressed: raised2 under the finger.
