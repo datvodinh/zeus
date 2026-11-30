@@ -69,7 +69,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	}, side.Deps{
 		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Online: online, Logger: s.logger,
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth,
-		GitHub: forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, Control: controlHost{s},
+		GitHub: forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, Control: controlHost{s}, Elsewhere: elsewhere{s},
 	})
 	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
 	gh := forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}
