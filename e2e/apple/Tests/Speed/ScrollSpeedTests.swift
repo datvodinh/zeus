@@ -35,6 +35,7 @@ final class ScrollSpeedTests: AppCase {
         let feed = try await longChat(1000, gapMs: 60)
         let opts = XCTMeasureOptions()
         opts.iterationCount = 3
+        print("SAMPLE:go")
         measure(metrics: [XCTCPUMetric(application: app), XCTClockMetric()], options: opts) { swipes(feed) }
     }
 

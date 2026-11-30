@@ -211,9 +211,28 @@ jobs:
                sleep 0.25
              done) &
           fi
+          if [ -n "$SPEED_ON" ]; then
+            (for i in $(seq 1 2400); do
+               if grep -q "SAMPLE:go" "$RUNNER_TEMP/test-phone.log" 2>/dev/null; then
+                 pid="$(ps -axo pid=,command= | grep "CoreSimulator/Devices/.*\.app/" | grep -v -e Runner -e grep | awk '{print $1}' | head -n 1)"
+                 echo "SAMPLING pid=$pid"
+                 sample "$pid" 20 -mayDie -file "$RUNNER_TEMP/sample.txt" > /dev/null 2>&1 || echo "sample failed"
+                 break
+               fi
+               grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
+               sleep 0.5
+             done) &
+          fi
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
-            $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
+            $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW|SAMPL"
+          if [ -f "$RUNNER_TEMP/sample.txt" ]; then
+            wait || true
+            echo "== sample: main thread call graph (first 700 lines)"
+            awk '/^Call graph:/{on=1} on' "$RUNNER_TEMP/sample.txt" | head -n 700 | cut -c1-240
+            echo "== sample: top of stack"
+            awk '/^Sort by top of stack/{on=1} on' "$RUNNER_TEMP/sample.txt" | head -n 60 | cut -c1-200
+          fi
       - name: UI tests on iPad
         if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
         working-directory: apps/apple
