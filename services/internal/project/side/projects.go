@@ -7,11 +7,12 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
-	"github.com/jackc/pgx/v5"
 )
 
 // projectsHost is what the projects package may use from the rest of the broker.
