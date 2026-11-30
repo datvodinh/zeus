@@ -3122,11 +3122,21 @@ pub struct ProjectUpdate {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RepoList {
 }
-/// Repos returns owner/name strings.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+/// Repos returns owner/name strings, and the same with the computers that have each one.
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Repos {
     #[prost(string, repeated, tag="1")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag="2")]
+    pub items: ::prost::alloc::vec::Vec<RepoItem>,
+}
+/// RepoItem is one repository and the computers that have it (Machine ids; offline ones too).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RepoItem {
+    #[prost(string, tag="1")]
+    pub repo: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="2")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

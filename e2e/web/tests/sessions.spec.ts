@@ -14,6 +14,14 @@ test("a thread set to Ask holds messages from other threads in the Inbox's Messa
   await expect(inbound.locator("option:checked")).toHaveText("Accept · Dev");
   await inbound.selectOption("ask");
   await expect(inbound).toHaveValue("ask");
+  // The select shows the choice before the broker has it: leaving the page at once could drop the save, and the
+  // message would then be accepted instead of held.
+  await expect
+    .poll(async () => {
+      const d = await broker.do<{ threadDetail: { thread: { inbound?: string } } }>({ threadGet: { thread: target } });
+      return d.threadDetail.thread.inbound;
+    })
+    .toBe("ask");
 
   await startThread(app, broker, p, "start: notes");
   const sender = new URL(app.url()).pathname.split("/").at(-1) ?? "";

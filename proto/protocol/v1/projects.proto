@@ -48,9 +48,16 @@ message ProjectUpdate {
 // RepoList lists repositories the paired machines have, for New Project.
 message RepoList {}
 
-// Repos returns owner/name strings.
+// Repos returns owner/name strings, and the same with the computers that have each one.
 message Repos {
   repeated string repos = 1;
+  repeated RepoItem items = 2;
+}
+
+// RepoItem is one repository and the computers that have it (Machine ids; offline ones too).
+message RepoItem {
+  string repo = 1;
+  repeated string machines = 2;
 }
 
 // ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.

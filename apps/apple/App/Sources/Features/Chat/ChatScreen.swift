@@ -27,31 +27,41 @@ struct ChatScreen: View {
         let away = host.map { !$0.online } ?? false
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
-                if chat.items.isEmpty, outbox.isEmpty {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    FeedScroll(
-                        last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
-                        jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }
-                    ) {
-                        FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs, pulls: chat.pulls)
-                        ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
-                        if away, let host, outbox.isEmpty, Self.lastIsYours(chat.items) {
-                            Text("Sends when \(host.name) is back")
-                                .font(.scaled(size: 16))
-                                .foregroundStyle(Theme.text3)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                                .accessibilityIdentifier("chat-waits")
+                let empty = chat.items.isEmpty && outbox.isEmpty
+                ZStack {
+                    Color.clear
+                    if empty, let p {
+                        NewChat(project: p, host: host?.name ?? "", away: away) { text in
+                            client.outbox.send(project: project, text: text)
+                            model.haptic(.send)
                         }
+                        .transition(.opacity)
+                    } else if !empty {
+                        FeedScroll(
+                            last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
+                            jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }
+                        ) {
+                            FeedView(
+                                items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs, pulls: chat.pulls)
+                            ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
+                            if away, let host, outbox.isEmpty, Self.lastIsYours(chat.items) {
+                                Text("Sends when \(host.name) is back")
+                                    .font(.scaled(size: 16))
+                                    .foregroundStyle(Theme.text3)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                    .accessibilityIdentifier("chat-waits")
+                            }
+                        }
+                        .environment(
+                            \.questionSeen,
+                            { id, on in
+                                if on { seen.insert(id) } else { seen.remove(id) }
+                            }
+                        )
+                        .region("chat-feed")
                     }
-                    .environment(
-                        \.questionSeen,
-                        { id, on in
-                            if on { seen.insert(id) } else { seen.remove(id) }
-                        }
-                    )
-                    .region("chat-feed")
                 }
+                .animation(.easeOut(duration: 0.2), value: empty)
             } skeleton: {
                 ChatSkeleton()
             }
