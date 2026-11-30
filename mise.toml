@@ -97,6 +97,10 @@ run = [
 description = "Print the lanes a diff touches"
 run = "tools/affected/affected.sh"
 
+[tasks."publish:snapshot"]
+description = "Build the public snapshot in a new folder: one commit, no history, never pushes (docs/public-release.md)"
+run = "tools/publish/snapshot.sh"
+
 [tasks.rename]
 description = "Apply product.json (Go module path, binary names) across the repo"
 run = "tools/rename/rename.sh"

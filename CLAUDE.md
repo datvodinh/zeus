@@ -16,7 +16,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemo
 | `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
-| `tools/` | `affected` (CI lanes), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `gen-components` | |
+| `tools/` | `affected` (CI lanes), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
 | `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, structure, CI, gaps), `adr/` | |
 
 ## Commands

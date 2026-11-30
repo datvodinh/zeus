@@ -22,6 +22,7 @@ Start with the overview, then read the page for the part you are changing.
 | [structure.md](structure.md) | Where code goes in every language, the size limits, and the check that enforces them |
 | [ci.md](ci.md) | What runs on GitHub (only release and deploy) and which tests to run before you push |
 | [apple-runner.md](apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
+| [public-release.md](public-release.md) | The public repository: what is published, how the snapshot is made, what stays private |
 | [gaps.md](gaps.md) | Every known difference between the design and the code, in one list |
 | [adr/](adr/) | One decision per file |
 | [spikes/week0.md](spikes/week0.md) | What each harness CLI actually emits, recorded before the adapters were written |
