@@ -39,7 +39,7 @@ final class OnboardingTests: AppCase {
         see(el("approve-machine"), 90)
         tap("env-dev")
         tap("approve-add")
-        try await eventually("the machine is approved") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
+        try await eventually("the machine is approved; on screen: \(screen())") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         tap("continue")
 
         // First project, then its chat.
