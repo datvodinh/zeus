@@ -30,30 +30,27 @@ struct MergeBar: ViewModifier {
             }
             .safeAreaBar(edge: .bottom) {
                 if let p, Merge.shows(p) {
-                    GlassEffectContainer(spacing: 12) {
-                        VStack(spacing: 12) {
-                            if asking {
-                                Button {
-                                    asking = false
-                                    Task { await Merge.run(p, change: change, model: model) }
-                                } label: {
-                                    Merge.question(p, size: 19)
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: CGFloat(58).kit)
-                                        .contentShape(Capsule())
-                                }
-                                .buttonStyle(.plain)
-                                .glassEffect(.regular.interactive(), in: .capsule)
-                                .accessibilityIdentifier("merge-confirm")
+                    // No glass container: in one, a button's dimming does not show.
+                    VStack(spacing: 12) {
+                        if asking {
+                            Button {
+                                asking = false
+                                Task { await Merge.run(p, change: change, model: model) }
+                            } label: {
+                                Merge.question(p, size: 19)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: CGFloat(58).kit)
+                                    .contentShape(Capsule())
                             }
-                            Button("Merge") { asking = true }
-                                .buttonStyle(.pillPrimaryLarge)
-                                .disabled(asking || change.merging || Merge.waits(p))
-                                .accessibilityIdentifier("merge")
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .accessibilityIdentifier("merge-confirm")
                         }
+                        Button("Merge") { asking = true }
+                            .buttonStyle(.pillPrimaryLarge)
+                            .disabled(asking || change.merging || Merge.waits(p))
+                            .accessibilityIdentifier("merge")
                     }
-                    // Glass in a container does not take its button's own dimming.
-                    .opacity(Merge.waits(p) ? 0.4 : 1)
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.bottom, nav.desk ? 20 : 4)
                 }
