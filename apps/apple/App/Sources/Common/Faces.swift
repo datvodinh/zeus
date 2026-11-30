@@ -44,8 +44,7 @@ struct ScreenView: View {
                     .brightness(frozen ? -0.3 : 0)
             } else if let image {
                 Image(platform: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .resizable().scaledToFit()
                     .saturation(frozen ? 0 : 1)
                     .brightness(frozen ? -0.3 : 0)
                     .accessibilityIdentifier("live-frame")

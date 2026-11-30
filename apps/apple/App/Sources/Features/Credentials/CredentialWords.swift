@@ -6,7 +6,7 @@ typealias Credential = Protocol_V1_CredentialInfo
 
 let kindName = [
     "claude_token": "Claude subscription", "github_token": "GitHub", "api_key": "API key", "env_var": "Environment variable",
-    "ssh_key": "SSH key", "login": "Login", "secret": "Secret",
+    "ssh_key": "SSH key", "login": "Login", "secret": "Secret"
 ]
 
 extension Credential {

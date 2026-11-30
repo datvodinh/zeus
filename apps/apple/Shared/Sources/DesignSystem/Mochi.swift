@@ -115,6 +115,8 @@ private struct MochiLoop: UIViewRepresentable {
             if let intro { player.insert(AVPlayerItem(url: intro), after: nil) }
             looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: url), timeRange: .invalid,
                                     existingItemsOrdering: .loopingItemsFollowExistingItems)
+            // layerClass makes the layer an AVPlayerLayer.
+            // swiftlint:disable:next force_cast
             let layer = self.layer as! AVPlayerLayer
             layer.player = player
             layer.videoGravity = .resizeAspect

@@ -171,6 +171,8 @@ public final class Attachments {
     }
 
     private struct Uploaded: Decodable {
+        // The broker's JSON key.
+        // swiftlint:disable:next identifier_name
         let upload_id: String
         let path: String
     }

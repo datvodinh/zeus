@@ -97,7 +97,7 @@ private struct SkeletonFill: View {
                             stops: [
                                 .init(color: .white.opacity(0), location: 0),
                                 .init(color: .white.opacity(0.06), location: 0.5),
-                                .init(color: .white.opacity(0), location: 1),
+                                .init(color: .white.opacity(0), location: 1)
                             ],
                             startPoint: UnitPoint(x: 0, y: 0.41), endPoint: UnitPoint(x: 1, y: 0.59)
                         )
@@ -148,14 +148,16 @@ struct Loading<Content: View, Skeleton: View>: View {
                 content.transition(.opacity)
             case .skeleton:
                 if let failed {
-                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
+                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true,
+                              action: failed.retry).transition(.opacity)
                         .preference(key: LoadFailedShown.self, value: true)
                 } else {
                     skeleton.transition(.opacity)
                 }
             case .nothing:
                 if let failed {
-                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true, action: failed.retry).transition(.opacity)
+                    StateView(scene: failed.offline ? .offline : .error, title: failed.title, button: "Try Again", buttonID: "try-again", glass: true,
+                              action: failed.retry).transition(.opacity)
                         .preference(key: LoadFailedShown.self, value: true)
                 } else {
                     Color.clear
@@ -300,7 +302,6 @@ extension View {
         }
     }
 }
-
 
 private struct OnlineKey: EnvironmentKey {
     static let defaultValue = true

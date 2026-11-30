@@ -1,5 +1,8 @@
 import XCTest
 
+// The scenarios and fixtures here are JSON kept on one line.
+// swiftlint:disable line_length
+
 /// Screens captured for design review against the boards. Runs only with E2E_SHOTS=1; each picture is a
 /// kept attachment named after its board (P for iPhone, D for iPad).
 class ShotCase: AppCase {
@@ -386,3 +389,5 @@ final class ActivityShotsTests: ShotCase {
         }
     }
 }
+
+// swiftlint:enable line_length

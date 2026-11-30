@@ -98,7 +98,7 @@ enum TestHooks {
             let i = kv.firstIndex(of: "=")!
             let props: [HTTPCookiePropertyKey: Any] = [
                 .name: String(kv[..<i]), .value: String(kv[kv.index(after: i)...]),
-                .domain: url.host() ?? "127.0.0.1", .path: "/",
+                .domain: url.host() ?? "127.0.0.1", .path: "/"
             ]
             if let c = HTTPCookie(properties: props) { HTTPCookieStorage.shared.setCookie(c) }
         }

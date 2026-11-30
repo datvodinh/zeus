@@ -14,11 +14,13 @@ enum DeviceKey {
         var q: [String: Any] = [
             kSecClass as String: kSecClassKey, kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
             kSecAttrApplicationTag as String: tag(host), kSecUseDataProtectionKeychain as String: true,
-            kSecReturnRef as String: true,
+            kSecReturnRef as String: true
         ]
         if let context { q[kSecUseAuthenticationContext as String] = context }
         var out: CFTypeRef?
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let out else { return nil }
+        // A keychain query for a key class returns a SecKey; Core Foundation types have no conditional cast.
+        // swiftlint:disable:next force_cast
         return (out as! SecKey)
     }
 
@@ -26,7 +28,7 @@ enum DeviceKey {
         var priv: [String: Any] = [kSecAttrIsPermanent as String: true, kSecAttrApplicationTag as String: tag(host)]
         var attrs: [String: Any] = [
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeySizeInBits as String: 256,
-            kSecUseDataProtectionKeychain as String: true,
+            kSecUseDataProtectionKeychain as String: true
         ]
         // The simulator has no Secure Enclave and nobody to answer Face ID: its key is a plain keychain key.
         #if !targetEnvironment(simulator)
