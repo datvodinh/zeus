@@ -31,6 +31,8 @@ type Host interface {
 	ClaudeToken(ctx context.Context) []*pb.CredentialInfo
 	// CancelRevoked stops a live run whose credential was revoked; its thread goes on in a new run that leases again.
 	CancelRevoked(ctx context.Context, r store.Run)
+	// Run reads a run from whichever records hold it: the broker's own, or those of its project's computer.
+	Run(ctx context.Context, id string) (store.Run, error)
 }
 
 type Service struct {
@@ -164,7 +166,7 @@ func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.Credentia
 		return err
 	}
 	for _, run := range runs {
-		if r, err := s.q.GetRun(ctx, run); err == nil && slices.Contains([]string{"starting", "running"}, r.State) {
+		if r, err := s.host.Run(ctx, run); err == nil && slices.Contains([]string{"starting", "running"}, r.State) {
 			s.host.CancelRevoked(ctx, r)
 		}
 	}

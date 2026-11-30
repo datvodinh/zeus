@@ -108,6 +108,11 @@ func madeBy(req *pb.Request) (kind, id string) {
 		return "wake", p.CoordEvents.GetWake()
 	case *pb.Request_DiffReport:
 		return "diff", p.DiffReport.GetId()
+	case *pb.Request_LoginReport:
+		// A run's sign-in is the control side's to handle, whoever holds the run; a coordinator turn's goes with it.
+		if !strings.HasPrefix(p.LoginReport.GetRun(), "wk_") {
+			return "", ""
+		}
 	case *pb.Request_LeaseGet:
 		if p.LeaseGet.GetRun() == "" {
 			return "wake", p.LeaseGet.GetRef()

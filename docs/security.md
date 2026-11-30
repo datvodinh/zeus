@@ -211,6 +211,9 @@ With `-records-on-host` the tunnel carries more, and who is trusted for what is:
   a run it holds (the broker sends such leases to the computers that run the work today), a shared sign-in sealed
   for the computer that needs it, model lists, a push to your phones. The broker stores no conversation of such a
   project; its `inbox` and `projects` events still pass into the broker's own streams.
+- **What the control side asks the project side** (`side.call`) is the other way round: one thread or run row, a
+  thread's state or the sign-in it waits for, a run to stop, how many runs a computer has. The broker reads back only
+  what it asked for and keeps none of it; no message, tool call or file crosses in such a call.
 
 ## Sealed sign-ins
 

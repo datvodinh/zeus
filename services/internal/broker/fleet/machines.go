@@ -45,6 +45,8 @@ type MachinesHost interface {
 	// HostHarnesses are the coordinator's host harnesses; HostedProjects the projects whose coordinator runs on a computer.
 	HostHarnesses(ctx context.Context) []string
 	HostedProjects(ctx context.Context, machine string) []string
+	// Runs is how many runs are going on a computer and when it last ran one, across every place that holds projects.
+	Runs(ctx context.Context, machine string) (active int, last pgtype.Timestamptz)
 }
 
 func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *computers.Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
@@ -101,9 +103,8 @@ func (s *Machines) List(ctx context.Context) ([]*pb.Machine, error) {
 
 func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	online := s.online.Is(m.ID)
-	runs, _ := s.q.ActiveRunsOnMachine(ctx, pgval.PText(m.ID))
-	last, _ := s.q.LastRunAtOnMachine(ctx, pgval.PText(m.ID))
-	v := machinePB(m, online, len(runs), last)
+	runs, last := s.host.Runs(ctx, m.ID)
+	v := machinePB(m, online, runs, last)
 	v.CanHost, v.HostBlocker = computers.CanHost(m, s.host.HostHarnesses(ctx))
 	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
 	return v

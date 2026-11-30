@@ -6,6 +6,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 )
@@ -17,7 +18,7 @@ func (h credentialsHost) Audit(ctx context.Context, actor, action string, detail
 	h.s.audit(ctx, actor, action, detail)
 }
 
-func (h credentialsHost) ReplacePaused(ctx context.Context) { h.s.Hub.ReplacePaused(ctx) }
+func (h credentialsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h credentialsHost) TakeClaudeToken(ctx context.Context, who auth.Identity, token string) error {
 	return h.s.logins.TakeToken(ctx, who, "claude-code", token)
@@ -33,12 +34,21 @@ func (h credentialsHost) ClaudeToken(ctx context.Context) []*pb.CredentialInfo {
 }
 
 func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
+	if home := h.s.homes.Owner(ctx, "run", r.ID); home != "" {
+		// The run's project is on a computer: its project side stops the run and places the thread again.
+		_, _ = h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideCancelRevoked, Run: r.ID})
+		return
+	}
 	d := h.s.daemonFor(text(r.MachineID))
 	if d == nil {
 		return
 	}
 	h.s.Hub.ReleaseWhenStopped(r.ID)
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "credential revoked"}}})
+}
+
+func (h credentialsHost) Run(ctx context.Context, id string) (store.Run, error) {
+	return h.s.runAnywhere(ctx, id)
 }
 
 // modelsHost is what the models package needs from the broker.

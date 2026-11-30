@@ -144,11 +144,11 @@ func (s *Service) signOutShared(ctx context.Context, who auth.Identity, h string
 		return err
 	}
 	for _, id := range runs {
-		r, err := s.q.GetRun(ctx, id)
+		r, err := s.host.Run(ctx, id)
 		if err != nil || !slices.Contains([]string{"starting", "running"}, r.State) {
 			continue
 		}
-		if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil && !slices.Contains([]string{"done", "failed", "paused"}, t.State) {
+		if t, err := s.host.Thread(ctx, r.ThreadID); err == nil && !slices.Contains([]string{"done", "failed", "paused"}, t.State) {
 			s.host.SetThreadState(ctx, t.ID, "paused", PausedSignedOut, "Sign in again in Agents")
 		}
 		if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
@@ -174,7 +174,7 @@ func (s *Service) waitOnShared(ctx context.Context, d *computers.Machine, h, run
 	if what == "" {
 		what = h
 	}
-	t, err := s.q.GetThread(ctx, r.ThreadID)
+	t, err := s.host.Thread(ctx, r.ThreadID)
 	if err != nil || (t.State != "working" && t.State != "review_ready" && t.State != "needs_you") {
 		return nil //nolint:nilerr // the thread is gone or settled: nobody to tell
 	}
@@ -186,9 +186,7 @@ func (s *Service) waitOnShared(ctx context.Context, d *computers.Machine, h, run
 		t = s.host.SetThreadState(ctx, t.ID, "needs_you", why, "")
 	}
 	if t.SignIn != loginID(h) {
-		if nt, err := s.q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: t.ID, SignIn: loginID(h)}); err == nil {
-			s.host.EmitThreadState(ctx, nt)
-		}
+		s.host.SetThreadSignIn(ctx, t.ID, loginID(h))
 		go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	}
 	return nil
