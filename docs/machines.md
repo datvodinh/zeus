@@ -87,7 +87,7 @@ State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519)
 messages for this computer open with), the machine cert and the broker CA, the machine id and daemon URL, the pinned
 release key, `kept/<harness>.json` (the shared sign-ins this computer keeps for your others,
 [agents.md](agents.md#shared-sign-ins)), `homes/<harness>` (each harness's own config and sign-ins),
-`work/<thread id>` (thread folders and worktrees), `records/` on a computer that hosts a project
+`work/<thread id>` (thread folders and worktrees), `records/` and `project/` on a computer that hosts a project
 ([Records](#records)), and markers such as `codex-login-offered`.
 
 ### Connection
@@ -123,8 +123,9 @@ flowchart LR
     bin -- no --> dl["Download the pinned build,<br/>check its SHA-256, unpack"]
     bin -- yes --> init
     dl --> init["initdb on first use,<br/>then pg_ctl start on a free loopback port"]
-    init --> ready["records: ready"]
-    use --> ready
+    init --> schema["Bring the schema up to date,<br/>start the project side on it"]
+    use --> schema
+    schema --> ready["records: ready"]
 ```
 
 - **When it opens.** With the first coordinator turn or relayed call the computer gets, and at start on a computer
@@ -139,11 +140,17 @@ flowchart LR
 - **Life.** It stops with the daemon. A daemon that died leaves it running; the next one stops that server and
   starts its own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
 - **What it says.** `HostInfo.records` through the relay: `state` (`starting`, `ready`, `failed`), `engine`
-  ("PostgreSQL 17.12"), `managed`, `error` and `since_ms` (when this computer first made the database). A failure is
-  tried again after a minute.
+  ("PostgreSQL 17.12"), `managed`, `error`, `since_ms` (when this computer first made the database) and `schema`
+  (the newest migration applied). A failure is tried again after a minute.
+- **The project side runs on it.** Once the database answers, the daemon applies the same migrations the broker
+  applies to its own (`db.Up`) and starts the project side on it (`services/internal/daemon/host`): the same
+  assembly the broker runs (`internal/project/side`), with its own event log, its housekeeping every second and
+  its files in `<state>/project/blobs`. The records count as ready only after that.
 
-Today the database holds only the day it was made. The project's chat, threads and the rest move into it in the
-next steps ([gaps.md](gaps.md)); until then the broker answers for them.
+Today the database has the full schema and no rows: the broker still holds every project's chat, threads and the
+rest and answers for them, and the project side on the computer has nothing to do. What it would ask the control
+side (leases, sign-ins, your computers) is answered "unavailable" until the relay carries it. Routing a project's
+requests to this computer is the next step ([gaps.md](gaps.md)).
 
 ## Capability nodes
 

@@ -3,18 +3,25 @@
 package computers
 
 import (
+	"context"
 	"sync"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/common/wire"
 )
+
+// Link is the way to one connected computer: events go down it, and it can be closed. It is the daemon's socket
+// where the computer is connected to this process, and a relayed path where it is connected somewhere else.
+type Link interface {
+	Push(ctx context.Context, ev *pb.Event) error
+	Close(reason string)
+}
 
 // Machine is one connected computer's daemon session.
 type Machine struct {
 	ID   string
 	Name string
-	Conn *wire.Conn
+	Conn Link
 	// Connected is when this session said hello.
 	Connected time.Time
 	// Box is the key this computer takes sealed messages on, with its certificate; nil for a daemon too old to have one.
@@ -24,7 +31,7 @@ type Machine struct {
 	lastSeen time.Time
 }
 
-func NewMachine(id, name string, conn *wire.Conn) *Machine {
+func NewMachine(id, name string, conn Link) *Machine {
 	now := time.Now()
 	return &Machine{ID: id, Name: name, Conn: conn, Connected: now, lastSeen: now}
 }

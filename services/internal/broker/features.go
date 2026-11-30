@@ -67,13 +67,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		GitHub: forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, Control: controlHost{s},
 	})
 	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
-	parts := gateway.Parts{
-		Agents: f.Agents, Credentials: f.credentials, Desktops: f.Desktops, Files: f.Files,
-		Hub: f.Hub, Inbox: f.Inbox, Logins: f.logins, Messages: f.Messages, Models: f.models, Nodes: f.Nodes, Projects: f.Projects, Schedules: f.Schedules,
-		Sessions: f.Sessions, Steps: f.Steps, Relay: f.relay,
-	}
+	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Project: f.Side}
 	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
-		q, s.ca, online, pair, f.installs, s.logger, parts, f.Forge, f.Coordinator, daemonsHost{s})
+		q, s.ca, online, pair, f.installs, s.logger, parts, daemonsHost{s})
 	return f
 }
