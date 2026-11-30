@@ -22,6 +22,9 @@ struct ChatScreen: View {
         let open = chat.items.compactMap { if case .question(_, _, let q) = $0, q.state == "open" { q } else { nil } }
         let jump = open.first { !seen.contains($0.id) }
         let outbox = client.outbox.pending(project)
+        // The coordinator runs on one of your computers: while that one is off, the chat says so and messages wait.
+        let host = client.fleet().machines.first { $0.id == p?.coordinatorMachine }
+        let away = host.map { !$0.online } ?? false
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 if chat.items.isEmpty, outbox.isEmpty {
@@ -33,6 +36,13 @@ struct ChatScreen: View {
                     ) {
                         FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
                         ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
+                        if away, let host, outbox.isEmpty, Self.lastIsYours(chat.items) {
+                            Text("Sends when \(host.name) is back")
+                                .font(.scaled(size: 16))
+                                .foregroundStyle(Theme.text3)
+                                .frame(maxWidth: .infinity, alignment: .trailing)
+                                .accessibilityIdentifier("chat-waits")
+                        }
                     }
                     .environment(
                         \.questionSeen,
@@ -47,7 +57,9 @@ struct ChatScreen: View {
             }
             .safeAreaBar(edge: .top, spacing: 0) {
                 if nav.compact {
-                    ChatStatusLine(working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count))
+                    ChatStatusLine(
+                        working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
+                        away: away ? host?.name ?? "" : "")
                         .background {
                             VStack(spacing: 0) {
                                 Theme.bg
@@ -107,8 +119,14 @@ struct ChatScreen: View {
         .task(id: project) {
             nav.lastProject = project
             model.markRead(project)
-            await client.watching([Streams.chat(project)])
+            await client.watching([Streams.chat(project), Streams.fleet])
         }
+    }
+
+    /// The last thing in the chat is your own message: with the coordinator's computer off, it waits there.
+    private static func lastIsYours(_ items: [Item]) -> Bool {
+        if case .message(_, _, let author, _, _, _, _, _, _, _, _, _)? = items.last { return author == "human" }
+        return false
     }
 
     private func grid(_ ts: [ThreadVm]) -> some View {
@@ -166,13 +184,16 @@ struct PendingBubble: View {
 }
 
 /// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you" while the
-/// connection is down (component 39), or "✓ All quiet". The row is always kept, so the chat never moves when the first
+/// connection is down (component 39), "linux-01 is offline" while the coordinator's computer is off (component 54), or
+/// "✓ All quiet". The row is always kept, so the chat never moves when the first
 /// thread starts. The content scrolls under it with the soft edge.
 struct ChatStatusLine: View {
     @Environment(Client.self) private var client
     @Environment(AppModel.self) private var model
     let working: Int
     let needs: Int
+    /// The coordinator's computer, by name, while it is off.
+    var away = ""
     @State private var now = Date()
 
     var body: some View {
@@ -183,15 +204,19 @@ struct ChatStatusLine: View {
                 Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text("Offline").foregroundStyle(Theme.text2)
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if !away.isEmpty {
+                MarkGlyph(mark: .offline)
+                Text("\(away) is offline").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-away")
+                if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             } else if working == 0, needs == 0 {
                 Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
                 Text("All quiet").foregroundStyle(Theme.text2)
             }
-            if working > 0, !down {
+            if working > 0, !down, away.isEmpty {
                 Circle().fill(Theme.text).frame(width: 7, height: 7)
                 Text("\(working) working").contentTransition(.numericText()).foregroundStyle(Theme.text2)
             }
-            if working > 0, needs > 0, !down { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            if working > 0, needs > 0, !down, away.isEmpty { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             if needs > 0 {
                 RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.needsYou).frame(width: 9, height: 9)
                 Text("\(needs) needs you").contentTransition(.numericText()).foregroundStyle(Theme.text)

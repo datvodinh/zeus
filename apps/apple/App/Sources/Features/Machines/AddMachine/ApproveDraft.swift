@@ -10,6 +10,8 @@ final class ApproveDraft {
     let id: String
     var env: String
     var on: Set<String>
+    /// Off: the computer runs coordinators only, so its environment and agents don't apply.
+    var runsThreads = true
     var error = ""
     private(set) var busy = false
     private(set) var approved = false
@@ -46,6 +48,7 @@ final class ApproveDraft {
                             $0.decision = approve ? "approve" : "revoke"
                             $0.env = approve ? env : ""
                             $0.harnesses = approve ? Self.offered(machine).filter { on.contains($0) } : []
+                            if approve, !runsThreads { $0.role = "coordinator" }
                         }))
                 guard approve else { return }
                 approved = true

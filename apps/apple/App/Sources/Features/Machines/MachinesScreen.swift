@@ -9,9 +9,13 @@ extension MachineVm {
         return activity == "work" ? "work" : "idle"
     }
 
+    /// "3 projects": the projects whose coordinator runs on this computer.
+    var hostedWord: String { hostedProjects.count == 1 ? "1 project" : "\(hostedProjects.count) projects" }
+
     var stateWord: String {
         if status == "pending" { return "Waiting for approval" }
         if role == "capability" { return online ? "Idle" : "Asleep" }
+        if role == "coordinator" { return online ? hostedWord : "Asleep" }
         switch activityWord {
         case "work": return "Working"
         case "idle": return "Ready"
@@ -210,6 +214,8 @@ struct MachineCard: View {
                             .padding(.horizontal, 8).frame(height: 22)
                             .background(Capsule().fill(Theme.fill3))
                     }
+                } else if machine.role == "coordinator" {
+                    HostedBusts(projects: machine.hostedProjects)
                 } else if let t = working.first {
                     ThreadFace(thread: t, radius: Theme.R.inner)
                         .padding(6)
@@ -237,6 +243,7 @@ struct MachineCard: View {
             let d = machine.lastSeenMs > 0 ? Fmt.age(machine.lastSeenMs) : ""
             return d.isEmpty || d == "now" ? "Offline" : "Offline \u{00B7} \(d)"
         }
+        if machine.role == "coordinator" { return machine.hostedWord }
         if let t = working.first { return working.count > 1 ? "\(working.count) running" : t.title }
         let quiet = machine.lastActiveMs > 0 ? Fmt.age(machine.lastActiveMs) : ""
         return quiet.isEmpty || quiet == "now" ? "Idle" : "Idle \u{00B7} \(quiet)"
