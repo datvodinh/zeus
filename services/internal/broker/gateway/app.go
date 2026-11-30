@@ -75,7 +75,7 @@ type Host interface {
 	ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
 	SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error
-	RepoList(ctx context.Context) ([]string, error)
+	RepoList(ctx context.Context) (*pb.Repos, error)
 	OutputList(ctx context.Context, project string) (*pb.Outputs, error)
 	Usages(ctx context.Context) ([]*pb.Usage, error)
 	RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error

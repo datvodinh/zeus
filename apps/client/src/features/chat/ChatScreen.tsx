@@ -12,6 +12,7 @@ import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
+import { NewChat } from "./NewChat.tsx";
 
 // Project chat with the coordinator; the inspector shows threads that are working and ones that need you.
 /** Keeps a feed pinned to the bottom while you're at the bottom. */
@@ -86,12 +87,13 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
         <div className="mdet mchat">
           <div className="feed" ref={feed} data-testid="chat-feed">
             {chat.loaded && chat.items.length === 0 ? (
-              <div
-                className="col"
-                style={{ alignItems: "center", justifyContent: "center", height: "100%", paddingBottom: 120 }}
-              >
-                <b style={{ fontSize: 20 }}>{p?.name}</b>
-              </div>
+              <NewChat
+                name={p?.name ?? ""}
+                repos={p?.repos ?? []}
+                host={host?.name ?? ""}
+                away={away}
+                onSend={(text) => void send(text).catch(() => undefined)}
+              />
             ) : (
               <Feed
                 items={chat.items}

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/projects.proto.
  */
 export const file_protocol_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEixwEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCRIbChNjb29yZGluYXRvcl9tYWNoaW5lGAogASgJItMBCg1Qcm9qZWN0VXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSFAoMaW5zdHJ1Y3Rpb25zGAMgASgJEg0KBXJlcG9zGAQgAygJEhAKCG1hY2hpbmVzGAUgAygJEgsKA2VudhgGIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCSIKCghSZXBvTGlzdCIWCgVSZXBvcxINCgVyZXBvcxgBIAMoCSIfCgtQcm9qZWN0TGlzdBIQCghhcmNoaXZlZBgBIAEoCCIrCgtQcm9qZWN0UmVhZBIPCgdwcm9qZWN0GAEgASgJEgsKA3NlcRgCIAEoBCJ8CgxQcm9qZWN0RmxhZ3MSCgoCaWQYASABKAkSEwoGcGlubmVkGAIgASgISACIAQESEgoFbXV0ZWQYAyABKAhIAYgBARIVCghhcmNoaXZlZBgEIAEoCEgCiAEBQgkKB19waW5uZWRCCAoGX211dGVkQgsKCV9hcmNoaXZlZCI2Cg1Qcm9qZWN0UmVzdWx0EiUKB3Byb2plY3QYASABKAsyFC5wcm90b2NvbC52MS5Qcm9qZWN0IjIKCFByb2plY3RzEiYKCHByb2plY3RzGAEgAygLMhQucHJvdG9jb2wudjEuUHJvamVjdEI0WjJleGFtcGxlLmNvbS9hcHAvc2VydmljZXMvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEixwEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCRIbChNjb29yZGluYXRvcl9tYWNoaW5lGAogASgJItMBCg1Qcm9qZWN0VXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSFAoMaW5zdHJ1Y3Rpb25zGAMgASgJEg0KBXJlcG9zGAQgAygJEhAKCG1hY2hpbmVzGAUgAygJEgsKA2VudhgGIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCSIKCghSZXBvTGlzdCI8CgVSZXBvcxINCgVyZXBvcxgBIAMoCRIkCgVpdGVtcxgCIAMoCzIVLnByb3RvY29sLnYxLlJlcG9JdGVtIioKCFJlcG9JdGVtEgwKBHJlcG8YASABKAkSEAoIbWFjaGluZXMYAiADKAkiHwoLUHJvamVjdExpc3QSEAoIYXJjaGl2ZWQYASABKAgiKwoLUHJvamVjdFJlYWQSDwoHcHJvamVjdBgBIAEoCRILCgNzZXEYAiABKAQifAoMUHJvamVjdEZsYWdzEgoKAmlkGAEgASgJEhMKBnBpbm5lZBgCIAEoCEgAiAEBEhIKBW11dGVkGAMgASgISAGIAQESFQoIYXJjaGl2ZWQYBCABKAhIAogBAUIJCgdfcGlubmVkQggKBl9tdXRlZEILCglfYXJjaGl2ZWQiNgoNUHJvamVjdFJlc3VsdBIlCgdwcm9qZWN0GAEgASgLMhQucHJvdG9jb2wudjEuUHJvamVjdCIyCghQcm9qZWN0cxImCghwcm9qZWN0cxgBIAMoCzIULnByb3RvY29sLnYxLlByb2plY3RCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * ProjectCreate makes a project with its coordinator chat.
@@ -179,7 +179,7 @@ export const RepoListSchema: GenMessage<RepoList> = /*@__PURE__*/
   messageDesc(file_protocol_v1_projects, 2);
 
 /**
- * Repos returns owner/name strings.
+ * Repos returns owner/name strings, and the same with the computers that have each one.
  *
  * @generated from message protocol.v1.Repos
  */
@@ -188,6 +188,11 @@ export type Repos = Message<"protocol.v1.Repos"> & {
    * @generated from field: repeated string repos = 1;
    */
   repos: string[];
+
+  /**
+   * @generated from field: repeated protocol.v1.RepoItem items = 2;
+   */
+  items: RepoItem[];
 };
 
 /**
@@ -196,6 +201,30 @@ export type Repos = Message<"protocol.v1.Repos"> & {
  */
 export const ReposSchema: GenMessage<Repos> = /*@__PURE__*/
   messageDesc(file_protocol_v1_projects, 3);
+
+/**
+ * RepoItem is one repository and the computers that have it (Machine ids; offline ones too).
+ *
+ * @generated from message protocol.v1.RepoItem
+ */
+export type RepoItem = Message<"protocol.v1.RepoItem"> & {
+  /**
+   * @generated from field: string repo = 1;
+   */
+  repo: string;
+
+  /**
+   * @generated from field: repeated string machines = 2;
+   */
+  machines: string[];
+};
+
+/**
+ * Describes the message protocol.v1.RepoItem.
+ * Use `create(RepoItemSchema)` to create a new message.
+ */
+export const RepoItemSchema: GenMessage<RepoItem> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 4);
 
 /**
  * ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
@@ -214,7 +243,7 @@ export type ProjectList = Message<"protocol.v1.ProjectList"> & {
  * Use `create(ProjectListSchema)` to create a new message.
  */
 export const ProjectListSchema: GenMessage<ProjectList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 4);
+  messageDesc(file_protocol_v1_projects, 5);
 
 /**
  * ProjectRead moves your read mark in a project's chat forward (never back) to seq; every device follows.
@@ -238,7 +267,7 @@ export type ProjectRead = Message<"protocol.v1.ProjectRead"> & {
  * Use `create(ProjectReadSchema)` to create a new message.
  */
 export const ProjectReadSchema: GenMessage<ProjectRead> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 5);
+  messageDesc(file_protocol_v1_projects, 6);
 
 /**
  * ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
@@ -272,7 +301,7 @@ export type ProjectFlags = Message<"protocol.v1.ProjectFlags"> & {
  * Use `create(ProjectFlagsSchema)` to create a new message.
  */
 export const ProjectFlagsSchema: GenMessage<ProjectFlags> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 6);
+  messageDesc(file_protocol_v1_projects, 7);
 
 /**
  * ProjectResult returns one project.
@@ -291,7 +320,7 @@ export type ProjectResult = Message<"protocol.v1.ProjectResult"> & {
  * Use `create(ProjectResultSchema)` to create a new message.
  */
 export const ProjectResultSchema: GenMessage<ProjectResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 7);
+  messageDesc(file_protocol_v1_projects, 8);
 
 /**
  * Projects returns many.
@@ -310,5 +339,5 @@ export type Projects = Message<"protocol.v1.Projects"> & {
  * Use `create(ProjectsSchema)` to create a new message.
  */
 export const ProjectsSchema: GenMessage<Projects> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 8);
+  messageDesc(file_protocol_v1_projects, 9);
 

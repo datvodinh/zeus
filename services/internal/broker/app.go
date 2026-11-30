@@ -150,7 +150,7 @@ func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, 
 	return h.s.machines.SetRole(ctx, who.UserID, id, role)
 }
 
-func (h gatewayHost) RepoList(ctx context.Context) ([]string, error) { return h.s.machines.Repos(ctx) }
+func (h gatewayHost) RepoList(ctx context.Context) (*pb.Repos, error) { return h.s.machines.Repos(ctx) }
 
 func (h gatewayHost) OutputList(ctx context.Context, project string) (*pb.Outputs, error) {
 	return h.s.outputList(ctx, project)

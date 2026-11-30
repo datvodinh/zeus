@@ -49,7 +49,16 @@ final class OnboardingTests: AppCase {
         XCTAssertFalse(el("command").exists, "only the computers and Continue after approval")
         tap("continue")
 
-        // First project, then its chat.
+        // First project on one computer, then its chat.
+        see(el("coordinator-row"))
+        XCTAssertFalse(el("project-coordinator").exists)
+        if ProcessInfo.processInfo.environment["E2E_SHOTS"] == "1" {
+            Thread.sleep(forTimeInterval: 1)
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "PNewProjectFirstRun"
+            a.lifetime = .keepAlways
+            add(a)
+        }
         type("project-name", "Billing web")
         tap("create-project")
         see(el("composer"))

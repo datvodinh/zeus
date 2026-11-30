@@ -151,9 +151,10 @@ struct ProjectRowView: View {
     }
 
     /// The last message: yours start with "You:", a thread's with its title, a thread that asks with "<title> asks:".
+    /// Until there is one, the project's repositories.
     private func preview(_ m: Protocol_V1_LastMessage?, asks: Bool) -> Text {
         let tone = asks ? Theme.text : Theme.text2
-        guard let m else { return Text(verbatim: "").foregroundStyle(tone) }
+        guard let m else { return Text(verbatim: RepoName.line(project.repos)).foregroundStyle(Theme.text2) }
         let body = Text(verbatim: m.text).foregroundStyle(tone)
         switch m.from {
         case "user":
@@ -186,7 +187,7 @@ struct ProjectRowSkeleton: View {
     }
 }
 
-/// New Project and Project Settings › Mascot (design system 31): the twelve busts at 72 with their names in four
+/// Project Settings › Mascot (design system 31): the twelve busts at 72 with their names in four
 /// columns, then the three circle fills.
 struct MascotPicker: View {
     @Binding var look: String

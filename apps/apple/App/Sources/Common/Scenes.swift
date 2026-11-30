@@ -346,7 +346,7 @@ struct StateView: View {
     }
 }
 
-private struct PressDim: ButtonStyle {
+struct PressDim: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
     }

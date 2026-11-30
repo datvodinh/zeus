@@ -246,7 +246,7 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		if err != nil {
 			return nil, err
 		}
-		return &pb.Response{Result: &pb.Response_Repos{Repos: &pb.Repos{Repos: rs}}}, nil
+		return &pb.Response{Result: &pb.Response_Repos{Repos: rs}}, nil
 	case *pb.Request_RuleList:
 		return &pb.Response{Result: &pb.Response_Rules{Rules: &pb.Rules{Rules: s.Inbox.RuleList(ctx)}}}, nil
 	case *pb.Request_RuleDelete:
