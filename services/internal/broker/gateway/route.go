@@ -11,6 +11,7 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/relay"
+	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/eventlog"
 	"example.com/app/services/internal/project/desktops"
@@ -130,7 +131,17 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 			return r.create(ctx, who, machine, req)
 		}
 	case *pb.Request_ProjectList:
-		return r.projects(ctx, who, viewer, req)
+		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+			all.GetProjects().Projects = append(all.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
+		})
+	case *pb.Request_ApprovalList:
+		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+			all.GetApprovals().Approvals = append(all.GetApprovals().Approvals, theirs.GetApprovals().GetApprovals()...)
+		})
+	case *pb.Request_QuestionList:
+		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+			all.GetQuestions().Questions = append(all.GetQuestions().Questions, theirs.GetQuestions().GetQuestions()...)
+		})
 	}
 	kind, id := asked(req)
 	if kind == "" {
@@ -182,35 +193,49 @@ func (r *Routed) create(ctx context.Context, who auth.Identity, machine string, 
 	return res, true, nil
 }
 
-// projects is every project: the broker's own and those each computer holds.
-func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
+// everywhere answers a request that spans projects (the list of projects, the Inbox): the broker's own answer,
+// with what each computer that holds projects adds to it. A computer that is away adds nothing until it is back.
+func (r *Routed) everywhere(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, add func(all, theirs *pb.Response)) (*pb.Response, bool, error) {
 	res, ok, err := r.Local.Request(ctx, who, viewer, req)
 	if err != nil || !ok {
 		return res, ok, err
 	}
-	homed, err := r.Homes.ProjectHomes(ctx)
-	if err != nil {
-		return nil, true, err
-	}
-	asked := map[string]bool{}
-	for _, machine := range homed {
-		if asked[machine] {
-			continue
+	for _, machine := range r.Homes.RunningHomes() {
+		if theirs, err := r.Relay.Ask(ctx, who.UserID, who.Name, machine, "", req); err == nil {
+			add(res, theirs)
 		}
-		asked[machine] = true
-		theirs, err := r.Relay.Ask(ctx, who.UserID, who.Name, machine, "", req)
-		if err != nil {
-			// A computer that is away: its projects are missing from the list until it is back.
-			continue
-		}
-		res.GetProjects().Projects = append(res.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
 	}
 	return res, true, nil
 }
 
 func (r *Routed) ViewerGone(viewer desktops.Viewer) { r.Local.ViewerGone(viewer) }
 
+// heartbeat gives each place its own part of a computer's list of running runs: a place takes a run it does not
+// know for one that moved away and cancels it, and one it shows as running and does not hear of for lost.
+func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Heartbeat) (*pb.Response, bool, error) {
+	theirs := map[string][]string{}
+	var ours []string
+	for _, run := range hb.GetRuns() {
+		if owner := r.Homes.Owner(ctx, "run", run); owner != "" {
+			theirs[owner] = append(theirs[owner], run)
+		} else {
+			ours = append(ours, run)
+		}
+	}
+	for _, home := range r.Homes.RunningHomes() {
+		go func() {
+			hctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			_, _ = r.Homes.FromMachine(hctx, home, d.ID, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: theirs[home]}}})
+		}()
+	}
+	return r.Local.FromMachine(ctx, d, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: ours}}})
+}
+
 func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Request) (*pb.Response, bool, error) {
+	if hb, ok := req.Params.(*pb.Request_Heartbeat); ok {
+		return r.heartbeat(ctx, d, hb.Heartbeat)
+	}
 	if kind, id := madeBy(req); id != "" {
 		if owner := r.Homes.Owner(ctx, kind, id); owner != "" {
 			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
@@ -228,6 +253,7 @@ func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.Mach
 
 func (r *Routed) MachineLost(ctx context.Context, machine, why string) {
 	r.Local.MachineLost(ctx, machine, why)
+	r.Homes.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
 }
 
 // Streams is where the app socket reads and follows streams.

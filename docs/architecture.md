@@ -164,16 +164,21 @@ sequenceDiagram
 | What | How it travels | Code |
 | --- | --- | --- |
 | An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `daemon/relay.go` |
-| The list of projects | The broker's own list plus each such computer's | `Routed.projects` |
+| The lists that span projects (projects, approvals, questions) | The broker's own list plus each such computer's | `Routed.everywhere` |
+| An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
 | A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `daemon/host/uplink.go` |
 | Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
 | What the project side sends one of your computers (a wake, a run) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run or turn it is | `homes.toMachine` |
-| What that computer answers (a turn's events, tool calls, the end of the turn) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
+| What that computer answers (a turn's or a run's events, tool calls, approval asks, the end) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
 | What the project side asks the control side (a lease, a sign-in, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `internal/seam/remote` |
 
-Not carried yet, so a project kept on a computer does not have them ([gaps.md](gaps.md)): threads and their runs,
-approvals and questions answered from the Inbox list, schedules and usage in the lists that span projects, screens,
-and the project's row while its computer is away. That is why the switch is off.
+A computer's heartbeat lists its running runs. The broker gives each place only its own part of that list
+(`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
+a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
+
+Not carried yet, so a project kept on a computer does not have them ([gaps.md](gaps.md)): what a computer sends the
+broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, screens, and
+the project's row while its computer is away. That is why the switch is off.
 
 ## Wire protocol
 

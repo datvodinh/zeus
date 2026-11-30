@@ -55,6 +55,34 @@ func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *p
 	return out, nil
 }
 
+// RunningHomes is every computer whose project side runs.
+func (s *Service) RunningHomes() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	for m, h := range s.homes {
+		if h.greeted {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// Tell sends every computer whose project side runs a frame nothing answers.
+func (s *Service) Tell(ctx context.Context, f *pb.HostFrame) {
+	s.mu.Lock()
+	var to []*home
+	for _, h := range s.homes {
+		if h.greeted {
+			to = append(to, h)
+		}
+	}
+	s.mu.Unlock()
+	for _, h := range to {
+		_ = h.tun.Send(ctx, proto.Clone(f).(*pb.HostFrame))
+	}
+}
+
 // SetProjectHome records that a project's records are on a computer.
 func (s *Service) SetProjectHome(ctx context.Context, project, machine string) error {
 	if _, err := s.pool.Exec(ctx, `INSERT INTO project_homes (project_id, machine_id) VALUES ($1, $2)

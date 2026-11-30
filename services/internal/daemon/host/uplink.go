@@ -89,6 +89,11 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return nil, s.mirror(ctx, f.Body)
 	case tunnel.KindMachineRequest:
 		return s.fromMachine(ctx, f)
+	case tunnel.KindMachineLost:
+		if sd, err := s.running(); err == nil {
+			sd.MachineLost(ctx, f.Machine, string(f.Body))
+		}
+		return nil, nil
 	case tunnel.KindStreamHead:
 		head, err := s.elog().Head(ctx, f.Stream)
 		return []byte(strconv.FormatUint(head, 10)), err
