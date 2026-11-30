@@ -182,10 +182,14 @@ stored events would, on top of whatever the client already holds, in far fewer e
 
 So a client can rely on this and no more: seqs in a stream only rise, they need not be consecutive in a replay, and
 the stream's head is always sent, so the cursor ends at the head. Live events are every event, one by one. The log
-itself has every seq from 1 to the head (`stream_heads`).
+itself has every seq from 1 to the head (`stream_heads`) until retention shrinks it.
 
-Retention (`-retention`, default 30 days): superseded events older than the window (streamed deltas, terminal
-chunks, earlier states of the same id) are deleted hourly. The latest event of every id stays as long as its thread.
+Retention (`-retention`, default 30 days): hourly, events older than the window are shrunk to what their stream
+folds to (`eventlog.Compact`). Of each id the first old event stays (the item keeps its place and time), the last
+old event is rewritten as the whole item (everything the id's old events fold to, by the apps' own merge rules), and
+the old events between the two are deleted (streamed deltas, terminal chunks, earlier states). A thread folds to
+the same messages, tool summaries and outputs before and after, for as long as it exists, and so does an app that
+comes back holding the stream up to any seq. The one item left as it is: a tool call that was another kind of item on the way.
 
 ## Delivery guarantees
 
