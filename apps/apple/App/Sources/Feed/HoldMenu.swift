@@ -1,7 +1,7 @@
 import ClientKit
 import CoreFFI
-import Observation
 import DesignSystem
+import Observation
 import SwiftUI
 
 /// Lets a message be held for the hold menu: measures where it sits and lifts it on a long press.
@@ -15,14 +15,16 @@ struct Holdable: ViewModifier {
         if let ref {
             let actions = MessageActions.shared
             content
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .global)
+                } action: {
                     frame = $0
                     if actions.held?.id == ref.id { actions.heldFrame = $0 }
                 }
                 .opacity(actions.held?.id == ref.id ? 0 : actions.editing?.id == ref.id ? 0.55 : 1)
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in actions.hold(ref, frame: frame, marks: marks, in: layer) })
                 #if os(iOS)
-                .sensoryFeedback(.impact(weight: .medium), trigger: actions.held?.id == ref.id) { _, now in now }
+                    .sensoryFeedback(.impact(weight: .medium), trigger: actions.held?.id == ref.id) { _, now in now }
                 #endif
                 .accessibilityAction(named: "Message actions") { actions.hold(ref, frame: frame, marks: marks, in: layer) }
         } else {
@@ -74,8 +76,9 @@ struct HoldLayer: ViewModifier {
                 if let m = actions.held, actions.heldIn == layer {
                     GeometryReader { g in
                         let origin = g.frame(in: .global).origin
-                        HoldMenu(ref: m, frame: actions.heldFrame.offsetBy(dx: -origin.x, dy: -origin.y), marks: actions.heldMarks,
-                                 top: max(g.safeAreaInsets.top, 54))
+                        HoldMenu(
+                            ref: m, frame: actions.heldFrame.offsetBy(dx: -origin.x, dy: -origin.y), marks: actions.heldMarks,
+                            top: max(g.safeAreaInsets.top, 54))
                     }
                     .ignoresSafeArea()
                     .transition(.opacity)
@@ -169,7 +172,7 @@ struct HoldMenu: View {
             }
         }
         #if os(iOS)
-        .sensoryFeedback(.selection, trigger: marks?.chips.map(\.emoji) ?? [])
+            .sensoryFeedback(.selection, trigger: marks?.chips.map(\.emoji) ?? [])
         #endif
         .padding(.horizontal, 8)
         .frame(height: 60)
@@ -223,17 +226,28 @@ struct HoldMenu: View {
     private var rows: [Row] {
         let a = MessageActions.shared
         var out = [Row(glyph: "trash", label: "Delete", id: "message-delete", destructive: true) { a.delete(ref, model: model) }, Row(band: true)]
-        if ref.mine { out.append(Row(glyph: "pencil", label: "Edit", id: "message-edit") { a.edit(ref); nav.focusComposer += 1 }) }
-        out.append(Row(glyph: "document.on.document", label: "Copy", id: "message-copy") {
-            #if os(iOS)
-            UIPasteboard.general.string = Prose.plain(ref.text)
-            #else
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(Prose.plain(ref.text), forType: .string)
-            #endif
-        })
+        if ref.mine {
+            out.append(
+                Row(glyph: "pencil", label: "Edit", id: "message-edit") {
+                    a.edit(ref)
+                    nav.focusComposer += 1
+                })
+        }
+        out.append(
+            Row(glyph: "document.on.document", label: "Copy", id: "message-copy") {
+                #if os(iOS)
+                    UIPasteboard.general.string = Prose.plain(ref.text)
+                #else
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(Prose.plain(ref.text), forType: .string)
+                #endif
+            })
         out.append(Row(glyph: "arrowshape.turn.up.right", label: "Forward", id: "message-forward") { a.forwarding = ref })
-        out.append(Row(glyph: "arrowshape.turn.up.left", label: "Reply", id: "message-reply") { a.reply(ref); nav.focusComposer += 1 })
+        out.append(
+            Row(glyph: "arrowshape.turn.up.left", label: "Reply", id: "message-reply") {
+                a.reply(ref)
+                nav.focusComposer += 1
+            })
         return out
     }
 }

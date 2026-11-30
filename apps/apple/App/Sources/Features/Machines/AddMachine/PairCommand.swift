@@ -8,8 +8,9 @@ struct PairCommand: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            FormSegments(id: "pair-os", options: [("mac", "Mac"), ("linux", "Linux"), ("windows", "Windows")],
-                         selection: $pair.system)
+            FormSegments(
+                id: "pair-os", options: [("mac", "Mac"), ("linux", "Linux"), ("windows", "Windows")],
+                selection: $pair.system)
             Text(words)
                 .font(Theme.mono(15))
                 .lineSpacing(CGFloat(7).grown)

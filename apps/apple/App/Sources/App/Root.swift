@@ -15,9 +15,11 @@ struct Root: View {
                 case .needBroker:
                     BrokerScreen()
                 case .unreachable(_, let offline):
-                    StateView(scene: offline ? .offline : .error,
-                              title: offline ? "You\u{2019}re offline" : "Can\u{2019}t reach server",
-                              button: "Try Again", buttonID: "try-again", glass: true) {
+                    StateView(
+                        scene: offline ? .offline : .error,
+                        title: offline ? "You\u{2019}re offline" : "Can\u{2019}t reach server",
+                        button: "Try Again", buttonID: "try-again", glass: true
+                    ) {
                         await model.refresh()
                     }
                     .region("cold-offline")
@@ -50,13 +52,13 @@ struct SignedIn: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var size
+        @Environment(\.horizontalSizeClass) private var size
     #endif
     private var compact: Bool {
         #if os(iOS)
-        size == .compact
+            size == .compact
         #else
-        true
+            true
         #endif
     }
 
@@ -64,15 +66,15 @@ struct SignedIn: View {
         @Bindable var nav = nav
         Group {
             #if os(macOS)
-            MacRoot()
+                MacRoot()
             #else
-            if model.settings.map({ !$0.onboarded }) ?? false, model.projects.isEmpty {
-                OnboardingFlow()
-            } else if compact {
-                PhoneRoot()
-            } else {
-                SplitRoot()
-            }
+                if model.settings.map({ !$0.onboarded }) ?? false, model.projects.isEmpty {
+                    OnboardingFlow()
+                } else if compact {
+                    PhoneRoot()
+                } else {
+                    SplitRoot()
+                }
             #endif
         }
         .onAppear { nav.compact = compact }
@@ -100,19 +102,19 @@ struct Haptics: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.sensoryFeedback(trigger: tick) { _, new in
-            switch new?.kind {
-            case .send?, .turnDone?: .impact(weight: .light)
-            case .success?: .success
-            case .deny?: .impact(weight: .medium)
-            case .stop?: .impact(flexibility: .rigid)
-            case .warning?: .warning
-            case .error?: .error
-            case nil: nil
+            content.sensoryFeedback(trigger: tick) { _, new in
+                switch new?.kind {
+                case .send?, .turnDone?: .impact(weight: .light)
+                case .success?: .success
+                case .deny?: .impact(weight: .medium)
+                case .stop?: .impact(flexibility: .rigid)
+                case .warning?: .warning
+                case .error?: .error
+                case nil: nil
+                }
             }
-        }
         #else
-        content
+            content
         #endif
     }
 }
@@ -169,19 +171,19 @@ struct PhoneRoot: View {
         .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
         #if DEBUG && os(iOS)
-        .overlay(alignment: .topLeading) { if ChromeProbe.on { ChromeProbeMark() } }
-        .onChange(of: nav.tab) { _, t in ChromeProbe.shared.mark("tab \(t)") }
-        .onChange(of: nav.projectsPath) { _, p in ChromeProbe.shared.mark("projects \(Self.top(p))") }
-        .onChange(of: nav.inboxPath) { _, p in ChromeProbe.shared.mark("inbox \(Self.top(p))") }
-        .onChange(of: nav.schedulesPath) { _, p in ChromeProbe.shared.mark("schedules \(Self.top(p))") }
-        .onChange(of: nav.machinesPath) { _, p in ChromeProbe.shared.mark("machines \(Self.top(p))") }
+            .overlay(alignment: .topLeading) { if ChromeProbe.on { ChromeProbeMark() } }
+            .onChange(of: nav.tab) { _, t in ChromeProbe.shared.mark("tab \(t)") }
+            .onChange(of: nav.projectsPath) { _, p in ChromeProbe.shared.mark("projects \(Self.top(p))") }
+            .onChange(of: nav.inboxPath) { _, p in ChromeProbe.shared.mark("inbox \(Self.top(p))") }
+            .onChange(of: nav.schedulesPath) { _, p in ChromeProbe.shared.mark("schedules \(Self.top(p))") }
+            .onChange(of: nav.machinesPath) { _, p in ChromeProbe.shared.mark("machines \(Self.top(p))") }
         #endif
     }
 
     #if DEBUG && os(iOS)
-    private static func top(_ p: [Route]) -> String {
-        "\(p.count) " + (p.last.map { String(String(describing: $0).prefix { $0 != "(" }) } ?? "root")
-    }
+        private static func top(_ p: [Route]) -> String {
+            "\(p.count) " + (p.last.map { String(String(describing: $0).prefix { $0 != "(" }) } ?? "root")
+        }
     #endif
 }
 
@@ -194,7 +196,7 @@ struct RootSheets: ViewModifier {
         @Bindable var nav = nav
         content
             #if os(iOS)
-            .sheet(isPresented: $nav.account) { AccountSheet() }
+                .sheet(isPresented: $nav.account) { AccountSheet() }
             #endif
             .sheet(item: Binding(get: { nav.projectSettings.map(SheetKey.init) }, set: { nav.projectSettings = $0?.id })) { k in
                 ProjectSettingsSheet(project: k.id)
@@ -301,8 +303,10 @@ struct Sidebar: View {
         .ignoresSafeArea(.keyboard)
     }
 
-    private func action(_ label: String, _ icon: String, route: Route? = nil, badge: Int = 0, id: String? = nil,
-                        perform: (() -> Void)? = nil) -> some View {
+    private func action(
+        _ label: String, _ icon: String, route: Route? = nil, badge: Int = 0, id: String? = nil,
+        perform: (() -> Void)? = nil
+    ) -> some View {
         SidebarRow(selected: route != nil && nav.section == route) {
             if let perform { perform() } else if let route { nav.select(route) }
         } label: {
@@ -380,7 +384,7 @@ struct AccountFooter: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     #if os(macOS)
-    @Environment(\.openSettings) private var openSettings
+        @Environment(\.openSettings) private var openSettings
     #endif
 
     var body: some View {
@@ -388,9 +392,9 @@ struct AccountFooter: View {
             Menu {
                 Button("Settings") {
                     #if os(macOS)
-                    openSettings()
+                        openSettings()
                     #else
-                    nav.select(.settings)
+                        nav.select(.settings)
                     #endif
                 }
                 .accessibilityIdentifier("side-settings")

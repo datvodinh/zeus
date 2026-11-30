@@ -2,8 +2,9 @@ import ClientKit
 import CoreFFI
 import DesignSystem
 import SwiftUI
+
 #if os(iOS)
-import UIKit
+    import UIKit
 #endif
 
 /// Model: what the harness's CLI lists for the sign-in its runs use, "Default" first (design system 38).

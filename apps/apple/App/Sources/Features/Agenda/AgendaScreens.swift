@@ -38,15 +38,23 @@ struct SchedulesHome: View {
         .connectionCapsule()
         .toolbar {
             ToolbarItem(placement: nav.desk ? .primaryAction : .navigation) {
-                Button { nav.open(.allSchedules) } label: { Image(systemName: "list.bullet") }
-                    .accessibilityLabel("All Schedules")
-                    .accessibilityIdentifier("all-schedules")
+                Button {
+                    nav.open(.allSchedules)
+                } label: {
+                    Image(systemName: "list.bullet")
+                }
+                .accessibilityLabel("All Schedules")
+                .accessibilityIdentifier("all-schedules")
             }
             if nav.desk { ToolbarSpacer(.fixed, placement: .primaryAction) }
             ToolbarItem(placement: .primaryAction) {
-                Button { newSchedule() } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("New Schedule")
-                    .accessibilityIdentifier("new-schedule")
+                Button {
+                    newSchedule()
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("New Schedule")
+                .accessibilityIdentifier("new-schedule")
             }
         }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.schedules($0.id) }) }
@@ -127,7 +135,9 @@ struct SchedulesHome: View {
                 .region("agenda-pinned")
             }
             if !done.isEmpty {
-                Button { withAnimation(.snappy) { showDone.toggle() } } label: {
+                Button {
+                    withAnimation(.snappy) { showDone.toggle() }
+                } label: {
                     HStack(spacing: 8) {
                         MarkGlyph(mark: .done)
                         Text("\(done.count) earlier run\(done.count == 1 ? "" : "s") succeeded")
@@ -181,7 +191,9 @@ struct SchedulesHome: View {
         case .succeeded: sub = "Succeeded\(x.run.map { $0.duration.isEmpty ? "" : " \u{00B7} \($0.duration)" } ?? "")"
         default: sub = [projectName(s), s.label].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
         }
-        return Button { open(x) } label: {
+        return Button {
+            open(x)
+        } label: {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(Fmt.clock(x.ms))
                     .font(Theme.F.agendaTime)
@@ -209,7 +221,9 @@ struct SchedulesHome: View {
         let failed = x.kind == .failed
         let why = x.run.map { r in r.state == "timed_out" ? "timed out" : r.exitCode != 0 ? "exit \(r.exitCode)" : "failed" } ?? ""
         return VStack(alignment: .leading, spacing: 10) {
-            Button { open(x) } label: {
+            Button {
+                open(x)
+            } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
                     Text(failed ? Fmt.clock(x.ms) : "\u{2014}")
                         .font(Theme.F.agendaTime)
@@ -256,7 +270,12 @@ struct SchedulesHome: View {
     }
 
     private func act(_ s: Schedule, _ action: String) async {
-        if await model.run(.scheduleAct(.with { $0.id = s.id; $0.action = action })) != nil {
+        if await model.run(
+            .scheduleAct(
+                .with {
+                    $0.id = s.id
+                    $0.action = action
+                })) != nil {
             model.show(action == "run_now" ? "Running \(s.name)" : "Done")
             await reload()
         }
@@ -309,9 +328,11 @@ struct AllSchedulesScreen: View {
                 Button {
                     nav.newScheduleProject = ""
                     nav.newSchedule = true
-                } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("New Schedule")
-                    .accessibilityIdentifier("new-schedule")
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("New Schedule")
+                .accessibilityIdentifier("new-schedule")
             }
         }
         .task(id: revs) { await reload() }
@@ -333,12 +354,23 @@ struct ScheduleRow: View {
 
     var body: some View {
         let s = schedule
-        let mark: Mark = s.state == "paused" ? .paused : s.state == "pending_approval" ? .needsYou
-            : s.lastState == "failed" ? .failed : .scheduled
-        let words = s.state == "paused" ? s.pausedWords : s.state == "pending_approval" ? "Waiting for approval"
-            : s.lastState == "failed" ? "Failed \u{00B7} next \(Fmt.dayTime(s.nextRunMs))"
-            : s.nextRunMs > 0 ? "Next run \(Fmt.dayTime(s.nextRunMs))" : s.label
-        Button { nav.open(.schedule(s.project, s.id)) } label: {
+        let mark: Mark =
+            s.state == "paused"
+            ? .paused
+            : s.state == "pending_approval"
+                ? .needsYou
+                : s.lastState == "failed" ? .failed : .scheduled
+        let words =
+            s.state == "paused"
+            ? s.pausedWords
+            : s.state == "pending_approval"
+                ? "Waiting for approval"
+                : s.lastState == "failed"
+                    ? "Failed \u{00B7} next \(Fmt.dayTime(s.nextRunMs))"
+                    : s.nextRunMs > 0 ? "Next run \(Fmt.dayTime(s.nextRunMs))" : s.label
+        Button {
+            nav.open(.schedule(s.project, s.id))
+        } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(s.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)

@@ -32,13 +32,22 @@ struct NewThreadSheet: View {
                         .accessibilityIdentifier("new-thread-goal")
                     Group2 {
                         Cell("Title") {
-                            TextField("", text: Binding(get: { title }, set: { title = $0; titleEdited = true }))
-                                .multilineTextAlignment(.trailing)
-                                .accessibilityIdentifier("new-thread-title")
+                            TextField(
+                                "",
+                                text: Binding(
+                                    get: { title },
+                                    set: {
+                                        title = $0
+                                        titleEdited = true
+                                    })
+                            )
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("new-thread-title")
                         }
                         Sep()
-                        PickCell(label: "Runs on", selection: $runsOn,
-                                 options: [("", "Coordinator picks")] + computers.map { ($0, $0) }, id: "new-thread-runs-on")
+                        PickCell(
+                            label: "Runs on", selection: $runsOn,
+                            options: [("", "Coordinator picks")] + computers.map { ($0, $0) }, id: "new-thread-runs-on")
                     }
                 }
                 .padding(.horizontal, Theme.S.edge)
@@ -50,7 +59,11 @@ struct NewThreadSheet: View {
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }.accessibilityLabel("Cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") { Task { await start() } }
@@ -76,12 +89,14 @@ struct NewThreadSheet: View {
     private func start() async {
         busy = true
         defer { busy = false }
-        let r = await model.run(.threadSpawn(.with {
-            $0.fromThread = from
-            $0.goal = goal.trimmingCharacters(in: .whitespacesAndNewlines)
-            $0.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !runsOn.isEmpty { $0.needs = .with { $0.prefer = [runsOn] } }
-        }))
+        let r = await model.run(
+            .threadSpawn(
+                .with {
+                    $0.fromThread = from
+                    $0.goal = goal.trimmingCharacters(in: .whitespacesAndNewlines)
+                    $0.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !runsOn.isEmpty { $0.needs = .with { $0.prefer = [runsOn] } }
+                }))
         guard case .threadDetail(let d)? = r?.result else { return }
         model.haptic(.send)
         dismiss()

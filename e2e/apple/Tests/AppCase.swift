@@ -32,8 +32,10 @@ class AppCase: XCTestCase {
     }
 
     @discardableResult
-    func launch(signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
-                keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil) async throws -> XCUIApplication {
+    func launch(
+        signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
+        keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil
+    ) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
@@ -76,14 +78,18 @@ class AppCase: XCTestCase {
 
     /// A chat's thread: its chip, or the connector above the question it asks (which stands in for the chip).
     func threadLink() -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier == 'thread-chip' OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")).firstMatch
+        app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "identifier == 'thread-chip' OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")
+        ).firstMatch
     }
 
     /// A chat's waiting thread: its connector line, which says it needs you.
     func needsYou() -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(
-            format: "(identifier == 'thread-chip' AND label CONTAINS[c] 'needs you') OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")).firstMatch
+        app.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "(identifier == 'thread-chip' AND label CONTAINS[c] 'needs you') OR (identifier == 'connector' AND label CONTAINS[c] 'asks')")
+        ).firstMatch
     }
 
     func all(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
@@ -147,10 +153,10 @@ class AppCase: XCTestCase {
     private var keyboardIntroChecked = false
     func skipKeyboardIntro() {
         #if os(iOS)
-        let intro = app.otherElements["UIContinuousPathIntroductionView"]
-        let there = keyboardIntroChecked ? intro.exists : intro.waitForExistence(timeout: 2)
-        keyboardIntroChecked = true
-        if there { intro.buttons["Continue"].firstMatch.tap() }
+            let intro = app.otherElements["UIContinuousPathIntroductionView"]
+            let there = keyboardIntroChecked ? intro.exists : intro.waitForExistence(timeout: 2)
+            keyboardIntroChecked = true
+            if there { intro.buttons["Continue"].firstMatch.tap() }
         #endif
     }
 
@@ -277,9 +283,9 @@ class AppCase: XCTestCase {
     /// The photo library prompt the composer's + asks once: full access.
     func allowPhotos() {
         #if os(iOS)
-        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = board.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow")).firstMatch
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
+            let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let allow = board.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Allow")).firstMatch
+            if allow.waitForExistence(timeout: 4) { allow.tap() }
         #endif
     }
 

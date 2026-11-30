@@ -28,8 +28,9 @@ struct MachineDetailScreen: View {
                                 } else if details || !nav.compact {
                                     computer(m, working: workByMachine(model, client)[m.id] ?? [])
                                 } else {
-                                    overview(m, working: workByMachine(model, client)[m.id] ?? [],
-                                             desktops: DesktopWords.sorted(fleet.desktops.filter { $0.machine == m.id }))
+                                    overview(
+                                        m, working: workByMachine(model, client)[m.id] ?? [],
+                                        desktops: DesktopWords.sorted(fleet.desktops.filter { $0.machine == m.id }))
                                 }
                             }
                             .padding(.horizontal, Theme.S.edge)
@@ -68,19 +69,22 @@ struct MachineDetailScreen: View {
 
     private func decide(_ m: MachineVm, env: String, harnesses: [String], hostScripts: Bool? = nil) {
         Task {
-            await model.run(.machineDecide(.with {
-                $0.machine = m.id
-                $0.decision = "update"
-                $0.env = env
-                $0.harnesses = harnesses
-                if let hostScripts { $0.hostScripts = hostScripts }
-            }))
+            await model.run(
+                .machineDecide(
+                    .with {
+                        $0.machine = m.id
+                        $0.decision = "update"
+                        $0.env = env
+                        $0.harnesses = harnesses
+                        if let hostScripts { $0.hostScripts = hostScripts }
+                    }))
         }
     }
 
     private func envPicker(_ m: MachineVm) -> some View {
-        PickCell(label: "Environment", selection: Binding(get: { m.env }, set: { decide(m, env: $0, harnesses: m.harnesses) }),
-                 options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")], id: "machine-env")
+        PickCell(
+            label: "Environment", selection: Binding(get: { m.env }, set: { decide(m, env: $0, harnesses: m.harnesses) }),
+            options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")], id: "machine-env")
     }
 
     /// iPhone: the busiest desktop live on top, then Screen, Threads here, Agents and Details.
@@ -92,7 +96,9 @@ struct MachineDetailScreen: View {
             StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", Fmt.system(m.os), Fmt.env(m.env)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                 .frame(maxWidth: .infinity)
             if let top {
-                Button { nav.open(.desktop(top.id)) } label: {
+                Button {
+                    nav.open(.desktop(top.id))
+                } label: {
                     VStack(alignment: .leading, spacing: 10) {
                         DesktopPicture(desktop: top, radius: Theme.R.card)
                         StatusWords(.running, "\(top.title) \u{00B7} \(DesktopWords.driver(top))")
@@ -109,16 +115,20 @@ struct MachineDetailScreen: View {
                         .accessibilityIdentifier("machine-screen")
                     Sep()
                 }
-                Cell("Threads here", sub: working.isEmpty ? "None now" : working.map(\.title).joined(separator: " \u{00B7} "),
-                     action: { nav.open(.machineThreads(m.id)) })
-                    .accessibilityIdentifier("machine-threads")
+                Cell(
+                    "Threads here", sub: working.isEmpty ? "None now" : working.map(\.title).joined(separator: " \u{00B7} "),
+                    action: { nav.open(.machineThreads(m.id)) }
+                )
+                .accessibilityIdentifier("machine-threads")
                 Sep()
                 Cell("Agents", sub: agents.isEmpty ? "None" : agents.joined(separator: " \u{00B7} "), action: { nav.open(.agents) })
             }
             Group2 {
-                Cell("Details", sub: [Fmt.system(m.os), m.arch, m.version].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
-                     action: { nav.open(.machineDetails(m.id)) })
-                    .accessibilityIdentifier("machine-details")
+                Cell(
+                    "Details", sub: [Fmt.system(m.os), m.arch, m.version].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "),
+                    action: { nav.open(.machineDetails(m.id)) }
+                )
+                .accessibilityIdentifier("machine-details")
             }
         }
         .region("machine-detail")
@@ -135,7 +145,9 @@ struct MachineDetailScreen: View {
         let screens = m.desktops || m.host
         let desktops = client.fleet().desktops.filter { $0.machine == m.id }
         VStack(alignment: .leading, spacing: Theme.S.section) {
-            Button { if screens { nav.open(.desktops(m.id)) } } label: {
+            Button {
+                if screens { nav.open(.desktops(m.id)) }
+            } label: {
                 Group {
                     if let t = working.first {
                         ThreadFace(thread: t, radius: 12)
@@ -155,9 +167,11 @@ struct MachineDetailScreen: View {
             Text(m.name).font(Theme.F.title2).frame(maxWidth: .infinity)
             if screens {
                 Group2 {
-                    Cell("Screen", sub: screenLine(desktops.count, desktops.filter { $0.state == "ready" && $0.driver == "agent" }),
-                         action: { nav.open(.desktops(m.id)) })
-                        .accessibilityIdentifier("details-screen")
+                    Cell(
+                        "Screen", sub: screenLine(desktops.count, desktops.filter { $0.state == "ready" && $0.driver == "agent" }),
+                        action: { nav.open(.desktops(m.id)) }
+                    )
+                    .accessibilityIdentifier("details-screen")
                 }
             }
             if !working.isEmpty {
@@ -184,9 +198,13 @@ struct MachineDetailScreen: View {
             Group2(head: "Scripts") {
                 Cell("Sandbox", value: m.sandbox ? "Available" : "Not on this computer").accessibilityIdentifier("machine-sandbox")
                 Sep()
-                ToggleCell(label: "Run Outside the Sandbox", isOn: Binding(get: { m.hostScripts }, set: {
-                    decide(m, env: m.env, harnesses: [], hostScripts: $0)
-                }))
+                ToggleCell(
+                    label: "Run Outside the Sandbox",
+                    isOn: Binding(
+                        get: { m.hostScripts },
+                        set: {
+                            decide(m, env: m.env, harnesses: [], hostScripts: $0)
+                        }))
             }
             remove(m)
         }
@@ -208,17 +226,22 @@ struct MachineDetailScreen: View {
                     ForEach(Array(calls.enumerated()), id: \.offset) { i, r in
                         if i > 0 { Sep() }
                         let today = Calendar.current.isDateInToday(Fmt.date(r.atMs))
-                        Cell("\(today ? Fmt.clock(r.atMs) : Fmt.dayTime(r.atMs)) · \(r.threadTitle)", value: callResult(r),
-                             action: r.thread.isEmpty ? nil : { nav.open(.thread(r.thread)) })
-                            .accessibilityIdentifier("node-call")
+                        Cell(
+                            "\(today ? Fmt.clock(r.atMs) : Fmt.dayTime(r.atMs)) · \(r.threadTitle)", value: callResult(r),
+                            action: r.thread.isEmpty ? nil : { nav.open(.thread(r.thread)) }
+                        )
+                        .accessibilityIdentifier("node-call")
                     }
                 }
             }
             Group2(head: "Access") {
                 envPicker(m)
                 Sep()
-                Cell("Projects", value: allowed.count == model.projects.count ? "All projects"
-                     : allowed.isEmpty ? "None" : allowed.map(\.name).joined(separator: ", "))
+                Cell(
+                    "Projects",
+                    value: allowed.count == model.projects.count
+                        ? "All projects"
+                        : allowed.isEmpty ? "None" : allowed.map(\.name).joined(separator: ", "))
             }
             remove(m)
         }
@@ -241,7 +264,14 @@ struct MachineDetailScreen: View {
             .confirmationDialog("Remove \(m.name)?", isPresented: $confirm) {
                 Button("Remove \(m.name)", role: .destructive) {
                     Task {
-                        if await model.run(.machineDecide(.with { $0.machine = m.id; $0.decision = "revoke" })) != nil { nav.back() }
+                        if await model.run(
+                            .machineDecide(
+                                .with {
+                                    $0.machine = m.id
+                                    $0.decision = "revoke"
+                                })) != nil {
+                            nav.back()
+                        }
                     }
                 }
                 .accessibilityIdentifier("remove-confirm")

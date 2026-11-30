@@ -16,9 +16,13 @@ struct ProjectSettingsSheet: View {
                 .inlineTitle()
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button { dismiss() } label: { Image(systemName: "xmark") }
-                            .accessibilityLabel("Close")
-                            .accessibilityIdentifier("settings-close")
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Close")
+                        .accessibilityIdentifier("settings-close")
                     }
                 }
         }
@@ -45,8 +49,11 @@ struct ProjectSettings: View {
 
     var body: some View {
         let p = model.project(project)
-        let dirty = p.map { $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility
-            || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).look != look || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).tone != tone } ?? false
+        let dirty =
+            p.map {
+                $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility
+                    || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).look != look || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).tone != tone
+            } ?? false
         Page(spacing: 22) {
             Group2(head: "Name") {
                 TextField("Name", text: $name)
@@ -64,11 +71,13 @@ struct ProjectSettings: View {
                     .accessibilityIdentifier("project-instructions")
             }
             Group2 {
-                PickCell(label: "Environment", selection: $env, options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Production")],
-                         id: "project-env")
+                PickCell(
+                    label: "Environment", selection: $env, options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Production")],
+                    id: "project-env")
                 Sep()
-                PickCell(label: "Threads See", selection: $visibility,
-                         options: [("tree", "Own thread tree"), ("env", "Same environment"), ("project", "Whole project")])
+                PickCell(
+                    label: "Threads See", selection: $visibility,
+                    options: [("tree", "Own thread tree"), ("env", "Same environment"), ("project", "Whole project")])
                 if let p, !p.repos.isEmpty {
                     Sep()
                     Cell("Repositories", value: p.repos.joined(separator: ", "))
@@ -105,18 +114,20 @@ struct ProjectSettings: View {
         error = ""
         defer { busy = false }
         do {
-            _ = try await client.call(.projectUpdate(.with {
-                $0.id = p.id
-                $0.name = name.trimmingCharacters(in: .whitespaces)
-                $0.instructions = instructions
-                $0.repos = p.repos
-                $0.machines = p.machines
-                $0.env = env
-                $0.sessionVisibility = visibility
-                $0.icon = p.icon
-                $0.color = p.color
-                $0.avatar = "\(look)-\(tone)"
-            }), { if case .project(let x) = $0 { x } else { nil } })
+            _ = try await client.call(
+                .projectUpdate(
+                    .with {
+                        $0.id = p.id
+                        $0.name = name.trimmingCharacters(in: .whitespaces)
+                        $0.instructions = instructions
+                        $0.repos = p.repos
+                        $0.machines = p.machines
+                        $0.env = env
+                        $0.sessionVisibility = visibility
+                        $0.icon = p.icon
+                        $0.color = p.color
+                        $0.avatar = "\(look)-\(tone)"
+                    }), { if case .project(let x) = $0 { x } else { nil } })
             await model.loadProjects()
             model.show("Saved")
         } catch {

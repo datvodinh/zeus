@@ -7,7 +7,8 @@ public struct DiskCache: Sendable {
     public let dir: URL
 
     public init(broker: URL) {
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        let base =
+            FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let key = broker.absoluteString.unicodeScalars.map { c in
             CharacterSet.alphanumerics.contains(c) ? String(c) : "_"

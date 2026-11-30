@@ -39,8 +39,10 @@ struct ToolGroup: View {
                 }
             }
         }
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous)
-            .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2))
+        .background(
+            RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous)
+                .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2)
+        )
         .onChange(of: running) { _, now in
             guard !now, choice == nil else { return }
             lingering = true
@@ -230,8 +232,11 @@ struct OutputPeek: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .frame(height: Theme.mac ? 38 : 44)
         .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
-                             startPoint: .top, endPoint: .bottom))
+        .mask(
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
+                startPoint: .top, endPoint: .bottom)
+        )
         .accessibilityIdentifier("output-peek")
     }
 }

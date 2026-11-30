@@ -17,15 +17,24 @@ struct RealScreenGroup: View {
 
     var body: some View {
         Group2(head: "Real screen") {
-            ToggleCell(label: "Show Real Screen", isOn: Binding(get: { machine.hostOn }, set: { on in
-                if on { asking = .screen } else { Task { await RealScreen.set(machine, screen: false, model: model) } }
-            }), id: "host-screen")
+            ToggleCell(
+                label: "Show Real Screen",
+                isOn: Binding(
+                    get: { machine.hostOn },
+                    set: { on in
+                        if on { asking = .screen } else { Task { await RealScreen.set(machine, screen: false, model: model) } }
+                    }), id: "host-screen")
             Sep()
-            ToggleCell(label: "Let Agents Use It", isOn: Binding(get: { machine.agentsOnHost }, set: { on in
-                if on { asking = .agents } else { Task { await RealScreen.set(machine, agents: false, model: model) } }
-            }), id: "agents-on-host")
-                .disabled(!machine.hostOn)
-                .opacity(machine.hostOn ? 1 : 0.4)
+            ToggleCell(
+                label: "Let Agents Use It",
+                isOn: Binding(
+                    get: { machine.agentsOnHost },
+                    set: { on in
+                        if on { asking = .agents } else { Task { await RealScreen.set(machine, agents: false, model: model) } }
+                    }), id: "agents-on-host"
+            )
+            .disabled(!machine.hostOn)
+            .opacity(machine.hostOn ? 1 : 0.4)
         }
         .region("real-screen")
         .sheet(item: $asking) { ask in RealScreenSheet(machine: machine, ask: ask) }
@@ -53,15 +62,21 @@ struct RealScreenSheet: View {
                 .accessibilityIdentifier("host-sheet-title")
             Spacer(minLength: 0)
             VStack(spacing: 10) {
-                Button { Task { await go() } } label: {
+                Button {
+                    Task { await go() }
+                } label: {
                     Label("Continue with Face ID", systemImage: "faceid").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.pillPrimaryLarge)
                 .disabled(busy)
                 .accessibilityIdentifier("host-continue")
-                Button { dismiss() } label: { Text("Cancel").frame(maxWidth: .infinity) }
-                    .buttonStyle(.pillLarge)
-                    .accessibilityIdentifier("host-cancel")
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Cancel").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.pillLarge)
+                .accessibilityIdentifier("host-cancel")
             }
         }
         .padding(.horizontal, Theme.S.edge)
@@ -88,12 +103,14 @@ enum RealScreen {
     /// Flips a computer's real-screen switches.
     @discardableResult
     static func set(_ m: MachineVm, screen: Bool? = nil, agents: Bool? = nil, model: AppModel) async -> Bool {
-        await stepped(.machineDecide(.with {
-            $0.machine = m.id
-            $0.decision = "update"
-            if let screen { $0.hostScreen = screen }
-            if let agents { $0.agentsOnHost = agents }
-        }), model: model) != nil
+        await stepped(
+            .machineDecide(
+                .with {
+                    $0.machine = m.id
+                    $0.decision = "update"
+                    if let screen { $0.hostScreen = screen }
+                    if let agents { $0.agentsOnHost = agents }
+                }), model: model) != nil
     }
 
     /// Sends a request; when the broker wants your passkey first, confirms with it and sends again.

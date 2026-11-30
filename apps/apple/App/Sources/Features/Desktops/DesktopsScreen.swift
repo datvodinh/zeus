@@ -64,8 +64,9 @@ struct DesktopPicture: View {
             ScreenView(run: desktop.run, on: true, liveBadge: true, driving: onInput != nil, radius: radius)
                 .overlay {
                     if let onInput {
-                        ControlSurface(size: desktop.width > 0 ? CGSize(width: Int(desktop.width), height: Int(desktop.height)) : size,
-                                       send: onInput)
+                        ControlSurface(
+                            size: desktop.width > 0 ? CGSize(width: Int(desktop.width), height: Int(desktop.height)) : size,
+                            send: onInput)
                     }
                 }
         } else {
@@ -141,9 +142,13 @@ struct DesktopsScreen: View {
             VStack(alignment: .leading, spacing: Theme.S.section) {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], alignment: .leading, spacing: 20) {
                     ForEach(desks, id: \.id) { d in
-                        Button { nav.open(.desktop(d.id)) } label: { DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines)) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
+                        Button {
+                            nav.open(.desktop(d.id))
+                        } label: {
+                            DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
                     }
                 }
                 .region("desktops")
@@ -196,25 +201,39 @@ struct DesktopScreen: View {
                             .region("desktop-picture")
                         HStack(spacing: 12) {
                             if !d.thread.isEmpty {
-                                Button { nav.open(.thread(d.thread)) } label: { Text("Open Thread").frame(maxWidth: .infinity) }
-                                    .buttonStyle(.pillLarge)
-                                    .accessibilityIdentifier("open-thread")
+                                Button {
+                                    nav.open(.thread(d.thread))
+                                } label: {
+                                    Text("Open Thread").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.pillLarge)
+                                .accessibilityIdentifier("open-thread")
                             }
                             if locked {
-                                Button { turnOn = .screen } label: { Text("Turn On").frame(maxWidth: .infinity) }
-                                    .buttonStyle(.pillPrimaryLarge)
-                                    .accessibilityIdentifier("desktop-turn-on")
+                                Button {
+                                    turnOn = .screen
+                                } label: {
+                                    Text("Turn On").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.pillPrimaryLarge)
+                                .accessibilityIdentifier("desktop-turn-on")
                             } else if d.state == "off" {
-                                Button { Task { await open(d) } } label: { Text("Open").frame(maxWidth: .infinity) }
-                                    .buttonStyle(.pillPrimaryLarge)
-                                    .accessibilityIdentifier("desktop-open")
+                                Button {
+                                    Task { await open(d) }
+                                } label: {
+                                    Text("Open").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.pillPrimaryLarge)
+                                .accessibilityIdentifier("desktop-open")
                             } else {
                                 Button {
                                     if d.driver == "agent" { confirm = true } else { nav.open(.control(id)) }
-                                } label: { Text("Control").frame(maxWidth: .infinity) }
-                                    .buttonStyle(.pillPrimaryLarge)
-                                    .disabled(d.state != "ready")
-                                    .accessibilityIdentifier("desktop-control")
+                                } label: {
+                                    Text("Control").frame(maxWidth: .infinity)
+                                }
+                                .buttonStyle(.pillPrimaryLarge)
+                                .disabled(d.state != "ready")
+                                .accessibilityIdentifier("desktop-control")
                             }
                         }
                     }
@@ -241,10 +260,12 @@ struct DesktopScreen: View {
     }
 
     private func open(_ d: DesktopVm) async {
-        _ = await model.run(.desktopOpen(.with {
-            $0.machine = d.machine
-            $0.kind = d.kind
-        }))
+        _ = await model.run(
+            .desktopOpen(
+                .with {
+                    $0.machine = d.machine
+                    $0.kind = d.kind
+                }))
     }
 }
 

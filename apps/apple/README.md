@@ -187,9 +187,9 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
   runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`). The Mac app's UI tests
   (`MacUITests`) run on Xcode Cloud only, never on the self-hosted Mac: they would take its mouse and keyboard
   (`docs/ci.md`, The Mac app's pictures).
-- `mise run //apps/apple:lint` runs SwiftLint (`.swiftlint.yml`) over the hand-written Swift on a Mac; from anywhere,
-  `gh workflow run apple.yml --ref <branch> -f lint=true` runs it on the Mac runner and builds nothing.
-  `mise run //apps/apple:format` rewrites the code with `swift format` (`.swift-format`); that has not been applied yet.
+- `mise run //apps/apple:lint` checks the hand-written Swift on a Mac: `swift format` (`.swift-format`) for layout,
+  then SwiftLint (`.swiftlint.yml`). From anywhere, `gh workflow run apple.yml --ref <branch> -f lint=true` runs it on
+  the Mac runner and builds nothing. `mise run //apps/apple:format` rewrites the code so the check passes.
 - Accessibility identifiers go on the control itself. An identifier on a container renames every control inside it,
   so screens mark themselves with `.region(id)`.
 

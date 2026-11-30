@@ -38,7 +38,8 @@ enum Act {
         case "mcp": return Verb(present: "Using", past: "Used", noun: "tool")
         case "computer":
             let typing = native.localizedCaseInsensitiveContains("type") || native.localizedCaseInsensitiveContains("key")
-            return typing ? Verb(present: "Typing", past: "Typed", noun: "action")
+            return typing
+                ? Verb(present: "Typing", past: "Typed", noun: "action")
                 : Verb(present: "Clicking", past: "Clicked", noun: "action")
         default:
             if native == "Bash" || native == "shell" { return verb("execute", native) }
@@ -132,10 +133,14 @@ struct Shimmer: ViewModifier {
                 content
                     .foregroundStyle(Theme.text3)
                     .overlay {
-                        LinearGradient(stops: [.init(color: .clear, location: 0.4), .init(color: .white, location: 0.5),
-                                               .init(color: .clear, location: 0.6)],
-                                       startPoint: UnitPoint(x: x, y: 0.5), endPoint: UnitPoint(x: x + 1, y: 0.5))
-                            .mask(content)
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.4), .init(color: .white, location: 0.5),
+                                .init(color: .clear, location: 0.6)
+                            ],
+                            startPoint: UnitPoint(x: x, y: 0.5), endPoint: UnitPoint(x: x + 1, y: 0.5)
+                        )
+                        .mask(content)
                     }
             }
         }
@@ -224,7 +229,8 @@ struct StreamingText: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        let attr = (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+        let attr =
+            (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
             ?? AttributedString(text)
         Group {
             if streaming {
@@ -240,7 +246,7 @@ struct StreamingText: View {
         .lineSpacing(Theme.mac ? 5 : 4)
         .foregroundStyle(Theme.text)
         #if os(macOS)
-        .textSelection(.enabled)
+            .textSelection(.enabled)
         #endif
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.2), value: streaming)
@@ -308,10 +314,12 @@ struct FailureBlock: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous)
-            .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2))
+        .background(
+            RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous)
+                .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2)
+        )
         #if os(iOS)
-        .sensoryFeedback(.warning, trigger: ts)
+            .sensoryFeedback(.warning, trigger: ts)
         #endif
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("failure")
@@ -331,7 +339,7 @@ struct DoneLine: View {
         .foregroundStyle(Theme.text3)
         .frame(maxWidth: .infinity)
         #if os(iOS)
-        .sensoryFeedback(.impact(weight: .light), trigger: ms)
+            .sensoryFeedback(.impact(weight: .light), trigger: ms)
         #endif
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("done-line")

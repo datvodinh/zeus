@@ -22,8 +22,9 @@ struct ThreadScreen: View {
         let t = tv.thread
         let project = t?.project ?? ""
         let machine = tv.runs.last?.machineName ?? ""
-        let live = ThreadLive(thread: t, plan: tv.plan, machine: machine,
-                              retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
+        let live = ThreadLive(
+            thread: t, plan: tv.plan, machine: machine,
+            retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
         VStack(spacing: 0) {
             if nav.compact, let t {
                 VStack(spacing: 6) {
@@ -34,7 +35,10 @@ struct ThreadScreen: View {
                 .padding(.horizontal, Theme.S.edge)
                 .zIndex(1)
             } else if nav.compact {
-                HStack { BackCircle { nav.desk ? nav.back() : dismiss() }; Spacer() }.padding(.horizontal, Theme.S.edge)
+                HStack {
+                    BackCircle { nav.desk ? nav.back() : dismiss() }
+                    Spacer()
+                }.padding(.horizontal, Theme.S.edge)
             }
             ZStack(alignment: .top) {
                 VStack(spacing: 0) {
@@ -44,8 +48,10 @@ struct ThreadScreen: View {
                             .padding(.top, 8)
                     }
                     Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
-                        FeedScroll(last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
-                                   top: !nav.compact, fade: nav.compact) {
+                        FeedScroll(
+                            last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
+                            top: !nav.compact, fade: nav.compact
+                        ) {
                             FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
                         } header: { _ in
                             EmptyView()
@@ -62,11 +68,14 @@ struct ThreadScreen: View {
                         .onTapGesture { closeFrame() }
                         .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in closeFrame() })
                         .accessibilityHidden(true)
-                    LiveFrame(tv: tv, close: closeFrame, pip: {
-                        nav.pip = id
-                        frameOpen = false
-                        if !nav.desk { dismiss() }
-                    })
+                    LiveFrame(
+                        tv: tv, close: closeFrame,
+                        pip: {
+                            nav.pip = id
+                            frameOpen = false
+                            if !nav.desk { dismiss() }
+                        }
+                    )
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
                     .shadow(color: .black.opacity(0.55), radius: 22, y: 18)
@@ -86,14 +95,23 @@ struct ThreadScreen: View {
                     } else if let t, t.state == "needs_you", !t.signIn.isEmpty {
                         OpenSignIn(thread: t).padding(.top, 6)
                     }
-                    Composer(placeholder: nav.compact ? "Message thread" : "Message",
-                             project: nav.compact && !project.isEmpty ? project : nil, stream: Streams.thread(id),
-                             active: t?.inTurn ?? false, stop: { model.haptic(.stop); await act("stop", undo: false) }) { text, reply in
-                        let ok = await model.run(.threadSend(.with {
-                            $0.thread = id
-                            $0.text = text
-                            $0.replyTo = reply
-                        })) != nil
+                    Composer(
+                        placeholder: nav.compact ? "Message thread" : "Message",
+                        project: nav.compact && !project.isEmpty ? project : nil, stream: Streams.thread(id),
+                        active: t?.inTurn ?? false,
+                        stop: {
+                            model.haptic(.stop)
+                            await act("stop", undo: false)
+                        }
+                    ) { text, reply in
+                        let ok =
+                            await model.run(
+                                .threadSend(
+                                    .with {
+                                        $0.thread = id
+                                        $0.text = text
+                                        $0.replyTo = reply
+                                    })) != nil
                         if ok { model.haptic(.send) }
                         return ok
                     }
@@ -105,19 +123,27 @@ struct ThreadScreen: View {
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
-        .toolbar(nav.compact ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(nav.compact ? .hidden : .automatic, for: .navigationBar)
         #endif
         .connectionCapsule(!nav.compact)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if tv.screen?.live == true, !nav.compact {
-                    Button { nav.open(.takeover(id)) } label: { Image(systemName: "cursorarrow") }
-                        .accessibilityLabel("Take Over")
+                    Button {
+                        nav.open(.takeover(id))
+                    } label: {
+                        Image(systemName: "cursorarrow")
+                    }
+                    .accessibilityLabel("Take Over")
                 }
                 if !nav.compact {
-                    Button { nav.inspector.toggle() } label: { Image(systemName: "info.circle") }
-                        .accessibilityLabel("Details")
-                        .accessibilityIdentifier("toggle-details")
+                    Button {
+                        nav.inspector.toggle()
+                    } label: {
+                        Image(systemName: "info.circle")
+                    }
+                    .accessibilityLabel("Details")
+                    .accessibilityIdentifier("toggle-details")
                 }
                 if let t, !nav.compact {
                     Menu {
@@ -129,10 +155,10 @@ struct ThreadScreen: View {
                             Button("Resolve") { Task { await act("resolve") } }.accessibilityIdentifier("resolve")
                         }
                         #if os(iOS)
-                        Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen") {
-                            Follows.shared.toggle(id)
-                        }
-                        .accessibilityIdentifier("follow")
+                            Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen") {
+                                Follows.shared.toggle(id)
+                            }
+                            .accessibilityIdentifier("follow")
                         #endif
                     } label: {
                         Image(systemName: "ellipsis")
@@ -142,11 +168,13 @@ struct ThreadScreen: View {
                 }
             }
         }
-        .modifier(WideInspector(on: !nav.compact, shown: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
-            ThreadInspector(tv: tv, id: id)
-                .navBackground(Theme.macInspector)
-                .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
-        })
+        .modifier(
+            WideInspector(on: !nav.compact, shown: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
+                ThreadInspector(tv: tv, id: id)
+                    .navBackground(Theme.macInspector)
+                    .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
+            }
+        )
         .sheet(isPresented: $newThread) { NewThreadSheet(from: id) }
         .sheet(isPresented: Binding(get: { nav.compact && nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
             ThreadInspector(tv: client.thread(id), id: id)
@@ -165,8 +193,8 @@ struct ThreadScreen: View {
         }
         .onChange(of: t?.inTurn) { was, now in if was == true, now == false, t?.state != "failed" { model.haptic(.turnDone) } }
         #if os(iOS)
-        .sensoryFeedback(.impact(weight: .light), trigger: planOpen) { _, now in now }
-        .sensoryFeedback(.impact(weight: .light), trigger: frameOpen) { _, now in now }
+            .sensoryFeedback(.impact(weight: .light), trigger: planOpen) { _, now in now }
+            .sensoryFeedback(.impact(weight: .light), trigger: frameOpen) { _, now in now }
         #endif
         .task(id: id) {
             var streams = [Streams.thread(id), Streams.fleet]
@@ -274,14 +302,17 @@ struct ThreadScreenFace: View {
         let inset = working && controls > 0 ? controls + 8 : 0
         Group {
             if let sc = tv.screen {
-                ScreenView(run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
-                           radius: card ? Theme.R.card : Theme.R.screen, captionInset: inset)
-                    .onTapGesture { if sc.live, let t = tv.thread { nav.open(.takeover(t.id)) } }
+                ScreenView(
+                    run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
+                    radius: card ? Theme.R.card : Theme.R.screen, captionInset: inset
+                )
+                .onTapGesture { if sc.live, let t = tv.thread { nav.open(.takeover(t.id)) } }
             } else {
                 let term = Feed.lastTerminal(tv)
                 if !term.caption.isEmpty {
-                    TerminalFace(caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false,
-                                 radius: card ? Theme.R.card : nil, captionInset: inset)
+                    TerminalFace(
+                        caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false,
+                        radius: card ? Theme.R.card : nil, captionInset: inset)
                 } else if card {
                     FrameSkeleton()
                 }
@@ -295,7 +326,14 @@ struct ThreadScreenFace: View {
                     HStack(spacing: 8) {
                         if t.active {
                             Button {
-                                Task { await model.run(.threadAct(.with { $0.thread = t.id; $0.action = "pause" })) }
+                                Task {
+                                    await model.run(
+                                        .threadAct(
+                                            .with {
+                                                $0.thread = t.id
+                                                $0.action = "pause"
+                                            }))
+                                }
                             } label: {
                                 Label("Pause", systemImage: "pause.fill").labelStyle(.titleAndIcon)
                             }
@@ -303,7 +341,9 @@ struct ThreadScreenFace: View {
                             .accessibilityIdentifier("pause-thread")
                         }
                         if tv.screen != nil {
-                            Button { nav.open(.takeover(t.id)) } label: {
+                            Button {
+                                nav.open(.takeover(t.id))
+                            } label: {
                                 Label("Take Over", systemImage: "cursorarrow").labelStyle(.titleAndIcon)
                             }
                             .buttonStyle(ClearGlass())
@@ -311,7 +351,11 @@ struct ThreadScreenFace: View {
                         }
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { controls = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    controls = $0
+                }
                 .padding(10)
             }
         }
@@ -335,13 +379,15 @@ struct ThreadStatus: View {
         let t = thread
         let finished = ThreadWords.finished(t, plan: tv.plan)
         let words = finished ? "Done \u{00B7} \(Fmt.clock(t.updatedMs))" : ThreadWords.status(t, machine: machine, plan: tv.plan)
-        StatusWords(finished ? .done : t.state == "working" ? .running : t.mark, Theme.timed(words, 16),
-                    strong: t.state == "needs_you")
-            .contentTransition(.opacity)
-            .animation(.easeOut(duration: 0.2), value: words)
-            .frame(maxWidth: .infinity, minHeight: 24)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("thread-status")
+        StatusWords(
+            finished ? .done : t.state == "working" ? .running : t.mark, Theme.timed(words, 16),
+            strong: t.state == "needs_you"
+        )
+        .contentTransition(.opacity)
+        .animation(.easeOut(duration: 0.2), value: words)
+        .frame(maxWidth: .infinity, minHeight: 24)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("thread-status")
     }
 }
 

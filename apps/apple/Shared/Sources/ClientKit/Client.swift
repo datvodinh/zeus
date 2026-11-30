@@ -3,8 +3,9 @@ import Foundation
 import Observation
 import SwiftProtobuf
 import Wire
+
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// The socket owner: one WebSocket to /v1/ws, requests with ids, refcounted stream subscriptions, reconnect with
@@ -267,8 +268,10 @@ public final class Client {
             if r.ok {
                 c.resume(returning: r)
             } else {
-                c.resume(throwing: BrokerError(r.error.message.isEmpty ? "Request failed" : r.error.message,
-                                               code: r.error.code.isEmpty ? "internal" : r.error.code, reason: r.error.reason))
+                c.resume(
+                    throwing: BrokerError(
+                        r.error.message.isEmpty ? "Request failed" : r.error.message,
+                        code: r.error.code.isEmpty ? "internal" : r.error.code, reason: r.error.reason))
             }
         case .event(let ev):
             switch ev.kind {
@@ -285,8 +288,9 @@ public final class Client {
                 if let changed = changed ?? nil { markDirty(changed) }
             case .screenFrame(let sf):
                 let key = sf.desktop.isEmpty ? Self.runKey(sf.run) : sf.desktop
-                let f = ScreenFrame(run: sf.run, jpeg: sf.jpeg, width: Int(sf.width), height: Int(sf.height),
-                                    frame: sf.frame, desktop: key, thumb: sf.thumb)
+                let f = ScreenFrame(
+                    run: sf.run, jpeg: sf.jpeg, width: Int(sf.width), height: Int(sf.height),
+                    frame: sf.frame, desktop: key, thumb: sf.thumb)
                 if !sf.thumb, !sf.run.isEmpty { lastFrames[sf.run] = f }
                 if !sf.thumb || lastDesktopFrames[key]?.thumb != false { lastDesktopFrames[key] = f }
                 for (_, w) in frameWatchers[key] ?? [:] where !sf.thumb || w.thumb { w.send(f) }

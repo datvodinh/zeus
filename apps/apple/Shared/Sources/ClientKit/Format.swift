@@ -96,7 +96,9 @@ public enum Fmt {
     }
 
     public static func loginName(_ h: String) -> String {
-        ["codex": "ChatGPT", "opencode": "ChatGPT in OpenCode", "claude-code": "Claude", "gemini-cli": "Google",
-         "grok-build": "Grok"][h] ?? harness(h)
+        [
+            "codex": "ChatGPT", "opencode": "ChatGPT in OpenCode", "claude-code": "Claude", "gemini-cli": "Google",
+            "grok-build": "Grok"
+        ][h] ?? harness(h)
     }
 }

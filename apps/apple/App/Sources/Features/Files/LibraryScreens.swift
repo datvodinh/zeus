@@ -1,8 +1,9 @@
 import ClientKit
 import DesignSystem
 import SwiftUI
+
 #if os(iOS)
-import QuickLook
+    import QuickLook
 #endif
 
 private struct LibraryItem: Identifiable {
@@ -14,7 +15,9 @@ private struct LibraryItem: Identifiable {
 }
 
 private enum LibraryFilter: String, CaseIterable {
-    case all = "All", files = "Files", prs = "PRs"
+    case all = "All"
+    case files = "Files"
+    case prs = "PRs"
 }
 
 /// Every output threads made (PRs, files, screenshots), for one project or all of them.
@@ -34,7 +37,8 @@ struct LibraryScreen: View {
 
     var body: some View {
         let ids = project.map { [$0] } ?? model.projects.map(\.id)
-        let list = items
+        let list =
+            items
             .filter { filter == .all || (filter == .prs ? $0.o.kind == "pr" : $0.o.kind != "pr") }
             .filter { query.isEmpty || $0.o.name.localizedCaseInsensitiveContains(query) }
             .sorted { $0.item.createdMs > $1.item.createdMs }
@@ -50,12 +54,18 @@ struct LibraryScreen: View {
                 StateView(scene: query.isEmpty ? .files : .search, title: query.isEmpty ? "No files yet" : "No results for \u{201C}\(query)\u{201D}")
             } else {
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
-                              alignment: .leading, spacing: Theme.mac ? 18 : 20) {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: Theme.mac ? 200 : 150), spacing: Theme.mac ? 18 : 12)],
+                        alignment: .leading, spacing: Theme.mac ? 18 : 20
+                    ) {
                         ForEach(list) { it in
-                            Button { open(it) } label: { tile(it) }
-                                .buttonStyle(.card)
-                                .accessibilityIdentifier("library-tile")
+                            Button {
+                                open(it)
+                            } label: {
+                                tile(it)
+                            }
+                            .buttonStyle(.card)
+                            .accessibilityIdentifier("library-tile")
                         }
                     }
                     .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
@@ -89,7 +99,11 @@ struct LibraryScreen: View {
             ZStack {
                 shape.fill(Theme.bg2)
                 if it.isImage, let u = url(it.o) {
-                    AsyncImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
+                    AsyncImage(url: u) { img in
+                        img.resizable().scaledToFill()
+                    } placeholder: {
+                        Color.clear
+                    }
                 } else {
                     Text(ext.count <= 4 ? ext : "")
                         .font(Theme.mono(17, .medium))
@@ -174,13 +188,13 @@ struct FilePreview: View {
             Group {
                 if let file {
                     #if os(iOS)
-                    QuickLookView(url: file)
+                        QuickLookView(url: file)
                     #else
-                    if let img = NSImage(contentsOf: file) {
-                        Image(nsImage: img).resizable().scaledToFit()
-                    } else {
-                        ScrollView { Text((try? String(contentsOf: file, encoding: .utf8)) ?? "").font(Theme.F.monoBody).textSelection(.enabled).padding() }
-                    }
+                        if let img = NSImage(contentsOf: file) {
+                            Image(nsImage: img).resizable().scaledToFit()
+                        } else {
+                            ScrollView { Text((try? String(contentsOf: file, encoding: .utf8)) ?? "").font(Theme.F.monoBody).textSelection(.enabled).padding() }
+                        }
                     #endif
                 } else if !err.isEmpty {
                     EmptyState(title: err)
@@ -212,26 +226,26 @@ struct FilePreview: View {
 }
 
 #if os(iOS)
-struct QuickLookView: UIViewControllerRepresentable {
-    let url: URL
-
-    func makeUIViewController(context: Context) -> QLPreviewController {
-        let c = QLPreviewController()
-        c.dataSource = context.coordinator
-        return c
-    }
-
-    func updateUIViewController(_ c: QLPreviewController, context: Context) {}
-
-    func makeCoordinator() -> Source { Source(url: url) }
-
-    final class Source: NSObject, QLPreviewControllerDataSource {
+    struct QuickLookView: UIViewControllerRepresentable {
         let url: URL
-        init(url: URL) { self.url = url }
-        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-        func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { url as NSURL }
+
+        func makeUIViewController(context: Context) -> QLPreviewController {
+            let c = QLPreviewController()
+            c.dataSource = context.coordinator
+            return c
+        }
+
+        func updateUIViewController(_ c: QLPreviewController, context: Context) {}
+
+        func makeCoordinator() -> Source { Source(url: url) }
+
+        final class Source: NSObject, QLPreviewControllerDataSource {
+            let url: URL
+            init(url: URL) { self.url = url }
+            func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+            func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { url as NSURL }
+        }
     }
-}
 #endif
 
 /// Projects and threads by name. The iPhone's search tab; ⌘F elsewhere.
@@ -257,9 +271,13 @@ struct SearchScreen: View {
             if !ts.isEmpty {
                 Section("Threads") {
                     ForEach(ts) { t in
-                        Button { nav.open(.thread(t.id)) } label: { LabeledContent(t.title, value: t.stateLine) }
-                            .foregroundStyle(Theme.text)
-                            .accessibilityIdentifier("search-thread")
+                        Button {
+                            nav.open(.thread(t.id))
+                        } label: {
+                            LabeledContent(t.title, value: t.stateLine)
+                        }
+                        .foregroundStyle(Theme.text)
+                        .accessibilityIdentifier("search-thread")
                     }
                 }
             }
@@ -291,9 +309,9 @@ private struct SearchField: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     /// The Library's own title and connection capsule; inside a project's panel the panel keeps its own.
-    @ViewBuilder func libraryChrome(_ title: (project: String?, name: String?)?) -> some View {
+    @ViewBuilder fileprivate func libraryChrome(_ title: (project: String?, name: String?)?) -> some View {
         if let title {
             libraryTitle(title.project, title.name).inlineTitle().connectionCapsule()
         } else {
@@ -301,7 +319,7 @@ private extension View {
         }
     }
 
-    @ViewBuilder func libraryTitle(_ project: String?, _ name: String?) -> some View {
+    @ViewBuilder fileprivate func libraryTitle(_ project: String?, _ name: String?) -> some View {
         if let project {
             projectTabs(project, .library, title: name ?? "Library")
         } else {

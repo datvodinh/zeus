@@ -62,9 +62,13 @@ struct ProjectsScreen: View {
         .navigationTitle("Projects")
         .inlineTitle()
         .connectionCapsule()
-        .searchable(text: $nav.query, tokens: Binding(get: { nav.searchProject.map { [SearchToken(id: $0)] } ?? [] },
-                                                      set: { nav.searchProject = $0.first?.id }),
-                    isPresented: $nav.searching, placement: Self.searchPlacement, prompt: "Search") { t in
+        .searchable(
+            text: $nav.query,
+            tokens: Binding(
+                get: { nav.searchProject.map { [SearchToken(id: $0)] } ?? [] },
+                set: { nav.searchProject = $0.first?.id }),
+            isPresented: $nav.searching, placement: Self.searchPlacement, prompt: "Search"
+        ) { t in
             Text(model.project(t.id)?.name ?? "")
         }
         .onChange(of: nav.searching) { _, on in if !on { nav.searchProject = nil } }
@@ -73,7 +77,9 @@ struct ProjectsScreen: View {
         .fileHost()
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button { nav.account = true } label: {
+                Button {
+                    nav.account = true
+                } label: {
                     Text(String((model.authState?.name ?? "").trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
                         .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
@@ -82,9 +88,13 @@ struct ProjectsScreen: View {
                 .accessibilityIdentifier("open-account")
             }
             ToolbarItem(placement: .primaryAction) {
-                Button { nav.newProject = true } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("New Project")
-                    .accessibilityIdentifier("new-project-phone")
+                Button {
+                    nav.newProject = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("New Project")
+                .accessibilityIdentifier("new-project-phone")
             }
         }
         .task(id: model.projects.map(\.id)) {
@@ -93,9 +103,9 @@ struct ProjectsScreen: View {
     }
 
     #if os(iOS)
-    static let searchPlacement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
+        static let searchPlacement = SearchFieldPlacement.navigationBarDrawer(displayMode: .always)
     #else
-    static let searchPlacement = SearchFieldPlacement.automatic
+        static let searchPlacement = SearchFieldPlacement.automatic
     #endif
 
     /// The broker's order, held while the list is touched or scrolling so a row never moves under a finger.
@@ -111,7 +121,9 @@ struct ProjectsScreen: View {
     }
 
     private func row(_ p: Project) -> some View {
-        Button { nav.open(.chat(p.id)) } label: {
+        Button {
+            nav.open(.chat(p.id))
+        } label: {
             ProjectRowView(project: p)
         }
         .buttonStyle(.plain)
@@ -120,24 +132,44 @@ struct ProjectsScreen: View {
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button { flag(p, archived: true) } label: { Label("Archive", systemImage: "archivebox") }
-                .tint(Theme.bg4)
-                .accessibilityIdentifier("archive-project")
-            Button { flag(p, muted: !p.muted) } label: {
+            Button {
+                flag(p, archived: true)
+            } label: {
+                Label("Archive", systemImage: "archivebox")
+            }
+            .tint(Theme.bg4)
+            .accessibilityIdentifier("archive-project")
+            Button {
+                flag(p, muted: !p.muted)
+            } label: {
                 Label(p.muted ? "Unmute" : "Mute", systemImage: p.muted ? "bell" : "bell.slash")
             }
             .tint(Theme.bg4)
             .accessibilityIdentifier("mute-project")
-            Button { flag(p, pinned: !p.pinned) } label: {
+            Button {
+                flag(p, pinned: !p.pinned)
+            } label: {
                 Label(p.pinned ? "Unpin" : "Pin", systemImage: p.pinned ? "pin.slash" : "pin")
             }
             .tint(Theme.bg4)
             .accessibilityIdentifier("pin-project")
         }
         .contextMenu {
-            Button { flag(p, pinned: !p.pinned) } label: { Label(p.pinned ? "Unpin" : "Pin", systemImage: p.pinned ? "pin.slash" : "pin") }
-            Button { flag(p, muted: !p.muted) } label: { Label(p.muted ? "Unmute" : "Mute", systemImage: p.muted ? "bell" : "bell.slash") }
-            Button { flag(p, archived: true) } label: { Label("Archive", systemImage: "archivebox") }
+            Button {
+                flag(p, pinned: !p.pinned)
+            } label: {
+                Label(p.pinned ? "Unpin" : "Pin", systemImage: p.pinned ? "pin.slash" : "pin")
+            }
+            Button {
+                flag(p, muted: !p.muted)
+            } label: {
+                Label(p.muted ? "Unmute" : "Mute", systemImage: p.muted ? "bell" : "bell.slash")
+            }
+            Button {
+                flag(p, archived: true)
+            } label: {
+                Label("Archive", systemImage: "archivebox")
+            }
         } preview: {
             ChatPreview(project: p)
         }
@@ -181,8 +213,10 @@ struct FirstRun: View {
     let action: () -> Void
 
     var body: some View {
-        StateView(scene: .projects, title: "Start your first project", button: "New Project",
-                  buttonID: "new-project-zero") { action() }
-            .region("first-run")
+        StateView(
+            scene: .projects, title: "Start your first project", button: "New Project",
+            buttonID: "new-project-zero"
+        ) { action() }
+        .region("first-run")
     }
 }

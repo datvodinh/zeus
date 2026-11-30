@@ -23,49 +23,49 @@ class ShotCase: AppCase {
 
     func dismissSheet() {
         #if os(iOS)
-        app.swipeDown(velocity: .fast)
+            app.swipeDown(velocity: .fast)
         #endif
         Thread.sleep(forTimeInterval: 0.8)
     }
 
     func hideKeyboard() {
         #if os(iOS)
-        if app.keyboards.count > 0 {
-            skipKeyboardIntro()
-            let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
-            let mine = app.descendants(matching: .any).matching(identifier: "you-message").allElementsBoundByIndex
-                .last { $0.isHittable }
-            if hide.exists {
-                hide.tap()
-            } else if let mine {
-                mine.press(forDuration: 0.9)
-                if el("hold-menu").waitForExistence(timeout: 5) {
-                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: app.frame.height * 0.3)).tap()
-                    gone(el("hold-menu"))
-                }
-            } else {
-                let kb = app.keyboards.firstMatch.frame
-                if kb.height > 0 {
-                    let origin = app.coordinate(withNormalizedOffset: .zero)
-                    let from = origin.withOffset(CGVector(dx: kb.midX, dy: max(200, kb.minY - 160)))
-                    from.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: kb.midX, dy: kb.minY + 120)))
+            if app.keyboards.count > 0 {
+                skipKeyboardIntro()
+                let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
+                let mine = app.descendants(matching: .any).matching(identifier: "you-message").allElementsBoundByIndex
+                    .last { $0.isHittable }
+                if hide.exists {
+                    hide.tap()
+                } else if let mine {
+                    mine.press(forDuration: 0.9)
+                    if el("hold-menu").waitForExistence(timeout: 5) {
+                        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: app.frame.height * 0.3)).tap()
+                        gone(el("hold-menu"))
+                    }
+                } else {
+                    let kb = app.keyboards.firstMatch.frame
+                    if kb.height > 0 {
+                        let origin = app.coordinate(withNormalizedOffset: .zero)
+                        let from = origin.withOffset(CGVector(dx: kb.midX, dy: max(200, kb.minY - 160)))
+                        from.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: kb.midX, dy: kb.minY + 120)))
+                    }
                 }
             }
-        }
         #endif
         Thread.sleep(forTimeInterval: 0.8)
     }
 
     func landscape() {
         #if os(iOS)
-        if wide { XCUIDevice.shared.orientation = .landscapeLeft }
+            if wide { XCUIDevice.shared.orientation = .landscapeLeft }
         #endif
     }
 
     func allowNotifications() {
         #if os(iOS)
-        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
-        if allow.waitForExistence(timeout: 4) { allow.tap() }
+            let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+            if allow.waitForExistence(timeout: 4) { allow.tap() }
         #endif
     }
 
@@ -236,7 +236,10 @@ final class OnboardingShotsTests: ShotCase {
         try await Task.sleep(for: .seconds(4))
         shot("Welcome")
         tap("welcome-continue")
-        if el("email-option").exists { shot("SignIn"); tap("email-option") }
+        if el("email-option").exists {
+            shot("SignIn")
+            tap("email-option")
+        }
         type("email", "dana@example.com")
         shot(el("email-option").exists ? "SignInEmail" : "SignIn")
         tap("email-start")
@@ -284,52 +287,52 @@ final class OnboardingShotsTests: ShotCase {
 /// The agent activity boards: thinking, a live turn, waiting on you, failed and done, from one project.
 final class ActivityShotsTests: ShotCase {
     static let coordinator = #"""
-    {"rules":[
-     {"match":["chat.message","start: done"],"steps":[{"mcp":"start_thread","args":{"title":"Fix Safari checkout","goal":"start: done","needs":{"kind":"code"}}}]},
-     {"match":["chat.message","start: crash"],"steps":[{"mcp":"start_thread","args":{"title":"Check Edge and Firefox","goal":"start: crash","needs":{"kind":"code"}}}]},
-     {"match":["chat.message","start: think"],"steps":[{"mcp":"start_thread","args":{"title":"Reconcile invoices","goal":"start: think","needs":{"kind":"code"}}}]},
-     {"match":["chat.message","start: live"],"steps":[{"mcp":"start_thread","args":{"title":"Patch pay.ts","goal":"start: live","needs":{"kind":"code"}}}]},
-     {"match":["chat.message","start: wait"],"steps":[{"mcp":"start_thread","args":{"title":"Merge the fix","goal":"start: wait","needs":{"kind":"code"}}}]},
-     {"match":[""],"steps":[{"text":"noted"}]}
-    ]}
-    """#
+        {"rules":[
+         {"match":["chat.message","start: done"],"steps":[{"mcp":"start_thread","args":{"title":"Fix Safari checkout","goal":"start: done","needs":{"kind":"code"}}}]},
+         {"match":["chat.message","start: crash"],"steps":[{"mcp":"start_thread","args":{"title":"Check Edge and Firefox","goal":"start: crash","needs":{"kind":"code"}}}]},
+         {"match":["chat.message","start: think"],"steps":[{"mcp":"start_thread","args":{"title":"Reconcile invoices","goal":"start: think","needs":{"kind":"code"}}}]},
+         {"match":["chat.message","start: live"],"steps":[{"mcp":"start_thread","args":{"title":"Patch pay.ts","goal":"start: live","needs":{"kind":"code"}}}]},
+         {"match":["chat.message","start: wait"],"steps":[{"mcp":"start_thread","args":{"title":"Merge the fix","goal":"start: wait","needs":{"kind":"code"}}}]},
+         {"match":[""],"steps":[{"text":"noted"}]}
+        ]}
+        """#
 
     static let worker = #"""
-    {"rules":[
-     {"match":["start: done"],"steps":[
-       {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"now"},{"text":"Open the PR","state":"todo"}]}},
-       {"think":"Safari fires touchend then click. The touchend handler disables the button, so click never submits."},
-       {"text":"Reproduced. WebKit fires `touchend` and `click`. The first disables the button, so the second, which submits, is dropped."},
-       {"tool":"Bash","input":{"command":"echo '40 passed'","description":"Run the checkout tests"}},
-       {"tool":"Write","input":{"file_path":"pay.ts","content":"btn.addEventListener('pointerup', submit, { once: true })\n"}},
-       {"text":"Both tests pass now. The handler listens to `pointerup` once, so the ghost click never reaches `submit`."},
-       {"mcp":"report_output","args":{"kind":"pr","name":"PR #486","url":"https://example.com/pr/486"}},
-       {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"done"},{"text":"Open the PR","state":"done"}]}},
-       {"text":"Fixed. Pay now submits once in Safari, Edge and Firefox."}]},
-     {"match":["start: crash"],"steps":[
-       {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Check Edge and Firefox","state":"now"},{"text":"Open the PR","state":"todo"}]}},
-       {"text":"Checkout loads in Edge 131. Trying Pay now with the test card."},
-       {"tool":"Bash","input":{"command":"echo 'edge ok'","description":"Open Edge"}},
-       {"fail":"linux-02 went offline"}]},
-     {"match":["start: think"],"steps":[
-       {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"now"},{"text":"Fix the handler","state":"todo"},{"text":"Check Edge and Firefox","state":"todo"},{"text":"Open the PR","state":"todo"}]}},
-       {"think":"Looking at the refund export."},{"sleep_ms":200000}]},
-     {"match":["start: live"],"steps":[
-       {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"done"},{"text":"Check Edge and Firefox","state":"now"},{"text":"Open the PR","state":"todo"}]}},
-       {"think":"Safari fires touchend then click."},
-       {"text":"Reproduced. WebKit fires `touchend` and `click`. The first disables the button, so the second, which submits, is dropped."},
-       {"tool":"Bash","input":{"command":"echo 'pnpm test checkout: 40 passed'","description":"Run the checkout tests"}},
-       {"tool":"Write","input":{"file_path":"pay.ts","content":"btn.addEventListener('pointerup', submit, { once: true })\n"}},
-       {"text":"Patched the handler to listen to `pointerup` once. Running the checkout tests, then Safari end to end."},
-       {"tool":"Bash","input":{"command":"sleep 200; echo done","description":"Safari end to end"}},
-       {"text":"never"}]},
-     {"match":["start: wait"],"steps":[
-       {"text":"Both tests pass now. The PR is ready. Merging needs your approval."},
-       {"tool":"Bash","input":{"command":"git push origin main 2>/dev/null; echo pushed","description":"Merge PR #486"}},
-       {"text":"Merged."}]},
-     {"match":[""],"steps":[{"text":"Okay."}]}
-    ]}
-    """#
+        {"rules":[
+         {"match":["start: done"],"steps":[
+           {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"now"},{"text":"Open the PR","state":"todo"}]}},
+           {"think":"Safari fires touchend then click. The touchend handler disables the button, so click never submits."},
+           {"text":"Reproduced. WebKit fires `touchend` and `click`. The first disables the button, so the second, which submits, is dropped."},
+           {"tool":"Bash","input":{"command":"echo '40 passed'","description":"Run the checkout tests"}},
+           {"tool":"Write","input":{"file_path":"pay.ts","content":"btn.addEventListener('pointerup', submit, { once: true })\n"}},
+           {"text":"Both tests pass now. The handler listens to `pointerup` once, so the ghost click never reaches `submit`."},
+           {"mcp":"report_output","args":{"kind":"pr","name":"PR #486","url":"https://example.com/pr/486"}},
+           {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"done"},{"text":"Open the PR","state":"done"}]}},
+           {"text":"Fixed. Pay now submits once in Safari, Edge and Firefox."}]},
+         {"match":["start: crash"],"steps":[
+           {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Check Edge and Firefox","state":"now"},{"text":"Open the PR","state":"todo"}]}},
+           {"text":"Checkout loads in Edge 131. Trying Pay now with the test card."},
+           {"tool":"Bash","input":{"command":"echo 'edge ok'","description":"Open Edge"}},
+           {"fail":"linux-02 went offline"}]},
+         {"match":["start: think"],"steps":[
+           {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"now"},{"text":"Fix the handler","state":"todo"},{"text":"Check Edge and Firefox","state":"todo"},{"text":"Open the PR","state":"todo"}]}},
+           {"think":"Looking at the refund export."},{"sleep_ms":200000}]},
+         {"match":["start: live"],"steps":[
+           {"mcp":"post_progress","args":{"checklist":[{"text":"Reproduce the bug","state":"done"},{"text":"Fix the handler","state":"done"},{"text":"Check Edge and Firefox","state":"now"},{"text":"Open the PR","state":"todo"}]}},
+           {"think":"Safari fires touchend then click."},
+           {"text":"Reproduced. WebKit fires `touchend` and `click`. The first disables the button, so the second, which submits, is dropped."},
+           {"tool":"Bash","input":{"command":"echo 'pnpm test checkout: 40 passed'","description":"Run the checkout tests"}},
+           {"tool":"Write","input":{"file_path":"pay.ts","content":"btn.addEventListener('pointerup', submit, { once: true })\n"}},
+           {"text":"Patched the handler to listen to `pointerup` once. Running the checkout tests, then Safari end to end."},
+           {"tool":"Bash","input":{"command":"sleep 200; echo done","description":"Safari end to end"}},
+           {"text":"never"}]},
+         {"match":["start: wait"],"steps":[
+           {"text":"Both tests pass now. The PR is ready. Merging needs your approval."},
+           {"tool":"Bash","input":{"command":"git push origin main 2>/dev/null; echo pushed","description":"Merge PR #486"}},
+           {"text":"Merged."}]},
+         {"match":[""],"steps":[{"text":"Okay."}]}
+        ]}
+        """#
 
     func openThread(_ title: String) {
         let chip = app.buttons.matching(NSPredicate(format: "(identifier == 'thread-chip' OR identifier == 'connector') AND label CONTAINS %@", title)).firstMatch
