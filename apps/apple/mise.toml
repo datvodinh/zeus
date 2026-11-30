@@ -1,6 +1,7 @@
 # Apple lane. Runs on macOS only (Xcode + Tuist); tuist is pinned here so Linux machines skip it.
 [tools]
 tuist = { version = "4", os = ["macos"] }
+swiftlint = { version = "0.65.1", os = ["macos"] }
 
 [tasks.core]
 description = "Build CoreFFI.xcframework + Swift bindings from crates/ffi"
@@ -14,3 +15,11 @@ run = ["tuist install", "tuist generate"]
 
 [tasks.test]
 run = ["tuist install", "tuist test"]
+
+[tasks.lint]
+description = "SwiftLint and swift format over the hand-written Swift (app, widgets, Shared, Apple tests)"
+run = "./lint.sh"
+
+[tasks.format]
+description = "Format the hand-written Swift in place (swift format, then SwiftLint's own fixes)"
+run = "./lint.sh fix"

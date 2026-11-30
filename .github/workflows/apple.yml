@@ -31,6 +31,10 @@ on:
         description: "Only the Mac app's pictures, taken with agent-desktop: the app opens in the background, nothing takes the mouse, the keyboard or the focus"
         type: boolean
         default: false
+      lint:
+        description: "Only lint the Swift code (SwiftLint and swift format): nothing is built and no app is opened"
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -41,7 +45,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    if: github.event.inputs.lint == 'true'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - name: Report (temporary)
+        working-directory: apps/apple
+        run: |
+          mise install
+          mise exec -- swiftlint version; swift format --version
+          mise exec -- swiftlint lint --quiet --reporter json > "$RUNNER_TEMP/sl.json" || true
+          echo "== swiftlint by rule"; jq -r 'group_by(.rule_id)[] | "\(length)\t\(.[0].rule_id)\t\(.[0].severity)\t\(.[0].file | split("/") | last):\(.[0].line)\t\(.[0].reason)"' "$RUNNER_TEMP/sl.json" | sort -rn
+          files() { git ls-files -- 'App/Sources/*.swift' 'Widgets/Sources/*.swift' 'Shared/Sources/*.swift' '../../e2e/apple/Tests/*.swift' | grep -v -e '/gen/' -e '\.gen\.swift$'; }
+          files | xargs swift format lint --configuration .swift-format > "$RUNNER_TEMP/sf.txt" 2>&1 || true
+          echo "== swift format by rule"; grep -o '\[[A-Za-z]*\]' "$RUNNER_TEMP/sf.txt" | sort | uniq -c | sort -rn
+          echo "== trial format"; files | wc -l
+          files | xargs swift format format --in-place --configuration .swift-format
+          git diff --shortstat
+          echo "files over 500 lines after formatting:"; files | xargs wc -l | awk '$1 > 500 && $2 != "total"'
   build:
+    if: github.event.inputs.lint != 'true'
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 90
     env:

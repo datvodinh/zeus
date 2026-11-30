@@ -35,8 +35,8 @@ queries are not counted.
 `tools/structure/baseline.json` lists what was over the limits when the rules arrived (2026-11-28). An entry may
 shrink or go, never grow or appear: a file on the list fails the check when it gets longer, so new code goes into a
 new file in the right folder. When you bring something under a limit, run `mise run structure:update` and commit the
-smaller baseline. Never add to it by hand. `warn_only` lists the areas whose move has not happened yet; there the
-check only warns. The baseline is empty when the refactor below is done.
+smaller baseline. Never add to it by hand. `warn_only` listed the areas whose move had not happened yet (there the
+check only warned); it is empty now, so the Apple code is checked like the rest. The baseline is empty when the refactor below is done.
 
 `mise install` points git at `.githooks/`, so every push runs the check (`mise run hooks` does the same by hand). It
 takes well under a second.
@@ -98,13 +98,14 @@ and `deny` lists), and only the broker root, later `server`, imports them all.
 
 ```
 App/Sources/
-  App/          App.swift, Root, Nav, ProjectTabs
+  App/          App.swift, Root, Nav, ProjectTabs, sign-in; Mac/ holds the Mac window and scenes
   Features/
     Thread/     ThreadScreen.swift, ThreadInspector.swift, PlanPanel.swift, …
     Chat/  Inbox/  Projects/  Machines/  Schedules/  Agents/  Credentials/
     Files/  Desktops/  SignIn/  Onboarding/  Settings/  Agenda/
   Feed/         the transcript Chat and Thread share
-  Services/     Passkeys, Push, Dictation, LiveScreens
+  Common/       shared views that read the client
+  Services/     Passkeys, Push, Dictation, LiveScreens, GlanceWriter
 Shared/Sources/
   DesignSystem/ theme, cells, controls, chips, Mochi, text size
   ClientKit/  Wire/  CoreFFI/  Tokens/  Glance/
@@ -115,8 +116,8 @@ folder of its own beside the ones above). `Kit/` is gone too: the transcript is 
 `DesignSystem/`, and its feature pieces went to their features. `DesignSystem` is a target of the `Shared` package
 that depends on `Tokens` only, so the manifest stops it importing `ClientKit`; every type the app uses from it is
 `public`. Shared views that read the client (covers, faces, states, scenes, the toast) are `App/Sources/Common/`.
-Still to move: `Shell/` and `App/Mac/` (the app's frame) and `Support/`. SwiftLint and `swift format` are still to
-come.
+The app's frame (`App.swift`, root, navigation, sign-in, and the Mac window in `App/Mac/`) is `App/`, and what talks
+to the system (passkeys, push, dictation, live screens, the widget snapshot) is `Services/`.
 
 ### Web (`apps/client/`, `packages/ui/`)
 
@@ -181,7 +182,8 @@ The standard `src/` layout with uv and ruff. No change.
 | Proto: Go, Rust, TypeScript, Swift | `services/gen`, `crates/protocol/src/gen`, `packages/protocol/src/gen`, `apps/apple/Shared/Sources/Wire/gen` |
 | Component and icon contracts | `*.gen.ts`, `*.gen.swift`, `*.gen.go` |
 | sqlc | `services/internal/broker/db/gen/store` |
-| Still to rename | `Shared/Sources/CoreFFI/*.swift` (UniFFI), `Tokens.swift`, `tokens.css` |
+| UniFFI bindings | `apps/apple/Shared/Sources/CoreFFI/gen` |
+| Tokens | `packages/tokens/tokens.gen.css`, `apps/apple/Shared/Sources/Tokens/Tokens.gen.swift` |
 
 ## Status
 
@@ -190,8 +192,8 @@ The standard `src/` layout with uv and ruff. No change.
 | 0 | This page, ADR 0006, the structure check, the baseline and the pre-push hook | Done |
 | A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
 | B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models`, `nodes` (capability nodes) and `forge` (git credentials, pull requests) moved out, `fleet` holds connected computers, pairing and installs. `threads` holds covers, steps, checkpoints and the hub (`threads.Hub`: start, placement, runs, turns, moves, leases; it holds the feature services directly and reaches chat, sessions and the apps through its Host). `sessions` holds the session protocol (agent tools `sessions_*`, messages between threads, New Thread); like `threads` it sits above the features and uses the hub directly. `chat` holds messages (`chat.Messages`: reactions, edits, deletes, forwards, replies, thread tags) and the coordinator's side (`chat.Coordinator`: socket, wake queue, its tools, the agents' tools that reach the chat, the daily brief). `gateway` holds the app socket (`gateway.App`: sessions, request routing, stream subscriptions) and the daemon socket (`gateway.Daemons`: hello, heartbeats, request routing); `fleet.Machines` manages computers for the apps (list, setup code, approve or remove, scope), your chat message and decision answers are in `chat`, thread detail and usage in `threads`. The root (`broker`, about 1,700 lines in 20 files) is the wiring: config, HTTP, housekeeping, settings, phone pushes and the host adapters. In the daemon, `update` (self-update from a signed release) and `logins` (sign-ins run on the computer, shared sign-in files, model lists) and `desktops` (`desktops.Set`: the sandbox desktops and the real screen, live frames, your input) are their own packages with a Host; `runner` (`runner.Runner`) holds the agent runs: lifecycle (`run.go`), start and working folder (`start.go`), tool socket, asks and computer use (`tools.go`), holding a run for its sign-in (`login.go`), project files, checkpoints and the sandbox. No Go file is over the size limit any more: the broker's sign-in is split by provider (`auth/email.go`, `github.go`, `apple.go`, `stepup.go`) and each fake harness into `scenario.go`, `signin.go`, `turn.go` and `mcp.go`; the daemon root keeps only the wiring. `e2e/go` is one test package per feature with shared helpers in `kit/`; the packages run one after another (`-p 1`), as the single package did |
-| C | Generated names to one rule, one proto file per feature, `client-core` per screen | `client-core` done: `view/` has one file per screen (`chat`, `thread`, `inbox`, `fleet`) and `screens.rs` builds them, `core.rs` holds the folded streams, `lib.rs` only declares and exports. The web tests keep their support code in `e2e/web/support/` and the screenshot specs in `tests/shots/`. The proto split is done: `proto/protocol/v1/` has one file per feature and every language regenerates from it (Swift into `Shared/Sources/Wire/gen`). Still open: the generated names listed under "Still to rename" |
-| D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | `Screens/` is gone: every screen is in `Features/<feature>/`, no screen file over the limit. `Kit/` is gone: `Feed/` and `DesignSystem/` hold it, no file over the limit. `Client` keeps the socket and requests in `Client.swift`, with its types, sign-ins, view models and live screens in `Client*.swift` extensions; the Apple tests have `AppCase.swift` and `PlanShotsTests.swift` out of the two long files. No Apple file is over the limit. `DesignSystem` is a target of `Shared`. Still open: `Shell/` and `Support/` into `App/` and `Services/`, SwiftLint and `swift format` |
+| C | Generated names to one rule, one proto file per feature, `client-core` per screen | `client-core` done: `view/` has one file per screen (`chat`, `thread`, `inbox`, `fleet`) and `screens.rs` builds them, `core.rs` holds the folded streams, `lib.rs` only declares and exports. The web tests keep their support code in `e2e/web/support/` and the screenshot specs in `tests/shots/`. The proto split is done: `proto/protocol/v1/` has one file per feature and every language regenerates from it (Swift into `Shared/Sources/Wire/gen`). The last generated names follow the rule too: `tokens.gen.css`, `Tokens.gen.swift` and `CoreFFI/gen`. Done |
+| D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | `Screens/` is gone: every screen is in `Features/<feature>/`, no screen file over the limit. `Kit/` is gone: `Feed/` and `DesignSystem/` hold it, no file over the limit. `Client` keeps the socket and requests in `Client.swift`, with its types, sign-ins, view models and live screens in `Client*.swift` extensions; the Apple tests have `AppCase.swift` and `PlanShotsTests.swift` out of the two long files. No Apple file is over the limit. `DesignSystem` is a target of `Shared`. `Shell/` is `App/` and `Support/` is `Services/`. LINTSTATE |
 
 A move is its own pull request: `git mv` and splits only, no behavior change, with the docs for the paths it moves and
 a smaller baseline.

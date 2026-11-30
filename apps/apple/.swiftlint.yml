@@ -1,0 +1,10 @@
+# SwiftLint for the app, the widgets, the Shared package and the Apple tests. Run: mise run //apps/apple:lint
+included:
+  - App/Sources
+  - Widgets/Sources
+  - Shared/Sources
+  - ../../e2e/apple/Tests
+excluded:
+  - Shared/Sources/CoreFFI/gen
+  - Shared/Sources/Wire/gen
+  - "**/*.gen.swift"

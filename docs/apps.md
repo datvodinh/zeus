@@ -166,12 +166,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. The tab bar hides
   while a page that owns the screen (chat, Overview, thread, New thread, take-over, control, approval) is anywhere in
   the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
-  (`Nav.barHidden`, `Shell/Chrome.swift`), so a pop brings the bar back as it starts, not after the zoom has ended. The
+  (`Nav.barHidden`, `App/Chrome.swift`), so a pop brings the bar back as it starts, not after the zoom has ended. The
   thread pages draw their own back button and keep the edge swipe back; only the control page has none, since a drag
   there belongs to the screen you drive (`EdgeSwipe`). Every tab is built once behind a cover in the launch screen's
-  color when the tabs first appear, so a tab's first visit draws at once (`Shell/Warm.swift`). The cover lifts when the
+  color when the tabs first appear, so a tab's first visit draws at once (`App/Warm.swift`). The cover lifts when the
   tab bar is still, and a page's entrance waits for its first real visit (`OnVisit`). `TransitionTests` walks these
-  moves with the DEBUG chrome probe (`Support/ChromeProbe.swift`, which notes per frame whether the tab bar and a
+  moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`, which notes per frame whether the tab bar and a
   navigation bar are on screen) and fails on a bar that ends wrong, blinks, takes longer than the push or pop to
   settle, shows during a swipe that is let go, or moves after launch.
 - **Projects as chats (design system v1.8):** the Projects tab is a `List` of `ProjectRowView`s (`Features/Projects/ProjectRows.swift`):
@@ -269,10 +269,10 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart.
 - **Picture in picture:** floats a thread's screen over the app in a corner you drag it to, with what it does now and
   the plan count; a tap opens the thread page again.
-- **Dictation:** the composer's mic runs on-device speech recognition (`Support/Dictation.swift`); the microphone is on
+- **Dictation:** the composer's mic runs on-device speech recognition (`Services/Dictation.swift`); the microphone is on
   only while you dictate.
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
-  `group.<bundle prefix>.shared` (`Support/GlanceWriter.swift`, `Shared/Sources/Glance`). The Live Activity shows a
+  `group.<bundle prefix>.shared` (`Services/GlanceWriter.swift`, `Shared/Sources/Glance`). The Live Activity shows a
   thread's title, current step and progress.
 - **Live screens:** LiveKit Swift SDK, with the same JPEG fallback as the web; stopped in the background.
 - **Desktops (iPhone):** the core folds `desktop.changed` on `fleet` into `FleetView.desktops` (each computer that runs
