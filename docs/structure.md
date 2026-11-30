@@ -156,7 +156,7 @@ presentational and never imports `@app/client` (Biome).
 Import rules (Biome, `biome.json`):
 
 - A feature never imports another feature or `app/`. What two features share lives in `components/`, `hooks/` or
-  `lib/` (`AddCredentialSheet`, `ApproveMachine`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
+  `lib/` (`AddCredentialSheet`, `ApproveGroups`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
   moved there for that reason).
 - `components/`, `hooks/`, `lib/` and `feed/` never import a feature or `app/`.
 - `app/` uses a feature only through its `index.ts`, which lists what the shell may use.

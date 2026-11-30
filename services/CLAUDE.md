@@ -1,7 +1,8 @@
 # services
 
 One Go module, three binaries (`cmd/broker`, `cmd/coordinator`, `cmd/daemon`). Everything else is under `internal/`.
-`mise run //services:check` (vet, golangci-lint with depguard, tests). `mise run //services:sqlc:gen` after editing
+`mise run //services:check` (vet, golangci-lint with depguard, compile, property tests). A bug fix ships with a property test in a
+`*_prop_test.go` file beside the code and a row in `docs/property-tests.md`; `mise run //services:props` runs them. `mise run //services:sqlc:gen` after editing
 `internal/broker/db/migrations/` or `internal/broker/db/queries/` (the broker applies migrations on start). `gen/protocolv1` and `internal/broker/db/gen/store` are generated.
 
 New code: a broker feature goes in its own package under `internal/broker/<feature>/` with its own `Service` type, not

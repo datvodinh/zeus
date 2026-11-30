@@ -13,8 +13,8 @@ environment and which agents may run there later (Machines > the machine, `machi
 
 ## Pairing and installing
 
-1. In the app: Machines > Add (or onboarding). Pick a name, role and environment; the broker returns a one-use code
-   valid 10 minutes and the command for each OS:
+1. In the app: Machines > Add (or onboarding). The broker returns a one-use code valid 10 minutes and the command for each
+   OS:
 
    ```sh
    curl -fsSL <public-url>/v1/install.sh | sh -s -- CODE-CODE#fingerprint          # macOS, Linux
@@ -25,8 +25,8 @@ environment and which agents may run there later (Machines > the machine, `machi
    `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts `daemon run` in the background
    (`nohup`, log in `~/.local/state/daemon.log`; Windows: a hidden process). No admin rights are needed.
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
-   waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there or from
-   Machines. Details of the handshake: [security.md](security.md#machine-identity).
+   waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there, in the
+   Add a Machine sheet or from Machines, with its environment and agents. Details of the handshake: [security.md](security.md#machine-identity).
 4. A pairing that was cut off (the command stopped, the network dropped, the wait ran out) is finished by running
    `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name, role and
    environment it first joined with, asks for the key proof again, and does not ask you twice if you already
@@ -81,7 +81,9 @@ the machine id and daemon URL, the pinned release key, `homes/<harness>` (each h
 The daemon keeps one WebSocket to `<daemon-url>/v1/daemon` over mutual TLS, answers the broker's challenge, and then
 sends a heartbeat every 15 seconds listing the runs it holds. The broker marks it offline after two missed
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
-heartbeat reconciles: a run the daemon holds that the broker has ended or moved elsewhere is cancelled. Reconnects back off from 1 s to
+heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled, and a run the
+broker shows as running that the daemon no longer holds (it restarted) is ended and its thread placed again
+([threads.md](threads.md#moves-and-checkpoints)). Reconnects back off from 1 s to
 30 s. Requests made while the socket is down wait for the next connection and retry.
 
 ### What it reports

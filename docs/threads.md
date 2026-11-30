@@ -145,13 +145,33 @@ A thread moves to another machine **between runs**; a running sandbox is never m
 
 When moves happen today:
 
-- the machine misses two heartbeats (30 s) and stays away for `-move-after` (default 1 minute);
+- the machine misses two heartbeats (30 s) and stays away for `-move-after` (default 1 minute) without a break: coming
+  back and leaving again starts the wait over;
 - you remove (revoke) the machine;
 - a credential the run holds is revoked.
 
 A run mid-turn is marked `failed` and the thread is placed again (avoiding that machine) with "You are continuing on
 another computer", the last summary and the checklist. A run between turns just closes; the next message starts on
-another computer. Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
+another computer.
+
+**One active run per thread.** A thread never has two runs that are queued, starting, running or handing off:
+`Hub.Place` does nothing while one exists, and the `runs_one_active` unique index refuses a second one. A run that is
+`finished` or `failed` never changes state again (`SetRunState` matches no row for it).
+
+**A message while the run's computer is away** (its socket dropped, and `-move-after` has not passed) is held for that
+run (`threads/held.go`), not placed as a second run. It goes in when the computer is back and a heartbeat lists the
+run, moves with the run when the computer stays away (the new run's prompt ends with it), or starts the next run when
+this one ends. Pause and resolve drop it; it stays in the thread. Held messages are in the broker's memory, so a
+broker restart forgets them ([gaps.md](gaps.md)).
+
+**A run lost in a daemon restart.** A daemon that dies takes its harness processes with it. When it is back before
+`-move-after`, its runs do not move, and it no longer has them. Each heartbeat therefore also checks the other way
+(`threads/lost.go`): a run the broker shows as `running` that two heartbeats in a row did not list is lost. Mid-turn,
+or with a message held, it is marked `failed` and the thread is placed again from its summary and checklist, on the
+same computer when it fits (which resumes the harness session), with the line "`<computer>` restarted, so this run
+started again from where it stopped". Between turns it just closes.
+
+These rules are model-checked in [`formal/Runs.tla`](formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
 **Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/broker/threads/checkpoints.go`):
 

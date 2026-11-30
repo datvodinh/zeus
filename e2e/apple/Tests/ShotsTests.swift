@@ -267,6 +267,17 @@ final class OnboardingShotsTests: ShotCase {
         see(el("command"))
         XCTAssertTrue(el("pair-waiting").label.contains("Waiting for your computer"), el("pair-waiting").label)
         shot("Pair")
+        try await broker.pair(el("command").label, name: "linux-02")
+        see(el("approve-machine"), 90)
+        shot("PairApprove")
+        tap("approve-agents")
+        see(el("approve-agents-page"))
+        shot("PairAgents")
+        tap("back")
+        see(el("approve-machine"))
+        tap("approve-add")
+        see(el("continue"))
+        shot("PairDone")
     }
 }
 

@@ -179,54 +179,6 @@ struct TokenSheet: View {
     }
 }
 
-/// Pair a Computer: the command and its code, waiting for the machine, then approving it.
-struct PairScreen: View {
-    @Environment(Client.self) private var client
-    let back: () -> Void
-    let next: () -> Void
-
-    var body: some View {
-        let fleet = client.fleet()
-        let approved = fleet.machines.filter { $0.status == "approved" }
-        let pending = fleet.machines.first { $0.status == "pending" }
-        OnboardingPage(title: "Pair a Computer", id: "pair", back: back, inline: true) {
-            if !approved.isEmpty {
-                Group2 {
-                    ForEach(Array(approved.enumerated()), id: \.element.id) { i, m in
-                        if i > 0 { Sep() }
-                        Cell(m.name) { Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text) }
-                    }
-                }
-            }
-            if let pending {
-                ApproveMachine(machine: pending)
-            } else {
-                PairCommand()
-            }
-        } foot: {
-            if approved.isEmpty, pending == nil {
-                HStack(spacing: 8) {
-                    PulseDot()
-                    Text("Waiting for your computer")
-                }
-                .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("pair-waiting")
-                .frame(maxWidth: Theme.mac ? nil : .infinity)
-                .padding(.bottom, Theme.mac ? 0 : 8)
-            }
-            if approved.isEmpty {
-                Button("Pair Later", action: next).buttonStyle(.pillLarge).accessibilityIdentifier("pair-later")
-            } else {
-                Button("Continue", action: next)
-                    .buttonStyle(.pillPrimaryLarge)
-                    .accessibilityIdentifier("continue")
-            }
-        }
-        .task(id: "fleet") { await client.watching([Streams.fleet]) }
-    }
-}
-
 /// What New Project collects; the container's button bumps `submit` to create it.
 struct ProjectDraft {
     var name = ""

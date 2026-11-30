@@ -92,7 +92,7 @@ right after: until you have one, production approvals need no step-up.
 
 On a Tailscale network, `tailscale serve --bg --https=<port> http://127.0.0.1:<http port>` gives the HTTP listener a
 certificate. Associated domains for the native apps also need the host reachable by Apple on port 443; the apps fall
-back to the broker's passkey page when the system says the domain is not associated. A client whose DNS is owned by
+back to the broker's passkey page when the system says the domain is not associated (sign-in and adding a passkey only: confirming uses the app's device key and needs no association). A client whose DNS is owned by
 another VPN (for example Cloudflare WARP) may not resolve the tailnet name: add a hosts entry on that client.
 
 ### The trial broker

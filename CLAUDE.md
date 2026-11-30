@@ -49,6 +49,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - Each top folder has a short CLAUDE.md with its own commands.
 - Docs ship with the change: update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you open or close a gap.
 - Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
+  The one exception: a bug fix also ships with a property test for the rule it restored (`*_prop_test.go`, `docs/property-tests.md`).
 - Pull requests and merges run only release and deploy (`release.yml`; Xcode Cloud uploads the iPhone app to TestFlight,
   so never dispatch `testflight.yml` after a merge). Before pushing, run the
   checks for the lanes you touched and only the e2e tests your change touches, or none for docs and config; the full

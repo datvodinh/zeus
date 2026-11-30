@@ -57,6 +57,8 @@ let appInfo: [String: Plist.Value] = [
     // Dictation in the chat composer.
     "NSMicrophoneUsageDescription": "The microphone is on only while you dictate a message.",
     "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into the message you send.",
+    // Confirming a sensitive step (a real screen, a production approval) signs with a key in the Secure Enclave.
+    "NSFaceIDUsageDescription": "Face ID confirms it\u{2019}s you before a sensitive step, such as showing a computer\u{2019}s real screen.",
 ]
 
 let sources: SourceFilesList = ["App/Sources/**"]

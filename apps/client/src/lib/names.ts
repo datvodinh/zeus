@@ -14,3 +14,7 @@ export const harnessName: Record<string, string> = {
 
 /** Harnesses whose CLI lists its models. */
 export const listedHarnesses = new Set(["claude-code", "codex", "opencode", "gemini-cli", "grok-build"]);
+
+/** A computer's system as it writes itself: "macOS", "Linux", "Windows". */
+export const systemName = (os: string) =>
+  ({ darwin: "macOS", macos: "macOS", linux: "Linux", windows: "Windows" })[os] ?? os;

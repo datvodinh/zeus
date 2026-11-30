@@ -30,6 +30,7 @@ in the pull request that closes it.
 | Compose broker | `deploy/compose.yaml` runs the broker | The `app` profile's broker binds loopback inside the container and only the daemon port is published; use the binaries |
 | Release images and installers | ko + distroless images to GHCR with cosign and SBOM; GoReleaser installers; notarized DMG | TODO steps in `release.yml`. The Mac app has only a local install: `apps/apple/mac-install.sh` builds it on the Mac and copies it to Applications, signed for that Mac alone |
 | Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
+| Held messages survive a broker restart | A message sent while a run's computer is away reaches that run | Held in the broker's memory (`threads/held.go`): after a broker restart the message is still in the thread, but the agent sees it only with the next message | `broker/threads/held.go` |
 | Several brokers | Replicas (the scheduler claims with `SKIP LOCKED`) | Socket routing and approval waiters are in memory: one broker per database |
 
 ## Threads from threads, desktops and delegation (contract 14, designed 2026-11-27)
@@ -119,4 +120,5 @@ in the pull request that closes it.
 | Menu bar and Dock | Mochi in the menu bar with what needs you; the Dock badge is the needs-you count | Built and compiled; not yet seen in a picture (the picture run opens no menus) |
 | Sheets | Sign in 468 wide and New Project 576 wide, centered, radius 32 | The iPhone's sheets at 0.9 with the system's sheet size and buttons |
 | Settings | A 558 scene with the account, Text size, Questions, Updates, Sign Out | Built from the Account sheet's page with only the board's rows; Brief Topics sits under the time on the Daily brief page. General and Advanced have no place on the Mac yet |
+| Add a Machine | The sign-in sheet, 468 wide, the iPhone's two steps at 0.9 (component 52) | Built and compiled; not yet seen in a picture, so not reviewed |
 | Keyboard and drag | Command N new thread, Command F find in chat, number keys answer, Up edits; files drag in and out | Return sends, Shift Return adds a line, Escape closes the pane |

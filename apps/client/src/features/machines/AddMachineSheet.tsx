@@ -1,32 +1,48 @@
-import { Sheet } from "@app/ui";
 import { useEffect, useMemo } from "react";
-import { ApproveMachine } from "../../components/machines/ApproveMachine.tsx";
+import { StepSheet } from "../../components/form/StepSheet.tsx";
+import { ApproveButtons } from "../../components/machines/ApproveButtons.tsx";
+import { ApproveGroups } from "../../components/machines/ApproveGroups.tsx";
+import { CopyCommand } from "../../components/machines/CopyCommand.tsx";
 import { PairCommand } from "../../components/machines/PairCommand.tsx";
+import { PairStatus } from "../../components/machines/PairStatus.tsx";
+import { useApprove } from "../../hooks/useApprove.ts";
 import { useView } from "../../hooks/useClient.ts";
+import { usePairCode } from "../../hooks/usePairCode.ts";
 
-/** Add a Machine: command and code, installing, approve (environment and agents), done. */
+/** Add a Machine: the command, then the computer that asks to join, in one sheet that keeps its size. */
 export function AddMachineSheet({ onClose }: { onClose: () => void }) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const known = useMemo(() => new Set(fleet.machines.map((m) => m.id)), []);
   const fresh = fleet.machines.find((m) => !known.has(m.id) || m.status === "pending");
-  const step = fresh?.status === "pending" ? 2 : fresh?.status === "approved" ? 3 : 0;
+  const waiting = fresh?.status === "pending" ? fresh : undefined;
+  const pair = usePairCode();
+  const approve = useApprove(waiting, () => onClose());
   useEffect(() => {
-    if (step === 3) onClose();
-  }, [step, onClose]);
+    if (fresh?.status === "approved") onClose();
+  }, [fresh?.status, onClose]);
   return (
-    <Sheet title="Add a Machine" onClose={onClose} steps={{ count: 4, current: step }}>
-      {step === 0 && (
-        <>
-          <PairCommand />
-          <div className="row">
-            <span className="sp" />
-            <button type="button" className="mbtn lg" onClick={onClose}>
-              Cancel
-            </button>
-          </div>
-        </>
-      )}
-      {step === 2 && fresh && <ApproveMachine machine={fresh} onApproved={() => onClose()} />}
-    </Sheet>
+    <StepSheet
+      title={waiting && approve.agents ? "Agents" : "Add a Machine"}
+      onClose={onClose}
+      onBack={waiting && approve.agents ? () => approve.setAgents(false) : undefined}
+      testId="add-machine-sheet"
+      foot={
+        waiting ? (
+          <>
+            <PairStatus error={approve.err} />
+            <ApproveButtons approve={approve} />
+          </>
+        ) : (
+          <>
+            <PairStatus waiting error={pair.error} />
+            <CopyCommand pair={pair} />
+          </>
+        )
+      }
+    >
+      <div key={waiting ? "approve" : "command"} className="stepin">
+        {waiting ? <ApproveGroups approve={approve} /> : <PairCommand pair={pair} />}
+      </div>
+    </StepSheet>
   );
 }
