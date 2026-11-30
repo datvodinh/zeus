@@ -20,7 +20,7 @@ func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Hand
 		if v := r.PathValue("run"); v != "" {
 			kind, id = "run", v
 		}
-		if s.homes.Moving(r.Context(), kind, id) {
+		if !s.homes.Settled(r.Context(), kind, id) {
 			http.Error(w, "the project is moving to its computer", http.StatusServiceUnavailable)
 			return
 		}

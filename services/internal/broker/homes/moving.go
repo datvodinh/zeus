@@ -2,6 +2,7 @@ package homes
 
 import (
 	"context"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
@@ -48,6 +49,33 @@ func (s *Service) Moving(ctx context.Context, kind, id string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.moving[project]
+}
+
+// settleWait is how long a request about a project that is on its way to a computer waits for it to arrive.
+const settleWait = 20 * time.Second
+
+// Settled waits while the thing's project is on its way to a computer, so a request made in that moment is answered
+// by whoever holds the project after it. It says false when the project is still moving after the wait.
+func (s *Service) Settled(ctx context.Context, kind, id string) bool {
+	if !s.Moving(ctx, kind, id) {
+		return true
+	}
+	end := time.NewTimer(settleWait)
+	defer end.Stop()
+	tick := time.NewTicker(50 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return false
+		case <-end.C:
+			return false
+		case <-tick.C:
+			if !s.Moving(ctx, kind, id) {
+				return true
+			}
+		}
+	}
 }
 
 // Moved has every thing looked up again after a project's records went to a computer: what was remembered as the

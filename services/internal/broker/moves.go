@@ -173,5 +173,7 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	}
 	// The computer sends the project's row: the apps see it there, and the broker keeps it for when it is away.
 	_ = ask(tunnel.KindMoveDone, "", []byte(project), 0)
+	// A thread that was about to be placed here when its rows left is placed there.
+	_, _ = s.homes.Side(ctx, machine, tunnel.SideCall{Op: tunnel.SideReplacePaused})
 	return nil
 }

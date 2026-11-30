@@ -2,6 +2,7 @@ package gateway
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -156,7 +157,7 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	if kind == "" {
 		return r.Local.Request(ctx, who, viewer, req)
 	}
-	if r.Homes.Moving(ctx, kind, id) {
+	if !r.Homes.Settled(ctx, kind, id) {
 		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its computer", Reason: "moving"}
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
@@ -210,6 +211,11 @@ func (r *Routed) create(ctx context.Context, who auth.Identity, machine string, 
 // the rows it last sent, marked away. Pinned first, then the latest message first, as each place orders its own.
 func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, archived bool) (*pb.Response, bool, error) {
 	res, ok, err := r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+		// A project that is on its way to a computer can be in both answers for a moment: the computer's is the one
+		// that stays.
+		for _, p := range theirs.GetProjects().GetProjects() {
+			all.GetProjects().Projects = slices.DeleteFunc(all.GetProjects().Projects, func(o *pb.Project) bool { return o.Id == p.Id })
+		}
 		all.GetProjects().Projects = append(all.GetProjects().Projects, theirs.GetProjects().GetProjects()...)
 	})
 	if err != nil || !ok {
