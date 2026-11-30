@@ -75,6 +75,13 @@ test("Model for new threads, and the daily brief posts in the chat at its time",
   const topics = app.getByRole("combobox", { name: "Brief topics" });
   await topics.selectOption("threads,approvals,usage,schedules");
   await expect(topics).toHaveValue("threads,approvals,usage,schedules");
+  // The brief posts in the hour it is set to. Just before the top of the hour, wait for the next one: the hour
+  // chosen here must still be the hour when the brief is due.
+  const left = 3_600_000 - (Date.now() % 3_600_000);
+  if (left < 30_000) {
+    test.setTimeout(test.info().timeout + left + 1_000);
+    await app.waitForTimeout(left + 500);
+  }
   const hour = `${String(new Date().getUTCHours()).padStart(2, "0")}:00`;
   await app.getByTestId("brief-time").selectOption(hour);
   await expect(app.getByTestId("brief-time")).toHaveValue(hour);
