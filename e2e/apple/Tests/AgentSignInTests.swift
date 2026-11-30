@@ -189,3 +189,5 @@ final class AgentSignInTests: ShotCase {
         }
     }
 }
+
+// swiftlint:enable line_length

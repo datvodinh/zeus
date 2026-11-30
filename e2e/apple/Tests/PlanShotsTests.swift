@@ -194,3 +194,5 @@ final class PlanShotsTests: ShotCase {
         if !el("overview").exists { openOverview() }
     }
 }
+
+// swiftlint:enable line_length

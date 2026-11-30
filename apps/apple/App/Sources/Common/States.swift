@@ -97,7 +97,7 @@ private struct SkeletonFill: View {
                             stops: [
                                 .init(color: .white.opacity(0), location: 0),
                                 .init(color: .white.opacity(0.06), location: 0.5),
-                                .init(color: .white.opacity(0), location: 1),
+                                .init(color: .white.opacity(0), location: 1)
                             ],
                             startPoint: UnitPoint(x: 0, y: 0.41), endPoint: UnitPoint(x: 1, y: 0.59)
                         )
@@ -302,7 +302,6 @@ extension View {
         }
     }
 }
-
 
 private struct OnlineKey: EnvironmentKey {
     static let defaultValue = true

@@ -264,3 +264,5 @@ enum Scenarios {
     ]}
     """#
 }
+
+// swiftlint:enable line_length

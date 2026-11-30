@@ -32,7 +32,7 @@ on:
         type: boolean
         default: false
       lint:
-        description: "Only lint the Swift code (SwiftLint and swift format): nothing is built and no app is opened"
+        description: "Only lint the Swift code (SwiftLint): nothing is built and no app is opened"
         type: boolean
         default: false
   workflow_call:
@@ -52,13 +52,11 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - name: Report (temporary)
+      - name: SwiftLint
         working-directory: apps/apple
         run: |
           mise install
-          mise exec -- swiftlint lint --fix --quiet || true
-          echo "== fix diff"; git diff
-          echo "== left"; mise exec -- swiftlint lint --quiet || true
+          mise exec -- ./lint.sh
   build:
     if: github.event.inputs.lint != 'true'
     runs-on: [self-hosted, macOS, ARM64]

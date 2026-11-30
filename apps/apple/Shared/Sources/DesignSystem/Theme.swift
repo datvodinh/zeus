@@ -200,7 +200,6 @@ extension View {
         #endif
     }
 
-
     /// A search field only where the screen keeps one (the iPhone searches from its Search tab).
     @ViewBuilder
     public func searchable(_ on: Bool, text: Binding<String>) -> some View {

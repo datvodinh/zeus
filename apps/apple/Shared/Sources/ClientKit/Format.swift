@@ -76,7 +76,7 @@ public enum Fmt {
         "computer-use": "Computer Use",
         "gemini-cli": "Gemini CLI",
         "grok-build": "Grok Build",
-        "script": "Script",
+        "script": "Script"
     ]
 
     public static func harness(_ h: String) -> String { harnessNames[h] ?? h }

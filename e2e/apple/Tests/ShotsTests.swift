@@ -389,3 +389,5 @@ final class ActivityShotsTests: ShotCase {
         }
     }
 }
+
+// swiftlint:enable line_length

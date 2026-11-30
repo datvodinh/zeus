@@ -17,9 +17,9 @@ run = ["tuist install", "tuist generate"]
 run = ["tuist install", "tuist test"]
 
 [tasks.lint]
-description = "SwiftLint and swift format over the hand-written Swift (app, widgets, Shared, Apple tests)"
+description = "SwiftLint over the hand-written Swift (app, widgets, Shared, Apple tests)"
 run = "./lint.sh"
 
 [tasks.format]
-description = "Format the hand-written Swift in place (swift format, then SwiftLint's own fixes)"
-run = "./lint.sh fix"
+description = "Rewrite the hand-written Swift with swift format and SwiftLint's fixes (not yet applied to the codebase)"
+run = "./lint.sh format"
