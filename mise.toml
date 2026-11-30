@@ -85,6 +85,12 @@ description = "End-to-end: real broker, coordinator and daemons with the fake ha
 dir = "e2e/go"
 run = "go test -count=1 -p 1 -timeout 20m ./..."
 
+[tasks.perf]
+description = "Speed tests: time the paths people wait on against the real binaries (docs/performance.md)"
+dir = "e2e/go"
+env = { PERF = "1" }
+run = "go test -count=1 -p 1 -timeout 20m -v -run TestSpeed ./perf"
+
 [tasks."e2e:web"]
 description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"
 run = [
