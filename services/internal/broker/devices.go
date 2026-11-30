@@ -38,7 +38,7 @@ func (s *Server) registerDevice(ctx context.Context, who auth.Identity, d *pb.De
 	})
 }
 
-var actionWord = map[string]string{
+var actionWord = map[string]string{ //nolint:gosec // G101: words for the screen, not credentials
 	"shell": "Run a command", "file_write": "Write a file", "file_read": "Read a file", "network": "Reach the network",
 	"cu_action": "Act on the screen", "capability": "Use a capability", "push": "Push", "push_branch": "Push a branch",
 	"spend": "Spend", "schedule": "New schedule", "login": "Sign in", "pair": "Add a machine", "secret": "Use a credential",

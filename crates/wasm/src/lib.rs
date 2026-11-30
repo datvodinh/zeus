@@ -22,8 +22,8 @@ impl Default for Core {
 #[wasm_bindgen]
 impl Core {
     #[wasm_bindgen(constructor)]
-    pub fn new() -> Core {
-        Core(client_core::Core::new())
+    pub fn new() -> Self {
+        Self(client_core::Core::new())
     }
 
     /// Folds one stream event (protojson). Returns the changed stream, or undefined for a duplicate.

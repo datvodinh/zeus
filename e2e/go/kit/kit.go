@@ -104,7 +104,7 @@ func WaitIdle(t *testing.T, app *stack.App, project, thread string) *pb.Thread {
 // calls parses the fake harness's records of one kind.
 func Calls(raw, kind string) []map[string]any {
 	var out []map[string]any
-	for _, l := range strings.Split(raw, "\n") {
+	for l := range strings.SplitSeq(raw, "\n") {
 		var m map[string]any
 		if json.Unmarshal([]byte(l), &m) == nil && m["kind"] == kind {
 			out = append(out, m)

@@ -94,7 +94,7 @@ export class Client {
     this.setConnection("connecting");
     const ws = new WebSocket(this.url);
     this.ws = ws;
-    ws.onopen = () => {
+    ws.addEventListener("open", () => {
       this.retry = 0;
       this.setConnection("open");
       const q = this.queue;
@@ -102,9 +102,9 @@ export class Client {
       for (const m of q) ws.send(m);
       this.resubscribe([...this.wanted.keys()]);
       for (const run of this.watching.keys()) this.startWatch(run);
-    };
-    ws.onmessage = (e) => this.onFrame(String(e.data));
-    ws.onclose = (e) => {
+    });
+    ws.addEventListener("message", (e) => this.onFrame(String(e.data)));
+    ws.addEventListener("close", (e) => {
       this.ws = null;
       for (const [id, p] of this.pending) {
         clearTimeout(p.timer);
@@ -120,7 +120,7 @@ export class Client {
       this.setConnection("offline");
       const wait = Math.min(15000, 300 * 2 ** this.retry++) * (0.75 + Math.random() * 0.5);
       setTimeout(() => void this.reconnect(), wait);
-    };
+    });
   }
 
   private async reconnect() {
@@ -285,7 +285,7 @@ export class Client {
     this.watching.set(run, n + 1);
     if (n === 0 && !this.live.has(run)) this.startWatch(run);
     return () => {
-      set?.delete(f);
+      set.delete(f);
       const m = (this.watching.get(run) ?? 1) - 1;
       if (m <= 0) {
         this.watching.delete(run);
@@ -312,6 +312,7 @@ export class Client {
   /** Joins the run's LiveKit room; if no video arrives, asks for JPEG frames over the socket instead. */
   private async joinLive(run: string, live: { url: string; token: string }) {
     const { Room, RoomEvent, Track } = await import("livekit-client").catch(() => ({}) as never);
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- undefined when the import failed
     if (!Room) {
       void this.request("screenWatch", { run, on: true, frames: true }).catch(() => {});
       return;

@@ -1,6 +1,6 @@
 import { type AuthState, authState, Client } from "@app/client";
 import { Icon, Toast } from "@app/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AgentsScreen } from "../features/agents/index.ts";
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
@@ -110,7 +110,8 @@ function Gate({
   refresh: () => Promise<void>;
   client: Client | null;
 }) {
-  if (!auth) return <div className="center-page dk" />;
+  const authCtx = useMemo(() => (auth ? { auth, refresh } : null), [auth, refresh]);
+  if (!auth || !authCtx) return <div className="center-page dk" />;
   if (!auth.signedIn) {
     if (auth.needPasskey) return <PasskeyStep onDone={refresh} />;
     return <SignedOut auth={auth} setup={hash.setup} error={error} onSignedIn={refresh} />;
@@ -118,7 +119,7 @@ function Gate({
   if (!client) return <div className="center-page dk" />;
   return (
     <ClientContext.Provider value={client}>
-      <AuthContext.Provider value={{ auth, refresh }}>
+      <AuthContext.Provider value={authCtx}>
         <Signed />
       </AuthContext.Provider>
     </ClientContext.Provider>
@@ -172,9 +173,9 @@ function Signed() {
     };
   }, [c, reloadProjects]);
 
-  if (!settings.data || !projects.data) return <div className="center-page dk" />;
-  const list = projects.data.projects;
-  const ctx = { projects: list, reload: projects.reload };
+  const list = projects.data?.projects;
+  const ctx = useMemo(() => ({ projects: list ?? [], reload: reloadProjects }), [list, reloadProjects]);
+  if (!settings.data || !list) return <div className="center-page dk" />;
   if (!settings.data.onboarded && list.length === 0) {
     return (
       <ProjectsContext.Provider value={ctx}>
@@ -260,7 +261,7 @@ function route(path: string, onNewProject: () => void) {
     return <SchedulesScreen project={m.project as string} id={m.id} />;
   if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
     return <SchedulesScreen project={m.project as string} id={m.id} run={m.run} />;
-  if ((m = match("/p/:project/library", path))) return <LibraryScreen project={m.project as string} />;
+  if ((m = match("/p/:project/library", path))) return <LibraryScreen project={m.project} />;
   if ((m = match("/library", path))) return <LibraryScreen />;
   if ((m = match("/t/:thread", path))) return <ThreadScreen key={m.thread} id={m.thread as string} />;
   if ((m = match("/t/:thread/takeover", path))) return <TakeoverScreen id={m.thread as string} />;
@@ -402,24 +403,36 @@ function useThreadProject(path: string): string | undefined {
 }
 
 /** The phone tab bar shows on the top-level screens only (as on the iPhone boards). */
-const tabPaths = ["/", "/inbox", "/library", "/settings", "/machines", "/agents", "/credentials", "/search"];
+const tabPaths = new Set([
+  "/",
+  "/inbox",
+  "/library",
+  "/settings",
+  "/machines",
+  "/agents",
+  "/credentials",
+  "/search",
+]);
 
 function TabBar({ path }: { path: string }) {
-  if (!tabPaths.includes(path)) return null;
+  if (!tabPaths.has(path)) return null;
   return <Tabs path={path} />;
 }
 
-function Tabs({ path }: { path: string }) {
-  const inbox = useView(["inbox"], (c) => c.core.inbox());
-  const badge =
-    inbox.pending.length + inbox.logins.length + inbox.questions.filter((q) => q.from !== "policy").length;
-  const tab = (to: string, icon: "chat" | "inbox" | "doc", label: string, on: boolean, b?: number) => (
+function tab(to: string, icon: "chat" | "inbox" | "doc", label: string, on: boolean, b?: number) {
+  return (
     <button type="button" className={`tab ${on ? "on" : ""}`} onClick={() => navigate(to)} aria-label={label}>
       <Icon name={icon} />
       {label}
       {b ? <span className="badge">{b}</span> : null}
     </button>
   );
+}
+
+function Tabs({ path }: { path: string }) {
+  const inbox = useView(["inbox"], (c) => c.core.inbox());
+  const badge =
+    inbox.pending.length + inbox.logins.length + inbox.questions.filter((q) => q.from !== "policy").length;
   const inboxOn = path.startsWith("/inbox");
   const libOn = path.endsWith("/library");
   return (

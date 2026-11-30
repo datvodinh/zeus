@@ -110,6 +110,8 @@ type Server struct {
 var migrationsFS embed.FS
 
 // New opens the database, runs migrations and loads keys.
+//
+//nolint:gocritic // hugeParam: called once at start
 func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) {
 	if cfg.HeartbeatEvery == 0 {
 		cfg.HeartbeatEvery = 15 * time.Second

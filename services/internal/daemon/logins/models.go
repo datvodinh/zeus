@@ -3,6 +3,7 @@ package logins
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"time"
 
@@ -62,9 +63,7 @@ func (d *Service) listModels(ctx context.Context, m *pb.ModelsProbe) ([]*pb.Mode
 		return nil, "", errNoCLI
 	}
 	env := map[string]string{}
-	for k, v := range m.Env {
-		env[k] = v
-	}
+	maps.Copy(env, m.Env)
 	s := harness.Spec{Binary: bin, Env: env}
 	switch m.Harness {
 	case "claude-code":

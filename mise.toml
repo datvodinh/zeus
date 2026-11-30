@@ -9,7 +9,7 @@ experimental = true
 MISE_EXPERIMENTAL = "1"
 
 [hooks]
-# Every checkout gets the pre-push hook with its tools.
+# Every checkout gets the git hooks (.githooks: pre-commit and pre-push).
 postinstall = "git config core.hooksPath .githooks"
 
 [tools]
@@ -44,7 +44,7 @@ description = "Lint, type-check and build every lane (tests are end-to-end only:
 run = [
   "mise run structure",
   "mise run docs",
-  "mise run //proto:lint",
+  "mise run lint",
   "mise run //services:check",
   "mise run //crates:check",
   "mise run //packages:check",
@@ -68,8 +68,16 @@ run = "node tools/docs/docs.mjs"
 description = "Docs check, plus parse every Mermaid block with the Mermaid CLI (needs Chrome)"
 run = "node tools/docs/docs.mjs --diagrams"
 
+[tasks.lint]
+description = "Lint and format checks for every language (docs/development.md); name lanes to run fewer: mise run lint go ts"
+run = "tools/lint/lint.sh"
+
+[tasks."lint:fix"]
+description = "Rewrite what the formatters and linters can fix, in every language or the lanes named"
+run = "tools/lint/lint.sh --fix"
+
 [tasks.hooks]
-description = "Use the repo's git hooks (.githooks/pre-push runs the structure and docs checks)"
+description = "Use the repo's git hooks: pre-commit (format and fast lint of staged lanes), pre-push (structure, docs, full lint)"
 run = "git config core.hooksPath .githooks"
 
 [tasks."gen:verify"]

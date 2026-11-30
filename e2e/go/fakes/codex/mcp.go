@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
@@ -88,9 +89,7 @@ func (f *fake) callMCP(turn, tool string, args map[string]any) {
 	}
 	f.last = map[string]any{}
 	_ = json.Unmarshal([]byte(sb.String()), &f.last)
-	for k, v := range f.last {
-		f.vars[k] = v
-	}
+	maps.Copy(f.vars, f.last)
 	f.record("mcp", map[string]any{"tool": tool, "args": args, "result": sb.String(), "is_error": res.IsError})
 	it["status"], it["result"] = "completed", map[string]any{"content": content, "structuredContent": nil}
 	if res.IsError {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { StepSheet } from "../../components/form/StepSheet.tsx";
 import { ApproveButtons } from "../../components/machines/ApproveButtons.tsx";
 import { ApproveGroups } from "../../components/machines/ApproveGroups.tsx";
@@ -12,7 +12,8 @@ import { usePairCode } from "../../hooks/usePairCode.ts";
 /** Add a Machine: the command, then the computer that asks to join, in one sheet that keeps its size. */
 export function AddMachineSheet({ onClose }: { onClose: () => void }) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const known = useMemo(() => new Set(fleet.machines.map((m) => m.id)), []);
+  // The computers already here when the sheet opened; a new one is the one that asks to join.
+  const [known] = useState(() => new Set(fleet.machines.map((m) => m.id)));
   const fresh = fleet.machines.find((m) => !known.has(m.id) || m.status === "pending");
   const waiting = fresh?.status === "pending" ? fresh : undefined;
   const pair = usePairCode();

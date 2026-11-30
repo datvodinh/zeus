@@ -81,12 +81,14 @@ export function OutputChips({ outputs, project }: { outputs: OutputVm[]; project
   );
 }
 
+const noThreads: ThreadVm[] = [];
+
 export function Feed({
   items,
   stream,
   project,
   inThread,
-  threads = [],
+  threads = noThreads,
 }: {
   items: Item[];
   stream: string;
@@ -95,13 +97,10 @@ export function Feed({
   threads?: ThreadVm[];
 }) {
   const rows = group(items);
-  let lastWho = "";
   return (
     <div className="chat" data-testid="feed">
       {rows.map((r) => {
-        const who = r.type === "message" && r.author !== "human" ? r.authorName || "Coordinator" : "";
         const head = r.type === "message";
-        lastWho = who || (r.type === "thread" || r.type === "quiet" ? lastWho : "");
         return (
           <Fragment key={r.id}>
             {renderRow(r, { stream, project, inThread: !!inThread, head, threads })}
@@ -143,6 +142,7 @@ function renderRow(
         </div>
       );
     case "thought":
+    case "tool":
       return null;
     case "tools":
       return <ToolGroup tools={r.tools} />;
@@ -216,7 +216,7 @@ export function tagged(text: string, threads: ThreadVm[]): ReactNode {
   let at = 0;
   for (const m of text.matchAll(threadLink)) {
     const [whole, title, id] = m;
-    const i = m.index ?? 0;
+    const i = m.index;
     if (i > at) out.push(text.slice(at, i));
     const t = threads.find((x) => x.id === id);
     const needs = t?.state === "needs_you";
@@ -270,7 +270,6 @@ function Decision({ d, stream }: { d: Extract<Item, { type: "decision" }>; strea
         {d.options.map((o, i) => (
           <button
             type="button"
-            // biome-ignore lint/suspicious/noArrayIndexKey: options are positional
             key={i}
             className={`chip ${(answered ? d.chosen === i : d.recommended === i) ? "pri" : ""}`}
             disabled={answered}

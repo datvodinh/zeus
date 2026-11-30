@@ -18,7 +18,7 @@ Where code goes, in every language, and the check that keeps it there (ADR 0006)
 5. **Generated code is obvious.** It lives in a `gen/` folder or has `.gen.` in its file name. Nothing else, so one
    pattern covers lint excludes, diffs and reviews. Never edit it by hand (`mise run gen`).
 6. **Tools enforce it.** `mise run structure` checks rules 2, 4 and 5 and the list of top-level folders; the
-   linters check rule 3 (below). The pre-push hook runs the structure check.
+   linters check rule 3 (below). The pre-push hook runs the structure check and the linters.
 
 ## The check
 
@@ -152,9 +152,9 @@ packages/ui/src/
 Both have this shape. A screen, a detail pane and a sheet are each their own file in the feature's folder; words and
 option lists a feature shares go in a small `.ts` file beside them. A new `@app/ui` component is a new file in its
 group plus a line in `components/index.ts`; its classes go in the matching `styles/` part. `@app/ui` is
-presentational and never imports `@app/client` (Biome).
+presentational and never imports `@app/client` (Oxlint).
 
-Import rules (Biome, `biome.json`):
+Import rules (Oxlint, `.oxlintrc.json`):
 
 - A feature never imports another feature or `app/`. What two features share lives in `components/`, `hooks/` or
   `lib/` (`AddCredentialSheet`, `ApproveGroups`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
@@ -162,10 +162,9 @@ Import rules (Biome, `biome.json`):
 - `components/`, `hooks/`, `lib/` and `feed/` never import a feature or `app/`.
 - `app/` uses a feature only through its `index.ts`, which lists what the shell may use.
 
-Biome's recommended rules are on. Twelve of them are switched off in `biome.json` because existing code breaks them
-and fixing that changes behavior (`noAssignInExpressions`, `noArrayIndexKey`, `noCommaOperator`,
-`noImportantStyles`, `noDescendingSpecificity`, `useExhaustiveDependencies` and six accessibility rules). Turn one
-back on in the pull request that fixes its findings; do not add to the list.
+Oxlint lints the TypeScript and Biome formats it; the rule set, and the rules left off with their reasons, are in
+[development.md](development.md) (Lint and format). Turn a rule back on in the pull request that fixes its
+findings; do not add to the off list.
 
 ### Rust (`crates/`)
 

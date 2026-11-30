@@ -9,7 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
-	"fmt"
+	"errors"
 
 	"github.com/fxamacker/cbor/v2"
 )
@@ -107,7 +107,7 @@ func (p *Passkey) Get(options []byte) ([]byte, error) {
 		return nil, err
 	}
 	if p.user == nil {
-		return nil, fmt.Errorf("no credential")
+		return nil, errors.New("no credential")
 	}
 	cd := p.clientData("webauthn.get", o.PublicKey.Challenge)
 	ad := p.authData(false)

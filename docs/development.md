@@ -13,6 +13,7 @@ language keeps its own build tool. Folder tasks run as `mise run //<folder>:<tas
 mise install                 # every pinned tool
 mise run gen                 # proto + tokens + component contracts; commit the output
 mise run check               # lint, type-check and build every Linux lane
+mise run lint                # lint and format checks for every language (lint:fix rewrites)
 mise run //services:check    # one lane
 mise run affected            # the lanes your diff touches
 mise run //deploy:up         # Postgres, MinIO, LiveKit for local runs
@@ -67,10 +68,57 @@ own database.
 
 Decide from the change whether e2e is needed at all: docs, styling and non-functional changes do not need it.
 
+## Lint and format
+
+Every language has one formatter and one strict linter, and the git hooks refuse a commit or a push that breaks
+them. `tools/lint/lint.sh` runs them all; the rules live in each tool's own config file.
+
+| Language | Formatter | Linter | Config |
+| --- | --- | --- | --- |
+| Go (`services/`, `e2e/go/`) | gofumpt, goimports | golangci-lint: the standard set plus about 40 more for bugs (errorlint, nilerr, bodyclose, sqlclosecheck, rowserrcheck, exhaustive, gosec, ...), performance (gocritic's performance checks, perfsprint, modernize, intrange, unconvert) and import boundaries (depguard) | `services/.golangci.yml` |
+| Rust (`crates/`, `apps/desktop/src-tauri/`) | rustfmt | clippy: `all`, `pedantic` and `perf`, plus picked nursery and restriction rules (`redundant_clone`, `needless_collect`, `unwrap_used`, `dbg_macro`, ...), all with `-D warnings` | `[workspace.lints]` in `Cargo.toml` |
+| TypeScript and React (`packages/`, `apps/client/`, `tools/`, `e2e/web/`) | Biome | Oxlint with type-aware rules (tsgolint): the `correctness`, `suspicious` and `perf` groups, React and hooks rules, promise and import rules, and the import boundaries. Biome lints the CSS and JSON | `.oxlintrc.json`, `biome.json` |
+| Swift (`apps/apple/`, `e2e/apple/`) | swift format | SwiftLint (`--strict`) | `apps/apple/.swift-format`, `apps/apple/.swiftlint.yml` |
+| Python (`sidecars/sandbox/`) | ruff format | ruff: bugs, async, performance, security, annotations | `pyproject.toml` |
+| Protobuf (`proto/`) | buf format | buf lint (`STANDARD`), buf breaking (`PACKAGE`) | `proto/buf.yaml` |
+| Workflows (`.github/workflows/`) | | actionlint | |
+
+```sh
+mise run lint                # every lane, check only
+mise run lint go ts          # the lanes named: go rust ts python proto swift actions
+mise run lint:fix            # rewrite what the tools can fix (formatting and safe lint fixes)
+```
+
+How it is enforced (pull requests run no checks on GitHub, [ci.md](ci.md)):
+
+- `pre-commit` (`.githooks/pre-commit`): the formatters and the fast linters (Oxlint, Biome, ruff, buf, gofumpt,
+  rustfmt) for the languages of the staged files. A second or two.
+- `pre-push` (`.githooks/pre-push`): the structure and docs checks, then the full linters, golangci-lint and
+  clippy included, for the languages the branch changed against `origin/main`.
+- `mise install` points git at `.githooks` (`mise run hooks` by hand). A lane whose tool is not installed is skipped
+  with a warning; the Swift lane runs on a Mac only (`gh workflow run apple.yml -f lint=true` from anywhere).
+- `ci.yml` (manual) runs every lane, and `mise run check` includes `mise run lint`.
+
+Rules of the rules:
+
+- Fix the finding. Silence one only where the tool is wrong about that line, on that line, with the reason:
+  `//nolint:<linter> // why` (golangci-lint refuses one without a linter name and a reason),
+  `// oxlint-disable-next-line <rule> -- why`, `#[allow(clippy::<rule>)]` with a comment, `# noqa: <code> - why`.
+- A rule that is switched off for the whole repo has its reason beside it in the config file. Do not add to those
+  lists to get a change through; turn a rule back on in the pull request that fixes its findings.
+- Generated code is not linted (`gen/` folders, `*.gen.*`).
+
+Rules left off on purpose, and why: React's `react-perf` rules (they ask for `useCallback` around every handler
+passed to a component; the React Compiler is the better answer and is not on yet), `set-state-in-effect`
+(state that resets when an id changes is written that way here), `no-unsafe-type-assertion` and `no-shadow`
+in TypeScript; `protogetter`, `prealloc`, `noctx` and gosec's taint and integer-conversion guesses in Go (hundreds
+of changes or false alarms for no measured gain; `prealloc` also turns `null` into `[]` in JSON); clippy's
+documentation and `must_use` rules (the core is an internal crate).
+
 ## Structure
 
 Where code goes and how big a file or folder may get is in [structure.md](structure.md). `mise run structure`
-checks it in under a second; `mise install` sets the pre-push hook that runs it (`mise run hooks` by hand).
+checks it in under a second; `mise install` sets the git hooks, and the pre-push hook runs it (`mise run hooks` by hand).
 
 ## Docs
 
@@ -109,7 +157,7 @@ Affected lanes (`tools/affected/affected.sh`):
 | `proto/`, `contract/`, `design/`, `mise.toml`, `.github/` | all |
 | `services/`, `deploy/` | go, e2e |
 | `crates/`, `Cargo.*`, `.cargo/` | rust, apple, desktop, ts, e2e |
-| `packages/`, `apps/client/`, `tools/`, pnpm and Biome config | ts, desktop, e2e |
+| `packages/`, `apps/client/`, `tools/`, pnpm, Oxlint and Biome config | ts, desktop, e2e |
 | `apps/desktop/` | desktop |
 | `apps/apple/` | apple |
 | `sidecars/` | python, e2e |

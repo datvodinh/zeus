@@ -22,11 +22,14 @@ func jwt(claims map[string]any) string {
 func chatgptFile(n int) []byte {
 	now := time.Now()
 	auth := map[string]any{"chatgpt_account_id": "acct-fake", "chatgpt_plan_type": "plus"}
-	b, _ := json.Marshal(map[string]any{"auth_mode": "chatgpt", "OPENAI_API_KEY": nil, "last_refresh": now.UTC().Format(time.RFC3339),
+	b, _ := json.Marshal(map[string]any{
+		"auth_mode": "chatgpt", "OPENAI_API_KEY": nil, "last_refresh": now.UTC().Format(time.RFC3339),
 		"tokens": map[string]any{
 			"id_token":      jwt(map[string]any{"email": "dev@example.com", "https://api.openai.com/auth": auth, "exp": now.Add(time.Hour).Unix()}),
 			"access_token":  jwt(map[string]any{"gen": n, "exp": now.Add(240 * time.Hour).Unix(), "https://api.openai.com/auth": auth}),
-			"refresh_token": fmt.Sprintf("rt-fake-%d", n), "account_id": "acct-fake"}})
+			"refresh_token": fmt.Sprintf("rt-fake-%d", n), "account_id": "acct-fake",
+		},
+	})
 	return b
 }
 

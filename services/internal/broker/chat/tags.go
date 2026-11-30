@@ -72,6 +72,7 @@ func (s *Messages) SettleTags(ctx context.Context, project, wake string) {
 			continue
 		}
 		s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Id: id, Turn: wake, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
-			Author: "coordinator", AuthorName: "Coordinator", Text: text, ThreadRefs: refs}}})
+			Author: "coordinator", AuthorName: "Coordinator", Text: text, ThreadRefs: refs,
+		}}})
 	}
 }

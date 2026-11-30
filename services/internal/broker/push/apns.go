@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -120,14 +121,14 @@ func (a *APNs) Send(ctx context.Context, m Message) error {
 	if pri == 0 {
 		pri = 10
 	}
-	req.Header.Set("authorization", "bearer "+tok)
-	req.Header.Set("apns-topic", m.Topic)
-	req.Header.Set("apns-push-type", typ)
-	req.Header.Set("apns-priority", fmt.Sprint(pri))
+	req.Header.Set("Authorization", "bearer "+tok)
+	req.Header.Set("Apns-Topic", m.Topic)
+	req.Header.Set("Apns-Push-Type", typ)
+	req.Header.Set("Apns-Priority", strconv.Itoa(pri))
 	if m.CollapseID != "" {
-		req.Header.Set("apns-collapse-id", m.CollapseID)
+		req.Header.Set("Apns-Collapse-Id", m.CollapseID)
 	}
-	req.Header.Set("content-type", "application/json")
+	req.Header.Set("Content-Type", "application/json")
 	res, err := a.client.Do(req)
 	if err != nil {
 		return err

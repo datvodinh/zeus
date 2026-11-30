@@ -105,7 +105,7 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 	if login == "" {
 		return
 	}
-	var resets = pgval.Tsz(time.UnixMilli(u.Usage.ResetsMs))
+	resets := pgval.Tsz(time.UnixMilli(u.Usage.ResetsMs))
 	if u.Usage.ResetsMs == 0 {
 		resets.Valid = false
 	}

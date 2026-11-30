@@ -56,7 +56,7 @@ func server(name string, tools []Tool, call Caller) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: name, Version: common.Version}, nil)
 	for _, t := range tools {
 		s.AddTool(&mcp.Tool{Name: t.Name, Description: t.Description, InputSchema: t.Schema}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-			args := json.RawMessage(req.Params.Arguments)
+			args := req.Params.Arguments
 			if len(args) == 0 {
 				args = json.RawMessage("{}")
 			}

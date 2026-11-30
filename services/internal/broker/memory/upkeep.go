@@ -1,8 +1,10 @@
 package memory
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -27,7 +29,7 @@ func parseWhen(v string, loc *time.Location) (time.Time, error) {
 			return t, nil
 		}
 	}
-	return time.Time{}, fmt.Errorf("use an RFC 3339 time or 2006-01-02 15:04 in your time zone")
+	return time.Time{}, errors.New("use an RFC 3339 time or 2006-01-02 15:04 in your time zone")
 }
 
 // Tick runs the commitment reminders and the nightly pass. The broker calls it every 15 seconds.
@@ -59,7 +61,7 @@ func (s *Service) memoryUpkeep(ctx context.Context) {
 	}
 	// Keyed by day and time zone: moving to another zone runs the pass for that zone's night.
 	mark, _ := json.Marshal(now.Format("2006-01-02") + " " + now.Location().String())
-	if b, err := s.q.GetSetting(ctx, "memory.upkeep.last"); err == nil && string(b) == string(mark) {
+	if b, err := s.q.GetSetting(ctx, "memory.upkeep.last"); err == nil && bytes.Equal(b, mark) {
 		return
 	}
 	_ = s.q.PutSetting(ctx, store.PutSettingParams{Key: "memory.upkeep.last", Value: mark})

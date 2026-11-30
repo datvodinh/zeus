@@ -1,7 +1,7 @@
 package auth
 
 import (
-	"fmt"
+	"errors"
 	"net"
 	"net/smtp"
 	"net/url"
@@ -34,7 +34,7 @@ func SMTPMailer(raw, from string) func(to, subject, body string) error {
 			sender = u.User.Username()
 		}
 		if strings.ContainsAny(to+subject, "\r\n") {
-			return fmt.Errorf("bad header")
+			return errors.New("bad header")
 		}
 		msg := "From: " + sender + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + body + "\r\n"
 		return smtp.SendMail(addr, a, sender, []string{to}, []byte(msg))

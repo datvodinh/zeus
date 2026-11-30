@@ -15,7 +15,6 @@ export function CodeBlock({
       {header && <div className="hd">{header}</div>}
       <div style={{ padding: "8px 0", overflowX: "auto" }}>
         {lines.map((l, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
           <div
             key={i}
             className={cx("ln", l.kind === "add" && "add", l.kind === "del" && "del")}

@@ -2,6 +2,7 @@ package threads
 
 import (
 	"context"
+	"strings"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/fleet"
@@ -52,9 +53,9 @@ func (s *Hub) sendHeld(ctx context.Context, d *fleet.Machine, run string) {
 
 // heldPrompt is the held messages as the end of a new run's prompt.
 func heldPrompt(ins []input) string {
-	out := ""
+	var out strings.Builder
 	for _, in := range ins {
-		out += "\n\nNew message: " + in.text
+		out.WriteString("\n\nNew message: " + in.text)
 	}
-	return out
+	return out.String()
 }

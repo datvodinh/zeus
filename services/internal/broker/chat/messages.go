@@ -206,12 +206,12 @@ func (s *Messages) LatestFrom(ctx context.Context, stream string, authors ...str
 		return ""
 	}
 	evs = eventlog.Fold(evs)
-	for i := len(evs) - 1; i >= 0; i-- {
-		if eventlog.Deleted(evs[i]) || marksOf(evs[i]) == nil {
+	for _, ev := range slices.Backward(evs) {
+		if eventlog.Deleted(ev) || marksOf(ev) == nil {
 			continue
 		}
-		if slices.Contains(authors, saidOf(evs[i]).author) {
-			return evs[i].Id
+		if slices.Contains(authors, saidOf(ev).author) {
+			return ev.Id
 		}
 	}
 	return ""

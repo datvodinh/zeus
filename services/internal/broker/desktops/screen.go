@@ -209,7 +209,7 @@ func (s *Service) StartHandBack(key string) {
 }
 
 // screenInput is your input while you drive.
-func (s *Service) Input(ctx context.Context, a Viewer, in *pb.ScreenInput) error {
+func (s *Service) Input(ctx context.Context, _ Viewer, in *pb.ScreenInput) error {
 	key := s.PhysKey(screenKey(in.Desktop, in.Run))
 	s.mu.Lock()
 	_, driving := s.driving[key]

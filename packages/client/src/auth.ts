@@ -61,7 +61,7 @@ export function oauthURL(
 
 function b64urlToBuf(s: string): ArrayBuffer {
   const pad = "=".repeat((4 - (s.length % 4)) % 4);
-  const bin = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const bin = atob((s + pad).replaceAll("-", "+").replaceAll("_", "/"));
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out.buffer;
@@ -71,10 +71,9 @@ function bufToB64url(b: ArrayBuffer): string {
   const bytes = new Uint8Array(b);
   let s = "";
   for (const x of bytes) s += String.fromCharCode(x);
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(s).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: server JSON shape
 function creationOptions(o: any): CredentialCreationOptions {
   const pk = o.publicKey;
   return {
@@ -82,20 +81,19 @@ function creationOptions(o: any): CredentialCreationOptions {
       ...pk,
       challenge: b64urlToBuf(pk.challenge),
       user: { ...pk.user, id: b64urlToBuf(pk.user.id) },
-      // biome-ignore lint/suspicious/noExplicitAny: server JSON shape
+      // oxlint-disable-next-line oxc/no-map-spread -- a handful of passkeys
       excludeCredentials: (pk.excludeCredentials ?? []).map((c: any) => ({ ...c, id: b64urlToBuf(c.id) })),
     },
   };
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: server JSON shape
 function requestOptions(o: any): CredentialRequestOptions {
   const pk = o.publicKey;
   return {
     publicKey: {
       ...pk,
       challenge: b64urlToBuf(pk.challenge),
-      // biome-ignore lint/suspicious/noExplicitAny: server JSON shape
+      // oxlint-disable-next-line oxc/no-map-spread -- a handful of passkeys
       allowCredentials: (pk.allowCredentials ?? []).map((c: any) => ({ ...c, id: b64urlToBuf(c.id) })),
     },
     mediation: o.mediation,
@@ -111,6 +109,7 @@ function attestationJSON(c: PublicKeyCredential) {
     response: {
       clientDataJSON: bufToB64url(r.clientDataJSON),
       attestationObject: bufToB64url(r.attestationObject),
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- older browsers have no getTransports
       transports: r.getTransports?.() ?? [],
     },
   };

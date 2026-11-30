@@ -10,6 +10,7 @@ export function PasskeyStep({ onDone }: { onDone: () => void }) {
   const go = async () => {
     setErr("");
     try {
+      // oxlint-disable-next-line react-hooks/rules-of-hooks -- a request named use…, not a hook
       if (recover) await useRecoveryCode(code.trim());
       else await passkeySignIn();
       onDone();

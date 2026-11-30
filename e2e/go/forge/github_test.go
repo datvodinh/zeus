@@ -197,8 +197,10 @@ func (g *fakeGitHub) tokenFor(r *http.Request, repo string) bool {
 func (g *fakeGitHub) web() string { return strings.Replace(g.srv.URL, "127.0.0.1", "localhost", 1) }
 
 func (g *fakeGitHub) env() []string {
-	return []string{"BROKER_GITHUB_APP_ID=" + g.appID, "BROKER_GITHUB_APP_KEY_FILE=" + g.keyFile,
-		"BROKER_GITHUB_API_URL=" + g.srv.URL, "BROKER_GITHUB_WEB_URL=" + g.web()}
+	return []string{
+		"BROKER_GITHUB_APP_ID=" + g.appID, "BROKER_GITHUB_APP_KEY_FILE=" + g.keyFile,
+		"BROKER_GITHUB_API_URL=" + g.srv.URL, "BROKER_GITHUB_WEB_URL=" + g.web(),
+	}
 }
 
 // A worker pushes a branch and opens a pull request without ever holding a GitHub token: git asks the daemon, the

@@ -30,12 +30,11 @@ impl Stream {
         } else {
             ev.id.clone()
         };
-        match self.items.get_mut(&key) {
-            Some(old) => merge(old, ev),
-            None => {
-                self.order.push(key.clone());
-                self.items.insert(key, ev);
-            }
+        if let Some(old) = self.items.get_mut(&key) {
+            merge(old, ev);
+        } else {
+            self.order.push(key.clone());
+            self.items.insert(key, ev);
         }
         true
     }
@@ -51,10 +50,10 @@ fn merge(old: &mut StreamEvent, new: StreamEvent) {
     let mut new = new;
     match (&mut old.body, new.body.take()) {
         (Some(Body::ChatMessage(a)), Some(Body::ChatMessage(b))) if b.append => {
-            a.text.push_str(&b.text)
+            a.text.push_str(&b.text);
         }
         (Some(Body::AgentMessage(a)), Some(Body::AgentMessage(b))) if b.append => {
-            a.text.push_str(&b.text)
+            a.text.push_str(&b.text);
         }
         (Some(Body::Thought(a)), Some(Body::Thought(b))) if b.append => a.text.push_str(&b.text),
         (Some(Body::ToolCall(a)), Some(Body::ToolCall(b))) => {

@@ -108,8 +108,10 @@ func (s *Service) Write(ctx context.Context, project string, args map[string]any
 		if cur.Status != "active" && cur.Status != "proposed" {
 			return nil, bad("entry is %s; write a new one", cur.Status)
 		}
-		e, err := s.q.UpdateMemory(ctx, store.UpdateMemoryParams{ID: cur.ID, Version: want, Body: text, Kind: kind, Subject: subject, Pinned: pinned,
-			Actor: actor, Trust: trust, ThreadID: cur.ThreadID, Cite: cite, ExpiresAt: expires})
+		e, err := s.q.UpdateMemory(ctx, store.UpdateMemoryParams{
+			ID: cur.ID, Version: want, Body: text, Kind: kind, Subject: subject, Pinned: pinned,
+			Actor: actor, Trust: trust, ThreadID: cur.ThreadID, Cite: cite, ExpiresAt: expires,
+		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			now, _ := s.q.GetMemory(ctx, cur.ID)
 			return map[string]any{"error": "version_conflict", "current": memoryJSON(now)}, nil
@@ -130,8 +132,10 @@ func (s *Service) Write(ctx context.Context, project string, args map[string]any
 	if workspace {
 		pid = pgtype.Text{}
 	}
-	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{ID: ids.New("mem"), ProjectID: pid, Env: str("env"), Kind: kind, Subject: subject, Body: text,
-		Pinned: pinned, Status: "active", Actor: actor, Trust: trust, Cite: cite, ExpiresAt: expires})
+	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
+		ID: ids.New("mem"), ProjectID: pid, Env: str("env"), Kind: kind, Subject: subject, Body: text,
+		Pinned: pinned, Status: "active", Actor: actor, Trust: trust, Cite: cite, ExpiresAt: expires,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -167,8 +171,10 @@ func (s *Service) Propose(ctx context.Context, r store.Run, t store.Thread, args
 			return nil, bad("supersedes: no such entry")
 		}
 	}
-	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{ID: ids.New("mem"), ProjectID: pgval.PText(t.ProjectID), Kind: kind, Subject: subject, Body: text,
-		Status: "proposed", Supersedes: supersedes, Actor: "thread", Trust: "peer", ThreadID: t.ID})
+	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
+		ID: ids.New("mem"), ProjectID: pgval.PText(t.ProjectID), Kind: kind, Subject: subject, Body: text,
+		Status: "proposed", Supersedes: supersedes, Actor: "thread", Trust: "peer", ThreadID: t.ID,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -242,8 +248,10 @@ func (s *Service) Supersede(ctx context.Context, project string, args map[string
 		return nil, err
 	}
 	reason, _ := args["reason"].(string)
-	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{ID: ids.New("mem"), ProjectID: old.ProjectID, Env: old.Env, Kind: old.Kind, Subject: old.Subject,
-		Body: text, Pinned: old.Pinned, Status: "active", Supersedes: old.ID, Actor: "coordinator", Trust: "coordinator", Cite: reason})
+	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
+		ID: ids.New("mem"), ProjectID: old.ProjectID, Env: old.Env, Kind: old.Kind, Subject: old.Subject,
+		Body: text, Pinned: old.Pinned, Status: "active", Supersedes: old.ID, Actor: "coordinator", Trust: "coordinator", Cite: reason,
+	})
 	if err != nil {
 		return nil, err
 	}

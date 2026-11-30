@@ -63,7 +63,7 @@ func main() {
 	cfg.AppleKeyID = os.Getenv("BROKER_APPLE_KEY_ID")
 	cfg.AppleKeyFile = os.Getenv("BROKER_APPLE_KEY_FILE")
 	cfg.AppleURL = os.Getenv("BROKER_APPLE_URL")
-	for _, id := range strings.Split(os.Getenv("BROKER_APPLE_APP_IDS"), ",") {
+	for id := range strings.SplitSeq(os.Getenv("BROKER_APPLE_APP_IDS"), ",") {
 		if id = strings.TrimSpace(id); id != "" {
 			cfg.AppIDs = append(cfg.AppIDs, id)
 		}
@@ -84,6 +84,7 @@ func main() {
 	s, err := broker.New(ctx, cfg, logger)
 	if err != nil {
 		logger.Error("start", "err", err)
+		stop()
 		os.Exit(1)
 	}
 	if err := s.Run(ctx); err != nil {

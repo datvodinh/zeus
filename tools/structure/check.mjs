@@ -16,7 +16,8 @@ const GENERATED = /(^|\/)gen\/|\.gen\./;
 // Not source: reference boards, fixtures and recorded streams.
 const IGNORED = /^(design\/boards\/|design\/prototype\/|proto\/testdata\/)/;
 // Pictures, video, fonts and archives. The repo keeps only the ones an app ships or the README shows.
-const MEDIA = /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
+const MEDIA =
+  /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
 const MEDIA_HOMES = [
   /^apps\/apple\/[^/]+\/Resources\//, // the Apple apps' bundles
   /^apps\/client\/src\/assets\//, // the web app's bundle
@@ -52,7 +53,7 @@ const seed = process.argv.includes("--seed"); // used once, when the rules arriv
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
 const files = [...new Set(git("ls-files", "--cached", "--others", "--exclude-standard").split("\n"))]
   .filter((f) => f && existsSync(join(root, f)))
-  .sort();
+  .toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
 const isGenerated = (f) => GENERATED.test(f) || baseline.generated.some((p) => f.startsWith(p));
 const isSource = (f) => SOURCE.test(f) && !IGNORED.test(f) && !isGenerated(f);
@@ -128,8 +129,9 @@ for (const f of files) {
     );
 }
 
+const sorted = (o) => Object.fromEntries(Object.entries(o).toSorted(([a], [b]) => a.localeCompare(b)));
+
 if (update || seed) {
-  const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
   next.files = sorted(next.files);
   next.folders = sorted(next.folders);
   next.stubs.sort();

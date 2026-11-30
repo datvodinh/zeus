@@ -55,11 +55,11 @@ function Details({ tv }: { tv: ThreadView }) {
   const t = tv.thread;
   if (!t) return null;
   const env = t.needsEnv || "dev";
-  const inherited = settings.data?.envInbound?.[env] || (env === "prod" ? "ask" : "accept");
+  const inherited = settings.data?.envInbound[env] || (env === "prod" ? "ask" : "accept");
   const last = tv.runs.at(-1);
   const current = t.model || last?.model || "";
-  const moved = [...tv.runs]
-    .reverse()
+  const moved = tv.runs
+    .toReversed()
     .map((r, i, rs) => [rs[i + 1]?.machineName, r.machineName])
     .find(([a, b]) => a && b && a !== b);
   return (

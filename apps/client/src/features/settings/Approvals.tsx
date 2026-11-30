@@ -114,7 +114,7 @@ export function Approvals({ s, save }: { s: Settings; save: Save }) {
             right={
               <Popup
                 label={`Messages from threads in ${e}`}
-                value={s.envInbound?.[e] || "accept"}
+                value={s.envInbound[e] || "accept"}
                 onChange={(v) => void save({ envInbound: { ...s.envInbound, [e]: v } })}
                 options={[
                   { value: "accept", label: "Accept" },

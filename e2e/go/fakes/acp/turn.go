@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -49,8 +50,8 @@ func (f *fake) runPrompt(input string) string {
 	f.remember("user", input)
 	f.env = map[string]any{}
 	lines := strings.Split(input, "\n")
-	for i := len(lines) - 1; i >= 0; i-- {
-		if l := strings.TrimSpace(lines[i]); strings.HasPrefix(l, "{") && json.Unmarshal([]byte(l), &f.env) == nil {
+	for _, line := range slices.Backward(lines) {
+		if l := strings.TrimSpace(line); strings.HasPrefix(l, "{") && json.Unmarshal([]byte(l), &f.env) == nil {
 			break
 		}
 	}
@@ -137,7 +138,8 @@ func (f *fake) permit(tc map[string]any) bool {
 	res := f.ask("session/request_permission", map[string]any{"sessionId": f.session, "toolCall": tc, "options": []any{
 		map[string]any{"optionId": "once", "name": "Allow once", "kind": "allow_once"},
 		map[string]any{"optionId": "always", "name": "Always allow", "kind": "allow_always"},
-		map[string]any{"optionId": "reject", "name": "Reject", "kind": "reject_once"}}})
+		map[string]any{"optionId": "reject", "name": "Reject", "kind": "reject_once"},
+	}})
 	var r struct {
 		Outcome struct {
 			Outcome  string `json:"outcome"`
@@ -154,8 +156,10 @@ func (f *fake) command(command string) {
 	tc := map[string]any{"toolCallId": id, "title": command, "kind": "execute", "status": "pending", "rawInput": map[string]any{"command": command, "description": "run it"}}
 	f.update(merge(map[string]any{"sessionUpdate": "tool_call"}, tc))
 	if !f.permit(map[string]any{"toolCallId": id, "title": command, "kind": "execute", "rawInput": map[string]any{"command": command}}) {
-		f.update(map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": id, "status": "failed",
-			"content": []any{map[string]any{"type": "content", "content": map[string]any{"type": "text", "text": "The user rejected permission to use this tool"}}}})
+		f.update(map[string]any{
+			"sessionUpdate": "tool_call_update", "toolCallId": id, "status": "failed",
+			"content": []any{map[string]any{"type": "content", "content": map[string]any{"type": "text", "text": "The user rejected permission to use this tool"}}},
+		})
 		return
 	}
 	f.update(map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": id, "status": "in_progress"})
@@ -167,8 +171,10 @@ func (f *fake) command(command string) {
 	if err != nil {
 		status = "failed"
 	}
-	f.update(map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": id, "status": status, "rawOutput": map[string]any{"output": string(out)},
-		"content": []any{map[string]any{"type": "content", "content": map[string]any{"type": "text", "text": string(out)}}}})
+	f.update(map[string]any{
+		"sessionUpdate": "tool_call_update", "toolCallId": id, "status": status, "rawOutput": map[string]any{"output": string(out)},
+		"content": []any{map[string]any{"type": "content", "content": map[string]any{"type": "text", "text": string(out)}}},
+	})
 }
 
 func (f *fake) write(path, content string) {
@@ -177,8 +183,10 @@ func (f *fake) write(path, content string) {
 		full = filepath.Join(f.cwd, path)
 	}
 	id := f.toolID()
-	f.update(map[string]any{"sessionUpdate": "tool_call", "toolCallId": id, "title": "write", "kind": "edit", "status": "pending",
-		"rawInput": map[string]any{"filePath": full, "content": content}, "locations": []any{map[string]any{"path": full}}})
+	f.update(map[string]any{
+		"sessionUpdate": "tool_call", "toolCallId": id, "title": "write", "kind": "edit", "status": "pending",
+		"rawInput": map[string]any{"filePath": full, "content": content}, "locations": []any{map[string]any{"path": full}},
+	})
 	if !f.permit(map[string]any{"toolCallId": id, "title": "write", "kind": "edit", "rawInput": map[string]any{"filePath": full}}) {
 		f.update(map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": id, "status": "failed"})
 		return
@@ -187,6 +195,8 @@ func (f *fake) write(path, content string) {
 	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
 		status = "failed"
 	}
-	f.update(map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": id, "status": status,
-		"content": []any{map[string]any{"type": "diff", "path": full, "oldText": nil, "newText": content}}})
+	f.update(map[string]any{
+		"sessionUpdate": "tool_call_update", "toolCallId": id, "status": status,
+		"content": []any{map[string]any{"type": "diff", "path": full, "oldText": nil, "newText": content}},
+	})
 }

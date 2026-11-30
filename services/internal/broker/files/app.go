@@ -65,8 +65,10 @@ func (t *titles) of(ctx context.Context, id string) string {
 }
 
 func (s *Service) fileEntry(ctx context.Context, f store.ProjectFile, tt *titles) *pb.FileEntry {
-	e := &pb.FileEntry{Path: f.Path, Name: path.Base(f.Path), Kind: "file", Size: f.Size, Version: f.Version, Mime: Mime(f.Path),
-		By: &pb.FileBy{Kind: f.Actor, ThreadId: f.ThreadID}, ModifiedMs: pgval.Ms(f.UpdatedAt), ConflictOf: f.ConflictOf}
+	e := &pb.FileEntry{
+		Path: f.Path, Name: path.Base(f.Path), Kind: "file", Size: f.Size, Version: f.Version, Mime: Mime(f.Path),
+		By: &pb.FileBy{Kind: f.Actor, ThreadId: f.ThreadID}, ModifiedMs: pgval.Ms(f.UpdatedAt), ConflictOf: f.ConflictOf,
+	}
 	if tt != nil {
 		e.By.ThreadTitle = tt.of(ctx, f.ThreadID)
 	}
@@ -78,8 +80,10 @@ func (s *Service) fileEntry(ctx context.Context, f store.ProjectFile, tt *titles
 
 func (s *Service) fileChanged(ctx context.Context, f store.ProjectFile, change, old string) {
 	e := s.fileEntry(ctx, f, &titles{s: s})
-	s.host.Emit(ctx, filesStream(f.ProjectID), &pb.StreamEvent{Id: "file:" + f.Path, Kind: "file.changed",
-		Body: &pb.StreamEvent_FileChanged{FileChanged: &pb.FileChanged{File: e, Change: change, OldPath: old}}})
+	s.host.Emit(ctx, filesStream(f.ProjectID), &pb.StreamEvent{
+		Id: "file:" + f.Path, Kind: "file.changed",
+		Body: &pb.StreamEvent_FileChanged{FileChanged: &pb.FileChanged{File: e, Change: change, OldPath: old}},
+	})
 }
 
 // allEntries: every file of the project as entries, the rendered ones included.
@@ -94,8 +98,10 @@ func (s *Service) allEntries(ctx context.Context, project string) ([]*pb.FileEnt
 		out = append(out, s.fileEntry(ctx, f, tt))
 	}
 	for p, b := range s.generatedFiles(ctx, project, nil, stored) {
-		out = append(out, &pb.FileEntry{Path: p, Name: path.Base(p), Kind: "file", Size: int64(len(b)), Mime: Mime(p), ReadOnly: true,
-			By: &pb.FileBy{Kind: "coordinator"}})
+		out = append(out, &pb.FileEntry{
+			Path: p, Name: path.Base(p), Kind: "file", Size: int64(len(b)), Mime: Mime(p), ReadOnly: true,
+			By: &pb.FileBy{Kind: "coordinator"},
+		})
 	}
 	return out, nil
 }
@@ -269,12 +275,16 @@ func (s *Service) Versions(ctx context.Context, req *pb.FileVersions) (*pb.FileV
 		return nil, wire.Errf("not_found", "no such file")
 	}
 	tt := &titles{s: s}
-	out := &pb.FileVersionList{Versions: []*pb.FileVersion{{Version: cur.Version, Size: cur.Size, AtMs: pgval.Ms(cur.UpdatedAt),
-		By: &pb.FileBy{Kind: cur.Actor, ThreadId: cur.ThreadID, ThreadTitle: tt.of(ctx, cur.ThreadID)}}}}
+	out := &pb.FileVersionList{Versions: []*pb.FileVersion{{
+		Version: cur.Version, Size: cur.Size, AtMs: pgval.Ms(cur.UpdatedAt),
+		By: &pb.FileBy{Kind: cur.Actor, ThreadId: cur.ThreadID, ThreadTitle: tt.of(ctx, cur.ThreadID)},
+	}}}
 	vs, _ := s.q.FileVersionsOf(ctx, store.FileVersionsOfParams{ProjectID: req.Project, Path: req.Path})
 	for _, v := range vs {
-		out.Versions = append(out.Versions, &pb.FileVersion{Version: v.Version, Size: v.Size, AtMs: pgval.Ms(v.UpdatedAt),
-			By: &pb.FileBy{Kind: v.Actor, ThreadId: v.ThreadID, ThreadTitle: tt.of(ctx, v.ThreadID)}})
+		out.Versions = append(out.Versions, &pb.FileVersion{
+			Version: v.Version, Size: v.Size, AtMs: pgval.Ms(v.UpdatedAt),
+			By: &pb.FileBy{Kind: v.Actor, ThreadId: v.ThreadID, ThreadTitle: tt.of(ctx, v.ThreadID)},
+		})
 	}
 	return out, nil
 }

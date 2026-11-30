@@ -97,23 +97,29 @@ func signedInHome(dir string) bool {
 
 func (d *Service) CodexSigner() Signer {
 	bin, home := d.Bin("codex"), d.CodexHome()
-	return Signer{Harness: "codex", Bin: bin, Home: home,
+	return Signer{
+		Harness: "codex", Bin: bin, Home: home,
 		SignedIn: func(ctx context.Context) (bool, error) { return codex.SignedIn(ctx, bin, home) },
-		Device:   func(ctx context.Context, f func(harness.Device)) error { return codex.DeviceLogin(ctx, bin, home, f) }}
+		Device:   func(ctx context.Context, f func(harness.Device)) error { return codex.DeviceLogin(ctx, bin, home, f) },
+	}
 }
 
 func (d *Service) OpenCodeSigner() Signer {
 	bin, home := d.Bin("opencode"), d.Home("opencode")
-	return Signer{Harness: "opencode", Bin: bin, Home: home,
+	return Signer{
+		Harness: "opencode", Bin: bin, Home: home,
 		SignedIn: func(context.Context) (bool, error) { return acp.OpenCodeSignedIn(home), nil },
-		Device:   func(ctx context.Context, f func(harness.Device)) error { return acp.OpenCodeLogin(ctx, bin, home, f) }}
+		Device:   func(ctx context.Context, f func(harness.Device)) error { return acp.OpenCodeLogin(ctx, bin, home, f) },
+	}
 }
 
 func (d *Service) GrokSigner() Signer {
 	bin, home := d.Bin("grok-build"), d.Home("grok-build")
-	return Signer{Harness: "grok-build", Bin: bin, Home: home,
+	return Signer{
+		Harness: "grok-build", Bin: bin, Home: home,
 		SignedIn: func(context.Context) (bool, error) { return acp.GrokSignedIn(home), nil },
-		Device:   func(ctx context.Context, f func(harness.Device)) error { return acp.GrokLogin(ctx, bin, home, f) }}
+		Device:   func(ctx context.Context, f func(harness.Device)) error { return acp.GrokLogin(ctx, bin, home, f) },
+	}
 }
 
 func (d *Service) Report(ctx context.Context, l *pb.LoginReport) {

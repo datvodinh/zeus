@@ -22,7 +22,7 @@ export function Detail({
     [s.id, String(s.lastRunMs), s.lastState],
   );
   const [confirm, setConfirm] = useState(false);
-  const list = [...(runs.data?.runs ?? [])].sort((a, b) => Number(b.forMs) - Number(a.forMs)).slice(0, 20);
+  const list = (runs.data?.runs ?? []).toSorted((a, b) => Number(b.forMs) - Number(a.forMs)).slice(0, 20);
   return (
     <div className="col pdet" style={{ gap: 16, maxWidth: 720 }} data-testid="schedule-detail">
       <div className="row" style={{ gap: 14, alignItems: "flex-start" }}>

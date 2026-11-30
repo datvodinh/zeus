@@ -40,7 +40,7 @@ func New(q *store.Queries, leaser *lease.Leaser, host Host) *Service {
 	return &Service{q: q, lease: leaser, host: host}
 }
 
-func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
+func bad(msg string) error { return wire.Errf("bad_request", "%s", msg) }
 
 var Kinds = []string{"claude_token", "api_key", "env_var", "ssh_key", "login", "github_token", "secret"}
 

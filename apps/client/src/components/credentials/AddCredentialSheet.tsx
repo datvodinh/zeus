@@ -97,7 +97,6 @@ export function AddCredentialSheet({
                   kind === "api_key" ? "openrouter/api-key" : kind === "env_var" ? "GITHUB_TOKEN" : ""
                 }
                 data-testid="cred-name"
-                // biome-ignore lint/a11y/noAutofocus: first field of the step
                 autoFocus
               />
             </Field>

@@ -24,7 +24,6 @@ export function StepSheet({
   }, [onClose]);
   return (
     <>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: backdrop closes the sheet */}
       <div className="mdim" onClick={onClose} onKeyDown={() => {}} />
       <div
         className="msheet stepsheet"

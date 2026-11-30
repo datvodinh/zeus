@@ -1,10 +1,16 @@
 name: ci
 
-# Lint, type-check, build and generated code for the lanes a change touches. Manual only: agents run these checks
-# on their own machine before pushing (docs/ci.md).
+# Lint (tools/lint/lint.sh, every language but Swift: apple.yml -f lint=true), type-check, build and generated code.
+# Manual only: agents run these checks on their own machine before pushing, and the git hooks run the lint
+# (docs/ci.md). By default it checks every lane; `-f affected=true` checks only the lanes the branch touches.
 
 on:
   workflow_dispatch:
+    inputs:
+      affected:
+        description: "Only the lanes the branch changed against main (default: every lane)"
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -26,7 +32,7 @@ jobs:
       - id: affected
         run: |
           base="${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}"
-          if [ "${{ github.event_name }}" = merge_group ] || ! git cat-file -e "$base" 2>/dev/null; then
+          if [ "${{ github.event.inputs.affected }}" != true ] || ! git cat-file -e "$base" 2>/dev/null; then
             lanes="proto go rust ts python"
           else
             lanes="$(tools/affected/affected.sh "$base" | tr '\n' ' ')"

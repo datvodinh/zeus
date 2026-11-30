@@ -39,8 +39,10 @@ func TestGeminiOnAPIKey(t *testing.T) {
 	b.StartCoordinator(coordGeminiGrok)
 	const key = "AIzaSyE2EGeminiSecret0123456789abcdefgh"
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "google", Value: key}})
-	m := b.Pair(app, stack.MachineOpts{Name: "gem", Role: "code", Scenario: workerGeminiGrok, Idle: 3 * time.Second,
-		ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001", "XAI_API_KEY=xai-from-the-persons-shell-0001"}})
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "gem", Role: "code", Scenario: workerGeminiGrok, Idle: 3 * time.Second,
+		ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001", "XAI_API_KEY=xai-from-the-persons-shell-0001"},
+	})
 
 	th := kit.StartThread(t, app, pr.Id, "start: gemini")
 	kit.WaitIdle(t, app, pr.Id, th.Id)

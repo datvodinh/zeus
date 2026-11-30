@@ -93,8 +93,10 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d := &Daemon{st: st, cfg: cfg, log: log, connCh: make(chan struct{})}
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, cfg.SetupPage, log, loginsHost{d})
 	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, desktopsHost{d})
-	d.runner = runner.New(runner.Config{Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
-		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0}, log, d.logins, d.desks, runnerHost{d})
+	d.runner = runner.New(runner.Config{
+		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
+		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
+	}, log, d.logins, d.desks, runnerHost{d})
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
 }
@@ -105,8 +107,10 @@ func (d *Daemon) Facts() *pb.Machine { return Facts(d.cfg) }
 // Facts is shared by pairing and hello.
 func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
-	m := &pb.Machine{Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: runner.SandboxBin() != "",
-		Screen: &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0}}
+	m := &pb.Machine{
+		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: runner.SandboxBin() != "",
+		Screen: &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0},
+	}
 	for _, n := range harness.Names() {
 		a, _ := harness.Get(n)
 		if bin := cfg.HarnessBins[n]; bin != "" {
@@ -185,7 +189,7 @@ func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 		return err
 	}
 	dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	ws, _, err := websocket.Dial(dctx, wsURL(d.st.DaemonURL)+"/v1/daemon", &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: tc}}})
+	ws, _, err := websocket.Dial(dctx, wsURL(d.st.DaemonURL)+"/v1/daemon", &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: tc}}}) //nolint:bodyclose // the websocket owns the response body
 	cancel()
 	if err != nil {
 		return err
@@ -202,7 +206,7 @@ func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 		case <-sctx.Done():
 		}
 	}()
-	conn.OnEvent = func(ectx context.Context, ev *pb.Event) { d.onEvent(sctx, conn, ev) }
+	conn.OnEvent = func(_ context.Context, ev *pb.Event) { d.onEvent(sctx, conn, ev) }
 	conn.OnRequest = func(context.Context, *pb.Request) (*pb.Response, error) {
 		return nil, wire.Errf("forbidden", "the daemon takes no requests")
 	}

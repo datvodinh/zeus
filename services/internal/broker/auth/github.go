@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -88,9 +89,8 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 		a.back(w, r, "error:GitHub didn't sign you in")
 		return
 	}
-	gid := fmt.Sprint(user.ID)
-	switch {
-	case st.userID != "":
+	gid := strconv.FormatInt(user.ID, 10)
+	if st.userID != "" {
 		// Signed in already: link this GitHub account (and with connect, keep the token for repositories).
 		if u, err := a.q.UserByGitHub(ctx, ptext(gid)); err == nil && u.ID != st.userID {
 			a.back(w, r, "error:that GitHub account belongs to someone else")
@@ -106,7 +106,7 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 		a.back(w, r, "linked:github")
 		return
 	}
-	uid := ""
+	var uid string
 	if u, err := a.q.UserByGitHub(ctx, ptext(gid)); err == nil {
 		uid = u.ID
 	} else if a.ownerCount(ctx) == 0 && a.setupOK(st.setup) {

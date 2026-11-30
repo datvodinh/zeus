@@ -65,7 +65,7 @@ func avatarLook(a string) string {
 
 func fnv32(s string) uint32 {
 	h := uint32(0x811c9dc5)
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		h ^= uint32(s[i])
 		h *= 0x01000193
 	}
@@ -105,9 +105,11 @@ func (s *Service) Row(ctx context.Context, p store.Project) *pb.Project {
 }
 
 func projectPB(p store.Project, needsYou int32) *pb.Project {
-	return &pb.Project{Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
+	return &pb.Project{
+		Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
 		Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
-		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived}
+		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived,
+	}
 }
 
 // lastMessage is the latest post in the project chat as a plain preview: a message (streamed pieces put back
@@ -199,9 +201,11 @@ func (s *Service) List(ctx context.Context, archived bool) (*pb.Projects, error)
 		if r.Archived != archived {
 			continue
 		}
-		out.Projects = append(out.Projects, s.Row(ctx, store.Project{ID: r.ID, Name: r.Name, Instructions: r.Instructions,
+		out.Projects = append(out.Projects, s.Row(ctx, store.Project{
+			ID: r.ID, Name: r.Name, Instructions: r.Instructions,
 			CreatedAt: r.CreatedAt, Repos: r.Repos, Machines: r.Machines, Env: r.Env, SessionVisibility: r.SessionVisibility,
-			Icon: r.Icon, Color: r.Color, Avatar: r.Avatar, Pinned: r.Pinned, Muted: r.Muted, Archived: r.Archived, ReadSeq: r.ReadSeq}))
+			Icon: r.Icon, Color: r.Color, Avatar: r.Avatar, Pinned: r.Pinned, Muted: r.Muted, Archived: r.Archived, ReadSeq: r.ReadSeq,
+		}))
 	}
 	sort.SliceStable(out.Projects, func(i, j int) bool {
 		a, b := out.Projects[i], out.Projects[j]
@@ -290,6 +294,8 @@ func (s *Service) Changed(ctx context.Context, project string, now bool) {
 	if err != nil {
 		return
 	}
-	s.host.Emit(ctx, Stream, &pb.StreamEvent{Id: "p:" + project, Kind: "project.changed",
-		Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: s.Row(ctx, pr)}}})
+	s.host.Emit(ctx, Stream, &pb.StreamEvent{
+		Id: "p:" + project, Kind: "project.changed",
+		Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: s.Row(ctx, pr)}},
+	})
 }

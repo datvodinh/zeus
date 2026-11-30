@@ -13,7 +13,6 @@ import (
 	"encoding/base32"
 	"encoding/pem"
 	"errors"
-	"fmt"
 	"math/big"
 	"net"
 	"os"
@@ -76,7 +75,7 @@ func LoadOrCreateCA(dir string) (*CA, error) {
 	if err := os.WriteFile(keyPath, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: kder}), 0o600); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(certPath, certPEM, 0o644); err != nil {
+	if err := os.WriteFile(certPath, certPEM, 0o644); err != nil { //nolint:gosec // G306: a public certificate
 		return nil, err
 	}
 	cert, _ := x509.ParseCertificate(der)
@@ -164,7 +163,7 @@ func Verify(pub ed25519.PublicKey, nonce, sigB64 string) error {
 		return err
 	}
 	if !ed25519.Verify(pub, []byte(nonce), sig) {
-		return fmt.Errorf("bad signature")
+		return errors.New("bad signature")
 	}
 	return nil
 }

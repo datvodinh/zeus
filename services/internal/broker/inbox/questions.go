@@ -217,7 +217,7 @@ func answersJSON(q *pb.Question) []map[string]any {
 
 // deliverAnswer hands the answer to whoever asked: a waiting ask_user call, the thread as your message, or the
 // coordinator.
-func (s *Service) deliverAnswer(ctx context.Context, q *pb.Question, who auth.Identity, row store.Question) {
+func (s *Service) deliverAnswer(ctx context.Context, q *pb.Question, who auth.Identity, _ store.Question) {
 	switch q.From {
 	case "coordinator":
 		s.host.Wake(ctx, q.Project, "decision.answered", envelope("decision.answered", q.Id, "human", "principal", who.Name, "Answered: "+answerWords(q)))
@@ -362,8 +362,8 @@ func QuestionItems(raw any) ([]*pb.QuestionItem, error) {
 			it.Recommended = int32(*q.Recommended)
 		} else {
 			for j, o := range it.Options {
-				if strings.HasSuffix(o.Label, "(Recommended)") {
-					o.Label = strings.TrimSpace(strings.TrimSuffix(o.Label, "(Recommended)"))
+				if before, ok := strings.CutSuffix(o.Label, "(Recommended)"); ok {
+					o.Label = strings.TrimSpace(before)
 					it.Recommended = int32(j)
 				}
 			}
@@ -407,8 +407,10 @@ func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, args
 	s.mu.Lock()
 	delete(s.questionWaits, q.Id)
 	s.mu.Unlock()
-	return out(map[string]any{"pending": true, "question": q.Id,
-		"note": "No answer yet. Go on with what does not depend on it; the answer arrives later as a message from the person."})
+	return out(map[string]any{
+		"pending": true, "question": q.Id,
+		"note": "No answer yet. Go on with what does not depend on it; the answer arrives later as a message from the person.",
+	})
 }
 
 // answerless is a question in one line for the coordinator's wake.

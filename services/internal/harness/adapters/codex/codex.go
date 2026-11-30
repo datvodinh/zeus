@@ -49,14 +49,16 @@ type server struct {
 
 // launch starts the app-server with CODEX_HOME at home and finishes the initialize handshake.
 func launch(ctx context.Context, bin, home string, sandbox []string, env map[string]string, onNote func(string, json.RawMessage),
-	onReq func(json.RawMessage, string, json.RawMessage)) (*server, error) {
+	onReq func(json.RawMessage, string, json.RawMessage),
+) (*server, error) {
 	return launchWith(ctx, bin, home, sandbox, env, onNote, onReq, false)
 }
 
 // launchWith starts the app-server; tokens turns on the experimental API that chatgptAuthTokens needs and keeps the
 // sign-in in memory (cli_auth_credentials_store = "ephemeral" in the home's config).
 func launchWith(ctx context.Context, bin, home string, sandbox []string, env map[string]string, onNote func(string, json.RawMessage),
-	onReq func(json.RawMessage, string, json.RawMessage), tokens bool) (*server, error) {
+	onReq func(json.RawMessage, string, json.RawMessage), tokens bool,
+) (*server, error) {
 	if bin == "" {
 		bin = "codex"
 	}
@@ -152,8 +154,10 @@ func (a account) signedIn() bool { return a.Account != nil || !a.RequiresAuth }
 
 // Start launches the session and sends the first prompt.
 func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
-	p := &proc{items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask, model: s.Model,
-		noTools: s.AllowedTools != nil && !hasBuiltin(s.AllowedTools)}
+	p := &proc{
+		items: make(chan harness.Item, 256), done: make(chan struct{}), ask: s.Ask, model: s.Model,
+		noTools: s.AllowedTools != nil && !hasBuiltin(s.AllowedTools),
+	}
 	p.m = newMapper(p.emit)
 	p.refresh = s.RefreshChatGPT
 	srv, err := launchWith(ctx, s.Binary, s.HomeDir, s.Sandbox, s.Env, p.note, p.request, s.ChatGPT != nil)
@@ -185,8 +189,10 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 			return nil, ErrSignedOut
 		}
 	}
-	params := map[string]any{"cwd": s.Cwd, "approvalPolicy": "untrusted", "sandbox": "danger-full-access",
-		"developerInstructions": s.SystemPrompt, "config": config(s)}
+	params := map[string]any{
+		"cwd": s.Cwd, "approvalPolicy": "untrusted", "sandbox": "danger-full-access",
+		"developerInstructions": s.SystemPrompt, "config": config(s),
+	}
 	if s.Model != "" {
 		params["model"] = s.Model
 	}
@@ -353,8 +359,7 @@ func (p *proc) wait() {
 
 // note handles one notification in order.
 func (p *proc) note(method string, params json.RawMessage) {
-	switch method {
-	case "turn/started":
+	if method == "turn/started" {
 		var n struct {
 			Turn struct {
 				ID string `json:"id"`

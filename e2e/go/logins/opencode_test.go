@@ -55,8 +55,10 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 	b.StartCoordinator(coordOpenCode)
 	const key = "sk-or-v1-e2eOpenRouterSecret0123456789"
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "openrouter", Value: key}})
-	m := b.Pair(app, stack.MachineOpts{Name: "oc", Role: "code", Scenario: workerOpenCode, Idle: 3 * time.Second,
-		ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001"}})
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "oc", Role: "code", Scenario: workerOpenCode, Idle: 3 * time.Second,
+		ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001"},
+	})
 
 	th := kit.StartThread(t, app, pr.Id, "start: oc router")
 	if idle := kit.WaitIdle(t, app, pr.Id, th.Id); idle.State != "review_ready" {

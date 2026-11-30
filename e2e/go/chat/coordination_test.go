@@ -158,7 +158,7 @@ func TestPairingDenyAndRevoke(t *testing.T) {
 		}
 		body, _ := io.ReadAll(res.Body)
 		_ = res.Body.Close()
-		if res.StatusCode != 200 || !strings.Contains(string(body), b.DaemonURL) || !strings.Contains(string(body), "/v1/download/daemon-") {
+		if res.StatusCode != http.StatusOK || !strings.Contains(string(body), b.DaemonURL) || !strings.Contains(string(body), "/v1/download/daemon-") {
 			t.Fatalf("%s: %d %s", f, res.StatusCode, body)
 		}
 	}

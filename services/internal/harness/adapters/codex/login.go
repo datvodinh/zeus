@@ -78,7 +78,7 @@ func DeviceLogin(ctx context.Context, bin, home string, onCode func(Device)) err
 		done <- r
 	}, nil)
 	if err != nil {
-		return fmt.Errorf("%w: %v", harness.ErrNoDevice, err)
+		return fmt.Errorf("%w: %w", harness.ErrNoDevice, err)
 	}
 	defer srv.kill()
 	var res struct {
@@ -87,7 +87,7 @@ func DeviceLogin(ctx context.Context, bin, home string, onCode func(Device)) err
 		Code    string `json:"userCode"`
 	}
 	if err := srv.c.Call(ctx, "account/login/start", map[string]any{"type": "chatgptDeviceCode"}, &res); err != nil {
-		return fmt.Errorf("%w: %v", harness.ErrNoDevice, srv.why(err))
+		return fmt.Errorf("%w: %w", harness.ErrNoDevice, srv.why(err))
 	}
 	onCode(Device{Code: res.Code, URL: res.URL, Expires: time.Now().Add(DeviceTTL)})
 	wctx, cancel := context.WithTimeout(ctx, DeviceTTL)

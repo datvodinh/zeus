@@ -24,7 +24,7 @@ export function ThreadsScreen({ project }: { project: string }) {
   const list = threads
     .filter((t) => (f === "All" ? true : f === "Working" ? t.state !== "done" : t.state === "done"))
     .filter((t) => t.title.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (order[a.state] ?? 9) - (order[b.state] ?? 9) || b.updatedMs - a.updatedMs);
+    .toSorted((a, b) => (order[a.state] ?? 9) - (order[b.state] ?? 9) || b.updatedMs - a.updatedMs);
   return (
     <>
       <Tbar

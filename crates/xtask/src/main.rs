@@ -1,5 +1,6 @@
 //! `cargo xtask <apple|swift|wasm|gen>`.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
@@ -56,9 +57,7 @@ fn wasm(root: &Path) -> bool {
 }
 
 fn target_dir(root: &Path) -> PathBuf {
-    std::env::var("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| root.join("target"))
+    std::env::var("CARGO_TARGET_DIR").map_or_else(|_| root.join("target"), PathBuf::from)
 }
 
 /// Writes the Swift bindings of crates/ffi to apps/apple/Shared/Sources/CoreFFI/gen and returns the folder holding the
@@ -103,8 +102,8 @@ fn swift(root: &Path) -> Option<PathBuf> {
     let headers = out.join("headers");
     let mut modulemap = String::from("module CoreFFIC {\n");
     let made = std::fs::create_dir_all(&headers)
-        .and_then(|_| std::fs::create_dir_all(&sources))
-        .and_then(|_| {
+        .and_then(|()| std::fs::create_dir_all(&sources))
+        .and_then(|()| {
             for name in ["client_core", "ffi"] {
                 std::fs::copy(
                     out.join(format!("{name}.swift")),
@@ -114,7 +113,7 @@ fn swift(root: &Path) -> Option<PathBuf> {
                     out.join(format!("{name}FFI.h")),
                     headers.join(format!("{name}FFI.h")),
                 )?;
-                modulemap.push_str(&format!("    header \"{name}FFI.h\"\n"));
+                let _ = writeln!(modulemap, "    header \"{name}FFI.h\"");
             }
             modulemap.push_str("    export *\n}\n");
             std::fs::write(headers.join("module.modulemap"), &modulemap)

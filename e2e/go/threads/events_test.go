@@ -34,18 +34,16 @@ func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 	}
 	next := res.GetRunEventsAck().GetUptoDseq() + 1
 	const batches, copies, size = 5, 8, 3
-	for n := 0; n < batches; n++ {
+	for n := range batches {
 		evs := make([]*pb.StreamEvent, size)
 		for i := range evs {
 			evs[i] = &pb.StreamEvent{Id: fmt.Sprintf("once-%d-%d", n, i), Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: fmt.Sprintf("line %d.%d", n, i)}}}
 		}
 		var wg sync.WaitGroup
-		for c := 0; c < copies; c++ {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+		for range copies {
+			wg.Go(func() {
 				_, _ = raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id, FirstDseq: next, Events: evs}})
-			}()
+			})
 		}
 		wg.Wait()
 		next += size

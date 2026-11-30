@@ -2,9 +2,9 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::*;
+use super::{ApprovalVm, ContentVm, QuestionVm, StepVm, ThreadVm};
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct OutputVm {
@@ -17,7 +17,7 @@ pub struct OutputVm {
 
 /// What happened to a message after it was posted: reactions, edit, delete, the message it replies to and where it
 /// was forwarded (contract 19). Empty fields mean none.
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct MarksVm {
@@ -35,7 +35,7 @@ pub struct MarksVm {
 }
 
 /// One reaction: the emoji and who gave it (human | coordinator | thread).
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ReactionVm {
@@ -48,11 +48,11 @@ pub struct ReactionVm {
 impl From<Option<&pb::MessageMarks>> for MarksVm {
     fn from(m: Option<&pb::MessageMarks>) -> Self {
         let Some(m) = m else {
-            return MarksVm::default();
+            return Self::default();
         };
         let reply = m.reply.clone().unwrap_or_default();
         let fwd = m.forwarded_to.clone().unwrap_or_default();
-        MarksVm {
+        Self {
             reactions: m
                 .reactions
                 .iter()
@@ -78,7 +78,7 @@ impl From<Option<&pb::MessageMarks>> for MarksVm {
 }
 
 /// A file a message carries: your attachments, or one the coordinator points at.
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct FileRefVm {
@@ -89,7 +89,7 @@ pub struct FileRefVm {
 
 impl From<&pb::FileRef> for FileRefVm {
     fn from(f: &pb::FileRef) -> Self {
-        FileRefVm {
+        Self {
             path: f.path.clone(),
             size: f.size,
             mime: f.mime.clone(),
@@ -99,7 +99,7 @@ impl From<&pb::FileRef> for FileRefVm {
 
 impl From<&pb::Output> for OutputVm {
     fn from(o: &pb::Output) -> Self {
-        OutputVm {
+        Self {
             id: o.id.clone(),
             kind: o.kind.clone(),
             name: o.name.clone(),
@@ -110,7 +110,7 @@ impl From<&pb::Output> for OutputVm {
 }
 
 /// One row in a chat or thread, tagged by `type`.
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(
     tag = "type",
@@ -222,7 +222,7 @@ pub enum Item {
     },
 }
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct ChatView {

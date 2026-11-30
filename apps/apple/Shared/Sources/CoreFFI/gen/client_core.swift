@@ -1455,7 +1455,7 @@ public struct MachineVm: Equatable, Hashable {
      */
     public var desktops: Bool
     /**
-     * It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+     * It can show its real screen; `host_on` once you turned that on with your passkey, and `agents_on_host` once you
      * let computer threads drive it.
      */
     public var host: Bool
@@ -1472,7 +1472,7 @@ public struct MachineVm: Equatable, Hashable {
          * It runs sandbox desktops: a standing one you can open, and one per agent.
          */desktops: Bool, 
         /**
-         * It can show its real screen; host_on once you turned that on with your passkey, and agents_on_host once you
+         * It can show its real screen; `host_on` once you turned that on with your passkey, and `agents_on_host` once you
          * let computer threads drive it.
          */host: Bool, hostOn: Bool, agentsOnHost: Bool) {
         self.id = id
@@ -2371,7 +2371,7 @@ public struct ThreadVm: Equatable, Hashable {
     public var title: String
     public var goal: String
     /**
-     * working | needs_you | review_ready | done | failed | paused
+     * working | `needs_you` | `review_ready` | done | failed | paused
      */
     public var state: String
     public var reason: String
@@ -2405,7 +2405,7 @@ public struct ThreadVm: Equatable, Hashable {
     // declare one manually.
     public init(id: String, project: String, title: String, goal: String, 
         /**
-         * working | needs_you | review_ready | done | failed | paused
+         * working | `needs_you` | `review_ready` | done | failed | paused
          */state: String, reason: String, fix: String, latest: String, harness: String, provider: String, model: String, scheduleLabel: String, createdMs: Int64, updatedMs: Int64, needsKind: String, needsEnv: String, 
         /**
          * Messages from threads: accept | ask | refuse, or empty for the environment's setting.
