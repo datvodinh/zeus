@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// A file to open full screen: its project and path, an earlier version, the line search found, and its entry when the

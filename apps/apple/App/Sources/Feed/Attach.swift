@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 #if os(iOS)

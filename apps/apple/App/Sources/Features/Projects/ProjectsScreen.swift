@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// A project the search is narrowed to, shown as a token in the field.

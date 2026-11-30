@@ -1,6 +1,7 @@
 import ClientKit
 import CoreFFI
 import Observation
+import DesignSystem
 import SwiftUI
 
 /// A place in the app. Sidebar sections on the Mac and iPad; pushed screens everywhere.

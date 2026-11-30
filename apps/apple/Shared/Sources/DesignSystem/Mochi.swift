@@ -8,19 +8,25 @@ import AppKit
 
 /// Mochi's moods, one per moment with feeling. Each has a poster `mochi-<state>.png` (the loop's first frame) and a
 /// seamless 3 s loop `mochi-<state>.mov` (HEVC with alpha) in the bundle; hello also has its 1 s entrance `mochi-hello-in.mov`.
-enum MochiState: String {
+public enum MochiState: String, Sendable {
     case hello, idle, working, offline, error, ask
 }
 
 /// Mochi at one size: the loop when motion is allowed, otherwise the poster. The contact shadow is in the art. A change
 /// of state cross-fades; `entrance` plays hello's pop-in once before its loop.
-struct Mochi: View {
-    let state: MochiState
-    var size: CGFloat = 200
-    var entrance = false
+public struct Mochi: View {
+    public let state: MochiState
+    public var size: CGFloat = 200
+    public var entrance = false
+
+    public init(state: MochiState, size: CGFloat = 200, entrance: Bool = false) {
+        self.state = state
+        self.size = size
+        self.entrance = entrance
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
+    public var body: some View {
         MochiFace(state: state, entrance: entrance, motion: !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled)
             .id(state)
             .transition(.opacity)

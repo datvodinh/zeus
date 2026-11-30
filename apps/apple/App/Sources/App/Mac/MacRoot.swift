@@ -1,5 +1,6 @@
 #if os(macOS)
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// The Mac window (mac-spec v1.0, The window): the sidebar, the main column, and the pane as the trailing inspector.

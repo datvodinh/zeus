@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// The plan panel (design system 42): the capsule grown open, its header where the capsule's parts were, then one row

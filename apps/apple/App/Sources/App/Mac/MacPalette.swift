@@ -1,6 +1,7 @@
 #if os(macOS)
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// Search (mac-spec, Search): Command K from anywhere. One glass panel over the dimmed window, 684 wide and 135 from

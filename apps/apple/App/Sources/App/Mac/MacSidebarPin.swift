@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import DesignSystem
 import SwiftUI
 
 /// Holds the sidebar at its width (mac-spec, The window). On macOS 27 `navigationSplitViewColumnWidth` does not reach

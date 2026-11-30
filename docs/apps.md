@@ -355,7 +355,7 @@ whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the bro
 (`services/internal/broker/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
 store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
 `Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
-machine tiles (`DesignSystem/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no
+machine tiles (`Common/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no
 screen; its cover is its last terminal lines once it has three, and anything without a picture shows its generated art: one of six
 monochrome compositions, picked and placed by FNV-1a of the project (or thread, or machine) id, so it never changes.
 

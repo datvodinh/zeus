@@ -1,6 +1,7 @@
 import ClientKit
 import Components
 import CoreFFI
+import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 

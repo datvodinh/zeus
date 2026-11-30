@@ -1,5 +1,6 @@
 import AVFoundation
 import Speech
+import DesignSystem
 import SwiftUI
 
 /// Dictation into the composer: the microphone is on only while you dictate. Speech turns into text as you talk, and

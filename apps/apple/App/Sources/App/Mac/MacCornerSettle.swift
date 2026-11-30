@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import QuartzCore
+import DesignSystem
 import SwiftUI
 
 /// Settles its window in the nearest corner of the display once a drag ends (mac-spec, The live screen: picture in

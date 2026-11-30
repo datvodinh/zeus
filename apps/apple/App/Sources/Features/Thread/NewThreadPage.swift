@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// iPhone: New thread from the Overview's plus (design system 51): an empty thread page with the keyboard up. The

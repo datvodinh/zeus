@@ -1,4 +1,5 @@
 #if DEBUG && os(iOS)
+import DesignSystem
 import SwiftUI
 import UIKit
 

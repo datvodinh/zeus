@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// Consecutive tool calls: a summary header that opens to one row per call. The group with a running call is open.

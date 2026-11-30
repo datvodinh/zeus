@@ -1,6 +1,7 @@
 import ClientKit
 import CoreFFI
 import LiveKit
+import DesignSystem
 import SwiftUI
 
 #if os(iOS)

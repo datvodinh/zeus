@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// The computer's real screen: off until you turn it on with your passkey; computer threads use it only once you

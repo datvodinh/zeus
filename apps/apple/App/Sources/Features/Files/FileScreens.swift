@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// iPhone: a project's Files, pushed inside its panel. The root shows Recent (the four newest), the folders (Outputs

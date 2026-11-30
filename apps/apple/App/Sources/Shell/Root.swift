@@ -1,5 +1,6 @@
 import ClientKit
 import Components
+import DesignSystem
 import SwiftUI
 
 struct Root: View {

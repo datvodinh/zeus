@@ -1,6 +1,7 @@
 import ClientKit
 import LiveKit
 import Observation
+import DesignSystem
 import SwiftUI
 
 /// Live screens as LiveKit video: joins a run's room when the broker hands out a token, and asks for JPEG frames

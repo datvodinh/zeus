@@ -1,5 +1,6 @@
 #if os(macOS)
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// Machines on the Mac (mac-spec, Inbox, Schedules, Machines): Machines, Agents and Credentials as one native

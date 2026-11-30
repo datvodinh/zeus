@@ -1,6 +1,7 @@
 import ClientKit
 import CoreFFI
 import Observation
+import DesignSystem
 import SwiftUI
 
 /// Forward to (design system 48): New thread, the project's open threads, then the done ones behind "N more".

@@ -1,4 +1,5 @@
 #if os(macOS)
+import DesignSystem
 import SwiftUI
 
 /// First run (mac-spec, First run): Mochi says hello in the main column, "Welcome to" the app, and one tinted glass

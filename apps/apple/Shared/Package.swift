@@ -7,7 +7,7 @@ let package = Package(
     name: "Shared",
     platforms: [.iOS("26.0"), .macOS("26.0")],
     products: [
-        .library(name: "Shared", targets: ["ClientKit", "CoreFFI", "Wire", "Tokens", "Components", "Glance"]),
+        .library(name: "Shared", targets: ["ClientKit", "CoreFFI", "Wire", "Tokens", "Components", "DesignSystem", "Glance"]),
         .library(name: "Glance", targets: ["Glance", "Tokens"]),
     ],
     dependencies: [
@@ -16,6 +16,8 @@ let package = Package(
     targets: [
         .target(name: "Tokens"),
         .target(name: "Components", dependencies: ["Tokens"]),
+        // Theme, cells, controls, chips, Mochi and text size. Depends on Tokens only, so it cannot reach the client.
+        .target(name: "DesignSystem", dependencies: ["Tokens"]),
         .binaryTarget(name: "CoreFFIBinary", path: "CoreFFI.xcframework"),
         .target(name: "CoreFFI", dependencies: ["CoreFFIBinary"]),
         .target(name: "Wire", dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]),

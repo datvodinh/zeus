@@ -1,3 +1,4 @@
+import DesignSystem
 import SwiftUI
 
 /// The picture that opens every empty and error state: one illustrated scene per page, in the cover art's monochrome

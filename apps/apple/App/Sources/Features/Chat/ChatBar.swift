@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// The project chat's bar (design system 40): the project capsule in the center and the threads button on the right,

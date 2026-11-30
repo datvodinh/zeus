@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// One approval. On iPhone it is a glass sheet: the label line (environment and when it expires), the amount (mono

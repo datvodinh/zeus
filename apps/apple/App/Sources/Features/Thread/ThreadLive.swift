@@ -1,5 +1,6 @@
 import ClientKit
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// iPhone: the live frame (design system 18), opened from the screen strip over the conversation: a 48 pt top bar with

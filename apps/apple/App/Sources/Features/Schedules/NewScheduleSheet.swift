@@ -1,4 +1,5 @@
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 /// New Schedule: one big field for what should happen, the repeat chips (Hourly, Every day, Weekdays, Weekly, Once),

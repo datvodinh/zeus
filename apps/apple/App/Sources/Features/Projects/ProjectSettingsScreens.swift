@@ -1,6 +1,7 @@
 import ClientKit
 import Components
 import CoreFFI
+import DesignSystem
 import SwiftUI
 
 /// iPhone: a project's Settings as its own sheet from the chat's title capsule, closed with the xmark on the left.
