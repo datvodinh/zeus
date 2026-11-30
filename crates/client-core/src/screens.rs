@@ -37,6 +37,10 @@ impl Core {
                     working_since_ms = if working { ev.ts_ms } else { 0 };
                 }
                 if let Some(it) = self.item(ev, false) {
+                    // The daily brief is a standing digest: a new one takes the place of the one before it.
+                    if matches!(it, Item::Brief { .. }) {
+                        items.retain(|i| !matches!(i, Item::Brief { .. }));
+                    }
                     items.push(it);
                 }
             }

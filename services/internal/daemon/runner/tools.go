@@ -75,7 +75,7 @@ func (r *run) ask(ctx context.Context, ap *pb.Approval) (bool, string) {
 }
 
 // decideHost asks the broker whether the run may reach host. Every host is reachable unless Settings > Network
-// blocks it; an environment set to "ask every step" holds the connection up to networkWait on a card.
+// blocks it or the environment reaches only listed hosts. A connection is never a card, in any mode.
 func (r *run) decideHost(ctx context.Context, host string) (bool, string) {
 	ctx, cancel := context.WithTimeout(ctx, networkWait)
 	defer cancel()
