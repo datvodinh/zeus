@@ -1,7 +1,7 @@
 import XCTest
 
-/// A computer's desktops on iPhone: Machines > computer > Screen, the standing sandbox opened, watched and driven
-/// (key bar with a held modifier), then handed back; the real screen's two switches (the app confirms with its device key,
+/// A computer's desktops on iPhone: Machines > computer > Screen, the standing sandbox opened, watched (also full
+/// screen) and driven (trackpad, Full Screen, key bar with a held modifier), then handed back with the back button; the real screen's two switches (the app confirms with its device key,
 /// as Face ID would; taking control is confirmed through the stack); and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
     func testOpenTheSandboxControlItAndHandBack() async throws {
@@ -18,9 +18,21 @@ final class DesktopTests: AppCase {
         let control = el("desktop-control")
         see(control, 90)
         try await eventually("the sandbox is ready", 90) { control.isEnabled }
+        // Watching fills the display, lying on its side, and closes back to the page.
+        tap("desktop-full")
+        see(el("full-screen"))
+        tap("full-screen-close")
+        gone(el("full-screen"))
         control.tap()
+        // The way back is in the nav row, and a trackpad fills the room under the picture.
         see(el("hand-back"))
+        see(el("trackpad"))
         see(el("live-frame"), 30)
+        // Full Screen lays the picture on its side; Exit Full Screen stands it up again.
+        tap("control-full")
+        see(el("control-full-exit"))
+        tap("control-full-exit")
+        see(el("control-full"))
         try await eventually("you drive") { try await self.driver(machine) == "you" }
         el("screen-input").tap()
         tap("control-keyboard")

@@ -26,23 +26,15 @@ extension View {
     }
 }
 
-/// A thread's screen filling the display, to watch it; Take Over stays in the thread's menu.
+/// A thread's screen filling the display, to watch it: on its side on iPhone, with zoom and pan. Take Over stays in
+/// the thread's menu.
 struct FullScreen: View {
-    @Environment(\.dismiss) private var dismiss
     let run: String
     let live: Bool
     let caption: String
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Theme.bg.ignoresSafeArea()
-            ScreenView(run: run, on: live, caption: caption, radius: 0)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
-                .accessibilityIdentifier("full-screen-close")
-                .padding(16)
-        }
-        .region("full-screen")
+        FullPicture(caption: caption) { ScreenView(run: run, on: live, radius: 0) }
     }
 }
 

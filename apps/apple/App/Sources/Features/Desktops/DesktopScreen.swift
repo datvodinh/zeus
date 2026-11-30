@@ -1,0 +1,127 @@
+import ClientKit
+import CoreFFI
+import DesignSystem
+import SwiftUI
+
+/// Watching one desktop: the picture at its own shape, what the agent on it is doing step by step under it, and
+/// Open Thread and Control pinned at the bottom. A tap on the picture or the Full Screen circle fills the display
+/// with it, where it zooms and pans.
+struct DesktopScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    let id: String
+    @State private var confirm = false
+    @State private var turnOn: RealScreenGroup.Ask?
+    @State private var full = false
+
+    var body: some View {
+        let fleet = client.fleet()
+        Group {
+            if let d = DesktopWords.find(fleet.desktops, id) {
+                let locked = DesktopWords.locked(d, fleet.machines)
+                let computer = fleet.machines.first { $0.id == d.machine }?.name ?? ""
+                ScrollView {
+                    VStack(spacing: 16) {
+                        StatusWords(DesktopWords.mark(d), [DesktopWords.driver(d), computer].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+                            .accessibilityIdentifier("desktop-driver")
+                        DesktopPicture(desktop: d, locked: locked, radius: Theme.R.card)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                            .onTapGesture { if d.state == "ready", !locked { full = true } }
+                            .region("desktop-picture")
+                        if !d.thread.isEmpty { DesktopSteps(thread: d.thread) }
+                    }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.vertical, 8)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    HStack(spacing: 12) {
+                        if !d.thread.isEmpty {
+                            Button { nav.open(.thread(d.thread)) } label: { Text("Open Thread").frame(maxWidth: .infinity) }
+                                .buttonStyle(.pillLarge)
+                                .accessibilityIdentifier("open-thread")
+                        }
+                        if locked {
+                            Button { turnOn = .screen } label: { Text("Turn On").frame(maxWidth: .infinity) }
+                                .buttonStyle(.pillPrimaryLarge)
+                                .accessibilityIdentifier("desktop-turn-on")
+                        } else if d.state == "off" {
+                            Button { Task { await open(d) } } label: { Text("Open").frame(maxWidth: .infinity) }
+                                .buttonStyle(.pillPrimaryLarge)
+                                .accessibilityIdentifier("desktop-open")
+                        } else {
+                            Button {
+                                if d.driver == "agent" { confirm = true } else { nav.open(.control(id)) }
+                            } label: { Text("Control").frame(maxWidth: .infinity) }
+                                .buttonStyle(.pillPrimaryLarge)
+                                .disabled(d.state != "ready")
+                                .accessibilityIdentifier("desktop-control")
+                        }
+                    }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.bottom, 8)
+                }
+                .screen()
+                .navigationTitle(d.title)
+                .inlineTitle()
+                .toolbar {
+                    if d.state == "ready", !locked {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button { full = true } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
+                                .accessibilityLabel("Full Screen")
+                                .accessibilityIdentifier("desktop-full")
+                        }
+                    }
+                }
+                .coverScreen(isPresented: $full, thread: d.thread) {
+                    FullPicture(caption: d.thread.isEmpty ? "" : DesktopWords.driver(d)) { DesktopPicture(desktop: d, radius: 0) }
+                }
+                .confirmationDialog("Take control from \(DesktopWords.agent(d))?", isPresented: $confirm, titleVisibility: .visible) {
+                    Button("Take Control") { nav.open(.control(id)) }.accessibilityIdentifier("take-control")
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("\(d.threadTitle.isEmpty ? "The thread" : d.threadTitle) waits until you hand back")
+                }
+                .sheet(item: $turnOn) { ask in
+                    if let m = fleet.machines.first(where: { $0.id == d.machine }) { RealScreenSheet(machine: m, ask: ask) }
+                }
+            } else {
+                EmptyState(title: "")
+            }
+        }
+        .task(id: DesktopWords.find(fleet.desktops, id)?.thread ?? "") {
+            let thread = DesktopWords.find(client.fleet().desktops, id)?.thread ?? ""
+            await client.watching(thread.isEmpty ? [Streams.fleet] : [Streams.fleet, Streams.thread(thread)])
+        }
+    }
+
+    private func open(_ d: DesktopVm) async {
+        _ = await model.run(.desktopOpen(.with {
+            $0.machine = d.machine
+            $0.kind = d.kind
+        }))
+    }
+}
+
+/// What the agent on a desktop is doing: its thread's latest steps, newest last, as the thread page lists them.
+struct DesktopSteps: View {
+    @Environment(Client.self) private var client
+    let thread: String
+
+    var body: some View {
+        let tools = latest()
+        if !tools.isEmpty {
+            StepRows(tools: Array(tools.suffix(6)))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .region("desktop-steps")
+        }
+    }
+
+    private func latest() -> [ToolCall] {
+        for row in Feed.rows(client.thread(thread).items).reversed() {
+            if case .tools(_, let list) = row { return list }
+        }
+        return []
+    }
+}

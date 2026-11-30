@@ -52,9 +52,11 @@ struct SignedIn: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var size
     #endif
+    /// An iPhone is always the phone layout: a large one lying on its side (Full Screen) reports a regular width, and
+    /// switching to the split layout there would rebuild the app under the screen being watched.
     private var compact: Bool {
         #if os(iOS)
-        size == .compact
+        size == .compact || UIDevice.current.userInterfaceIdiom == .phone
         #else
         true
         #endif
