@@ -102,11 +102,16 @@ func TestBurstLargerThanTheLiveBufferStillArrives(t *testing.T) {
 		last := all[len(all)-1].GetAgentMessage()
 		return last != nil && last.Text == fmt.Sprintf("burst %d", size-1)
 	})
-	var prev uint64
+	// Every event of the burst is its own item, so the app holds each of them, in order (what it was sent before
+	// the burst may be folded, so those seqs only rise).
+	next := 0
 	for _, ev := range app.Events("thread:" + th.Id) {
-		if ev.Seq != prev+1 {
-			t.Fatalf("seq %d after %d", ev.Seq, prev)
+		if m := ev.GetAgentMessage(); m != nil && m.Text == fmt.Sprintf("burst %d", next) {
+			next++
 		}
-		prev = ev.Seq
 	}
+	if next != size {
+		t.Fatalf("the app holds %d of the burst's %d events in order", next, size)
+	}
+	kit.SeqsHold(t, b, "thread:"+th.Id, app.Events("thread:"+th.Id))
 }

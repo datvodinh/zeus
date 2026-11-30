@@ -124,9 +124,9 @@ func TestSpeedOpenLongThread(t *testing.T) {
 		got = app.Events(stream)
 		app.Close()
 	}
-	f := fold(got)
-	if f.seq != uint64(n) {
-		t.Fatalf("replay ended at seq %d, the stream's head is %d", f.seq, n)
+	f := kit.Fold(got)
+	if f.Seq != uint64(n) {
+		t.Fatalf("replay ended at seq %d, the stream's head is %d", f.Seq, n)
 	}
 	report(t, "open_thread.stored_events", float64(n), "events")
 	report(t, "open_thread.sent_events", float64(len(got)), "events")
@@ -136,9 +136,9 @@ func TestSpeedOpenLongThread(t *testing.T) {
 		payload += len(j)
 	}
 	report(t, "open_thread.sent_bytes", float64(payload), "bytes")
-	report(t, "open_thread.items", float64(len(f.order)), "items")
+	report(t, "open_thread.items", float64(len(f.Order)), "items")
 	report(t, "open_thread.time", ms(median(took)), "ms")
-	fmt.Printf("PERF %-28s %12s\n", "open_thread.fold_print", f.print())
+	fmt.Printf("PERF %-28s %12s\n", "open_thread.fold_print", f.Print())
 }
 
 // The broker taking in live output: batches on the coordinator socket, the way the service forwards a host's

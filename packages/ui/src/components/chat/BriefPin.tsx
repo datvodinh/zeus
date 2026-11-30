@@ -2,7 +2,7 @@ import { cx } from "../../lib/cx.ts";
 import { Icon } from "../basics/Icon.tsx";
 
 export function BriefPin({
-  title = "Morning brief",
+  title = "Daily brief",
   items,
 }: {
   title?: string;
