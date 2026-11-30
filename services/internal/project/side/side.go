@@ -1,0 +1,213 @@
+// Package side assembles the project side: the work and its records (chat, threads, the Inbox, schedules, memory,
+// files). Its features reach each other through the adapters in this package and reach the control side (who you
+// are, your computers, your secrets) only through Deps. The broker builds one today; the computer that hosts a
+// project builds its own next (ADR 0007).
+package side
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/who"
+	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/agents"
+	"example.com/app/services/internal/project/blob"
+	"example.com/app/services/internal/project/chat"
+	"example.com/app/services/internal/project/desktops"
+	"example.com/app/services/internal/project/files"
+	"example.com/app/services/internal/project/forge"
+	"example.com/app/services/internal/project/inbox"
+	"example.com/app/services/internal/project/memory"
+	"example.com/app/services/internal/project/nodes"
+	"example.com/app/services/internal/project/projects"
+	"example.com/app/services/internal/project/schedules"
+	"example.com/app/services/internal/project/sessions"
+	"example.com/app/services/internal/project/threads"
+	"example.com/app/services/internal/seam"
+)
+
+// Config is the timing and limits of the project side.
+type Config struct {
+	// HandBack is how long a desktop you drive stays yours once the app goes quiet.
+	HandBack                              time.Duration
+	LiveKitURL, LiveKitKey, LiveKitSecret string
+	ApprovalTTL, QuestionWait             time.Duration
+	// Retention keeps raw deltas and terminal chunks this long.
+	Retention                            time.Duration
+	ScheduleJitter, ScheduleRetryBackoff time.Duration
+	CheckpointMaxBytes                   int64
+	CheckpointKeep                       time.Duration
+}
+
+// Control is what the project side asks of the control side beyond the seam's services: your computers as the apps
+// see them, and a push to your phone.
+type Control interface {
+	seam.Certs
+	MachineView(ctx context.Context, m store.Machine) *pb.Machine
+	Machines(ctx context.Context) ([]*pb.Machine, error)
+	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
+	// MachinesChanged sends these computers' rows to the apps again (empty ids are skipped).
+	MachinesChanged(ctx context.Context, machines ...string)
+	PushApproval(ap *pb.Approval)
+	PushQuestion(q *pb.Question)
+}
+
+// Deps is everything the project side is built on.
+type Deps struct {
+	Pool   *pgxpool.Pool
+	Q      *store.Queries
+	Log    *eventlog.Log
+	Blobs  *blob.Store
+	Online *computers.Online
+	Logger *slog.Logger
+
+	Leases      seam.Leases
+	Logins      seam.Logins
+	Credentials seam.Credentials
+	Models      seam.Models
+	StepUp      seam.StepUp
+	GitHub      seam.GitHub
+	Control     Control
+}
+
+// Side is the project side's features, built and wired.
+type Side struct {
+	Schedules   *schedules.Service
+	Memory      *memory.Service
+	Files       *files.Service
+	Desktops    *desktops.Service
+	Inbox       *inbox.Service
+	Projects    *projects.Service
+	Agents      *agents.Service
+	Covers      *threads.Covers
+	Steps       *threads.Steps
+	Checkpoints *threads.Checkpoints
+	Nodes       *nodes.Service
+	Forge       *forge.Service
+	Hub         *threads.Hub
+	Sessions    *sessions.Service
+	Messages    *chat.Messages
+	Coordinator *chat.Coordinator
+
+	cfg     Config
+	pool    *pgxpool.Pool
+	q       *store.Queries
+	log     *eventlog.Log
+	online  *computers.Online
+	logger  *slog.Logger
+	control Control
+	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastCompact the event
+	// compaction (Tick's goroutine only).
+	lastMemoryTick, lastFilesUpkeep, lastCompact time.Time
+}
+
+// New builds the project side.
+func New(cfg Config, d Deps) *Side {
+	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control}
+	q, pool, online := d.Q, d.Pool, d.Online
+	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, d.Log, scheduleHost{s})
+	s.Memory = memory.New(q, d.Log, memoryHost{s})
+	s.Files = files.New(q, d.Blobs, filesHost{s})
+	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
+		q, d.StepUp, online, desktopsHost{s})
+	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.StepUp, d.Logger, inboxHost{s})
+	s.Projects = projects.New(q, d.Log, projectsHost{s})
+	s.Agents = agents.New(q, agentsHost{s})
+	s.Covers = threads.NewCovers(q, d.Blobs, d.Logger)
+	s.Steps = threads.NewSteps(q, d.Log, d.Blobs, d.Logger)
+	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})
+	s.Nodes = nodes.New(q, online, nodesHost{s})
+	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Logger, forgeHost{threadsHost{s}})
+	s.Hub = threads.NewHub(q, pool, d.Log, d.Leases, online, d.Logger, threads.Parts{
+		Agents: s.Agents, Checkpoints: s.Checkpoints, Credentials: d.Credentials,
+		Desktops: s.Desktops, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes, Schedules: s.Schedules,
+		Steps: s.Steps,
+	}, hubHost{threadsHost{s}})
+	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
+	s.Messages = chat.NewMessages(q, d.Log, s.Hub, hubHost{threadsHost{s}})
+	s.Coordinator = chat.NewCoordinator(q, d.Log, d.Leases, online, d.Logger, chat.Parts{
+		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
+		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, Logins: d.Logins,
+	}, chatHost{hubHost{threadsHost{s}}})
+	return s
+}
+
+// Start requeues what a stop interrupted and runs the coordinator's loop until ctx ends.
+func (s *Side) Start(ctx context.Context) {
+	_ = s.q.RequeueRunningWakes(ctx)
+	go s.Coordinator.Loop(ctx)
+}
+
+// Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,
+// the daily brief, memory and files upkeep, old checkpoints and old events.
+func (s *Side) Tick(ctx context.Context) {
+	s.Inbox.Expire(ctx)
+	s.Schedules.Tick(ctx)
+	s.Coordinator.BriefTick(ctx)
+	s.memoryTick(ctx)
+	s.Checkpoints.Sweep(ctx)
+	if time.Since(s.lastCompact) > time.Hour {
+		s.lastCompact = time.Now()
+		s.compactEvents(ctx)
+	}
+}
+
+// compactEvents shrinks events older than the retention window to what their stream folds to (eventlog.Compact):
+// a thread still replays the same messages, tool summaries, outputs and approvals for as long as it exists.
+func (s *Side) compactEvents(ctx context.Context) {
+	n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention))
+	if err != nil {
+		s.logger.Error("compact events", "err", err)
+	}
+	if n > 0 {
+		s.logger.Info("compacted events", "rows", n)
+	}
+}
+
+// Audit writes one audit row.
+func (s *Side) Audit(ctx context.Context, actor, action string, detail any) {
+	b, _ := json.Marshal(detail)
+	_ = s.q.Audit(ctx, store.AuditParams{Actor: actor, Action: action, Detail: b})
+}
+
+var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}
+
+// Emit appends an event to a stream; a chat event also refreshes its project's row.
+func (s *Side) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	out, err := s.log.Append(ctx, stream, ev)
+	if err != nil {
+		s.logger.Error("append event", "stream", stream, "err", err)
+		return ev
+	}
+	if project, ok := strings.CutPrefix(stream, "chat:"); ok {
+		s.Projects.Changed(ctx, project, false)
+	}
+	return out
+}
+
+// OwnRun checks a run belongs to this machine.
+func (s *Side) OwnRun(ctx context.Context, d *computers.Machine, runID string) (store.Run, error) {
+	r, err := s.q.GetRun(ctx, runID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return r, wire.Errf("not_found", "no such run")
+	} else if err != nil {
+		return r, err
+	}
+	if pgval.Text(r.MachineID) != d.ID {
+		return r, wire.Errf("forbidden", "not your run")
+	}
+	return r, nil
+}
