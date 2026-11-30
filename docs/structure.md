@@ -116,7 +116,10 @@ its list), and the project side and the shared packages never import broker or d
 The project side is one assembly, `side.Side`: `side.New` builds every project service and joins them, `Start` runs
 the coordinator's loop and `Tick` its housekeeping. Whoever holds the project's records runs it. Today that is the
 broker (`features.go` builds the control services, then the assembly, then the sockets); the daemon on the computer
-that hosts a project runs the same assembly next. Besides the seam, the assembly asks its runner for `side.Control`:
+that hosts a project runs the same assembly next. The sockets reach it through one narrow interface, `gateway.Project`: `Request` answers an app's request when it is about
+projects and their work, `FromMachine` a computer's, and it hears when an app or a computer comes or goes; every
+other request stays in the gateway's own switch (sign-in, computers, secrets). That interface is what the relay
+carries when the assembly runs on another computer. Besides the seam, the assembly asks its runner for `side.Control`:
 the list of computers, a pairing decision, and a push to the owner's phones. What the project side takes
 from the control side is written down in `internal/seam`, as interfaces the broker implements in process today and
 the relay and the grants carry later: leases (`seam.Leases`), shared sign-ins (`seam.Logins`), credentials

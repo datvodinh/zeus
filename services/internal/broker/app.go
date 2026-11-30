@@ -70,28 +70,6 @@ func (h gatewayHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent
 
 func (h gatewayHost) Settings(ctx context.Context) *pb.Settings { return h.s.settings(ctx) }
 
-func (h gatewayHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.Hub.Usages(ctx) }
-
-func (h gatewayHost) UserChat(ctx context.Context, who auth.Identity, project, text, replyTo string, atts ...*pb.ChatAttachment) (string, error) {
-	return h.s.Coordinator.UserChat(ctx, who, project, text, replyTo, atts...)
-}
-
-func (h gatewayHost) ThreadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error) {
-	id, err := h.s.Sessions.Spawn(ctx, who, ts)
-	if err != nil {
-		return nil, err
-	}
-	return h.s.Hub.Detail(ctx, id)
-}
-
-func (h gatewayHost) ThreadDetail(ctx context.Context, id string) (*pb.ThreadDetail, error) {
-	return h.s.Hub.Detail(ctx, id)
-}
-
-func (h gatewayHost) AnswerDecision(ctx context.Context, who auth.Identity, ans *pb.DecisionAnswer) error {
-	return h.s.Coordinator.AnswerDecision(ctx, who, ans)
-}
-
 func (h gatewayHost) CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error) {
 	return h.s.machines.SetupCode(ctx, req)
 }
@@ -113,10 +91,6 @@ func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, 
 }
 
 func (h gatewayHost) RepoList(ctx context.Context) ([]string, error) { return h.s.machines.Repos(ctx) }
-
-func (h gatewayHost) OutputList(ctx context.Context, project string) (*pb.Outputs, error) {
-	return h.s.OutputList(ctx, project)
-}
 
 func (h gatewayHost) RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error {
 	return h.s.registerDevice(ctx, who, d)
