@@ -5,56 +5,24 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"google.golang.org/protobuf/proto"
 
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// deadSQL deletes old events that a later whole event of the same id replaced, 5,000 at a time. An id's first event
-// stays (the item's place and first time), and an event that carries a turn stays unless the one replacing it
-// carries one too, since a replace with no turn keeps the turn before it. A whole event is anything but a tool call
-// update or a text append, the same rule as Replay.
-const deadSQL = `DELETE FROM events WHERE ctid IN (
-  SELECT e.ctid FROM events e WHERE e.ts < $1
-    AND EXISTS (SELECT 1 FROM events g WHERE g.stream = e.stream AND g.id = e.id AND g.seq < e.seq)
-    AND EXISTS (SELECT 1 FROM events f WHERE f.stream = e.stream AND f.id = e.id AND f.seq > e.seq
-      AND NOT (f.body ? 'toolCall' OR coalesce((f.body->'agentMessage'->>'append')::boolean,
-        (f.body->'chatMessage'->>'append')::boolean, (f.body->'thought'->>'append')::boolean, false))
-      AND (coalesce(f.body->>'turn', '') <> '' OR coalesce(e.body->>'turn', '') = ''))
-  LIMIT 5000)`
+// crowdedSQL finds ids with more than two events older than the cutoff: a first one, a last one, and something
+// between them that compaction can take out.
+const crowdedSQL = `SELECT stream, id FROM events WHERE ts < $1 GROUP BY stream, id HAVING count(*) > 2`
 
-// runsSQL finds ids with old events that can be joined: an update of the same kind (tool call, or text append of
-// one message kind) right after another, neither being the id's first event.
-const runsSQL = `SELECT DISTINCT stream, id FROM (
-  SELECT stream, id, ts, kind_of AS k,
-    lag(kind_of) OVER w AS before, lag(ts) OVER w AS before_ts, row_number() OVER w AS nth
-  FROM (
-    SELECT stream, id, seq, ts, CASE
-      WHEN body ? 'toolCall' THEN 'tool'
-      WHEN (body->'agentMessage'->>'append')::boolean THEN 'agent'
-      WHEN (body->'chatMessage'->>'append')::boolean THEN 'chat'
-      WHEN (body->'thought'->>'append')::boolean THEN 'thought' END AS kind_of
-    FROM events
-  ) e WINDOW w AS (PARTITION BY stream, id ORDER BY seq)
-) x WHERE nth > 2 AND k IS NOT NULL AND k = before AND ts < $1 AND before_ts < $1`
-
-// Compact shrinks what is older than the cutoff without changing what a stream folds to: events a later whole
-// event replaced are deleted, and runs of tool call updates and text appends are joined into their last event.
+// Compact shrinks what is older than the cutoff without changing what a stream folds to. Of each id it keeps the
+// first event (the item's place and first time) and writes everything the id's old events fold to over the last of
+// them, as a whole event; the old events between the two are deleted. A reader that holds the stream up to any
+// seq still ends with the same state: before the last old event it gets the whole item, after it nothing changed.
 // It returns how many rows it removed.
 func (l *Log) Compact(ctx context.Context, cutoff time.Time) (int64, error) {
-	var removed int64
-	for {
-		tag, err := l.pool.Exec(ctx, deadSQL, cutoff)
-		if err != nil {
-			return removed, err
-		}
-		removed += tag.RowsAffected()
-		if tag.RowsAffected() < 5000 {
-			break
-		}
-	}
-	rows, err := l.pool.Query(ctx, runsSQL, cutoff)
+	rows, err := l.pool.Query(ctx, crowdedSQL, cutoff)
 	if err != nil {
-		return removed, err
+		return 0, err
 	}
 	type key struct{ stream, id string }
 	keys, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (key, error) {
@@ -62,10 +30,11 @@ func (l *Log) Compact(ctx context.Context, cutoff time.Time) (int64, error) {
 		return k, r.Scan(&k.stream, &k.id)
 	})
 	if err != nil {
-		return removed, err
+		return 0, err
 	}
+	var removed int64
 	for _, k := range keys {
-		n, err := l.joinOld(ctx, k.stream, k.id, cutoff)
+		n, err := l.compactItem(ctx, k.stream, k.id, cutoff)
 		if err != nil {
 			return removed, err
 		}
@@ -74,64 +43,108 @@ func (l *Log) Compact(ctx context.Context, cutoff time.Time) (int64, error) {
 	return removed, nil
 }
 
-// joinOld joins one id's old runs: each joined event is written over the run's last row and the rows before it in
-// the run are deleted, all or none.
-func (l *Log) joinOld(ctx context.Context, stream, id string, cutoff time.Time) (int64, error) {
+// compactItem folds one id's old events into the last of them, all or none.
+func (l *Log) compactItem(ctx context.Context, stream, id string, cutoff time.Time) (int64, error) {
 	tx, err := l.pool.Begin(ctx)
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	// Everything after the id's first event, old or not: a run ends at the first event inside the window.
-	rows, err := tx.Query(ctx, `SELECT seq, ts, body FROM events WHERE stream = $1 AND id = $2 ORDER BY seq OFFSET 1 FOR UPDATE`, stream, id)
+	rows, err := tx.Query(ctx, `SELECT seq, body FROM events WHERE stream = $1 AND id = $2 AND ts < $3 ORDER BY seq FOR UPDATE`, stream, id, cutoff)
 	if err != nil {
 		return 0, err
 	}
-	type row struct {
-		seq int64
-		old bool
-		ev  *pb.StreamEvent
-	}
-	var all []row
+	var seqs []int64
+	var evs []*pb.StreamEvent
 	for rows.Next() {
-		var r row
-		var ts time.Time
+		var seq int64
 		var body []byte
-		if err := rows.Scan(&r.seq, &ts, &body); err != nil {
+		if err := rows.Scan(&seq, &body); err != nil {
 			rows.Close()
 			return 0, err
 		}
-		r.old, r.ev = ts.Before(cutoff), &pb.StreamEvent{}
-		if err := jsonIn.Unmarshal(body, r.ev); err != nil {
+		ev := &pb.StreamEvent{}
+		if err := jsonIn.Unmarshal(body, ev); err != nil {
 			rows.Close()
 			return 0, err
 		}
-		all = append(all, r)
+		seqs, evs = append(seqs, seq), append(evs, ev)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}
-	var gone []int64
-	for i := 1; i < len(all); i++ {
-		prev, next := all[i-1], all[i]
-		if !prev.old || !next.old || !join(prev.ev, next.ev) {
-			continue
-		}
-		gone = append(gone, prev.seq)
-		body, err := jsonOut.Marshal(next.ev)
-		if err != nil {
-			return 0, err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE events SET body = $3 WHERE stream = $1 AND seq = $2`, stream, next.seq, body); err != nil {
-			return 0, err
-		}
-	}
-	if len(gone) == 0 {
+	if len(evs) < 3 {
 		return 0, nil
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM events WHERE stream = $1 AND seq = ANY($2)`, stream, gone); err != nil {
+	item := proto.Clone(evs[0]).(*pb.StreamEvent)
+	for _, ev := range evs[1:] {
+		merge(item, ev)
+	}
+	// The item is written whole over the last old event. Its text must not be an append: a reader that already
+	// holds part of it would add the whole text to that part.
+	last := evs[len(evs)-1]
+	last.Body, last.Kind, last.Turn = item.Body, item.Kind, item.Turn
+	switch b := last.Body.(type) {
+	case *pb.StreamEvent_AgentMessage:
+		b.AgentMessage.Append = false
+	case *pb.StreamEvent_ChatMessage:
+		b.ChatMessage.Append = false
+	case *pb.StreamEvent_Thought:
+		b.Thought.Append = false
+	}
+	body, err := jsonOut.Marshal(last)
+	if err != nil {
 		return 0, err
 	}
-	return int64(len(gone)), tx.Commit(ctx)
+	if _, err := tx.Exec(ctx, `UPDATE events SET body = $3 WHERE stream = $1 AND seq = $2`, stream, seqs[len(seqs)-1], body); err != nil {
+		return 0, err
+	}
+	between := seqs[1 : len(seqs)-1]
+	if _, err := tx.Exec(ctx, `DELETE FROM events WHERE stream = $1 AND seq = ANY($2)`, stream, between); err != nil {
+		return 0, err
+	}
+	return int64(len(between)), tx.Commit(ctx)
+}
+
+// merge folds a later event of an item into the item, exactly as the apps do (crates/client-core/src/fold.rs): a
+// text append adds its text, a tool call update sets the fields it carries, anything else replaces the body.
+func merge(old, ev *pb.StreamEvent) {
+	whole := func() { old.Body = proto.Clone(ev).(*pb.StreamEvent).Body }
+	switch b := ev.Body.(type) {
+	case *pb.StreamEvent_ChatMessage:
+		if a := old.GetChatMessage(); a != nil && b.ChatMessage.Append {
+			a.Text += b.ChatMessage.Text
+		} else {
+			whole()
+		}
+	case *pb.StreamEvent_AgentMessage:
+		if a := old.GetAgentMessage(); a != nil && b.AgentMessage.Append {
+			a.Text += b.AgentMessage.Text
+		} else {
+			whole()
+		}
+	case *pb.StreamEvent_Thought:
+		if a := old.GetThought(); a != nil && b.Thought.Append {
+			a.Text += b.Thought.Text
+		} else {
+			whole()
+		}
+	case *pb.StreamEvent_ToolCall:
+		if a := old.GetToolCall(); a != nil {
+			next := proto.Clone(b.ToolCall).(*pb.ToolCall)
+			joinTool(a, next)
+			old.Body = &pb.StreamEvent_ToolCall{ToolCall: next}
+		} else {
+			whole()
+		}
+	default:
+		whole()
+	}
+	if ev.Kind != "" {
+		old.Kind = ev.Kind
+	}
+	if ev.Turn != "" {
+		old.Turn = ev.Turn
+	}
 }
