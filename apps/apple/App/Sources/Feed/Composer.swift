@@ -45,25 +45,27 @@ struct Composer: View {
             if let project, nav.answering == nil { ComposerTray(project: project) }
             HStack(alignment: .bottom, spacing: 8) {
                 plus
-                TextField(placeholder, text: dictation.on ? .constant(joined) : $text,
-                          prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical)
-                    .font(.scaled(size: Theme.mac ? 14 : 19))
-                    .lineSpacing(4)
-                    .lineLimit(1...6)
-                    .focused($focused)
-                    .disabled(dictation.on)
-                    .padding(.vertical, 8)
-                    .frame(minHeight: 40)
-                    .onSubmit(submit)
-                    #if os(macOS)
+                TextField(
+                    placeholder, text: dictation.on ? .constant(joined) : $text,
+                    prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical
+                )
+                .font(.scaled(size: Theme.mac ? 14 : 19))
+                .lineSpacing(4)
+                .lineLimit(1...6)
+                .focused($focused)
+                .disabled(dictation.on)
+                .padding(.vertical, 8)
+                .frame(minHeight: 40)
+                .onSubmit(submit)
+                #if os(macOS)
                     .textFieldStyle(.plain)
                     .onKeyPress(.return, phases: .down) { press in
                         if press.modifiers.contains(.shift) { return .ignored }
                         submit()
                         return .handled
                     }
-                    #endif
-                    .accessibilityIdentifier("composer")
+                #endif
+                .accessibilityIdentifier("composer")
                 mic
                 sendSlot(ready: ready)
             }
@@ -91,7 +93,7 @@ struct Composer: View {
             if editing != nil, now.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { cancelEdit() }
         }
         #if os(iOS)
-        .sheet(isPresented: $attaching) { if let project { AttachSheet(project: project) } }
+            .sheet(isPresented: $attaching) { if let project { AttachSheet(project: project) } }
         #endif
         .onDisappear {
             focused = false
@@ -101,7 +103,7 @@ struct Composer: View {
             if replying != nil { MessageActions.shared.replying = nil }
         }
         #if os(iOS)
-        .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
+            .sensoryFeedback(.impact(weight: .light), trigger: dictation.on)
         #endif
     }
 
@@ -146,24 +148,33 @@ struct Composer: View {
     @ViewBuilder
     private var plus: some View {
         #if os(iOS)
-        Button { attaching = true } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
+            Button {
+                attaching = true
+            } label: {
+                circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text)
+            }
             .buttonStyle(.plain)
             .disabled(project == nil)
             .opacity(project == nil ? 0.4 : 1)
             .accessibilityLabel("Add")
             .accessibilityIdentifier("composer-plus")
         #else
-        if let project {
-            Menu {
-                Button { nav.newScheduleProject = project; nav.newSchedule = true } label: {
-                    Label("New Schedule", systemImage: "calendar.badge.plus")
+            if let project {
+                Menu {
+                    Button {
+                        nav.newScheduleProject = project
+                        nav.newSchedule = true
+                    } label: {
+                        Label("New Schedule", systemImage: "calendar.badge.plus")
+                    }
+                    .accessibilityIdentifier("composer-new-schedule")
+                } label: {
+                    circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text)
                 }
-                .accessibilityIdentifier("composer-new-schedule")
-            } label: { circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .accessibilityLabel("Add")
                 .accessibilityIdentifier("composer-plus")
-        }
+            }
         #endif
     }
 
@@ -199,7 +210,9 @@ struct Composer: View {
     @ViewBuilder
     private func sendSlot(ready: Bool) -> some View {
         if !ready, active, let stop, nav.answering == nil {
-            Button { Task { await stop() } } label: {
+            Button {
+                Task { await stop() }
+            } label: {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.text)
                     .frame(width: 11, height: 11)
                     .frame(width: 40, height: 40)
@@ -210,8 +223,9 @@ struct Composer: View {
             .accessibilityIdentifier("stop")
         } else {
             Button(action: submit) {
-                circle(editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
-                       ink: ready || dictation.on ? Theme.ink : Theme.text3, weight: .bold)
+                circle(
+                    editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
+                    ink: ready || dictation.on ? Theme.ink : Theme.text3, weight: .bold)
             }
             .buttonStyle(.plain)
             .disabled(!(ready || dictation.on) || busy)

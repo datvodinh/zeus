@@ -49,8 +49,9 @@ final class TransitionTests: ShotCase {
     private func cancelled(_ name: String, nav: Bool, page: XCUIElement) {
         let last = log().last?.ms ?? 0
         let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.55))
-        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.55)),
-                   withVelocity: .slow, thenHoldForDuration: 0.3)
+        from.press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.55)),
+            withVelocity: .slow, thenHoldForDuration: 0.3)
         Thread.sleep(forTimeInterval: 2)
         see(page)
         let after = log().filter { $0.ms > last }
@@ -95,43 +96,109 @@ final class TransitionTests: ShotCase {
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", "Billing web")).firstMatch
         see(row)
 
-        step("projects to chat", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
+        step("projects to chat", tab: false, nav: true, push: true) {
+            row.tap()
+            see(el("composer"))
+        }
         send("start: push the branch")
         see(needsYou(), 60)
         hideKeyboard()
-        step("chat back to projects", tab: true, nav: true) { backFrom("Billing web"); see(row) }
-        step("projects to chat again", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
+        step("chat back to projects", tab: true, nav: true) {
+            backFrom("Billing web")
+            see(row)
+        }
+        step("projects to chat again", tab: false, nav: true, push: true) {
+            row.tap()
+            see(el("composer"))
+        }
         hideKeyboard()
         cancelled("chat swipe let go", nav: true, page: el("composer"))
-        step("chat swipe back to projects", tab: true, nav: true) { swipeBack(); see(row) }
-        step("projects to chat, third", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
+        step("chat swipe back to projects", tab: true, nav: true) {
+            swipeBack()
+            see(row)
+        }
+        step("projects to chat, third", tab: false, nav: true, push: true) {
+            row.tap()
+            see(el("composer"))
+        }
         hideKeyboard()
 
-        step("chat to overview", tab: false, nav: true, push: true) { tap("open-threads"); see(el("overview")) }
-        step("overview back to chat", tab: false, nav: true) { backFrom("Overview"); see(el("composer")) }
-        step("chat to overview again", tab: false, nav: true, push: true) { tap("open-threads"); see(el("overview")) }
+        step("chat to overview", tab: false, nav: true, push: true) {
+            tap("open-threads")
+            see(el("overview"))
+        }
+        step("overview back to chat", tab: false, nav: true) {
+            backFrom("Overview")
+            see(el("composer"))
+        }
+        step("chat to overview again", tab: false, nav: true, push: true) {
+            tap("open-threads")
+            see(el("overview"))
+        }
         let asking = el("overview-asking")
-        step("overview to thread", tab: false, nav: false, push: true) { see(asking); asking.tap(); see(el("thread-feed")) }
-        step("thread back to overview", tab: false, nav: true) { tap("thread-back"); see(el("overview")) }
-        step("overview to all files", tab: false, nav: true, push: true) { panelTab("Files"); tap("overview-all-files"); see(el("files-root")) }
-        step("all files back to overview", tab: false, nav: true) { backFrom("Files"); see(el("overview")) }
+        step("overview to thread", tab: false, nav: false, push: true) {
+            see(asking)
+            asking.tap()
+            see(el("thread-feed"))
+        }
+        step("thread back to overview", tab: false, nav: true) {
+            tap("thread-back")
+            see(el("overview"))
+        }
+        step("overview to all files", tab: false, nav: true, push: true) {
+            panelTab("Files")
+            tap("overview-all-files")
+            see(el("files-root"))
+        }
+        step("all files back to overview", tab: false, nav: true) {
+            backFrom("Files")
+            see(el("overview"))
+        }
         panelTab("Threads")
-        step("overview back to chat, second", tab: false, nav: true) { backFrom("Overview"); see(el("composer")) }
+        step("overview back to chat, second", tab: false, nav: true) {
+            backFrom("Overview")
+            see(el("composer"))
+        }
 
         let chip = threadLink()
-        step("chat to thread", tab: false, nav: false, push: true) { see(chip); press(chip); see(el("thread-feed")) }
-        step("thread back to chat", tab: false, nav: true) { tap("thread-back"); see(el("composer")) }
-        step("chat to thread again", tab: false, nav: false, push: true) { press(chip); see(el("thread-feed")) }
-        step("thread swipe back to chat", tab: false, nav: true) { swipeBack(); see(el("project-name-capsule")) }
-        step("chat to thread, third", tab: false, nav: false, push: true) { press(chip); see(el("thread-feed")) }
+        step("chat to thread", tab: false, nav: false, push: true) {
+            see(chip)
+            press(chip)
+            see(el("thread-feed"))
+        }
+        step("thread back to chat", tab: false, nav: true) {
+            tap("thread-back")
+            see(el("composer"))
+        }
+        step("chat to thread again", tab: false, nav: false, push: true) {
+            press(chip)
+            see(el("thread-feed"))
+        }
+        step("thread swipe back to chat", tab: false, nav: true) {
+            swipeBack()
+            see(el("project-name-capsule"))
+        }
+        step("chat to thread, third", tab: false, nav: false, push: true) {
+            press(chip)
+            see(el("thread-feed"))
+        }
         cancelled("thread swipe let go", nav: false, page: el("thread-feed"))
-        step("thread swipe back to chat, after letting go", tab: false, nav: true) { swipeBack(); see(el("project-name-capsule")) }
+        step("thread swipe back to chat, after letting go", tab: false, nav: true) {
+            swipeBack()
+            see(el("project-name-capsule"))
+        }
         hideKeyboard()
 
         step("settings sheet over chat", tab: false, nav: true) {
-            tap("project-name-capsule"); see(el("project-settings")); tap("settings-close"); gone(el("project-settings"))
+            tap("project-name-capsule")
+            see(el("project-settings"))
+            tap("settings-close")
+            gone(el("project-settings"))
         }
-        step("chat back to projects, after all", tab: true, nav: true) { backFrom("Billing web"); see(row) }
+        step("chat back to projects, after all", tab: true, nav: true) {
+            backFrom("Billing web")
+            see(row)
+        }
 
         if !failures.isEmpty { XCTFail(failures.joined(separator: "\n")) }
     }
@@ -158,16 +225,31 @@ final class TransitionTests: ShotCase {
             }
         }
         step("account sheet", tab: true, nav: true) {
-            tap("open-account"); see(el("settings-phone")); dismissSheet(); gone(el("settings-phone"))
+            tap("open-account")
+            see(el("settings-phone"))
+            dismissSheet()
+            gone(el("settings-phone"))
         }
         app.tabBars.buttons["Machines"].firstMatch.tap()
         let machine = el("machine-card")
-        step("machines to a machine", tab: true, nav: true, push: true) { see(machine); machine.tap() }
-        step("machine back to machines", tab: true, nav: true) { back(); see(machine) }
+        step("machines to a machine", tab: true, nav: true, push: true) {
+            see(machine)
+            machine.tap()
+        }
+        step("machine back to machines", tab: true, nav: true) {
+            back()
+            see(machine)
+        }
         app.tabBars.buttons["Projects"].firstMatch.tap()
-        step("projects to chat, last", tab: false, nav: true, push: true) { row.tap(); see(el("composer")) }
+        step("projects to chat, last", tab: false, nav: true, push: true) {
+            row.tap()
+            see(el("composer"))
+        }
         hideKeyboard()
-        step("chat back to projects, last", tab: true, nav: true) { backFrom("Billing web"); see(row) }
+        step("chat back to projects, last", tab: true, nav: true) {
+            backFrom("Billing web")
+            see(row)
+        }
 
         if !failures.isEmpty { XCTFail(failures.joined(separator: "\n")) }
     }

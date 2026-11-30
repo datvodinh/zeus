@@ -64,8 +64,9 @@ struct DesktopPicture: View {
             ScreenView(run: desktop.run, on: true, liveBadge: true, driving: onInput != nil, radius: radius)
                 .overlay {
                     if let onInput {
-                        ControlSurface(size: desktop.width > 0 ? CGSize(width: Int(desktop.width), height: Int(desktop.height)) : size,
-                                       send: onInput)
+                        ControlSurface(
+                            size: desktop.width > 0 ? CGSize(width: Int(desktop.width), height: Int(desktop.height)) : size,
+                            send: onInput)
                     }
                 }
         } else {
@@ -141,9 +142,13 @@ struct DesktopsScreen: View {
             VStack(alignment: .leading, spacing: Theme.S.section) {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], alignment: .leading, spacing: 20) {
                     ForEach(desks, id: \.id) { d in
-                        Button { nav.open(.desktop(d.id)) } label: { DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines)) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
+                        Button {
+                            nav.open(.desktop(d.id))
+                        } label: {
+                            DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
                     }
                 }
                 .region("desktops")

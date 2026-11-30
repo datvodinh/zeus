@@ -17,8 +17,10 @@ struct PairScreen: View {
         let approved = fleet.machines.filter { $0.status == "approved" }
         let waiting = fleet.machines.first { $0.status == "pending" }
         let done = waiting == nil && !approved.isEmpty
-        OnboardingPage(title: agents ? "Agents" : "Pair a Computer", id: "pair", back: agents ? { agents = false } : back,
-                       skip: "Skip", onSkip: agents || done ? nil : next, plainSkip: true, inline: true, pinned: true) {
+        OnboardingPage(
+            title: agents ? "Agents" : "Pair a Computer", id: "pair", back: agents ? { agents = false } : back,
+            skip: "Skip", onSkip: agents || done ? nil : next, plainSkip: true, inline: true, pinned: true
+        ) {
             if !approved.isEmpty, !agents { PairedComputers(machines: approved) }
             Group {
                 if let waiting, let draft {

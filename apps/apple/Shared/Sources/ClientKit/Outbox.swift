@@ -72,12 +72,14 @@ public final class Outbox {
                 var ok = false
                 for attempt in 0..<3 {
                     do {
-                        try await client.send(.chatSend(.with {
-                            $0.project = next.project
-                            $0.text = next.text
-                            $0.replyTo = next.replyTo
-                            $0.attachments = client.attachments.refs(next.files)
-                        }), idem: next.id)
+                        try await client.send(
+                            .chatSend(
+                                .with {
+                                    $0.project = next.project
+                                    $0.text = next.text
+                                    $0.replyTo = next.replyTo
+                                    $0.attachments = client.attachments.refs(next.files)
+                                }), idem: next.id)
                         ok = true
                         break
                     } catch {

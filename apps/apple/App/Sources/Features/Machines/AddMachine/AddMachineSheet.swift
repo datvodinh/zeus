@@ -74,9 +74,9 @@ extension View {
     /// 548 tall on iPhone and iPad, and a button's row taller where Reject and Approve and Add stack; on the Mac 468 wide and the same height at the Mac's 0.9.
     fileprivate func addMachineSize() -> some View {
         #if os(macOS)
-        frame(width: 468, height: CGFloat(548).kit).presentationBackground(.regularMaterial)
+            frame(width: 468, height: CGFloat(548).kit).presentationBackground(.regularMaterial)
         #else
-        presentationDetents([.height(TextScale.shared.roomy ? 548 + CGFloat(50).grown + 10 : 548)]).presentationDragIndicator(.visible).presentationBackground(.regularMaterial)
+            presentationDetents([.height(TextScale.shared.roomy ? 548 + CGFloat(50).grown + 10 : 548)]).presentationDragIndicator(.visible).presentationBackground(.regularMaterial)
         #endif
     }
 }

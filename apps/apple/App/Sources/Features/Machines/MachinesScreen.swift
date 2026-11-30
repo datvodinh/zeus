@@ -85,8 +85,12 @@ struct MachinesScreen: View {
         .searchable(!nav.compact, text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { add = true } label: { Label("Add Machine", systemImage: "plus") }
-                    .accessibilityIdentifier("add-machine")
+                Button {
+                    add = true
+                } label: {
+                    Label("Add Machine", systemImage: "plus")
+                }
+                .accessibilityIdentifier("add-machine")
             }
         }
         .sheet(isPresented: $add) { AddMachineSheet() }
@@ -116,10 +120,12 @@ struct MachinesScreen: View {
                 }
                 .padding(.top, 4)
                 if list.isEmpty {
-                    StateView(scene: query.isEmpty ? .machines : .search,
-                              title: query.isEmpty ? "Pair your first machine" : "No results for \u{201C}\(query)\u{201D}",
-                              button: query.isEmpty ? "Add Machine" : nil, buttonID: "add-machine") { add = true }
-                        .frame(height: 420)
+                    StateView(
+                        scene: query.isEmpty ? .machines : .search,
+                        title: query.isEmpty ? "Pair your first machine" : "No results for \u{201C}\(query)\u{201D}",
+                        button: query.isEmpty ? "Add Machine" : nil, buttonID: "add-machine"
+                    ) { add = true }
+                    .frame(height: 420)
                 } else {
                     Header(text: "Machines")
                         .padding(.top, Theme.S.section)
@@ -136,14 +142,18 @@ struct MachinesScreen: View {
     }
 
     private func tiles(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
-                  alignment: .leading, spacing: Theme.mac ? 18 : 20) {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
+            alignment: .leading, spacing: Theme.mac ? 18 : 20
+        ) {
             ForEach(list) { m in
                 Button {
                     if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
-                } label: { MachineCard(machine: m, working: work[m.id] ?? []) }
-                    .buttonStyle(.card)
-                    .accessibilityIdentifier("machine-card")
+                } label: {
+                    MachineCard(machine: m, working: work[m.id] ?? [])
+                }
+                .buttonStyle(.card)
+                .accessibilityIdentifier("machine-card")
             }
         }
         .region("machines-grid")
@@ -160,7 +170,9 @@ struct MachinesScreen: View {
 
     /// A machine in the list beside the detail: name, then environment and what it works on.
     private func row(_ m: MachineVm, work: [ThreadVm], on: Bool) -> some View {
-        Button { selected = m.id } label: {
+        Button {
+            selected = m.id
+        } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(m.name).font(.scaled(size: Theme.mac ? 13 : 15, weight: .semibold)).foregroundStyle(Theme.text)
                 Text("\(Fmt.env(m.env)) · \(work.first?.title ?? m.stateWord)")

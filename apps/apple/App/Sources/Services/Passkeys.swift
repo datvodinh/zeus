@@ -1,10 +1,11 @@
 import AuthenticationServices
 import ClientKit
 import Foundation
+
 #if os(iOS)
-import UIKit
+    import UIKit
 #else
-import AppKit
+    import AppKit
 #endif
 
 extension Data {
@@ -30,10 +31,10 @@ enum AppInfo {
     @MainActor
     static var anchor: ASPresentationAnchor {
         #if os(iOS)
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        return scenes.flatMap(\.windows).first { $0.isKeyWindow } ?? scenes.first?.windows.first ?? ASPresentationAnchor()
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            return scenes.flatMap(\.windows).first { $0.isKeyWindow } ?? scenes.first?.windows.first ?? ASPresentationAnchor()
         #else
-        return NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? ASPresentationAnchor()
+            return NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? ASPresentationAnchor()
         #endif
     }
 }
@@ -144,8 +145,9 @@ enum Passkeys {
     /// Adds a passkey (or, with a setup token, makes the owner with one). Returns recovery codes for the first one.
     static func register(model: AppModel, setupToken: String?) async throws -> [String] {
         if setupToken != nil { return try await registerNative(model: model, setupToken: setupToken) }
-        return try await either(model, native: { try await registerNative(model: model, setupToken: nil) },
-                                web: { try await web(model, mode: "register") })
+        return try await either(
+            model, native: { try await registerNative(model: model, setupToken: nil) },
+            web: { try await web(model, mode: "register") })
     }
 
     private static func registerNative(model: AppModel, setupToken: String?) async throws -> [String] {
@@ -154,18 +156,24 @@ enum Passkeys {
         if let setupToken { body["setupToken"] = setupToken }
         let o = try object(try await auth.post("/v1/auth/register/begin", body))
         guard let pk = o["publicKey"] as? [String: Any], let ch = (pk["challenge"] as? String).flatMap(Data.init(base64url:)),
-              let user = pk["user"] as? [String: Any], let uid = (user["id"] as? String).flatMap(Data.init(base64url:)),
-              let name = user["name"] as? String else { throw BrokerError("start again") }
+            let user = pk["user"] as? [String: Any], let uid = (user["id"] as? String).flatMap(Data.init(base64url:)),
+            let name = user["name"] as? String
+        else { throw BrokerError("start again") }
         let rp = (pk["rp"] as? [String: Any])?["id"] as? String ?? model.broker?.host() ?? ""
         let p = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rp)
         let req = p.createCredentialRegistrationRequest(challenge: ch, name: name, userID: uid)
         guard let c = try await Ceremony().run(req) as? ASAuthorizationPlatformPublicKeyCredentialRegistration,
-              let att = c.rawAttestationObject else { throw BrokerError("No passkey was made") }
-        let r = try await auth.post("/v1/auth/register/finish", [
-            "id": c.credentialID.base64url, "rawId": c.credentialID.base64url, "type": "public-key",
-            "response": ["clientDataJSON": c.rawClientDataJSON.base64url, "attestationObject": att.base64url,
-                         "transports": ["internal", "hybrid"]] as [String: any Sendable]
-        ])
+            let att = c.rawAttestationObject
+        else { throw BrokerError("No passkey was made") }
+        let r = try await auth.post(
+            "/v1/auth/register/finish",
+            [
+                "id": c.credentialID.base64url, "rawId": c.credentialID.base64url, "type": "public-key",
+                "response": [
+                    "clientDataJSON": c.rawClientDataJSON.base64url, "attestationObject": att.base64url,
+                    "transports": ["internal", "hybrid"]
+                ] as [String: any Sendable]
+            ])
         return (try? object(r))?["recoveryCodes"] as? [String] ?? []
     }
 
@@ -191,9 +199,11 @@ enum Passkeys {
             "signature": c.signature.base64url
         ]
         if !c.userID.isEmpty { response["userHandle"] = c.userID.base64url }
-        try await auth.post("/v1/auth/\(base)/finish", [
-            "id": c.credentialID.base64url, "rawId": c.credentialID.base64url, "type": "public-key", "response": response
-        ])
+        try await auth.post(
+            "/v1/auth/\(base)/finish",
+            [
+                "id": c.credentialID.base64url, "rawId": c.credentialID.base64url, "type": "public-key", "response": response
+            ])
     }
 
     /// The second factor after a provider or email sign-in.

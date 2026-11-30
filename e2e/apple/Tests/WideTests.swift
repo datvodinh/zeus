@@ -29,12 +29,12 @@ final class WideTests: AppCase {
         try XCTSkipUnless(wide)
         try await launch()
         #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        let tab = text("Approvals")
-        see(tab)
-        tab.tap()
+            app.typeKey(",", modifierFlags: .command)
+            let tab = text("Approvals")
+            see(tab)
+            tab.tap()
         #else
-        openSettings()
+            openSettings()
         #endif
         see(el("inbound-dev"))
         see(el("face-id-prod"))

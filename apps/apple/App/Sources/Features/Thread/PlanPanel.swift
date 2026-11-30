@@ -69,8 +69,9 @@ struct PlanRow: View {
                         .background(Circle().fill(Color.white.opacity(0.12)))
                 } else if now {
                     Circle().fill(Theme.text).frame(width: 10, height: 10)
-                        .background(Circle().stroke(Theme.text.opacity(pulse ? 0 : 0.5), lineWidth: 1.5)
-                            .frame(width: pulse ? 22 : 10, height: pulse ? 22 : 10))
+                        .background(
+                            Circle().stroke(Theme.text.opacity(pulse ? 0 : 0.5), lineWidth: 1.5)
+                                .frame(width: pulse ? 22 : 10, height: pulse ? 22 : 10))
                 } else {
                     Circle().strokeBorder(Theme.text3, lineWidth: 1.8).frame(width: 18, height: 18)
                 }

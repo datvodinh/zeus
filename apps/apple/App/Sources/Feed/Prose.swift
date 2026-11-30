@@ -52,7 +52,8 @@ struct ProseText: View {
 
     var body: some View {
         // Only prose with a thread tag follows the threads: the rest is not drawn again when one changes state.
-        let states = text.contains("](thread:")
+        let states =
+            text.contains("](thread:")
             ? Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a }) : [:]
         Self.build(text, states: states)
             .font(.scaled(size: Theme.mac ? 14 : 21))
@@ -62,14 +63,16 @@ struct ProseText: View {
             .lineLimit(lineLimit)
             .textRenderer(TagRenderer())
             #if os(macOS)
-            .textSelection(.enabled)
+                .textSelection(.enabled)
             #endif
             .frame(maxWidth: .infinity, alignment: .leading)
-            .environment(\.openURL, OpenURLAction { url in
-                guard url.scheme == "thread" else { return .systemAction }
-                nav.open(.thread(String(url.absoluteString.dropFirst("thread:".count))))
-                return .handled
-            })
+            .environment(
+                \.openURL,
+                OpenURLAction { url in
+                    guard url.scheme == "thread" else { return .systemAction }
+                    nav.open(.thread(String(url.absoluteString.dropFirst("thread:".count))))
+                    return .handled
+                })
     }
 
     static func build(_ text: String, states: [String: String]) -> Text {
@@ -98,13 +101,14 @@ struct ProseText: View {
         let words = Prose.short(title).replacingOccurrences(of: " ", with: "\u{00A0}")
         var link = AttributedString("\u{202F}\(words)\u{2007}")
         link.link = URL(string: "thread:\(id)")
-        let glyph: Text = switch kind {
-        case .working: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text)
-        case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.ink)
-        case .done: Text(Image(systemName: "checkmark")).font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.text)
-        case .failed: Text(Image(systemName: "xmark.circle.fill")).font(.system(size: 12)).foregroundStyle(Theme.danger)
-        case .starting: Text(Image(systemName: "circle")).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.text)
-        }
+        let glyph: Text =
+            switch kind {
+            case .working: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text)
+            case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.ink)
+            case .done: Text(Image(systemName: "checkmark")).font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.text)
+            case .failed: Text(Image(systemName: "xmark.circle.fill")).font(.system(size: 12)).foregroundStyle(Theme.danger)
+            case .starting: Text(Image(systemName: "circle")).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.text)
+            }
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 12)).customAttribute(style)
         let body = Text(link).font(.scaled(size: Theme.mac ? 12 : 17, weight: .semibold)).customAttribute(style)
         return Text("\(lead)\(glyph.baselineOffset(3).customAttribute(style))\(body)").baselineOffset(2)

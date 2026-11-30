@@ -25,7 +25,11 @@ final class ApproveDraft {
     }
 
     func agent(_ harness: String) -> Binding<Bool> {
-        Binding { self.on.contains(harness) } set: { if $0 { self.on.insert(harness) } else { self.on.remove(harness) } }
+        Binding {
+            self.on.contains(harness)
+        } set: {
+            if $0 { self.on.insert(harness) } else { self.on.remove(harness) }
+        }
     }
 
     func decide(_ machine: MachineVm, approve: Bool, model: AppModel, done: (() -> Void)?) {
@@ -35,12 +39,14 @@ final class ApproveDraft {
         Task {
             defer { busy = false }
             do {
-                try await client.send(.machineDecide(.with {
-                    $0.machine = machine.id
-                    $0.decision = approve ? "approve" : "revoke"
-                    $0.env = approve ? env : ""
-                    $0.harnesses = approve ? Self.offered(machine).filter { on.contains($0) } : []
-                }))
+                try await client.send(
+                    .machineDecide(
+                        .with {
+                            $0.machine = machine.id
+                            $0.decision = approve ? "approve" : "revoke"
+                            $0.env = approve ? env : ""
+                            $0.harnesses = approve ? Self.offered(machine).filter { on.contains($0) } : []
+                        }))
                 guard approve else { return }
                 approved = true
                 model.haptic(.success)

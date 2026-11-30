@@ -32,8 +32,10 @@ struct GlanceProvider: TimelineProvider {
 }
 
 private func stateWord(_ s: String) -> String {
-    ["working": "Working", "needs_you": "Needs you", "review_ready": "Review ready", "done": "Done", "failed": "Failed",
-     "paused": "Paused"][s] ?? s
+    [
+        "working": "Working", "needs_you": "Needs you", "review_ready": "Review ready", "done": "Done", "failed": "Failed",
+        "paused": "Paused"
+    ][s] ?? s
 }
 
 /// Small: the Inbox count and the top item. Lock screen: the count (circular) and the top item (rectangular).
@@ -232,8 +234,11 @@ private struct Segments: View {
         HStack(spacing: 3) {
             ForEach(0..<n, id: \.self) { i in
                 Capsule()
-                    .fill(i < done ? Tokens.nativeColorText2
-                        : i == done ? (state.state == "failed" ? Tokens.nativeColorDanger : Color.white) : Tokens.nativeColorText4)
+                    .fill(
+                        i < done
+                            ? Tokens.nativeColorText2
+                            : i == done ? (state.state == "failed" ? Tokens.nativeColorDanger : Color.white) : Tokens.nativeColorText4
+                    )
                     .frame(height: 4)
             }
         }

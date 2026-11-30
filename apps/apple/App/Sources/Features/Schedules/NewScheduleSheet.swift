@@ -31,8 +31,10 @@ struct NewScheduleSheet: View {
     @State private var busy = false
     @FocusState private var focused: Bool
 
-    private static let repeats = [("hourly", "Hourly"), ("daily", "Every day"), ("weekdays", "Weekdays"), ("weekly", "Weekly"),
-                                  ("once", "Once")]
+    private static let repeats = [
+        ("hourly", "Hourly"), ("daily", "Every day"), ("weekdays", "Weekdays"), ("weekly", "Weekly"),
+        ("once", "Once")
+    ]
 
     var body: some View {
         let projects = model.projects
@@ -60,9 +62,11 @@ struct NewScheduleSheet: View {
                             .padding(.horizontal, Theme.S.cell)
                             .frame(minHeight: Theme.S.cellHeight)
                     } else if when == "hourly" {
-                        PickCell(label: "Every", selection: $every, options: ["15m", "30m", "1h", "2h", "6h", "12h"].map {
-                            ($0, $0.replacingOccurrences(of: "m", with: " min").replacingOccurrences(of: "h", with: " h"))
-                        })
+                        PickCell(
+                            label: "Every", selection: $every,
+                            options: ["15m", "30m", "1h", "2h", "6h", "12h"].map {
+                                ($0, $0.replacingOccurrences(of: "m", with: " min").replacingOccurrences(of: "h", with: " h"))
+                            })
                     } else if when != "cron" {
                         DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                             .font(Theme.F.body)
@@ -80,9 +84,13 @@ struct NewScheduleSheet: View {
                     Sep()
                     PickCell(label: "Notify", selection: $notify, options: ["always", "on_failure", "never", "digest"].map { ($0, notifyWord[$0] ?? $0) })
                     Sep()
-                    NavigationLink { advanced } label: { Cell("Advanced", chevron: true) { EmptyView() } }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("schedule-advanced")
+                    NavigationLink {
+                        advanced
+                    } label: {
+                        Cell("Advanced", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("schedule-advanced")
                 }
                 if !err.isEmpty { Text(err).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 4) }
             }
@@ -91,7 +99,11 @@ struct NewScheduleSheet: View {
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel")
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }.accessibilityLabel("Cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(editing == nil ? "Create" : "Save") { Task { await save() } }
@@ -174,7 +186,16 @@ struct NewScheduleSheet: View {
             let f = e.cron.split(separator: " ").map(String.init)
             if f.count == 5, let m = Int(f[0]), let h = Int(f[1]) {
                 time = Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: .now) ?? time
-                if f[4] == "*" { when = "daily" } else if f[4] == "1-5" { when = "weekdays" } else if let d = Int(f[4]) { when = "weekly"; day = d } else { when = "cron" }
+                if f[4] == "*" {
+                    when = "daily"
+                } else if f[4] == "1-5" {
+                    when = "weekdays"
+                } else if let d = Int(f[4]) {
+                    when = "weekly"
+                    day = d
+                } else {
+                    when = "cron"
+                }
                 if f[2] != "*" || f[3] != "*" { when = "cron" }
             } else {
                 when = "cron"

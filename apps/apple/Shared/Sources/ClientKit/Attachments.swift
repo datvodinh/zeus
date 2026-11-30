@@ -7,7 +7,11 @@ import Observation
 @MainActor
 @Observable
 public final class Attachments {
-    public enum State: Sendable, Equatable { case uploading(Double), ready, failed(String) }
+    public enum State: Sendable, Equatable {
+        case uploading(Double)
+        case ready
+        case failed(String)
+    }
 
     public struct Item: Identifiable, Equatable, Sendable {
         public let id: String
@@ -50,8 +54,10 @@ public final class Attachments {
     public func upload(project: String, name: String, data: Data, mime: String, preview: Data? = nil) -> String? {
         guard Int64(data.count) <= Self.maxBytes else { return Self.tooBig }
         let id = "a-\(UUID().uuidString.lowercased())"
-        items.append(Item(id: id, project: project, name: name, size: Int64(data.count), mime: mime, preview: preview,
-                          path: "", uploadId: "", state: .uploading(0)))
+        items.append(
+            Item(
+                id: id, project: project, name: name, size: Int64(data.count), mime: mime, preview: preview,
+                path: "", uploadId: "", state: .uploading(0)))
         bodies[id] = data
         start(id)
         return nil
@@ -61,8 +67,10 @@ public final class Attachments {
     public func reference(project: String, path: String, size: Int64, mime: String) {
         guard !tray(project).contains(where: { $0.path == path }) else { return }
         let name = path.split(separator: "/").last.map(String.init) ?? path
-        items.append(Item(id: "a-\(UUID().uuidString.lowercased())", project: project, name: name, size: size, mime: mime,
-                          preview: nil, path: path, uploadId: "", state: .ready))
+        items.append(
+            Item(
+                id: "a-\(UUID().uuidString.lowercased())", project: project, name: name, size: size, mime: mime,
+                preview: nil, path: path, uploadId: "", state: .ready))
     }
 
     public func retry(_ id: String) {
@@ -172,8 +180,8 @@ public final class Attachments {
 
     private struct Uploaded: Decodable {
         // The broker's JSON key.
-        // swiftlint:disable:next identifier_name
-        let upload_id: String
+        // swift-format-ignore: AlwaysUseLowerCamelCase
+        let upload_id: String  // swiftlint:disable:this identifier_name
         let path: String
     }
 }
@@ -185,8 +193,10 @@ private final class UploadProgress: NSObject, URLSessionTaskDelegate, @unchecked
         self.report = report
     }
 
-    func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64,
-                    totalBytesExpectedToSend: Int64) {
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64,
+        totalBytesExpectedToSend: Int64
+    ) {
         guard totalBytesExpectedToSend > 0 else { return }
         report(Double(totalBytesSent) / Double(totalBytesExpectedToSend))
     }

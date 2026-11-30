@@ -1,8 +1,9 @@
 import XCTest
 
 /// A computer's desktops on iPhone: Machines > computer > Screen, the standing sandbox opened, watched (also full
-/// screen) and driven (trackpad, Full Screen, key bar with a held modifier), then handed back with the back button; the real screen's two switches (the app confirms with its device key,
-/// as Face ID would; taking control is confirmed through the stack); and New Thread from a thread's menu.
+/// screen) and driven (trackpad, Full Screen, key bar with a held modifier), then handed back with the back button;
+/// the real screen's two switches (the app confirms with its device key, as Face ID would; taking control is confirmed
+/// through the stack); and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
     func testOpenTheSandboxControlItAndHandBack() async throws {
         try XCTSkipIf(wide)

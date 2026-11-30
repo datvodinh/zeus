@@ -40,15 +40,19 @@ struct AgentsScreen: View {
                         HarnessRows()
                         Group2(head: "Coordinator") {
                             let hosts = model.settings?.coordinatorHosts ?? []
-                            Button { nav.open(.agent("coordinator")) } label: {
+                            Button {
+                                nav.open(.agent("coordinator"))
+                            } label: {
                                 HStack(spacing: 14) {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(hosts.isEmpty ? "Not set up" : hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
                                             .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                                         if let s = model.settings, !hosts.isEmpty, s.switchOnLimit || s.switchBackAfterReset {
-                                            Text([s.switchOnLimit ? "Switches on limit" : "", s.switchBackAfterReset ? "back after reset" : ""]
-                                                .filter { !$0.isEmpty }.joined(separator: ", "))
-                                                .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                                            Text(
+                                                [s.switchOnLimit ? "Switches on limit" : "", s.switchBackAfterReset ? "back after reset" : ""]
+                                                    .filter { !$0.isEmpty }.joined(separator: ", ")
+                                            )
+                                            .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
                                         }
                                     }
                                     .padding(.vertical, 10)
@@ -113,8 +117,12 @@ struct AgentsScreen: View {
         .toolbar {
             if !nav.compact {
                 ToolbarItem(placement: .primaryAction) {
-                    Button { add = true } label: { Label("Add Agent", systemImage: "plus") }
-                        .accessibilityIdentifier("add-agent")
+                    Button {
+                        add = true
+                    } label: {
+                        Label("Add Agent", systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("add-agent")
                 }
             }
         }
@@ -166,9 +174,10 @@ struct SubscriptionMeters: View {
         if !usage.isEmpty {
             Sec("Subscriptions") {
                 ForEach(Array(usage.enumerated()), id: \.offset) { _, u in
-                    Meter(label: ["anthropic": "Claude", "openai": "ChatGPT", "xai": "SuperGrok", "google": "Gemini"][u.provider] ?? u.provider,
-                          value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " · resets \(Fmt.clock(u.resetsMs))" : ""),
-                          pct: u.utilization * 100)
+                    Meter(
+                        label: ["anthropic": "Claude", "openai": "ChatGPT", "xai": "SuperGrok", "google": "Gemini"][u.provider] ?? u.provider,
+                        value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " · resets \(Fmt.clock(u.resetsMs))" : ""),
+                        pct: u.utilization * 100)
                 }
             }
             .region("subscriptions")
@@ -191,7 +200,9 @@ struct CoordinatorSections: View {
             let hosts = s.coordinatorHosts
             Sec(Theme.mac ? "Coordinator" : "Coordinator order") {
                 ForEach(Array(hosts.enumerated()), id: \.offset) { i, h in
-                    Button { sheet = i } label: {
+                    Button {
+                        sheet = i
+                    } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(Fmt.harness(h.harness)).font(Theme.F.body).foregroundStyle(Theme.text)
@@ -212,7 +223,9 @@ struct CoordinatorSections: View {
                     next.move(fromOffsets: from, toOffset: to)
                     save(s) { $0.coordinatorHosts = next }
                 }
-                Button { adding = true } label: {
+                Button {
+                    adding = true
+                } label: {
                     HStack {
                         Text("Add Host").font(Theme.F.body).foregroundStyle(Theme.text)
                         Spacer()
@@ -224,18 +237,30 @@ struct CoordinatorSections: View {
                 .accessibilityIdentifier("add-host")
             }
             .region("hosts")
-            .sheet(isPresented: Binding(get: { sheet != nil || adding }, set: { if !$0 { sheet = nil; adding = false } })) {
-                HostSheet(host: sheet.map { hosts[$0] }, canRemove: hosts.count > 1, save: { h in
-                    var next = hosts
-                    if let i = sheet { next[i] = h } else { next.append(h) }
-                    sheet = nil
-                    adding = false
-                    save(s) { $0.coordinatorHosts = next }
-                }, remove: {
-                    guard let i = sheet else { return }
-                    sheet = nil
-                    save(s) { $0.coordinatorHosts = hosts.enumerated().filter { $0.offset != i }.map(\.element) }
-                })
+            .sheet(
+                isPresented: Binding(
+                    get: { sheet != nil || adding },
+                    set: {
+                        if !$0 {
+                            sheet = nil
+                            adding = false
+                        }
+                    })
+            ) {
+                HostSheet(
+                    host: sheet.map { hosts[$0] }, canRemove: hosts.count > 1,
+                    save: { h in
+                        var next = hosts
+                        if let i = sheet { next[i] = h } else { next.append(h) }
+                        sheet = nil
+                        adding = false
+                        save(s) { $0.coordinatorHosts = next }
+                    },
+                    remove: {
+                        guard let i = sheet else { return }
+                        sheet = nil
+                        save(s) { $0.coordinatorHosts = hosts.enumerated().filter { $0.offset != i }.map(\.element) }
+                    })
             }
             Sec {
                 Toggle("Switch on Limit or Error", isOn: Binding(get: { s.switchOnLimit }, set: { v in save(s) { $0.switchOnLimit = v } }))
@@ -266,13 +291,22 @@ struct HostSheet: View {
         let h = harness.isEmpty ? host?.harness ?? "claude-code" : harness
         let m = model.isEmpty ? (host?.harness == h ? host?.model : nil) ?? "" : model == "-" ? "" : model
         let prov = providerOf(h, m)
-        let logins = (h != "opencode" || prov == "openai" ? [("subscription", subscriptionName[prov] ?? "Subscription")] : [])
+        let logins =
+            (h != "opencode" || prov == "openai" ? [("subscription", subscriptionName[prov] ?? "Subscription")] : [])
             + [("api_key", "API key")]
         let l0 = login.isEmpty ? host?.login ?? "subscription" : login
         let l = logins.contains { $0.0 == l0 } ? l0 : "api_key"
         NavigationStack {
             Form {
-                Picker("Agent", selection: Binding(get: { h }, set: { harness = $0; model = "-" })) {
+                Picker(
+                    "Agent",
+                    selection: Binding(
+                        get: { h },
+                        set: {
+                            harness = $0
+                            model = "-"
+                        })
+                ) {
                     ForEach(["claude-code", "codex", "opencode"], id: \.self) { Text(Fmt.harness($0)).tag($0) }
                 }
                 ModelCell(harness: h, selected: m) { model = $0.isEmpty ? "-" : $0 }
@@ -289,7 +323,12 @@ struct HostSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(host == nil ? "Add Host" : "Save") {
-                        save(.with { $0.harness = h; $0.model = m; $0.login = l })
+                        save(
+                            .with {
+                                $0.harness = h
+                                $0.model = m
+                                $0.login = l
+                            })
                     }
                 }
             }
@@ -331,9 +370,10 @@ struct AgentDetail: View {
                 Sec("Usage") {
                     ForEach(usage, id: \.self) { u in
                         let weekly = u.window == "7d" || u.window == "week"
-                        Meter(label: weekly ? "Weekly limit" : "5-hour limit",
-                              value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " · resets \(weekly ? Fmt.dayTime(u.resetsMs) : Fmt.clock(u.resetsMs))" : ""),
-                              pct: u.utilization * 100)
+                        Meter(
+                            label: weekly ? "Weekly limit" : "5-hour limit",
+                            value: "\(Int((u.utilization * 100).rounded()))%" + (u.resetsMs > 0 ? " · resets \(weekly ? Fmt.dayTime(u.resetsMs) : Fmt.clock(u.resetsMs))" : ""),
+                            pct: u.utilization * 100)
                     }
                 }
                 .accessibilityIdentifier("usage")

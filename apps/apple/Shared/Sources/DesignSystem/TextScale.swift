@@ -1,6 +1,7 @@
 import SwiftUI
+
 #if os(iOS)
-import UIKit
+    import UIKit
 #endif
 
 /// The app's own text size, set in Account > Text size and independent of the system setting. Five steps map to
@@ -14,9 +15,9 @@ public final class TextScale: @unchecked Sendable {
     public static let defaultStep = 1
     public static let key = "textSize"
     #if os(macOS)
-    public static let platform: CGFloat = 0.9
+        public static let platform: CGFloat = 0.9
     #else
-    public static let platform: CGFloat = 1
+        public static let platform: CGFloat = 1
     #endif
 
     public var step: Int {
@@ -51,33 +52,33 @@ public final class TextScale: @unchecked Sendable {
 
     private static func points(display: Bool, _ size: DynamicTypeSize) -> CGFloat {
         #if os(iOS)
-        let traits = UITraitCollection(preferredContentSizeCategory: category(size))
-        return UIFontMetrics(forTextStyle: display ? .title1 : .body).scaledValue(for: 100, compatibleWith: traits)
+            let traits = UITraitCollection(preferredContentSizeCategory: category(size))
+            return UIFontMetrics(forTextStyle: display ? .title1 : .body).scaledValue(for: 100, compatibleWith: traits)
         #else
-        let table: [CGFloat] = display ? [28, 30, 32, 34, 38] : [17, 19, 21, 23, 28]
-        return table[sizes.firstIndex(of: size) ?? defaultStep]
+            let table: [CGFloat] = display ? [28, 30, 32, 34, 38] : [17, 19, 21, 23, 28]
+            return table[sizes.firstIndex(of: size) ?? defaultStep]
         #endif
     }
 
     /// The step the app's text sizes are written at: `.large` on iPhone and iPad; on the Mac the default step, so a
     /// written size draws at 0.9 there.
     #if os(macOS)
-    private static let written = DynamicTypeSize.xLarge
+        private static let written = DynamicTypeSize.xLarge
     #else
-    private static let written = DynamicTypeSize.large
+        private static let written = DynamicTypeSize.large
     #endif
 
     #if os(iOS)
-    private static func category(_ s: DynamicTypeSize) -> UIContentSizeCategory {
-        switch s {
-        case .large: .large
-        case .xLarge: .extraLarge
-        case .xxLarge: .extraExtraLarge
-        case .xxxLarge: .extraExtraExtraLarge
-        case .accessibility1: .accessibilityMedium
-        default: .large
+        private static func category(_ s: DynamicTypeSize) -> UIContentSizeCategory {
+            switch s {
+            case .large: .large
+            case .xLarge: .extraLarge
+            case .xxLarge: .extraExtraLarge
+            case .xxxLarge: .extraExtraExtraLarge
+            case .accessibility1: .accessibilityMedium
+            default: .large
+            }
         }
-    }
     #endif
 }
 
@@ -108,9 +109,9 @@ extension View {
     @ViewBuilder
     public func wideSegments() -> some View {
         #if os(macOS)
-        controlSize(.extraLarge).buttonSizing(.flexible).frame(maxWidth: .infinity)
+            controlSize(.extraLarge).buttonSizing(.flexible).frame(maxWidth: .infinity)
         #else
-        self
+            self
         #endif
     }
 }

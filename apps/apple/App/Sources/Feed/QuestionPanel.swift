@@ -47,7 +47,12 @@ struct QuestionPanel: View {
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.bg2))
         .onAppear { if picked.count != q.items.count { picked = q.items.map { _ in AnswerVm(chosen: [], text: "") } } }
-        .onChange(of: q.state) { _, s in if s != "open" { HeldAnswers.shared.clear(q.id); writing = false } }
+        .onChange(of: q.state) { _, s in
+            if s != "open" {
+                HeldAnswers.shared.clear(q.id)
+                writing = false
+            }
+        }
         .onChange(of: nav.answered) { _, a in
             guard let a, a.id == q.id else { return }
             ownWords(a.text)
@@ -101,7 +106,9 @@ struct QuestionPanel: View {
         let on = shown.indices.contains(i) && shown[i].chosen.contains(Int32(k))
         let dim = settled && !on && failedAnswers == nil
         let rec = item.recommended == Int32(k) && !settled && !confirm
-        return Button { choose(k, item: item, index: i) } label: {
+        return Button {
+            choose(k, item: item, index: i)
+        } label: {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(o.label)
@@ -216,7 +223,9 @@ struct QuestionPanel: View {
                         .focused($focused)
                         .onSubmit { send(words) }
                         .accessibilityIdentifier("question-text")
-                    Button { send(words) } label: {
+                    Button {
+                        send(words)
+                    } label: {
                         Image(systemName: "arrow.up").font(.scaled(size: 15, weight: .bold))
                             .foregroundStyle(words.isEmpty ? Theme.text3 : Theme.ink)
                             .frame(width: 36, height: 36)

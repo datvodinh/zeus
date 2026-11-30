@@ -1,7 +1,7 @@
 import ClientKit
 import CoreFFI
-import Observation
 import DesignSystem
+import Observation
 import SwiftUI
 
 /// Forward to (design system 48): New thread, the project's open threads, then the done ones behind "N more".
@@ -30,7 +30,9 @@ struct ForwardSheet: View {
                 }
                 .frame(height: 44)
                 well {
-                    Button { Task { await forward(thread: "", new: true) } } label: {
+                    Button {
+                        Task { await forward(thread: "", new: true) }
+                    } label: {
                         HStack {
                             Text("New thread").font(.scaled(size: 19))
                             Spacer()
@@ -62,7 +64,9 @@ struct ForwardSheet: View {
                                     row(t)
                                 }
                             } else {
-                                Button { withAnimation(.easeOut(duration: 0.2)) { more = true } } label: {
+                                Button {
+                                    withAnimation(.easeOut(duration: 0.2)) { more = true }
+                                } label: {
                                     Text("\(done.count - 1) more \u{203A}").font(.scaled(size: 17)).foregroundStyle(Theme.text2)
                                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).frame(height: 56)
                                         .contentShape(Rectangle())
@@ -81,7 +85,7 @@ struct ForwardSheet: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         #if os(iOS)
-        .sensoryFeedback(.success, trigger: sent)
+            .sensoryFeedback(.success, trigger: sent)
         #endif
         .region("forward-sheet")
     }
@@ -93,7 +97,9 @@ struct ForwardSheet: View {
 
     private func row(_ t: ThreadVm) -> some View {
         let asks = t.state == "needs_you"
-        return Button { Task { await forward(thread: t.id, new: false) } } label: {
+        return Button {
+            Task { await forward(thread: t.id, new: false) }
+        } label: {
             HStack(spacing: 12) {
                 MarkGlyph(mark: t.mark == .none ? .running : t.mark)
                 VStack(alignment: .leading, spacing: 2) {
@@ -112,12 +118,15 @@ struct ForwardSheet: View {
     }
 
     private func forward(thread: String, new: Bool) async {
-        let ok = await model.run(.messageForward(.with {
-            $0.stream = ref.stream
-            $0.message = ref.id
-            $0.thread = thread
-            $0.new = new
-        })) != nil
+        let ok =
+            await model.run(
+                .messageForward(
+                    .with {
+                        $0.stream = ref.stream
+                        $0.message = ref.id
+                        $0.thread = thread
+                        $0.new = new
+                    })) != nil
         if ok {
             sent.toggle()
             dismiss()

@@ -5,7 +5,10 @@ import SwiftUI
 /// A project's own pages on the Mac and iPad: Chat · Threads · Schedules · Library, a segmented control centered in
 /// the toolbar. The window title is the project's name. iPhone keeps its own navigation.
 enum ProjectPage: String, CaseIterable, Identifiable {
-    case chat = "Chat", threads = "Threads", schedules = "Schedules", library = "Library"
+    case chat = "Chat"
+    case threads = "Threads"
+    case schedules = "Schedules"
+    case library = "Library"
 
     var id: String { rawValue }
 
