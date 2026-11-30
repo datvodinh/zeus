@@ -23,10 +23,12 @@ struct ControlSurface: View {
 
     var body: some View {
         GeometryReader { g in
-            let direct = !pad && mode != .trackpad
             let fit = min(g.size.width / max(size.width, 1), g.size.height / max(size.height, 1))
-            let speed = 1.6 / max(pad ? g.size.width / max(size.width, 1) : fit, 0.01)
             let at = cursor
+            #if os(iOS)
+            let direct = !pad && mode != .trackpad
+            let speed = 1.6 / max(pad ? g.size.width / max(size.width, 1) : fit, 0.01)
+            #endif
             ZStack(alignment: .topLeading) {
                 #if os(iOS)
                 GestureSurface(
