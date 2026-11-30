@@ -203,6 +203,55 @@ linters:
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/logins
               desc: a broker feature package never imports another feature; use its Host interface
+        # Two sides (ADR 0007). The control side (who you are, your computers, your secrets) stays in the broker and
+        # never imports the project side (the work and its records), which moves to the computer that hosts a project.
+        # eventlog and db are shared for now. Add each new broker package to one side.
+        control-no-project:
+          files:
+            - "**/internal/broker/auth/**"
+            - "**/internal/broker/pairing/**"
+            - "**/internal/broker/vault/**"
+            - "**/internal/broker/lease/**"
+            - "**/internal/broker/credentials/**"
+            - "**/internal/broker/fleet/**"
+            - "**/internal/broker/logins/**"
+            - "**/internal/broker/models/**"
+            - "**/internal/broker/push/**"
+            - "**/internal/broker/github/**"
+            - "**/internal/broker/web/**"
+          deny:
+            - pkg: example.com/app/services/internal/broker/chat
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/threads
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/sessions
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/inbox
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/policy
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/placement
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/schedules
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/cronexpr
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/memory
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/files
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/blob
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/projects
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/forge
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/desktops
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/nodes
+              desc: the control side never imports the project side (ADR 0007)
+            - pkg: example.com/app/services/internal/broker/agents
+              desc: the control side never imports the project side (ADR 0007)
         # Pure packages: no I/O, no database, no network.
         pure-packages:
           files:

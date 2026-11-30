@@ -20,7 +20,7 @@ in the pull request that closes it.
 | Sign-in audit | Every sign-in audited | Sign-ins are not written to `audit` | `broker/auth` |
 | Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/desktop/src-tauri` |
 
-## The coordinator on your machine (ADR 0007, 2026-11-30; step 1 built)
+## The coordinator on your machine (ADR 0007, 2026-11-30; steps 1 and 2 built)
 
 | Gap | Design | Built |
 | --- | --- | --- |

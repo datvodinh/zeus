@@ -93,6 +93,21 @@ How a feature package is cut out (`schedules` is the model):
 - Column helpers shared by every feature are in `db/pgval`. `e2e/go` is one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
 so the tests for a feature are a folder; helpers more than one feature uses are in `e2e/go/kit`, and `webstack/` serves the web suite.
 
+The broker's packages are in two sides (ADR 0007), so that the project side can move to the computer that hosts a
+project and the broker can keep only the control side:
+
+| Side | Packages | What it is |
+| --- | --- | --- |
+| Control | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `logins`, `models`, `push`, `github`, `web` | Who you are, your computers, your secrets |
+| Project | `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `projects`, `forge`, `desktops`, `nodes`, `agents` | The work and its records |
+| Edge | `gateway` | The app and daemon sockets; routes to both sides and becomes the relay |
+| Shared for now | `eventlog`, `db` | One event log and one database until the project's records move |
+
+The control side never imports the project side (`control-no-project` in depguard; add each new broker package to
+one side). `features.go` builds the two sides as `controlSide` and `projectSide`. What the project side still takes
+from the control side is what the relay and the grants have to carry later: the connected computers (`fleet.Online`,
+`fleet.Machine`), leases (`lease`), who is asking (`auth.Identity`), and the sign-in, credential and model services.
+
 Boundaries (`depguard` in `services/.golangci.yml`, ADR 0005): only `lease` imports `vault`; `harness` never imports
 broker or daemon code; the daemon never imports broker code; `placement`, `policy` and `cronexpr` are pure. A
 feature package never imports another feature package (`features-stand-alone`: add each new package to its `files`

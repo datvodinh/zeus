@@ -18,7 +18,9 @@
 
 Go import boundaries are enforced by depguard (`services/.golangci.yml`, ADR 0005): only `internal/broker/lease`
 imports `vault`; `internal/harness` never imports broker or daemon code; the daemon never imports broker packages;
-`placement`, `policy` and `cronexpr` are pure (no network, files, database or store).
+`placement`, `policy` and `cronexpr` are pure (no network, files, database or store). Inside the broker the
+control side (sign-in, computers, secrets) never imports the project side (chat, threads, the Inbox, schedules,
+memory, files): see [structure.md](structure.md#go-services).
 
 ## Inside the broker
 
