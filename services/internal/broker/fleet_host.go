@@ -43,6 +43,15 @@ func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
 
 func (h machinesHost) ReplacePaused(ctx context.Context) { h.s.hub.ReplacePaused(ctx) }
 
+func (h machinesHost) HostHarnesses(ctx context.Context) []string {
+	return hostHarnesses(h.s.settings(ctx))
+}
+
+func (h machinesHost) HostedProjects(ctx context.Context, machine string) []string {
+	ps, _ := h.s.q.ProjectsHostedOn(ctx, machine)
+	return ps
+}
+
 func (h machinesHost) ClearPairing(ctx context.Context, machine, status string) {
 	h.s.inbox.ClearPairing(ctx, machine, status)
 }

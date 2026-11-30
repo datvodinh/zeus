@@ -495,5 +495,6 @@ func (ws *webStack) routes() http.Handler {
 		}
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
+	ws.powerRoutes(mux)
 	return mux
 }

@@ -66,6 +66,9 @@ type CoordinatorHost interface {
 	Settings(ctx context.Context) *pb.Settings
 	Usages(ctx context.Context) ([]*pb.Usage, error)
 	Machines(ctx context.Context) ([]*pb.Machine, error)
+	// HostChanged: a project's coordinator computer changed or went on or offline. Its row goes out again, and so do
+	// the rows of the computers named.
+	HostChanged(ctx context.Context, project string, machines ...string)
 }
 
 func NewCoordinator(q *store.Queries, log *eventlog.Log, leaser *lease.Leaser, online *fleet.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {

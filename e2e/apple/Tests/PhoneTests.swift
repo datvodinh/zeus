@@ -96,15 +96,20 @@ final class ProjectsTests: AppCase {
     func testANewProjectKeepsTheNameYouTyped() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
+        // A project needs a computer for its coordinator: with one, the Coordinator row names it.
+        let host = try await broker.machine("linux-01")
         try await launch()
         tap("new-project-phone")
         see(el("new-project-sheet"))
+        see(el("coordinator-row"))
         type("project-name", "Zeus")
         tap("create-project")
         see(el("composer"))
         try await eventually("the project is saved as Zeus") { try await broker.projectNames().contains("Zeus") }
         let names = try await broker.projectNames()
         XCTAssertEqual(names.sorted(), ["Billing web", "Zeus"])
+        let zeus = try await broker.projectList().first { $0["name"] as? String == "Zeus" }
+        XCTAssertEqual(zeus?["coordinatorMachine"] as? String, host, "the new project's coordinator runs on linux-01")
     }
 
     func testRowsShowTheLastMessageAndSwipeToPinAndArchive() async throws {

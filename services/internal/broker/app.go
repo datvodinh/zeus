@@ -146,6 +146,10 @@ func (h gatewayHost) DecideMachine(ctx context.Context, who auth.Identity, id, d
 	return h.s.machines.Decide(ctx, who.UserID, id, decision)
 }
 
+func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error {
+	return h.s.machines.SetRole(ctx, who.UserID, id, role)
+}
+
 func (h gatewayHost) RepoList(ctx context.Context) ([]string, error) { return h.s.machines.Repos(ctx) }
 
 func (h gatewayHost) OutputList(ctx context.Context, project string) (*pb.Outputs, error) {

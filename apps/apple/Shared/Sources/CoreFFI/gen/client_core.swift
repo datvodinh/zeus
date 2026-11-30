@@ -1461,6 +1461,15 @@ public struct MachineVm: Equatable, Hashable {
     public var host: Bool
     public var hostOn: Bool
     public var agentsOnHost: Bool
+    /**
+     * It can run a project's coordinator; when it can't, `host_blocker` says why (`capability` | `no_agent`).
+     */
+    public var canHost: Bool
+    public var hostBlocker: String
+    /**
+     * The projects whose coordinator runs here.
+     */
+    public var hostedProjects: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1474,7 +1483,13 @@ public struct MachineVm: Equatable, Hashable {
         /**
          * It can show its real screen; `host_on` once you turned that on with your passkey, and `agents_on_host` once you
          * let computer threads drive it.
-         */host: Bool, hostOn: Bool, agentsOnHost: Bool) {
+         */host: Bool, hostOn: Bool, agentsOnHost: Bool, 
+        /**
+         * It can run a project's coordinator; when it can't, `host_blocker` says why (`capability` | `no_agent`).
+         */canHost: Bool, hostBlocker: String, 
+        /**
+         * The projects whose coordinator runs here.
+         */hostedProjects: [String]) {
         self.id = id
         self.name = name
         self.role = role
@@ -1497,6 +1512,9 @@ public struct MachineVm: Equatable, Hashable {
         self.host = host
         self.hostOn = hostOn
         self.agentsOnHost = agentsOnHost
+        self.canHost = canHost
+        self.hostBlocker = hostBlocker
+        self.hostedProjects = hostedProjects
     }
 
     
@@ -1536,7 +1554,10 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
                 desktops: FfiConverterBool.read(from: &buf), 
                 host: FfiConverterBool.read(from: &buf), 
                 hostOn: FfiConverterBool.read(from: &buf), 
-                agentsOnHost: FfiConverterBool.read(from: &buf)
+                agentsOnHost: FfiConverterBool.read(from: &buf), 
+                canHost: FfiConverterBool.read(from: &buf), 
+                hostBlocker: FfiConverterString.read(from: &buf), 
+                hostedProjects: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
@@ -1563,6 +1584,9 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
         FfiConverterBool.write(value.host, into: &buf)
         FfiConverterBool.write(value.hostOn, into: &buf)
         FfiConverterBool.write(value.agentsOnHost, into: &buf)
+        FfiConverterBool.write(value.canHost, into: &buf)
+        FfiConverterString.write(value.hostBlocker, into: &buf)
+        FfiConverterSequenceString.write(value.hostedProjects, into: &buf)
     }
 }
 

@@ -43,13 +43,21 @@ struct MachineDetailScreen: View {
                 .screen()
                 .navigationTitle(Theme.mac ? m.name : details ? "Details" : m.name)
                 .inlineTitle()
-                .navigationSubtitle(Theme.mac ? (m.role == "capability" ? "Node · \(Fmt.env(m.env))" : "\(Fmt.env(m.env)) · \(m.stateWord.lowercased())") : "")
+                .navigationSubtitle(Theme.mac ? subtitle(m) : "")
             } else {
                 EmptyState(title: "")
             }
         }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
         .task(id: id) { await load() }
+    }
+
+    private func subtitle(_ m: MachineVm) -> String {
+        switch m.role {
+        case "capability": "Node · \(Fmt.env(m.env))"
+        case "coordinator": "Coordinator · \(m.stateWord.lowercased())"
+        default: "\(Fmt.env(m.env)) · \(m.stateWord.lowercased())"
+        }
     }
 
     private func load() async {
@@ -67,7 +75,7 @@ struct MachineDetailScreen: View {
         }
     }
 
-    private func decide(_ m: MachineVm, env: String, harnesses: [String], hostScripts: Bool? = nil) {
+    private func decide(_ m: MachineVm, env: String, harnesses: [String], hostScripts: Bool? = nil, role: String = "") {
         Task {
             await model.run(
                 .machineDecide(
@@ -77,6 +85,7 @@ struct MachineDetailScreen: View {
                         $0.env = env
                         $0.harnesses = harnesses
                         if let hostScripts { $0.hostScripts = hostScripts }
+                        $0.role = role
                     }))
         }
     }
@@ -183,9 +192,26 @@ struct MachineDetailScreen: View {
                 }
             }
             Group2 {
+                // Off: it runs coordinators only, keeps the ones it hosts and hands its runs to the others.
+                ToggleCell(
+                    label: "Runs Threads",
+                    isOn: Binding(
+                        get: { m.role != "coordinator" },
+                        set: {
+                            decide(m, env: m.env, harnesses: m.harnesses, role: $0 ? (m.desktops ? "computer" : "code") : "coordinator")
+                        }), id: "machine-runs-threads")
+                Sep()
                 envPicker(m)
                 Sep()
                 Cell("Agents", value: m.harnesses.filter { $0 != "script" }.map(Fmt.harness).joined(separator: ", "))
+            }
+            if !m.hostedProjects.isEmpty {
+                Group2(head: "Coordinator For") {
+                    ForEach(Array(m.hostedProjects.compactMap { model.project($0) }.enumerated()), id: \.element.id) { i, p in
+                        if i > 0 { Sep() }
+                        Cell(p.name).accessibilityIdentifier("machine-hosts")
+                    }
+                }
             }
             if !leases.isEmpty {
                 Group2(head: "Leased now") {

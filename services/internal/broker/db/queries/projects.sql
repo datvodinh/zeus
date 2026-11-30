@@ -68,3 +68,7 @@ SELECT count(*)::int FROM threads WHERE state = 'needs_you' AND project_id = $1;
 
 -- name: SetProjectCoordinatorMachine :exec
 UPDATE projects SET coordinator_machine = $2 WHERE id = $1;
+
+-- name: ProjectsHostedOn :many
+-- The projects whose coordinator runs on a computer.
+SELECT id FROM projects WHERE coordinator_machine = $1 ORDER BY created_at;

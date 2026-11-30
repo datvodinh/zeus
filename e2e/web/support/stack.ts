@@ -120,6 +120,11 @@ export class Broker {
     throw new Error(`${name} did not come online`);
   }
 
+  /** Turns a paired machine off, or on again. */
+  async power(machine: string, to: "off" | "on") {
+    await call(`/broker/${this.id}/machine/${machine}/power/${to}`);
+  }
+
   async scenario(machine: string, scenario: string) {
     await call(`/broker/${this.id}/machine/${machine}/scenario`, { scenario });
   }

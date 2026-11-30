@@ -19,6 +19,11 @@ import (
 type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
+	// MachineOnline says whether a computer is connected; CheckHost whether it may run a coordinator.
+	MachineOnline(machine string) bool
+	CheckHost(ctx context.Context, machine string) error
+	// HostMoved: the project's coordinator runs on another computer from now on.
+	HostMoved(ctx context.Context, project, from, to string)
 }
 
 type Service struct {
@@ -43,6 +48,11 @@ func (s *Service) Create(ctx context.Context, who auth.Identity, p *pb.ProjectCr
 	if err := checkAvatar(p.Avatar); err != nil {
 		return nil, err
 	}
+	if p.CoordinatorMachine != "" {
+		if err := s.host.CheckHost(ctx, p.CoordinatorMachine); err != nil {
+			return nil, err
+		}
+	}
 	id := ids.New("p")
 	avatar := p.Avatar
 	if avatar == "" {
@@ -55,6 +65,13 @@ func (s *Service) Create(ctx context.Context, who auth.Identity, p *pb.ProjectCr
 	if err != nil {
 		return nil, err
 	}
+	if p.CoordinatorMachine != "" {
+		if err := s.q.SetProjectCoordinatorMachine(ctx, store.SetProjectCoordinatorMachineParams{ID: pr.ID, CoordinatorMachine: p.CoordinatorMachine}); err != nil {
+			return nil, err
+		}
+		pr.CoordinatorMachine = p.CoordinatorMachine
+		s.host.HostMoved(ctx, pr.ID, "", p.CoordinatorMachine)
+	}
 	s.host.Audit(ctx, who.UserID, "project.create", map[string]string{"id": pr.ID, "name": pr.Name})
 	s.Changed(ctx, pr.ID, true)
 	return s.Row(ctx, pr), nil
@@ -62,8 +79,15 @@ func (s *Service) Create(ctx context.Context, who auth.Identity, p *pb.ProjectCr
 
 // updateProject writes a project's settings from the project panel, with the same rules as a new project.
 func (s *Service) Update(ctx context.Context, who auth.Identity, p *pb.ProjectUpdate) (*pb.Project, error) {
-	if _, err := s.q.GetProject(ctx, p.Id); err != nil {
+	old, err := s.q.GetProject(ctx, p.Id)
+	if err != nil {
 		return nil, wire.Errf("not_found", "no such project")
+	}
+	move := p.CoordinatorMachine != "" && p.CoordinatorMachine != old.CoordinatorMachine
+	if move {
+		if err := s.host.CheckHost(ctx, p.CoordinatorMachine); err != nil {
+			return nil, err
+		}
 	}
 	f, err := projectFields(p.Name, p.Env, p.SessionVisibility, p.Icon, p.Color)
 	if err != nil {
@@ -83,6 +107,14 @@ func (s *Service) Update(ctx context.Context, who auth.Identity, p *pb.ProjectUp
 	})
 	if err != nil {
 		return nil, err
+	}
+	if move {
+		if err := s.q.SetProjectCoordinatorMachine(ctx, store.SetProjectCoordinatorMachineParams{ID: pr.ID, CoordinatorMachine: p.CoordinatorMachine}); err != nil {
+			return nil, err
+		}
+		pr.CoordinatorMachine = p.CoordinatorMachine
+		s.host.Audit(ctx, who.UserID, "project.coordinator_machine", map[string]string{"id": pr.ID, "from": old.CoordinatorMachine, "to": p.CoordinatorMachine})
+		s.host.HostMoved(ctx, pr.ID, old.CoordinatorMachine, p.CoordinatorMachine)
 	}
 	s.host.Audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name, "env": pr.Env})
 	s.Changed(ctx, pr.ID, true)

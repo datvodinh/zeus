@@ -8,17 +8,43 @@ which host is active), so no harness is locked in. There is no coordinator serve
 
 ## The coordinator machine
 
-Each project has one machine that runs its coordinator (`projects.coordinator_machine`). A project keeps its machine.
-A project with none yet takes one at its first wake: the first connected, approved machine that has the host's
-harness, a machine paired in the `coordinator` role before the others, then the longest paired. Capability nodes
-never host. If the machine was removed, the project takes another the same way.
+Each project has one machine that runs its coordinator (`projects.coordinator_machine`, `Project.coordinator_machine`
+on the wire). A project keeps its machine until you move it.
+
+- **Choosing it.** New Project has a Coordinator row, filled in with the first machine that can host; `project.create`
+  takes `coordinator_machine`. A project made with none takes one at its first wake: the first connected, approved
+  machine that has the host's harness, a machine paired in the `coordinator` role before the others, then the longest
+  paired. If the machine was removed, the project takes another the same way.
+- **Which machines can host.** An approved machine that has one of the host harnesses (Settings > Agents >
+  Coordinator), whatever its role, except a capability node. `Machine.can_host` says so, `Machine.host_blocker` says
+  why not (`capability`, `no_agent`), and `Machine.hosted_projects` lists the projects a machine hosts. The broker
+  refuses any other machine (`projects.CheckHost`, `fleet.CanHost`).
+- **Moving it.** The Coordinator page (Project settings > Coordinator; the cpu button on the web chat) shows the
+  machine and its state, then Move To with the other machines that can host. It sends `project.update` with the new
+  `coordinator_machine` (empty keeps the current one). The host's session lives on the machine that ran it, so the
+  project starts a new host session there with a fresh context pack. The apps do not offer a move while the
+  project's machine is off.
+- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline) or `no_host` (none yet), sent on
+  the `projects` stream when it changes.
 
 While the machine is offline the project's wakes stay queued and run when it is back: your messages are stored and
-shown, and the coordinator answers once its machine reconnects. A wake that was running when the machine dropped is
-queued again. The host's session lives on the machine that ran it, so a project that takes a new machine starts a new
-host session with a fresh context pack.
+shown, and the coordinator answers once its machine reconnects. The chat's status line reads "linux-01 is offline"
+and your last message shows "Sends when linux-01 is back". A wake that was running when the machine dropped is queued
+again.
 
-Choosing the machine in New Project and changing it later are not built yet ([gaps.md](gaps.md)).
+```mermaid
+stateDiagram-v2
+    [*] --> no_host: project made with no machine
+    [*] --> ready: machine chosen in New Project
+    no_host --> ready: first wake takes a machine
+    ready --> away: machine goes offline
+    away --> ready: machine is back, queued wakes run
+    ready --> ready: moved to another machine (new host session)
+    away --> no_host: machine removed
+    ready --> no_host: machine removed
+```
+
+A standby machine and moving a project's records are not built yet ([gaps.md](gaps.md)).
 
 ## What it does and cannot do
 

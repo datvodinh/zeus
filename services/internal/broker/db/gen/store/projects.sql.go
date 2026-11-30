@@ -422,6 +422,31 @@ func (q *Queries) ProjectAvatars(ctx context.Context) ([]ProjectAvatarsRow, erro
 	return items, nil
 }
 
+const projectsHostedOn = `-- name: ProjectsHostedOn :many
+SELECT id FROM projects WHERE coordinator_machine = $1 ORDER BY created_at
+`
+
+// The projects whose coordinator runs on a computer.
+func (q *Queries) ProjectsHostedOn(ctx context.Context, coordinatorMachine string) ([]string, error) {
+	rows, err := q.db.Query(ctx, projectsHostedOn, coordinatorMachine)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setProjectAvatar = `-- name: SetProjectAvatar :exec
 UPDATE projects SET avatar = $2 WHERE id = $1
 `

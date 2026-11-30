@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.34
+# Zeus interaction contract v1.35
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -297,6 +297,17 @@ The coordinator answers in a few lines, the threads sit behind the chat's top-ri
 - **Events.** A change to a message re-sends it on its stream with the same event id, the same kind (`chat.message`, `user.message`, `agent_message`) and its whole body, so every fold replaces it in place and no new kind is needed. `ChatMessage`, `UserMessage` and `AgentMessage` carry `marks {reactions [{emoji, by: human | coordinator | thread, thread, thread_title}], edited_ms, deleted, reply, forwarded_to {thread, thread_title, message}, forwarded_from, forwarded_from_title}`. `UserMessage.author` is `coordinator` for the coordinator's notes to a thread. Built in the broker and the iPhone app (2026-11-27); requests `message.react`, `message.edit`, `message.delete`, `message.forward`.
 - **Coordinator notes in a thread** are messages with author `coordinator`; the apps fold a run of them into one line. No wire change.
 
+## 20. The coordinator's computer (Dat, 2026-11-30: "the UI is like I am remote control Claude from my iPhone"; built)
+Each project's coordinator runs on one of your own computers (ADR 0007), and you choose which. Boards: the New Project flow (UX), design system component 54.
+- **The computer.** `Project.coordinator_machine` is the Machine id the coordinator runs on, empty until one is chosen or taken. `project.create` and `project.update` take `coordinator_machine`; empty on create lets the broker take the first computer that can host at the first turn, empty on update keeps the current one. The broker refuses a computer that is not approved, a capability node, and one with none of the coordinator's agents installed.
+- **Which computers can host.** `Machine.can_host` says a computer can run a coordinator; when it can't, `host_blocker` is `capability` or `no_agent`. `Machine.hosted_projects` lists the projects whose coordinator runs there. The row goes out again on `fleet` when either changes.
+- **State.** `Project.coordinator_state` is `ready` (its computer is connected), `away` (its computer is off) or `no_host` (no computer yet). The row goes out on `projects` when it changes. `moving` comes with the move of a project's records.
+- **New Project** has a Coordinator row: the first computer that can host is filled in, a menu chooses another, an offline one can't be chosen, one computer shows no menu, and with none the row reads "Add a Machine" and Create is off.
+- **Moving.** The Coordinator page (from Project settings) shows the computer and its state (Online, Offline), then Move To with the other computers that can host. Moving sends `project.update` with the new computer; the coordinator starts a new host session there. A project does not move while its computer is off.
+- **Away.** While the coordinator's computer is off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back". Messages are stored and answered when the computer is back.
+- **A computer for coordinators only.** `machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role does not change. Add a Machine and the computer's page have a "Runs Threads" switch: off is the `coordinator` role, which takes no agent runs, sign-ins or model probes; its runs move to your other computers. Its tile shows the projects it hosts.
+- **Not built yet:** the standby computer, moving a project's records, and the rest of component 54 (the Mochi row, the repositories list, the first messages).
+
 ## 7. Resolved questions
 
 1. Thread hopping: a thread moves between runs at a checkpoint; parallel work on other computers is another thread.
@@ -341,3 +352,4 @@ The coordinator answers in a few lines, the threads sit behind the chat's top-ri
 - v1.32: One sign-in per harness, made from the app the way the CLI signs in, held by the broker and used on every computer (Dat): one refresher, computers get the short-lived token, per-machine sign-in only as a fallback; model lists come from each harness and are kept fresh (section 17).
 - v1.33: Projects are a chat list (Dat): a Mochi avatar per project, last message, unread and open-question counts, pinned, muted and archived, live on a `projects` stream (section 18). Approved with the hub boards: a thread opens as a sheet; Details has no State row.
 - v1.34: Short answers, threads one tap away, message actions (Dat, the Chat and Thread Audit): the coordinator answers in three sentences at most and summarizes one line per thread, thread posts are milestones of at most 280 characters, the plan's current step on the thread (`plan_step`), reactions (five emoji, agents too), reply, forward, edit and delete, each re-sending the message under its id with `marks` (section 19).
+- v1.35: The coordinator's computer (Dat, ADR 0007): a project's coordinator runs on one of your own computers, chosen in New Project and moved from the Coordinator page; the chat says when that computer is off; a computer can be for coordinators only ("Runs Threads" off) (section 20).

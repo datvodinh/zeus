@@ -23,10 +23,13 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
   const [env, setEnv] = useState("dev");
   const [on, setOn] = useState<string[]>([]);
   const [agents, setAgents] = useState(false);
+  // Off: the computer runs coordinators only, so its environment and agents don't apply.
+  const [threads, setThreads] = useState(true);
   const [err, setErr] = useState("");
   const id = machine?.id;
   useLayoutEffect(() => {
     setAgents(false);
+    setThreads(true);
     setErr("");
     setEnv(machine?.env || "dev");
     setOn(machine ? offeredBy(machine).filter((h) => h !== "codex") : []);
@@ -42,6 +45,7 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
         decision,
         env: decision === "approve" ? env : "",
         harnesses: decision === "approve" ? offered.filter((h) => on.includes(h)) : [],
+        role: decision === "approve" && !threads ? "coordinator" : "",
       });
       if (decision === "approve") {
         toast(`${machine.name} is ready`);
@@ -60,6 +64,8 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
     toggle: (h: string, x: boolean) => setOn((was) => (x ? [...was, h] : was.filter((y) => y !== h))),
     agents,
     setAgents,
+    threads,
+    setThreads,
     err,
     decide,
   };

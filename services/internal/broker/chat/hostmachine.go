@@ -2,7 +2,6 @@ package chat
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -90,7 +89,7 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *fleet.Ma
 	}
 	var best *fleet.Machine
 	for _, m := range ms {
-		if !CanHost(m, harness) {
+		if ok, _ := fleet.CanHost(m, []string{harness}); !ok {
 			continue
 		}
 		d := s.online.Get(m.ID)
@@ -115,13 +114,8 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *fleet.Ma
 		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project, HostIndex: cs.HostIndex, HostSession: "", SwitchedUntil: cs.SwitchedUntil})
 	}
 	s.logger.Info("coordinator machine", "project", project, "machine", best.ID)
+	s.host.HostChanged(ctx, project, pr.CoordinatorMachine, best.ID)
 	return best
-}
-
-// CanHost says whether a computer may run a coordinator on a harness: approved, not a capability node, and it has
-// the harness.
-func CanHost(m store.Machine, harness string) bool {
-	return m.Status == "approved" && m.Role != "capability" && slices.Contains(fleet.FactsOf(m).Harnesses, harness)
 }
 
 // FromMachine takes a coordinator method from a paired computer's socket. Only the computer that runs a wake speaks
@@ -175,8 +169,28 @@ func (s *Coordinator) runs(machine, wake string) bool {
 	return false
 }
 
-// MachineOnline starts what waited for a computer.
-func (s *Coordinator) MachineOnline() { s.kickWakes() }
+// MachineOnline starts what waited for a computer, and its projects show their coordinator is back.
+func (s *Coordinator) MachineOnline(ctx context.Context, machine string) {
+	s.kickWakes()
+	s.hostedChanged(ctx, machine)
+}
+
+// hostedChanged sends the rows of the projects a computer hosts: their coordinator came back or went away.
+func (s *Coordinator) hostedChanged(ctx context.Context, machine string) {
+	ps, _ := s.q.ProjectsHostedOn(ctx, machine)
+	for _, p := range ps {
+		s.host.HostChanged(ctx, p)
+	}
+}
+
+// HostMoved: you moved a project to another computer. Its host session stayed behind, so the next turn starts a new
+// one there with the context pack.
+func (s *Coordinator) HostMoved(ctx context.Context, project string) {
+	if cs, err := s.q.GetCoordinatorState(ctx, project); err == nil && cs.HostSession != "" {
+		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project, HostIndex: cs.HostIndex, HostSession: "", SwitchedUntil: cs.SwitchedUntil})
+	}
+	s.kickWakes()
+}
 
 // MachineGone puts the wakes a computer was running back in the queue: they wait for it.
 func (s *Coordinator) MachineGone(ctx context.Context, machine string) {
@@ -197,4 +211,5 @@ func (s *Coordinator) MachineGone(ctx context.Context, machine string) {
 			s.coordWorking(ctx, w.ProjectID, w.ID, false)
 		}
 	}
+	s.hostedChanged(ctx, machine)
 }

@@ -20,15 +20,15 @@ in the pull request that closes it.
 | Sign-in audit | Every sign-in audited | Sign-ins are not written to `audit` | `broker/auth` |
 | Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/desktop/src-tauri` |
 
-## The coordinator on your machine (ADR 0007, 2026-11-30; steps 1 and 2 built)
+## The coordinator on your machine (ADR 0007, 2026-11-30; steps 1 and 2 and choosing the machine built)
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Choosing the coordinator machine | New Project picks the machine (filled in with the always-on one) and you can change it later | The broker picks at the project's first wake and keeps it; no wire field and no screen. A project whose machine is offline shows nothing about it: its messages wait |
+| Standby and a project that moves with its records | An optional standby machine takes over when the coordinator machine is away; moving a project copies its records (`coordinator_state: moving`) | You choose the machine in New Project and move it from the Coordinator page (contract 20); the records are still in the broker, so a move only starts a new host session, and there is no standby |
 | The broker stores no conversation | Chat, threads, the event log, the Inbox, policy, placement, schedules, memory and files live on the coordinator machine; the broker relays | All of it is still in the broker's Postgres; only the coordinator's turns moved to the machine |
 | Sign-ins on the coordinator machine | Harness subscription sign-ins are found and saved only on a coordinator machine and handed to your other machines sealed; the broker never stores one | The broker's vault still holds shared sign-ins and leases the host's model login to the coordinator machine for each turn |
 | Grants for other secrets | The machine that runs a harness gets env sets, API keys and git tokens from the secrets service against a grant the coordinator machine signs | The broker leases them itself |
-| Relay, standby, backup, moving a project | Outbound-only machines behind a relay, an optional standby with an encrypted copy, a sealed backup, moving a project by copying its records | None of it |
+| Relay and backup | Outbound-only machines behind a relay, an encrypted copy on the standby, a sealed backup | None of it |
 | Several workspaces on one broker | Workspace ids on every broker row, a key and CA per workspace | One owner, one broker |
 | Coordinators talking to each other | Coordinators of one owner's projects message each other through the relay | Only threads message each other |
 | `coord.hello` | Gone with the coordinator service | The message is still in `proto/` and nothing sends or answers it; it leaves with the next wire change |

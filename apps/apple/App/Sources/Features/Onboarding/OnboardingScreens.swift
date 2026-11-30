@@ -191,10 +191,12 @@ struct ProjectDraft {
     var name = ""
     var submit = 0
     var busy = false
-    var ready: Bool { !busy && !name.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// The computer its coordinator runs on; a project needs one.
+    var host = ""
+    var ready: Bool { !busy && !host.isEmpty && !name.trimmingCharacters(in: .whitespaces).isEmpty }
 }
 
-/// New Project: name, repositories, machines and environment.
+/// New Project: name, the coordinator's computer, repositories, machines and environment.
 struct NewProjectFields: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -207,9 +209,13 @@ struct NewProjectFields: View {
     @State private var look = ""
     @State private var tone = "1"
     @State private var err = ""
+    @State private var chosen = ""
+    @State private var addMachine = false
 
     var body: some View {
-        let machines = client.fleet().machines.filter { $0.status == "approved" }
+        let machines = client.fleet().machines.filter { $0.status == "approved" && $0.role != "coordinator" }
+        let can = CoordinatorRow.eligible(client.fleet().machines)
+        let host = can.hosts.contains { $0.id == chosen } ? chosen : can.first
         VStack(alignment: .leading, spacing: Theme.S.section) {
             Group2 {
                 Cell("Name") {
@@ -227,6 +233,9 @@ struct NewProjectFields: View {
                         .accessibilityLabel("Name")
                         .accessibilityIdentifier("project-name")
                 }
+            }
+            Group2 {
+                CoordinatorRow(hosts: can.hosts, chosen: host, choose: { chosen = $0 }, add: { addMachine = true })
             }
             if !repos.isEmpty {
                 Group2(head: "Repositories") {
@@ -261,6 +270,8 @@ struct NewProjectFields: View {
             if !err.isEmpty { Text(err).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 16) }
         }
         .onChange(of: draft.submit) { _, _ in create() }
+        .onChange(of: host, initial: true) { _, now in draft.host = now }
+        .sheet(isPresented: $addMachine) { AddMachineSheet() }
         .task {
             if let r = try? await client.call(.repoList(.init()), { if case .repos(let x) = $0 { x } else { nil } }) { repos = r.repos }
         }
@@ -269,7 +280,7 @@ struct NewProjectFields: View {
 
     private func create() {
         let n = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !n.isEmpty, !draft.busy else { return }
+        guard !n.isEmpty, !draft.host.isEmpty, !draft.busy else { return }
         draft.busy = true
         err = ""
         Task {
@@ -282,6 +293,7 @@ struct NewProjectFields: View {
                             $0.repos = repos.filter(picked.contains)
                             $0.machines = machine == "all" ? [] : [machine]
                             $0.env = env
+                            $0.coordinatorMachine = draft.host
                             if !look.isEmpty { $0.avatar = "\(look)-\(tone)" }
                         }), { if case .project(let x) = $0 { x } else { nil } })
                 await model.loadProjects()
