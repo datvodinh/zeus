@@ -306,6 +306,7 @@ Each project's coordinator runs on one of your own computers (ADR 0007), and you
 - **Moving.** The Coordinator page (from Project settings) shows the computer and its state (Online, Offline), then Move To with the other computers that can host. Moving sends `project.update` with the new computer; the coordinator starts a new host session there. A project does not move while its computer is off.
 - **Away.** While the coordinator's computer is off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back". Messages are stored and answered when the computer is back.
 - **A computer for coordinators only.** `machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role does not change. Add a Machine and the computer's page have a "Runs Threads" switch: off is the `coordinator` role, which takes no agent runs, sign-ins or model probes; its runs move to your other computers. Its tile shows the projects it hosts.
+- **Asking the computer.** `relay.call {project, host_info}` reaches the project's computer through the broker and returns its `HostInfo` (machine, daemon version, harnesses, running turns), or `unavailable` with reason `no_host`, `away` or `timeout`. No screen uses it yet.
 - **Not built yet:** the standby computer, moving a project's records, and the rest of component 54 (the Mochi row, the repositories list, the first messages).
 
 ## 7. Resolved questions

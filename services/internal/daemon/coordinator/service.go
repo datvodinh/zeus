@@ -63,6 +63,12 @@ func New(cfg Config, log *slog.Logger) *Service {
 // Count is how many wakes run now.
 func (s *Service) Count() int { return int(s.running.Load()) }
 
+// HasHome says whether this computer has run a coordinator turn before: the hosts' folders are there.
+func (s *Service) HasHome() bool {
+	es, err := os.ReadDir(filepath.Join(s.cfg.Home, "homes"))
+	return err == nil && len(es) > 0
+}
+
 const brief = `You are the coordinator of a project where agents work on several computers. You talk with the person in the project
 chat and start, steer and close threads; workers on paired computers do the work. You answer or delegate, you never
 do the work yourself. Rules:
