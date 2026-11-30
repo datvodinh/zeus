@@ -6,6 +6,7 @@ package protocol.v1;
 
 import "protocol/v1/common.proto";
 import "protocol/v1/files.proto";
+import "protocol/v1/git.proto";
 import "protocol/v1/logins.proto";
 import "protocol/v1/schedules.proto";
 
@@ -62,6 +63,7 @@ message StreamEvent {
     ModelsUpdated models_updated = 45;
     LoginStep login_step = 46;
     LoginChanged login_changed = 47;
+    PullRequestChanged pull_request_changed = 48;
     Other other = 99;
   }
 }
@@ -137,6 +139,8 @@ message UserMessage {
   MessageMarks marks = 3;
   // human | coordinator; empty is human.
   string author = 4;
+  // The lines of a diff you asked about.
+  Quote quote = 5;
 }
 
 // ThreadStarted posts a card in chat and Threads.

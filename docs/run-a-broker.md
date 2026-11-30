@@ -50,6 +50,8 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-schedule-jitter` | `BROKER_SCHEDULE_JITTER` | `1m` | Random delay for schedules due on the hour |
 | `-schedule-retry` | `BROKER_SCHEDULE_RETRY` | `30s` | Delay before retrying a failed scheduled run |
 | `-checkpoint-max` | `BROKER_CHECKPOINT_MAX_BYTES` | 200 MiB | Largest checkpoint a move carries |
+| `-pull-poll` | `BROKER_PULL_POLL` | `1m` | Ask GitHub about an open pull request this often while an app shows a chat or thread that names it |
+| `-pull-idle` | `BROKER_PULL_IDLE` | `10m` | The same otherwise |
 | `-checkpoint-keep` | `BROKER_CHECKPOINT_KEEP` | `168h` | Keep a resolved thread's checkpoints this long |
 
 Optional features read the environment only:
@@ -57,6 +59,8 @@ Optional features read the environment only:
 - Email codes: `BROKER_SMTP_URL`, `BROKER_MAIL_FROM`. Without SMTP, codes go to `<data>/mail-outbox.jsonl`.
 - GitHub sign-in and the GitHub App: `BROKER_GITHUB_CLIENT_ID`, `BROKER_GITHUB_CLIENT_SECRET`, `BROKER_GITHUB_APP_ID`,
   `BROKER_GITHUB_APP_KEY_FILE` (and `BROKER_GITHUB_WEB_URL`, `BROKER_GITHUB_API_URL` for GitHub Enterprise or tests).
+  The App needs Contents and Pull requests (read and write), and Checks and Commit statuses (read) to show a pull
+  request's checks; without the last two everything else works and the apps leave the checks out.
 - Live screens: `BROKER_LIVEKIT_URL`, `BROKER_LIVEKIT_API_KEY`, `BROKER_LIVEKIT_API_SECRET`.
 - Sign in with Apple: `BROKER_APPLE_CLIENT_ID`, `BROKER_APPLE_TEAM_ID`, `BROKER_APPLE_KEY_ID`, `BROKER_APPLE_KEY_FILE`.
 - Native apps: `BROKER_APPLE_APP_IDS` (team-prefixed bundle ids, comma separated) for passkeys and the app handoff,

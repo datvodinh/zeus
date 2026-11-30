@@ -308,6 +308,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		}
 	case *pb.Event_RunPushBranch:
 		go d.runner.PushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
+	case *pb.Event_DiffGet:
+		go d.runner.Diff(context.WithoutCancel(ctx), k.DiffGet)
 	case *pb.Event_DaemonUpdate:
 		go d.updater.Offer(d.logins.Life(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:

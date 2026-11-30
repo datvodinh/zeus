@@ -63,6 +63,9 @@ impl Core {
     pub fn threads(&self, project: &str) -> String {
         json(&self.0.threads(project))
     }
+    pub fn pulls(&self, project: &str) -> String {
+        json(&self.0.pulls(project))
+    }
     pub fn inbox(&self) -> String {
         json(&self.0.inbox())
     }

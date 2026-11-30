@@ -589,6 +589,8 @@ public protocol CoreProtocol: AnyObject, Sendable {
     
     func markLoaded(stream: String) 
     
+    func pulls(project: String)  -> [PullVm]
+    
     /**
      * Loads a snapshot from the disk cache into this (empty) core. False when it can't be read.
      */
@@ -734,6 +736,16 @@ open func markLoaded(stream: String)  {try! rustCall() {
         FfiConverterString.lower(stream),uniffiCallStatus
     )
 }
+}
+    
+open func pulls(project: String) -> [PullVm]  {
+    return try!  FfiConverterSequenceTypePullVm.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_pulls(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(project),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -988,6 +1000,31 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypePullVm: FfiConverterRustBuffer {
+    typealias SwiftType = [PullVm]
+
+    public static func write(_ value: [PullVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePullVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PullVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PullVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePullVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeThreadVm: FfiConverterRustBuffer {
     typealias SwiftType = [ThreadVm]
 
@@ -1082,6 +1119,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_mark_loaded() != 62472) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_pulls() != 23258) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_restore() != 35532) {

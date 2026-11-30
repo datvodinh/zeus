@@ -34,6 +34,15 @@ extension Client {
         return v
     }
 
+    /// The project's pull requests the core knows, for the chips that name them.
+    public func pulls(_ project: String) -> [PullVm] {
+        track(Streams.chat(project))
+        if let v = views.pulls[project] { return v }
+        let v = core.pulls(project: project)
+        views.pulls[project] = v
+        return v
+    }
+
     public func inbox() -> InboxView {
         track(Streams.inbox)
         return core.inbox()
@@ -52,10 +61,12 @@ final class ViewCache {
     var chats: [String: ChatView] = [:]
     var threads: [String: ThreadView] = [:]
     var lists: [String: [ThreadVm]] = [:]
+    var pulls: [String: [PullVm]] = [:]
 
     func clear() {
         chats.removeAll(keepingCapacity: true)
         threads.removeAll(keepingCapacity: true)
         lists.removeAll(keepingCapacity: true)
+        pulls.removeAll(keepingCapacity: true)
     }
 }

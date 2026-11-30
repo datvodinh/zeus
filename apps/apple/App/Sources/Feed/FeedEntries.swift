@@ -26,6 +26,7 @@ struct FeedSight {
     var openThought = ""
     var turnMs: [String: Int64] = [:]
     var tagged: Set<String> = []
+    var pulls: [PullVm] = []
 }
 
 extension FeedEntry {
@@ -69,6 +70,8 @@ extension FeedEntry {
                 return !s.inThread && !s.tagged.contains(t.id)
             case .approval(_, _, let a):
                 return a.status == "pending"
+            case .output(_, _, let o):
+                return !(s.inThread && s.pulls.opened(o) != nil)
             case .finished(_, _, _, let failed, _):
                 return !(s.inThread && failed && s.failedThread)
             case .turnEnd(let id, _, let reason):

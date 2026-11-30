@@ -1,0 +1,67 @@
+package webstack
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"example.com/app/e2e/codehost"
+)
+
+// codeHostRoutes are what a person does on the code host while the apps watch: the pull requests as they stand there.
+func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
+	host := func(r *http.Request) (*codehost.Host, error) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil && wb.code == nil {
+			err = errors.New("start the broker with codeHost")
+		}
+		if err != nil {
+			return nil, err
+		}
+		return wb.code, nil
+	}
+	mux.HandleFunc("POST /broker/{id}/pull", func(w http.ResponseWriter, r *http.Request) {
+		h, err := host(r)
+		var in struct {
+			ID   string        `json:"id"`
+			Pull codehost.Pull `json:"pull"`
+		}
+		if err == nil {
+			err = json.NewDecoder(r.Body).Decode(&in)
+		}
+		if err == nil {
+			h.API.Put(in.ID, in.Pull)
+		}
+		reply(w, map[string]bool{"ok": err == nil}, err)
+	})
+	mux.HandleFunc("GET /broker/{id}/merges", func(w http.ResponseWriter, r *http.Request) {
+		h, err := host(r)
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		h.API.Mu.Lock()
+		defer h.API.Mu.Unlock()
+		reply(w, append([]map[string]any{}, h.API.Merges...), nil)
+	})
+}
+
+// offRoute stops a machine's daemon, as a computer that is turned off.
+func (ws *webStack) offRoute(mux *http.ServeMux) {
+	mux.HandleFunc("POST /broker/{id}/machine/{name}/off", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		ws.mu.Lock()
+		m := wb.machines[r.PathValue("name")]
+		ws.mu.Unlock()
+		if m == nil {
+			reply(w, nil, errors.New("no such machine"))
+			return
+		}
+		m.Proc.Stop()
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+}

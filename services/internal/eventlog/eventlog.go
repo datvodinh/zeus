@@ -91,7 +91,7 @@ var kindNames = map[protoreflect.Name]string{
 	"output_added": "output.added", "peer_message": "peer_message",
 	"brief_posted": "brief.posted", "computer": "computer", "usage": "usage.updated", "login_required": "login.required",
 	"host_changed": "coordinator.host_changed", "model_changed": "thread.model_changed", "quiet_line": "quiet_line",
-	"decision": "decision", "schedule_event": "schedule.event", "step": "step", "other": "other",
+	"decision": "decision", "pull_request_changed": "pr.changed", "schedule_event": "schedule.event", "step": "step", "other": "other",
 }
 
 // detailsOnly are the kinds shown only in Details, never in the conversation.
@@ -268,6 +268,13 @@ func (l *Log) Unsubscribe(stream string, sub *Sub) {
 	l.smu.Lock()
 	defer l.smu.Unlock()
 	delete(l.subs[stream], sub)
+}
+
+// Watched says someone is subscribed to the stream now.
+func (l *Log) Watched(stream string) bool {
+	l.smu.RLock()
+	defer l.smu.RUnlock()
+	return len(l.subs[stream]) > 0
 }
 
 func (l *Log) publish(ev *pb.StreamEvent) {

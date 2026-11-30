@@ -100,6 +100,13 @@ in the pull request that closes it.
 | --- | --- | --- | --- |
 | Web client | The web app shows reactions, replies, forwards, edits and deletes and their hold menu | The wire types are generated; the web app draws the messages as before, without marks or actions | `apps/client` |
 
+## Git in the chat (contract 21, 2026-11-30)
+
+| Area | Designed | Built |
+| --- | --- | --- |
+| Checks | The page lists a pull request's checks | Built; the GitHub App must be given Checks and Commit statuses (read) and its installation must accept them, and until then the page has no checks row |
+| Desktop | | The Tauri desktop app shows the web's window over the app, not a window of its own |
+
 ## Memory and project files
 
 | Gap | Design | Built |

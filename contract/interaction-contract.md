@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.38
+# Zeus interaction contract v1.39
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -311,6 +311,17 @@ Each project's coordinator runs on one of your own computers (ADR 0007), and you
 - **Asking the computer.** `relay.call {project, host_info}` reaches the project's computer through the broker and returns its `HostInfo` (machine, daemon version, harnesses, running turns, and since v1.37 `records`: the state of the database that computer keeps its projects' records in, `starting`, `ready` or `failed` with the reason, and since v1.38 `schema`, the version of its schema once the project side runs on it), or `unavailable` with reason `no_host`, `away` or `timeout`. No screen uses it yet.
 - **Not built yet:** the standby computer, moving a project's records, and the rest of component 54 (the Mochi row, the repositories list, the first messages).
 
+## 21. Git in the chat (Dat, 2026-11-30: "I don't even need the title, just the number and the hashtag")
+Pull requests, what they change and merging them live in the conversation. There is no Git screen, list or tab. Board: Git in the Chat v3 (UX), design system v2.5 (component 55).
+- **In the sentence.** An agent names a pull request as `[#142](pr:<owner>/<repo>#142)`; an address on the code host reads the same. The apps draw a mark by state (open, draft, merged, closed) and the number, never the title. A commit is `[a1b2c3d](commit:<owner>/<repo>@<sha>)` and opens on the code host. Only the project's own pull requests (its repositories, or one its threads opened) are chips; any other becomes a plain link to the code host.
+- **A thread's work.** Before it is a pull request, a thread's changes show as one chip under its last message: `+84 −12`, gray (`Thread.changes {files, additions, deletions, as_of_ms}`). Pull requests the thread opened stand before it in the same row.
+- **The page.** A chip opens the pull request (a pushed page on the iPhone, the pane on the Mac and the web): title, state, thread, branch, checks, files, and Merge pinned at the end. Checks open by themselves when one failed. Unpushed work opens the same page as Changes, with no checks and no Merge; when its computer is off it shows the last saved turn and says so.
+- **The diff.** One file per page on the iPhone, unified; every file stacked in the pane, and a window of its own with the files beside it, Unified or Split. Holding lines (dragging the gutter with a pointer) offers Ask the Thread, which puts the lines on the composer as a quote.
+- **Asking about lines.** `chat.send` is unchanged; `thread.send` takes `quote {path, start_line, end_line, side: new | old, text}` and the thread's message carries it. The agent reads the lines, with their place, before your words. There are no comments or approvals on the code host.
+- **Merging is yours.** Only an app may merge, the app asks once, and the question names the branches. Merge is off while a check fails or runs, and the broker refuses with a reason (`not_open`, `checks_failed`, `checks_running`, `head_moved`, `blocked`) whatever the app shows. On a production project it needs a fresh passkey step-up.
+- **State.** `pr.changed {pull_request}`, id `pr:<owner>/<repo>#<number>`, on every chat and thread stream that names it: `PullRequest {repo, number, state: open | draft | merged | closed, files, additions, deletions, checks: passed | failed | running | none | unknown, title, url, head, base, head_sha, thread, thread_title, project, checked_ms}`. It draws no row. The broker asks the code host when a pull request is first named, when you open it, and while it can still change (every minute while an app shows a stream that names it, every ten otherwise).
+- **Requests.** `pr.get`, `pr.files {page}` (files with unified patches, read through and stored nowhere), `pr.checks` (`denied` when the GitHub App may not read checks; the apps leave the row out and Merge stays on), `pr.merge {head_sha}`, `thread.diff` (the thread's work against its base: live from its computer, else its last saved turn, else none).
+
 ## 7. Resolved questions
 
 1. Thread hopping: a thread moves between runs at a checkpoint; parallel work on other computers is another thread.
@@ -359,3 +370,4 @@ Each project's coordinator runs on one of your own computers (ADR 0007), and you
 - v1.36: Sign-ins stay on your computers (Dat, ADR 0007): a harness subscription sign-in is kept on the computer it was made on and reaches your other computers sealed for each one's key; the broker stores none; runs wait by name for a keeper that is off (section 17).
 - v1.37: The records database (ADR 0007): the computer that hosts a project opens a database for its records and says how it is in `HostInfo.records`. No screen shows it yet; the records themselves move in the next steps (section 20).
 - v1.38: The project side on the computer (ADR 0007): `HostInfo.records.schema` is the version of the records' schema once that computer's project side runs on them. Two wire types for routing a project to its computer, which nothing sends yet: `RelayCall.request` and `HostFrame`. No screen changes.
+- v1.39: Git in the chat (Dat, the Git in the Chat boards): pull requests as a mark and a number in the sentence, a thread's changes as one chip, one page with checks, files, diff and Merge, asking a thread about lines (`quote`), `pr.changed` and the `pr.*` and `thread.diff` requests (section 21).

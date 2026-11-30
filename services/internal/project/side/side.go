@@ -50,6 +50,9 @@ type Config struct {
 	ScheduleJitter, ScheduleRetryBackoff time.Duration
 	CheckpointMaxBytes                   int64
 	CheckpointKeep                       time.Duration
+	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
+	// otherwise.
+	PullPoll, PullIdle time.Duration
 }
 
 // WithDefaults fills what is unset with the usual timings and limits.
@@ -62,6 +65,8 @@ func (c Config) WithDefaults() Config {
 	set(&c.HandBack, 120*time.Second)
 	set(&c.Retention, 30*24*time.Hour)
 	set(&c.CheckpointKeep, 7*24*time.Hour)
+	set(&c.PullPoll, time.Minute)
+	set(&c.PullIdle, 10*time.Minute)
 	set(&c.ApprovalTTL, 30*time.Minute)
 	set(&c.QuestionWait, 2*time.Minute)
 	set(&c.ScheduleJitter, time.Minute)
@@ -129,6 +134,7 @@ type Side struct {
 	online  *computers.Online
 	logger  *slog.Logger
 	control Control
+	stepUp  seam.StepUp
 	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastCompact the event
 	// compaction (Tick's goroutine only).
 	lastMemoryTick, lastFilesUpkeep, lastCompact time.Time
@@ -136,7 +142,7 @@ type Side struct {
 
 // New builds the project side.
 func New(cfg Config, d Deps) *Side {
-	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control}
+	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp}
 	q, pool, online := d.Q, d.Pool, d.Online
 	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, d.Log, scheduleHost{s})
 	s.Memory = memory.New(q, d.Log, memoryHost{s})
@@ -150,14 +156,14 @@ func New(cfg Config, d Deps) *Side {
 	s.Steps = threads.NewSteps(q, d.Log, d.Blobs, d.Logger)
 	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})
 	s.Nodes = nodes.New(q, online, nodesHost{s})
-	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Logger, forgeHost{threadsHost{s}})
+	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Log, online, d.Blobs, d.Logger, forgeHost{threadsHost{s}})
 	s.Hub = threads.NewHub(q, pool, d.Log, d.Leases, online, d.Logger, threads.Parts{
 		Agents: s.Agents, Checkpoints: s.Checkpoints, Credentials: d.Credentials,
 		Desktops: s.Desktops, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes, Schedules: s.Schedules,
 		Steps: s.Steps,
 	}, hubHost{threadsHost{s}})
 	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
-	s.Messages = chat.NewMessages(q, d.Log, s.Hub, hubHost{threadsHost{s}})
+	s.Messages = chat.NewMessages(q, d.Log, s.Hub, s.Forge, hubHost{threadsHost{s}})
 	s.Coordinator = chat.NewCoordinator(q, d.Log, d.Leases, online, d.Logger, chat.Parts{
 		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
 		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, Logins: d.Logins,
@@ -165,10 +171,11 @@ func New(cfg Config, d Deps) *Side {
 	return s
 }
 
-// Start requeues what a stop interrupted and runs the coordinator's loop until ctx ends.
+// Start requeues what a stop interrupted and runs the coordinator's loop and the pull requests' until ctx ends.
 func (s *Side) Start(ctx context.Context) {
 	_ = s.q.RequeueRunningWakes(ctx)
 	go s.Coordinator.Loop(ctx)
+	go s.Forge.Poll(ctx, s.cfg.PullPoll, s.cfg.PullIdle)
 }
 
 // Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,
@@ -212,9 +219,10 @@ func (s *Side) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.
 		s.logger.Error("append event", "stream", stream, "err", err)
 		return ev
 	}
-	if project, ok := strings.CutPrefix(stream, "chat:"); ok {
+	if project, ok := strings.CutPrefix(stream, "chat:"); ok && ev.GetPullRequestChanged() == nil {
 		s.Projects.Changed(ctx, project, false)
 	}
+	s.Forge.Seen(ctx, stream, out)
 	return out
 }
 

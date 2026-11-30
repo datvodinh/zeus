@@ -61,6 +61,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait, Retention: cfg.Retention,
 		ScheduleJitter: cfg.ScheduleJitter, ScheduleRetryBackoff: cfg.ScheduleRetryBackoff,
 		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep,
+		PullPoll: cfg.PullPoll, PullIdle: cfg.PullIdle,
 	}, side.Deps{
 		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Online: online, Logger: s.logger,
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth,

@@ -23,6 +23,7 @@ struct Composer: View {
     @State private var busy = false
     @State private var dictation = Dictation()
     @State private var attaching = false
+    @State private var here = false
     @FocusState private var focused: Bool
 
     /// Files wait in the tray for the next message (the project chat on iPhone).
@@ -31,10 +32,17 @@ struct Composer: View {
     private var editing: MessageRef? { MessageActions.shared.editing.flatMap { $0.stream == stream ? $0 : nil } }
     private var replying: MessageRef? { MessageActions.shared.replying.flatMap { $0.stream == stream ? $0 : nil } }
 
+    /// The thread this bar writes to, when it is one, and the lines you asked it about.
+    private var quoted: String { stream.hasPrefix("thread:") ? String(stream.dropFirst("thread:".count)) : "" }
+    private var quote: Protocol_V1_Quote? { Quotes.shared.held[quoted] }
+
     var body: some View {
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
         VStack(alignment: .leading, spacing: 6) {
+            if let q = quote {
+                QuoteChip(path: q.path, from: q.startLine, to: q.endLine) { Quotes.shared.held[quoted] = nil }
+            }
             if let q = nav.answering {
                 answeringChip(q)
             } else if editing != nil {
@@ -84,6 +92,12 @@ struct Composer: View {
         .padding(.bottom, nav.desk ? 20 : 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        .modifier(Arrived(here: $here))
+        .onChange(of: here && !quoted.isEmpty && Quotes.shared.asked == quoted, initial: true) { _, now in
+            guard now else { return }
+            Quotes.shared.asked = ""
+            focused = true
+        }
         .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
         .onChange(of: nav.current.count) { was, now in if now > was { focused = false } }
         .onChange(of: editing?.id) { _, now in

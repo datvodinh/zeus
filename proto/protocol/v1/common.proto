@@ -5,6 +5,7 @@ syntax = "proto3";
 package protocol.v1;
 
 import "protocol/v1/files.proto";
+import "protocol/v1/git.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
 
@@ -119,6 +120,8 @@ message Thread {
   // The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
   // the first plan.
   string plan_step = 23;
+  // What its work changes against its base, as of its last saved turn; unset before one, or without a repository.
+  Changes changes = 24;
 }
 
 // Run is one agent execution on one machine (Details only).

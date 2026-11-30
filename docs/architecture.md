@@ -141,7 +141,7 @@ carries **protojson** text frames.
 | File | Contents |
 | --- | --- |
 | `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, idem, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
-| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
+| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files`, `git` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
 | `common.proto` | Records several features share: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Usage`, capability commands |
 | `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
 
@@ -171,8 +171,8 @@ moves the head on by their count and inserts every row at its seq, all or none.
 
 | Stream | Carries |
 | --- | --- |
-| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), decisions, quiet lines, host changes, briefs |
-| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, turn ends, placement and moves, computer-use steps, screen info, peer messages, outputs |
+| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), decisions, quiet lines, host changes, briefs, the pull requests it names (`pr.changed`) |
+| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, turn ends, placement and moves, computer-use steps, screen info, peer messages, outputs, the pull requests it names |
 | `inbox` | `approval.requested` / `approval.resolved`, sign-in rows |
 | `fleet` | `computer.joined`, `computer.offline`, `computer.updated` |
 | `schedules:<project>` | `schedule.*` events |

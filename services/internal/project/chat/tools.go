@@ -45,6 +45,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		pointsAtThreads := len(cm.ThreadRefs) > 0
 		var inline []string
 		cm.Text, inline = s.Messages.ThreadTags(ctx, project, cm.Text)
+		cm.Text = s.Messages.forge.Links(ctx, project, cm.Text)
 		for _, id := range inline {
 			if !slices.Contains(cm.ThreadRefs, id) {
 				cm.ThreadRefs = append(cm.ThreadRefs, id)
@@ -93,7 +94,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		}
 		return out(map[string]bool{"ok": true})
 	case "message_thread":
-		id, err := s.Hub.Message(ctx, str("thread"), str("text"), "coordinator", "Coordinator", args["steer"] == true, "")
+		id, err := s.Hub.Message(ctx, threads.Message{Thread: str("thread"), Text: str("text"), Trust: "coordinator", Name: "Coordinator", Steer: args["steer"] == true})
 		if err != nil {
 			return "", err
 		}

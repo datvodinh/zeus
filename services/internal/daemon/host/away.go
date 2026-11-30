@@ -55,9 +55,9 @@ func (away) AppToken(context.Context, []string) (string, time.Time, error) {
 	return "", time.Time{}, errAway
 }
 
-func (away) OpenPullRequest(context.Context, string, seam.PullRequest) (seam.Opened, error) {
-	return seam.Opened{}, errAway
-}
+func (away) ChecksToken(context.Context, []string) (string, error) { return "", errAway }
+
+func (away) On(string, string) seam.Repo { return awayRepo{} }
 
 func (away) MachineView(_ context.Context, m store.Machine) *pb.Machine {
 	return &pb.Machine{Id: m.ID, Name: m.Name}
@@ -68,3 +68,14 @@ func (away) DecideMachine(context.Context, who.Identity, string, string) error {
 func (away) MachinesChanged(context.Context, ...string)                        {}
 func (away) PushApproval(*pb.Approval)                                         {}
 func (away) PushQuestion(*pb.Question)                                         {}
+
+// awayRepo is a repository this computer cannot ask GitHub about.
+type awayRepo struct{}
+
+func (awayRepo) Open(context.Context, seam.NewPull) (seam.Opened, error) {
+	return seam.Opened{}, errAway
+}
+func (awayRepo) Pull(context.Context, int) (*seam.Pull, error)        { return nil, errAway }
+func (awayRepo) Files(context.Context, int, int) ([]seam.File, error) { return nil, errAway }
+func (awayRepo) Checks(context.Context, string) ([]seam.Check, error) { return nil, errAway }
+func (awayRepo) Merge(context.Context, int, string) error             { return errAway }
