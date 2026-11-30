@@ -355,32 +355,3 @@ struct FilesScreen: View {
         }
     }
 }
-
-/// The Files row of the panel: how many files, and conflicts when there are any.
-struct FilesCount: View {
-    @Environment(Client.self) private var client
-    let project: String
-    @State private var line = ""
-
-    var body: some View {
-        Text(line)
-            .task(id: project) { await client.watching(["files:\(project)"]) }
-            .task(id: client.rev("files:\(project)")) {
-                guard
-                    let all = try? await client.call(
-                        .filesList(
-                            .with {
-                                $0.project = project
-                                $0.recursive = true
-                            }), { if case .files(let x) = $0 { x.files } else { nil } })
-                else { return }
-                let live = all.filter { !$0.path.hasPrefix(".trash/") && !$0.isDir }
-                let conflicts = live.filter { !$0.conflictOf.isEmpty }.count
-                line =
-                    live.isEmpty
-                    ? ""
-                    : "\(live.count) file\(live.count == 1 ? "" : "s")"
-                        + (conflicts > 0 ? " \u{00B7} \(conflicts) conflict\(conflicts == 1 ? "" : "s")" : "")
-            }
-    }
-}

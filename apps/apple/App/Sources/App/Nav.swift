@@ -314,10 +314,6 @@ final class Nav {
         projectsPath = []
     }
 
-    func goChat() {
-        if let p = lastProject { select(.chat(p)) }
-    }
-
     func back() {
         if compact {
             switch tab {
