@@ -8,14 +8,16 @@ struct OnboardingFlow: View {
     @Environment(Nav.self) private var nav
     @State private var step = 0
     @State private var draft = ProjectDraft()
+    @FocusState private var typing: Bool
 
     var body: some View {
         switch step {
         case 0: ConnectScreen { step = 1 }
         case 1: PairScreen(back: { step = 0 }, next: { step = 2 })
         default:
-            OnboardingPage(title: "New Project", id: "new-project-sheet", back: { step = 1 }, inline: true, pinned: true) {
-                ProjectForm(draft: draft, create: create)
+            OnboardingPage(title: "New Project", id: "new-project-sheet", back: { step = 1 }, inline: true, pinned: true, fixed: true) {
+                ProjectForm(draft: draft, create: create, typing: $typing, top: 4)
+                    .padding(.horizontal, -Theme.S.edge)
             } foot: {
                 CreateStatus(failed: draft.failed)
                 CreateButton(draft: draft, create: create)

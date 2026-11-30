@@ -6,6 +6,7 @@ struct FadeUnder: ViewModifier {
     static let edge: CGFloat = 20
     var on = true
     var top: CGFloat = 0
+    var bottom = edge
 
     func body(content: Content) -> some View {
         if on {
@@ -13,7 +14,7 @@ struct FadeUnder: ViewModifier {
                 VStack(spacing: 0) {
                     if top > 0 { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: top) }
                     Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Self.edge)
+                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: bottom)
                 }
                 .ignoresSafeArea(edges: .top)
             }

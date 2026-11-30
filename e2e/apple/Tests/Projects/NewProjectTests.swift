@@ -34,7 +34,7 @@ final class NewProjectTests: ShotCase {
         print("SIZE row \(el("mochi-row").frame) name \(el("project-name").frame) create \(el("create-project").frame) screen \(app.frame)")
 
         // Another Mochi: the row moves, and its three fills are its own.
-        let face = el("mochi-row").value as? String ?? ""
+        let face = el("mochi-row").value as? String ?? "", mochi = el("mochi-row").frame
         el("mochi-row").swipeLeft()
         try await eventually("another Mochi is in the middle") { (self.el("mochi-row").value as? String ?? "") != face }
         tap("mascot-fill-3")
@@ -50,6 +50,7 @@ final class NewProjectTests: ShotCase {
         repo("pricing-study").tap()
         XCTAssertEqual(el("project-name").value as? String, "Pricing study")
         XCTAssertTrue(el("project-coordinator").label.contains("linux-01"), el("project-coordinator").label)
+        XCTAssertEqual(el("mochi-row").frame, mochi, "only the repositories scroll")
         picture("NewProjectPicked")
 
         // The computer you choose stays, whatever you pick after it.
@@ -111,6 +112,7 @@ final class NewProjectTests: ShotCase {
         type("project-name", "Market notes")
         XCTAssertTrue(el("create-project").isHittable, "Create rides above the keyboard")
         XCTAssertTrue(el("project-name").isHittable)
+        XCTAssertLessThanOrEqual(el("coordinator-row").frame.maxY, el("create-project").frame.minY, "the Coordinator row is whole")
         picture("NewProjectTyped")
         el("project-name").typeText("\n")
         see(el("new-chat-name"))
@@ -166,5 +168,22 @@ final class NewProjectTests: ShotCase {
         XCTAssertEqual(el("create-project").frame, at)
         picture("NewProjectCreating")
         see(el("new-chat-name"), 60)
+    }
+
+    /// The sheet and the new chat at the largest Text size, for the design review.
+    func testLargestText() async throws {
+        try XCTSkipIf(wide || ProcessInfo.processInfo.environment["E2E_SHOTS"] != "1")
+        try await broker.onboarded()
+        _ = try await broker.project("Billing web")
+        try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web"])
+        try await launch(textSize: 4)
+        openSheet()
+        see(el("project-name"))
+        picture("NewProjectLarge")
+        type("project-name", "Pricing study")
+        picture("NewProjectLargeTyped")
+        el("project-name").typeText("\n")
+        see(el("new-chat-name"))
+        picture("NewChatLarge")
     }
 }

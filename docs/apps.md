@@ -265,7 +265,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   name, the coordinator's computer and the repositories. `MochiRow` is the iPhone's row (native scrolling that snaps,
   twelve looks nine times over, put back in the middle copy when it rests); `MochiGrid` is the Mac's. A repository row
   names its computers (`Repos.items`) and picking one fills an empty name. Create is pinned under the form with a line
-  over it for a failure. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
+  over it for a failure. Only the repositories scroll; with no room for the whole Coordinator row (the keyboard) the row
+  goes, and at a Text size where the form itself has no room the form scrolls. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
   the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
   Mac). On the web the sheet has no Mochi and keeps Machines and Environment, which have no settings page there.
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
