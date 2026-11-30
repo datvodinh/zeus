@@ -169,35 +169,33 @@ func (m *Machine) Calls() string {
 	return string(b)
 }
 
-// Coordinator is the coordinator service with the fake host.
-type Coordinator struct {
-	Proc     *Proc
-	FakeDir  string
-	Scenario string
-}
+// Coordinator is the computer that runs the coordinator's turns in a test: a daemon paired in the coordinator role
+// (it takes no agent runs) with the fake host.
+type Coordinator = Machine
 
-// StartCoordinator runs the coordinator against the broker.
+// StartCoordinator pairs that computer as the owner and starts its daemon. Call Owner first.
 func (b *Broker) StartCoordinator(scenario string, extraEnv ...string) *Coordinator {
-	c := &Coordinator{FakeDir: b.t.TempDir()}
-	c.Scenario = filepath.Join(c.FakeDir, "scenario.json")
-	if err := os.WriteFile(c.Scenario, []byte(scenario), 0o600); err != nil {
-		b.t.Fatal(err)
-	}
-	env := append([]string{"FAKE_SCENARIO=" + c.Scenario, "FAKE_STATE=" + c.FakeDir, "COORDINATOR_HOME=" + b.t.TempDir()}, extraEnv...)
-	c.Proc = Start(b.t, "coordinator", Bin(b.t, "coordinator"), env,
-		"-broker", b.URL, "-token-file", filepath.Join(b.DataDir, "coordinator-token"), "-harness-bin", "claude-code="+Bin(b.t, "claude"), "-harness-bin", "codex="+Bin(b.t, "codex"), "-harness-bin", "opencode="+Bin(b.t, "opencode"), "-harness-bin", "gemini-cli="+Bin(b.t, "gemini"), "-harness-bin", "grok-build="+Bin(b.t, "grok"))
-	b.t.Cleanup(func() {
-		if b.t.Failed() {
-			b.t.Logf("---- coordinator host calls ----\n%s", tail(c.Calls(), 60))
-		}
-	})
-	return c
+	b.t.Helper()
+	app := b.ownerApp()
+	defer app.Close()
+	return b.Pair(app, MachineOpts{Name: CoordinatorName, Role: "coordinator", Scenario: scenario, ExtraEnv: extraEnv})
 }
 
-// Calls returns what the fake host recorded.
-func (c *Coordinator) Calls() string {
-	b, _ := os.ReadFile(filepath.Join(c.FakeDir, "calls.jsonl"))
-	return string(b)
+// CoordinatorName is the name of the computer StartCoordinator pairs.
+const CoordinatorName = "coordinator"
+
+// CoordinatorHome is where the coordinator's hosts keep their own folders on that computer.
+func (m *Machine) CoordinatorHome() string { return filepath.Join(m.State, "coordinator") }
+
+// ownerApp opens one more app socket for the owner, for what the stack does on a test's behalf.
+func (b *Broker) ownerApp() *App {
+	b.t.Helper()
+	if b.owner == nil {
+		b.t.Fatal("the coordinator runs on a paired computer: call Owner before StartCoordinator")
+	}
+	app := b.owner.Open()
+	app.Subscribe("fleet")
+	return app
 }
 
 // PairWait waits for `daemon pair` to end.

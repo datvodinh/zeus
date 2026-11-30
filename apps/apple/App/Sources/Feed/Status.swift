@@ -153,15 +153,6 @@ extension ThreadVm {
     }
 }
 
-/// A thread's state glyph for lists, cards and the sidebar.
-struct StatusGlyph: View {
-    let thread: ThreadVm
-
-    var body: some View {
-        MarkGlyph(mark: thread.mark)
-    }
-}
-
 /// The status line under a name: glyph, then the words in 14 pt secondary, shimmering only during a turn.
 struct StatusLine: View {
     let thread: ThreadVm

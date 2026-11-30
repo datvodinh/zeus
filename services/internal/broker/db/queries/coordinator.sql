@@ -1,12 +1,20 @@
 -- name: EnqueueWake :one
 INSERT INTO wakes (id, project_id, kind, envelope) VALUES ($1, $2, $3, $4) RETURNING *;
 
--- name: ClaimWake :one
--- One running wake per project: pick the oldest queued wake of a project with nothing running.
+-- name: WaitingProjects :many
+-- Projects with a queued wake and nothing running, the longest waiting first.
+SELECT w.project_id FROM wakes w
+WHERE w.state = 'queued'
+  AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
+GROUP BY w.project_id
+ORDER BY min(w.created_at);
+
+-- name: ClaimWakeOf :one
+-- One running wake per project: take the project's oldest queued wake while nothing of it runs.
 UPDATE wakes SET state = 'running', started_at = now(), attempts = attempts + 1
 WHERE id = (
   SELECT w.id FROM wakes w
-  WHERE w.state = 'queued'
+  WHERE w.project_id = $1 AND w.state = 'queued'
     AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
   ORDER BY w.created_at
   LIMIT 1

@@ -177,10 +177,8 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	if err != nil {
 		return nil, err
 	}
-	coordToken, err := readOrCreate(filepath.Join(cfg.DataDir, "coordinator-token"), ids.Token(24))
-	if err != nil {
-		return nil, err
-	}
+	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now (ADR 0007).
+	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
 	pu, err := url.Parse(cfg.PublicURL)
 	if err != nil {
 		return nil, err
@@ -214,7 +212,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
 	}
-	s.features = newFeatures(s, cfg, pool, q, coordToken)
+	s.features = newFeatures(s, cfg, pool, q)
 	s.projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
@@ -296,7 +294,6 @@ func (s *Server) appMux() http.Handler {
 	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.files.Upload)))
 	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.files.Download)))
 	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.files.Thumb)))
-	mux.HandleFunc("GET /v1/coordinator", s.coordinator.Serve)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))

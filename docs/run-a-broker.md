@@ -72,13 +72,9 @@ Run exactly **one broker process per database**: connected sockets, approval wai
 
 ## Coordinator
 
-```sh
-coordinator -broker http://127.0.0.1:8080 -token-file <data>/coordinator-token
-```
-
-The broker writes the token file on first start. Run the coordinator on the broker host; the token lets it lease
-model logins. It needs the host harness CLIs it will use (`claude` at least) on its `PATH`. See
-[coordinator.md](coordinator.md).
+The broker runs no coordinator. Each project's coordinator runs in the daemon of one of your paired machines, so
+there is nothing to start here: pair a machine ([machines.md](machines.md)) that has the host harness CLIs
+(`claude` at least) on its `PATH`. See [coordinator.md](coordinator.md#the-coordinator-machine).
 
 ## First owner
 
@@ -108,8 +104,8 @@ Apple apps list its host as the default passkey and associated-domains host (`br
 
 ## Data folder and backups
 
-`<data>` holds `ca.key`/`ca.pem`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`,
-`coordinator-token` and the mail outbox ([architecture.md](architecture.md#storage)). Back up the database and the
+`<data>` holds `ca.key`/`ca.pem`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
+and the mail outbox ([architecture.md](architecture.md#storage)). Back up the database and the
 data folder **separately** and keep the keys out of the database backup: the database alone is useless without
 `vault.key`, and together they open every secret. Losing `ca.key` means re-pairing every machine; losing `vault.key`
 means re-entering every credential; losing `blob.key` loses checkpoints.

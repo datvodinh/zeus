@@ -36,7 +36,7 @@ run gen, update every platform, update the docs.
 
 ## Naming
 
-The product name lives only in `product.json` (ADR 0003). Binaries are `broker`, `coordinator`, `daemon`; crates
+The product name lives only in `product.json` (ADR 0003). Binaries are `broker`, `daemon`; crates
 `protocol`, `client-core`, `ffi`, `wasm`, `xtask`; npm `@app/*`; Swift package `Shared`, targets `App`, `Widgets`.
 Never add a product-name prefix to a module, package, crate, target, binary or identifier. `mise run rename` applies
 `product.json`.
@@ -50,7 +50,7 @@ The one exception is a property test for each fixed bug, beside the Go code it c
 
 | Lane | Where | Run |
 | --- | --- | --- |
-| `e2e/go` | Broker, coordinator and daemons on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap, LiveKit | `mise run e2e:go` |
+| `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap, LiveKit | `mise run e2e:go` |
 | `e2e/web` | Playwright against the built web app on real brokers, at Mac and iPhone widths | `mise run e2e:web` |
 | `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On the self-hosted Mac ([apple-runner.md](apple-runner.md)) |
 
@@ -167,7 +167,7 @@ Affected lanes (`tools/affected/affected.sh`):
 ## Releases
 
 release-please (`release-please-config.json`) keeps one release PR per component with tags `server-v*`
-(broker, coordinator, daemon), `sidecar-v*`, `apple-v*`, `desktop-v*`. The daemon is versioned with the server.
+(broker, daemon), `sidecar-v*`, `apple-v*`, `desktop-v*`. The daemon is versioned with the server.
 Signing keys (Apple, App Store Connect, the daemon release key) come from environment variables or files outside the
 repo only.
 

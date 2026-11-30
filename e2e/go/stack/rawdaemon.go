@@ -23,6 +23,8 @@ import (
 type RawDaemon struct {
 	t    *Machine
 	conn *conn
+	// Wakes are the coordinator turns the broker handed this computer.
+	Wakes chan *pb.Wake
 }
 
 // Raw connects as this machine (stop its daemon first: a second session replaces the first) and says hello.
@@ -51,8 +53,11 @@ func (m *Machine) Raw(b *Broker) *RawDaemon {
 		m.t.Fatalf("raw daemon dial: %v", err)
 	}
 	nonce := make(chan string, 1)
-	d := &RawDaemon{t: m}
+	d := &RawDaemon{t: m, Wakes: make(chan *pb.Wake, 64)}
 	d.conn = newConn(ws, func(ev *pb.Event) {
+		if w := ev.GetWake(); w != nil {
+			d.Wakes <- w
+		}
 		if c := ev.GetChallenge(); c != nil {
 			select {
 			case nonce <- c.Nonce:
@@ -81,4 +86,14 @@ func (d *RawDaemon) Try(p any) (*pb.Response, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	return d.conn.call(ctx, req)
+}
+
+// Do sends one daemon request and fails the test on error.
+func (d *RawDaemon) Do(p any) *pb.Response {
+	d.t.t.Helper()
+	res, err := d.Try(p)
+	if err != nil {
+		d.t.t.Fatalf("%T: %v", p, err)
+	}
+	return res
 }

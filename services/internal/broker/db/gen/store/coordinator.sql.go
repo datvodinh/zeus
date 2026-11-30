@@ -26,11 +26,11 @@ func (q *Queries) Audit(ctx context.Context, arg AuditParams) error {
 	return err
 }
 
-const claimWake = `-- name: ClaimWake :one
+const claimWakeOf = `-- name: ClaimWakeOf :one
 UPDATE wakes SET state = 'running', started_at = now(), attempts = attempts + 1
 WHERE id = (
   SELECT w.id FROM wakes w
-  WHERE w.state = 'queued'
+  WHERE w.project_id = $1 AND w.state = 'queued'
     AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
   ORDER BY w.created_at
   LIMIT 1
@@ -39,9 +39,9 @@ WHERE id = (
 RETURNING id, project_id, kind, envelope, state, attempts, created_at, started_at, done_at
 `
 
-// One running wake per project: pick the oldest queued wake of a project with nothing running.
-func (q *Queries) ClaimWake(ctx context.Context) (Wake, error) {
-	row := q.db.QueryRow(ctx, claimWake)
+// One running wake per project: take the project's oldest queued wake while nothing of it runs.
+func (q *Queries) ClaimWakeOf(ctx context.Context, projectID string) (Wake, error) {
+	row := q.db.QueryRow(ctx, claimWakeOf, projectID)
 	var i Wake
 	err := row.Scan(
 		&i.ID,
@@ -204,4 +204,33 @@ func (q *Queries) UpsertCoordinatorState(ctx context.Context, arg UpsertCoordina
 		arg.SwitchedUntil,
 	)
 	return err
+}
+
+const waitingProjects = `-- name: WaitingProjects :many
+SELECT w.project_id FROM wakes w
+WHERE w.state = 'queued'
+  AND NOT EXISTS (SELECT 1 FROM wakes r WHERE r.project_id = w.project_id AND r.state = 'running')
+GROUP BY w.project_id
+ORDER BY min(w.created_at)
+`
+
+// Projects with a queued wake and nothing running, the longest waiting first.
+func (q *Queries) WaitingProjects(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, waitingProjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var project_id string
+		if err := rows.Scan(&project_id); err != nil {
+			return nil, err
+		}
+		items = append(items, project_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

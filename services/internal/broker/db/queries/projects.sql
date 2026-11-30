@@ -65,3 +65,6 @@ SELECT count(*)::int FROM threads WHERE state NOT IN ('done', 'failed') AND pare
 
 -- name: CountNeedsYouIn :one
 SELECT count(*)::int FROM threads WHERE state = 'needs_you' AND project_id = $1;
+
+-- name: SetProjectCoordinatorMachine :exec
+UPDATE projects SET coordinator_machine = $2 WHERE id = $1;

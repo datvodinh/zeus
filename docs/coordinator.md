@@ -1,10 +1,24 @@
 # Coordinator
 
-One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. It is
-**not** an agent session that lives on a machine. It is a Zeus service (`services/cmd/coordinator`,
-`services/internal/coordinator`) plus broker logic (`services/internal/broker/chat/`) that runs each coordinator
-turn on whichever harness you set as its host. Its state (memory, host session, which host is active) lives in the
-broker, so no harness is locked in.
+One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. Its
+turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
+(`services/internal/daemon/coordinator`), on whichever harness you set as its host. The broker
+(`services/internal/broker/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
+which host is active), so no harness is locked in. There is no coordinator server (ADR 0007).
+
+## The coordinator machine
+
+Each project has one machine that runs its coordinator (`projects.coordinator_machine`). A project keeps its machine.
+A project with none yet takes one at its first wake: the first connected, approved machine that has the host's
+harness, a machine paired in the `coordinator` role before the others, then the longest paired. Capability nodes
+never host. If the machine was removed, the project takes another the same way.
+
+While the machine is offline the project's wakes stay queued and run when it is back: your messages are stored and
+shown, and the coordinator answers once its machine reconnects. A wake that was running when the machine dropped is
+queued again. The host's session lives on the machine that ran it, so a project that takes a new machine starts a new
+host session with a fresh context pack.
+
+Choosing the machine in New Project and changing it later are not built yet ([gaps.md](gaps.md)).
 
 ## What it does and cannot do
 
@@ -19,9 +33,9 @@ a schedule (yours only). Schedules it creates or widens wait in your Inbox.
 ## Wakes
 
 Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
-envelope `{kind, id, from, trust, name, text}`. The broker's `wakeLoop` hands queued wakes to a connected coordinator
-service, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when the
-coordinator disconnected is requeued; on broker start every running wake is requeued.
+envelope `{kind, id, from, trust, name, text}`. The broker (`Loop` in `broker/chat/hostmachine.go`) hands queued wakes to the project's coordinator
+machine, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when that
+machine disconnected is requeued; on broker start every running wake is requeued.
 
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |
@@ -45,7 +59,7 @@ instructions, and that only your words approve a step.
 ```mermaid
 sequenceDiagram
   participant B as Broker
-  participant C as Coordinator service
+  participant C as Daemon (coordinator machine)
   participant H as Host harness
   B->>C: Wake {id, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
   C->>B: LeaseGet {host harness, model} (its own login, this wake only)
@@ -80,7 +94,7 @@ sequenceDiagram
   and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
 - A wake has a time limit the broker sends with it (`Wake.timeout_ms`): 3 minutes for `chat.message`, 5 minutes for
-  every other kind. When it runs out, the service stops the host and reports `timed_out`; the wake is not retried, and
+  every other kind. When it runs out, the daemon stops the host and reports `timed_out`; the wake is not retried, and
   for your message the chat says "The coordinator ran out of time on this one. Ask again, or ask it to start a thread".
   The broker also refuses tool calls 30 seconds past the limit.
 
@@ -99,11 +113,11 @@ The broker holds every host to the brief (`budget` in `broker/chat/`), whichever
 
 ### Live output in the project chat
 
-While a wake runs, the coordinator service forwards the host's thinking, text and tool calls to the broker as they
+While a wake runs, the daemon forwards the host's thinking, text and tool calls to the broker as they
 come (`live.go`, request `coord.events`, up to 200 events per call). A tool call travels on its own request, so the
 service first waits (at most 2 seconds) until the events queued so far are sent: text written before `post_message`
-lands in the chat before the message it posts. The broker accepts them only from the coordinator
-connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/chat/`):
+lands in the chat before the message it posts. The broker accepts them only from the machine
+that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/chat/`):
 
 | Host output | In the chat |
 | --- | --- |
@@ -148,7 +162,7 @@ login is skipped and shown as "No login for \<model\>".
 
 ## Tools
 
-Defined in `services/internal/coordinator/tools.go`, executed by the broker in `coordTool`:
+Defined in `services/internal/daemon/coordinator/tools.go`, executed by the broker in `coordTool`:
 
 | Tool | Does |
 | --- | --- |
@@ -212,10 +226,7 @@ never stacks the same lines day after day.
 
 ## Running it
 
-```sh
-coordinator -broker http://127.0.0.1:8080 -token-file <broker data>/coordinator-token
-```
-
-Flags: `-broker` (`COORDINATOR_BROKER_URL`), `-token-file` (`COORDINATOR_TOKEN_FILE`, or `COORDINATOR_TOKEN`),
-`-home` (`COORDINATOR_HOME`, the hosts' own folders, default `<user config>/coordinator`), `-harness-bin name=path`.
-It reconnects with backoff. Several coordinator processes can connect; the broker sends each wake to the least busy.
+Nothing to run: the daemon (`daemon run`) takes coordinator turns on its broker connection. The hosts keep their own
+folders under `<daemon state>/coordinator` (`homes/<harness>`, apart from your own CLI config), and `-harness-bin
+name=path` overrides a host executable as it does for agents. A turn ends with the connection it came on; the broker
+queues it again. A daemon that is running a turn does not swap itself for an update until the turn ends.

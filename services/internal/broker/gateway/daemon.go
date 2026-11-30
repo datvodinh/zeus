@@ -12,6 +12,7 @@ import (
 	"github.com/coder/websocket"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/chat"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
@@ -30,6 +31,7 @@ type Daemons struct {
 	logger   *slog.Logger
 	host     DaemonHost
 	Parts
+	Coordinator *chat.Coordinator
 }
 
 type DaemonConfig struct {
@@ -46,9 +48,9 @@ type DaemonHost interface {
 }
 
 func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *fleet.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
-	parts Parts, host DaemonHost,
+	parts Parts, coord *chat.Coordinator, host DaemonHost,
 ) *Daemons {
-	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts}
+	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts, Coordinator: coord}
 }
 
 // Serve: mutual TLS, then the nonce signed with the same key, then the session.
@@ -124,9 +126,12 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 	go func() {
 		bg := context.WithoutCancel(ctx)
 		s.installs.OfferUpdate(bg, d, h.Version)
-		s.Logins.OfferClaudeSetup(bg, d, f.Harnesses)
+		if m.Role != fleet.RoleCoordinator {
+			s.Logins.OfferClaudeSetup(bg, d, f.Harnesses)
+		}
 		s.Hub.ResumeRunsOn(bg, d)
 		s.Hub.ReplacePaused(bg)
+		s.Coordinator.MachineOnline()
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
@@ -141,6 +146,7 @@ func (s *Daemons) gone(ctx context.Context, d *fleet.Machine) {
 	s.logger.Info("machine offline", "machine", d.ID)
 	s.Logins.EndClaudeSetup(ctx, d.ID)
 	s.Desktops.MachineGone(ctx, d.ID)
+	s.Coordinator.MachineGone(ctx, d.ID)
 	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
 	// meanwhile is waited for from its latest leaving, by that leaving's own timer.
 	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
@@ -186,7 +192,13 @@ func (s *Daemons) handle(ctx context.Context, d *fleet.Machine, req *pb.Request)
 	case *pb.Request_DesktopReport:
 		s.Desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
 		return nil, nil
+	case *pb.Request_WakeDone, *pb.Request_CoordTool, *pb.Request_CoordEvents:
+		return s.Coordinator.FromMachine(ctx, d, req)
 	case *pb.Request_LeaseGet:
+		if p.LeaseGet.Run == "" {
+			// No run: the coordinator host's model login, for the computer that runs a wake.
+			return s.Coordinator.FromMachine(ctx, d, req)
+		}
 		l, err := s.Hub.RunLease(ctx, d, p.LeaseGet)
 		if err != nil {
 			return nil, err
@@ -202,6 +214,9 @@ func (s *Daemons) handle(ctx context.Context, d *fleet.Machine, req *pb.Request)
 		s.Hub.UsageReport(ctx, p.UsageReport)
 		return nil, nil
 	case *pb.Request_LoginReport:
+		if chat.IsWake(p.LoginReport.Run) {
+			return s.Coordinator.FromMachine(ctx, d, req)
+		}
 		if p.LoginReport.LoginId != "" {
 			return nil, s.Logins.SigninReport(ctx, d, p.LoginReport)
 		}

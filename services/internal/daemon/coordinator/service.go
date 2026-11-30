@@ -6,17 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
-	"github.com/coder/websocket"
-
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/mcpstdio"
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/common/wire"
@@ -24,10 +21,8 @@ import (
 	"example.com/app/services/internal/harness/adapters/acp"
 )
 
-// Config is how the coordinator reaches the broker and starts hosts.
+// Config is how this computer starts coordinator hosts.
 type Config struct {
-	BrokerURL string
-	Token     string
 	// Self is this executable (for the mcp helper).
 	Self string
 	// HarnessBins overrides host executables (tests use a fake).
@@ -40,78 +35,33 @@ type Config struct {
 	Home string
 }
 
-// Service runs wakes the broker hands it.
+// Service runs the coordinator turns ("wakes") the broker hands this computer.
 type Service struct {
 	cfg Config
 	log *slog.Logger
+	// running counts the wakes in flight.
+	running atomic.Int32
 	// signing is set while the host's ChatGPT sign-in runs (one at a time).
 	signMu  sync.Mutex
 	signing bool
 }
 
-// New makes a service.
+// New makes a service. Home is required: the daemon keeps it under its state folder.
 func New(cfg Config, log *slog.Logger) *Service {
 	if cfg.Self == "" {
 		cfg.Self, _ = os.Executable()
 	}
 	if cfg.WorkDir == "" {
-		cfg.WorkDir = os.TempDir()
+		cfg.WorkDir = filepath.Join(cfg.Home, "work")
 	}
 	if cfg.WakeTimeout == 0 {
 		cfg.WakeTimeout = 5 * time.Minute
 	}
-	if cfg.Home == "" {
-		dir, err := os.UserConfigDir()
-		if err != nil {
-			dir = os.TempDir()
-		}
-		cfg.Home = filepath.Join(dir, "coordinator")
-	}
 	return &Service{cfg: cfg, log: log}
 }
 
-// Run keeps the broker connection up.
-func (s *Service) Run(ctx context.Context) error {
-	backoff := time.Second
-	for ctx.Err() == nil {
-		err := s.session(ctx)
-		if ctx.Err() != nil {
-			break
-		}
-		s.log.Warn("broker connection ended", "err", err)
-		select {
-		case <-ctx.Done():
-		case <-time.After(backoff):
-		}
-		backoff = min(backoff*2, 30*time.Second)
-	}
-	return nil //nolint:nilerr // a lost connection is retried; Run ends only when ctx does
-}
-
-func (s *Service) session(ctx context.Context) error {
-	u := strings.TrimRight(s.cfg.BrokerURL, "/")
-	u = strings.Replace(strings.Replace(u, "https://", "wss://", 1), "http://", "ws://", 1)
-	h := http.Header{}
-	h.Set("Authorization", "Bearer "+s.cfg.Token)
-	ws, _, err := websocket.Dial(ctx, u+"/v1/coordinator", &websocket.DialOptions{HTTPHeader: h}) //nolint:bodyclose // the websocket owns the response body
-	if err != nil {
-		return err
-	}
-	conn := wire.New(ws)
-	conn.OnEvent = func(_ context.Context, ev *pb.Event) {
-		if w := ev.GetWake(); w != nil {
-			go s.runWake(ctx, conn, w)
-		}
-	}
-	conn.OnRequest = func(context.Context, *pb.Request) (*pb.Response, error) {
-		return nil, wire.Errf("forbidden", "no requests")
-	}
-	go func() {
-		_, _ = conn.Call(ctx, &pb.Request{Params: &pb.Request_CoordHello{CoordHello: &pb.CoordHello{Version: common.Version}}})
-	}()
-	s.log.Info("connected to broker")
-	return conn.Serve(ctx)
-}
+// Count is how many wakes run now.
+func (s *Service) Count() int { return int(s.running.Load()) }
 
 const brief = `You are the coordinator of a project where agents work on several computers. You talk with the person in the project
 chat and start, steer and close threads; workers on paired computers do the work. You answer or delegate, you never
@@ -145,7 +95,11 @@ do the work yourself. Rules:
   promises as commitment entries with a due time (you are woken with commitment.due) and mark them done once kept.
   memory.upkeep lists what the nightly pass could not tidy alone: merge crowded subjects, settle overdue commitments.`
 
-func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
+// RunWake runs one coordinator turn on a host harness and reports its end on the connection it came on. The turn
+// ends with that connection: the broker queues it again for when this computer is back.
+func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
+	s.running.Add(1)
+	defer s.running.Add(-1)
 	done := &pb.WakeDone{Wake: w.Id, Outcome: "error"}
 	defer func() {
 		_, err := conn.Call(context.WithoutCancel(ctx), &pb.Request{Params: &pb.Request_WakeDone{WakeDone: done}})
@@ -162,7 +116,11 @@ func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 		done.Error = err.Error()
 		return
 	}
-	env, home, err := s.hostLogin(ctx, conn, host)
+	if err := os.MkdirAll(s.cfg.WorkDir, 0o700); err != nil {
+		done.Error = err.Error()
+		return
+	}
+	env, home, err := s.hostLogin(ctx, conn, w.Id, host)
 	if err != nil {
 		done.Outcome, done.Error = "no_login", err.Error()
 		return
@@ -209,7 +167,7 @@ func (s *Service) runWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 		SystemPrompt: brief, Env: env, AllowedTools: append([]string{""}, ToolNames()...),
 		MCP: &harness.MCPServer{
 			Name: "coordinator", URL: hs.URL, Headers: map[string]string{"Authorization": "Bearer " + hs.Token},
-			Command: s.cfg.Self, Args: []string{"mcp", "--sock", sock},
+			Command: s.cfg.Self, Args: []string{"coordinator-mcp", "-sock", sock},
 		},
 	}
 	p, err := a.Start(wctx, spec)
@@ -271,7 +229,7 @@ func (s *Service) lease(ctx context.Context, conn *wire.Conn, host *pb.Coordinat
 // hostLogin leases the host's model login for this wake. OpenCode gets the provider key, which its adapter writes
 // to a file in the host's own folder for this turn only, or for OpenAI models the ChatGPT sign-in OpenCode keeps
 // there. A model with neither is no_login, and the broker passes over the host.
-func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, host *pb.CoordinatorHost) (map[string]string, string, error) {
+func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, wake string, host *pb.CoordinatorHost) (map[string]string, string, error) {
 	if host.Harness != "opencode" {
 		return s.lease(ctx, conn, host), "", nil
 	}
@@ -284,7 +242,7 @@ func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, host *pb.Coord
 		if acp.OpenCodeSignedIn(home) {
 			return map[string]string{}, home, nil
 		}
-		s.signIn(ctx, conn, home)
+		s.signIn(ctx, conn, wake, home)
 	}
 	if env := s.lease(ctx, conn, host, "api_key"); len(env) > 0 {
 		return env, home, nil
@@ -309,7 +267,8 @@ func wakePrompt(w *pb.Wake) string {
 
 // signIn starts OpenCode's ChatGPT device sign-in in the coordinator's own OpenCode folder; the code waits in the
 // Inbox ("Sign in to ChatGPT in OpenCode for the coordinator"). Wakes meanwhile use an API key or pass over the host.
-func (s *Service) signIn(ctx context.Context, conn *wire.Conn, home string) {
+// Its reports carry the wake as their run, which tells the broker they are the coordinator's.
+func (s *Service) signIn(ctx context.Context, conn *wire.Conn, wake, home string) {
 	unavailable := filepath.Join(home, "chatgpt-unavailable")
 	if _, err := os.Stat(unavailable); err == nil {
 		return
@@ -325,7 +284,7 @@ func (s *Service) signIn(ctx context.Context, conn *wire.Conn, home string) {
 	report := func(l *pb.LoginReport) {
 		rctx, cancel := context.WithTimeout(life, time.Minute)
 		defer cancel()
-		l.Harness = "opencode"
+		l.Harness, l.Run = "opencode", wake
 		if _, err := conn.Call(rctx, &pb.Request{Params: &pb.Request_LoginReport{LoginReport: l}}); err != nil {
 			s.log.Warn("sign-in report", "err", err)
 		}

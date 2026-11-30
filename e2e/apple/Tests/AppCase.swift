@@ -220,13 +220,6 @@ class AppCase: XCTestCase {
         see(el("inbox-list"))
     }
 
-    /// Mac and iPad: a project's page from the toolbar tabs.
-    func projectPage(_ name: String) {
-        let seg = el("project-tabs").buttons[name].firstMatch
-        see(seg)
-        seg.tap()
-    }
-
     /// iPhone: the Machines tab, or the Agents or Credentials page pushed from its list.
     func openMachines(_ page: String = "machines") {
         tab("Machines")

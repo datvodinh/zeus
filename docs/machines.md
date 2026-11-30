@@ -7,6 +7,11 @@
 | `code` | Terminal agent work (`needs.kind: code`) | At least one harness CLI on `PATH`, or the script runner |
 | `computer` | Code work and computer-use work (`needs.kind: computer`) | Docker (for the Cua desktop) and a sandbox sidecar command (`-sidecar`) |
 | `capability` | Only typed commands from its commands file; never agent sessions | A commands file (`-commands`) and the node's own credentials in its environment |
+| `coordinator` | Only coordinator turns; placement gives it no agent runs | The coordinator's host harness CLI on `PATH` |
+
+A `code` or `computer` machine can run coordinators too: any approved machine but a capability node can be a
+project's coordinator machine ([coordinator.md](coordinator.md#the-coordinator-machine)). The apps offer the first
+three roles; `coordinator` is set with `setup_code.create` for now.
 
 The role, name and environment (`dev`, `staging`, `prod`) come from the setup code you created. You can change the
 environment and which agents may run there later (Machines > the machine, `machine.decide update`).

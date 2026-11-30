@@ -1,4 +1,4 @@
-# Dev image for one Go binary (broker or coordinator). Releases use ko -> distroless instead.
+# Dev image for one Go binary (the broker). Releases use ko -> distroless instead.
 # CMD=migrate builds an image that runs goose against $DATABASE_URL.
 FROM golang:1.27 AS build
 ARG CMD=broker
