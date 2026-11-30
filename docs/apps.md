@@ -327,7 +327,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again, environment,
   leases, scripts, Remove; its picture also opens Screen). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
   drives each. Opening one watches it at its own shape (`DesktopScreen`): the latest steps of the thread on it sit
-  under the picture, Open Thread and Control are pinned at the bottom (Open boots the sandbox), and the Full Screen
+  under the picture, Open Thread and Control are pinned at the bottom (with a thread on the desktop Open Thread leads
+  and Control is narrow beside it; Open boots the sandbox), and the Full Screen
   button in the nav row or a tap on the picture opens it full screen with zoom and pan; taking it from an agent asks
   first. See [Live screens](#live-screens) for the Control view.
 - **Real screen (iPhone):** under the grid, a Real screen group has Show Real Screen and Let Agents Use It (the second
@@ -388,10 +389,14 @@ coordinator's as file cards.
    desktop back and leaves. Upright, the picture takes touch (tap clicks, double tap double-clicks, a long press
    right-clicks, one finger drags, two fingers scroll) and the room under it is a trackpad: one finger moves the
    cursor drawn on the picture, tap clicks there (`ControlSurface`, `ControlPointer`). The glass bar has Full Screen,
-   Keyboard and More (Paste from iPhone, Right Click). Full Screen lays the app on its side whatever the rotation
+   Keyboard and More (Paste from iPhone, Right Click) in one capsule (`ControlBar`): an item has no fill of its own
+   and only one that is on (Keyboard with the keys up) is tinted. The bar, the rail and the key bar keep their size
+   at every Text size, like the tab bar. With the keys up the trackpad is hidden and the picture keeps its width and
+   place. Full Screen lays the app on its side whatever the rotation
    lock says, so the picture fills the display; there the back button sits top left and a rail on the right has Exit
    Full Screen, the input mode (Touch or Trackpad on the whole picture, remembered per computer), the keyboard and
-   More. Turning the phone gives the same layout. The key bar (`KeyBar`) has esc, tab, ctrl, option, cmd (Super on
+   More; the home indicator is hidden there and while a watched screen is full screen. Turning the phone gives the
+   same layout. The key bar (`KeyBar`) has esc, tab, ctrl, option, cmd (Super on
    Linux), arrows and Paste; a modifier tapped once holds for the next key, tapped twice stays on (a dot) until tapped
    again. Going to the background sends `ScreenControl { background: true }`: the broker hands back after 2 minutes
    unless the app takes it again, and the app then says "Handed back after 2 min away". A lost computer shows
