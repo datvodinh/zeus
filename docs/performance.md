@@ -64,3 +64,22 @@ have, so it is not used.
   off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.
 - Opening a thread costs about 18 µs per stored event, and a stream stores every delta of every streamed message
   until retention compacts it after 30 days ([architecture.md](architecture.md#streams)).
+
+## Changes
+
+### Event log: one statement per append, folded replay (2026-11-30)
+
+`eventlog.AppendMany` writes a batch in one statement instead of two round trips per event, and a `subscribe`
+replay is folded ([architecture.md](architecture.md#streams)). Same server, same day, medians of two runs:
+
+| Path | Before | After | |
+| --- | --- | --- | --- |
+| Take in a burst of 200 events | 41 ms (5,000 events/s) | 6.6 ms (31,000 events/s) | 6x |
+| Open a 20,064-event thread | 371 ms, 20,064 events, 5.2 MB | 123 ms, 3,958 events, 2.1 MB | 3x |
+| Open a 100,056-event thread | 1,855 ms, 26.1 MB | 532 ms, 19,742 events, 10.6 MB | 3.5x |
+| Take in one event, send a chat message | 1.8 ms, 2.5 ms | 1.5 ms, 2.3 ms | within noise |
+
+The folded result is the same (`open_thread.fold_print` `9791fe7c5d4ddcce` before and after, `ecfbd281488df8bb` at
+100,056 events). How much a replay shrinks depends on the thread: streamed text that was later sent whole and items
+that changed state many times shrink the most, a thread of one-off events not at all. What is left of the time is
+reading the rows and each side encoding and decoding one frame per event.

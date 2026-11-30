@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
 	pb "example.com/app/services/gen/protocolv1"
 )
@@ -132,12 +133,8 @@ func TestChatToThreadToReport(t *testing.T) {
 		c := ev.GetChatMessage()
 		return c != nil && c.Author == "coordinator" && c.Text == "Done: Wrote hello.txt with hi in it."
 	})
-	// Seqs are gapless per stream.
+	// Seqs rise in what the app received, and the log has every seq.
 	for _, s := range []string{chat, ts} {
-		for i, ev := range app.Events(s) {
-			if ev.Seq != uint64(i+1) {
-				t.Fatalf("%s seq %d at %d", s, ev.Seq, i)
-			}
-		}
+		kit.SeqsHold(t, b, s, app.Events(s))
 	}
 }
