@@ -20,7 +20,7 @@ in the pull request that closes it.
 | Sign-in audit | Every sign-in audited | Sign-ins are not written to `audit` | `broker/auth` |
 | Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/desktop/src-tauri` |
 
-## The coordinator on your machine (ADR 0007, 2026-11-30; steps 1 and 2 and choosing the machine built)
+## The coordinator on your machine (ADR 0007, 2026-11-30; steps 1 to 3 and choosing the machine built)
 
 | Gap | Design | Built |
 | --- | --- | --- |
@@ -28,7 +28,8 @@ in the pull request that closes it.
 | The broker stores no conversation | Chat, threads, the event log, the Inbox, policy, placement, schedules, memory and files live on the coordinator machine; the broker relays | All of it is still in the broker's Postgres; only the coordinator's turns moved to the machine |
 | Sign-ins on the coordinator machine | Harness subscription sign-ins are found and saved only on a coordinator machine and handed to your other machines sealed; the broker never stores one | The broker's vault still holds shared sign-ins and leases the host's model login to the coordinator machine for each turn |
 | Grants for other secrets | The machine that runs a harness gets env sets, API keys and git tokens from the secrets service against a grant the coordinator machine signs | The broker leases them itself |
-| Relay and backup | Outbound-only machines behind a relay, an encrypted copy on the standby, a sealed backup | None of it |
+| Everything through the relay, sealed | Every project request and event crosses the relay, sealed end to end; tokens signed by a key apart from the CA | The relay carries one call, `host_info`, with a token the computer checks ([security.md](security.md#relay-tokens)); the call is not sealed, the CA key signs the tokens, and chat, threads and events still end at the broker |
+| Backup | An encrypted copy on the standby, a sealed backup | None of it |
 | Several workspaces on one broker | Workspace ids on every broker row, a key and CA per workspace | One owner, one broker |
 | Coordinators talking to each other | Coordinators of one owner's projects message each other through the relay | Only threads message each other |
 | `coord.hello` | Gone with the coordinator service | The message is still in `proto/` and nothing sends or answers it; it leaves with the next wire change |

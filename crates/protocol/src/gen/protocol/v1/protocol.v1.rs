@@ -2656,6 +2656,92 @@ pub struct DaemonUpdate {
     #[prost(bytes="vec", tag="2")]
     pub signature: ::prost::alloc::vec::Vec<u8>,
 }
+// The relay: an app's request to the computer that hosts a project, passed on by the broker (ADR 0007).
+
+/// RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
+/// computer can check, passes the call on and returns the answer. It stores neither.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayCall {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(oneof="relay_call::Call", tags="10")]
+    pub call: ::core::option::Option<relay_call::Call>,
+}
+/// Nested message and enum types in `RelayCall`.
+pub mod relay_call {
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Call {
+        #[prost(message, tag="10")]
+        HostInfo(super::HostInfoGet),
+    }
+}
+/// HostInfoGet asks the coordinator's computer how it is.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostInfoGet {
+}
+/// RelayResult is the computer's answer to a RelayCall.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayResult {
+    #[prost(oneof="relay_result::Result", tags="10")]
+    pub result: ::core::option::Option<relay_result::Result>,
+}
+/// Nested message and enum types in `RelayResult`.
+pub mod relay_result {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Result {
+        #[prost(message, tag="10")]
+        HostInfo(super::HostInfo),
+    }
+}
+/// HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostInfo {
+    /// The Machine id of the computer that answered.
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    /// Its daemon's version.
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    /// The harnesses it found installed.
+    #[prost(string, repeated, tag="3")]
+    pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Coordinator turns running on it now, over all the projects it hosts.
+    #[prost(int32, tag="4")]
+    pub turns: i32,
+    /// It holds the coordinator's home for this project (the host's session and files live there).
+    #[prost(bool, tag="5")]
+    pub has_home: bool,
+    /// Its clock when it answered.
+    #[prost(int64, tag="6")]
+    pub at_ms: i64,
+}
+/// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayRequest {
+    /// Pairs the RelayReply with this request.
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// Who asks and for what, signed by the broker's CA key (services/internal/common/relaytoken). The computer checks
+    /// the signature, that the token names this computer and these exact call bytes, and that it has not run out.
+    #[prost(string, tag="2")]
+    pub token: ::prost::alloc::string::String,
+    /// The RelayCall, in protobuf binary, so the token can name its bytes.
+    #[prost(bytes="vec", tag="3")]
+    pub call: ::prost::alloc::vec::Vec<u8>,
+}
+/// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayReply {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub result: ::core::option::Option<RelayResult>,
+    /// Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
+    #[prost(string, tag="3")]
+    pub error_code: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub error_message: ::prost::alloc::string::String,
+}
 /// ProjectCreate makes a project with its coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectCreate {
@@ -3074,7 +3160,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 81, 82, 83, 150, 151")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3264,6 +3350,11 @@ pub mod request {
         CoordTool(super::CoordToolCall),
         #[prost(message, tag="83")]
         CoordEvents(super::CoordEvents),
+        /// relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
+        #[prost(message, tag="150")]
+        RelayCall(super::RelayCall),
+        #[prost(message, tag="151")]
+        RelayReply(super::RelayReply),
     }
 }
 /// Response answers the Request with the same id.
@@ -3275,7 +3366,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 60")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -3364,12 +3455,14 @@ pub mod response {
         Login(super::Login),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
+        #[prost(message, tag="60")]
+        RelayResult(super::RelayResult),
     }
 }
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 31")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -3416,6 +3509,8 @@ pub mod event {
         LoginRenew(super::LoginRenew),
         #[prost(message, tag="29")]
         LoginUpdated(super::LoginUpdated),
+        #[prost(message, tag="31")]
+        RelayRequest(super::RelayRequest),
     }
 }
 /// ErrorInfo describes a failed request.

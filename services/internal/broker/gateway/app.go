@@ -25,6 +25,7 @@ import (
 	"example.com/app/services/internal/broker/models"
 	"example.com/app/services/internal/broker/nodes"
 	"example.com/app/services/internal/broker/projects"
+	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/broker/schedules"
 	"example.com/app/services/internal/broker/sessions"
 	"example.com/app/services/internal/broker/threads"
@@ -54,6 +55,7 @@ type Parts struct {
 	Models      *models.Service
 	Nodes       *nodes.Service
 	Projects    *projects.Service
+	Relay       *relay.Service
 	Schedules   *schedules.Service
 	Sessions    *sessions.Service
 	Steps       *threads.Steps

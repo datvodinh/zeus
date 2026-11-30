@@ -1133,6 +1133,412 @@ func (x *DaemonUpdate) GetSignature() []byte {
 	return nil
 }
 
+// RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
+// computer can check, passes the call on and returns the answer. It stores neither.
+type RelayCall struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// Types that are valid to be assigned to Call:
+	//
+	//	*RelayCall_HostInfo
+	Call          isRelayCall_Call `protobuf_oneof:"call"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RelayCall) Reset() {
+	*x = RelayCall{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelayCall) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelayCall) ProtoMessage() {}
+
+func (x *RelayCall) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelayCall.ProtoReflect.Descriptor instead.
+func (*RelayCall) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *RelayCall) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *RelayCall) GetCall() isRelayCall_Call {
+	if x != nil {
+		return x.Call
+	}
+	return nil
+}
+
+func (x *RelayCall) GetHostInfo() *HostInfoGet {
+	if x != nil {
+		if x, ok := x.Call.(*RelayCall_HostInfo); ok {
+			return x.HostInfo
+		}
+	}
+	return nil
+}
+
+type isRelayCall_Call interface {
+	isRelayCall_Call()
+}
+
+type RelayCall_HostInfo struct {
+	HostInfo *HostInfoGet `protobuf:"bytes,10,opt,name=host_info,json=hostInfo,proto3,oneof"`
+}
+
+func (*RelayCall_HostInfo) isRelayCall_Call() {}
+
+// HostInfoGet asks the coordinator's computer how it is.
+type HostInfoGet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HostInfoGet) Reset() {
+	*x = HostInfoGet{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HostInfoGet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HostInfoGet) ProtoMessage() {}
+
+func (x *HostInfoGet) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HostInfoGet.ProtoReflect.Descriptor instead.
+func (*HostInfoGet) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{20}
+}
+
+// RelayResult is the computer's answer to a RelayCall.
+type RelayResult struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Result:
+	//
+	//	*RelayResult_HostInfo
+	Result        isRelayResult_Result `protobuf_oneof:"result"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RelayResult) Reset() {
+	*x = RelayResult{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelayResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelayResult) ProtoMessage() {}
+
+func (x *RelayResult) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelayResult.ProtoReflect.Descriptor instead.
+func (*RelayResult) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *RelayResult) GetResult() isRelayResult_Result {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *RelayResult) GetHostInfo() *HostInfo {
+	if x != nil {
+		if x, ok := x.Result.(*RelayResult_HostInfo); ok {
+			return x.HostInfo
+		}
+	}
+	return nil
+}
+
+type isRelayResult_Result interface {
+	isRelayResult_Result()
+}
+
+type RelayResult_HostInfo struct {
+	HostInfo *HostInfo `protobuf:"bytes,10,opt,name=host_info,json=hostInfo,proto3,oneof"`
+}
+
+func (*RelayResult_HostInfo) isRelayResult_Result() {}
+
+// HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
+type HostInfo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The Machine id of the computer that answered.
+	Machine string `protobuf:"bytes,1,opt,name=machine,proto3" json:"machine,omitempty"`
+	// Its daemon's version.
+	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	// The harnesses it found installed.
+	Harnesses []string `protobuf:"bytes,3,rep,name=harnesses,proto3" json:"harnesses,omitempty"`
+	// Coordinator turns running on it now, over all the projects it hosts.
+	Turns int32 `protobuf:"varint,4,opt,name=turns,proto3" json:"turns,omitempty"`
+	// It holds the coordinator's home for this project (the host's session and files live there).
+	HasHome bool `protobuf:"varint,5,opt,name=has_home,json=hasHome,proto3" json:"has_home,omitempty"`
+	// Its clock when it answered.
+	AtMs          int64 `protobuf:"varint,6,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HostInfo) Reset() {
+	*x = HostInfo{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HostInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HostInfo) ProtoMessage() {}
+
+func (x *HostInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HostInfo.ProtoReflect.Descriptor instead.
+func (*HostInfo) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *HostInfo) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *HostInfo) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *HostInfo) GetHarnesses() []string {
+	if x != nil {
+		return x.Harnesses
+	}
+	return nil
+}
+
+func (x *HostInfo) GetTurns() int32 {
+	if x != nil {
+		return x.Turns
+	}
+	return 0
+}
+
+func (x *HostInfo) GetHasHome() bool {
+	if x != nil {
+		return x.HasHome
+	}
+	return false
+}
+
+func (x *HostInfo) GetAtMs() int64 {
+	if x != nil {
+		return x.AtMs
+	}
+	return 0
+}
+
+// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
+type RelayRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Pairs the RelayReply with this request.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Who asks and for what, signed by the broker's CA key (services/internal/common/relaytoken). The computer checks
+	// the signature, that the token names this computer and these exact call bytes, and that it has not run out.
+	Token string `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	// The RelayCall, in protobuf binary, so the token can name its bytes.
+	Call          []byte `protobuf:"bytes,3,opt,name=call,proto3" json:"call,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RelayRequest) Reset() {
+	*x = RelayRequest{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelayRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelayRequest) ProtoMessage() {}
+
+func (x *RelayRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelayRequest.ProtoReflect.Descriptor instead.
+func (*RelayRequest) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *RelayRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RelayRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *RelayRequest) GetCall() []byte {
+	if x != nil {
+		return x.Call
+	}
+	return nil
+}
+
+// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
+type RelayReply struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Id     string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Result *RelayResult           `protobuf:"bytes,2,opt,name=result,proto3" json:"result,omitempty"`
+	// Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
+	ErrorCode     string `protobuf:"bytes,3,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	ErrorMessage  string `protobuf:"bytes,4,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RelayReply) Reset() {
+	*x = RelayReply{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RelayReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RelayReply) ProtoMessage() {}
+
+func (x *RelayReply) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RelayReply.ProtoReflect.Descriptor instead.
+func (*RelayReply) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *RelayReply) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *RelayReply) GetResult() *RelayResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *RelayReply) GetErrorCode() string {
+	if x != nil {
+		return x.ErrorCode
+	}
+	return ""
+}
+
+func (x *RelayReply) GetErrorMessage() string {
+	if x != nil {
+		return x.ErrorMessage
+	}
+	return ""
+}
+
 var File_protocol_v1_machines_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_machines_proto_rawDesc = "" +
@@ -1218,7 +1624,35 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x05calls\x18\x01 \x03(\v2\x1f.protocol.v1.CapabilityCallInfoR\x05calls\"H\n" +
 	"\fDaemonUpdate\x12\x1a\n" +
 	"\bmanifest\x18\x01 \x01(\fR\bmanifest\x12\x1c\n" +
-	"\tsignature\x18\x02 \x01(\fR\tsignatureB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\tsignature\x18\x02 \x01(\fR\tsignature\"f\n" +
+	"\tRelayCall\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x127\n" +
+	"\thost_info\x18\n" +
+	" \x01(\v2\x18.protocol.v1.HostInfoGetH\x00R\bhostInfoB\x06\n" +
+	"\x04call\"\r\n" +
+	"\vHostInfoGet\"M\n" +
+	"\vRelayResult\x124\n" +
+	"\thost_info\x18\n" +
+	" \x01(\v2\x15.protocol.v1.HostInfoH\x00R\bhostInfoB\b\n" +
+	"\x06result\"\xa2\x01\n" +
+	"\bHostInfo\x12\x18\n" +
+	"\amachine\x18\x01 \x01(\tR\amachine\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\tR\aversion\x12\x1c\n" +
+	"\tharnesses\x18\x03 \x03(\tR\tharnesses\x12\x14\n" +
+	"\x05turns\x18\x04 \x01(\x05R\x05turns\x12\x19\n" +
+	"\bhas_home\x18\x05 \x01(\bR\ahasHome\x12\x13\n" +
+	"\x05at_ms\x18\x06 \x01(\x03R\x04atMs\"H\n" +
+	"\fRelayRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\x12\x12\n" +
+	"\x04call\x18\x03 \x01(\fR\x04call\"\x92\x01\n" +
+	"\n" +
+	"RelayReply\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x120\n" +
+	"\x06result\x18\x02 \x01(\v2\x18.protocol.v1.RelayResultR\x06result\x12\x1d\n" +
+	"\n" +
+	"error_code\x18\x03 \x01(\tR\terrorCode\x12#\n" +
+	"\rerror_message\x18\x04 \x01(\tR\ferrorMessageB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_machines_proto_rawDescOnce sync.Once
@@ -1232,7 +1666,7 @@ func file_protocol_v1_machines_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_machines_proto_rawDescData
 }
 
-var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_protocol_v1_machines_proto_goTypes = []any{
 	(*SetupCodeCreate)(nil),    // 0: protocol.v1.SetupCodeCreate
 	(*MachineList)(nil),        // 1: protocol.v1.MachineList
@@ -1253,22 +1687,31 @@ var file_protocol_v1_machines_proto_goTypes = []any{
 	(*DeviceUnregister)(nil),   // 16: protocol.v1.DeviceUnregister
 	(*NodeCallList)(nil),       // 17: protocol.v1.NodeCallList
 	(*DaemonUpdate)(nil),       // 18: protocol.v1.DaemonUpdate
-	nil,                        // 19: protocol.v1.CapabilityRun.ArgsEntry
-	(*Machine)(nil),            // 20: protocol.v1.Machine
-	(*CapabilityCallInfo)(nil), // 21: protocol.v1.CapabilityCallInfo
+	(*RelayCall)(nil),          // 19: protocol.v1.RelayCall
+	(*HostInfoGet)(nil),        // 20: protocol.v1.HostInfoGet
+	(*RelayResult)(nil),        // 21: protocol.v1.RelayResult
+	(*HostInfo)(nil),           // 22: protocol.v1.HostInfo
+	(*RelayRequest)(nil),       // 23: protocol.v1.RelayRequest
+	(*RelayReply)(nil),         // 24: protocol.v1.RelayReply
+	nil,                        // 25: protocol.v1.CapabilityRun.ArgsEntry
+	(*Machine)(nil),            // 26: protocol.v1.Machine
+	(*CapabilityCallInfo)(nil), // 27: protocol.v1.CapabilityCallInfo
 }
 var file_protocol_v1_machines_proto_depIdxs = []int32{
-	20, // 0: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
-	20, // 1: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
-	20, // 2: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
-	20, // 3: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
-	19, // 4: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
-	21, // 5: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
-	6,  // [6:6] is the sub-list for method output_type
-	6,  // [6:6] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	26, // 0: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
+	26, // 1: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
+	26, // 2: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
+	26, // 3: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
+	25, // 4: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
+	27, // 5: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
+	20, // 6: protocol.v1.RelayCall.host_info:type_name -> protocol.v1.HostInfoGet
+	22, // 7: protocol.v1.RelayResult.host_info:type_name -> protocol.v1.HostInfo
+	21, // 8: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_machines_proto_init() }
@@ -1278,13 +1721,19 @@ func file_protocol_v1_machines_proto_init() {
 	}
 	file_protocol_v1_common_proto_init()
 	file_protocol_v1_machines_proto_msgTypes[2].OneofWrappers = []any{}
+	file_protocol_v1_machines_proto_msgTypes[19].OneofWrappers = []any{
+		(*RelayCall_HostInfo)(nil),
+	}
+	file_protocol_v1_machines_proto_msgTypes[21].OneofWrappers = []any{
+		(*RelayResult_HostInfo)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_machines_proto_rawDesc), len(file_protocol_v1_machines_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

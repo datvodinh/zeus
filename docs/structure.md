@@ -100,7 +100,7 @@ project and the broker can keep only the control side:
 | --- | --- | --- |
 | Control | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `logins`, `models`, `push`, `github`, `web` | Who you are, your computers, your secrets |
 | Project | `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `projects`, `forge`, `desktops`, `nodes`, `agents` | The work and its records |
-| Edge | `gateway` | The app and daemon sockets; routes to both sides and becomes the relay |
+| Edge | `gateway`, `relay` | The app and daemon sockets, which route to both sides, and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
 | Shared for now | `eventlog`, `db` | One event log and one database until the project's records move |
 
 The control side never imports the project side (`control-no-project` in depguard; add each new broker package to

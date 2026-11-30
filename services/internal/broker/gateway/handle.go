@@ -29,6 +29,12 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
+	case *pb.Request_RelayCall:
+		res, err := s.Relay.Call(ctx, a.who.UserID, p.RelayCall)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_RelayResult{RelayResult: res}}, nil
 	case *pb.Request_ProjectList:
 		out, err := s.Projects.List(ctx, p.ProjectList.GetArchived())
 		if err != nil {

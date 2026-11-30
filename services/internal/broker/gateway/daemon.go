@@ -194,6 +194,8 @@ func (s *Daemons) handle(ctx context.Context, d *fleet.Machine, req *pb.Request)
 	case *pb.Request_DesktopReport:
 		s.Desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
 		return nil, nil
+	case *pb.Request_RelayReply:
+		return nil, s.Relay.Reply(d.ID, p.RelayReply)
 	case *pb.Request_WakeDone, *pb.Request_CoordTool, *pb.Request_CoordEvents:
 		return s.Coordinator.FromMachine(ctx, d, req)
 	case *pb.Request_LeaseGet:

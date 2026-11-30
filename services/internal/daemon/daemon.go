@@ -71,6 +71,8 @@ type Daemon struct {
 	runner *runner.Runner
 	// coord runs the coordinator turns of the projects this computer hosts.
 	coord *coordinator.Service
+	// relayed remembers the relay tokens this computer answered.
+	relayed relayed
 }
 
 // New prepares a paired daemon.
@@ -260,6 +262,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.runner.Start(ctx, k.RunAssigned)
 	case *pb.Event_Wake:
 		go d.coord.RunWake(ctx, conn, k.Wake)
+	case *pb.Event_RelayRequest:
+		go d.relay(ctx, conn, k.RelayRequest)
 	case *pb.Event_RunInput:
 		go d.runner.Input(k.RunInput)
 	case *pb.Event_RunCancel:

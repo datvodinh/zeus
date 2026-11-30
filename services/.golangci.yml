@@ -219,6 +219,7 @@ linters:
             - "**/internal/broker/push/**"
             - "**/internal/broker/github/**"
             - "**/internal/broker/web/**"
+            - "**/internal/broker/relay/**"
           deny:
             - pkg: example.com/app/services/internal/broker/chat
               desc: the control side never imports the project side (ADR 0007)
