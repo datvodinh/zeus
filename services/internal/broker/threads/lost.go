@@ -79,6 +79,8 @@ func (s *Hub) runLost(ctx context.Context, d *fleet.Machine, r store.Run) {
 	s.host.Audit(ctx, d.ID, "run.lost", map[string]string{"run": r.ID, "thread": t.ID})
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + r2.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r2, d.Name)}}})
 	if !carryOn {
+		// Nothing to carry on: the run's slot goes to a thread that was waiting for one.
+		go s.ReplacePaused(context.WithoutCancel(ctx))
 		return
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "lost:" + r.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{

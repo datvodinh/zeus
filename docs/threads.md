@@ -133,8 +133,9 @@ session; then what the coordinator passed, e.g. from an `@mention` in your messa
 already has the repo > idle > least busy > a `code` machine over a `computer` one for code work > name. A project's
 `machines` list is a hard filter, not a preference.
 
-**Nothing fits:** the thread is `paused` with the most common reason and its fix. When a machine joins or changes
-scope, paused threads are tried again.
+**Nothing fits:** the thread is `paused` with the most common reason and its fix. Paused threads are tried again
+whenever a place may have opened: a machine joins or changes scope, a turn ends, a run ends or is lost, a thread is
+paused or resolved, a sign-in or key changes, or a limit resets.
 
 Every placement is a `run.placed` event in thread Details ("Running on mac-mini · idle"). Machine and harness names
 stay out of the chat and the thread body.
