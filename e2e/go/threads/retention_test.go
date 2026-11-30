@@ -48,7 +48,10 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 	if superseded == 0 {
 		t.Fatal("the thread streamed no superseded events; the test proves nothing")
 	}
-	freshBefore := len(app.Events("thread:" + fresh.Id))
+	stored := func(stream string) string {
+		return b.Strings(`SELECT count(*)::text FROM events WHERE stream = $1`, stream)[0]
+	}
+	freshBefore := stored("thread:" + fresh.Id)
 	var lastSeq uint64
 	for _, ev := range app.Events("thread:" + old.Id) {
 		lastSeq = max(lastSeq, ev.Seq)
@@ -90,9 +93,8 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 	if txt := app2.Text("thread:" + old.Id); txt[len(txt)-1] != "All three lines are there." {
 		t.Fatalf("messages after compaction %q", txt)
 	}
-	app2.Subscribe("thread:" + fresh.Id)
-	stack.Eventually(t, 10*time.Second, "fresh thread replayed", func() bool { return len(app2.Events("thread:"+fresh.Id)) >= freshBefore })
-	if n := len(app2.Events("thread:" + fresh.Id)); n != freshBefore {
-		t.Fatalf("fresh thread changed: %d events, was %d", n, freshBefore)
+	// The fresh thread is inside the window: every stored event is still there.
+	if n := stored("thread:" + fresh.Id); n != freshBefore {
+		t.Fatalf("fresh thread changed: %s events stored, was %s", n, freshBefore)
 	}
 }
