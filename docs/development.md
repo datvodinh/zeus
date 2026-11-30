@@ -96,7 +96,8 @@ How it is enforced (pull requests run no checks on GitHub, [ci.md](ci.md)):
 - `pre-push` (`.githooks/pre-push`): the structure and docs checks, then the full linters, golangci-lint and
   clippy included, for the languages the branch changed against `origin/main`.
 - `mise install` points git at `.githooks` (`mise run hooks` by hand). A lane whose tool is not installed is skipped
-  with a warning; the Swift lane runs on a Mac only (`gh workflow run apple.yml -f lint=true` from anywhere).
+  with a warning, and so is the Go lane when golangci-lint was built with an older Go than `services/go.mod` asks
+  for (it cannot load the module); the Swift lane runs on a Mac only (`gh workflow run apple.yml -f lint=true` from anywhere).
 - `ci.yml` (manual) runs every lane, and `mise run check` includes `mise run lint`.
 
 Rules of the rules:
