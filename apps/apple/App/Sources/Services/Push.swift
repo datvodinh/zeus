@@ -115,6 +115,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {}
+
+    /// Full screen holds the app on its side (`Rotation`).
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Rotation.mask
+    }
 }
 #else
 final class AppDelegate: NSObject, NSApplicationDelegate {

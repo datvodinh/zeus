@@ -159,8 +159,8 @@ struct FeedRowView: View {
             OutputChips(outputs: [o], project: project)
         case .brief(_, let ts, let text, let items):
             VStack(alignment: .leading, spacing: 8) {
-                Who(name: text.isEmpty ? "Daily brief" : text, ts: ts)
-                PlanCard(steps: items)
+                Who(name: text.isEmpty || text == "Morning brief" ? "Daily brief" : text, ts: ts)
+                PlanCard(steps: items, plain: true)
             }
         case .turnEnd(let id, let ts, let reason):
             switch reason {

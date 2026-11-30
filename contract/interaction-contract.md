@@ -87,7 +87,7 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `subthread.started` (wire name kept) | Nothing of its own: the starting agent's tool call already reads "Start a thread: \<title\>". The new thread is an ordinary thread everywhere |
 | `desktop.changed` | Machines > computer > Screen and the live thumbnails: a desktop booted, closed, or changed driver (v1.26) |
 | `peer_message` | Thread view, labeled "from \<thread\> (peer)" |
-| `brief.posted` | Chat message from the broker plus push; summary of threads, needs-you items, outputs |
+| `brief.posted` | Chat message from the broker plus push; summary of threads, needs-you items, outputs. Not posted when it would repeat the last one; a chat shows only the newest |
 | `computer.joined` / `computer.offline` | Settings > Machines; coordinator can use a new computer right away |
 
 Seq is per stream. Stream names: `chat:<project>`, `thread:<id>`, `schedules:<project>`. Clients subscribe with a cursor per stream. UI state = each stream's events folded in `seq` order, merged by `id` (architecture page, "Live session view").

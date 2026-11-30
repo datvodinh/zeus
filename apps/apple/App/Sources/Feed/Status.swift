@@ -10,23 +10,27 @@ struct PlanCard: View {
     let steps: [StepVm]
     var failed = false
     var needsYou = false
+    /// A list that is not a plan (the daily brief): no "Plan" header and no time column.
+    var plain = false
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var pulse = false
 
     var body: some View {
         let now = steps.firstIndex { PlanCard.isNow($0) }
         VStack(alignment: .leading, spacing: 0) {
-            Header(text: "Plan")
+            if !plain { Header(text: "Plan") }
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                 let done = s.state == "done"
                 let current = i == now
                 HStack(alignment: .top, spacing: 12) {
-                    Text(verbatim: s.doneMs > 0 ? Fmt.clock(s.doneMs) : "")
-                        .font(Theme.mono(14))
-                        .foregroundStyle(Theme.text3)
-                        .frame(width: CGFloat(58).grown, alignment: .leading)
-                        .padding(.top, 1)
-                        .accessibilityIdentifier(s.doneMs > 0 ? "step-time" : "")
+                    if !plain {
+                        Text(verbatim: s.doneMs > 0 ? Fmt.clock(s.doneMs) : "")
+                            .font(Theme.mono(14))
+                            .foregroundStyle(Theme.text3)
+                            .frame(width: CGFloat(58).grown, alignment: .leading)
+                            .padding(.top, 1)
+                            .accessibilityIdentifier(s.doneMs > 0 ? "step-time" : "")
+                    }
                     ZStack(alignment: .top) {
                         if i < steps.count - 1 {
                             Rectangle().fill(Theme.bg4).frame(width: 1).padding(.top, 14).frame(maxHeight: .infinity)

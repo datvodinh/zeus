@@ -3,79 +3,110 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Input on a desktop's picture, in the desktop's own pixels. Touch: tap clicks, double tap double-clicks, a long
-/// press right-clicks, one finger drags, two fingers scroll. Trackpad: one finger moves a cursor, tap clicks there.
+/// Where the cursor is on the desktop you drive, in the desktop's own pixels; the picture and the trackpad share it.
+@MainActor
+@Observable
+final class ControlPointer {
+    var at: CGPoint?
+}
+
+/// Input on a desktop, in the desktop's own pixels. On the picture, touch: tap clicks, double tap double-clicks, a
+/// long press right-clicks, one finger drags, two fingers scroll. As a trackpad (the pad under the picture, or the
+/// whole picture in trackpad mode): one finger moves the cursor, tap clicks there.
 struct ControlSurface: View {
     @Environment(\.controlMode) private var mode
+    @Environment(ControlPointer.self) private var pointer
     let size: CGSize
     let send: (ScreenInputEvent) -> Void
-    @State private var cursor: CGPoint?
-    @State private var dragStart: CGPoint?
+    /// The pad under the picture: it only moves the cursor, which the picture draws.
+    var pad = false
 
     var body: some View {
         GeometryReader { g in
-            let at = cursor ?? CGPoint(x: g.size.width / 2, y: g.size.height / 2)
+            let direct = !pad && mode != .trackpad
+            let fit = min(g.size.width / max(size.width, 1), g.size.height / max(size.height, 1))
+            let speed = 1.6 / max(pad ? g.size.width / max(size.width, 1) : fit, 0.01)
+            let at = cursor
             ZStack(alignment: .topLeading) {
                 #if os(iOS)
                 GestureSurface(
                     tap: { p in
-                        if mode == .trackpad { click(at, g.size) } else { click(p, g.size) }
+                        let q = direct ? pixel(p, g.size) : cursor
+                        if direct, mode == .split { pointer.at = q }
+                        send(ScreenInputEvent(action: "click", x: Int(q.x), y: Int(q.y)))
                     },
                     double: { p in
-                        let q = map(mode == .trackpad ? at : p, g.size)
-                        send(ScreenInputEvent(action: "double", x: q.x, y: q.y))
+                        let q = direct ? pixel(p, g.size) : cursor
+                        send(ScreenInputEvent(action: "double", x: Int(q.x), y: Int(q.y)))
                     },
                     long: { p in
-                        let q = map(mode == .trackpad ? at : p, g.size)
-                        send(ScreenInputEvent(action: "click", x: q.x, y: q.y, button: "right"))
+                        let q = direct ? pixel(p, g.size) : cursor
+                        send(ScreenInputEvent(action: "click", x: Int(q.x), y: Int(q.y), button: "right"))
                     },
                     pan: { phase, start, now, delta in
-                        if mode == .trackpad {
-                            let next = CGPoint(x: min(max(0, at.x + delta.x * 1.6), g.size.width),
-                                               y: min(max(0, at.y + delta.y * 1.6), g.size.height))
-                            cursor = next
-                            if phase == .ended {
-                                let q = map(next, g.size)
-                                send(ScreenInputEvent(action: "move", x: q.x, y: q.y))
-                            }
-                        } else if phase == .ended {
-                            let a = map(start, g.size)
-                            let b = map(now, g.size)
-                            send(ScreenInputEvent(action: "drag", x: a.x, y: a.y, toX: b.x, toY: b.y))
+                        if direct {
+                            guard phase == .ended else { return }
+                            let a = pixel(start, g.size)
+                            let b = pixel(now, g.size)
+                            send(ScreenInputEvent(action: "drag", x: Int(a.x), y: Int(a.y), toX: Int(b.x), toY: Int(b.y)))
+                        } else {
+                            let c = cursor
+                            let next = CGPoint(x: min(max(0, c.x + delta.x * speed), size.width),
+                                               y: min(max(0, c.y + delta.y * speed), size.height))
+                            pointer.at = next
+                            if phase == .ended { send(ScreenInputEvent(action: "move", x: Int(next.x), y: Int(next.y))) }
                         }
                     },
                     scroll: { p, dy in
-                        let q = map(mode == .trackpad ? at : p, g.size)
-                        send(ScreenInputEvent(action: "scroll", x: q.x, y: q.y, dy: Int(-dy)))
+                        let q = direct ? pixel(p, g.size) : cursor
+                        send(ScreenInputEvent(action: "scroll", x: Int(q.x), y: Int(q.y), dy: Int(-dy)))
                     }
                 )
                 #else
                 ScreenInputLayer(size: size, send: send)
                 #endif
-                if mode == .trackpad {
+                if !pad, mode != .touch {
+                    let ox = (g.size.width - size.width * fit) / 2
+                    let oy = (g.size.height - size.height * fit) / 2
                     Image(systemName: "cursorarrow")
                         .font(.scaled(size: 18, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .shadow(radius: 2)
-                        .position(x: at.x + 6, y: at.y + 9)
+                        .position(x: ox + at.x * fit + 6, y: oy + at.y * fit + 9)
                         .allowsHitTesting(false)
                         .accessibilityIdentifier("control-cursor")
                 }
             }
         }
-        .region("screen-input")
+        .region(pad ? "trackpad" : "screen-input")
     }
 
-    private func click(_ p: CGPoint, _ view: CGSize) {
-        let q = map(p, view)
-        send(ScreenInputEvent(action: "click", x: q.x, y: q.y))
-    }
+    /// The cursor, in the middle of the desktop until it first moves.
+    private var cursor: CGPoint { pointer.at ?? CGPoint(x: size.width / 2, y: size.height / 2) }
 
-    private func map(_ p: CGPoint, _ view: CGSize) -> (x: Int, y: Int) {
-        let scale = min(view.width / size.width, view.height / size.height)
+    /// A point on the picture as the desktop's pixel under it.
+    private func pixel(_ p: CGPoint, _ view: CGSize) -> CGPoint {
+        let scale = max(min(view.width / max(size.width, 1), view.height / max(size.height, 1)), 0.01)
         let ox = (view.width - size.width * scale) / 2
         let oy = (view.height - size.height * scale) / 2
-        return (Int(((p.x - ox) / scale).rounded()), Int(((p.y - oy) / scale).rounded()))
+        return CGPoint(x: ((p.x - ox) / scale).rounded(), y: ((p.y - oy) / scale).rounded())
+    }
+}
+
+/// How your fingers reach the desktop: straight on the picture, the whole picture as a trackpad, or (iPhone upright)
+/// the picture for taps with a trackpad under it.
+enum ControlMode {
+    case touch, trackpad, split
+}
+
+private struct ControlModeKey: EnvironmentKey {
+    static let defaultValue = ControlMode.touch
+}
+
+extension EnvironmentValues {
+    var controlMode: ControlMode {
+        get { self[ControlModeKey.self] }
+        set { self[ControlModeKey.self] = newValue }
     }
 }
 

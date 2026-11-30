@@ -195,7 +195,7 @@ function renderRow(
       return (
         <div className="col" style={{ gap: 8 }}>
           <BriefPin
-            title={r.text || "Morning brief"}
+            title={r.text || "Daily brief"}
             items={r.items.map((i) => ({ label: i.text, state: i.state }))}
           />
         </div>
