@@ -108,7 +108,7 @@ func TestBurstLargerThanTheLiveBufferStillArrives(t *testing.T) {
 	// the burst may be folded, so those seqs only rise).
 	next := 0
 	for _, ev := range app.Events("thread:" + th.Id) {
-		if ev.Id == fmt.Sprintf("burst-%d", next) {
+		if m := ev.GetAgentMessage(); m != nil && m.Text == fmt.Sprintf("burst %d", next) {
 			next++
 		}
 	}
