@@ -3,6 +3,9 @@ package homes
 import (
 	"context"
 
+	"google.golang.org/protobuf/proto"
+
+	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/tunnel"
 )
 
@@ -47,16 +50,37 @@ func (s *Service) Moving(ctx context.Context, kind, id string) bool {
 	return s.moving[project]
 }
 
-// Moved writes down that a project's records are on a computer now, inside the transaction that removes them from
-// the broker's.
+// Moved has every thing looked up again after a project's records went to a computer: what was remembered as the
+// broker's own, or as the computer's it left, may be that project's.
 func (s *Service) Moved(project, machine string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	// What was remembered as the broker's own may be that project's: it is looked up again.
-	for key, owner := range s.owners {
-		if owner == "" {
-			delete(s.owners, key)
-		}
-	}
+	clear(s.owners)
 	s.owners["project:"+project] = machine
+}
+
+// Held is a project on a computer, with the computer chosen for its coordinator as that computer last said.
+type Held struct {
+	Project, Machine, Coordinator string
+}
+
+// HeldProjects are the projects whose records are on a computer.
+func (s *Service) HeldProjects(ctx context.Context) []Held {
+	rows, err := s.pool.Query(ctx, `SELECT project_id, machine_id, project FROM project_homes WHERE project IS NOT NULL`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []Held
+	for rows.Next() {
+		h := Held{}
+		var body []byte
+		pr := &pb.Project{}
+		if rows.Scan(&h.Project, &h.Machine, &body) != nil || proto.Unmarshal(body, pr) != nil {
+			continue
+		}
+		h.Coordinator = pr.CoordinatorMachine
+		out = append(out, h)
+	}
+	return out
 }

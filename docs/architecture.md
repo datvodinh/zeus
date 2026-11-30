@@ -216,6 +216,16 @@ sequenceDiagram
   stops between the computer's commit and its own, it still holds the project and the next `move.begin` drops the
   computer's copy first.
 
+The records also follow the coordinator. When you choose another computer for a project's coordinator
+([machines.md](machines.md)) while its records are on the first, the same pass carries them across once both
+computers are connected and nothing is in flight (`broker/moves_between.go`, `daemon/host/moveout.go`). Your
+computers do not talk to each other, so the broker is the road: it has the first computer hold the rows still
+(`move.out.begin`), asks it for one piece after another (`move.out.next`, each a `move.rows`, `move.blob` or
+`move.blob.end` frame) and hands each to the second, has the second keep them (`move.commit`), and only then has the
+first let go (`move.out.end`), and writes the new computer in `project_homes`. The broker stores none of it. When the
+answer to `move.out.end` is lost, the second computer keeps what it has and the next pass finds out which of the two
+holds the project: the first is asked first, and the second's copy is dropped only when the first still has it.
+
 A computer's heartbeat lists its running runs. The broker gives each place only its own part of that list
 (`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.

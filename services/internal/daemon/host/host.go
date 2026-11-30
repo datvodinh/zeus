@@ -51,6 +51,8 @@ type Service struct {
 	// taking is the project the broker is carrying here, if one is; moveMu takes its steps one at a time.
 	moveMu sync.Mutex
 	taking *taking
+	// giving is the project the broker is carrying from here to another computer, if one is.
+	giving *giving
 }
 
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.

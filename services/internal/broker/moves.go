@@ -66,14 +66,21 @@ func (m *moves) Pass(ctx context.Context) {
 			continue
 		}
 		start := time.Now()
-		switch err := m.carry(ctx, p.ID, p.Machine); {
-		case err == nil:
-			s.logger.Info("project carried to its computer", "project", p.ID, "machine", p.Machine, "took", time.Since(start).String())
-		case errors.Is(err, carry.ErrBusy):
-		default:
-			m.later[p.ID] = time.Now().Add(retryAfter)
-			s.logger.Warn("project not carried to its computer", "project", p.ID, "machine", p.Machine, "err", err)
-		}
+		err := m.carry(ctx, p.ID, p.Machine)
+		m.done(p.ID, p.Machine, start, err)
+	}
+	m.elsewhere(ctx)
+}
+
+// done writes down how carrying a project went, and leaves one that failed alone for a while.
+func (m *moves) done(project, machine string, start time.Time, err error) {
+	switch {
+	case err == nil:
+		m.s.logger.Info("project carried to its computer", "project", project, "machine", machine, "took", time.Since(start).String())
+	case errors.Is(err, carry.ErrBusy):
+	default:
+		m.later[project] = time.Now().Add(retryAfter)
+		m.s.logger.Warn("project not carried to its computer", "project", project, "machine", machine, "err", err)
 	}
 }
 
@@ -136,11 +143,11 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 		return err
 	}
 	for _, name := range names {
-		w := &pieces{send: func(b []byte) error { return ask(tunnel.KindMoveBlob, name, b, 0) }}
+		w := &tunnel.Pieces{Send: func(b []byte) error { return ask(tunnel.KindMoveBlob, name, b, 0) }}
 		if err := s.blobs.Get(project, name, w); err != nil {
 			return fmt.Errorf("blob %s: %w", name, err)
 		}
-		if err := w.flush(); err != nil {
+		if err := w.Flush(); err != nil {
 			return err
 		}
 		if err := ask(tunnel.KindMoveBlobEnd, name, nil, time.Minute); err != nil {
@@ -167,30 +174,4 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	// The computer sends the project's row: the apps see it there, and the broker keeps it for when it is away.
 	_ = ask(tunnel.KindMoveDone, "", []byte(project), 0)
 	return nil
-}
-
-// pieces sends what is written to it on in pieces of the tunnel's size.
-type pieces struct {
-	send func([]byte) error
-	buf  []byte
-}
-
-func (p *pieces) Write(b []byte) (int, error) {
-	p.buf = append(p.buf, b...)
-	for len(p.buf) >= tunnel.HTTPPiece {
-		if err := p.send(p.buf[:tunnel.HTTPPiece]); err != nil {
-			return 0, err
-		}
-		p.buf = append([]byte(nil), p.buf[tunnel.HTTPPiece:]...)
-	}
-	return len(b), nil
-}
-
-func (p *pieces) flush() error {
-	if len(p.buf) == 0 {
-		return nil
-	}
-	err := p.send(p.buf)
-	p.buf = nil
-	return err
 }

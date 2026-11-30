@@ -53,6 +53,7 @@ func (s *Service) Hello(ctx context.Context) {
 	// So is a project that was on its way here: the broker starts it again.
 	s.moveMu.Lock()
 	s.moveDrop()
+	s.outDrop()
 	s.moveMu.Unlock()
 	st, _ := structpb.NewStruct(map[string]any{"schema": float64(schema)})
 	body, _ := proto.Marshal(st)
@@ -121,6 +122,8 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.httpStep(ctx, f)
 	case tunnel.KindMoveBegin, tunnel.KindMoveRows, tunnel.KindMoveBlob, tunnel.KindMoveBlobEnd, tunnel.KindMoveCommit, tunnel.KindMoveAbort, tunnel.KindMoveDone:
 		return s.move(ctx, f)
+	case tunnel.KindMoveOutBegin, tunnel.KindMoveOutNext, tunnel.KindMoveOutEnd, tunnel.KindMoveOutAbort:
+		return s.moveOut(ctx, f)
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know %q", f.Kind)
 	}
