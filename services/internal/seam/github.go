@@ -1,0 +1,109 @@
+package seam
+
+import (
+	"context"
+	"fmt"
+	"time"
+)
+
+// GitHub is the forge's way to GitHub: the App's installation tokens, and a repository to read and change with one.
+type GitHub interface {
+	// App is where the GitHub App's remotes live and their host; ok is false when no App is set up.
+	App() (web, host string, ok bool)
+	// AppToken is an installation token for these repositories.
+	AppToken(ctx context.Context, repos []string) (value string, expires time.Time, err error)
+	// ChecksToken is an installation token that only reads these repositories' checks and commit statuses. GitHub
+	// refuses it (GitHubError 422) while the app has no permission to read checks.
+	ChecksToken(ctx context.Context, repos []string) (string, error)
+	// On is the repository (owner/name), read and changed with token.
+	On(repo, token string) Repo
+}
+
+// Repo reads and changes one repository.
+type Repo interface {
+	// Open opens a pull request.
+	Open(ctx context.Context, p NewPull) (Opened, error)
+	// Pull reads one pull request.
+	Pull(ctx context.Context, n int) (*Pull, error)
+	// Files is a page (from 1) of what a pull request changes, FilesPage files at most.
+	Files(ctx context.Context, n, page int) ([]File, error)
+	// Checks lists the check runs and commit statuses on a commit, as passed, failed, running or skipped.
+	Checks(ctx context.Context, sha string) ([]Check, error)
+	// Merge merges a pull request whose head is still sha, with the first way the repository allows: a merge commit,
+	// a squash, a rebase.
+	Merge(ctx context.Context, n int, sha string) error
+}
+
+// GitHubError is a GitHub API refusal.
+type GitHubError struct {
+	Status  int
+	Message string
+}
+
+func (e *GitHubError) Error() string { return fmt.Sprintf("GitHub: %s (%d)", e.Message, e.Status) }
+
+// NewPull is a pull request to open. An empty Base means the repository's default branch.
+type NewPull struct {
+	Head, Base, Title, Body string
+	Draft                   bool
+}
+
+// Opened is an open pull request.
+type Opened struct {
+	Number int    `json:"number"`
+	URL    string `json:"html_url"`
+}
+
+// Pull is a pull request as GitHub has it now.
+type Pull struct {
+	Number       int    `json:"number"`
+	Title        string `json:"title"`
+	URL          string `json:"html_url"`
+	State        string `json:"state"`
+	Draft        bool   `json:"draft"`
+	Merged       bool   `json:"merged"`
+	Additions    int32  `json:"additions"`
+	Deletions    int32  `json:"deletions"`
+	ChangedFiles int32  `json:"changed_files"`
+	Head         Branch `json:"head"`
+	Base         Branch `json:"base"`
+}
+
+// Branch is one side of a pull request.
+type Branch struct {
+	Ref string `json:"ref"`
+	SHA string `json:"sha"`
+}
+
+// Lifecycle is open, draft, merged or closed.
+func (p *Pull) Lifecycle() string {
+	switch {
+	case p.Merged:
+		return "merged"
+	case p.State == "closed":
+		return "closed"
+	case p.Draft:
+		return "draft"
+	default:
+		return "open"
+	}
+}
+
+// File is one file of a pull request. GitHub leaves the patch out for a binary file and for one that is too large.
+type File struct {
+	Path      string `json:"filename"`
+	OldPath   string `json:"previous_filename"`
+	Status    string `json:"status"`
+	Additions int32  `json:"additions"`
+	Deletions int32  `json:"deletions"`
+	Changes   int32  `json:"changes"`
+	Patch     string `json:"patch"`
+}
+
+// FilesPage is how many files a page of Files holds.
+const FilesPage = 50
+
+// Check is one check run or commit status on a commit.
+type Check struct {
+	Name, State, Detail, URL string
+}

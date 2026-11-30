@@ -66,6 +66,9 @@ second set of screens:
   asset catalog, drawn in `zeus/design-system/mac/menubar`), swapped for the one with a dot while something needs
   you, and the Dock icon's badge carries the same count. Settings > Show in menu bar hides
   it.
+- A pull request or a thread's changes (`MacChangePane`) is a page of the pane: the same head, checks, file rows and
+  stacked diff as the iPhone's page, with Merge pinned at the end. Expand opens `MacDiffWindow`, a window of its own per
+  change (`MacScenes`, id `diff`, 1196 by 640): files on the left, Unified or Split, and Merge.
 - Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
   the Mac's rows: Agents Ask Before, Touch ID for production, Daily brief (a page with the time and the topics) and
   Show in menu bar. It leaves out General and Advanced.
@@ -142,6 +145,10 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   Inbox approval row; the core drops the approval's chat and thread pointers, since the panel stands for them.
 - Inline thread tags: the coordinator's `[title](thread:<id>)` links become tags with the thread's live state that
   open the thread; a post from a thread shows under the thread's name.
+- Git ([threads.md](threads.md#pull-requests-and-changes)): `components/git/` has the chips (`PullChip`, `ChangesChip`,
+  `CommitChip`, `QuoteChip`), `features/git/` the page. A chip opens `ChangePage` in the pane beside the chat (checks,
+  files, the stacked diff, Merge); Expand opens `DiffWindow` over the app with the files beside the diff and Unified or
+  Split. Dragging down the line numbers selects lines, and Ask the Thread puts them on the thread's composer.
 
 ## Apple apps
 
@@ -299,6 +306,13 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The chat shows one
   daily brief at a time: a new one takes the place of the one before it.
+- **Git (iPhone, design system v2.5, contract 21):** `Features/Git`. `Prose` finds `pr:` and `commit:` links and
+  draws them as a mark and a number (`GitChips`, states folded by the core into `ChatView.pulls` and
+  `ThreadView.pulls`); a thread's last message carries its changes chip (`GitRow`). A chip pushes `ChangePage`
+  (`Nav.change`), a file pushes its `DiffPage`, with the previous and next file at the bottom. `ChangeModel` is one per
+  change, kept while it is open and shared by the page, its diffs and the Mac's window; it reads again when the core's
+  copy of the pull request changes. Holding lines in a diff (`DiffWell`) offers Ask the Thread, which returns to the
+  thread with a `QuoteChip` on its composer.
 - **Picture in picture:** floats a thread's screen over the app in a corner you drag it to, with what it does now and
   the plan count; a tap opens the thread page again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Services/Dictation.swift`); the microphone is on

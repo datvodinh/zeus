@@ -250,6 +250,23 @@ type ProjectHome struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type PullRequest struct {
+	ProjectID string
+	Repo      string
+	Number    int32
+	ThreadID  string
+	State     string
+	Body      []byte
+	CheckedAt pgtype.Timestamptz
+}
+
+type PullRequestStream struct {
+	ProjectID string
+	Repo      string
+	Number    int32
+	Stream    string
+}
+
 type Question struct {
 	ID         string
 	ProjectID  string
@@ -363,6 +380,7 @@ type Thread struct {
 	PlanNow       int32
 	PlanTotal     int32
 	PlanStep      string
+	Changes       []byte
 }
 
 type UsageMeter struct {

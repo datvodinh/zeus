@@ -1,7 +1,12 @@
-export function YouMessage({ text }: { text: string }) {
+import type { ReactNode } from "react";
+
+export function YouMessage({ text, quote }: { text: ReactNode; quote?: ReactNode }) {
   return (
-    <div className="me" data-testid="you-message">
-      {text}
-    </div>
+    <>
+      {quote && <div className="mequote">{quote}</div>}
+      <div className="me" data-testid="you-message">
+        {text}
+      </div>
+    </>
   );
 }

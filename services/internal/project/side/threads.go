@@ -4,6 +4,7 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/who"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/project/sessions"
@@ -25,6 +26,8 @@ func (h threadsHost) MachineName(ctx context.Context, id string) string {
 	return h.s.Hub.MachineName(ctx, id)
 }
 
+func (h threadsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.Hub.EmitState(ctx, t) }
+
 // forgeHost is what the forge package needs from the broker.
 type forgeHost struct{ threadsHost }
 
@@ -33,6 +36,10 @@ func (h forgeHost) OwnRun(ctx context.Context, d *computers.Machine, run string)
 }
 
 func (h forgeHost) Repo(t store.Thread) string { return threads.NeedsFromJSON(t.Needs).GetRepo() }
+
+func (h forgeHost) SteppedUp(ctx context.Context, id who.Identity) bool {
+	return h.s.stepUp.SteppedUp(ctx, id)
+}
 
 func (h forgeHost) Ask(ctx context.Context, d *computers.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
 	return h.s.Inbox.Ask(ctx, d, a)

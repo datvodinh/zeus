@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/protobuf/encoding/protojson"
+
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/computers"
@@ -27,6 +29,7 @@ type CheckpointHost interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	MachineName(ctx context.Context, id string) string
+	EmitThreadState(ctx context.Context, t store.Thread)
 }
 
 // CheckpointConfig is the size a checkpoint may have and how long a resolved thread's are kept.
@@ -83,6 +86,10 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		Kind    string   `json:"kind"`
 		Pushed  string   `json:"pushed"`
 		Dropped []string `json:"dropped"`
+		// Counts are what the work changes; a checkpoint whose work went to a branch has none.
+		Files     int32 `json:"changed_files"`
+		Additions int32 `json:"additions"`
+		Deletions int32 `json:"deletions"`
 	}
 	if json.Unmarshal(raw, &meta) != nil || (meta.Kind != "git" && meta.Kind != "files") {
 		http.Error(w, "bad checkpoint meta", http.StatusBadRequest)
@@ -105,6 +112,9 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not keep the checkpoint", http.StatusInternalServerError)
 		return
 	}
+	if meta.Kind == "git" && meta.Pushed == "" {
+		s.keepChanges(ctx, t, &pb.Changes{Files: meta.Files, Additions: meta.Additions, Deletions: meta.Deletions, AsOfMs: time.Now().UnixMilli()})
+	}
 	if rows, err := s.q.ListCheckpoints(ctx, t.ID); err == nil {
 		for i, c := range rows {
 			if i >= keepCheckpoints {
@@ -115,6 +125,24 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 	s.host.Audit(ctx, mid, "checkpoint.put", map[string]any{"thread": t.ID, "run": run.ID, "bytes": n, "kind": meta.Kind, "pushed": meta.Pushed, "left_out": len(meta.Dropped)})
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{"id": id, "bytes": n})
+}
+
+// keepChanges stores how much the thread's work changes and tells the apps when that is new.
+func (s *Checkpoints) keepChanges(ctx context.Context, t store.Thread, c *pb.Changes) {
+	was := &pb.Changes{}
+	_ = jsonIn.Unmarshal(t.Changes, was)
+	if was.Files == c.Files && was.Additions == c.Additions && was.Deletions == c.Deletions {
+		return
+	}
+	b, err := protojson.Marshal(c)
+	if err != nil {
+		return
+	}
+	nt, err := s.q.SetThreadChanges(ctx, store.SetThreadChangesParams{ID: t.ID, Changes: b})
+	if err != nil {
+		return
+	}
+	s.host.EmitThreadState(ctx, nt)
 }
 
 // Get hands the run's machine the thread's latest checkpoint, for a run that starts on another computer.

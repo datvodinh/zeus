@@ -7,6 +7,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -42,6 +44,8 @@ type question struct {
 const (
 	codeNoLogin = "seam_no_login"
 	codeNoRows  = "seam_no_rows"
+	// codeGitHub is followed by the status GitHub refused with.
+	codeGitHub = "seam_github_"
 )
 
 // leased is a pb.Lease with whether there was one to give.
@@ -102,6 +106,9 @@ func crossed(err error) error {
 	case errors.Is(err, pgx.ErrNoRows):
 		return &wire.Error{Code: codeNoRows, Message: err.Error()}
 	}
+	if ge, ok := errors.AsType[*seam.GitHubError](err); ok {
+		return &wire.Error{Code: codeGitHub + strconv.Itoa(ge.Status), Message: ge.Message}
+	}
 	return err
 }
 
@@ -113,6 +120,10 @@ func uncrossed(err error) error {
 			return seam.ErrNoLogin
 		case codeNoRows:
 			return pgx.ErrNoRows
+		}
+		if status, ok := strings.CutPrefix(we.Code, codeGitHub); ok {
+			n, _ := strconv.Atoi(status)
+			return &seam.GitHubError{Status: n, Message: we.Message}
 		}
 	}
 	return err

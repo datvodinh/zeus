@@ -24,6 +24,8 @@ import sys
 import time
 import urllib.request
 
+import mac_pictures_git
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STACK = os.environ.get("E2E_WEB_STACK", "")
 APP = pathlib.Path(os.environ.get("MAC_APP", ""))
@@ -108,9 +110,9 @@ def call(path, body=None, method="POST"):
         return json.loads(res.read() or b"{}")
 
 
-def scenario(name):
+def scenario(name, where="Stack.swift"):
     """A fake-harness script, read from the UI tests so the two never drift."""
-    text = (ROOT / "e2e/apple/Tests/Stack.swift").read_text()
+    text = (ROOT / "e2e/apple/Tests" / where).read_text()
     return re.search(r'static let %s = #"""\n(.*?)\n\s*"""#' % name, text, re.S).group(1)
 
 
@@ -127,8 +129,8 @@ def until(what, seconds, check):
 class Broker:
     """A fresh broker from the stack, as e2e/apple/Tests/Stack.swift makes them."""
 
-    def __init__(self):
-        r = call("/broker", {"github": False, "livekit": False, "livekitDown": False, "args": []})
+    def __init__(self, code_host=False):
+        r = call("/broker", {"github": False, "livekit": False, "livekitDown": False, "codeHost": code_host, "args": []})
         self.id, self.url = r["id"], r["url"]
         self.cookie = call(f"/broker/{self.id}/owner")["cookie"]
 
@@ -141,15 +143,15 @@ class Broker:
         except OSError:
             pass
 
-    def project(self, name, env="dev"):
-        return self.do({"projectCreate": {"name": name, "env": env}})["project"]["project"]["id"]
+    def project(self, name, env="dev", repos=()):
+        return self.do({"projectCreate": {"name": name, "env": env, "repos": list(repos)}})["project"]["project"]["id"]
 
     def machines(self):
         return (self.do({"machineList": {}}).get("machines") or {}).get("machines") or []
 
-    def machine(self, name, env="dev", host_scripts=False, repos=()):
+    def machine(self, name, env="dev", host_scripts=False, repos=(), script=None):
         code = self.do({"setupCodeCreate": {"name": name, "role": "computer", "env": env}})["setupCode"]["code"]
-        call(f"/broker/{self.id}/pair", {"code": code, "name": name, "scenario": scenario("worker"), "apps": [], "env": [],
+        call(f"/broker/{self.id}/pair", {"code": code, "name": name, "scenario": script or scenario("worker"), "apps": [], "env": [],
                                           "commands": "", "repos": list(repos), "hostScreen": False})
         mine = lambda: next((m for m in self.machines() if m.get("name") == name), None)
         mid = until(f"{name} to pair", 20, mine)["id"]
@@ -430,6 +432,10 @@ def schedules():
         broker.stop()
 
 
+def git():
+    mac_pictures_git.git(sys.modules[__name__])
+
+
 def main():
     global AD
     AD = tool()
@@ -449,7 +455,7 @@ def main():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
-        for name, flow in (("first run", first_run), ("chat", chat), ("schedules", schedules)):
+        for name, flow in (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git)):
             board(name, flow)
         return 0 if any(OUT.glob("M*.png")) else 1
     finally:

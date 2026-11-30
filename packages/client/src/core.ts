@@ -1,6 +1,6 @@
 // The browser build of client-core (crates/wasm, written to ../wasm by `cargo xtask wasm`).
 import init, { Core as WasmCore } from "../wasm/core.js";
-import type { ChatView, FleetView, InboxView, ThreadView, ThreadVm } from "./types.ts";
+import type { ChatView, FleetView, InboxView, PullVm, ThreadView, ThreadVm } from "./types.ts";
 
 let ready: Promise<unknown> | null = null;
 
@@ -35,6 +35,9 @@ export class Core {
   }
   threads(project: string): ThreadVm[] {
     return JSON.parse(this.c.threads(project));
+  }
+  pulls(project: string): PullVm[] {
+    return JSON.parse(this.c.pulls(project));
   }
   inbox(): InboxView {
     return JSON.parse(this.c.inbox());

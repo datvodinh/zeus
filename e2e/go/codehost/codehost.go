@@ -1,0 +1,227 @@
+// Package codehost is a stand-in GitHub for the end-to-end tests.
+package codehost
+
+import (
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/pem"
+	"fmt"
+	"net/http"
+	"net/http/cgi"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"example.com/app/e2e/kit"
+)
+
+// Host is a GitHub with one App: installation lookups and tokens (JWT checked against the app's key), a
+// repository read, pull requests, and real git smart HTTP (git http-backend) that accepts only tokens scoped to the
+// pushed repository.
+type Host struct {
+	t       *testing.T
+	Srv     *httptest.Server
+	key     *rsa.PrivateKey
+	keyFile string
+	appID   string
+	Root    string
+
+	Mu        sync.Mutex
+	n         int
+	Tokens    map[string][]string
+	TokenAsks [][]string
+	Opened    []map[string]any
+	Pushes    []string
+	Refused   []string
+	API       *Pulls
+}
+
+func Start(t *testing.T, owner string, repos ...string) *Host {
+	t.Helper()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := &Host{t: t, key: key, appID: "4242", Root: t.TempDir(), Tokens: map[string][]string{}}
+	g.keyFile = filepath.Join(t.TempDir(), "app.pem")
+	_ = os.WriteFile(g.keyFile, pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)}), 0o600)
+	for _, r := range repos {
+		bare := filepath.Join(g.Root, owner, r+".git")
+		kit.GitRun(t, "", "init", "-q", "--bare", "-b", "main", bare)
+		kit.GitRun(t, bare, "config", "http.receivepack", "true")
+		seed := t.TempDir()
+		kit.GitRun(t, seed, "init", "-q", "-b", "main")
+		_ = os.WriteFile(filepath.Join(seed, "README.md"), []byte("# "+r+"\n"), 0o600)
+		kit.GitRun(t, seed, "add", ".")
+		kit.GitRun(t, seed, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "first")
+		kit.GitRun(t, seed, "push", "-q", bare, "main")
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /repos/{o}/{r}/installation", func(w http.ResponseWriter, r *http.Request) {
+		if !g.appAuth(r) {
+			http.Error(w, `{"message":"Bad credentials"}`, http.StatusUnauthorized)
+			return
+		}
+		if r.PathValue("o") != owner {
+			http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
+			return
+		}
+		_, _ = fmt.Fprint(w, `{"id":77}`)
+	})
+	mux.HandleFunc("POST /app/installations/77/access_tokens", func(w http.ResponseWriter, r *http.Request) {
+		if !g.appAuth(r) {
+			http.Error(w, `{"message":"Bad credentials"}`, http.StatusUnauthorized)
+			return
+		}
+		var in struct {
+			Repositories []string          `json:"repositories"`
+			Permissions  map[string]string `json:"permissions"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if asksChecks(in.Permissions) && g.checksRefused() {
+			http.Error(w, `{"message":"The permissions requested are not granted to this installation."}`, http.StatusUnprocessableEntity)
+			return
+		}
+		g.Mu.Lock()
+		g.n++
+		tok := fmt.Sprintf("ghs_fake%04d", g.n)
+		var scope []string
+		for _, n := range in.Repositories {
+			scope = append(scope, owner+"/"+n)
+		}
+		g.Tokens[tok] = scope
+		g.TokenAsks = append(g.TokenAsks, scope)
+		g.Mu.Unlock()
+		_ = json.NewEncoder(w).Encode(map[string]any{"token": tok, "expires_at": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
+	})
+	mux.HandleFunc("GET /repos/{o}/{r}", func(w http.ResponseWriter, r *http.Request) {
+		if !g.tokenFor(r, r.PathValue("o")+"/"+r.PathValue("r")) {
+			http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
+			return
+		}
+		_, _ = fmt.Fprint(w, repoAllows(g.API))
+	})
+	mux.HandleFunc("POST /repos/{o}/{r}/pulls", func(w http.ResponseWriter, r *http.Request) {
+		repo := r.PathValue("o") + "/" + r.PathValue("r")
+		if !g.tokenFor(r, repo) {
+			http.Error(w, `{"message":"Resource not accessible by integration"}`, http.StatusForbidden)
+			return
+		}
+		var in map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		in["repo"] = repo
+		g.Mu.Lock()
+		g.Opened = append(g.Opened, in)
+		n := len(g.Opened)
+		g.Mu.Unlock()
+		title, _ := in["title"].(string)
+		head, _ := in["head"].(string)
+		base, _ := in["base"].(string)
+		draft, _ := in["draft"].(bool)
+		g.API.Put(fmt.Sprintf("%s#%d", repo, n), Pull{Title: title, Head: head, Base: base, Draft: draft, SHA: fmt.Sprintf("sha%d", n)})
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]any{"number": n, "html_url": fmt.Sprintf("%s/%s/pull/%d", g.Srv.URL, repo, n)})
+	})
+	g.API = addPulls(g, mux)
+	backend := filepath.Join(strings.TrimSpace(kit.GitOut(t, "", "--exec-path")), "git-http-backend")
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		i := strings.Index(r.URL.Path, ".git/")
+		if i < 0 {
+			http.NotFound(w, r)
+			return
+		}
+		repo := strings.Trim(r.URL.Path[:i], "/")
+		_, pass, _ := r.BasicAuth()
+		g.Mu.Lock()
+		ok := slices.Contains(g.Tokens[pass], repo)
+		if !ok {
+			g.Refused = append(g.Refused, repo)
+		} else if strings.HasSuffix(r.URL.Path, "/git-receive-pack") {
+			g.Pushes = append(g.Pushes, repo+" "+pass)
+		}
+		g.Mu.Unlock()
+		if !ok {
+			w.Header().Set("WWW-Authenticate", `Basic realm="GitHub"`)
+			http.Error(w, "Invalid username or token.", http.StatusUnauthorized)
+			return
+		}
+		h := &cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + g.Root, "GIT_HTTP_EXPORT_ALL=1", "REMOTE_USER=x-access-token"}}
+		h.ServeHTTP(w, r)
+	})
+	g.Srv = httptest.NewServer(mux)
+	t.Cleanup(g.Srv.Close)
+	return g
+}
+
+func (g *Host) checksRefused() bool {
+	g.API.Mu.Lock()
+	defer g.API.Mu.Unlock()
+	return g.API.NoChecks
+}
+
+func (g *Host) appAuth(r *http.Request) bool {
+	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return false
+	}
+	parts := strings.Split(raw, ".")
+	if len(parts) != 3 {
+		return false
+	}
+	head, _ := base64.RawURLEncoding.DecodeString(parts[0])
+	body, _ := base64.RawURLEncoding.DecodeString(parts[1])
+	sig, _ := base64.RawURLEncoding.DecodeString(parts[2])
+	var h struct {
+		Alg string `json:"alg"`
+	}
+	var c struct {
+		Iss string `json:"iss"`
+		Exp int64  `json:"exp"`
+	}
+	if json.Unmarshal(head, &h) != nil || json.Unmarshal(body, &c) != nil || h.Alg != "RS256" {
+		return false
+	}
+	sum := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
+	if rsa.VerifyPKCS1v15(&g.key.PublicKey, crypto.SHA256, sum[:], sig) != nil {
+		return false
+	}
+	return c.Iss == g.appID && c.Exp > time.Now().Unix() && c.Exp <= time.Now().Add(10*time.Minute).Unix()
+}
+
+func (g *Host) tokenFor(r *http.Request, repo string) bool {
+	tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "token ")
+	if !ok {
+		return false
+	}
+	g.Mu.Lock()
+	defer g.Mu.Unlock()
+	return slices.Contains(g.Tokens[tok], repo)
+}
+
+// web is where git remotes point: a name, so git inside an agent's network namespace goes through the egress proxy.
+func (g *Host) Web() string { return strings.Replace(g.Srv.URL, "127.0.0.1", "localhost", 1) }
+
+func (g *Host) Env() []string {
+	return []string{
+		"BROKER_GITHUB_APP_ID=" + g.appID, "BROKER_GITHUB_APP_KEY_FILE=" + g.keyFile,
+		"BROKER_GITHUB_API_URL=" + g.Srv.URL, "BROKER_GITHUB_WEB_URL=" + g.Web(),
+	}
+}
+
+// Checkout is a fresh clone of a repository, as a machine has it: its remote is this code host.
+func (g *Host) Checkout(repo string) string {
+	dir := filepath.Join(g.t.TempDir(), "checkout")
+	kit.GitRun(g.t, "", "clone", "-q", filepath.Join(g.Root, filepath.FromSlash(repo)+".git"), dir)
+	kit.GitRun(g.t, dir, "remote", "set-url", "origin", g.Web()+"/"+repo+".git")
+	return dir
+}

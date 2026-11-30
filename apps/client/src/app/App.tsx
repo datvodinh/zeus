@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AgentsScreen } from "../features/agents/index.ts";
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
+import { ChangePage, DiffPage, DiffWindow } from "../features/git/index.ts";
 import { InboxScreen } from "../features/inbox/index.ts";
 import { LibraryScreen } from "../features/library/index.ts";
 import { MachinesScreen } from "../features/machines/index.ts";
@@ -28,6 +29,7 @@ import { useWide } from "../hooks/useWide.ts";
 import { initials } from "../lib/format.ts";
 import { match, navigate, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
+import { gitRoute } from "./gitRoute.ts";
 
 // One-time values from the URL fragment: #setup=<token> (claim link), #auth=<result> (OAuth return).
 function readHash(): { setup?: string; auth?: string } {
@@ -227,7 +229,7 @@ function Shell() {
     if (path === "/" && wide && projects[0]) navigate(`/p/${projects[0].id}`, true);
   }, [path, wide, projects]);
 
-  const r = route(path, () => setNewProject(true));
+  const r = route(path, wide, () => setNewProject(true));
   return (
     <div className="app dk">
       <Sidebar path={path} onNewProject={() => setNewProject(true)} />
@@ -257,8 +259,20 @@ function Shell() {
   );
 }
 
-function route(path: string, onNewProject: () => void) {
+function route(path: string, wide: boolean, onNewProject: () => void) {
   let m: Record<string, string> | null;
+  const g = gitRoute(path);
+  if (g) {
+    if (wide && g.files) return <DiffWindow place={g.place} path={g.path} />;
+    if (!wide && g.path) return <DiffPage place={g.place} path={g.path} />;
+    if (!wide) return <ChangePage place={g.place} />;
+    const pane = <ChangePage key={path} place={g.place} pane />;
+    return g.thread ? (
+      <ThreadScreen key={g.thread} id={g.thread} pane={pane} />
+    ) : (
+      <ChatScreen key={g.project} project={g.project} pane={pane} />
+    );
+  }
   if ((m = match("/p/:project", path))) return <ChatScreen key={m.project} project={m.project as string} />;
   if ((m = match("/p/:project/coordinator", path)))
     return <CoordinatorScreen project={m.project as string} />;

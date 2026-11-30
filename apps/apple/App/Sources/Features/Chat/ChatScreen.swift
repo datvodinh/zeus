@@ -34,7 +34,7 @@ struct ChatScreen: View {
                         last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
                         jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }
                     ) {
-                        FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
+                        FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs, pulls: chat.pulls)
                         ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
                         if away, let host, outbox.isEmpty, Self.lastIsYours(chat.items) {
                             Text("Sends when \(host.name) is back")

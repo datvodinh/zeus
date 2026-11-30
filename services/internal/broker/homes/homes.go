@@ -170,6 +170,9 @@ func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error
 		s.remember("run", k.RunAssigned.GetRun().GetId(), h.d.ID)
 	case *pb.Event_Wake:
 		s.remember("wake", k.Wake.GetId(), h.d.ID)
+	case *pb.Event_DiffGet:
+		// The computer's answer (DiffReport) names only the question.
+		s.remember("diff", k.DiffGet.GetId(), h.d.ID)
 	}
 	return d.Conn.Push(ctx, ev)
 }

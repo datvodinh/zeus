@@ -17,12 +17,14 @@ class AppCase: XCTestCase {
     /// Onboarding cases claim the workspace through the app; every other case starts with the owner made.
     var claims: Bool { false }
     var cookie = ""
+    /// A stand-in GitHub with acme/web, and its App on this case's broker.
+    var codeHost: Bool { false }
     /// Flags for this case's broker.
     var brokerArgs: [String] { [] }
 
     override func setUp() async throws {
         continueAfterFailure = false
-        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down, args: brokerArgs)
+        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down, codeHost: codeHost, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }
 

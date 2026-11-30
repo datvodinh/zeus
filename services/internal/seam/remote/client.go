@@ -145,12 +145,6 @@ func (c *Client) AppToken(ctx context.Context, repos []string) (string, time.Tim
 	return t.Value, t.Expires, err
 }
 
-func (c *Client) OpenPullRequest(ctx context.Context, tok string, pr seam.PullRequest) (seam.Opened, error) {
-	var o seam.Opened
-	err := c.do(ctx, "github.open_pull_request", &o, tok, pr)
-	return o, err
-}
-
 // MachineView is the computer as the apps see it; when the control side cannot be asked, its name alone.
 func (c *Client) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
 	out := &pb.Machine{}
