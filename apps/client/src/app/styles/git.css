@@ -63,11 +63,12 @@
   border-radius: 15px;
   background: var(--fill3);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   max-width: 100%;
 }
 .qchip i {
   font-style: normal;
+  font-weight: 500;
   height: 26px;
   line-height: 26px;
   padding: 0 10px;
@@ -267,6 +268,8 @@
   white-space: nowrap;
 }
 .gfile .fd {
+  direction: rtl;
+  text-align: left;
   font-family: var(--mono);
   letter-spacing: 0;
   font-size: 15px;

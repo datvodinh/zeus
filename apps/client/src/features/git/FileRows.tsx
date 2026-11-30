@@ -25,7 +25,11 @@ export function FileRows({
           >
             <span className="tx">
               <span className="fn">{name}</span>
-              {dir && <span className="fd">{dir}</span>}
+              {dir && (
+                <span className="fd">
+                  <bdi>{dir}</bdi>
+                </span>
+              )}
             </span>
             <span className="mono l2 ct">{counts(f)}</span>
           </button>

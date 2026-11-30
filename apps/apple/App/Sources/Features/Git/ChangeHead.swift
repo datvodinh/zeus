@@ -61,7 +61,11 @@ private struct WorkLines: View {
             if off {
                 StatusWords(.offline, Text("\(work.machineName) is offline").font(.scaled(size: 17)))
             } else if let thread {
-                state(thread).font(.scaled(size: 17)).foregroundStyle(Theme.text2)
+                HStack(spacing: 8) {
+                    let mark: Mark = thread.state == "working" ? .running : thread.mark
+                    if mark != .none { MarkGlyph(mark: mark) }
+                    state(thread).font(.scaled(size: 17)).foregroundStyle(Theme.text2)
+                }
             }
         }
         .frame(minHeight: CGFloat(26).grown)

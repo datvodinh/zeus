@@ -27,7 +27,7 @@ struct FileRows: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(GitWords.name(f.path)).font(.scaled(size: 19)).foregroundStyle(Theme.text).truncationMode(.middle)
-                    if !folder.isEmpty { Text(folder).font(.scaled(size: 15)).foregroundStyle(Theme.text2).truncationMode(.head) }
+                    if !folder.isEmpty { Text(folder).font(Theme.mono(15)).foregroundStyle(Theme.text2).truncationMode(.head) }
                 }
                 .lineLimit(1)
                 Spacer(minLength: 8)

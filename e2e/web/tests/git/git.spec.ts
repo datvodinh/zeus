@@ -31,7 +31,7 @@ test("a thread's pull request: chip, page, checks, lines to ask about, merge", a
   await pane.getByTestId("checks-row").click();
   await expect(pane.getByTestId("check")).toHaveCount(2);
   await expect(pane.getByTestId("change-counts")).toHaveText("Changes +8 −5");
-  await expect(pane.getByTestId("file")).toHaveText(["refunds.tssrc/billing+7 −4", "currency.tssrc/billing+1 −1", "logo.png+0 −0"]);
+  await expect(pane.getByTestId("file")).toHaveText(["refunds.tssrc/billing+7 −4", "currency.tssrc/billing+1 −1", "logo.png"]);
 
   if (process.env.GIT_SHOTS) await app.screenshot({ path: `${process.env.GIT_SHOTS}/w-pane.png` });
 

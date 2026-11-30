@@ -50,6 +50,8 @@ final class GitTests: ShotCase {
         try await eventually("both checks passed") { self.el("checks-row").label.contains("2 passed") }
         XCTAssertTrue(el("merge").isEnabled)
         XCTAssertEqual(all("changed-file").count, 3)
+        let logo = all("changed-file").matching(NSPredicate(format: "label CONTAINS %@", "logo.png")).firstMatch
+        XCTAssertFalse(logo.label.contains("+"), logo.label)
         XCTAssertTrue(el("change-counts").label.contains("+8 \u{2212}5"), el("change-counts").label)
         picture("gpr")
 

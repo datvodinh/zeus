@@ -6,9 +6,9 @@ import { quoteLines } from "../../lib/quotes.ts";
 /** The file and lines a message is about. */
 export function QuoteChip({ quote, onDrop }: { quote: QuoteVm; onDrop?: () => void }) {
   return (
-    <span className="qchip mono" title={quote.path} data-testid="quote-chip">
+    <span className="qchip" title={quote.path} data-testid="quote-chip">
       {splitPath(quote.path).name}
-      <i>{quoteLines(quote)}</i>
+      <i className="mono">{quoteLines(quote)}</i>
       {onDrop && (
         <button type="button" aria-label="Remove the lines" onClick={onDrop} data-testid="quote-drop">
           <Icon name="x" size="xs" />
