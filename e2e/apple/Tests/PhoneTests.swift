@@ -38,6 +38,8 @@ final class OnboardingTests: AppCase {
         try await broker.pair(cmd.label, name: "linux-02", scenario: Scenarios.worker)
         see(el("approve-machine"), 90)
         tap("env-dev")
+        // The list of agents is longer than the screen, so the button starts below the fold.
+        for _ in 0..<4 where !el("approve-add").isHittable { app.swipeUp() }
         tap("approve-add")
         try await eventually("the machine is approved; on screen: \(screen())") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         tap("continue")
