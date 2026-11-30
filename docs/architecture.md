@@ -184,8 +184,11 @@ So a client can rely on this and no more: seqs in a stream only rise, they need 
 the stream's head is always sent, so the cursor ends at the head. Live events are every event, one by one. The log
 itself has every seq from 1 to the head (`stream_heads`).
 
-Retention (`-retention`, default 30 days): superseded events older than the window (streamed deltas, terminal
-chunks, earlier states of the same id) are deleted hourly. The latest event of every id stays as long as its thread.
+Retention (`-retention`, default 30 days): hourly, events older than the window are shrunk to what their stream
+folds to (`eventlog.Compact`), by the same rules as the folded replay. Events that a later whole event of the same
+id replaced are deleted, and each run of tool call updates or text appends is joined into its last event (streamed
+deltas, terminal chunks). The first event of every id stays, so an item keeps its place and time. A thread folds
+to the same messages, tool summaries and outputs before and after, for as long as it exists.
 
 ## Delivery guarantees
 

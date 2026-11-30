@@ -18,8 +18,9 @@ const workerRetention = `{"rules":[
    {"text":"All three lines are there."}]}
 ]}`
 
-// After the retention window, a thread keeps its final record of each item (messages, tool summaries with output,
-// thread state) and drops the raw deltas and terminal chunks; newer threads keep everything.
+// After the retention window, a thread keeps what each item folds to (messages, tool summaries with output, thread
+// state) in at most two events, its first and its last, and drops the raw deltas and terminal chunks between; newer
+// threads keep everything.
 func TestRetentionKeepsFinalRecords(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -57,6 +58,9 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 		lastSeq = max(lastSeq, ev.Seq)
 	}
 
+	oldLog := storedEvents(t, b, "thread:"+old.Id)
+	want := kit.Fold(oldLog).Print()
+
 	// A month passes for the old thread while the broker is down.
 	b.Stop()
 	b.SQL(`UPDATE events SET ts = now() - interval '31 days' WHERE stream = $1`, "thread:"+old.Id)
@@ -76,9 +80,22 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 			lastAfter[ev.Id] = ev
 		}
 	}
+	// The log shrank, and it still folds to exactly what it did: nothing a screen shows was lost.
+	var kept []*pb.StreamEvent
+	for _, ev := range storedEvents(t, b, "thread:"+old.Id) {
+		if ev.Seq <= lastSeq {
+			kept = append(kept, ev)
+		}
+	}
+	if len(kept) >= len(oldLog) {
+		t.Fatalf("compaction removed nothing: %d events stored, was %d", len(kept), len(oldLog))
+	}
+	if got := kit.Fold(kept).Print(); got != want {
+		t.Fatalf("the compacted thread folds to something else\nbefore: %v\nafter: %v", oldLog, kept)
+	}
 	for id, c := range after {
-		if c > 1 {
-			t.Fatalf("%s still has %d events", id, c)
+		if c > 2 {
+			t.Fatalf("%s is still replayed as %d events", id, c)
 		}
 	}
 	for id, ev := range lastBefore {
