@@ -214,7 +214,7 @@ struct NewProjectFields: View {
 
     var body: some View {
         let machines = client.fleet().machines.filter { $0.status == "approved" && $0.role != "coordinator" }
-        let can = CoordinatorRow.hosts(client.fleet().machines)
+        let can = CoordinatorRow.eligible(client.fleet().machines)
         let host = can.hosts.contains { $0.id == chosen } ? chosen : can.first
         VStack(alignment: .leading, spacing: Theme.S.section) {
             Group2 {

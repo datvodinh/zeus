@@ -12,7 +12,7 @@ struct CoordinatorRow: View {
     let add: () -> Void
 
     /// The computers that can run a coordinator, and the one a new project takes unless you choose another.
-    static func hosts(_ machines: [MachineVm]) -> (hosts: [MachineVm], first: String) {
+    static func eligible(_ machines: [MachineVm]) -> (hosts: [MachineVm], first: String) {
         let hosts = machines.filter { $0.status == "approved" && $0.canHost }
         return (hosts, (hosts.first { $0.online } ?? hosts.first)?.id ?? "")
     }
