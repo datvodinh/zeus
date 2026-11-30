@@ -216,29 +216,10 @@ extension ApprovalVm {
         return String(detail[r])
     }
 
-    /// Items that must open the detail (no swipe, no notification action): Prod, secrets, schedules, nodes and the rest
-    /// that ask for a closer look.
-    public var needsDetail: Bool {
-        env == "prod" || ["schedule", "pair", "secret", "push_branch"].contains(action) || isNode
-    }
-
     public var factLines: [(key: String, value: String)] {
         facts.map { f in
             guard let i = f.firstIndex(of: " ") else { return (f, "") }
             return (String(f[..<i]), String(f[f.index(after: i)...]))
         }
-    }
-
-    /// A rule pattern for a command: the words before its flags and paths, then *.
-    public var rulePattern: String {
-        guard action == "shell" || action == "push" else { return detail }
-        let words = detail.split(whereSeparator: \.isWhitespace).map(String.init)
-        var keep: [String] = []
-        for w in words {
-            if w.hasPrefix("-") || w.contains("/") || w.contains("=") || w.first?.isNumber == true { break }
-            keep.append(w)
-            if keep.count == 3 { break }
-        }
-        return (keep.isEmpty ? Array(words.prefix(1)) : keep).joined(separator: " ") + "*"
     }
 }

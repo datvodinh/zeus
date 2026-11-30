@@ -75,7 +75,6 @@ public enum Fmt {
     }
 
     public static let envWord = ["dev": "Dev", "staging": "Staging", "prod": "Prod"]
-    public static let envLong = ["dev": "Development", "staging": "Staging", "prod": "Production"]
 
     public static func env(_ e: String) -> String { envWord[e] ?? e }
 

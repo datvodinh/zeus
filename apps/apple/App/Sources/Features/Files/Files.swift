@@ -18,8 +18,6 @@ extension Protocol_V1_FileEntry {
     var isImage: Bool { mime.hasPrefix("image/") }
     var ext: String { (name as NSString).pathExtension.lowercased() }
     var parent: String { (path as NSString).deletingLastPathComponent }
-    /// Written by the broker: project memory and the README map. Read only, no versions.
-    var generated: Bool { path == "README.md" || path.hasPrefix("memory/") }
     var who: String { FileWords.who(by) }
 }
 

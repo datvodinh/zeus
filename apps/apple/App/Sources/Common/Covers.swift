@@ -35,57 +35,6 @@ final class Covers {
     }
 }
 
-/// A cover: the thread's still, cropped to fill from the top left; a terminal thread's last lines when it has three or
-/// more; otherwise the generated art for `seed`. It refreshes every 30 s while on screen and the thread runs.
-struct CoverImage: View {
-    @Environment(Client.self) private var client
-    let thread: ThreadVm?
-    /// The id the generated art is drawn from: the project's on Projects, the thread's or machine's elsewhere.
-    var seed = ""
-    var radius: CGFloat = Theme.R.card
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        ZStack(alignment: .topLeading) {
-            shape.fill(Theme.bg2)
-            if let t = thread, let img = Covers.shared.images[t.id] {
-                GeometryReader { g in
-                    Image(platform: img)
-                        .resizable().scaledToFill()
-                        .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
-                        .clipped()
-                }
-                .accessibilityIdentifier("cover-image")
-            } else if let t = thread, case let term = Feed.lastTerminal(client.thread(t.id)), term.lines.count >= 3 {
-                VStack(alignment: .leading, spacing: 2) {
-                    Spacer(minLength: 0)
-                    ForEach(Array(term.lines.suffix(8).enumerated()), id: \.offset) { _, l in
-                        Text(l)
-                            .font(Theme.mono(9))
-                            .foregroundStyle(Theme.text2)
-                            .lineLimit(1)
-                    }
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .background(Theme.terminal)
-                .accessibilityIdentifier("cover-terminal")
-            } else {
-                CoverArt(seed: seed.isEmpty ? (thread?.id ?? "") : seed)
-            }
-        }
-        .clipShape(shape)
-        .task(id: thread?.id ?? "") {
-            guard let t = thread else { return }
-            while !Task.isCancelled {
-                await Covers.shared.load(t.id, base: client.base)
-                guard t.state == "working" else { return }
-                try? await Task.sleep(for: .seconds(30))
-            }
-        }
-    }
-}
-
 /// The generated cover art: one family of six monochrome compositions (orbit, windows, bars, dot field, nested
 /// squares, contours) in four grays on the surface, each with one light accent. FNV-1a of the seed picks the
 /// composition and its positions, so a project's art never changes. Drawn in a 175 × 132 box that fills the cover.
@@ -208,27 +157,6 @@ enum ArtShapes {
             }
         }
         return out
-    }
-}
-
-/// The running mark on a cover: an 8 pt white dot whose ring pulses out every 1.6 s.
-struct LiveDot: View {
-    @Environment(\.accessibilityReduceMotion) private var still
-    @State private var out = false
-
-    var body: some View {
-        Circle().fill(Theme.text).frame(width: 8, height: 8)
-            .background {
-                Circle().stroke(Theme.text, lineWidth: 1.5)
-                    .frame(width: 8, height: 8)
-                    .scaleEffect(out ? 2.6 : 1)
-                    .opacity(out ? 0 : 0.7)
-            }
-            .onAppear {
-                guard !still else { return }
-                withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { out = true }
-            }
-            .accessibilityHidden(true)
     }
 }
 
