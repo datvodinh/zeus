@@ -47,6 +47,9 @@ type MachineOpts struct {
 	// Daemon runs this daemon binary instead of the built one; Args go to both pair and run.
 	Daemon string
 	Args   []string
+	// OwnRecords has the daemon run its own Postgres for the records of the projects it hosts, as it does on your
+	// computers. Left false, the test gives it an empty database, which is much faster.
+	OwnRecords bool
 }
 
 // FakeSidecar is the sidecar command for the drawn test screen.
@@ -131,6 +134,9 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	}
 	m.args = append(m.args, o.Args...)
 	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir, "CODEX_HOME=" + b.t.TempDir()}, o.ExtraEnv...)
+	if !o.OwnRecords && o.Role != "capability" {
+		m.env = append(m.env, "DAEMON_RECORDS_URL="+FreshDB(b.t))
+	}
 	m.pairProc = Start(b.t, "pair-"+o.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
 	return m
 }

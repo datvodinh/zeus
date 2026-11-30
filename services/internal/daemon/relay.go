@@ -124,11 +124,13 @@ func (d *Daemon) relayCall(req *pb.RelayRequest) (*pb.RelayResult, error) {
 	if call.Project != claims.Project {
 		return nil, errors.New("the relay token is for another project")
 	}
+	// A relayed call for a project means this computer hosts it: its records are needed from here on.
+	d.records.Ensure(d.logins.Life())
 	switch call.Call.(type) {
 	case *pb.RelayCall_HostInfo:
 		return &pb.RelayResult{Result: &pb.RelayResult_HostInfo{HostInfo: &pb.HostInfo{
 			Machine: d.st.MachineID, Version: common.Version, Harnesses: d.Facts().Harnesses,
-			Turns: int32(d.coord.Count()), HasHome: d.coord.HasHome(), AtMs: now.UnixMilli(),
+			Turns: int32(d.coord.Count()), HasHome: d.coord.HasHome(), AtMs: now.UnixMilli(), Records: d.records.Info(),
 		}}}, nil
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know that call")

@@ -44,7 +44,9 @@ stateDiagram-v2
     ready --> no_host: machine removed
 ```
 
-A standby machine and moving a project's records are not built yet ([gaps.md](gaps.md)).
+The machine opens a database for the project's records when it first hosts one
+([machines.md](machines.md#records)); the records themselves are still in the broker. A standby machine and moving a
+project's records are not built yet ([gaps.md](gaps.md)).
 
 ## What it does and cannot do
 
