@@ -19,6 +19,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/daemon/coordinator"
 	"example.com/app/services/internal/daemon/desktops"
 	"example.com/app/services/internal/daemon/logins"
 	"example.com/app/services/internal/daemon/runner"
@@ -68,6 +69,8 @@ type Daemon struct {
 	desks *desktops.Set
 	// runner holds the agent runs.
 	runner *runner.Runner
+	// coord runs the coordinator turns of the projects this computer hosts.
+	coord *coordinator.Service
 }
 
 // New prepares a paired daemon.
@@ -97,6 +100,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
 	}, log, d.logins, d.desks, runnerHost{d})
+	d.coord = coordinator.New(coordinator.Config{Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator")}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
 }
@@ -254,6 +258,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.hello(ctx, conn, k.Challenge.Nonce)
 	case *pb.Event_RunAssigned:
 		go d.runner.Start(ctx, k.RunAssigned)
+	case *pb.Event_Wake:
+		go d.coord.RunWake(ctx, conn, k.Wake)
 	case *pb.Event_RunInput:
 		go d.runner.Input(k.RunInput)
 	case *pb.Event_RunCancel:
@@ -348,7 +354,7 @@ type updateHost struct{ d *Daemon }
 
 func (h updateHost) HTTPClient() (*http.Client, string, error) { return h.d.httpClient() }
 
-func (h updateHost) Busy() int { return h.d.runner.Count() }
+func (h updateHost) Busy() int { return h.d.runner.Count() + h.d.coord.Count() }
 
 // desktopsHost is what desktops need from the daemon.
 type desktopsHost struct{ d *Daemon }

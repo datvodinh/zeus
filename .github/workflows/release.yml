@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: echo "TODO P1 - ko build broker, coordinator, migrate -> GHCR + cosign + SBOM; GoReleaser for daemon installers"
+      - run: echo "TODO P1 - ko build broker, migrate -> GHCR + cosign + SBOM; GoReleaser for daemon installers"
 
   sidecar:
     needs: release-please

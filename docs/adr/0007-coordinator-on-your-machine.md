@@ -1,6 +1,7 @@
 # 0007. The coordinator and its history run on your machine; the broker is a control plane
 
-Status: accepted, 2026-11-30. Not built yet: the pages in `docs/` keep describing `main` until each step lands.
+Status: accepted, 2026-11-30. Step 1 is built; the pages in `docs/` describe `main`, and [gaps.md](../gaps.md)
+lists what is left.
 
 ## Decision
 - **The broker is a control plane and a relay.** It keeps sign-in and workspaces, the machine registry (pairing, the

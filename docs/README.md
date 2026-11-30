@@ -13,7 +13,7 @@ Start with the overview, then read the page for the part you are changing.
 | [architecture.md](architecture.md) | Components, how a message becomes work, the wire protocol, streams and storage |
 | [security.md](security.md) | Trust boundaries, sign-in, machine identity, the vault and leases, approvals, sandboxing, threat model |
 | [agents.md](agents.md) | The harness adapters (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), logins and limits, computer use and its desktops, scripts |
-| [coordinator.md](coordinator.md) | The coordinator service: wakes, context pack, hosts and failover, its tools |
+| [coordinator.md](coordinator.md) | The coordinator: the machine it runs on, wakes, context pack, hosts and failover, its tools |
 | [threads.md](threads.md) | Thread and run lifecycle, placement, moves and checkpoints, sessions talking to each other, schedules |
 | [machines.md](machines.md) | Machine roles, pairing, the daemon on each machine, capability nodes, self-update |
 | [run-a-broker.md](run-a-broker.md) | Deployment and operations: flags, environment, data folder, trial broker, backups |

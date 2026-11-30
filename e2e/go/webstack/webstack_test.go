@@ -482,9 +482,15 @@ func (ws *webStack) routes() http.Handler {
 			Scenario string `json:"scenario"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		if wb.coord != nil {
+		switch {
+		case wb.coord != nil:
 			_ = os.WriteFile(wb.coord.Scenario, []byte(in.Scenario), 0o600)
-		} else {
+		case wb.br == nil:
+			reply(w, nil, errors.New("make the owner first"))
+			return
+		default:
+			// The coordinator runs on a paired computer: the owner pairs it.
+			wb.b.ActAs(wb.br)
 			wb.coord = wb.b.StartCoordinator(in.Scenario)
 		}
 		reply(w, map[string]bool{"ok": true}, nil)

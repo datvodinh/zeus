@@ -30,6 +30,8 @@ type Broker struct {
 	dmnPort   int
 	extra     []string
 	env       []string
+	// owner is the browser Owner signed up with.
+	owner *Browser
 }
 
 // Options tune timing for tests.
@@ -272,12 +274,16 @@ func (br *Browser) SetCookie(cookie string) {
 	br.HTTP.Jar.SetCookies(u, cs)
 }
 
+// ActAs sets the signed-in browser the stack pairs the coordinator's computer with, for a test that signed the owner
+// in itself.
+func (b *Broker) ActAs(br *Browser) { b.owner = br }
+
 // Owner signs up the owner and opens the app socket.
 func (b *Broker) Owner() (*Browser, *App) {
 	br := b.NewBrowser()
 	if st, codes := br.Register("Dana", b.SetupToken()); st != 200 || len(codes) != 8 {
 		b.t.Fatalf("owner sign-up: status %d, %d recovery codes", st, len(codes))
 	}
-	err := br.Open()
-	return br, err
+	b.owner = br
+	return br, br.Open()
 }

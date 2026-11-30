@@ -199,22 +199,23 @@ type PeerMessage struct {
 }
 
 type Project struct {
-	ID                string
-	Name              string
-	Instructions      string
-	Memory            []byte
-	CreatedAt         pgtype.Timestamptz
-	Repos             []string
-	Machines          []string
-	Env               string
-	SessionVisibility string
-	Icon              string
-	Color             string
-	Avatar            string
-	Pinned            bool
-	Muted             bool
-	Archived          bool
-	ReadSeq           int64
+	ID                 string
+	Name               string
+	Instructions       string
+	Memory             []byte
+	CreatedAt          pgtype.Timestamptz
+	Repos              []string
+	Machines           []string
+	Env                string
+	SessionVisibility  string
+	Icon               string
+	Color              string
+	Avatar             string
+	Pinned             bool
+	Muted              bool
+	Archived           bool
+	ReadSeq            int64
+	CoordinatorMachine string
 }
 
 type ProjectFile struct {

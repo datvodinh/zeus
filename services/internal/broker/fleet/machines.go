@@ -22,6 +22,9 @@ import (
 
 // Machines are your computers as the apps see and manage them: the list, a setup code for a new one, approving or
 // removing one, and where and with which agents it may work.
+// RoleCoordinator is a computer paired only to run coordinators: placement gives it no agent runs.
+const RoleCoordinator = "coordinator"
+
 type Machines struct {
 	q        *store.Queries
 	pool     *pgxpool.Pool
@@ -63,8 +66,8 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	if role == "" {
 		role = "computer"
 	}
-	if role != "computer" && role != "code" && role != "capability" {
-		return nil, wire.Errf("bad_request", "role is computer, code or capability")
+	if role != "computer" && role != "code" && role != "capability" && role != RoleCoordinator {
+		return nil, wire.Errf("bad_request", "role is computer, code, capability or coordinator")
 	}
 	env := req.Env
 	if env == "" {

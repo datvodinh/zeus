@@ -1,14 +1,14 @@
 # Repo map
 
 One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
-code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemon, web app); tests are end-to-end only (`e2e/`).
+code uses neutral names (ADR 0003). Status: P1 built (broker, daemon with the coordinator's turns, web app); tests are end-to-end only (`e2e/`).
 
 | Folder | What | Tool |
 | --- | --- | --- |
 | `contract/` | Interaction contract (objects, states, events, screens). Change only when UI and architecture agree | |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
 | `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
-| `services/` | One Go module: `cmd/broker`, `cmd/coordinator`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/broker/db` | go, sqlc, goose |
+| `services/` | One Go module: `cmd/broker`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/broker/db` | go, sqlc, goose |
 | `sidecars/sandbox/` | Python sandbox sidecar (stdio JSON-RPC over Cua). No keys | uv |
 | `crates/` | `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
 | `packages/` | `@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui` | pnpm |

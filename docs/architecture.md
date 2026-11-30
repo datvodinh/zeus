@@ -5,9 +5,9 @@
 | Component | Code | Runs where | Job |
 | --- | --- | --- | --- |
 | Broker | `services/cmd/broker`, `services/internal/broker/...` | Your server, one per owner | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
-| Coordinator service | `services/cmd/coordinator`, `services/internal/coordinator` | Next to the broker (any host that reaches it) | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
 | Daemon | `services/cmd/daemon`, `services/internal/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
-| Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon and the coordinator | Start one harness and map its native stream to protocol events |
+| Coordinator turns | `services/internal/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools (ADR 0007) |
+| Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
 | Sandbox sidecar | `sidecars/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
 | Client core | `crates/client-core` (Rust), `crates/ffi` (UniFFI), `crates/wasm` | Inside every app | Folds stream events into state and builds view models |
 | Web app | `apps/client` (Vite + React), `packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
@@ -27,7 +27,6 @@ flowchart TB
   subgraph http["HTTP listener (BROKER_HTTP_ADDR, put TLS in front)"]
     auth["auth: passkeys, email, GitHub, Apple, step-up, native handoff"]
     appws["/v1/ws app socket (cookie)"]
-    coordws["/v1/coordinator (bearer token)"]
     web["/ web app, /v1/install.sh, /v1/download"]
     files["/v1/files/{project}/upload · raw · thumb (cookie)"]
   end
@@ -45,7 +44,6 @@ flowchart TB
   push["push (APNs)"]
   pg[(Postgres)]
   appws --> core
-  coordws --> core
   dws --> core
   core --> pure
   core --> log --> pg
@@ -73,7 +71,7 @@ sequenceDiagram
   autonumber
   participant You as App
   participant B as Broker
-  participant C as Coordinator service
+  participant C as Daemon (coordinator machine)
   participant H as Host harness
   participant D as Daemon (machine)
   participant W as Worker harness
@@ -102,8 +100,9 @@ sequenceDiagram
 ```
 
 1. Your message is stored on `chat:<project>` and queues a **wake** (`wakes` table). The broker hands one wake at a
-   time per project to a connected coordinator service.
-2. The coordinator runs a host harness (Claude Code by default) with the coordinator tools. It never touches files or
+   time per project to the daemon on the project's coordinator machine, and keeps the wakes queued while that
+   machine is away.
+2. That daemon runs a host harness (Claude Code by default) with the coordinator tools. It never touches files or
    secrets beyond its own model login. Its thinking, tool calls and reply stream into the project chat as it works.
 3. `start_thread` creates the thread and asks **placement** for a machine and harness. Nothing fits: the thread is
    `paused` with a reason and a fix.
@@ -129,16 +128,16 @@ carries **protojson** text frames.
 | `common.proto` | Records several features share: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Usage`, capability commands |
 | `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
 
-Three socket roles, each with its own endpoint and authentication:
+Two socket roles, each with its own endpoint and authentication:
 
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames, `desktop.report` | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
-| Coordinator | `GET /v1/coordinator` on the HTTP listener | `Authorization: Bearer <data>/coordinator-token` | `coord.hello`, `wake.done`, `coord.tool`, `coord.events` (live output for the chat), `lease.get` (host login), login reports | `Wake` |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), `lease.get` with no run (the host's login), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
 
 Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it
-(`ownRun`), and only an app session can resolve an approval.
+(`ownRun`) and on the coordinator turns the broker handed it (`FromMachine` in `broker/chat/hostmachine.go`), and
+only an app session can resolve an approval.
 
 Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
 
@@ -228,7 +227,6 @@ The broker's data folder (`-data`) holds the keys and files that are not in Post
 | `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres | Critical: with a database dump it opens every secret |
 | `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files) | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |
-| `coordinator-token` | The coordinator service's bearer token | High: lets a process act as the coordinator |
 | `mail-outbox.jsonl` | Sign-in codes when no SMTP is configured | High while codes are fresh |
 
 `deploy/compose.yaml` also starts MinIO, but the blob store writes to local disk; object storage is not wired up.

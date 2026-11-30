@@ -1,4 +1,5 @@
-// Command daemon runs on every machine: pair, run, and the hook and mcp helpers each harness session starts.
+// Command daemon runs on every machine: pair, run (agent runs and the turns of the coordinators it hosts), and the
+// hook and mcp helpers each harness session starts.
 package main
 
 import (
@@ -22,6 +23,7 @@ import (
 	"example.com/app/services/internal/common/mcpstdio"
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/daemon"
+	"example.com/app/services/internal/daemon/coordinator"
 	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/hook"
 	"example.com/app/services/internal/daemon/mcp"
@@ -175,6 +177,9 @@ func main() {
 	case "mcp":
 		_ = fs.Parse(args)
 		check(mcpstdio.Serve(ctx, "agent", mcp.AgentTools(*computer), *sock))
+	case "coordinator-mcp":
+		_ = fs.Parse(args)
+		check(mcpstdio.Serve(ctx, "coordinator", coordinator.Tools(), *sock))
 	default:
 		usage()
 	}
