@@ -89,12 +89,13 @@ final class RoomWatch: NSObject, RoomDelegate, @unchecked Sendable {
     }
 }
 
-/// A run's live video, sized like its screen.
+/// A run's live video, sized like its screen. The video is a UIKit view, which a button around it (the screen strip)
+/// hides from the UI tests, so the name is on a marker.
 struct LiveVideo: View {
     let track: VideoTrack
 
     var body: some View {
         SwiftUIVideoView(track, layoutMode: .fit)
-            .accessibilityIdentifier("live-video")
+            .region("live-video")
     }
 }
