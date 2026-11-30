@@ -90,7 +90,6 @@ final class NewProjectTests: ShotCase {
         XCTAssertEqual(all("first-message").count, 3)
         picture("NewChatTyped")
         el("composer").typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 18))
-        hideKeyboard()
         app.buttons.matching(NSPredicate(format: "identifier == 'first-message' AND label BEGINSWITH 'Run the tests'")).firstMatch.tap()
         see(el("you-message"))
         gone(el("first-message"))

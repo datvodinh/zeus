@@ -14,7 +14,7 @@ struct NewProjectSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            PinnedBar {
+            PinnedBar(top: 12) {
                 ProjectForm(draft: draft, create: create, typing: $typing)
                     .padding(.top, 12)
                     .padding(.horizontal, Theme.S.edge)
