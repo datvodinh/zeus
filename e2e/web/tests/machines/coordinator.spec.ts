@@ -83,6 +83,8 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   await broker.project("Billing web");
   await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
+  // The command is ready once it carries the setup code.
+  await expect(app.getByTestId("command")).toContainText("install.sh");
   const cmd = (await app.getByTestId("command").innerText()).trim();
   await broker.pair(cmd, "mini", host);
   const name = hostname();
