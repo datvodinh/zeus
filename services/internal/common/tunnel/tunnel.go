@@ -24,7 +24,35 @@ const (
 	// with "machines" (rows), "settings" (by key, each value as its JSON text) and "online" (the connected
 	// computers: id, name, and box, the computer's sealed-message key).
 	KindMirror = "mirror"
+	// KindControl is the project side asking the control side (internal/seam/remote): body is the question.
+	KindControl = "control.call"
+	// KindMachineEvent is an Event from the project side for the computer in machine.
+	KindMachineEvent = "machine.event"
+	// KindMachineRequest is a Request the computer in machine made, for the project side to answer with a Response.
+	KindMachineRequest = "machine.request"
+	// KindEmit is a StreamEvent the project side appended to its log, for the apps that follow stream.
+	KindEmit = "emit"
+	// KindStreamHead asks for the newest seq of stream (the answer is the number as text); KindStreamReplay asks for
+	// its events in a window (body is a Window as JSON, the answer is the events one after another, each with its
+	// length before it).
+	KindStreamHead   = "stream.head"
+	KindStreamReplay = "stream.replay"
+	// KindOwns asks whether the records hold a thing: body is "kind:id" (project, thread, run, wake, approval,
+	// question or schedule), the answer "yes" or "no".
+	KindOwns = "owns"
 )
+
+// Tables is where each kind of thing a request can name is kept, for KindOwns.
+var Tables = map[string]string{
+	"project": "projects", "thread": "threads", "run": "runs", "wake": "wakes",
+	"approval": "approvals", "question": "questions", "schedule": "schedules",
+}
+
+// Window is the part of a stream a replay asks for: the events after After, up to Upto.
+type Window struct {
+	After uint64 `json:"after"`
+	Upto  uint64 `json:"upto"`
+}
 
 // Tunnel is one end.
 type Tunnel struct {
@@ -74,6 +102,11 @@ func (t *Tunnel) Send(ctx context.Context, f *pb.HostFrame) error {
 
 // Call sends a frame and waits for the body of its reply. It is unavailable when the other end does not answer.
 func (t *Tunnel) Call(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
+	return t.CallFor(ctx, f, t.timeout)
+}
+
+// CallFor is Call with its own wait, for a question whose answer may take a person's time.
+func (t *Tunnel) CallFor(ctx context.Context, f *pb.HostFrame, wait time.Duration) ([]byte, error) {
 	f.Id = ids.New("hf")
 	ch := make(chan *pb.HostFrame, 1)
 	t.mu.Lock()
@@ -87,7 +120,7 @@ func (t *Tunnel) Call(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 	if err := t.send(ctx, f); err != nil {
 		return nil, &wire.Error{Code: "unavailable", Message: "the other end is away", Reason: "away"}
 	}
-	timer := time.NewTimer(t.timeout)
+	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	select {
 	case r := <-ch:

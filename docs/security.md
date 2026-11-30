@@ -190,6 +190,19 @@ computers' rows with their public keys, the workspace's settings, who is connect
 credential, no sign-in, no key. The computer takes it only from the broker it is paired with, and writes only the
 mirrored rows (`machines`, and the settings keys `workspace`, `agents`, `policy.saved`, `models:*`).
 
+With `-records-on-host` the tunnel carries more, and who is trusted for what is:
+
+- **The computer trusts the broker for who a request is from.** An app's request arrives with a relay token
+  (above) naming the user. A request from another of your computers arrives as `machine.request` with that
+  computer's id, which the broker took from its client certificate.
+- **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
+  project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
+  yours; a computer you revoke is disconnected and cannot send frames.
+- **What the project side asks the control side** (`control.call`) is the seam: a model login or a named secret for
+  a run it holds (the broker sends such leases to the computers that run the work today), a shared sign-in sealed
+  for the computer that needs it, model lists, a push to your phones. The broker stores no conversation of such a
+  project; its `inbox` and `projects` events still pass into the broker's own streams.
+
 ## Sealed sign-ins
 
 A harness subscription sign-in (Claude's token, the login files of Codex, Grok Build and OpenCode) is kept on one of

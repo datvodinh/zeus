@@ -133,6 +133,48 @@ the project side on that computer exchanges with your other computers, the contr
 reads where it goes and passes the body on unread). The first frames are `hello` and `mirror`
 ([machines.md](machines.md#records)); nothing sends `RelayCall.request` yet.
 
+## A project on its computer
+
+With `-records-on-host`, a new project whose coordinator computer you chose keeps its records on that computer
+(ADR 0007). The computer runs the project side on its own database ([machines.md](machines.md#records)); the broker
+writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
+
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant B as Broker
+    participant H as Computer with the records
+    A->>B: project.create {coordinator_machine}
+    B->>H: relay_request {request} (the app's own request, with a token)
+    H->>H: create the project in its records
+    H->>B: relay.reply {response}
+    B->>B: project_homes: project is on H
+    B->>A: project
+    A->>B: chat.send {project}
+    B->>H: relay_request {request}
+    H->>H: store the message, queue the coordinator's turn
+    H->>B: host_frame emit {chat event}
+    B->>A: the event, with the seq H's log gave it
+    H->>B: host_frame machine.event {wake} for the coordinator's computer
+    B->>H: wake (on its daemon socket, like any computer)
+    H->>B: coord.events, coord.tool, wake.done (as any computer sends them)
+    B->>H: host_frame machine.request (the broker sees whose turn it is and passes it on)
+```
+
+| What | How it travels | Code |
+| --- | --- | --- |
+| An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `daemon/relay.go` |
+| The list of projects | The broker's own list plus each such computer's | `Routed.projects` |
+| A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `daemon/host/uplink.go` |
+| Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
+| What the project side sends one of your computers (a wake, a run) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run or turn it is | `homes.toMachine` |
+| What that computer answers (a turn's events, tool calls, the end of the turn) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
+| What the project side asks the control side (a lease, a sign-in, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `internal/seam/remote` |
+
+Not carried yet, so a project kept on a computer does not have them ([gaps.md](gaps.md)): threads and their runs,
+approvals and questions answered from the Inbox list, schedules and usage in the lists that span projects, screens,
+and the project's row while its computer is away. That is why the switch is off.
+
 ## Wire protocol
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust

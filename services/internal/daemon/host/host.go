@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db"
@@ -18,6 +19,7 @@ import (
 	"example.com/app/services/internal/eventlog"
 	"example.com/app/services/internal/project/blob"
 	"example.com/app/services/internal/project/side"
+	"example.com/app/services/internal/seam/remote"
 )
 
 // Service runs the project side once the records are open.
@@ -29,9 +31,12 @@ type Service struct {
 	tun       *tunnel.Tunnel
 	online    *computers.Online
 	mirroring sync.Mutex
+	// emits are the stored events on their way to the broker.
+	emits chan *pb.StreamEvent
 
 	mu     sync.Mutex
 	side   *side.Side
+	events *eventlog.Log
 	pool   *pgxpool.Pool
 	schema int64
 	stop   context.CancelFunc
@@ -40,7 +45,7 @@ type Service struct {
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.
 // Nothing runs until Open.
 func New(dir string, call Caller, log *slog.Logger) *Service {
-	s := &Service{dir: dir, log: log, online: computers.NewOnline()}
+	s := &Service{dir: dir, log: log, online: computers.NewOnline(), emits: make(chan *pb.StreamEvent, 4096)}
 	s.tun = s.uplink(call)
 	return s
 }
@@ -65,17 +70,27 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 		pool.Close()
 		return 0, err
 	}
-	// What the project side asks the control side is away until the tunnel carries it: the broker still runs the
-	// work of every project, so nothing here asks yet. What it reads (your computers, the settings) is mirrored.
-	c := away{}
+	// What the project side asks the control side goes through the tunnel; what it reads from it (your computers,
+	// the settings) is mirrored into the records.
+	c := &remote.Client{Ask: func(ctx context.Context, body []byte) ([]byte, error) {
+		return s.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindControl, Body: body})
+	}}
+	elog := eventlog.New(pool)
+	elog.Tap(func(ev *pb.StreamEvent) {
+		select {
+		case s.emits <- ev:
+		default:
+		}
+	})
 	sd := side.New(side.Config{}.WithDefaults(), side.Deps{
-		Pool: pool, Q: store.New(pool), Log: eventlog.New(pool), Blobs: blobs, Online: s.online, Logger: s.log,
+		Pool: pool, Q: store.New(pool), Log: elog, Blobs: blobs, Online: s.online, Logger: s.log,
 		Leases: c, Logins: c, Credentials: c, Models: c, StepUp: c, GitHub: c, Control: c,
 	})
 	run, stop := context.WithCancel(context.WithoutCancel(ctx))
 	sd.Start(run)
 	go tick(run, sd)
-	s.side, s.pool, s.schema, s.stop = sd, pool, schema, stop
+	go s.forward(run)
+	s.side, s.pool, s.events, s.schema, s.stop = sd, pool, elog, schema, stop
 	s.log.Info("project side running", "schema", schema)
 	go s.Hello(run)
 	return schema, nil
@@ -99,6 +114,13 @@ func (s *Service) Side() *side.Side {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.side
+}
+
+// elog is the project side's event log.
+func (s *Service) elog() *eventlog.Log {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.events
 }
 
 // Close stops the project side and lets go of the database.

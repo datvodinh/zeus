@@ -46,6 +46,7 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
+| `-records-on-host` | `BROKER_RECORDS_ON_HOST=1` | off | Keep a new project's records on the computer chosen for its coordinator instead of in the broker's database ([architecture.md](architecture.md#a-project-on-its-computer)). Not finished: leave it off outside tests |
 | `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([architecture.md](architecture.md#streams)) |
 | `-schedule-jitter` | `BROKER_SCHEDULE_JITTER` | `1m` | Random delay for schedules due on the hour |
 | `-schedule-retry` | `BROKER_SCHEDULE_RETRY` | `30s` | Delay before retrying a failed scheduled run |

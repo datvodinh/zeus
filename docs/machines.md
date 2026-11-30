@@ -164,10 +164,11 @@ sequenceDiagram
     B->>H: host_frame mirror (only when it differs from the last one taken)
 ```
 
-Today the database holds only that mirror: the broker still holds every project's chat, threads and the rest and
-answers for them, and the project side on the computer has nothing to do. What it would ask the control side
-(leases, sign-ins) is answered "unavailable" until the tunnel carries it. Routing a project's requests to this
-computer is the next step ([gaps.md](gaps.md)).
+Unless the broker runs with `-records-on-host`, the database holds only that mirror: the broker holds every
+project's chat, threads and the rest and answers for them. With it, a new project whose coordinator computer you
+chose is created in this database, and the broker is the road for it
+([architecture.md](architecture.md#a-project-on-its-computer)). What the project side asks the control side (leases,
+sign-ins, model lists) goes through the same tunnel (`internal/seam/remote`).
 
 ## Capability nodes
 

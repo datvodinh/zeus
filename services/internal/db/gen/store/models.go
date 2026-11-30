@@ -243,6 +243,12 @@ type ProjectFileVersion struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type ProjectHome struct {
+	ProjectID string
+	MachineID string
+	CreatedAt pgtype.Timestamptz
+}
+
 type Question struct {
 	ID         string
 	ProjectID  string

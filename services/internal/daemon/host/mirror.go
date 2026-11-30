@@ -15,12 +15,6 @@ import (
 	"example.com/app/services/internal/computers"
 )
 
-// link is the way to another of your computers from here: through the broker. Nothing travels on it yet.
-type link struct{}
-
-func (link) Push(context.Context, *pb.Event) error { return errAway }
-func (link) Close(string)                          {}
-
 // mirror takes the broker's copy of what the project side reads from the control side and makes the records say
 // the same: your computers' rows, the workspace's settings, and who is connected.
 func (s *Service) mirror(ctx context.Context, body []byte) error {
@@ -85,7 +79,7 @@ func (s *Service) connected(ctx context.Context, now []*structpb.Value) {
 		if s.online.Is(id) {
 			continue
 		}
-		d := computers.NewMachine(id, o["name"].GetStringValue(), link{})
+		d := computers.NewMachine(id, o["name"].GetStringValue(), link{s: s, machine: id})
 		if raw, err := base64.StdEncoding.DecodeString(o["box"].GetStringValue()); err == nil && len(raw) > 0 {
 			box := &pb.BoxKey{}
 			if proto.Unmarshal(raw, box) == nil {

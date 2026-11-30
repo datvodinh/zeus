@@ -1,0 +1,150 @@
+package homes
+
+import (
+	"context"
+	"strings"
+	"time"
+
+	"google.golang.org/protobuf/proto"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/tunnel"
+	"example.com/app/services/internal/common/wire"
+)
+
+// Running says whether the project side on a computer runs and has said so on its current connection.
+func (s *Service) Running(machine string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	h := s.homes[machine]
+	return h != nil && h.greeted
+}
+
+// Ask sends a frame to a computer whose project side runs and returns the body of its answer.
+func (s *Service) Ask(ctx context.Context, machine string, f *pb.HostFrame) ([]byte, error) {
+	s.mu.Lock()
+	h := s.homes[machine]
+	s.mu.Unlock()
+	if h == nil || !h.greeted {
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+	}
+	return h.tun.Call(ctx, f)
+}
+
+// FromMachine passes a request one of your computers made to the computer whose records hold what it is about, and
+// returns that computer's response. It waits as long as the asking computer does.
+func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *pb.Request) (*pb.Response, error) {
+	s.mu.Lock()
+	h := s.homes[owner]
+	s.mu.Unlock()
+	if h == nil || !h.greeted {
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+	}
+	body, err := proto.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	res, err := h.tun.CallFor(ctx, &pb.HostFrame{Kind: tunnel.KindMachineRequest, Machine: machine, Body: body}, time.Hour)
+	if err != nil {
+		return nil, err
+	}
+	out := &pb.Response{}
+	if err := proto.Unmarshal(res, out); err != nil {
+		return nil, wire.Errf("internal", "the project's computer sent an answer that does not parse")
+	}
+	return out, nil
+}
+
+// SetProjectHome records that a project's records are on a computer.
+func (s *Service) SetProjectHome(ctx context.Context, project, machine string) error {
+	if _, err := s.pool.Exec(ctx, `INSERT INTO project_homes (project_id, machine_id) VALUES ($1, $2)
+		ON CONFLICT (project_id) DO UPDATE SET machine_id = EXCLUDED.machine_id`, project, machine); err != nil {
+		return err
+	}
+	s.remember("project", project, machine)
+	return nil
+}
+
+// ProjectHomes is the computer each project's records are on, for the projects that are not in the broker.
+func (s *Service) ProjectHomes(ctx context.Context) (map[string]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT project_id, machine_id FROM project_homes`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var p, m string
+		if err := rows.Scan(&p, &m); err != nil {
+			return nil, err
+		}
+		out[p] = m
+	}
+	return out, rows.Err()
+}
+
+func (s *Service) remember(kind, id, machine string) {
+	s.mu.Lock()
+	s.owners[kind+":"+id] = machine
+	s.mu.Unlock()
+}
+
+// Owner is the computer whose records hold a thing (a project, thread, run, wake, approval, question or
+// schedule), or "" when the broker's own records do, or nobody's. It remembers what it found.
+func (s *Service) Owner(ctx context.Context, kind, id string) string {
+	if id == "" {
+		return ""
+	}
+	key := kind + ":" + id
+	s.mu.Lock()
+	machine, known := s.owners[key]
+	var ask []string
+	for m, h := range s.homes {
+		if h.greeted {
+			ask = append(ask, m)
+		}
+	}
+	s.mu.Unlock()
+	if known {
+		return machine
+	}
+	if kind == "project" {
+		// Which computer holds a project is written down; a project that is not there is the broker's.
+		_ = s.pool.QueryRow(ctx, `SELECT machine_id FROM project_homes WHERE project_id = $1`, id).Scan(&machine)
+		s.remember(kind, id, machine)
+		return machine
+	}
+	table, ok := tunnel.Tables[kind]
+	if !ok {
+		return ""
+	}
+	var here bool
+	// The table name is one of tunnel.Tables.
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+table+` WHERE id = $1)`, id).Scan(&here); err == nil && here {
+		s.remember(kind, id, "")
+		return ""
+	}
+	for _, m := range ask {
+		if res, err := s.Ask(ctx, m, &pb.HostFrame{Kind: tunnel.KindOwns, Body: []byte(key)}); err == nil && string(res) == "yes" {
+			s.remember(kind, id, m)
+			return m
+		}
+	}
+	// Nobody's yet: not remembered, since it may be made a moment from now.
+	return ""
+}
+
+// StreamOwner is the computer whose records hold a stream, or "" for the broker's own.
+func (s *Service) StreamOwner(ctx context.Context, stream string) string {
+	kind, id, ok := strings.Cut(stream, ":")
+	if !ok {
+		return ""
+	}
+	switch kind {
+	case "chat", "files", "schedules":
+		return s.Owner(ctx, "project", id)
+	case "thread":
+		return s.Owner(ctx, "thread", id)
+	}
+	return ""
+}

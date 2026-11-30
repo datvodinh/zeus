@@ -30,7 +30,7 @@ import (
 // App serves the app socket.
 type App struct {
 	q         *store.Queries
-	log       *eventlog.Log
+	log       Streams
 	publicURL string
 	host      Host
 	Parts
@@ -73,7 +73,7 @@ type Host interface {
 	SaveSettings(ctx context.Context, st *pb.Settings) error
 }
 
-func New(q *store.Queries, log *eventlog.Log, publicURL string, parts Parts, host Host) *App {
+func New(q *store.Queries, log Streams, publicURL string, parts Parts, host Host) *App {
 	return &App{q: q, log: log, publicURL: publicURL, host: host, Parts: parts}
 }
 

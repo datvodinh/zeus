@@ -64,7 +64,30 @@ func (s *Service) Call(ctx context.Context, user string, call *pb.RelayCall) (*p
 	if pr.CoordinatorMachine == "" {
 		return nil, &wire.Error{Code: "unavailable", Message: "the project has no computer yet", Reason: "no_host"}
 	}
-	d := s.online.Get(pr.CoordinatorMachine)
+	return s.To(ctx, user, pr.CoordinatorMachine, pr.ID, call)
+}
+
+// Ask passes an app's own request about a project to the computer that holds the project's records, and returns
+// that computer's response.
+func (s *Service) Ask(ctx context.Context, user, name, machine, project string, req *pb.Request) (*pb.Response, error) {
+	body, err := proto.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	res, err := s.To(ctx, user, machine, project, &pb.RelayCall{Project: project, UserName: name, Call: &pb.RelayCall_Request{Request: body}})
+	if err != nil {
+		return nil, err
+	}
+	out := &pb.Response{}
+	if err := proto.Unmarshal(res.GetResponse(), out); err != nil {
+		return nil, wire.Errf("internal", "the project's computer sent an answer that does not parse")
+	}
+	return out, nil
+}
+
+// To sends one call to a computer with a token for it and waits for the answer.
+func (s *Service) To(ctx context.Context, user, machine, project string, call *pb.RelayCall) (*pb.RelayResult, error) {
+	d := s.online.Get(machine)
 	if d == nil {
 		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
 	}
@@ -74,7 +97,7 @@ func (s *Service) Call(ctx context.Context, user string, call *pb.RelayCall) (*p
 	}
 	id := ids.New("rl")
 	token := s.signer.RelayToken(relaytoken.Claims{
-		ID: id, User: user, Machine: d.ID, Project: pr.ID, Sum: relaytoken.Sum(body), ExpMs: time.Now().Add(relaytoken.Life).UnixMilli(),
+		ID: id, User: user, Machine: d.ID, Project: project, Sum: relaytoken.Sum(body), ExpMs: time.Now().Add(relaytoken.Life).UnixMilli(),
 	})
 	w := waiter{machine: d.ID, answer: make(chan *pb.RelayReply, 1)}
 	s.mu.Lock()

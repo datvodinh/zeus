@@ -16,6 +16,8 @@ import (
 	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/seam/remote"
 )
 
 // Service keeps the tunnels.
@@ -24,8 +26,18 @@ type Service struct {
 	online *computers.Online
 	logger *slog.Logger
 
+	// log is the broker's own event log; shared names the streams every project writes to.
+	log    *eventlog.Log
+	shared map[string]bool
+	// control answers what a computer's project side asks the control side.
+	control *remote.Server
+
 	mu    sync.Mutex
 	homes map[string]*home
+	// owners remembers whose records hold a thing ("kind:id" to machine id, "" for the broker's own).
+	owners map[string]string
+	// subs are the app subscriptions to streams kept on a computer.
+	subs map[string]map[*eventlog.Sub]struct{}
 	// syncing lets one mirror go out at a time, so a computer never takes an older one after a newer.
 	syncing sync.Mutex
 }
@@ -41,8 +53,17 @@ type home struct {
 	sent    [32]byte
 }
 
-func New(pool *pgxpool.Pool, online *computers.Online, logger *slog.Logger) *Service {
-	return &Service{pool: pool, online: online, logger: logger, homes: map[string]*home{}}
+// New makes the service. log is the broker's own event log and shared the streams every project writes to; control
+// answers the questions a computer's project side asks.
+func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, shared []string, control *remote.Server, logger *slog.Logger) *Service {
+	s := &Service{
+		pool: pool, online: online, log: log, shared: map[string]bool{}, control: control, logger: logger,
+		homes: map[string]*home{}, owners: map[string]string{}, subs: map[string]map[*eventlog.Sub]struct{}{},
+	}
+	for _, st := range shared {
+		s.shared[st] = true
+	}
+	return s
 }
 
 // of is the home on this daemon session, made when the computer first speaks on it.
@@ -105,7 +126,34 @@ func (s *Service) serve(ctx context.Context, h *home, f *pb.HostFrame) ([]byte, 
 		s.logger.Info("project side running on a computer", "machine", h.d.ID, "schema", h.schema)
 		go s.Sync(context.WithoutCancel(ctx))
 		return nil, nil
+	case tunnel.KindControl:
+		return s.control.Answer(ctx, f.Body)
+	case tunnel.KindMachineEvent:
+		return nil, s.toMachine(ctx, h, f)
+	case tunnel.KindEmit:
+		s.emitted(ctx, f)
+		return nil, nil
 	default:
 		return nil, wire.Errf("bad_request", "the broker does not know %q", f.Kind)
 	}
+}
+
+// toMachine passes an event from a computer's project side on to another of your computers, and remembers the run
+// or the coordinator turn it starts there, so that computer's answers find their way back.
+func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error {
+	ev := &pb.Event{}
+	if err := proto.Unmarshal(f.Body, ev); err != nil {
+		return wire.Errf("bad_request", "the event does not parse")
+	}
+	d := s.online.Get(f.Machine)
+	if d == nil {
+		return &wire.Error{Code: "unavailable", Message: "that computer is not connected", Reason: "away"}
+	}
+	switch k := ev.Kind.(type) {
+	case *pb.Event_RunAssigned:
+		s.remember("run", k.RunAssigned.GetRun().GetId(), h.d.ID)
+	case *pb.Event_Wake:
+		s.remember("wake", k.Wake.GetId(), h.d.ID)
+	}
+	return d.Conn.Push(ctx, ev)
 }

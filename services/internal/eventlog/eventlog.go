@@ -37,6 +37,8 @@ type Log struct {
 	locks map[string]*sync.Mutex
 	smu   sync.RWMutex
 	subs  map[string]map[*Sub]struct{}
+	// tap sees every stored event (Tap).
+	tap func(ev *pb.StreamEvent)
 }
 
 // Sub is one live subscription to a stream. A subscriber that is too slow loses live events, never stored ones:
@@ -270,7 +272,14 @@ func (l *Log) Unsubscribe(stream string, sub *Sub) {
 	delete(l.subs[stream], sub)
 }
 
+// Tap has f called with every event the log stores, in the order each stream stored them. It must not block. Set it
+// before the log is used.
+func (l *Log) Tap(f func(ev *pb.StreamEvent)) { l.tap = f }
+
 func (l *Log) publish(ev *pb.StreamEvent) {
+	if l.tap != nil {
+		l.tap(ev)
+	}
 	l.smu.RLock()
 	defer l.smu.RUnlock()
 	for sub := range l.subs[ev.Stream] {

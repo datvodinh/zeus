@@ -13,7 +13,10 @@ import (
 	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/projects"
 	"example.com/app/services/internal/project/side"
+	"example.com/app/services/internal/seam/remote"
 )
 
 // features are the broker's feature packages (docs/structure.md). Each one reaches the rest of the broker only
@@ -69,9 +72,15 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		GitHub: forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, Control: controlHost{s},
 	})
 	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
-	f.homes = homes.New(pool, online, s.logger)
-	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: f.Side}
-	f.gateway = gateway.New(q, s.log, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
+	gh := forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}
+	f.homes = homes.New(pool, online, s.log, []string{eventlog.InboxStream, projects.Stream}, &remote.Server{
+		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth, GitHub: gh,
+		Control: controlHost{s}, Online: online,
+	}, s.logger)
+	// A request about a project whose records are on one of your computers goes there; the rest stay here.
+	routed := &gateway.Routed{Local: f.Side, Homes: f.homes, Relay: f.relay, NewOnHost: cfg.RecordsOnHost}
+	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: routed}
+	f.gateway = gateway.New(q, gateway.RoutedStreams{Local: s.log, Homes: f.homes}, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
 		q, s.ca, online, pair, f.installs, s.logger, parts, daemonsHost{s})
 	return f
