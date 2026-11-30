@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use crate::view::{
     ApprovalVm, ChatView, ContentVm, DesktopVm, FileRefVm, FleetView, InboxView, Item, LoginVm,
-    MachineVm, MarksVm, OutputVm, QuestionVm, RunVm, ScreenVm, StepVm, ThreadView, ThreadVm,
-    UsageVm,
+    MachineVm, MarksVm, OutputVm, PullVm, QuestionVm, QuoteVm, RunVm, ScreenVm, StepVm, ThreadView,
+    ThreadVm, UsageVm,
 };
 use crate::{Core, FLEET, INBOX, chat_stream, thread_stream};
 
@@ -27,6 +27,18 @@ impl Core {
     /// One thread's latest record.
     pub fn thread_record(&self, id: &str) -> Option<ThreadVm> {
         self.threads.get(id).cloned()
+    }
+
+    /// The project's pull requests this client knows, in order.
+    pub fn pulls(&self, project: &str) -> Vec<PullVm> {
+        let mut v: Vec<PullVm> = self
+            .pulls
+            .values()
+            .filter(|p| p.project == project)
+            .cloned()
+            .collect();
+        v.sort_by(|a, b| a.repo.cmp(&b.repo).then(a.number.cmp(&b.number)));
+        v
     }
 
     /// Project chat.
@@ -55,6 +67,7 @@ impl Core {
             working,
             working_since_ms,
             threads: self.threads(project),
+            pulls: self.pulls(project),
             loaded: self.loaded.contains(&name),
         }
     }
@@ -67,6 +80,9 @@ impl Core {
             loaded: self.loaded.contains(&name),
             ..Default::default()
         };
+        if let Some(t) = &out.thread {
+            out.pulls = self.pulls(&t.project);
+        }
         let Some(s) = self.streams.get(&name) else {
             return out;
         };
@@ -285,6 +301,7 @@ impl Core {
                 author_name: m.author_name.clone(),
                 author: m.author.clone(),
                 marks: MarksVm::from(m.marks.as_ref()),
+                quote: QuoteVm::from(m.quote.as_ref()),
             },
             Body::AgentMessage(m) => Item::Agent {
                 id,

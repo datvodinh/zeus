@@ -6,6 +6,7 @@ package protocol.v1;
 
 import "protocol/v1/common.proto";
 import "protocol/v1/events.proto";
+import "protocol/v1/git.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
 
@@ -17,6 +18,8 @@ message ThreadSend {
   bool steer = 3;
   // The message this one replies to (an event id in this thread).
   string reply_to = 4;
+  // The lines of a diff it is about (Ask the Thread).
+  Quote quote = 5;
 }
 
 // ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).

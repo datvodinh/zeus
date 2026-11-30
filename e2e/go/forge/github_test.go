@@ -45,6 +45,7 @@ type fakeGitHub struct {
 	pulls     []map[string]any
 	pushes    []string
 	refused   []string
+	api       *fakePulls
 }
 
 func newFakeGitHub(t *testing.T, owner string, repos ...string) *fakeGitHub {
@@ -89,6 +90,10 @@ func newFakeGitHub(t *testing.T, owner string, repos ...string) *fakeGitHub {
 			Permissions  map[string]string `json:"permissions"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
+		if asksChecks(in.Permissions) && g.checksRefused() {
+			http.Error(w, `{"message":"The permissions requested are not granted to this installation."}`, http.StatusUnprocessableEntity)
+			return
+		}
 		g.mu.Lock()
 		g.n++
 		tok := fmt.Sprintf("ghs_fake%04d", g.n)
@@ -106,7 +111,7 @@ func newFakeGitHub(t *testing.T, owner string, repos ...string) *fakeGitHub {
 			http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
 			return
 		}
-		_, _ = fmt.Fprint(w, `{"default_branch":"main"}`)
+		_, _ = fmt.Fprint(w, repoAllows(g.api))
 	})
 	mux.HandleFunc("POST /repos/{o}/{r}/pulls", func(w http.ResponseWriter, r *http.Request) {
 		repo := r.PathValue("o") + "/" + r.PathValue("r")
@@ -121,9 +126,15 @@ func newFakeGitHub(t *testing.T, owner string, repos ...string) *fakeGitHub {
 		g.pulls = append(g.pulls, in)
 		n := len(g.pulls)
 		g.mu.Unlock()
+		title, _ := in["title"].(string)
+		head, _ := in["head"].(string)
+		base, _ := in["base"].(string)
+		draft, _ := in["draft"].(bool)
+		g.api.put(fmt.Sprintf("%s#%d", repo, n), fakePull{title: title, head: head, base: base, draft: draft, sha: fmt.Sprintf("sha%d", n)})
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]any{"number": n, "html_url": fmt.Sprintf("%s/%s/pull/%d", g.srv.URL, repo, n)})
 	})
+	g.api = addPulls(g, mux)
 	backend := filepath.Join(strings.TrimSpace(kit.GitOut(t, "", "--exec-path")), "git-http-backend")
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		i := strings.Index(r.URL.Path, ".git/")
@@ -152,6 +163,12 @@ func newFakeGitHub(t *testing.T, owner string, repos ...string) *fakeGitHub {
 	g.srv = httptest.NewServer(mux)
 	t.Cleanup(g.srv.Close)
 	return g
+}
+
+func (g *fakeGitHub) checksRefused() bool {
+	g.api.mu.Lock()
+	defer g.api.mu.Unlock()
+	return g.api.noChecks
 }
 
 func (g *fakeGitHub) appAuth(r *http.Request) bool {

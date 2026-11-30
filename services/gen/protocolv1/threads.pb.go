@@ -31,7 +31,9 @@ type ThreadSend struct {
 	// Into the running turn now instead of after it (Claude Code is interrupted first).
 	Steer bool `protobuf:"varint,3,opt,name=steer,proto3" json:"steer,omitempty"`
 	// The message this one replies to (an event id in this thread).
-	ReplyTo       string `protobuf:"bytes,4,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	ReplyTo string `protobuf:"bytes,4,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	// The lines of a diff it is about (Ask the Thread).
+	Quote         *Quote `protobuf:"bytes,5,opt,name=quote,proto3" json:"quote,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -92,6 +94,13 @@ func (x *ThreadSend) GetReplyTo() string {
 		return x.ReplyTo
 	}
 	return ""
+}
+
+func (x *ThreadSend) GetQuote() *Quote {
+	if x != nil {
+		return x.Quote
+	}
+	return nil
 }
 
 // ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
@@ -932,13 +941,14 @@ var File_protocol_v1_threads_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_threads_proto_rawDesc = "" +
 	"\n" +
-	"\x19protocol/v1/threads.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"i\n" +
+	"\x19protocol/v1/threads.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\x1a\x15protocol/v1/git.proto\"\x93\x01\n" +
 	"\n" +
 	"ThreadSend\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
 	"\x05steer\x18\x03 \x01(\bR\x05steer\x12\x19\n" +
-	"\breply_to\x18\x04 \x01(\tR\areplyTo\">\n" +
+	"\breply_to\x18\x04 \x01(\tR\areplyTo\x12(\n" +
+	"\x05quote\x18\x05 \x01(\v2\x12.protocol.v1.QuoteR\x05quote\">\n" +
 	"\x0eThreadSetModel\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\";\n" +
@@ -1022,28 +1032,30 @@ var file_protocol_v1_threads_proto_goTypes = []any{
 	(*Threads)(nil),          // 14: protocol.v1.Threads
 	(*ThreadDetail)(nil),     // 15: protocol.v1.ThreadDetail
 	(*Usages)(nil),           // 16: protocol.v1.Usages
-	(*Needs)(nil),            // 17: protocol.v1.Needs
-	(*Step)(nil),             // 18: protocol.v1.Step
-	(*Output)(nil),           // 19: protocol.v1.Output
-	(*Usage)(nil),            // 20: protocol.v1.Usage
-	(*Thread)(nil),           // 21: protocol.v1.Thread
-	(*Run)(nil),              // 22: protocol.v1.Run
+	(*Quote)(nil),            // 17: protocol.v1.Quote
+	(*Needs)(nil),            // 18: protocol.v1.Needs
+	(*Step)(nil),             // 19: protocol.v1.Step
+	(*Output)(nil),           // 20: protocol.v1.Output
+	(*Usage)(nil),            // 21: protocol.v1.Usage
+	(*Thread)(nil),           // 22: protocol.v1.Thread
+	(*Run)(nil),              // 23: protocol.v1.Run
 }
 var file_protocol_v1_threads_proto_depIdxs = []int32{
-	17, // 0: protocol.v1.ThreadSpawn.needs:type_name -> protocol.v1.Needs
-	18, // 1: protocol.v1.Steps.steps:type_name -> protocol.v1.Step
-	19, // 2: protocol.v1.OutputItem.output:type_name -> protocol.v1.Output
-	11, // 3: protocol.v1.Outputs.outputs:type_name -> protocol.v1.OutputItem
-	20, // 4: protocol.v1.UsageReport.usage:type_name -> protocol.v1.Usage
-	21, // 5: protocol.v1.Threads.threads:type_name -> protocol.v1.Thread
-	21, // 6: protocol.v1.ThreadDetail.thread:type_name -> protocol.v1.Thread
-	22, // 7: protocol.v1.ThreadDetail.runs:type_name -> protocol.v1.Run
-	20, // 8: protocol.v1.Usages.usages:type_name -> protocol.v1.Usage
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	17, // 0: protocol.v1.ThreadSend.quote:type_name -> protocol.v1.Quote
+	18, // 1: protocol.v1.ThreadSpawn.needs:type_name -> protocol.v1.Needs
+	19, // 2: protocol.v1.Steps.steps:type_name -> protocol.v1.Step
+	20, // 3: protocol.v1.OutputItem.output:type_name -> protocol.v1.Output
+	11, // 4: protocol.v1.Outputs.outputs:type_name -> protocol.v1.OutputItem
+	21, // 5: protocol.v1.UsageReport.usage:type_name -> protocol.v1.Usage
+	22, // 6: protocol.v1.Threads.threads:type_name -> protocol.v1.Thread
+	22, // 7: protocol.v1.ThreadDetail.thread:type_name -> protocol.v1.Thread
+	23, // 8: protocol.v1.ThreadDetail.runs:type_name -> protocol.v1.Run
+	21, // 9: protocol.v1.Usages.usages:type_name -> protocol.v1.Usage
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_threads_proto_init() }
@@ -1053,6 +1065,7 @@ func file_protocol_v1_threads_proto_init() {
 	}
 	file_protocol_v1_common_proto_init()
 	file_protocol_v1_events_proto_init()
+	file_protocol_v1_git_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

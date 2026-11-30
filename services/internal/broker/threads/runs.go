@@ -3,6 +3,7 @@ package threads
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -272,6 +273,7 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 	proposals := s.Memory.TakeProposals(r.ID)
 	summary := s.LastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
+	go s.Forge.NoticeThread(context.WithoutCancel(ctx), t, s.agentTexts(ctx, t.ID, r.ID), false)
 	state, kind := "", "thread.idle"
 	switch {
 	case reason == "error":
@@ -304,13 +306,27 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 	go s.ReplacePaused(context.WithoutCancel(ctx))
 }
 
+// LastAgentText is the last message of a run.
 func (s *Hub) LastAgentText(ctx context.Context, thread, run string) string {
-	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"agent_message"}, 400)
-	if err != nil {
+	texts := s.runTexts(ctx, thread, run)
+	if len(texts) == 0 {
 		return ""
 	}
-	// Rebuild the last message of this run from its deltas.
-	var lastID string
+	return strings.TrimSpace(texts[len(texts)-1])
+}
+
+// agentTexts are a run's messages, one after another.
+func (s *Hub) agentTexts(ctx context.Context, thread, run string) string {
+	return strings.Join(s.runTexts(ctx, thread, run), "\n")
+}
+
+// runTexts rebuilds the latest messages of a run from their deltas, oldest first.
+func (s *Hub) runTexts(ctx context.Context, thread, run string) []string {
+	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"agent_message"}, 400)
+	if err != nil {
+		return nil
+	}
+	var order []string
 	texts := map[string]string{}
 	for _, ev := range evs {
 		if !strings.HasPrefix(ev.Id, run+":") {
@@ -320,14 +336,21 @@ func (s *Hub) LastAgentText(ctx context.Context, thread, run string) string {
 		if m == nil {
 			continue
 		}
+		if _, ok := texts[ev.Id]; ok {
+			order = slices.DeleteFunc(order, func(id string) bool { return id == ev.Id })
+		}
+		order = append(order, ev.Id)
 		if m.Append {
 			texts[ev.Id] += m.Text
 		} else {
 			texts[ev.Id] = m.Text
 		}
-		lastID = ev.Id
 	}
-	return strings.TrimSpace(texts[lastID])
+	out := make([]string, 0, len(order))
+	for _, id := range order {
+		out = append(out, texts[id])
+	}
+	return out
 }
 
 func firstLine(s string) string {

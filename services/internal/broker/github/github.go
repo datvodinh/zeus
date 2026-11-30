@@ -28,11 +28,16 @@ type App struct {
 	// API is the REST base (https://api.github.com); Web is where git remotes live (https://github.com).
 	API, Web string
 	hc       *http.Client
+	// maxBody is the largest answer read; 0 is maxAnswer.
+	maxBody int64
 
 	mu     sync.Mutex
 	inst   map[string]int64
 	tokens map[string]Token
 }
+
+// maxAnswer is the largest answer read from GitHub, unless a call needs more.
+const maxAnswer = 1 << 20
 
 // Token is an installation token for some repositories.
 type Token struct {
@@ -102,7 +107,11 @@ func (a *App) do(ctx context.Context, method, path, auth string, body, out any) 
 		return err
 	}
 	defer func() { _ = res.Body.Close() }()
-	b, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	limit := a.maxBody
+	if limit == 0 {
+		limit = maxAnswer
+	}
+	b, _ := io.ReadAll(io.LimitReader(res.Body, limit))
 	if res.StatusCode >= 300 {
 		var e struct {
 			Message string `json:"message"`
@@ -159,12 +168,22 @@ func (a *App) installation(ctx context.Context, repo string) (int64, error) {
 // TokenFor is an installation token limited to repos (all under one owner) with contents and pull request write.
 // Tokens are reused until five minutes before they expire.
 func (a *App) TokenFor(ctx context.Context, repos []string) (Token, error) {
+	return a.token(ctx, repos, "write", map[string]string{"contents": "write", "pull_requests": "write"})
+}
+
+// ChecksTokenFor is an installation token that only reads repos' checks and commit statuses. GitHub refuses it
+// (Error 422) while the app has no permission to read checks.
+func (a *App) ChecksTokenFor(ctx context.Context, repos []string) (Token, error) {
+	return a.token(ctx, repos, "checks", map[string]string{"checks": "read", "statuses": "read"})
+}
+
+func (a *App) token(ctx context.Context, repos []string, kind string, permissions map[string]string) (Token, error) {
 	if len(repos) == 0 {
 		return Token{}, errors.New("no repositories")
 	}
 	repos = slices.Clone(repos)
 	slices.Sort(repos)
-	key := strings.Join(repos, ",")
+	key := kind + " " + strings.Join(repos, ",")
 	a.mu.Lock()
 	t, ok := a.tokens[key]
 	a.mu.Unlock()
@@ -192,7 +211,7 @@ func (a *App) TokenFor(ctx context.Context, repos []string) (Token, error) {
 		Token     string    `json:"token"`
 		ExpiresAt time.Time `json:"expires_at"`
 	}
-	body := map[string]any{"repositories": names, "permissions": map[string]string{"contents": "write", "pull_requests": "write"}}
+	body := map[string]any{"repositories": names, "permissions": permissions}
 	if err := a.do(ctx, http.MethodPost, fmt.Sprintf("/app/installations/%d/access_tokens", id), "Bearer "+j, body, &out); err != nil {
 		return Token{}, err
 	}
@@ -201,39 +220,4 @@ func (a *App) TokenFor(ctx context.Context, repos []string) (Token, error) {
 	a.tokens[key] = t
 	a.mu.Unlock()
 	return t, nil
-}
-
-// PullRequest is what the broker opens.
-type PullRequest struct {
-	Repo, Head, Base, Title, Body string
-	Draft                         bool
-}
-
-// Opened is an open pull request.
-type Opened struct {
-	Number int    `json:"number"`
-	URL    string `json:"html_url"`
-}
-
-// OpenPullRequest opens pr with token (an installation token, or the workspace's own GitHub token as a fallback).
-// An empty Base means the repository's default branch.
-func OpenPullRequest(ctx context.Context, api, token string, pr PullRequest) (Opened, error) {
-	a := &App{API: strings.TrimRight(api, "/"), hc: &http.Client{Timeout: 30 * time.Second}}
-	if a.API == "" {
-		a.API = "https://api.github.com"
-	}
-	auth := "token " + token
-	if pr.Base == "" {
-		var repo struct {
-			DefaultBranch string `json:"default_branch"`
-		}
-		if err := a.do(ctx, http.MethodGet, "/repos/"+pr.Repo, auth, nil, &repo); err != nil {
-			return Opened{}, err
-		}
-		pr.Base = repo.DefaultBranch
-	}
-	var out Opened
-	err := a.do(ctx, http.MethodPost, "/repos/"+pr.Repo+"/pulls", auth,
-		map[string]any{"title": pr.Title, "body": pr.Body, "head": pr.Head, "base": pr.Base, "draft": pr.Draft}, &out)
-	return out, err
 }

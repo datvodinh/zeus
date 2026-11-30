@@ -20,6 +20,7 @@ import (
 	"example.com/app/services/internal/broker/desktops"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/files"
+	"example.com/app/services/internal/broker/forge"
 	"example.com/app/services/internal/broker/inbox"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
@@ -47,6 +48,7 @@ type Parts struct {
 	Credentials *credentials.Service
 	Desktops    *desktops.Service
 	Files       *files.Service
+	Forge       *forge.Service
 	Hub         *threads.Hub
 	Inbox       *inbox.Service
 	Logins      *logins.Service

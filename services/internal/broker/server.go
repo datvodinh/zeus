@@ -84,6 +84,9 @@ type Config struct {
 	AppIDs []string
 	// APNs for approval pushes to the apps. The .p8 key file stays on the broker; URL overrides the Apple host.
 	APNsKeyFile, APNsKeyID, APNsTeamID, APNsURL string
+	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
+	// how often otherwise.
+	PullPoll, PullIdle time.Duration
 	// LoginRenewEvery is the longest a shared sign-in goes without the keeper renewing it.
 	LoginRenewEvery time.Duration
 }
@@ -130,6 +133,12 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.CheckpointMaxBytes == 0 {
 		cfg.CheckpointMaxBytes = 200 << 20
+	}
+	if cfg.PullPoll == 0 {
+		cfg.PullPoll = time.Minute
+	}
+	if cfg.PullIdle == 0 {
+		cfg.PullIdle = 10 * time.Minute
 	}
 	if cfg.CheckpointKeep == 0 {
 		cfg.CheckpointKeep = 7 * 24 * time.Hour
@@ -256,6 +265,7 @@ func (s *Server) Run(ctx context.Context) error {
 	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
 	go s.coordinator.Loop(ctx)
 	go s.housekeeping(ctx)
+	go s.forge.Poll(ctx, s.cfg.PullPoll, s.cfg.PullIdle)
 	s.logger.Info("broker listening", "app", s.cfg.HTTPAddr, "daemon", s.cfg.DaemonAddr)
 	select {
 	case <-ctx.Done():
@@ -406,8 +416,9 @@ func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *p
 		s.logger.Error("append event", "stream", stream, "err", err)
 		return ev
 	}
-	if project, ok := strings.CutPrefix(stream, "chat:"); ok {
+	if project, ok := strings.CutPrefix(stream, "chat:"); ok && ev.GetPullRequestChanged() == nil {
 		s.projects.Changed(ctx, project, false)
 	}
+	s.forge.Seen(ctx, stream, out)
 	return out
 }

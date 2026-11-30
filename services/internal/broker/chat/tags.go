@@ -68,6 +68,8 @@ func (s *Messages) SettleTags(ctx context.Context, project, wake string) {
 	for _, id := range order {
 		full := texts[id].String()
 		text, refs := s.ThreadTags(ctx, project, full)
+		text = s.forge.Links(ctx, project, text)
+		go s.forge.Notice(context.WithoutCancel(ctx), project, eventlog.ChatStream(project), text)
 		if len(refs) == 0 && text == full {
 			continue
 		}

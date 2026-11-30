@@ -460,7 +460,9 @@ type Thread struct {
 	PlanTotal int32 `protobuf:"varint,22,opt,name=plan_total,json=planTotal,proto3" json:"plan_total,omitempty"`
 	// The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
 	// the first plan.
-	PlanStep      string `protobuf:"bytes,23,opt,name=plan_step,json=planStep,proto3" json:"plan_step,omitempty"`
+	PlanStep string `protobuf:"bytes,23,opt,name=plan_step,json=planStep,proto3" json:"plan_step,omitempty"`
+	// What its work changes against its base, as of its last saved turn; unset before one, or without a repository.
+	Changes       *Changes `protobuf:"bytes,24,opt,name=changes,proto3" json:"changes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -647,6 +649,13 @@ func (x *Thread) GetPlanStep() string {
 		return x.PlanStep
 	}
 	return ""
+}
+
+func (x *Thread) GetChanges() *Changes {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
 }
 
 // Run is one agent execution on one machine (Details only).
@@ -2440,7 +2449,7 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\"\xb1\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xb1\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -2478,7 +2487,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +
 	"\x06thread\x18\x03 \x01(\tR\x06thread\x12!\n" +
 	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x13\n" +
-	"\x05at_ms\x18\x05 \x01(\x03R\x04atMs\"\xda\x04\n" +
+	"\x05at_ms\x18\x05 \x01(\x03R\x04atMs\"\x8a\x05\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x14\n" +
@@ -2505,7 +2514,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\bplan_now\x18\x15 \x01(\x05R\aplanNow\x12\x1d\n" +
 	"\n" +
 	"plan_total\x18\x16 \x01(\x05R\tplanTotal\x12\x1b\n" +
-	"\tplan_step\x18\x17 \x01(\tR\bplanStepJ\x04\b\x03\x10\x04\"\xea\x01\n" +
+	"\tplan_step\x18\x17 \x01(\tR\bplanStep\x12.\n" +
+	"\achanges\x18\x18 \x01(\v2\x14.protocol.v1.ChangesR\achangesJ\x04\b\x03\x10\x04\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +
@@ -2719,20 +2729,22 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*Agent)(nil),              // 17: protocol.v1.Agent
 	(*RuleInfo)(nil),           // 18: protocol.v1.RuleInfo
 	(*LeaseInfo)(nil),          // 19: protocol.v1.LeaseInfo
-	(*FileRef)(nil),            // 20: protocol.v1.FileRef
+	(*Changes)(nil),            // 20: protocol.v1.Changes
+	(*FileRef)(nil),            // 21: protocol.v1.FileRef
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	2,  // 0: protocol.v1.Project.last_message:type_name -> protocol.v1.LastMessage
 	0,  // 1: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
-	8,  // 2: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
-	6,  // 3: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
-	9,  // 4: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
-	20, // 5: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
-	6,  // [6:6] is the sub-list for method output_type
-	6,  // [6:6] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	20, // 2: protocol.v1.Thread.changes:type_name -> protocol.v1.Changes
+	8,  // 3: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
+	6,  // 4: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
+	9,  // 5: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
+	21, // 6: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
+	7,  // [7:7] is the sub-list for method output_type
+	7,  // [7:7] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_common_proto_init() }
@@ -2741,6 +2753,7 @@ func file_protocol_v1_common_proto_init() {
 		return
 	}
 	file_protocol_v1_files_proto_init()
+	file_protocol_v1_git_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

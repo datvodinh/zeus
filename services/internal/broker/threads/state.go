@@ -24,11 +24,18 @@ func (s *Hub) SetState(ctx context.Context, id, state, reason, fix string) store
 	return t
 }
 
-func (s *Hub) EmitState(ctx context.Context, t store.Thread) {
+func (s *Hub) EmitState(ctx context.Context, t store.Thread) { emitState(ctx, s.host, t) }
+
+// emitter puts an event on a stream.
+type emitter interface {
+	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+}
+
+func emitState(ctx context.Context, host emitter, t store.Thread) {
 	tp := PB(t)
-	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+	host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
 	if t.Harness != "script" {
-		s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
+		host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: tp}}})
 	}
 }
 
@@ -113,31 +120,35 @@ func (s *Hub) LastSummary(ctx context.Context, thread string) string {
 }
 
 // Message is your message (or the coordinator's) to a thread: into the running process, or a new run.
-func (s *Hub) Message(ctx context.Context, threadID, msg, trust, name string, steer bool, replyTo string) (string, error) {
-	msg = strings.TrimSpace(msg)
+func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
+	msg, trust := strings.TrimSpace(m.Text), m.Trust
 	if msg == "" {
 		return "", bad("empty message")
 	}
-	t, err := s.q.GetThread(ctx, threadID)
+	quote, err := checkQuote(m.Quote)
+	if err != nil {
+		return "", err
+	}
+	t, err := s.q.GetThread(ctx, m.Thread)
 	if err != nil {
 		return "", wire.Errf("not_found", "no such thread")
 	}
 	stream := eventlog.ThreadStream(t.ID)
-	um := &pb.UserMessage{Text: msg, AuthorName: name}
+	um := &pb.UserMessage{Text: msg, AuthorName: m.Name, Quote: quote}
 	if trust == "coordinator" {
 		um.Author = "coordinator"
 	}
-	agentText := msg
-	if replyTo != "" {
-		reply, _, err := s.host.ReplyRef(ctx, stream, replyTo)
+	agentText := quoted(quote) + msg
+	if m.ReplyTo != "" {
+		reply, _, err := s.host.ReplyRef(ctx, stream, m.ReplyTo)
 		if err != nil {
 			return "", err
 		}
 		um.Marks = &pb.MessageMarks{Reply: reply}
-		agentText = "(Replying to your message: \"" + reply.Excerpt + "\") " + msg
+		agentText = "(Replying to your message: \"" + reply.Excerpt + "\") " + agentText
 	}
 	ev := s.host.Emit(ctx, stream, &pb.StreamEvent{Body: &pb.StreamEvent_UserMessage{UserMessage: um}})
-	s.Deliver(ctx, t.ID, agentText, trust, steer)
+	s.Deliver(ctx, t.ID, agentText, trust, m.Steer)
 	return ev.Id, nil
 }
 

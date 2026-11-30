@@ -4,6 +4,7 @@ import (
 	"context"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/sessions"
@@ -32,6 +33,10 @@ func (h forgeHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (st
 }
 
 func (h forgeHost) Repo(t store.Thread) string { return needsFromJSON(t.Needs).GetRepo() }
+
+func (h forgeHost) SteppedUp(ctx context.Context, who auth.Identity) bool {
+	return h.s.auth.SteppedUp(ctx, who)
+}
 
 func (h forgeHost) Ask(ctx context.Context, d *fleet.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
 	return h.s.inbox.Ask(ctx, d, a)

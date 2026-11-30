@@ -256,6 +256,244 @@ pub struct ConflictResolve {
     #[prost(string, tag="3")]
     pub keep: ::prost::alloc::string::String,
 }
+/// PullRequest is one pull request on a project's repository, as GitHub last said.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PullRequest {
+    /// owner/name, lower case
+    #[prost(string, tag="1")]
+    pub repo: ::prost::alloc::string::String,
+    #[prost(int32, tag="2")]
+    pub number: i32,
+    /// open | draft | merged | closed
+    #[prost(string, tag="3")]
+    pub state: ::prost::alloc::string::String,
+    /// How many files it changes, and lines.
+    #[prost(int32, tag="4")]
+    pub files: i32,
+    #[prost(int32, tag="5")]
+    pub additions: i32,
+    #[prost(int32, tag="6")]
+    pub deletions: i32,
+    /// passed | failed | running | none | unknown (GitHub did not let the broker read them)
+    #[prost(string, tag="7")]
+    pub checks: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub url: ::prost::alloc::string::String,
+    /// The branches: head into base.
+    #[prost(string, tag="10")]
+    pub head: ::prost::alloc::string::String,
+    #[prost(string, tag="11")]
+    pub base: ::prost::alloc::string::String,
+    #[prost(string, tag="12")]
+    pub head_sha: ::prost::alloc::string::String,
+    /// The thread that opened it; empty when none did.
+    #[prost(string, tag="13")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="14")]
+    pub thread_title: ::prost::alloc::string::String,
+    #[prost(string, tag="15")]
+    pub project: ::prost::alloc::string::String,
+    /// When GitHub was last asked.
+    #[prost(int64, tag="16")]
+    pub checked_ms: i64,
+}
+/// PullRequestChanged (pr.changed, id pr:<owner>/<repo>#<number>) is the pull request as it stands, on every chat and
+/// thread stream that names it. The apps draw its chip from it and show no row for it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PullRequestChanged {
+    #[prost(message, optional, tag="1")]
+    pub pull_request: ::core::option::Option<PullRequest>,
+}
+/// Changes is how much a thread's work changes against its base: the changes chip in its last message.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Changes {
+    #[prost(int32, tag="1")]
+    pub files: i32,
+    #[prost(int32, tag="2")]
+    pub additions: i32,
+    #[prost(int32, tag="3")]
+    pub deletions: i32,
+    /// When the work was saved (its last turn's end).
+    #[prost(int64, tag="4")]
+    pub as_of_ms: i64,
+}
+/// ChangedFile is one file of a change.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChangedFile {
+    #[prost(string, tag="1")]
+    pub path: ::prost::alloc::string::String,
+    /// Where a renamed file was.
+    #[prost(string, tag="2")]
+    pub old_path: ::prost::alloc::string::String,
+    /// added | modified | removed | renamed
+    #[prost(string, tag="3")]
+    pub status: ::prost::alloc::string::String,
+    #[prost(int32, tag="4")]
+    pub additions: i32,
+    #[prost(int32, tag="5")]
+    pub deletions: i32,
+    /// Unified hunks, without the file header. Empty when binary or too large.
+    #[prost(string, tag="6")]
+    pub patch: ::prost::alloc::string::String,
+    /// The patch is cut or left out because the file is too large.
+    #[prost(bool, tag="7")]
+    pub truncated: bool,
+    #[prost(bool, tag="8")]
+    pub binary: bool,
+}
+/// ChangedFiles is a page of a change's files.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChangedFiles {
+    #[prost(message, repeated, tag="1")]
+    pub files: ::prost::alloc::vec::Vec<ChangedFile>,
+    /// The next page, 0 when this is the last.
+    #[prost(int32, tag="2")]
+    pub next_page: i32,
+    /// thread.diff only. Where the files came from: live (the thread's own machine) | saved (its last saved turn) | none
+    /// (its machine is off and nothing was saved).
+    #[prost(string, tag="3")]
+    pub source: ::prost::alloc::string::String,
+    #[prost(int64, tag="4")]
+    pub as_of_ms: i64,
+    #[prost(string, tag="5")]
+    pub machine_name: ::prost::alloc::string::String,
+    #[prost(bool, tag="6")]
+    pub machine_online: bool,
+    #[prost(string, tag="7")]
+    pub repo: ::prost::alloc::string::String,
+    /// The thread's branch and the commit it started from.
+    #[prost(string, tag="8")]
+    pub branch: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub base: ::prost::alloc::string::String,
+    /// Everything here is on the code host already.
+    #[prost(bool, tag="10")]
+    pub pushed: bool,
+    #[prost(int32, tag="11")]
+    pub additions: i32,
+    #[prost(int32, tag="12")]
+    pub deletions: i32,
+    /// How many files the whole change has.
+    #[prost(int32, tag="13")]
+    pub total: i32,
+}
+/// CheckRun is one check on a pull request's head.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CheckRun {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    /// passed | failed | running | skipped
+    #[prost(string, tag="2")]
+    pub state: ::prost::alloc::string::String,
+    /// What it says, e.g. "2 tests failed".
+    #[prost(string, tag="3")]
+    pub detail: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub url: ::prost::alloc::string::String,
+}
+/// CheckRuns lists a pull request's checks: failed, running, passed, then skipped.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CheckRuns {
+    #[prost(message, repeated, tag="1")]
+    pub checks: ::prost::alloc::vec::Vec<CheckRun>,
+    /// GitHub refused: the GitHub App has no permission to read checks yet.
+    #[prost(bool, tag="2")]
+    pub denied: bool,
+}
+/// PrGet asks GitHub for one pull request now. Answered with PullRequest.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PrGet {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub repo: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub number: i32,
+}
+/// PrFiles reads a pull request's files with their patches from GitHub, in pages from 1. Nothing is stored.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PrFiles {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub repo: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub number: i32,
+    #[prost(int32, tag="4")]
+    pub page: i32,
+}
+/// PrChecks lists the checks on a pull request's head.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PrChecks {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub repo: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub number: i32,
+}
+/// PrMerge merges a pull request; only an app may ask, and the app's own question is the confirmation. Refused with a
+/// reason when it is not open (not_open), a check failed or still runs (checks_failed, checks_running), the head moved
+/// since you read it (head_moved), or GitHub refuses (conflict, blocked). On a production project it needs a fresh
+/// passkey step-up. Answered with PullRequest.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PrMerge {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub repo: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub number: i32,
+    /// The head you looked at.
+    #[prost(string, tag="4")]
+    pub head_sha: ::prost::alloc::string::String,
+}
+/// ThreadDiff reads a thread's work against its base from the machine that has it, else from its last saved turn.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ThreadDiff {
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+}
+/// DiffGet asks a daemon for a thread's changes (answered with DiffReport under the same id).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DiffGet {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub repo: ::prost::alloc::string::String,
+}
+/// DiffReport answers DiffGet. found is false when the daemon has no work folder for the thread.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DiffReport {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub changes: ::core::option::Option<ChangedFiles>,
+    #[prost(bool, tag="3")]
+    pub found: bool,
+    #[prost(string, tag="4")]
+    pub error: ::prost::alloc::string::String,
+}
+/// Quote is the lines of a file a message is about.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Quote {
+    #[prost(string, tag="1")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(int32, tag="2")]
+    pub start_line: i32,
+    #[prost(int32, tag="3")]
+    pub end_line: i32,
+    /// new (lines as they are after the change) | old
+    #[prost(string, tag="4")]
+    pub side: ::prost::alloc::string::String,
+    /// The lines themselves, as the app showed them.
+    #[prost(string, tag="5")]
+    pub text: ::prost::alloc::string::String,
+}
 /// Needs is what a thread asks of a computer. Placement filters and ranks machines by it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Needs {
@@ -418,6 +656,9 @@ pub struct Thread {
     /// the first plan.
     #[prost(string, tag="23")]
     pub plan_step: ::prost::alloc::string::String,
+    /// What its work changes against its base, as of its last saved turn; unset before one, or without a repository.
+    #[prost(message, optional, tag="24")]
+    pub changes: ::core::option::Option<Changes>,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1405,7 +1646,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -1486,6 +1727,8 @@ pub mod stream_event {
         LoginStep(super::LoginStep),
         #[prost(message, tag="47")]
         LoginChanged(super::LoginChanged),
+        #[prost(message, tag="48")]
+        PullRequestChanged(super::PullRequestChanged),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -1595,6 +1838,9 @@ pub struct UserMessage {
     /// human | coordinator; empty is human.
     #[prost(string, tag="4")]
     pub author: ::prost::alloc::string::String,
+    /// The lines of a diff you asked about.
+    #[prost(message, optional, tag="5")]
+    pub quote: ::core::option::Option<Quote>,
 }
 /// ThreadStarted posts a card in chat and Threads.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2892,6 +3138,9 @@ pub struct ThreadSend {
     /// The message this one replies to (an event id in this thread).
     #[prost(string, tag="4")]
     pub reply_to: ::prost::alloc::string::String,
+    /// The lines of a diff it is about (Ask the Thread).
+    #[prost(message, optional, tag="5")]
+    pub quote: ::core::option::Option<Quote>,
 }
 /// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3048,7 +3297,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 80, 81, 82, 83")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 80, 81, 82, 83")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3192,6 +3441,16 @@ pub mod request {
         MessageDelete(super::MessageDelete),
         #[prost(message, tag="133")]
         MessageForward(super::MessageForward),
+        #[prost(message, tag="140")]
+        PrGet(super::PrGet),
+        #[prost(message, tag="141")]
+        PrFiles(super::PrFiles),
+        #[prost(message, tag="142")]
+        PrChecks(super::PrChecks),
+        #[prost(message, tag="143")]
+        PrMerge(super::PrMerge),
+        #[prost(message, tag="144")]
+        ThreadDiff(super::ThreadDiff),
         /// daemon
         #[prost(message, tag="50")]
         PairJoin(super::PairJoin),
@@ -3229,6 +3488,8 @@ pub mod request {
         ModelsReport(super::ModelsReport),
         #[prost(message, tag="67")]
         LoginFileChanged(super::LoginFileChanged),
+        #[prost(message, tag="68")]
+        DiffReport(super::DiffReport),
         /// coordinator
         #[prost(message, tag="80")]
         CoordHello(super::CoordHello),
@@ -3249,7 +3510,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -3338,12 +3599,18 @@ pub mod response {
         Login(super::Login),
         #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
+        #[prost(message, tag="51")]
+        PullRequest(super::PullRequest),
+        #[prost(message, tag="52")]
+        ChangedFiles(super::ChangedFiles),
+        #[prost(message, tag="53")]
+        CheckRuns(super::CheckRuns),
     }
 }
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 30")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -3390,6 +3657,8 @@ pub mod event {
         LoginRenew(super::LoginRenew),
         #[prost(message, tag="29")]
         LoginUpdated(super::LoginUpdated),
+        #[prost(message, tag="30")]
+        DiffGet(super::DiffGet),
     }
 }
 /// ErrorInfo describes a failed request.

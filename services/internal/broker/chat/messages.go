@@ -11,6 +11,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/forge"
 	"example.com/app/services/internal/broker/threads"
 	"example.com/app/services/internal/common/wire"
 )
@@ -18,10 +19,12 @@ import (
 // Messages are the chat's and a thread's messages after they are sent: reactions, edits, deletes, replies, forwards
 // and the thread tags in the coordinator's prose.
 type Messages struct {
-	q    *store.Queries
-	log  *eventlog.Log
-	hub  *threads.Hub
-	host Host
+	q   *store.Queries
+	log *eventlog.Log
+	hub *threads.Hub
+	// forge checks and follows the pull requests messages name.
+	forge *forge.Service
+	host  Host
 }
 
 // Host is what messages need from the rest of the broker.
@@ -32,8 +35,8 @@ type Host interface {
 	Envelope(kind, id, from, trust, name, text string) string
 }
 
-func NewMessages(q *store.Queries, log *eventlog.Log, hub *threads.Hub, host Host) *Messages {
-	return &Messages{q: q, log: log, hub: hub, host: host}
+func NewMessages(q *store.Queries, log *eventlog.Log, hub *threads.Hub, fg *forge.Service, host Host) *Messages {
+	return &Messages{q: q, log: log, hub: hub, forge: fg, host: host}
 }
 
 var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}

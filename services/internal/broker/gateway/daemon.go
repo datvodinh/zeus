@@ -15,7 +15,6 @@ import (
 	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/fleet"
-	"example.com/app/services/internal/broker/forge"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/common/wire"
 )
@@ -31,7 +30,6 @@ type Daemons struct {
 	logger   *slog.Logger
 	host     DaemonHost
 	Parts
-	Forge *forge.Service
 }
 
 type DaemonConfig struct {
@@ -48,9 +46,9 @@ type DaemonHost interface {
 }
 
 func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *fleet.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
-	parts Parts, fg *forge.Service, host DaemonHost,
+	parts Parts, host DaemonHost,
 ) *Daemons {
-	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts, Forge: fg}
+	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts}
 }
 
 // Serve: mutual TLS, then the nonce signed with the same key, then the session.
@@ -214,6 +212,9 @@ func (s *Daemons) handle(ctx context.Context, d *fleet.Machine, req *pb.Request)
 		return nil, s.Models.Report(ctx, d, p.ModelsReport)
 	case *pb.Request_CapabilityResult:
 		s.Nodes.Result(d, p.CapabilityResult)
+		return nil, nil
+	case *pb.Request_DiffReport:
+		s.Forge.DiffReport(d, p.DiffReport)
 		return nil, nil
 	case *pb.Request_GitCredentialGet:
 		c, err := s.Forge.GitCredential(ctx, d, p.GitCredentialGet)

@@ -27,7 +27,17 @@ func PB(t store.Thread) *pb.Thread {
 		Provider: t.Provider, Model: t.Model, CreatedMs: pgval.Ms(t.CreatedAt), UpdatedMs: pgval.Ms(t.UpdatedAt),
 		ScheduleLabel: t.ScheduleLabel, PauseReason: pauseReason(t), Inbound: t.Inbound, Active: t.InTurn, SignIn: t.SignIn,
 		PlanNow: t.PlanNow, PlanTotal: t.PlanTotal, PlanStep: t.PlanStep,
+		Changes: changesOf(t),
 	}
+}
+
+// changesOf is what the thread's work changes, nil when nothing is known or nothing changed.
+func changesOf(t store.Thread) *pb.Changes {
+	c := &pb.Changes{}
+	if jsonIn.Unmarshal(t.Changes, c) != nil || c.Files == 0 {
+		return nil
+	}
+	return c
 }
 
 // pauseReason: user when you paused it, no_computer when nothing fits (no machine, or no login headroom).

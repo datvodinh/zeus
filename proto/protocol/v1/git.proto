@@ -1,0 +1,170 @@
+// Git in the chat (contract 20): pull requests, what they change, their checks, merging, and a thread's own changes.
+
+syntax = "proto3";
+
+package protocol.v1;
+
+option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+
+// PullRequest is one pull request on a project's repository, as GitHub last said.
+message PullRequest {
+  // owner/name, lower case
+  string repo = 1;
+  int32 number = 2;
+  // open | draft | merged | closed
+  string state = 3;
+  // How many files it changes, and lines.
+  int32 files = 4;
+  int32 additions = 5;
+  int32 deletions = 6;
+  // passed | failed | running | none | unknown (GitHub did not let the broker read them)
+  string checks = 7;
+  string title = 8;
+  string url = 9;
+  // The branches: head into base.
+  string head = 10;
+  string base = 11;
+  string head_sha = 12;
+  // The thread that opened it; empty when none did.
+  string thread = 13;
+  string thread_title = 14;
+  string project = 15;
+  // When GitHub was last asked.
+  int64 checked_ms = 16;
+}
+
+// PullRequestChanged (pr.changed, id pr:<owner>/<repo>#<number>) is the pull request as it stands, on every chat and
+// thread stream that names it. The apps draw its chip from it and show no row for it.
+message PullRequestChanged {
+  PullRequest pull_request = 1;
+}
+
+// Changes is how much a thread's work changes against its base: the changes chip in its last message.
+message Changes {
+  int32 files = 1;
+  int32 additions = 2;
+  int32 deletions = 3;
+  // When the work was saved (its last turn's end).
+  int64 as_of_ms = 4;
+}
+
+// ChangedFile is one file of a change.
+message ChangedFile {
+  string path = 1;
+  // Where a renamed file was.
+  string old_path = 2;
+  // added | modified | removed | renamed
+  string status = 3;
+  int32 additions = 4;
+  int32 deletions = 5;
+  // Unified hunks, without the file header. Empty when binary or too large.
+  string patch = 6;
+  // The patch is cut or left out because the file is too large.
+  bool truncated = 7;
+  bool binary = 8;
+}
+
+// ChangedFiles is a page of a change's files.
+message ChangedFiles {
+  repeated ChangedFile files = 1;
+  // The next page, 0 when this is the last.
+  int32 next_page = 2;
+  // thread.diff only. Where the files came from: live (the thread's own machine) | saved (its last saved turn) | none
+  // (its machine is off and nothing was saved).
+  string source = 3;
+  int64 as_of_ms = 4;
+  string machine_name = 5;
+  bool machine_online = 6;
+  string repo = 7;
+  // The thread's branch and the commit it started from.
+  string branch = 8;
+  string base = 9;
+  // Everything here is on the code host already.
+  bool pushed = 10;
+  int32 additions = 11;
+  int32 deletions = 12;
+  // How many files the whole change has.
+  int32 total = 13;
+}
+
+// CheckRun is one check on a pull request's head.
+message CheckRun {
+  string name = 1;
+  // passed | failed | running | skipped
+  string state = 2;
+  // What it says, e.g. "2 tests failed".
+  string detail = 3;
+  string url = 4;
+}
+
+// CheckRuns lists a pull request's checks: failed, running, passed, then skipped.
+message CheckRuns {
+  repeated CheckRun checks = 1;
+  // GitHub refused: the GitHub App has no permission to read checks yet.
+  bool denied = 2;
+}
+
+// PrGet asks GitHub for one pull request now. Answered with PullRequest.
+message PrGet {
+  string project = 1;
+  string repo = 2;
+  int32 number = 3;
+}
+
+// PrFiles reads a pull request's files with their patches from GitHub, in pages from 1. Nothing is stored.
+message PrFiles {
+  string project = 1;
+  string repo = 2;
+  int32 number = 3;
+  int32 page = 4;
+}
+
+// PrChecks lists the checks on a pull request's head.
+message PrChecks {
+  string project = 1;
+  string repo = 2;
+  int32 number = 3;
+}
+
+// PrMerge merges a pull request; only an app may ask, and the app's own question is the confirmation. Refused with a
+// reason when it is not open (not_open), a check failed or still runs (checks_failed, checks_running), the head moved
+// since you read it (head_moved), or GitHub refuses (conflict, blocked). On a production project it needs a fresh
+// passkey step-up. Answered with PullRequest.
+message PrMerge {
+  string project = 1;
+  string repo = 2;
+  int32 number = 3;
+  // The head you looked at.
+  string head_sha = 4;
+}
+
+// ThreadDiff reads a thread's work against its base from the machine that has it, else from its last saved turn.
+message ThreadDiff {
+  string thread = 1;
+}
+
+// DiffGet asks a daemon for a thread's changes (answered with DiffReport under the same id).
+message DiffGet {
+  string id = 1;
+  string thread = 2;
+  string repo = 3;
+}
+
+// DiffReport answers DiffGet. found is false when the daemon has no work folder for the thread.
+message DiffReport {
+  string id = 1;
+  ChangedFiles changes = 2;
+  bool found = 3;
+  string error = 4;
+}
+
+// Quote is the lines of a file a message is about.
+message Quote {
+  string path = 1;
+  int32 start_line = 2;
+  int32 end_line = 3;
+  // new (lines as they are after the change) | old
+  string side = 4;
+  // The lines themselves, as the app showed them.
+  string text = 5;
+}

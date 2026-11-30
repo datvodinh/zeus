@@ -91,7 +91,10 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		return &pb.Response{Result: &pb.Response_Accepted{Accepted: &pb.Accepted{Id: id}}}, nil
 	case *pb.Request_ThreadSend:
-		id, err := s.Hub.Message(ctx, p.ThreadSend.Thread, p.ThreadSend.Text, "human", a.who.Name, p.ThreadSend.Steer, p.ThreadSend.ReplyTo)
+		id, err := s.Hub.Message(ctx, threads.Message{
+			Thread: p.ThreadSend.Thread, Text: p.ThreadSend.Text, Trust: "human", Name: a.who.Name,
+			Steer: p.ThreadSend.Steer, ReplyTo: p.ThreadSend.ReplyTo, Quote: p.ThreadSend.Quote,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -141,6 +144,8 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Steps{Steps: st}}, nil
+	case *pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff:
+		return a.git(ctx, req)
 	case *pb.Request_DecisionAnswer:
 		return nil, s.host.AnswerDecision(ctx, a.who, p.DecisionAnswer)
 	case *pb.Request_QuestionAnswer:
