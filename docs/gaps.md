@@ -90,7 +90,7 @@ in the pull request that closes it.
 
 | Area | Designed | Built |
 | --- | --- | --- |
-| Checks | The page lists a pull request's checks | Built; the GitHub App must be given Checks and Commit statuses (read) and its installation must accept them, and until then the page says the checks cannot be read |
+| Checks | The page lists a pull request's checks | Built; the GitHub App must be given Checks and Commit statuses (read) and its installation must accept them, and until then the page has no checks row |
 | Desktop | | The Tauri desktop app shows the web's window over the app, not a window of its own |
 
 ## Memory and project files

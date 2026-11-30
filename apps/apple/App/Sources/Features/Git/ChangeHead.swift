@@ -61,13 +61,13 @@ private struct WorkLines: View {
             if off {
                 StatusWords(.offline, Text("\(work.machineName) is offline").font(.scaled(size: 17)))
             } else if let thread {
-                Text(state(thread)).font(.scaled(size: 17)).foregroundStyle(Theme.text2)
+                state(thread).font(.scaled(size: 17)).foregroundStyle(Theme.text2)
             }
         }
         .frame(minHeight: CGFloat(26).grown)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("change-state")
-        Text(branch(off))
+        branch(off)
             .font(.scaled(size: 15))
             .foregroundStyle(Theme.text2)
             .accessibilityIdentifier("change-branch")
