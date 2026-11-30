@@ -93,7 +93,7 @@ it is sent (contract 19). Code: `services/internal/project/chat/`.
 ## Pull requests and changes
 
 A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
-both open one page (contract 21). Code: `services/internal/project/forge/`, requests in `broker/gateway/git.go`.
+both open one page (contract 21). Code: `services/internal/project/forge/`, requests in `project/side/git.go`.
 
 - **Naming.** Agents write `[#142](pr:<owner>/<repo>#142)` (their briefs say so); an address on the code host counts
   too. Before an agent's message is stored, a link to a pull request that is not the project's own becomes a plain link

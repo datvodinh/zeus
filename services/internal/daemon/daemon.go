@@ -24,6 +24,7 @@ import (
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/daemon/coordinator"
 	"example.com/app/services/internal/daemon/desktops"
+	"example.com/app/services/internal/daemon/host"
 	"example.com/app/services/internal/daemon/logins"
 	"example.com/app/services/internal/daemon/records"
 	"example.com/app/services/internal/daemon/runner"
@@ -83,6 +84,8 @@ type Daemon struct {
 	relayed relayed
 	// records is the database of the projects this computer hosts.
 	records *records.Service
+	// host is the project side this computer runs on those records.
+	host *host.Service
 }
 
 // New prepares a paired daemon.
@@ -115,7 +118,8 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
 	}, log)
-	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin}, log)
+	d.host = host.New(filepath.Join(st.Dir, "project"), log)
+	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
 }
@@ -168,6 +172,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 		d.records.Ensure(ctx)
 	}
 	defer d.records.Close()
+	defer d.host.Close()
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()

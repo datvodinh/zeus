@@ -425,10 +425,26 @@ public nonisolated struct Protocol_V1_RelayCall: Sendable {
     set {call = .hostInfo(newValue)}
   }
 
+  /// A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
+  /// Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
+  public var request: Data {
+    get {
+      if case .request(let v)? = call {return v}
+      return Data()
+    }
+    set {call = .request(newValue)}
+  }
+
+  /// The display name of who asks, for what the computer writes down (the token names the user id).
+  public var userName: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Call: Equatable, Sendable {
     case hostInfo(Protocol_V1_HostInfoGet)
+    /// A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
+    /// Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
+    case request(Data)
 
   }
 
@@ -462,10 +478,21 @@ public nonisolated struct Protocol_V1_RelayResult: Sendable {
     set {result = .hostInfo(newValue)}
   }
 
+  /// The Response to a relayed Request, in protobuf binary.
+  public var response: Data {
+    get {
+      if case .response(let v)? = result {return v}
+      return Data()
+    }
+    set {result = .response(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Result: Equatable, Sendable {
     case hostInfo(Protocol_V1_HostInfo)
+    /// The Response to a relayed Request, in protobuf binary.
+    case response(Data)
 
   }
 
@@ -534,6 +561,10 @@ public nonisolated struct Protocol_V1_Records: Sendable {
   /// When this computer first made the database: it stays the same for as long as the records are kept.
   public var sinceMs: Int64 = 0
 
+  /// The version of the records' schema, once this computer's project side runs on them (the newest migration it
+  /// applied); 0 until then.
+  public var schema: Int64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -554,6 +585,42 @@ public nonisolated struct Protocol_V1_RelayRequest: Sendable {
 
   /// The RelayCall, in protobuf binary, so the token can name its bytes.
   public var call: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
+/// the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
+/// on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
+/// kind and the addressing fields and passes body on unread.
+public nonisolated struct Protocol_V1_HostFrame: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
+  public var kind: String = String()
+
+  /// Pairs a reply with what it answers; empty for a message nothing answers.
+  public var id: String = String()
+
+  /// The other computer this is from or for, when there is one.
+  public var machine: String = String()
+
+  public var project: String = String()
+
+  /// The stream an emitted event belongs to.
+  public var stream: String = String()
+
+  /// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
+  public var body: Data = Data()
+
+  /// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+  public var errorCode: String = String()
+
+  public var errorMessage: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1335,7 +1402,7 @@ nonisolated extension Protocol_V1_DaemonUpdate: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_RelayCall: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayCall"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{4}\u{9}host_info\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{3}user_name\0\u{4}\u{8}host_info\0\u{1}request\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1344,6 +1411,7 @@ nonisolated extension Protocol_V1_RelayCall: SwiftProtobuf.Message, SwiftProtobu
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.userName) }()
       case 10: try {
         var v: Protocol_V1_HostInfoGet?
         var hadOneofValue = false
@@ -1355,6 +1423,14 @@ nonisolated extension Protocol_V1_RelayCall: SwiftProtobuf.Message, SwiftProtobu
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.call = .hostInfo(v)
+        }
+      }()
+      case 11: try {
+        var v: Data?
+        try decoder.decodeSingularBytesField(value: &v)
+        if let v = v {
+          if self.call != nil {try decoder.handleConflictingOneOf()}
+          self.call = .request(v)
         }
       }()
       default: break
@@ -1370,15 +1446,27 @@ nonisolated extension Protocol_V1_RelayCall: SwiftProtobuf.Message, SwiftProtobu
     if !self.project.isEmpty {
       try visitor.visitSingularStringField(value: self.project, fieldNumber: 1)
     }
-    try { if case .hostInfo(let v)? = self.call {
+    if !self.userName.isEmpty {
+      try visitor.visitSingularStringField(value: self.userName, fieldNumber: 2)
+    }
+    switch self.call {
+    case .hostInfo?: try {
+      guard case .hostInfo(let v)? = self.call else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-    } }()
+    }()
+    case .request?: try {
+      guard case .request(let v)? = self.call else { preconditionFailure() }
+      try visitor.visitSingularBytesField(value: v, fieldNumber: 11)
+    }()
+    case nil: break
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_RelayCall, rhs: Protocol_V1_RelayCall) -> Bool {
     if lhs.project != rhs.project {return false}
     if lhs.call != rhs.call {return false}
+    if lhs.userName != rhs.userName {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1405,7 +1493,7 @@ nonisolated extension Protocol_V1_HostInfoGet: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_RelayResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}host_info\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}host_info\0\u{1}response\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1426,6 +1514,14 @@ nonisolated extension Protocol_V1_RelayResult: SwiftProtobuf.Message, SwiftProto
           self.result = .hostInfo(v)
         }
       }()
+      case 11: try {
+        var v: Data?
+        try decoder.decodeSingularBytesField(value: &v)
+        if let v = v {
+          if self.result != nil {try decoder.handleConflictingOneOf()}
+          self.result = .response(v)
+        }
+      }()
       default: break
       }
     }
@@ -1436,9 +1532,17 @@ nonisolated extension Protocol_V1_RelayResult: SwiftProtobuf.Message, SwiftProto
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    try { if case .hostInfo(let v)? = self.result {
+    switch self.result {
+    case .hostInfo?: try {
+      guard case .hostInfo(let v)? = self.result else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-    } }()
+    }()
+    case .response?: try {
+      guard case .response(let v)? = self.result else { preconditionFailure() }
+      try visitor.visitSingularBytesField(value: v, fieldNumber: 11)
+    }()
+    case nil: break
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1515,7 +1619,7 @@ nonisolated extension Protocol_V1_HostInfo: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Records: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Records"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}engine\0\u{1}managed\0\u{1}error\0\u{3}since_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}state\0\u{1}engine\0\u{1}managed\0\u{1}error\0\u{3}since_ms\0\u{1}schema\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1528,6 +1632,7 @@ nonisolated extension Protocol_V1_Records: SwiftProtobuf.Message, SwiftProtobuf.
       case 3: try { try decoder.decodeSingularBoolField(value: &self.managed) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.error) }()
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.sinceMs) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.schema) }()
       default: break
       }
     }
@@ -1549,6 +1654,9 @@ nonisolated extension Protocol_V1_Records: SwiftProtobuf.Message, SwiftProtobuf.
     if self.sinceMs != 0 {
       try visitor.visitSingularInt64Field(value: self.sinceMs, fieldNumber: 5)
     }
+    if self.schema != 0 {
+      try visitor.visitSingularInt64Field(value: self.schema, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1558,6 +1666,7 @@ nonisolated extension Protocol_V1_Records: SwiftProtobuf.Message, SwiftProtobuf.
     if lhs.managed != rhs.managed {return false}
     if lhs.error != rhs.error {return false}
     if lhs.sinceMs != rhs.sinceMs {return false}
+    if lhs.schema != rhs.schema {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1598,6 +1707,71 @@ nonisolated extension Protocol_V1_RelayRequest: SwiftProtobuf.Message, SwiftProt
     if lhs.id != rhs.id {return false}
     if lhs.token != rhs.token {return false}
     if lhs.call != rhs.call {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_HostFrame: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".HostFrame"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}id\0\u{1}machine\0\u{1}project\0\u{1}stream\0\u{1}body\0\u{3}error_code\0\u{3}error_message\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.stream) }()
+      case 6: try { try decoder.decodeSingularBytesField(value: &self.body) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.errorCode) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.errorMessage) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 2)
+    }
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 3)
+    }
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 4)
+    }
+    if !self.stream.isEmpty {
+      try visitor.visitSingularStringField(value: self.stream, fieldNumber: 5)
+    }
+    if !self.body.isEmpty {
+      try visitor.visitSingularBytesField(value: self.body, fieldNumber: 6)
+    }
+    if !self.errorCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorCode, fieldNumber: 7)
+    }
+    if !self.errorMessage.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorMessage, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_HostFrame, rhs: Protocol_V1_HostFrame) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.id != rhs.id {return false}
+    if lhs.machine != rhs.machine {return false}
+    if lhs.project != rhs.project {return false}
+    if lhs.stream != rhs.stream {return false}
+    if lhs.body != rhs.body {return false}
+    if lhs.errorCode != rhs.errorCode {return false}
+    if lhs.errorMessage != rhs.errorMessage {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

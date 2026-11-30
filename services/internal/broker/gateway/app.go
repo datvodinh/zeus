@@ -19,19 +19,11 @@ import (
 	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/eventlog"
-	"example.com/app/services/internal/project/agents"
-	"example.com/app/services/internal/project/chat"
 	"example.com/app/services/internal/project/desktops"
-	"example.com/app/services/internal/project/files"
-	"example.com/app/services/internal/project/forge"
-	"example.com/app/services/internal/project/inbox"
-	"example.com/app/services/internal/project/nodes"
 	"example.com/app/services/internal/project/projects"
-	"example.com/app/services/internal/project/schedules"
-	"example.com/app/services/internal/project/sessions"
-	"example.com/app/services/internal/project/threads"
 )
 
 // App serves the app socket.
@@ -43,32 +35,28 @@ type App struct {
 	Parts
 }
 
-// Parts are the broker's features the app's requests go to.
+// Parts are the control side's features the app's requests go to, and the project side.
 type Parts struct {
-	Agents      *agents.Service
 	Credentials *credentials.Service
-	Desktops    *desktops.Service
-	Files       *files.Service
-	Forge       *forge.Service
-	Hub         *threads.Hub
-	Inbox       *inbox.Service
 	Logins      *logins.Service
-	Messages    *chat.Messages
 	Models      *models.Service
-	Nodes       *nodes.Service
-	Projects    *projects.Service
 	Relay       *relay.Service
-	Schedules   *schedules.Service
-	Sessions    *sessions.Service
-	Steps       *threads.Steps
+	Project     Project
+}
+
+// Project is the project side as the sockets see it: it answers the requests that are about projects and their
+// work, and hears when an app or a computer comes or goes. The broker runs it in process today (side.Side).
+type Project interface {
+	Request(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (res *pb.Response, ok bool, err error)
+	ViewerGone(viewer desktops.Viewer)
+	FromMachine(ctx context.Context, d *computers.Machine, req *pb.Request) (res *pb.Response, ok bool, err error)
+	MachineOnline(ctx context.Context, d *computers.Machine)
+	MachineGone(ctx context.Context, machine string)
+	MachineLost(ctx context.Context, machine, why string)
 }
 
 // Host is what the app socket needs from the rest of the broker: the requests no feature owns yet.
 type Host interface {
-	UserChat(ctx context.Context, who auth.Identity, project, text, replyTo string, atts ...*pb.ChatAttachment) (string, error)
-	ThreadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error)
-	ThreadDetail(ctx context.Context, id string) (*pb.ThreadDetail, error)
-	AnswerDecision(ctx context.Context, who auth.Identity, ans *pb.DecisionAnswer) error
 	CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error)
 	Machines(ctx context.Context) ([]*pb.Machine, error)
 	SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error
@@ -76,8 +64,6 @@ type Host interface {
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
 	SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error
 	RepoList(ctx context.Context) ([]string, error)
-	OutputList(ctx context.Context, project string) (*pb.Outputs, error)
-	Usages(ctx context.Context) ([]*pb.Usage, error)
 	RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error
 	Settings(ctx context.Context) *pb.Settings
 	HostHasLogin(ctx context.Context, h *pb.CoordinatorHost) bool
@@ -135,14 +121,7 @@ func (a *session) closeAll() {
 	}
 	a.subs = map[string]*eventlog.Sub{}
 	a.mu.Unlock()
-	keys, drove := a.s.Desktops.ViewerGone(a)
-	for _, key := range keys {
-		a.s.Desktops.UpdateWatch(context.Background(), key)
-	}
-	// The app went quiet: what you drove goes back after the grace time unless you come back.
-	for _, key := range drove {
-		a.s.Desktops.StartHandBack(key)
-	}
+	a.s.Project.ViewerGone(a)
 }
 
 func loginRes(l *pb.Login, err error) (*pb.Response, error) {

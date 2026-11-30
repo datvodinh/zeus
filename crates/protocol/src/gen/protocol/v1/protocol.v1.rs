@@ -2917,15 +2917,22 @@ pub struct DaemonUpdate {
 pub struct RelayCall {
     #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(oneof="relay_call::Call", tags="10")]
+    /// The display name of who asks, for what the computer writes down (the token names the user id).
+    #[prost(string, tag="2")]
+    pub user_name: ::prost::alloc::string::String,
+    #[prost(oneof="relay_call::Call", tags="10, 11")]
     pub call: ::core::option::Option<relay_call::Call>,
 }
 /// Nested message and enum types in `RelayCall`.
 pub mod relay_call {
-    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Call {
         #[prost(message, tag="10")]
         HostInfo(super::HostInfoGet),
+        /// A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
+        /// Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
+        #[prost(bytes, tag="11")]
+        Request(::prost::alloc::vec::Vec<u8>),
     }
 }
 /// HostInfoGet asks the coordinator's computer how it is.
@@ -2935,7 +2942,7 @@ pub struct HostInfoGet {
 /// RelayResult is the computer's answer to a RelayCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RelayResult {
-    #[prost(oneof="relay_result::Result", tags="10")]
+    #[prost(oneof="relay_result::Result", tags="10, 11")]
     pub result: ::core::option::Option<relay_result::Result>,
 }
 /// Nested message and enum types in `RelayResult`.
@@ -2944,6 +2951,9 @@ pub mod relay_result {
     pub enum Result {
         #[prost(message, tag="10")]
         HostInfo(super::HostInfo),
+        /// The Response to a relayed Request, in protobuf binary.
+        #[prost(bytes, tag="11")]
+        Response(::prost::alloc::vec::Vec<u8>),
     }
 }
 /// HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
@@ -2989,6 +2999,10 @@ pub struct Records {
     /// When this computer first made the database: it stays the same for as long as the records are kept.
     #[prost(int64, tag="5")]
     pub since_ms: i64,
+    /// The version of the records' schema, once this computer's project side runs on them (the newest migration it
+    /// applied); 0 until then.
+    #[prost(int64, tag="6")]
+    pub schema: i64,
 }
 /// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3003,6 +3017,35 @@ pub struct RelayRequest {
     /// The RelayCall, in protobuf binary, so the token can name its bytes.
     #[prost(bytes="vec", tag="3")]
     pub call: ::prost::alloc::vec::Vec<u8>,
+}
+/// HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
+/// the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
+/// on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
+/// kind and the addressing fields and passes body on unread.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostFrame {
+    /// What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
+    #[prost(string, tag="1")]
+    pub kind: ::prost::alloc::string::String,
+    /// Pairs a reply with what it answers; empty for a message nothing answers.
+    #[prost(string, tag="2")]
+    pub id: ::prost::alloc::string::String,
+    /// The other computer this is from or for, when there is one.
+    #[prost(string, tag="3")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub project: ::prost::alloc::string::String,
+    /// The stream an emitted event belongs to.
+    #[prost(string, tag="5")]
+    pub stream: ::prost::alloc::string::String,
+    /// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
+    #[prost(bytes="vec", tag="6")]
+    pub body: ::prost::alloc::vec::Vec<u8>,
+    /// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+    #[prost(string, tag="7")]
+    pub error_code: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub error_message: ::prost::alloc::string::String,
 }
 /// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3513,7 +3556,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 152, 80, 81, 82, 83, 150, 151")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 152, 80, 81, 82, 83, 150, 151, 153")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3722,6 +3765,9 @@ pub mod request {
         RelayCall(super::RelayCall),
         #[prost(message, tag="151")]
         RelayReply(super::RelayReply),
+        /// a computer that holds projects' records speaks to the broker (see HostFrame)
+        #[prost(message, tag="153")]
+        HostFrame(super::HostFrame),
     }
 }
 /// Response answers the Request with the same id.
@@ -3835,7 +3881,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 30, 31, 32, 33")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -3890,6 +3936,8 @@ pub mod event {
         LoginSeal(super::LoginSeal),
         #[prost(message, tag="33")]
         LoginKeep(super::LoginKeep),
+        #[prost(message, tag="34")]
+        HostFrame(super::HostFrame),
     }
 }
 /// ErrorInfo describes a failed request.

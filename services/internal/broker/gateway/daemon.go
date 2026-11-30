@@ -20,7 +20,6 @@ import (
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/eventlog"
-	"example.com/app/services/internal/project/chat"
 )
 
 // Daemons serves the daemon socket: a paired computer's hello, its heartbeats and its requests, routed to the features.
@@ -34,7 +33,6 @@ type Daemons struct {
 	logger   *slog.Logger
 	host     DaemonHost
 	Parts
-	Coordinator *chat.Coordinator
 }
 
 type DaemonConfig struct {
@@ -51,9 +49,9 @@ type DaemonHost interface {
 }
 
 func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *computers.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
-	parts Parts, coord *chat.Coordinator, host DaemonHost,
+	parts Parts, host DaemonHost,
 ) *Daemons {
-	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts, Coordinator: coord}
+	return &Daemons{cfg: cfg, q: q, ca: ca, online: online, pairing: pair, installs: installs, logger: logger, host: host, Parts: parts}
 }
 
 // Serve: mutual TLS, then the nonce signed with the same key, then the session.
@@ -136,9 +134,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 			s.Logins.OfferClaudeSetup(bg, d, f.Harnesses)
 		}
 		s.Logins.MachineOnline(bg, d)
-		s.Hub.ResumeRunsOn(bg, d)
-		s.Hub.ReplacePaused(bg)
-		s.Coordinator.MachineOnline(bg, d.ID)
+		s.Project.MachineOnline(bg, d)
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
@@ -153,14 +149,13 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	s.logger.Info("machine offline", "machine", d.ID)
 	s.Logins.EndClaudeSetup(ctx, d.ID)
 	s.Logins.MachineGone(ctx, d.ID)
-	s.Desktops.MachineGone(ctx, d.ID)
-	s.Coordinator.MachineGone(ctx, d.ID)
+	s.Project.MachineGone(ctx, d.ID)
 	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
 	// meanwhile is waited for from its latest leaving, by that leaving's own timer.
 	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
 		time.Sleep(s.cfg.MoveAfter)
 		if away, ok := s.online.AwayFor(d.ID); ok && away >= s.cfg.MoveAfter {
-			s.Hub.MoveRunsOff(context.Background(), d.ID, "the computer went offline")
+			s.Project.MachineLost(context.Background(), d.ID, "the computer went offline")
 		}
 	}()
 }
@@ -179,54 +174,16 @@ func (s *Daemons) CheckHeartbeats(_ context.Context) {
 
 func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Request) (*pb.Response, error) {
 	d.Seen()
-	switch p := req.Params.(type) {
-	case *pb.Request_Heartbeat:
+	if _, ok := req.Params.(*pb.Request_Heartbeat); ok {
 		_ = s.q.SeenMachine(ctx, d.ID)
-		s.Hub.ReconcileRuns(ctx, d, p.Heartbeat.Runs)
-		return nil, nil
-	case *pb.Request_RunAccept:
-		return nil, s.Hub.RunAccepted(ctx, d, p.RunAccept)
-	case *pb.Request_RunEvents:
-		upto, err := s.Hub.RunEvents(ctx, d, p.RunEvents)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_RunEventsAck{RunEventsAck: &pb.RunEventsAck{UptoDseq: upto}}}, nil
-	case *pb.Request_RunFinish:
-		return nil, s.Hub.RunFinished(ctx, d, p.RunFinish)
-	case *pb.Request_ScreenFrame:
-		s.Desktops.RelayFrame(ctx, p.ScreenFrame)
-		return nil, nil
-	case *pb.Request_DesktopReport:
-		s.Desktops.Report(ctx, d, p.DesktopReport.GetDesktop())
-		return nil, nil
+	}
+	if res, ok, err := s.Project.FromMachine(ctx, d, req); ok {
+		return res, err
+	}
+	switch p := req.Params.(type) {
 	case *pb.Request_RelayReply:
 		return nil, s.Relay.Reply(d.ID, p.RelayReply)
-	case *pb.Request_WakeDone, *pb.Request_CoordTool, *pb.Request_CoordEvents:
-		return s.Coordinator.FromMachine(ctx, d, req)
-	case *pb.Request_LeaseGet:
-		if p.LeaseGet.Run == "" {
-			// No run: the coordinator host's model login, for the computer that runs a wake.
-			return s.Coordinator.FromMachine(ctx, d, req)
-		}
-		l, err := s.Hub.RunLease(ctx, d, p.LeaseGet)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Lease{Lease: l}}, nil
-	case *pb.Request_ApprovalAsk:
-		dec, err := s.Inbox.Ask(ctx, d, p.ApprovalAsk)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_ApprovalDecision{ApprovalDecision: dec}}, nil
-	case *pb.Request_UsageReport:
-		s.Hub.UsageReport(ctx, p.UsageReport)
-		return nil, nil
 	case *pb.Request_LoginReport:
-		if chat.IsWake(p.LoginReport.Run) {
-			return s.Coordinator.FromMachine(ctx, d, req)
-		}
 		if p.LoginReport.LoginId != "" {
 			return nil, s.Logins.SigninReport(ctx, d, p.LoginReport)
 		}
@@ -237,24 +194,6 @@ func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Requ
 		return nil, s.Logins.Sealed(d, p.LoginSealed)
 	case *pb.Request_ModelsReport:
 		return nil, s.Models.Report(ctx, d, p.ModelsReport)
-	case *pb.Request_CapabilityResult:
-		s.Nodes.Result(d, p.CapabilityResult)
-		return nil, nil
-	case *pb.Request_DiffReport:
-		s.Forge.DiffReport(d, p.DiffReport)
-		return nil, nil
-	case *pb.Request_GitCredentialGet:
-		c, err := s.Forge.GitCredential(ctx, d, p.GitCredentialGet)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_GitCredential{GitCredential: c}}, nil
-	case *pb.Request_AgentTool:
-		res, err := s.Hub.AgentTool(ctx, d, p.AgentTool)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_AgentToolResult{AgentToolResult: &pb.AgentToolResult{ResultJson: res}}}, nil
 	}
 	return nil, wire.Errf("forbidden", "%s is not a daemon method", req.Method)
 }
