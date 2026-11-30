@@ -15,6 +15,8 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     var plainSkip = false
     /// The title as a 17 pt semibold line centred in the nav row, with the list just under it (as on Agents).
     var inline = false
+    /// The foot pinned over the scrolling page, 16 from the sides and 38 above the screen's bottom (Pair a Computer).
+    var pinned = false
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
     #if os(iOS)
@@ -79,13 +81,20 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                     content
                 }
                 .padding(.top, inline && !Theme.mac ? 4 : 0)
+                .padding(.bottom, pinned ? FadeUnder.edge : 0)
                 .padding(.horizontal, Theme.S.edge)
                 .frame(maxWidth: column, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .modifier(MiddleThird(on: centered))
             }
             .scrollBounceBehavior(.basedOnSize)
-            if Theme.mac {
+            .modifier(FadeUnder(on: pinned))
+            if pinned {
+                VStack(spacing: 12) { foot }
+                    .padding(.horizontal, Theme.S.edge)
+                    .padding(.bottom, 38)
+                    .frame(maxWidth: column)
+            } else if Theme.mac {
                 HStack(spacing: 10) {
                     if let back { Button("Back", action: back).buttonStyle(.pillLarge).accessibilityIdentifier("back") }
                     Spacer()
@@ -97,6 +106,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 BottomBar { foot }.frame(maxWidth: column)
             }
         }
+        .ignoresSafeArea(.container, edges: pinned ? .bottom : [])
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg.ignoresSafeArea())
         .region(id)

@@ -18,6 +18,13 @@ func machineClaudeDir() string {
 	return filepath.Join(h, ".claude")
 }
 
+// ownHome says whether a run gets its own config folder: only for a login the daemon brings (a leased token, or a
+// key through the key helper). Whatever else is in the run's environment, a run without one uses the machine's own
+// sign-in.
+func ownHome(env map[string]string, keyHelper bool) bool {
+	return env["CLAUDE_CODE_OAUTH_TOKEN"] != "" || keyHelper
+}
+
 var notWord = regexp.MustCompile(`[^a-zA-Z0-9]`)
 
 // carryClaudeSession: Claude Code keeps a session in the config folder of the login it ran under, filed by its work

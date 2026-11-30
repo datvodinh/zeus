@@ -84,3 +84,9 @@ UPDATE web_sessions SET stepup_at = now() WHERE token_hash = $1;
 
 -- name: CountPasskeys :one
 SELECT count(*)::int FROM passkeys WHERE user_id = $1;
+
+-- name: SetSessionDeviceKey :execrows
+UPDATE web_sessions SET device_key = $2 WHERE token_hash = $1 AND device_key IS NULL;
+
+-- name: GetSessionDeviceKey :one
+SELECT device_key FROM web_sessions WHERE token_hash = $1 AND expires_at > now();

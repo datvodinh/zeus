@@ -27,5 +27,7 @@ apps/apple/Shared/CoreFFI.xcframework/
 # Playwright output
 e2e/web/test-results/
 e2e/web/playwright-report/
+# rapid's saved failures (docs/property-tests.md)
+**/testdata/rapid/
 # stray test binaries
 /e2e/go/claude
