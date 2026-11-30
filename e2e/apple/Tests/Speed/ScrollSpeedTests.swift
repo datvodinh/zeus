@@ -6,6 +6,7 @@ import XCTest
 /// over the same swipes through eighty messages. It runs only when it is asked for by name
 /// (`-f only=AppUITests/ScrollSpeedTests`), never in the full suite.
 final class ScrollSpeedTests: AppCase {
+    // swiftlint:disable line_length
     /// Every message gets a long answer with bold words, a link and a thread tag, so a post is cut at six lines.
     private static let coordinator = #"""
     {"rules":[
@@ -13,6 +14,7 @@ final class ScrollSpeedTests: AppCase {
      {"match":["New event"],"steps":[{"sleep_ms":1}]}
     ]}
     """#
+    // swiftlint:enable line_length
 
     func testScrollingALongChatCPU() async throws {
         let feed = try await longChat()

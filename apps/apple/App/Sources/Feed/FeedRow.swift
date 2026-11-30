@@ -56,7 +56,7 @@ struct FeedRowView: View {
                         if marks.streaming, marks.streamingId == id {
                             StreamingText(text: text, streaming: true)
                         } else {
-                            MoreText { limit in ProseText(text: text, project: project, lineLimit: limit) }
+                            MoreText(long: Prose.mayPassSixLines(text)) { limit in ProseText(text: text, project: project, lineLimit: limit) }
                         }
                     }
                     .holdable(text.isEmpty ? nil : ref, marks: mk)
@@ -203,7 +203,7 @@ struct Markdown: View {
     let text: String
 
     var body: some View {
-        Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
+        Text(InlineMarkdown.parse(text))
             .font(Theme.F.chat)
             .lineSpacing(5)
             .foregroundStyle(Theme.text)

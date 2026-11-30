@@ -9,26 +9,33 @@ struct Holdable: ViewModifier {
     @Environment(\.holdLayer) private var layer
     let ref: MessageRef?
     let marks: MarksVm?
-    @State private var frame = CGRect.zero
+    /// Where the message sits, kept outside the view's state: it changes on every frame of a scroll, and nothing
+    /// draws from it until the message is held.
+    @State private var place = Place()
 
     func body(content: Content) -> some View {
         if let ref {
             let actions = MessageActions.shared
             content
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-                    frame = $0
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { [place] in
+                    place.frame = $0
                     if actions.held?.id == ref.id { actions.heldFrame = $0 }
                 }
                 .opacity(actions.held?.id == ref.id ? 0 : actions.editing?.id == ref.id ? 0.55 : 1)
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in actions.hold(ref, frame: frame, marks: marks, in: layer) })
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { [place] _ in actions.hold(ref, frame: place.frame, marks: marks, in: layer) })
                 #if os(iOS)
                 .sensoryFeedback(.impact(weight: .medium), trigger: actions.held?.id == ref.id) { _, now in now }
                 #endif
-                .accessibilityAction(named: "Message actions") { actions.hold(ref, frame: frame, marks: marks, in: layer) }
+                .accessibilityAction(named: "Message actions") { [place] in actions.hold(ref, frame: place.frame, marks: marks, in: layer) }
         } else {
             content
         }
     }
+}
+
+/// A held message's frame, in a box that a view can write to without being drawn again.
+final class Place {
+    var frame = CGRect.zero
 }
 
 extension View {

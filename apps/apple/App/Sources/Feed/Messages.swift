@@ -262,12 +262,19 @@ struct TimeMark: View {
 
 /// A post cut at six lines (design system 49): the ellipsis, then "More" on its own line; "Less" folds it again.
 struct MoreText<Content: View>: View {
+    /// False for a post too short to reach six lines at any text size: it is drawn once, with no second copy laid
+    /// out to measure it.
+    var long = true
     @ViewBuilder let content: (Int?) -> Content
     @State private var open = false
     @State private var cut: CGFloat = 0
     @State private var full: CGFloat = 0
 
     var body: some View {
+        if long { measured } else { content(nil) }
+    }
+
+    private var measured: some View {
         VStack(alignment: .leading, spacing: 0) {
             content(open ? nil : 6)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cut = $0 }

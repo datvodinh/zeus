@@ -38,6 +38,7 @@ struct FeedView: View {
         let tagged = Set(items.flatMap { it -> [String] in
             switch it {
             case .message(_, _, _, _, let text, _, _, _, _, _, _, _):
+                guard text.contains("(thread:") else { return [] }
                 return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
             case .question(_, _, let q) where q.state == "open" && !q.thread.isEmpty:
                 return [q.thread]
