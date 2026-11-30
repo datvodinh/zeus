@@ -105,15 +105,15 @@ func TestThreadStatesIdleResolvedAndSteer(t *testing.T) {
 		}
 		return false
 	})
-	var stored bool
-	for _, c := range kit.Calls(all(), "mcp") {
-		if c["tool"] == "sessions_send" && strings.Contains(fmt.Sprint(c["args"]), "second ping") {
-			stored = strings.Contains(fmt.Sprint(c["result"]), `"status":"stored"`) && strings.Contains(fmt.Sprint(c["result"]), "is resolved")
+	// The harness writes a call down once its answer is back, a moment after the message shows.
+	stack.Eventually(t, 15*time.Second, "the message to a resolved thread stored", func() bool {
+		for _, c := range kit.Calls(all(), "mcp") {
+			if c["tool"] == "sessions_send" && strings.Contains(fmt.Sprint(c["args"]), "second ping") {
+				return strings.Contains(fmt.Sprint(c["result"]), `"status":"stored"`) && strings.Contains(fmt.Sprint(c["result"]), "is resolved")
+			}
 		}
-	}
-	if !stored {
-		t.Fatal("the message to a resolved thread was not stored")
-	}
+		return false
+	})
 	time.Sleep(2 * time.Second)
 	if rs := kit.RunsOf(t, app, alpha.Id); len(rs) != 2 {
 		t.Fatalf("the resolved thread woke: %v", rs)
