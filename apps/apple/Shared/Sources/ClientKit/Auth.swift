@@ -16,6 +16,8 @@ public struct AuthState: Codable, Equatable, Sendable {
     public var name: String
     public var needPasskey: Bool?
     public var passkeys: Int?
+    /// This session enrolled the device's key (it confirms with Face ID, no passkey needed).
+    public var deviceKey: Bool?
     public var email: String?
     public var github: String?
     public var apple: Bool?

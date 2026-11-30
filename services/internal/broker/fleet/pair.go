@@ -89,7 +89,15 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 				ID: ids.New("m"), Name: name, Role: sc.Role, Env: sc.Env, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
 			})
 			if err != nil {
-				return nil, wire.Errf("conflict", "this machine is already paired")
+				// The key is known: an earlier pairing of this computer that was cut off before its certificate
+				// arrived (the pair command stopped, or the wait ran out). It goes on from where it stopped, with
+				// the name, role and environment it joined with; the key is proved below like any other. A
+				// computer you removed stays out.
+				old, gerr := s.q.GetMachineByKey(ctx, key)
+				if gerr != nil || old.Status == "revoked" {
+					return nil, wire.Errf("conflict", "this machine is already paired")
+				}
+				m = old
 			}
 			pending = m
 			go func() {
@@ -109,14 +117,17 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 			ch := make(chan bool, 1)
 			s.waiters.Store(m.ID, ch)
 			defer s.waiters.Delete(m.ID)
-			s.host.RequestPair(ctx, m)
-			select {
-			case ok := <-ch:
-				if !ok {
-					return nil, wire.Errf("forbidden", "pairing was denied")
+			// You may have approved it already, after an earlier pairing stopped waiting: then there is nothing to ask.
+			if cur, err := s.q.GetMachine(ctx, m.ID); err != nil || cur.Status != "approved" {
+				s.host.RequestPair(ctx, m)
+				select {
+				case ok := <-ch:
+					if !ok {
+						return nil, wire.Errf("forbidden", "pairing was denied")
+					}
+				case <-ctx.Done():
+					return nil, wire.Errf("unavailable", "no approval in time; ask for a new setup code")
 				}
-			case <-ctx.Done():
-				return nil, wire.Errf("unavailable", "no approval in time; ask for a new setup code")
 			}
 			cert, err := s.ca.ClientCert(m.ID, pub)
 			if err != nil {

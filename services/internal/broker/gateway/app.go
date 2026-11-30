@@ -98,7 +98,7 @@ type session struct {
 	conn *wire.Conn
 	who  auth.Identity
 	mu   sync.Mutex
-	subs map[string]chan *pb.StreamEvent
+	subs map[string]*eventlog.Sub
 	stop map[string]context.CancelFunc
 }
 
@@ -108,7 +108,7 @@ func (s *App) Serve(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	a := &session{id: ids.New("v"), s: s, conn: wire.New(ws), who: who, subs: map[string]chan *pb.StreamEvent{}, stop: map[string]context.CancelFunc{}}
+	a := &session{id: ids.New("v"), s: s, conn: wire.New(ws), who: who, subs: map[string]*eventlog.Sub{}, stop: map[string]context.CancelFunc{}}
 	a.conn.OnRequest = a.handle
 	ctx := context.WithoutCancel(r.Context())
 	ctx, cancel := context.WithCancel(ctx)
@@ -128,7 +128,7 @@ func (a *session) closeAll() {
 		a.s.log.Unsubscribe(st, ch)
 		a.stop[st]()
 	}
-	a.subs = map[string]chan *pb.StreamEvent{}
+	a.subs = map[string]*eventlog.Sub{}
 	a.mu.Unlock()
 	keys, drove := a.s.Desktops.ViewerGone(a)
 	for _, key := range keys {
@@ -157,7 +157,7 @@ func (a *session) subscribe(ctx context.Context, sub *pb.Subscribe) error {
 	var ready []chan struct{}
 	for _, c := range sub.Streams {
 		a.unsubscribe([]string{c.Stream})
-		ch := make(chan *pb.StreamEvent, 1024)
+		ch := eventlog.NewSub(1024)
 		a.s.log.Subscribe(c.Stream, ch)
 		sctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 		a.mu.Lock()
@@ -183,7 +183,7 @@ func validStream(st string) bool {
 	return st == eventlog.InboxStream || st == eventlog.FleetStream || st == projects.Stream || strings.HasPrefix(st, "chat:") || strings.HasPrefix(st, "thread:") || strings.HasPrefix(st, "schedules:") || strings.HasPrefix(st, "files:")
 }
 
-func (a *session) pump(ctx context.Context, stream string, since uint64, live chan *pb.StreamEvent, ready chan struct{}) {
+func (a *session) pump(ctx context.Context, stream string, since uint64, live *eventlog.Sub, ready chan struct{}) {
 	last := since
 	replay := func() bool {
 		for {
@@ -213,7 +213,12 @@ func (a *session) pump(ctx context.Context, stream string, since uint64, live ch
 			return
 		case <-a.conn.Closed():
 			return
-		case ev := <-live:
+		case <-live.Behind:
+			// A live event was dropped while this app was slow: read what is missing from the log.
+			if !replay() {
+				return
+			}
+		case ev := <-live.C:
 			if ev.Seq <= last {
 				continue
 			}

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
-import { ApproveMachine } from "../../components/machines/ApproveMachine.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -14,6 +13,7 @@ import { harnessName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { FaceOf } from "./FaceOf.tsx";
+import { WaitingMachine } from "./WaitingMachine.tsx";
 
 export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
   const c = useClient();
@@ -28,12 +28,7 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
       .map((l) => ({ name: cr.name, l })),
   );
   const [confirm, setConfirm] = useState(false);
-  if (m.status === "pending")
-    return (
-      <div className="col pdet" style={{ gap: 16, maxWidth: 640 }}>
-        <ApproveMachine machine={m} />
-      </div>
-    );
+  if (m.status === "pending") return <WaitingMachine machine={m} />;
   const t = working[0];
   const setAccess = async (env: string, harnesses: string[]) => {
     try {

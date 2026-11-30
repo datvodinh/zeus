@@ -140,10 +140,11 @@ func (s *Daemons) gone(ctx context.Context, d *fleet.Machine) {
 	s.logger.Info("machine offline", "machine", d.ID)
 	s.Logins.EndClaudeSetup(ctx, d.ID)
 	s.Desktops.MachineGone(ctx, d.ID)
-	// Runs on it move after MoveAfter unless it comes back.
+	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
+	// meanwhile is waited for from its latest leaving, by that leaving's own timer.
 	go func() {
 		time.Sleep(s.cfg.MoveAfter)
-		if !s.online.Is(d.ID) {
+		if away, ok := s.online.AwayFor(d.ID); ok && away >= s.cfg.MoveAfter {
 			s.Hub.MoveRunsOff(context.Background(), d.ID, "the computer went offline")
 		}
 	}()

@@ -298,9 +298,9 @@ nothing: your session stays as it is, and paste types the text. It has no shell.
 Two switches in Machines > computer > Screen, both off by default and kept in the machine's facts:
 
 - **Show Real Screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
-  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey (step-up in the
-  last 2 minutes, reason `passkey`); turning it off needs nothing, hands the screen back, closes it and turns agents
-  off too.
+  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey or, in the
+  Apple apps, Face ID with the device key (step-up in the last 2 minutes, reason `passkey`); turning it off needs
+  nothing, hands the screen back, closes it and turns agents off too.
 - **Let Agents Use It** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread placed
   on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it, else its
   own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins alone. The
