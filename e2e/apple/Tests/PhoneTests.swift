@@ -37,9 +37,12 @@ final class OnboardingTests: AppCase {
         XCTAssertTrue(cmd.label.contains("install.sh"), cmd.label)
         try await broker.pair(cmd.label, name: "linux-02", scenario: Scenarios.worker)
         see(el("approve-machine"), 90)
-        tap("env-dev")
-        // The list of agents is longer than the screen, so the button starts below the fold.
-        for _ in 0..<4 where !el("approve-add").isHittable { app.swipeUp() }
+        segment("Dev")
+        tap("approve-agents")
+        see(el("approve-agents-page"))
+        XCTAssertTrue(el("approve-add").isHittable, "the buttons stay through the push to Agents")
+        tap("back")
+        see(el("approve-machine"))
         tap("approve-add")
         try await eventually("the machine is approved; on screen: \(screen())") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         tap("continue")
@@ -327,7 +330,12 @@ final class MachinesTests: AppCase {
         see(cmd)
         try await broker.pair(cmd.label, name: "linux-03")
         see(el("approve-machine"), 90)
-        tap("env-staging")
+        segment("Staging")
+        tap("approve-agents")
+        see(el("approve-agents-page"))
+        XCTAssertTrue(el("approve-add").isHittable, "the buttons stay through the push to Agents")
+        tap("agents-back")
+        see(el("approve-machine"))
         tap("approve-add")
         try await eventually("approved in staging") {
             try await broker.machines().contains { $0["status"] as? String == "approved" && $0["env"] as? String == "staging" }

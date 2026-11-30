@@ -15,6 +15,8 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     var plainSkip = false
     /// The title as a 17 pt semibold line centred in the nav row, with the list just under it (as on Agents).
     var inline = false
+    /// The foot pinned over the scrolling page, 16 from the sides and 38 above the screen's bottom (Pair a Computer).
+    var pinned = false
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
     #if os(iOS)
@@ -85,7 +87,10 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 .modifier(MiddleThird(on: centered))
             }
             .scrollBounceBehavior(.basedOnSize)
-            if Theme.mac {
+            .modifier(PinnedFoot(on: pinned, column: column) { foot })
+            if pinned {
+                EmptyView()
+            } else if Theme.mac {
                 HStack(spacing: 10) {
                     if let back { Button("Back", action: back).buttonStyle(.pillLarge).accessibilityIdentifier("back") }
                     Spacer()
@@ -100,6 +105,29 @@ struct OnboardingPage<Content: View, Foot: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg.ignoresSafeArea())
         .region(id)
+    }
+}
+
+/// A foot that stays put while the page scrolls under its soft edge.
+private struct PinnedFoot<Foot: View>: ViewModifier {
+    let on: Bool
+    let column: CGFloat
+    @ViewBuilder let foot: Foot
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .safeAreaBar(edge: .bottom, spacing: 0) {
+                    VStack(spacing: 12) { foot }
+                        .padding(.horizontal, Theme.S.edge)
+                        .padding(.top, 8)
+                        .padding(.bottom, 38)
+                        .frame(maxWidth: column)
+                }
+                .ignoresSafeArea(.container, edges: .bottom)
+        } else {
+            content
+        }
     }
 }
 

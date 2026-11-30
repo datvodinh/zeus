@@ -17,22 +17,27 @@ struct MachineDetailScreen: View {
         let fleet = client.fleet()
         Group {
             if let m = fleet.machines.first(where: { $0.id == id }) {
-                ScrollView {
-                    Group {
-                        if m.status == "pending" {
-                            ApproveMachine(machine: m)
-                        } else if m.role == "capability" {
-                            node(m)
-                        } else if details || !nav.compact {
-                            computer(m, working: workByMachine(model, client)[m.id] ?? [])
-                        } else {
-                            overview(m, working: workByMachine(model, client)[m.id] ?? [], desktops: DesktopWords.sorted(fleet.desktops.filter { $0.machine == m.id }))
+                Group {
+                    if m.status == "pending" {
+                        WaitingMachine(machine: m).id(m.id)
+                    } else {
+                        ScrollView {
+                            Group {
+                                if m.role == "capability" {
+                                    node(m)
+                                } else if details || !nav.compact {
+                                    computer(m, working: workByMachine(model, client)[m.id] ?? [])
+                                } else {
+                                    overview(m, working: workByMachine(model, client)[m.id] ?? [],
+                                             desktops: DesktopWords.sorted(fleet.desktops.filter { $0.machine == m.id }))
+                                }
+                            }
+                            .padding(.horizontal, Theme.S.edge)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: 720)
+                            .frame(maxWidth: .infinity)
                         }
                     }
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: 720)
-                    .frame(maxWidth: .infinity)
                 }
                 .screen()
                 .navigationTitle(Theme.mac ? m.name : details ? "Details" : m.name)
