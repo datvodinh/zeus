@@ -130,6 +130,12 @@ func TestSpeedOpenLongThread(t *testing.T) {
 	}
 	report(t, "open_thread.stored_events", float64(n), "events")
 	report(t, "open_thread.sent_events", float64(len(got)), "events")
+	payload := 0
+	for _, ev := range got {
+		j, _ := protojson.Marshal(ev)
+		payload += len(j)
+	}
+	report(t, "open_thread.sent_bytes", float64(payload), "bytes")
 	report(t, "open_thread.items", float64(len(f.order)), "items")
 	report(t, "open_thread.time", ms(median(took)), "ms")
 	fmt.Printf("PERF %-28s %12s\n", "open_thread.fold_print", f.print())
