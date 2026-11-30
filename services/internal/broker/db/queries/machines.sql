@@ -28,3 +28,6 @@ UPDATE machines SET last_seen = now() WHERE id = $1;
 
 -- name: SetMachineScope :one
 UPDATE machines SET env = $2, allowed = $3 WHERE id = $1 RETURNING *;
+
+-- name: SetMachineRole :one
+UPDATE machines SET role = $2 WHERE id = $1 RETURNING *;

@@ -133,7 +133,7 @@ func (s *Daemons) hello(ctx context.Context, d *fleet.Machine, pub ed25519.Publi
 		}
 		s.Hub.ResumeRunsOn(bg, d)
 		s.Hub.ReplacePaused(bg)
-		s.Coordinator.MachineOnline()
+		s.Coordinator.MachineOnline(bg, d.ID)
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
