@@ -24,14 +24,20 @@ import (
 // A thread has one active run: Place does nothing while one exists, and the runs_one_active index refuses a second
 // one from a caller that raced past the check.
 func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) {
+	s.place(ctx, t, avoid, resumePrompt)
+}
+
+// place is Place; it says true when it did nothing because the thread already has a run, which then does not carry
+// resumePrompt.
+func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) (taken bool) {
 	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
-		return
+		return true
 	}
 	needs := NeedsFromJSON(t.Needs)
 	cands, err := s.candidates(ctx)
 	if err != nil {
 		s.logger.Error("candidates", "err", err)
-		return
+		return false
 	}
 	prefer := needs.Prefer
 	// Resuming on the same machine keeps the harness session.
@@ -62,7 +68,7 @@ func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	d := placement.Place(req, cands)
 	if d.Paused {
 		s.SetState(ctx, t.ID, "paused", d.Reason, d.Fix)
-		return
+		return false
 	}
 	harness := d.Harness
 	if t.Harness == "" {
@@ -82,16 +88,17 @@ func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	if err != nil {
 		var pe *pgconn.PgError
 		if errors.As(err, &pe) && pe.ConstraintName == "runs_one_active" {
-			return
+			return true
 		}
 		s.logger.Error("create run", "err", err)
-		return
+		return false
 	}
 	m, _ := s.q.GetMachine(ctx, d.Machine)
 	s.MachineChanged(ctx, d.Machine)
 	s.SetTurn(ctx, t.ID, "working", true)
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + run.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(run, m.Name), Reason: d.Reason}}})
 	s.assign(ctx, run, t, resumePrompt)
+	return false
 }
 
 // assign pushes a queued run to its machine.

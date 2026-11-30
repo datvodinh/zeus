@@ -17,9 +17,12 @@ const workerEcho = `{"rules":[
  {"match":["start: quick"],"steps":[{"text":"Started."}]}
 ]}`
 
-// Bug: a message sent to a thread a few milliseconds after it started was never delivered: it was held for the run
-// in the moment the run reached its computer, after the one who saw the run arrive had looked for held messages
-// (found by sessions.spec.ts failing about one run in seven with the project on its computer).
+// Bug: a message sent to a thread a few milliseconds after it started was never delivered, in three ways. Before
+// the thread's first run existed, the message tried to start a run of its own, lost to the first one and was dropped.
+// A run counted as able to take messages from the moment its assignment was about to be sent, so a message could
+// pass the assignment and reach a computer that did not know the run yet. And a message held for the run in the
+// moment the run arrived was left held (found by sessions.spec.ts failing about one run in seven with the project
+// on its computer).
 // Property: however soon after a thread starts a message is sent to it, the agent gets the message.
 func TestAMessageSoonAfterAThreadStartsReachesIt(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
