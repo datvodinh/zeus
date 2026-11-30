@@ -1,6 +1,6 @@
 // Git in the chat on a wide screen: chips, the pull request beside the chat, its diff, asking about lines, merging.
-import { gitProject, refund } from "../support/git.ts";
-import { check, expect, startThread, test } from "../support/stack.ts";
+import { gitProject, refund } from "../../support/git.ts";
+import { check, expect, startThread, test } from "../../support/stack.ts";
 
 test.use({ codeHost: true });
 

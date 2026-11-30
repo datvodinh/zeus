@@ -1,6 +1,6 @@
 // Git in the chat on a phone: the pull request and each file's lines are pages, and lines are held to ask about.
-import { gitProject, refund } from "../support/git.ts";
-import { check, expect, startThread, test } from "../support/stack.ts";
+import { gitProject, refund } from "../../support/git.ts";
+import { check, expect, startThread, test } from "../../support/stack.ts";
 
 test.use({ codeHost: true });
 

@@ -4,7 +4,6 @@ syntax = "proto3";
 
 package protocol.v1;
 
-import "protocol/v1/chat.proto";
 import "protocol/v1/common.proto";
 import "protocol/v1/coordinator.proto";
 import "protocol/v1/desktops.proto";
