@@ -119,7 +119,7 @@ func (s *Service) Sync(ctx context.Context) {
 			continue
 		}
 		s.mu.Lock()
-		h.sent = sum
+		h.sent, h.ready = sum, true
 		s.mu.Unlock()
 	}
 }

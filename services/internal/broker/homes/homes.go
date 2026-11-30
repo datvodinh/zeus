@@ -50,7 +50,10 @@ type home struct {
 	schema int64
 	// greeted is set once the computer said hello on this session; sent is the sum of the mirror it last took.
 	greeted bool
-	sent    [32]byte
+	// ready is set once the computer took its first mirror on this session: before that its project side does not
+	// know your computers, so nothing is routed to it.
+	ready bool
+	sent  [32]byte
 }
 
 // New makes the service. log is the broker's own event log and shared the streams every project writes to; control
@@ -121,7 +124,7 @@ func (s *Service) serve(ctx context.Context, h *home, f *pb.HostFrame) ([]byte, 
 			return nil, wire.Errf("bad_request", "hello does not parse")
 		}
 		s.mu.Lock()
-		h.schema, h.greeted, h.sent = int64(st.Fields["schema"].GetNumberValue()), true, [32]byte{}
+		h.schema, h.greeted, h.ready, h.sent = int64(st.Fields["schema"].GetNumberValue()), true, false, [32]byte{}
 		s.mu.Unlock()
 		s.logger.Info("project side running on a computer", "machine", h.d.ID, "schema", h.schema)
 		go s.Sync(context.WithoutCancel(ctx))

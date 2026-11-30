@@ -12,12 +12,12 @@ import (
 	"example.com/app/services/internal/common/wire"
 )
 
-// Running says whether the project side on a computer runs and has said so on its current connection.
+// Running says whether the project side on a computer runs and has taken the mirror on its current connection.
 func (s *Service) Running(machine string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	h := s.homes[machine]
-	return h != nil && h.greeted
+	return h != nil && h.ready
 }
 
 // Ask sends a frame to a computer whose project side runs and returns the body of its answer.
@@ -25,7 +25,7 @@ func (s *Service) Ask(ctx context.Context, machine string, f *pb.HostFrame) ([]b
 	s.mu.Lock()
 	h := s.homes[machine]
 	s.mu.Unlock()
-	if h == nil || !h.greeted {
+	if h == nil || !h.ready {
 		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
 	}
 	return h.tun.Call(ctx, f)
@@ -37,7 +37,7 @@ func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *p
 	s.mu.Lock()
 	h := s.homes[owner]
 	s.mu.Unlock()
-	if h == nil || !h.greeted {
+	if h == nil || !h.ready {
 		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
 	}
 	body, err := proto.Marshal(req)
@@ -61,7 +61,7 @@ func (s *Service) RunningHomes() []string {
 	defer s.mu.Unlock()
 	var out []string
 	for m, h := range s.homes {
-		if h.greeted {
+		if h.ready {
 			out = append(out, m)
 		}
 	}
@@ -73,7 +73,7 @@ func (s *Service) Tell(ctx context.Context, f *pb.HostFrame) {
 	s.mu.Lock()
 	var to []*home
 	for _, h := range s.homes {
-		if h.greeted {
+		if h.ready {
 			to = append(to, h)
 		}
 	}
@@ -128,7 +128,7 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	machine, known := s.owners[key]
 	var ask []string
 	for m, h := range s.homes {
-		if h.greeted {
+		if h.ready {
 			ask = append(ask, m)
 		}
 	}
