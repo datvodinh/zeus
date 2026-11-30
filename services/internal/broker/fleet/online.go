@@ -42,11 +42,12 @@ func (m *Machine) LastSeen() time.Time {
 
 // Online is the set of connected computers, by machine id. Safe for concurrent use.
 type Online struct {
-	mu sync.Mutex
-	m  map[string]*Machine
+	mu   sync.Mutex
+	m    map[string]*Machine
+	left map[string]time.Time // machine -> when its last session ended, while it is away
 }
 
-func NewOnline() *Online { return &Online{m: map[string]*Machine{}} }
+func NewOnline() *Online { return &Online{m: map[string]*Machine{}, left: map[string]time.Time{}} }
 
 // Add records a session and returns the one it replaces, if any.
 func (o *Online) Add(d *Machine) (prev *Machine) {
@@ -56,6 +57,7 @@ func (o *Online) Add(d *Machine) (prev *Machine) {
 		prev = p
 	}
 	o.m[d.ID] = d
+	delete(o.left, d.ID)
 	return prev
 }
 
@@ -67,7 +69,19 @@ func (o *Online) Remove(d *Machine) bool {
 		return false
 	}
 	delete(o.m, d.ID)
+	o.left[d.ID] = time.Now()
 	return true
+}
+
+// AwayFor is how long a machine has been away without a break; ok is false while it is connected or was never here.
+func (o *Online) AwayFor(id string) (time.Duration, bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	at, ok := o.left[id]
+	if !ok || o.m[id] != nil {
+		return 0, false
+	}
+	return time.Since(at), true
 }
 
 // Get is the session of a machine, or nil when it is offline.
