@@ -35,31 +35,36 @@ struct FeedView: View {
         }
         let layout = FeedLayout(rows: rows, inThread: inThread)
         let marks = Marks(items: items, thread: live?.thread, working: working)
-        let tagged = Set(
-            items.flatMap { it -> [String] in
-                switch it {
-                case .message(_, _, _, _, let text, _, _, _, _, _, _, _):
-                    return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
-                case .question(_, _, let q) where q.state == "open" && !q.thread.isEmpty:
-                    return [q.thread]
-                default:
-                    return []
-                }
-            })
+        let tagged = Set(items.flatMap { it -> [String] in
+            switch it {
+            case .message(_, _, _, _, let text, _, _, _, _, _, _, _):
+                guard text.contains("(thread:") else { return [] }
+                return text.matches(of: /\(thread:([^)\s]+)\)/).map { String($0.output.1) }
+            case .question(_, _, let q) where q.state == "open" && !q.thread.isEmpty:
+                return [q.thread]
+            default:
+                return []
+            }
+        })
+        let sight = FeedSight(inThread: inThread, compact: nav.compact, failedThread: live?.thread?.state == "failed",
+                              openThought: marks.openThought, turnMs: marks.turnMs, tagged: tagged)
+        let entries = FeedEntry.list(rows, layout: layout, unfolded: unfolded, sight: sight)
         LazyVStack(alignment: .leading, spacing: 12) {
-            ForEach(rows) { r in
-                if let ts = layout.timeMarks[r.id] { TimeMark(ts: ts) }
-                if let head = layout.foldOf[r.id], !unfolded.contains(head) {
-                    if head == r.id {
-                        CoordinatorNotes(count: layout.foldCount[head] ?? 1) {
-                            withAnimation(.easeOut(duration: 0.2)) { _ = unfolded.insert(head) }
+            ForEach(entries) { e in
+                // One view for each entry, whatever it holds: a stack whose rows may each be none, one or two views
+                // has to walk every row before it to place the ones on screen.
+                VStack(alignment: .leading, spacing: 12) {
+                    if let ts = e.mark { TimeMark(ts: ts) }
+                    if e.notes > 0 {
+                        CoordinatorNotes(count: e.notes) {
+                            withAnimation(.easeOut(duration: 0.2)) { _ = unfolded.insert(e.id) }
                         }
+                    } else if e.notes == 0 {
+                        FeedRowView(row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
+                                    tagged: tagged, continued: layout.continued.contains(e.id))
                     }
-                } else {
-                    FeedRowView(
-                        row: r, stream: stream, project: project, inThread: inThread, marks: marks, live: live, tagged: tagged,
-                        continued: layout.continued.contains(r.id))
                 }
+                .id(e.anchor)
             }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
@@ -76,9 +81,8 @@ struct FeedView: View {
     @ViewBuilder
     private func tail(_ t: ThreadVm, live: ThreadLive, rows: [FeedRow], marks: Marks) -> some View {
         if t.state == "failed" {
-            FailureBlock(
-                ts: marks.failedAt ?? t.updatedMs, title: t.reason.isEmpty ? (marks.failure ?? "The run failed") : t.reason,
-                step: live.plan.first(where: PlanCard.isNow)?.text ?? "", header: !nav.compact, retry: live.retry, log: live.log)
+            FailureBlock(ts: marks.failedAt ?? t.updatedMs, title: t.reason.isEmpty ? (marks.failure ?? "The run failed") : t.reason,
+                         step: live.plan.first(where: PlanCard.isNow)?.text ?? "", header: !nav.compact, retry: live.retry, log: live.log)
         } else if !nav.compact, t.inTurn, t.state != "needs_you", !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
             ActivityLine(since: marks.lastTs ?? t.updatedMs, waitingOn: live.machine)
                 .id("activity:\(marks.lastId)")
@@ -97,7 +101,7 @@ struct FeedLayout {
     /// Ten minutes between groups; UI tests shrink it (E2E_TIME_MARK_SECONDS) to show a time mark without waiting.
     nonisolated static var markGapMs: Int64 {
         #if DEBUG
-            if let s = ProcessInfo.processInfo.environment["E2E_TIME_MARK_SECONDS"].flatMap(Int64.init) { return s * 1000 }
+        if let s = ProcessInfo.processInfo.environment["E2E_TIME_MARK_SECONDS"].flatMap(Int64.init) { return s * 1000 }
         #endif
         return 600_000
     }
@@ -192,10 +196,7 @@ struct Marks {
                 turnStart = nil
                 midTurn = false
             case .finished(_, let ts, let summary, let failed, _):
-                if failed {
-                    failedAt = ts
-                    failure = summary.isEmpty ? nil : summary
-                }
+                if failed { failedAt = ts; failure = summary.isEmpty ? nil : summary }
             default:
                 break
             }
@@ -204,14 +205,8 @@ struct Marks {
         if let last = items.last {
             lastTs = last.tsMs
             lastId = last.itemId
-            if inTurn, case .agent(let id, _, _, _) = last {
-                streaming = true
-                streamingId = id
-            }
-            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _, _) = last, author == "coordinator" {
-                streaming = true
-                streamingId = id
-            }
+            if inTurn, case .agent(let id, _, _, _) = last { streaming = true; streamingId = id }
+            if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
         }
         if !inTurn { openThought = "" }
     }
