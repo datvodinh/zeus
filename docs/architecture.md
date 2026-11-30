@@ -189,7 +189,7 @@ folds to (`eventlog.Compact`). Of each id the first old event stays (the item ke
 old event is rewritten as the whole item (everything the id's old events fold to, by the apps' own merge rules), and
 the old events between the two are deleted (streamed deltas, terminal chunks, earlier states). A thread folds to
 the same messages, tool summaries and outputs before and after, for as long as it exists, and so does an app that
-comes back holding the stream up to any seq. An id whose old events are not all of one kind is left as it is.
+comes back holding the stream up to any seq. The one item left as it is: a tool call that was another kind of item on the way.
 
 ## Delivery guarantees
 

@@ -2,7 +2,6 @@ package eventlog
 
 import (
 	"context"
-	"reflect"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,7 +18,7 @@ const crowdedSQL = `SELECT stream, id FROM events WHERE ts < $1 GROUP BY stream,
 // first event (the item's place and first time) and writes everything the id's old events fold to over the last of
 // them, as a whole event; the old events between the two are deleted. A reader that holds the stream up to any
 // seq still ends with the same state: before the last old event it gets the whole item, after it nothing changed.
-// An id whose old events are of more than one kind is not touched. It returns how many rows it removed.
+// It returns how many rows it removed.
 func (l *Log) Compact(ctx context.Context, cutoff time.Time) (int64, error) {
 	rows, err := l.pool.Query(ctx, crowdedSQL, cutoff)
 	if err != nil {
@@ -78,17 +77,19 @@ func (l *Log) compactItem(ctx context.Context, stream, id string, cutoff time.Ti
 	if len(evs) < 3 {
 		return 0, nil
 	}
-	// An item whose events are not all of one kind is left as it is. A tool call written over the last event only
-	// sets the fields it carries, so after a change of kind and back it would take up fields from the first event
-	// that the change in between had wiped.
-	for _, ev := range evs[1:] {
-		if reflect.TypeOf(ev.Body) != reflect.TypeOf(evs[0].Body) {
-			return 0, nil
-		}
-	}
 	item := proto.Clone(evs[0]).(*pb.StreamEvent)
 	for _, ev := range evs[1:] {
 		merge(item, ev)
+	}
+	// Every kind but a tool call replaces what a reader holds. A tool call only sets the fields it carries, so
+	// an item that ends as a tool call but was something else on the way is left as it is: written over the last
+	// event, it would take up fields of the first that the change in between had wiped.
+	if item.GetToolCall() != nil {
+		for _, ev := range evs {
+			if ev.GetToolCall() == nil {
+				return 0, nil
+			}
+		}
 	}
 	// The item is written whole over the last old event. Its text must not be an append: a reader that already
 	// holds part of it would add the whole text to that part.
