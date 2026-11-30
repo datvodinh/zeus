@@ -26,8 +26,13 @@ func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Hand
 		}
 		home := s.homes.Owner(r.Context(), kind, id)
 		if home == "" {
-			own(w, r)
-			return
+			done := s.homes.Own()
+			if home = s.homes.Owner(r.Context(), kind, id); home == "" {
+				defer done()
+				own(w, r)
+				return
+			}
+			done()
 		}
 		machine := ""
 		if fromMachine {

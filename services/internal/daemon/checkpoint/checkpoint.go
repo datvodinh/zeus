@@ -74,10 +74,6 @@ func WIPCommit(dir, thread string, sc Scanner) (string, Meta, error) {
 	if m.Base == "" {
 		m.Base = head
 	}
-	list, err := git(dir, nil, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-	if err != nil {
-		return "", m, err
-	}
 	idx, err := os.CreateTemp("", "ckidx-*")
 	if err != nil {
 		return "", m, err
@@ -89,6 +85,12 @@ func WIPCommit(dir, thread string, sc Scanner) (string, Meta, error) {
 		return "", m, err
 	}
 	if _, err := git(dir, env, "add", "-A", "--", "."); err != nil {
+		return "", m, err
+	}
+	// What is checked is what was just staged, read back from that index: a file written while this runs is either
+	// in the list and checked, or not in the commit.
+	list, err := git(dir, env, "ls-files", "-z", "--cached")
+	if err != nil {
 		return "", m, err
 	}
 	for rel := range strings.SplitSeq(list, "\x00") {

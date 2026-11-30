@@ -38,6 +38,8 @@ func (h machinesHost) Audit(ctx context.Context, actor, action string, detail an
 }
 
 func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
+	done := h.s.homes.Own()
+	defer done()
 	h.s.Hub.MoveRunsOff(ctx, machine, why)
 }
 

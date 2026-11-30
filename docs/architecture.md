@@ -214,7 +214,7 @@ sequenceDiagram
   project's rows, so a write waits and then finds the project gone. A request about the project meanwhile waits for
   it to arrive and is answered by its computer (a small project takes well under a second); after 20 seconds it is
   `unavailable` with reason `moving` (HTTP 503). The list of projects shows a moving project once, as its computer
-  has it. When the rows have left, the computer places again any thread that was waiting to be placed.
+  has it. A project is carried only while the broker's own project side is doing nothing (no request about a project it holds, no run moving off a computer, no pass over paused threads or schedules), so it never does half of something to rows that then leave. When the rows have left, the computer places again any thread that was waiting to be placed.
 - **A move that fails changes nothing.** The computer keeps nothing before `move.commit`; when any step fails the
   broker ends its transaction without deleting and sends `move.abort`, which also drops rows the computer kept when
   only the answer was lost. The project stays with the broker and is tried again after 20 seconds. If the broker

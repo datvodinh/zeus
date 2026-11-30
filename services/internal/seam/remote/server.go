@@ -80,8 +80,10 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 			break
 		}
 		res := leased{}
-		if d := s.Online.Get(machine); d != nil && s.Logins.Lease(ctx, d, h, m, ref, l) {
-			res.OK = true
+		if d := s.Online.Get(machine); d != nil {
+			// The lease goes back also when it got no sign-in: it then names the one the run waits for, and
+			// the computer that keeps it when that is off.
+			res.OK = s.Logins.Lease(ctx, d, h, m, ref, l)
 			res.Lease, err = encode(l)
 		}
 		out = res

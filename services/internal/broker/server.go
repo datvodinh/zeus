@@ -336,7 +336,9 @@ func (s *Server) housekeeping(ctx context.Context) {
 		case <-t.C:
 		}
 		s.daemons.CheckHeartbeats(ctx)
+		own := s.homes.Own()
 		s.Tick(ctx)
+		own()
 		s.homes.Sync(ctx)
 		if s.cfg.RecordsOnHost {
 			// A project the broker still holds goes to its coordinator's computer once it can.

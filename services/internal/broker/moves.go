@@ -107,6 +107,12 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	if !ok || schema != ours {
 		return fmt.Errorf("the computer's records are on schema %d and the broker's on %d", schema, ours)
 	}
+	// Not while the broker's own project side is in the middle of something: it would find the rows gone.
+	release, ok := s.homes.Hold()
+	if !ok {
+		return carry.ErrBusy
+	}
+	defer release()
 	s.homes.SetMoving(project, true)
 	defer s.homes.SetMoving(project, false)
 	ask := func(kind, stream string, body []byte, wait time.Duration) error {

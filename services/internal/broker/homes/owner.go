@@ -2,9 +2,11 @@ package homes
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -116,8 +118,21 @@ func (s *Service) SaveProject(ctx context.Context, pr *pb.Project) {
 	if err != nil {
 		return
 	}
-	if _, err := s.pool.Exec(ctx, `UPDATE project_homes SET project = $2 WHERE project_id = $1`, pr.Id, body); err != nil {
-		s.logger.Error("save a project's row", "project", pr.Id, "err", err)
+	// The row before, read in the same statement: a project that is new here, or whose coordinator's computer
+	// changed, changes what Machines shows under those computers.
+	var before []byte
+	err = s.pool.QueryRow(ctx, `UPDATE project_homes h SET project = $2 FROM (SELECT project FROM project_homes WHERE project_id = $1 FOR UPDATE) was
+		WHERE h.project_id = $1 RETURNING was.project`, pr.Id, body).Scan(&before)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			s.logger.Error("save a project's row", "project", pr.Id, "err", err)
+		}
+		return
+	}
+	was := &pb.Project{}
+	_ = proto.Unmarshal(before, was)
+	if s.MachinesChanged != nil && was.CoordinatorMachine != pr.CoordinatorMachine {
+		s.MachinesChanged(ctx, was.CoordinatorMachine, pr.CoordinatorMachine)
 	}
 }
 

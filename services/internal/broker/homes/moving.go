@@ -51,6 +51,23 @@ func (s *Service) Moving(ctx context.Context, kind, id string) bool {
 	return s.moving[project]
 }
 
+// Own is taken by the broker's own project side for as long as it works on a project it holds: a request, a run that
+// moves off a computer, a pass over paused threads. A project is carried to its computer only while none is going
+// (Hold), so the broker never does half of something to rows that then leave. The caller calls the result when done.
+func (s *Service) Own() (done func()) {
+	s.own.RLock()
+	return s.own.RUnlock
+}
+
+// Hold is taken to carry a project away. ok is false when the broker's own project side is in the middle of
+// something; the caller tries again later.
+func (s *Service) Hold() (done func(), ok bool) {
+	if !s.own.TryLock() {
+		return nil, false
+	}
+	return s.own.Unlock, true
+}
+
 // settleWait is how long a request about a project that is on its way to a computer waits for it to arrive.
 const settleWait = 20 * time.Second
 

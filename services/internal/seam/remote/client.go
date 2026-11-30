@@ -67,10 +67,10 @@ func (c *Client) Named(ctx context.Context, kind, name, env string) (string, err
 
 func (c *Client) Lease(ctx context.Context, d *computers.Machine, h, model, ref string, l *pb.Lease) bool {
 	var out leased
-	if c.do(ctx, "logins.lease", &out, d.ID, h, model, ref, l) != nil || !out.OK {
+	if c.do(ctx, "logins.lease", &out, d.ID, h, model, ref, l) != nil || len(out.Lease) == 0 {
 		return false
 	}
-	return decode(out.Lease, l) == nil
+	return decode(out.Lease, l) == nil && out.OK
 }
 
 func (c *Client) Shared(ctx context.Context, h string) (store.SharedLogin, error) {

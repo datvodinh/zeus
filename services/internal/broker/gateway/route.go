@@ -162,7 +162,13 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {
-		return r.Local.Request(ctx, who, viewer, req)
+		// The project is not carried away while this is answered; it may have left just before.
+		done := r.Homes.Own()
+		if owner = r.Homes.Owner(ctx, kind, id); owner == "" {
+			defer done()
+			return r.Local.Request(ctx, who, viewer, req)
+		}
+		done()
 	}
 	project := ""
 	if kind == "project" {
@@ -299,6 +305,13 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
 			return res, true, err
 		}
+		done := r.Homes.Own()
+		if owner := r.Homes.Owner(ctx, kind, id); owner != "" {
+			done()
+			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
+			return res, true, err
+		}
+		defer done()
 	}
 	return r.Local.FromMachine(ctx, d, req)
 }
@@ -310,7 +323,9 @@ func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {
 func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.MachineGone(ctx, machine) }
 
 func (r *Routed) MachineLost(ctx context.Context, machine, why string) {
+	done := r.Homes.Own()
 	r.Local.MachineLost(ctx, machine, why)
+	done()
 	r.Homes.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
 }
 
