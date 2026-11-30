@@ -104,6 +104,10 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   /// Clears the value of `agentsOnHost`. Subsequent reads from it will return its default value.
   public mutating func clearAgentsOnHost() {self._agentsOnHost = nil}
 
+  /// approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+  /// role. A capability node's role does not change.
+  public var role: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -462,7 +466,7 @@ nonisolated extension Protocol_V1_MachineList: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineDecide"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{1}env\0\u{1}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{1}env\0\u{1}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0\u{1}role\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -477,6 +481,7 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
       case 5: try { try decoder.decodeSingularBoolField(value: &self._hostScripts) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self._hostScreen) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self._agentsOnHost) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.role) }()
       default: break
       }
     }
@@ -508,6 +513,9 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     try { if let v = self._agentsOnHost {
       try visitor.visitSingularBoolField(value: v, fieldNumber: 7)
     } }()
+    if !self.role.isEmpty {
+      try visitor.visitSingularStringField(value: self.role, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -519,6 +527,7 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     if lhs._hostScripts != rhs._hostScripts {return false}
     if lhs._hostScreen != rhs._hostScreen {return false}
     if lhs._agentsOnHost != rhs._agentsOnHost {return false}
+    if lhs.role != rhs.role {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
