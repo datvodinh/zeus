@@ -38,9 +38,21 @@ public nonisolated struct Protocol_V1_ThreadSend: Sendable {
   /// The message this one replies to (an event id in this thread).
   public var replyTo: String = String()
 
+  /// The lines of a diff it is about (Ask the Thread).
+  public var quote: Protocol_V1_Quote {
+    get {_quote ?? Protocol_V1_Quote()}
+    set {_quote = newValue}
+  }
+  /// Returns true if `quote` has been explicitly set.
+  public var hasQuote: Bool {self._quote != nil}
+  /// Clears the value of `quote`. Subsequent reads from it will return its default value.
+  public mutating func clearQuote() {self._quote = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _quote: Protocol_V1_Quote? = nil
 }
 
 /// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
@@ -324,7 +336,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_ThreadSend: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ThreadSend"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}thread\0\u{1}text\0\u{1}steer\0\u{3}reply_to\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}thread\0\u{1}text\0\u{1}steer\0\u{3}reply_to\0\u{1}quote\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -336,12 +348,17 @@ nonisolated extension Protocol_V1_ThreadSend: SwiftProtobuf.Message, SwiftProtob
       case 2: try { try decoder.decodeSingularStringField(value: &self.text) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.steer) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.replyTo) }()
+      case 5: try { try decoder.decodeSingularMessageField(value: &self._quote) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.thread.isEmpty {
       try visitor.visitSingularStringField(value: self.thread, fieldNumber: 1)
     }
@@ -354,6 +371,9 @@ nonisolated extension Protocol_V1_ThreadSend: SwiftProtobuf.Message, SwiftProtob
     if !self.replyTo.isEmpty {
       try visitor.visitSingularStringField(value: self.replyTo, fieldNumber: 4)
     }
+    try { if let v = self._quote {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -362,6 +382,7 @@ nonisolated extension Protocol_V1_ThreadSend: SwiftProtobuf.Message, SwiftProtob
     if lhs.text != rhs.text {return false}
     if lhs.steer != rhs.steer {return false}
     if lhs.replyTo != rhs.replyTo {return false}
+    if lhs._quote != rhs._quote {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

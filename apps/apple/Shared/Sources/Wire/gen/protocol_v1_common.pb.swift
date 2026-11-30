@@ -345,6 +345,16 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
     set {_uniqueStorage()._planStep = newValue}
   }
 
+  /// What its work changes against its base, as of its last saved turn; unset before one, or without a repository.
+  public var changes: Protocol_V1_Changes {
+    get {_storage._changes ?? Protocol_V1_Changes()}
+    set {_uniqueStorage()._changes = newValue}
+  }
+  /// Returns true if `changes` has been explicitly set.
+  public var hasChanges: Bool {_storage._changes != nil}
+  /// Clears the value of `changes`. Subsequent reads from it will return its default value.
+  public mutating func clearChanges() {_uniqueStorage()._changes = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1335,7 +1345,7 @@ nonisolated extension Protocol_V1_LastMessage: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Thread"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{2}\u{2}title\0\u{1}goal\0\u{1}state\0\u{1}reason\0\u{1}fix\0\u{1}latest\0\u{1}needs\0\u{1}harness\0\u{1}provider\0\u{1}model\0\u{3}created_ms\0\u{3}updated_ms\0\u{3}schedule_label\0\u{3}pause_reason\0\u{1}inbound\0\u{1}active\0\u{3}sign_in\0\u{3}plan_now\0\u{3}plan_total\0\u{3}plan_step\0\u{c}\u{3}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{2}\u{2}title\0\u{1}goal\0\u{1}state\0\u{1}reason\0\u{1}fix\0\u{1}latest\0\u{1}needs\0\u{1}harness\0\u{1}provider\0\u{1}model\0\u{3}created_ms\0\u{3}updated_ms\0\u{3}schedule_label\0\u{3}pause_reason\0\u{1}inbound\0\u{1}active\0\u{3}sign_in\0\u{3}plan_now\0\u{3}plan_total\0\u{3}plan_step\0\u{1}changes\0\u{c}\u{3}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1360,6 +1370,7 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
     var _planNow: Int32 = 0
     var _planTotal: Int32 = 0
     var _planStep: String = String()
+    var _changes: Protocol_V1_Changes? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1392,6 +1403,7 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
       _planNow = source._planNow
       _planTotal = source._planTotal
       _planStep = source._planStep
+      _changes = source._changes
     }
   }
 
@@ -1432,6 +1444,7 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
         case 21: try { try decoder.decodeSingularInt32Field(value: &_storage._planNow) }()
         case 22: try { try decoder.decodeSingularInt32Field(value: &_storage._planTotal) }()
         case 23: try { try decoder.decodeSingularStringField(value: &_storage._planStep) }()
+        case 24: try { try decoder.decodeSingularMessageField(value: &_storage._changes) }()
         default: break
         }
       }
@@ -1510,6 +1523,9 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
       if !_storage._planStep.isEmpty {
         try visitor.visitSingularStringField(value: _storage._planStep, fieldNumber: 23)
       }
+      try { if let v = _storage._changes {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1541,6 +1557,7 @@ nonisolated extension Protocol_V1_Thread: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._planNow != rhs_storage._planNow {return false}
         if _storage._planTotal != rhs_storage._planTotal {return false}
         if _storage._planStep != rhs_storage._planStep {return false}
+        if _storage._changes != rhs_storage._changes {return false}
         return true
       }
       if !storagesAreEqual {return false}
