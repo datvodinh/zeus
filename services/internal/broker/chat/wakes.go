@@ -3,7 +3,6 @@ package chat
 import (
 	"context"
 	"slices"
-	"strings"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -55,32 +54,12 @@ func (s *Coordinator) coordEvents(ctx context.Context, c *coordSess, b *pb.Coord
 	if err != nil {
 		return
 	}
-	var out []*pb.StreamEvent
-	for _, ev := range b.Events {
-		id := "co:" + w.ID + ":" + ev.Id
-		switch body := ev.Body.(type) {
-		case *pb.StreamEvent_Thought:
-			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: body})
-		case *pb.StreamEvent_ToolCall:
-			if strings.HasSuffix(body.ToolCall.GetTool().GetNative(), "post_message") {
-				if r, ok := s.replied.Load(w.ID); ok {
-					r.(*wakeReply).cut = true
-				}
-				continue
-			}
-			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: body})
-		case *pb.StreamEvent_AgentMessage:
-			m := body.AgentMessage
-			if !m.Append && strings.TrimSpace(m.Text) == "" {
-				continue
-			}
-			if r, ok := s.replied.Load(w.ID); ok && r.(*wakeReply).cut {
-				continue
-			}
-			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: w.ID, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
-				Author: "coordinator", AuthorName: "Coordinator", Text: m.Text, Append: m.Append}}})
+	out := liveChat(w.ID, b.Events, func() *wakeReply {
+		if r, ok := s.replied.Load(w.ID); ok {
+			return r.(*wakeReply)
 		}
-	}
+		return nil
+	})
 	if len(out) == 0 {
 		return
 	}
@@ -88,11 +67,6 @@ func (s *Coordinator) coordEvents(ctx context.Context, c *coordSess, b *pb.Coord
 		s.logger.Error("coordinator live events", "err", err)
 	}
 }
-
-// wakeReply marks a wake whose reply went out through post_message. cut is set at that call's next tool event in
-// the live stream (it arrives after the call ran), so text written before the call still shows and text after it
-// does not. Only coordEvents touches cut, one batch at a time per wake.
-type wakeReply struct{ cut bool }
 
 // coordWorking marks the project chat while a wake runs (the app's Thinking line before any output), one id per wake.
 func (s *Coordinator) coordWorking(ctx context.Context, project, wake string, on bool) {
