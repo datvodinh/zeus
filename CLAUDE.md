@@ -45,6 +45,8 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - Structure (`docs/structure.md`, ADR 0006): group code by feature, one main thing per file, at most 500 lines a file
   and 15 source files a folder. New code goes where the target layout puts it, in a new file: a file on
   `tools/structure/baseline.json` may shrink but never grow. Never add to the baseline by hand.
+- No design pictures, screenshots or exported diagrams in the repo: diagrams are Mermaid, designs are HTML, and media
+  lives only where an app ships it or in `docs/readme/` for the README (`docs/structure.md`, Media; the check enforces it).
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
 - Docs ship with the change: update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you open or close a gap.

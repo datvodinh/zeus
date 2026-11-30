@@ -27,7 +27,8 @@ Where code goes, in every language, and the check that keeps it there (ADR 0006)
 - a source file over 500 lines, or more than 15 source files in one folder;
 - a folder whose only source file is `doc.go`;
 - generated code outside `gen/` without `.gen.` in its name;
-- a new top-level folder.
+- a new top-level folder;
+- a picture, video, font or archive outside the folders in [Media](#media).
 
 Source files are `.go .swift .ts .tsx .mjs .rs .py .css .proto .sh`. Reference boards, fixtures, migrations and
 queries are not counted.
@@ -181,6 +182,27 @@ changes; `packages/protocol/src/index.ts` exports every generated file.
 ### Python (`sidecars/sandbox/`)
 
 The standard `src/` layout with uv and ruff. No change.
+
+### Media
+
+The repo stays light: it holds no design pictures, screenshots, exported diagrams or review boards. Git keeps every
+version of a binary file for good, so one screenshot pass costs megabytes that never go away.
+
+- A diagram is a `mermaid` block in its Markdown page. GitHub draws it.
+- A design or a board is HTML, React or CSS (`design/boards`), never an exported picture of one.
+- Screenshots and review pictures from test runs are run output: they go to the run's artifact or the project files,
+  not into a commit.
+- A picture, video, font or archive is committed only where an app ships it or the README shows it:
+
+| What | Where |
+| --- | --- |
+| Apple app and widget resources (Mochi loops and posters, app icon, avatars, fonts) | `apps/apple/*/Resources/` |
+| Web app assets | `apps/client/src/assets/`, `apps/client/public/` |
+| Desktop app icons | `apps/desktop/src-tauri/icons/` |
+| Pictures the README shows | `docs/readme/` |
+
+The check fails on any `.png .jpg .gif .webp .svg .ico .icns .mov .mp4 .webm .pdf .zip .ttf .otf .woff` (and
+similar) file anywhere else. Before adding one to an app, check that the app loads it.
 
 ### Generated code
 
