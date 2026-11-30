@@ -230,9 +230,12 @@ struct StreamingText: View {
             : InlineMarkdown.parse(text)
         Group {
             if streaming {
+                // The words are laid out once per change of the text. Only the dot is drawn again on every frame,
+                // by the renderer: building the text anew on each frame laid all of it out again.
+                let words = Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(.white).customAttribute(PulseDot()))")
                 TimelineView(.animation(paused: reduce)) { tl in
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
-                    Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))")
+                    words.textRenderer(PulseRenderer(level: 0.3 + 0.7 * p))
                 }
             } else {
                 Text(attr)
@@ -246,6 +249,28 @@ struct StreamingText: View {
         #endif
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.2), value: streaming)
+    }
+}
+
+/// Marks the dot at the end of a streaming text for `PulseRenderer`.
+struct PulseDot: TextAttribute {}
+
+/// Draws a streaming text as it is, and its dot at the pulse's level.
+struct PulseRenderer: TextRenderer {
+    var level: Double
+
+    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+        for line in layout {
+            for run in line {
+                guard run[PulseDot.self] != nil else {
+                    ctx.draw(run)
+                    continue
+                }
+                var c = ctx
+                c.opacity = level
+                c.draw(run)
+            }
+        }
     }
 }
 
