@@ -186,13 +186,13 @@
   gap: 10px;
 }
 .mchat .ctext {
-  font-size: 14px;
-  line-height: 21px;
+  font-size: 17px;
+  line-height: 24px;
   letter-spacing: -0.1px;
 }
 .mchat .me {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 17px;
+  line-height: 24px;
 }
 .mchat .cw {
   font-size: 12px;

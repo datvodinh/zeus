@@ -137,8 +137,9 @@ public enum Theme {
         TextScale.shared.roomy ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
     }
 
-    /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad, 14 on the Mac.
-    public static var chatSize: CGFloat { Theme.mac ? 14 : 21 }
+    /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad. On the Mac it is written 18,
+    /// which the Mac's 0.9 scale draws at 17 points (mac-spec).
+    public static var chatSize: CGFloat { Theme.mac ? 18 : 21 }
 
     public enum F {
         public static var largeTitle: Font { Font.scaled(size: 34, weight: .bold) }
