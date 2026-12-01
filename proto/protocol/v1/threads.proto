@@ -22,10 +22,14 @@ message ThreadSend {
   Quote quote = 5;
 }
 
-// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
+// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
+// default, from the thread's next run. With harness it also moves the thread to that agent (claude-code | codex |
+// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
 message ThreadSetModel {
   string thread = 1;
   string model = 2;
+  // Empty keeps the thread's agent.
+  string harness = 3;
 }
 
 // ThreadList lists a project's threads.
@@ -45,6 +49,9 @@ message ThreadSpawn {
   string title = 3;
   Needs needs = 4;
   string project = 5;
+  // The agent and model it starts on (the New thread page's picker). Empty leaves both to placement.
+  string harness = 6;
+  string model = 7;
 }
 
 // ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).

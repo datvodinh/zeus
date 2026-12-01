@@ -4,7 +4,7 @@ import { expect, startThread, test } from "../support/stack.ts";
 test("thread: checklist, collapsed tools that open to output and diff, outputs, details", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
+  await broker.machine("linux-02", worker, "dev", [], false, [], ["claude-code", "computer-use", "codex"]);
   await startThread(app, broker, p, "start: fix Safari checkout");
 
   const pin = app.getByTestId("checklist");
@@ -48,6 +48,19 @@ test("thread: checklist, collapsed tools that open to output and diff, outputs, 
   await box.press("Enter");
   await expect(app.getByTestId("you-message").last()).toHaveText("Also check Firefox");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Okay.");
+
+  // The model capsule in the input bar names the model and moves the thread to another agent (design system 59).
+  const capsule = app.getByTestId("model-capsule");
+  await expect(capsule).toHaveText("Haiku");
+  await capsule.click();
+  await expect(app.getByTestId("model-option").first()).toHaveAttribute("data-model", "default");
+  await expect(app.getByTestId("model-option").filter({ hasText: "Haiku" })).toHaveAttribute("aria-pressed", "true");
+  await app.getByTestId("model-agent").selectOption("codex");
+  await expect(app.getByTestId("model-option").filter({ hasText: "Haiku" })).toHaveCount(0);
+  await app.getByTestId("model-option").first().click();
+  await expect(app.getByTestId("model-popover")).toHaveCount(0);
+  await expect(app.getByTestId("quiet-line").filter({ hasText: "Now on Codex" })).toBeVisible();
+  await expect(app.getByTestId("details")).toContainText("Codex");
 
   // Back goes to the project chat.
   await app.getByRole("button", { name: "Back" }).click();

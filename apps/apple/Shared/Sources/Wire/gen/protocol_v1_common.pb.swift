@@ -302,7 +302,7 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
   /// Clears the value of `needs`. Subsequent reads from it will return its default value.
   public mutating func clearNeeds() {_uniqueStorage()._needs = nil}
 
-  /// Fixed at start (Details only).
+  /// Set by the first placement, or by you (thread.spawn, thread.set_model with a harness).
   public var harness: String {
     get {_storage._harness}
     set {_uniqueStorage()._harness = newValue}

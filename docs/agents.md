@@ -179,9 +179,43 @@ in, do not hold a slot; a thread paused for room is placed again as soon as one 
 **At a limit.** When a run's turn ends `limited`, the broker stops the run. If the provider has an API key and today's
 spend is under the cap (`daily_spend_cap_usd`, default 20), the thread is placed again at once on the key with
 "Continue where you stopped". Otherwise it is `paused` ("Waiting for the limit reset at 16:40") and resumes after the
-reset (one hour if the harness reported none). A thread keeps its harness and provider: it only ever falls back to the
-same provider's key. Only its model can change, to one its CLI lists (`thread.set_model`, `set_thread_model`); on
-OpenCode also within the thread's provider.
+reset (one hour if the harness reported none). By itself a thread keeps its harness and provider: it only ever falls
+back to the same provider's key, and a move to another computer keeps the harness.
+
+**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model capsule, a thread's
+Details; the coordinator's `set_thread_model` changes the model only):
+
+- **A model on the same agent** must be one its CLI lists (on OpenCode also within the thread's provider). It goes to
+  the live run and applies from its next turn. An empty model is the CLI's default, from the thread's next run.
+- **Another agent** (`harness`: `claude-code`, `codex`, `opencode`, `grok-build` or `gemini-cli`; the computer-use
+  agent and a schedule's script are placed, never picked) with a model that agent lists, or none. One CLI cannot open
+  another CLI's session, so the run on the old agent ends with its summary kept (`Hub.setAgent`,
+  `threads/moves.go`) and the thread's harness, provider and model change. If a turn was running, or the thread was
+  waiting on the old agent's limit, a run starts at once on the new agent with "Continue where you stopped" and the
+  summary; otherwise your next message starts it with "Earlier in this thread: …". A resolved thread, a script and
+  a computer-use thread refuse the change.
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant Hub as Project side (threads.Hub)
+    participant Old as Run on the old agent
+    participant New as Run on the new agent
+    App->>Hub: thread.set_model {harness: codex, model}
+    Hub->>Hub: agent can be picked, model is listed
+    Hub->>Old: run.cancel (agent), summary kept
+    Hub->>App: thread.model_changed {harness, model}, thread.state
+    alt a turn was running, or it waited on a limit
+        Hub->>New: run.assigned "Continue where you stopped" + summary
+    else between turns
+        App->>Hub: thread.send
+        Hub->>New: run.assigned "Earlier in this thread" + summary + message
+    end
+```
+
+Both show as one quiet line in the conversation (`thread.model_changed`): "Model: Sonnet from now on", or "Now on Codex
+· gpt-6.2" when the agent changed. `thread.spawn` takes the same `harness` and `model` for a thread that starts on a
+chosen agent (the New thread page).
 
 ## Model lists
 

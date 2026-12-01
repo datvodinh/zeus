@@ -136,7 +136,7 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 	case *pb.Request_ThreadAct:
 		return nil, s.Hub.Act(ctx, p.ThreadAct.Thread, p.ThreadAct.Action)
 	case *pb.Request_ThreadSetModel:
-		return nil, s.Hub.SetModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Model, who.Name)
+		return nil, s.Hub.SetModel(ctx, p.ThreadSetModel.Thread, p.ThreadSetModel.Harness, p.ThreadSetModel.Model, who.Name)
 	case *pb.Request_ThreadList:
 		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: p.ThreadList.Project, Column2: p.ThreadList.State})
 		if err != nil {

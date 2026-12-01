@@ -6,12 +6,15 @@ export function Composer({
   onSend,
   disabled,
   above,
+  accessory,
 }: {
   placeholder?: string;
   onSend: (text: string) => Promise<void> | void;
   disabled?: boolean;
   /** What the message is about, over the text. */
   above?: ReactNode;
+  /** A control at the end of the field, before Send (the model capsule). */
+  accessory?: ReactNode;
 }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +55,7 @@ export function Composer({
           }
         }}
       />
+      {accessory}
       {draft.trim() && (
         <button type="submit" className="csend" aria-label="Send" disabled={busy}>
           <Icon name="up" size="s" />

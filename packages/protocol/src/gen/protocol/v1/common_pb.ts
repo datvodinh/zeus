@@ -365,7 +365,7 @@ export type Thread = Message<"protocol.v1.Thread"> & {
   needs?: Needs | undefined;
 
   /**
-   * Fixed at start (Details only).
+   * Set by the first placement, or by you (thread.spawn, thread.set_model with a harness).
    *
    * @generated from field: string harness = 11;
    */

@@ -89,7 +89,7 @@ struct ChatScreen: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                Composer(project: nav.compact ? project : nil, stream: Streams.chat(project)) { text, reply in
+                Composer(project: nav.compact ? project : nil, stream: Streams.chat(project), modelPick: hostPick) { text, reply in
                     client.outbox.send(project: project, text: text, replyTo: reply)
                     model.haptic(.send)
                     return true
@@ -143,6 +143,25 @@ struct ChatScreen: View {
     private static func lastIsYours(_ items: [Item]) -> Bool {
         if case .message(_, _, let author, _, _, _, _, _, _, _, _, _)? = items.last { return author == "human" }
         return false
+    }
+
+    /// The model capsule: the coordinator's agent and model, the first entry of its order. A pick puts that agent's
+    /// entry first with the model; the others keep their order behind it as the fallbacks (design system 59).
+    private var hostPick: ModelPick? {
+        guard let s = model.settings, let first = s.coordinatorHosts.first else { return nil }
+        return ModelPick(harness: first.harness, model: first.model, agents: ModelPick.hostAgents) { harness, m in
+            var host =
+                s.coordinatorHosts.first { $0.harness == harness }
+                ?? .with {
+                    $0.harness = harness
+                    $0.login = harness == "opencode" && !m.hasPrefix("openai/") ? "api_key" : "subscription"
+                }
+            host.model = m
+            host.noLogin = false
+            var next = s
+            next.coordinatorHosts = [host] + s.coordinatorHosts.filter { $0.harness != harness }
+            Task { await model.saveSettings(next) }
+        }
     }
 
     private func grid(_ ts: [ThreadVm]) -> some View {

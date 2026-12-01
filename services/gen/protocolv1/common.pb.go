@@ -485,7 +485,7 @@ type Thread struct {
 	// Latest line for the card.
 	Latest string `protobuf:"bytes,9,opt,name=latest,proto3" json:"latest,omitempty"`
 	Needs  *Needs `protobuf:"bytes,10,opt,name=needs,proto3" json:"needs,omitempty"`
-	// Fixed at start (Details only).
+	// Set by the first placement, or by you (thread.spawn, thread.set_model with a harness).
 	Harness  string `protobuf:"bytes,11,opt,name=harness,proto3" json:"harness,omitempty"`
 	Provider string `protobuf:"bytes,12,opt,name=provider,proto3" json:"provider,omitempty"`
 	// Changeable to another model its harness's CLI lists.

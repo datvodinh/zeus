@@ -4,12 +4,14 @@ import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { ThreadMiniCard } from "../../components/thread/ThreadMiniCard.tsx";
 import { Feed } from "../../feed/Feed.tsx";
-import { useClient, useView } from "../../hooks/useClient.ts";
+import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
+import { hostHarnesses } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { NewChat } from "./NewChat.tsx";
@@ -38,6 +40,20 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   const needs = chat.threads.filter(
     (t) => t.state === "needs_you" || t.state === "paused" || t.state === "failed",
   );
+  // The coordinator's agent and model are the first entry of its order; a pick puts its entry first (design system 59).
+  const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
+  const first = settings.data?.coordinatorHosts[0];
+  const pick = async (harness: string, model: string) => {
+    const st = settings.data;
+    if (!st) return;
+    const kept = st.coordinatorHosts.find((h) => h.harness === harness);
+    const login =
+      kept?.login ?? (harness === "opencode" && !model.startsWith("openai/") ? "api_key" : "subscription");
+    const host = { $typeName: "protocol.v1.CoordinatorHost" as const, harness, model, login, noLogin: false };
+    const rest = st.coordinatorHosts.filter((h) => h.harness !== harness);
+    await c.request("settingsSet", { ...st, coordinatorHosts: [host, ...rest] });
+    settings.reload();
+  };
   const send = async (text: string) => {
     try {
       await c.request("chatSend", { project, text });
@@ -128,7 +144,19 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
               </p>
             )}
           </div>
-          <Composer onSend={send} />
+          <Composer
+            onSend={send}
+            accessory={
+              first && (
+                <ModelCapsule
+                  harness={first.harness}
+                  model={first.model}
+                  agents={hostHarnesses}
+                  onPick={pick}
+                />
+              )
+            }
+          />
         </div>
         {pane ?? (
           <aside className="insp hide-mob" style={{ gap: 10 }} data-testid="chat-inspector">

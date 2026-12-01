@@ -292,6 +292,19 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
+- **Model capsule and Agent row (design system 59):** the composer ends its empty field with the model capsule
+  (`Features/SignIn/ModelCapsule.swift`, `ModelPick`; `components/form/ModelCapsule.tsx` on the web): the name of the
+  model that will answer, in words only, at most 124 wide. On iPhone it steps aside while the field holds words, like
+  the placeholder, and nothing else in the bar moves; on the Mac, iPad and the web it stays. A tap opens the model
+  picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with what each is
+  signed in to; one that reads "Not signed in" can still be chosen. Choosing an agent only changes the list under it; a tap on a
+  model (or Default) saves the agent and the model together and closes the sheet. On the web the capsule opens a
+  popover with the Agent menu and the same rows (`ModelList.tsx`). It means three things by place: in the project chat
+  it is the coordinator's first choice (the agents that can coordinate: Claude Code, Codex, OpenCode), and a pick puts
+  that agent's entry first in the coordinator's order with the others behind it as the fallbacks; in a thread it is
+  the thread's own agent and model (`thread.set_model`, [agents.md](agents.md)), with the five agents; on the New
+  thread page it starts as "Automatic" and what you pick rides with the first message (`thread.spawn`). A script, a
+  computer-use thread and a resolved thread have no capsule.
 - **The coordinator's computer (component 54, contract 20):** New Project has a Coordinator row
   (`Features/NewProject/CoordinatorRow.swift`, `features/onboarding/CoordinatorRow.tsx` on the web): the first
   computer that can host (`MachineVm.canHost`), a menu with two or more (an offline one can't be chosen), and "Add a

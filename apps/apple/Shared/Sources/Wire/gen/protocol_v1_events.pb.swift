@@ -1507,6 +1507,9 @@ public nonisolated struct Protocol_V1_ModelChanged: Sendable {
 
   public var by: String = String()
 
+  /// Set when the thread also moved to another agent.
+  public var harness: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4440,7 +4443,7 @@ nonisolated extension Protocol_V1_HostChanged: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_ModelChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelChanged"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}by\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}model\0\u{1}by\0\u{1}harness\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4450,6 +4453,7 @@ nonisolated extension Protocol_V1_ModelChanged: SwiftProtobuf.Message, SwiftProt
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.model) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.by) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.harness) }()
       default: break
       }
     }
@@ -4462,12 +4466,16 @@ nonisolated extension Protocol_V1_ModelChanged: SwiftProtobuf.Message, SwiftProt
     if !self.by.isEmpty {
       try visitor.visitSingularStringField(value: self.by, fieldNumber: 2)
     }
+    if !self.harness.isEmpty {
+      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_ModelChanged, rhs: Protocol_V1_ModelChanged) -> Bool {
     if lhs.model != rhs.model {return false}
     if lhs.by != rhs.by {return false}
+    if lhs.harness != rhs.harness {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

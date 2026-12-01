@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.46
+# Zeus interaction contract v1.47
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -123,6 +123,8 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - On a switch the chat shows one quiet line ("Coordinator on Codex until 4:40 PM"). Event `coordinator.host_changed`.
 - The coordinator still starts threads on any harness; `start_thread` may name one, otherwise placement picks.
 - Switching rule (Dat, 2026-11-23): the coordinator may switch provider/harness (failover above). A thread's harness and provider are fixed at start; only its model can change, within the same provider, by the user or the coordinator (`set_thread_model`). Applies from the next turn; shown as one quiet line ("Model: Sonnet from now on"). Event `thread.model_changed`.
+- Changed by Dat, 2026-12-01 ("I want to change model and maybe even change the provider"): you can also move a thread to another agent. `thread.set_model {thread, model, harness}`: with `harness` (claude-code, codex, opencode, grok-build, gemini-cli) the thread's session on the old agent ends and it goes on from a summary on the new one, at once when a turn was running and with your next message otherwise. One quiet line ("Now on Codex · gpt-6.2"); `thread.model_changed` carries `harness`. The coordinator's `set_thread_model` still changes the model only. `thread.spawn` takes `harness` and `model` for New thread. By itself a thread still never changes agent (limits and moves keep it).
+- Model capsule (design system 59): the input bar names the model that will answer and opens the model picker, whose first row is the Agent. In the project chat it sets the first entry of the coordinator's order; in a thread, that thread; on New thread, what it starts on.
 - Thread view: a model control in the thread header (or Details) listing only that provider's models. No provider picker on a running thread.
 - Limits on a thread: fall back only to the same provider's API key, otherwise wait for the reset. Placement moves keep the harness.
 
@@ -335,7 +337,7 @@ Pull requests, what they change and merging them live in the conversation. There
 2. Coordinator scope: one per project.
 3. Talking to a thread directly: allowed, optional. Work still only starts in project chat.
 4. Approvals (changed by Dat, 2026-11-27): agents do not ask permission for their steps; the Inbox and the chat cards are for questions (v1.31, section 16). What needs you is in the Inbox, in the project chat and in its thread, answered on whichever you are looking at. Before v1.30: every risky step was an approval, in the Inbox only.
-5. Machine and harness names: never on cards, chat or thread body; only in thread Details and Settings.
+5. Machine and harness names: never on cards, chat or thread body; only in thread Details, Settings and the model picker opened from the input bar (v1.47).
 
 ## 8. Change log
 - v1.0: merge of the architecture and UI drafts.
@@ -385,3 +387,4 @@ Pull requests, what they change and merging them live in the conversation. There
 - v1.44: The Backup screens (component 56): the Backup row and page, the recovery phrase shown once, the Backup row on the Coordinator page and Restore To with the phrase; `Backup.waits_for` (section 20, Backup screens).
 - v1.45: The `restoring` value of `coordinator_state` with `Project.restoring_on`, "Restoring on mac-studio", "Sends after the restore" and the chat line "Restored from the backup of 03:40" (section 20, Restoring).
 - v1.46: No daily brief (Dat, 2026-12-01: "It should be deleted completely"): the broker posts none, Settings has no Daily brief or Brief topics row, a chat draws none, and a schedule's Notify has no Digest. `brief.posted`, `Settings.brief_time` and `Settings.brief_topics` stay on the wire, unused. Chat text is one size, your message is the accent with its ink words, a post is always whole (no More), a thread tag wraps onto more lines and is never cut, code in a line is sized to the words around it, and the time mark is the text font.
+- v1.47: The model capsule and the Agent row (design system 59; Dat, 2026-12-01): `ThreadSetModel.harness` moves a thread to another agent, `ThreadSpawn.harness` and `.model` start one on a chosen agent, `ModelChanged.harness`; an empty model in `thread.set_model` is the CLI's default.

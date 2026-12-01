@@ -17,6 +17,8 @@ struct Composer: View {
     /// A turn is running: an empty field offers Stop in the send slot.
     var active = false
     var stop: (() async -> Void)?
+    /// The model capsule at the end of the field (design system 59). On iPhone it steps aside for your words.
+    var modelPick: ModelPick?
     /// Sends the text, replying to the message id when it is not empty.
     let send: (String, String) async -> Bool
     @State private var text = ""
@@ -39,6 +41,9 @@ struct Composer: View {
     var body: some View {
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
+        let ph = modelPick == nil ? placeholder : "Message"
+        // The Mac's and the iPad's bars have room for the capsule beside your words.
+        let roomy = !nav.compact || nav.desk
         VStack(alignment: .leading, spacing: 6) {
             if let q = quote {
                 QuoteChip(path: q.path, from: q.startLine, to: q.endLine) { Quotes.shared.held[quoted] = nil }
@@ -54,8 +59,8 @@ struct Composer: View {
             HStack(alignment: .bottom, spacing: 8) {
                 plus
                 TextField(
-                    placeholder, text: dictation.on ? .constant(joined) : $text,
-                    prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical
+                    ph, text: dictation.on ? .constant(joined) : $text,
+                    prompt: Text(ph).foregroundStyle(Theme.text3), axis: .vertical
                 )
                 .font(Theme.F.chat)
                 .lineSpacing(4)
@@ -74,6 +79,9 @@ struct Composer: View {
                     }
                 #endif
                 .accessibilityIdentifier("composer")
+                if let modelPick, nav.answering == nil, editing == nil, roomy || !(typed || dictation.on) {
+                    ModelCapsule(pick: modelPick)
+                }
                 mic
                 sendSlot(ready: ready)
             }

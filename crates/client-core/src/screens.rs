@@ -357,7 +357,7 @@ impl Core {
             Body::ModelChanged(m) => Item::Quiet {
                 id,
                 ts_ms,
-                text: format!("Model: {} from now on", m.model),
+                text: model_line(m),
             },
             Body::RunMoved(_) => Item::Quiet {
                 id,
@@ -423,6 +423,24 @@ impl Core {
             },
             _ => return None,
         })
+    }
+}
+
+fn model_line(m: &protocol::v1::ModelChanged) -> String {
+    let agent = match m.harness.as_str() {
+        "" if m.model.is_empty() => return "Model: the default from now on".into(),
+        "" => return format!("Model: {} from now on", m.model),
+        "claude-code" => "Claude Code",
+        "codex" => "Codex",
+        "opencode" => "OpenCode",
+        "gemini-cli" => "Gemini CLI",
+        "grok-build" => "Grok Build",
+        other => other,
+    };
+    if m.model.is_empty() {
+        format!("Now on {agent}")
+    } else {
+        format!("Now on {agent} \u{b7} {}", m.model)
     }
 }
 
