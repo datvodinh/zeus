@@ -260,6 +260,14 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   Add a Machine and the computer's page have a "Runs Threads" switch; off dims Environment and Agents and approves
   the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
   four, then three and "+N"; the web shows the count) and "3 projects" under its name.
+- **Backup (component 56, contract 20):** the recovery phrase and the keys it makes are in the shared core
+  (`crates/client-core/src/backup.rs`: twelve words, the public key, the restore key), reached as `phrase` from
+  `@app/client` and as `phraseNew`, `backupPublicKey`, `backupRestoreKey` from `CoreFFI`; the shell supplies the
+  random bytes. Settings has the Backup page (`features/settings/Backup.tsx`, `Features/Settings/BackupPage.swift`)
+  with the phrase sheet shown once (`components/backup/PhraseSheet.tsx`, `Features/Settings/PhraseSheet.swift`).
+  The Coordinator page has the Backup row and, when the project's computer is away and a backup exists, Restore To
+  with the phrase (`components/backup/RestoreSheet.tsx`, `Features/Projects/RestoreSheet.swift`). No screen keeps
+  the words. Tests: `e2e/web/tests/machines/backup.spec.ts`, `e2e/apple/Tests/Projects/BackupTests.swift`.
 - **New Project (component 54, contract 20):** `Features/NewProject/`, one form in a full-height sheet, on a page in
   first run and in a 576 sheet on the Mac. `ProjectDraft` holds what it collects: a Mochi no other project uses, the
   name, the coordinator's computer and the repositories. `MochiRow` is the iPhone's row (native scrolling that snaps,

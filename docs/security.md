@@ -229,6 +229,13 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   project asked for. The app gets the box key from the broker with the computer's certificate and signature
   (`BoxKey`); an app that does not check them against the broker's CA would seal for whatever key a broker
   that is taken over names ([gaps.md](gaps.md)).
+- **The recovery phrase never leaves the app and is stored nowhere.** It is twelve words made from sixteen bytes
+  of the device's secure random generator; the key pair is derived from them in the shared core
+  (`crates/client-core/src/backup.rs`), the same code in the browser and on Apple devices. The app shows the
+  words once and keeps them in memory only while that sheet or the restore sheet is open: not in the keychain,
+  not in browser storage, not in a log. A copy to the clipboard stays on the device (and expires after two
+  minutes on iPhone; the web clears it when the sheet closes). The broker gets the public half and the sealed
+  restore key, never a word.
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.

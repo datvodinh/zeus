@@ -72,7 +72,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
   const stuck = !!now && !now.online;
   // Its computer is away or gone and there is a backup: the other computers restore it instead of taking a move.
   const gone = !!p?.coordinatorMachine && !now?.online;
-  const restores = gone && !!backup?.atMs && !p?.standbyFor;
+  const restores = gone && !!backup?.atMs && !p.standbyFor;
   // The data key is opened with the phrase here and sealed for the computer that restores; the broker sees neither.
   const restore = async (words: string) => {
     if (!backup || !restoreTo) return;

@@ -44,7 +44,7 @@ test("backup: turn it on and keep the phrase, then restore a project whose compu
   await expect(sheet).toHaveCount(0);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("");
   // The words are kept nowhere in the browser.
-  const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.body.innerText]));
+  const kept = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage), document.body.innerText]));
   expect(kept).not.toContain(words.split(" ").slice(0, 3).join(" "));
 
   // The broker has only the public half, and the project's backup shows its time.
