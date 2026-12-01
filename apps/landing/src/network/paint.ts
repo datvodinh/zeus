@@ -71,13 +71,19 @@ function paintPhone(ctx: CanvasRenderingContext2D) {
   pill(-3.4, 17.9, 6.8, 1, 0.5, "#fafafa");
 }
 
-/** A computer: a tile with the mark of its system, and a badge with the mark of the agent it runs. */
+/**
+ * A computer: a tile with the mark of its system, and a badge with the mark of the agent it runs. On a business
+ * map the tile is larger and carries the mark of a tool.
+ */
 function paintMachine(ctx: CanvasRenderingContext2D, node: GraphNode, lit: boolean, logos: Logos) {
+  const tool = logos.tools[node.system % logos.tools.length];
+  if (tool) ctx.scale(1.22, 1.22);
   roundRect(ctx, -12, -12, 24, 24, 7.5);
   ctx.fillStyle = lit ? "#fafafa" : node.shade;
   ctx.fill();
-  ctx.fillStyle = lit ? INK : "rgb(19 19 21/.86)";
-  if (node.system === 0) mark(ctx, logos.apple, [-7.4, -8.1, 0.62]);
+  ctx.fillStyle = lit ? INK : tool ? "rgb(19 19 21/.88)" : "rgb(19 19 21/.86)";
+  if (tool) mark(ctx, tool, [-7.4, -7.4, 0.617]);
+  else if (node.system === 0) mark(ctx, logos.apple, [-7.4, -8.1, 0.62]);
   else if (node.system === 1) mark(ctx, logos.linux, [-7.8, -7.8, 0.65]);
   else mark(ctx, logos.windows, [-6.4, -6.4, 0.533]);
   ctx.beginPath();
@@ -120,4 +126,21 @@ export function paintNode(ctx: CanvasRenderingContext2D, node: GraphNode, paint:
   else if (node.kind === "machine") paintMachine(ctx, node, paint.lit, paint.logos);
   else paintAgent(ctx, node, paint.lit, paint.logos);
   ctx.restore();
+}
+
+/** The name of a team under its broker, on a business map. Drawn over the nodes, so a tile never hides it. */
+export function paintLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  at: { x: number; y: number; scale: number },
+) {
+  const y = at.y + 49 * at.scale;
+  ctx.font = `600 ${Math.round(13.5 * at.scale)}px Geist,system-ui,sans-serif`;
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = INK;
+  ctx.strokeText(text, at.x, y);
+  ctx.fillStyle = "#fafafa";
+  ctx.fillText(text, at.x, y);
 }

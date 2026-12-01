@@ -6,7 +6,8 @@ const FULL_SCREEN = "Full Screen · you can take control";
 
 /**
  * Everything that follows the scroll position, once per frame: the hero's Mac and phone settling, the phone that
- * turns from portrait to landscape, and the lit step of the story. Also the hero's pointer parallax.
+ * turns from portrait to landscape (on a page that has one), and the lit step of the story. Also the hero's
+ * pointer parallax.
  */
 export function startScroll(still: boolean): () => void {
   const stage = document.getElementById("stage");
@@ -21,9 +22,11 @@ export function startScroll(still: boolean): () => void {
   const frame = () => {
     queued = 0;
     const vh = window.innerHeight;
-    if (!still && stage && turn && device) {
+    if (!still && stage) {
       const top = stage.getBoundingClientRect().top;
       stage.style.setProperty("--t", (1 - clamp01((vh - top) / (vh * 0.75))).toFixed(3));
+    }
+    if (!still && turn && device) {
       const rect = turn.getBoundingClientRect();
       const turned = easeInOutCubic(clamp01((clamp01(-rect.top / (rect.height - vh)) - 0.12) / 0.6));
       const small = Math.max(0.7, Math.min(1.5, (0.58 * vh) / device.offsetWidth));

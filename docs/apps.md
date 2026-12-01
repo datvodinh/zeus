@@ -11,25 +11,33 @@ component contracts in `design/components.json`.
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/ci.md`, The Mac app's pictures) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
-| Landing page | `apps/landing` (Vite + React) | A static site that shows the product ([The landing page](#the-landing-page)); not served by the broker and not deployed anywhere yet |
+| Landing page | `apps/landing` (Vite + React) | A static site of two pages that show the product, the main page and the page for business readers ([The landing page](#the-landing-page)); not served by the broker and not deployed anywhere yet |
 
 ## The landing page
 
-`apps/landing` is the public page that shows the product: one long page of real screens and screen recordings. It is
+`apps/landing` is the public site that shows the product: long pages of real screens and screen recordings. It is
 a static site with no sign-in, no client core and no call to the broker, so it shares no code with the apps.
 
+It has two pages, built together:
+
+| Page | File | Entry | For |
+| --- | --- | --- | --- |
+| Main | `index.html` | `src/main.tsx`, `src/App.tsx` | Someone who runs agents: machines, brokers, the fleet |
+| Business | `business.html` | `src/business/main.tsx`, `src/business/App.tsx` | Someone who runs a business: outcomes first, no machines or setup. Every example is a plain business task (marketing, sales, support, finance) |
+
 ```sh
-pnpm --filter landing dev       # http://localhost:5174
+pnpm --filter landing dev       # http://localhost:5174 and http://localhost:5174/business.html
 pnpm --filter landing build     # apps/landing/dist: plain files with relative URLs, for any static host
 ```
 
 | Part | Where | What it holds |
 | --- | --- | --- |
-| Sections | `src/sections/` | One component per section, in reading order in `src/App.tsx`: navigation, hero, the marquee of agent tools, the network graph, how it works, the phone that turns, the feature reel, privacy, the closing and the footer |
+| Sections | `src/sections/` | One component per section, in reading order in `src/App.tsx`: navigation, hero, the marquee of agent tools, the network graph, how it works, the phone that turns, the feature reel, privacy, the closing and the footer. The ones both pages use (navigation, hero, marquee, graph, how it works, closing, footer) take their words, links and media as props, and each page's `App.tsx` holds its own |
 | Styles | `src/styles/` | One stylesheet per section; `index.css` imports them in the order the cascade needs |
 | Effects | `src/effects/` | What moves: the scroll reveal, the films (loaded and played only near the viewport), the scroll-driven hero and turning phone, the lit step of the story. `startEffects` starts them once the page is mounted |
-| Network graph | `src/network/` | The canvas graph: a seeded layout (the same on every visit), packets on the links, and the marks of the systems and agent tools |
-| Media | `public/img/`, `public/films/` | The screens (WebP) and screen recordings (MP4) the page shows. They are rendered from the design system's boards outside the repo and committed as files |
+| Network graph | `src/network/` | The canvas graph: a seeded layout (the same on every visit), packets on the links, and the marks of the systems and agent tools. Given a `map`, it draws a business in place of computers: a team's name under each hub, and a tool's mark on each tile |
+| Business page | `src/business/` | What only the business page has: its sections (the departments with their message bar, the night's timeline, the row of systems, the trust diagram), their effects and stylesheets, its words (`content.ts`) and the marks of the tools on its map (`tools.ts`). Its stylesheets load after `src/styles/`, so the look stays the same |
+| Media | `public/img/`, `public/films/`, `public/business/` | The screens (WebP) and screen recordings (MP4) the pages show. They are rendered from the design system's boards outside the repo and committed as files. The business page has its own set, recorded with business wording, in `public/business/`; the mascot art in `public/img/` is shared |
 
 The page has its own look, the app's neutral dark gray with the soft white accent, written in its own stylesheets: it
 does not import `@app/tokens` or `@app/ui`, and the color check (`tools/lint/colors.mjs`) does not cover it. The
@@ -37,7 +45,7 @@ product name comes from `product.json`, as in the web app. With "reduce motion" 
 drawn once, films get controls, and the pinned scenes lie flat.
 
 It has no end-to-end test: there are no flows to drive. A change is checked by building it and looking at every
-section at phone and desktop widths (`docs/ci.md`).
+section of both pages at phone and desktop widths (`docs/ci.md`). A change to a shared section shows on both pages.
 
 ## The Mac window
 

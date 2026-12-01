@@ -1,8 +1,8 @@
 import { buildGraph, type Graph, type GraphNode, positionOf } from "./layout.ts";
 import { makeLogos } from "./logos.ts";
-import { easeOutBack, easeOutCubic } from "./math.ts";
+import { clamp01, easeOutBack, easeOutCubic } from "./math.ts";
 import { Traffic } from "./packets.ts";
-import { paintNode } from "./paint.ts";
+import { paintLabel, paintNode } from "./paint.ts";
 
 export interface NetworkParts {
   /** The element that sizes the canvas and takes the pointer. */
@@ -13,6 +13,15 @@ export interface NetworkParts {
   brokers: HTMLElement;
   /** Draw the finished network once instead of animating it. */
   still: boolean;
+  /** Draws a business in place of computers: teams joined through the mascot, each with the tools it uses. */
+  map?: NetworkMap;
+}
+
+export interface NetworkMap {
+  /** The name under each broker, the middle one first. */
+  teams: string[];
+  /** The path of each tool's mark, on a 24 by 24 grid. Tiles show them in turn in place of the systems. */
+  tools: string[];
 }
 
 const pick = <T>(items: T[]): T | undefined => items[Math.floor(Math.random() * items.length)];
@@ -23,11 +32,11 @@ const pick = <T>(items: T[]): T | undefined => items[Math.floor(Math.random() * 
  * asks the phone. Runs only while the graph is on screen. Returns the function that stops it.
  */
 export function startNetwork(parts: NetworkParts): () => void {
-  const { box, canvas, machines, brokers, still } = parts;
+  const { box, canvas, machines, brokers, still, map } = parts;
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
 
-  const logos = makeLogos();
+  const logos = makeLogos(map?.tools);
   const traffic = new Traffic();
   const mascot = new Image();
   mascot.src = "img/mochi-icon.webp";
@@ -51,7 +60,7 @@ export function startNetwork(parts: NetworkParts): () => void {
     canvas.height = height * ratio;
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
-    graph = buildGraph(width, height);
+    graph = buildGraph(width, height, map?.teams);
   };
 
   const paintLinks = (t: number) => {
@@ -114,6 +123,14 @@ export function startNetwork(parts: NetworkParts): () => void {
     };
     for (const node of graph.nodes) if (node.kind === "agent") paint(node);
     for (const node of graph.nodes) if (node.kind !== "agent") paint(node);
+    for (const node of graph.nodes) {
+      const shown = (t - node.t) / 0.55;
+      if (shown <= 0 || node.label === "") continue;
+      const [x, y] = positionOf(node, t);
+      ctx.globalAlpha = clamp01(shown);
+      paintLabel(ctx, node.label, { x, y, scale: graph.scale });
+      ctx.globalAlpha = 1;
+    }
     if (machines.textContent !== String(machineCount)) machines.textContent = String(machineCount);
     if (brokers.textContent !== String(brokerCount)) brokers.textContent = String(brokerCount);
   };

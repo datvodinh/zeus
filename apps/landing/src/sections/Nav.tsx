@@ -1,7 +1,14 @@
+import { Fragment } from "react";
 import { product } from "../product.ts";
 
+/** A link to a section of the page. */
+export interface SectionLink {
+  href: string;
+  label: string;
+}
+
 /** The floating navigation pill. */
-export function Nav() {
+export function Nav({ links }: { links: SectionLink[] }) {
   return (
     <header className="nav band">
       <div className="in">
@@ -10,18 +17,13 @@ export function Nav() {
             <img src="img/mochi-icon.webp" alt="" width={30} height={30} />
             {product}
           </a>{" "}
-          <a className="l" href="#fleet">
-            Fleet
-          </a>{" "}
-          <a className="l" href="#how">
-            How it works
-          </a>{" "}
-          <a className="l" href="#features">
-            Features
-          </a>{" "}
-          <a className="l" href="#yours">
-            Privacy
-          </a>{" "}
+          {links.map((link) => (
+            <Fragment key={link.href}>
+              <a className="l" href={link.href}>
+                {link.label}
+              </a>{" "}
+            </Fragment>
+          ))}
           <a className="cta" href="#how">
             See it work
           </a>
