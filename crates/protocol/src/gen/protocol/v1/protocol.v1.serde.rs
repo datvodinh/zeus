@@ -2253,6 +2253,9 @@ impl serde::Serialize for Backup {
         if !self.sealed_key.is_empty() {
             len += 1;
         }
+        if !self.waits_for.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Backup", len)?;
         if !self.project.is_empty() {
             struct_ser.serialize_field("project", &self.project)?;
@@ -2275,6 +2278,9 @@ impl serde::Serialize for Backup {
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("sealedKey", pbjson::private::base64::encode(&self.sealed_key).as_str())?;
         }
+        if !self.waits_for.is_empty() {
+            struct_ser.serialize_field("waitsFor", &self.waits_for)?;
+        }
         struct_ser.end()
     }
 }
@@ -2293,6 +2299,8 @@ impl<'de> serde::Deserialize<'de> for Backup {
             "keyId",
             "sealed_key",
             "sealedKey",
+            "waits_for",
+            "waitsFor",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -2302,6 +2310,7 @@ impl<'de> serde::Deserialize<'de> for Backup {
             Bytes,
             KeyId,
             SealedKey,
+            WaitsFor,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -2328,6 +2337,7 @@ impl<'de> serde::Deserialize<'de> for Backup {
                             "bytes" => Ok(GeneratedField::Bytes),
                             "keyId" | "key_id" => Ok(GeneratedField::KeyId),
                             "sealedKey" | "sealed_key" => Ok(GeneratedField::SealedKey),
+                            "waitsFor" | "waits_for" => Ok(GeneratedField::WaitsFor),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -2352,6 +2362,7 @@ impl<'de> serde::Deserialize<'de> for Backup {
                 let mut bytes__ = None;
                 let mut key_id__ = None;
                 let mut sealed_key__ = None;
+                let mut waits_for__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Project => {
@@ -2390,6 +2401,12 @@ impl<'de> serde::Deserialize<'de> for Backup {
                                 Some(map_.next_value::<::pbjson::private::BytesDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::WaitsFor => {
+                            if waits_for__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("waitsFor"));
+                            }
+                            waits_for__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Backup {
@@ -2398,6 +2415,7 @@ impl<'de> serde::Deserialize<'de> for Backup {
                     bytes: bytes__.unwrap_or_default(),
                     key_id: key_id__.unwrap_or_default(),
                     sealed_key: sealed_key__.unwrap_or_default(),
+                    waits_for: waits_for__.unwrap_or_default(),
                 })
             }
         }

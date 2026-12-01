@@ -543,7 +543,8 @@ func (x *Backups) GetBackups() []*Backup {
 }
 
 // Backup is one project's newest backup: when it was made, its size sealed, and the start of the hash of the key it
-// is sealed for (hex), so an app can tell a backup made for an older phrase.
+// is sealed for (hex), so an app can tell a backup made for an older phrase. A project that has no backup yet is
+// listed with at_ms 0 while backups are on.
 type Backup struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -552,7 +553,9 @@ type Backup struct {
 	KeyId   string                 `protobuf:"bytes,4,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
 	// computer that restores.
-	SealedKey     []byte `protobuf:"bytes,5,opt,name=sealed_key,json=sealedKey,proto3" json:"sealed_key,omitempty"`
+	SealedKey []byte `protobuf:"bytes,5,opt,name=sealed_key,json=sealedKey,proto3" json:"sealed_key,omitempty"`
+	// The computer a project with no backup yet waits for, when the one that holds it is not connected.
+	WaitsFor      string `protobuf:"bytes,6,opt,name=waits_for,json=waitsFor,proto3" json:"waits_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -620,6 +623,13 @@ func (x *Backup) GetSealedKey() []byte {
 		return x.SealedKey
 	}
 	return nil
+}
+
+func (x *Backup) GetWaitsFor() string {
+	if x != nil {
+		return x.WaitsFor
+	}
+	return ""
 }
 
 // BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
@@ -904,14 +914,15 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\aBackups\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\x12-\n" +
-	"\abackups\x18\x02 \x03(\v2\x13.protocol.v1.BackupR\abackups\"\x83\x01\n" +
+	"\abackups\x18\x02 \x03(\v2\x13.protocol.v1.BackupR\abackups\"\xa0\x01\n" +
 	"\x06Backup\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x13\n" +
 	"\x05at_ms\x18\x02 \x01(\x03R\x04atMs\x12\x14\n" +
 	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\x12\x15\n" +
 	"\x06key_id\x18\x04 \x01(\tR\x05keyId\x12\x1d\n" +
 	"\n" +
-	"sealed_key\x18\x05 \x01(\fR\tsealedKey\"%\n" +
+	"sealed_key\x18\x05 \x01(\fR\tsealedKey\x12\x1b\n" +
+	"\twaits_for\x18\x06 \x01(\tR\bwaitsFor\"%\n" +
 	"\tBackupBox\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\"U\n" +
 	"\rBackupRestore\x12\x18\n" +
