@@ -129,6 +129,7 @@
 .md-table td {
   padding: 7px 16px 7px 0;
   vertical-align: top;
+  font-variant-numeric: tabular-nums;
   max-width: 280px;
   overflow-wrap: anywhere;
 }

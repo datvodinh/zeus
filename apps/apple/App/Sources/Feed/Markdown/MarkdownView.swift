@@ -50,7 +50,7 @@ struct MarkdownStack: View {
                 .opacity(0.72)
                 .padding(.leading, 15)
                 .overlay(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(Theme.text3).frame(width: 3)
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(Theme.text4).frame(width: 3)
                 }
                 .accessibilityIdentifier("markdown-quote")
         case .table(let head, let align, let rows):
@@ -172,6 +172,7 @@ struct MarkdownTable: View {
     private func cell(_ s: String, _ n: Int, head: Bool) -> some View {
         let side = n < align.count ? align[n] : .leading
         let text = Text(InlineMarkdown.parse(s))
+            .monospacedDigit()
             .font(.scaled(size: size - 3, weight: head ? .semibold : .regular))
             .foregroundStyle(Theme.text)
             .tint(Theme.text)

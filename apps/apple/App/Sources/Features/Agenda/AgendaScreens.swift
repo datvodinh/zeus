@@ -235,14 +235,14 @@ struct SchedulesHome: View {
                             if failed { MarkGlyph(mark: .failed) }
                             Text(failed ? "Failed \u{00B7} \(why)" : "Asks a question \u{00B7} \(projectName(s))")
                                 .font(Theme.F.status)
-                                .foregroundStyle(Theme.onAccent.opacity(0.55))
+                                .foregroundStyle(Theme.onAccent.opacity(0.85))
                                 .lineLimit(1)
                         }
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.scaled(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.onAccent.opacity(0.35))
+                        .foregroundStyle(Theme.onAccent.opacity(0.85))
                 }
                 .foregroundStyle(Theme.onAccent)
                 .contentShape(Rectangle())

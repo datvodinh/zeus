@@ -14,7 +14,7 @@
   color: var(--l1);
 }
 .seg button.on {
-  background: var(--bg4);
+  background: var(--seg-on);
   box-shadow: 0 2px 8px rgb(var(--shade) / calc(30% * var(--shk)));
 }
 @media (max-width: 699px) {

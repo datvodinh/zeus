@@ -119,7 +119,7 @@ struct QuestionPanel: View {
                         Text(o.detail)
                             .font(.scaled(size: 16))
                             .lineSpacing(2)
-                            .foregroundStyle(dim ? Theme.text3 : rec ? Theme.onAccent.opacity(0.62) : Theme.text2)
+                            .foregroundStyle(dim ? Theme.text3 : rec ? Theme.onAccent.opacity(0.85) : Theme.text2)
                             .lineLimit(2)
                     }
                 }
@@ -132,7 +132,7 @@ struct QuestionPanel: View {
                 } else if rec {
                     Text("Recommended")
                         .font(.scaled(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.onAccent.opacity(0.5))
+                        .foregroundStyle(Theme.onAccent.opacity(0.85))
                         .padding(.top, 3)
                 }
             }
