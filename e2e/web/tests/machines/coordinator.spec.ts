@@ -160,5 +160,5 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   const after = await broker.do<Machines>({ machineList: {} });
   const now = after.machines.machines?.find((x) => x.name === name);
   expect(now?.role).not.toBe("coordinator");
-  expect([...(now?.hostedProjects ?? [])].sort()).toEqual([waiting, p].sort());
+  expect((now?.hostedProjects ?? []).toSorted()).toEqual([waiting, p].toSorted());
 });
