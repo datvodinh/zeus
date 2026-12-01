@@ -19,7 +19,7 @@ const look = (app: import("@playwright/test").Page) =>
 
 const boxes = async (app: import("@playwright/test").Page) => {
   const out: string[] = [];
-  for (const id of ["appearance", "mode-system", "mode-light", "accent-default", "accent-sand", "settings-general"]) {
+  for (const id of ["appearance", "appearance-mode", "accent-default", "accent-sand", "settings-general"]) {
     const b = await app.getByTestId(id).boundingBox();
     out.push(`${id} ${JSON.stringify(b)}`);
   }
@@ -34,7 +34,9 @@ test("Appearance: System follows the computer, a choice applies at once, moves n
   await app.goto(`${broker.url}/settings/general`);
   await expect(app.getByTestId("appearance")).toBeVisible();
   // System is the default: the page is light because the computer is.
-  await expect(app.getByTestId("mode-system")).toHaveAttribute("aria-checked", "true");
+  const mode = app.getByTestId("appearance-mode");
+  await expect(mode).toHaveAttribute("data-mode", "system");
+  await expect(mode.getByRole("tab", { name: "System" })).toHaveAttribute("aria-selected", "true");
   await expect(app.getByTestId("accent-default")).toHaveAttribute("aria-checked", "true");
   expect((await look(app)).theme).toBe("light");
   expect((await look(app)).bg).toBe("rgb(244, 244, 246)");
@@ -43,7 +45,7 @@ test("Appearance: System follows the computer, a choice applies at once, moves n
   expect((await look(app)).bg).toBe("rgb(22, 22, 24)");
 
   const before = await boxes(app);
-  await app.getByTestId("mode-light").click();
+  await mode.getByRole("tab", { name: "Light" }).click();
   await expect.poll(async () => (await look(app)).theme).toBe("light");
   expect(await boxes(app)).toEqual(before);
   await app.getByTestId("accent-mint").click();
@@ -68,9 +70,9 @@ test("Appearance: System follows the computer, a choice applies at once, moves n
     });
   });
   await app.reload();
-  await expect(app.getByTestId("mode-light")).toHaveAttribute("aria-checked", "true");
+  await expect(mode).toHaveAttribute("data-mode", "light");
   expect(await app.evaluate(() => (window as unknown as { firstLook: string }).firstLook)).toBe("light mint");
-  await app.getByTestId("mode-dark").click();
+  await mode.getByRole("tab", { name: "Dark" }).click();
   const dark = await look(app);
   expect(dark.theme).toBe("dark");
   expect(dark.fill).toBe(dark.mint[0]);

@@ -1,22 +1,9 @@
 /* Settings > Appearance (design system 57): the mode segments in a 56 row, the accent swatches in a 64 row. */
 .apmode {
-  display: flex;
-  margin: 6px 16px;
-  height: 44px;
-  padding: 2px;
-  border-radius: 100px;
-  background: var(--fill3);
-}
-.apmode button {
-  flex: 1;
-  border-radius: 100px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--l2);
-}
-.apmode button.on {
-  background: var(--bg4);
-  color: var(--l1);
+  display: grid;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
 }
 .apacc {
   display: flex;

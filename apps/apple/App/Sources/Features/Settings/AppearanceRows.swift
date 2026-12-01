@@ -24,22 +24,22 @@ struct AppearanceRows: View {
                 }
             }
             .padding(.horizontal, 16)
-            .frame(height: 64)
+            .frame(height: CGFloat(64).kit)
         }
         .sensoryFeedback(.selection, trigger: look.mode)
         .sensoryFeedback(.selection, trigger: look.accent)
     }
 
-    /// A 32 circle in a 44 target. The ring is drawn for every swatch and only its opacity changes, so nothing moves.
+    /// A 32 circle in a 44 target (29 in 40 on the Mac). The ring is drawn for every swatch and only its opacity changes, so nothing moves.
     private func swatch(_ choice: AccentChoice) -> some View {
         let on = look.accent == choice
         return Button {
             withAnimation(.easeInOut(duration: 0.2)) { look.accent = choice }
         } label: {
             Circle().fill(choice.fill)
-                .frame(width: 32, height: 32)
-                .overlay(Circle().strokeBorder(Theme.text, lineWidth: 2.5).frame(width: 45, height: 45).opacity(on ? 1 : 0))
-                .frame(width: 44, height: 44)
+                .frame(width: CGFloat(32).kit, height: CGFloat(32).kit)
+                .overlay(Circle().strokeBorder(Theme.text, lineWidth: 2.5).frame(width: CGFloat(45).kit, height: CGFloat(45).kit).opacity(on ? 1 : 0))
+                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

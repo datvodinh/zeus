@@ -1,3 +1,4 @@
+import { Segmented } from "@app/ui";
 import {
   type Accent,
   accents,
@@ -17,7 +18,8 @@ const accentNames: Record<Accent, string> = {
 };
 
 /**
- * Settings > Appearance (design system 57): System, Dark or Light, then five accent swatches. A choice applies at
+ * Settings > Appearance (design system 57): System, Dark or Light in the kit's segmented control, then five accent
+ * swatches. A choice applies at
  * once and is kept on this device only. No names on screen: each swatch has an aria-label and a title.
  */
 export function Appearance() {
@@ -26,21 +28,13 @@ export function Appearance() {
     <div data-testid="appearance">
       <div className="mh">Appearance</div>
       <div className="mgrp">
-        <div className="apmode" role="radiogroup" aria-label="Mode">
-          {modes.map((m) => (
-            // biome-ignore lint/a11y/useSemanticElements: one segmented control, drawn like the other form segments
-            <button
-              type="button"
-              role="radio"
-              aria-checked={look.mode === m}
-              key={m}
-              className={look.mode === m ? "on" : undefined}
-              onClick={() => setAppearance({ mode: m })}
-              data-testid={`mode-${m}`}
-            >
-              {modeNames[m]}
-            </button>
-          ))}
+        <div className="apmode formseg" data-testid="appearance-mode" data-mode={look.mode}>
+          <Segmented
+            options={modes.map((m) => modeNames[m])}
+            selected={modes.indexOf(look.mode)}
+            onSelect={(i) => setAppearance({ mode: modes[i] ?? "system" })}
+            label="Mode"
+          />
         </div>
         <div className="apacc" role="radiogroup" aria-label="Accent color">
           {accents.map((a) => (
