@@ -1,6 +1,7 @@
 import ClientKit
 import CoreFFI
 import DesignSystem
+import Foundation
 import SwiftUI
 
 /// A project's coordinator (component 54): the computer it runs on with its state, the computers it can move to,
@@ -12,6 +13,9 @@ struct CoordinatorPage: View {
     let project: String
     @State private var moving = ""
     @State private var error = ""
+    @State private var backups: Protocol_V1_Backups?
+    /// The computer a restore was asked onto: the phrase is entered next.
+    @State private var restoreTo: MachineVm?
 
     var body: some View {
         let machines = client.fleet().machines
@@ -21,6 +25,10 @@ struct CoordinatorPage: View {
         let home = machines.first { $0.id == p?.standbyFor }
         let others = machines.filter { $0.status == "approved" && $0.canHost && $0.id != now?.id }
         let stuck = now.map { !$0.online } ?? false
+        let backup = backups?.backups.first { $0.project == project }
+        // Its computer is away or gone and there is a backup: the other computers restore it instead of taking a move.
+        let gone = !(p?.coordinatorMachine ?? "").isEmpty && !(now?.online ?? false)
+        let restores = gone && (backup?.atMs ?? 0) > 0 && home == nil
         Page(spacing: 22) {
             Group2 {
                 VStack(alignment: .leading, spacing: 2) {
@@ -43,15 +51,23 @@ struct CoordinatorPage: View {
                 .accessibilityIdentifier("coordinator-now")
             }
             if !others.isEmpty {
-                Group2(head: "Move To") {
+                Group2(head: restores ? "Restore To" : "Move To") {
                     ForEach(Array(others.enumerated()), id: \.element.id) { i, m in
                         if i > 0 { Sep() }
-                        row(m, off: stuck || !m.online || (!moving.isEmpty && moving != m.id))
+                        row(m, off: (stuck && !restores) || !m.online || (!moving.isEmpty && moving != m.id), restores: restores)
                     }
                 }
             }
             if now != nil, home == nil, !others.isEmpty {
                 Group2 { standbyRow(others, chosen: p?.coordinatorStandby ?? "") }
+            }
+            if let backups, !backups.publicKey.isEmpty {
+                Group2 {
+                    Cell("Backup") {
+                        Text(verbatim: (backup?.atMs ?? 0) > 0 ? BackupWords.time(backup?.atMs ?? 0) : "Waiting").monospacedDigit()
+                    }
+                    .accessibilityIdentifier("coordinator-backup")
+                }
             }
             if !error.isEmpty { Text(error).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 4) }
         }
@@ -59,11 +75,20 @@ struct CoordinatorPage: View {
         .navigationTitle("Coordinator")
         .inlineTitle()
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
+        .task { await loadBackups() }
+        .sheet(isPresented: Binding(get: { restoreTo != nil }, set: { if !$0 { restoreTo = nil } })) {
+            if let to = restoreTo {
+                RestoreSheet(
+                    opens: { words in backupOpens(words: words, project: project, sealedKey: backup?.sealedKey ?? Data()) },
+                    restore: { words in try await restore(words, to: to, sealedKey: backup?.sealedKey ?? Data()) }
+                )
+            }
+        }
     }
 
-    private func row(_ m: MachineVm, off: Bool) -> some View {
+    private func row(_ m: MachineVm, off: Bool, restores: Bool) -> some View {
         Button {
-            move(m)
+            if restores { restoreTo = m } else { move(m) }
         } label: {
             Cell(m.name, sub: [Fmt.system(m.os), m.arch].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")) {
                 if moving == m.id {
@@ -105,6 +130,29 @@ struct CoordinatorPage: View {
             .accessibilityIdentifier("coordinator-standby")
         }
         .region("coordinator-standby-row")
+    }
+
+    private func loadBackups() async {
+        backups = try? await client.call(.backupList(.init()), { if case .backups(let x) = $0 { x } else { nil } })
+    }
+
+    /// The data key is opened with the phrase here and sealed for the computer that restores; the broker sees neither.
+    private func restore(_ words: String, to: MachineVm, sealedKey: Data) async throws {
+        moving = to.id
+        defer { moving = "" }
+        let box = try await client.call(.backupBox(.with { $0.machine = to.id }), { if case .boxKey(let x) = $0 { x } else { nil } })
+        let key = try backupRestoreKey(
+            words: words, project: project, machine: to.id, sealedKey: sealedKey, boxKey: box.key, random: BackupWords.random(32))
+        _ = try await client.call(
+            .backupRestore(
+                .with {
+                    $0.project = project
+                    $0.machine = to.id
+                    $0.key = key
+                }), { if case .done(let x) = $0 { x } else { nil } })
+        await model.loadProjects()
+        await loadBackups()
+        model.haptic(.success)
     }
 
     private func move(_ to: MachineVm) {

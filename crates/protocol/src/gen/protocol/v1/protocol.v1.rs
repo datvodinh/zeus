@@ -2427,7 +2427,8 @@ pub struct Backups {
     pub backups: ::prost::alloc::vec::Vec<Backup>,
 }
 /// Backup is one project's newest backup: when it was made, its size sealed, and the start of the hash of the key it
-/// is sealed for (hex), so an app can tell a backup made for an older phrase.
+/// is sealed for (hex), so an app can tell a backup made for an older phrase. A project that has no backup yet is
+/// listed with at_ms 0 while backups are on.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Backup {
     #[prost(string, tag="1")]
@@ -2442,6 +2443,9 @@ pub struct Backup {
     /// computer that restores.
     #[prost(bytes="vec", tag="5")]
     pub sealed_key: ::prost::alloc::vec::Vec<u8>,
+    /// The computer a project with no backup yet waits for, when the one that holds it is not connected.
+    #[prost(string, tag="6")]
+    pub waits_for: ::prost::alloc::string::String,
 }
 /// BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
 /// Answers BoxKey.

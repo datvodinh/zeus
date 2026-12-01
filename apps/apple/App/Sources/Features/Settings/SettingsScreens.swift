@@ -103,6 +103,7 @@ struct PhoneSettings: View {
     @Environment(Nav.self) private var nav
     @Environment(\.openURL) private var openURL
     @State private var creds: [Protocol_V1_CredentialInfo] = []
+    @State private var backupOn = false
     #if os(macOS)
         @AppStorage("menuBar") private var menuBar = true
         private static let title = "Settings", unlock = "Touch ID for production", updates = "Updates"
@@ -135,6 +136,14 @@ struct PhoneSettings: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("profile")
+                Sep()
+                NavigationLink {
+                    BackupPage().environment(client)
+                } label: {
+                    Cell("Backup", chevron: true) { Text(backupOn ? "On" : "Off") }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("backup")
             }
             Group2 { TextSizeRow() }
             if let s = model.settings {
@@ -248,6 +257,10 @@ struct PhoneSettings: View {
             }
         }
         .navigationTitle(Self.title)
+        .task {
+            let list = try? await client.call(.backupList(.init()), { if case .backups(let x) = $0 { x } else { nil } })
+            backupOn = !(list?.publicKey.isEmpty ?? true)
+        }
         .inlineTitle()
         .region("settings-phone")
         .task {

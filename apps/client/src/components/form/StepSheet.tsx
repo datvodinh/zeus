@@ -9,6 +9,7 @@ export function StepSheet({
   foot,
   children,
   testId,
+  noClose,
 }: {
   title: string;
   onClose: () => void;
@@ -16,12 +17,14 @@ export function StepSheet({
   foot: ReactNode;
   children: ReactNode;
   testId?: string;
+  /** A sheet with one way out, its own button: no close button, and neither Escape nor a click outside closes it. */
+  noClose?: boolean;
 }) {
   useEffect(() => {
-    const k = (e: globalThis.KeyboardEvent) => e.key === "Escape" && onClose();
+    const k = (e: globalThis.KeyboardEvent) => e.key === "Escape" && !noClose && onClose();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [onClose]);
+  }, [onClose, noClose]);
   return (
     <>
       <div className="mdim" onClick={onClose} onKeyDown={() => {}} />
@@ -36,6 +39,7 @@ export function StepSheet({
           <button
             type="button"
             className="roundbtn"
+            style={noClose ? { visibility: "hidden" } : undefined}
             aria-label={onBack ? "Back" : "Close"}
             onClick={onBack ?? onClose}
             data-testid={onBack ? "sheet-back" : "sheet-close"}

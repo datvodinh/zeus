@@ -16,6 +16,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -135,7 +137,22 @@ func (s *Service) List(ctx context.Context) (*pb.Backups, error) {
 		b.SealedKey = s.sealedKey(b.Project)
 		out.Backups = append(out.Backups, b)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil || out.PublicKey == "" {
+		return out, err
+	}
+	// While backups are on, a project that has none yet is listed too, with the computer it waits for.
+	for _, p := range s.homes.HeldProjects(ctx) {
+		if slices.ContainsFunc(out.Backups, func(b *pb.Backup) bool { return b.Project == p.Project }) {
+			continue
+		}
+		b := &pb.Backup{Project: p.Project}
+		if !s.hooks.Online(p.Machine) {
+			b.WaitsFor = p.Machine
+		}
+		out.Backups = append(out.Backups, b)
+	}
+	slices.SortFunc(out.Backups, func(a, b *pb.Backup) int { return strings.Compare(a.Project, b.Project) })
+	return out, nil
 }
 
 // Download sends a project's sealed backup as the broker keeps it: GET /v1/backups/{project}. The caller is signed
