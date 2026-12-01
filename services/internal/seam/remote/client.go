@@ -3,6 +3,7 @@ package remote
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"time"
 
@@ -17,6 +18,8 @@ import (
 type Client struct {
 	// Ask sends one question and returns its answer.
 	Ask func(ctx context.Context, body []byte) ([]byte, error)
+	// Sign signs with this computer's machine key: a grant for each secret asked for (grant.go).
+	Sign func(msg []byte) []byte
 }
 
 func (c *Client) do(ctx context.Context, method string, out any, args ...any) error {
@@ -28,6 +31,7 @@ func (c *Client) do(ctx context.Context, method string, out any, args ...any) er
 		}
 		q.Args = append(q.Args, raw)
 	}
+	c.grantFor(ctx, &q)
 	body, err := json.Marshal(q)
 	if err != nil {
 		return err
@@ -88,7 +92,18 @@ func (c *Client) RecordLease(ctx context.Context, kind, name, env string, r stor
 }
 
 func (c *Client) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, env map[string]string) {
-	_ = c.do(ctx, "credentials.lease_secrets", nil, d.ID, r, secrets, env)
+	// What comes back are stand-ins: the broker puts the values in on the way to the run's computer.
+	got := map[string]string{}
+	if c.do(For(ctx, d.ID), "credentials.lease_secrets", &got, d.ID, r, secrets, map[string]string{}) != nil {
+		return
+	}
+	maps.Copy(env, got)
+}
+
+func (c *Client) Scopes(ctx context.Context, env string) []store.ListCredentialsForEnvRow {
+	var rows []store.ListCredentialsForEnvRow
+	_ = c.do(ctx, "credentials.scopes", &rows, env)
+	return rows
 }
 
 func (c *Client) Lists(ctx context.Context, h, id string) bool {

@@ -2,7 +2,9 @@ package remote
 
 import (
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
+	"strings"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -23,6 +25,22 @@ type Server struct {
 	Control     Control
 	// Online finds the connected computer a question names.
 	Online *computers.Online
+	// Stands keeps the secrets a question asks for and answers with stand-ins; Key is a computer's machine key, which
+	// signs its grants. Audit notes each secret granted.
+	Stands Stands
+	Key    func(ctx context.Context, machine string) ed25519.PublicKey
+	Audit  func(ctx context.Context, actor, action string, detail any)
+}
+
+// stand answers with a stand-in for a secret host granted to machine, and notes the grant.
+func (s *Server) stand(ctx context.Context, host, machine, what, value string) string {
+	if value == "" {
+		return ""
+	}
+	if s.Audit != nil {
+		s.Audit(ctx, "machine:"+host, "secret.grant", map[string]string{"what": what, "machine": machine})
+	}
+	return s.Stands.Stand(host, machine, value)
 }
 
 // in reads a question's arguments in order.
@@ -56,13 +74,29 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 	a := &in{args: q.Args}
 	var out any
 	var err error
+	// A secret is answered with a stand-in, against a grant the asking computer signed.
+	var host, to string
+	if valued[q.Method] {
+		if host, to, err = s.granted(ctx, &q); err != nil {
+			if q.Method == "leases.model_login" {
+				// Every run asks this one, key or not: with no grant it runs on the computer's own sign-in.
+				return nil, crossed(seam.ErrNoLogin)
+			}
+			return nil, err
+		}
+	}
 	switch q.Method {
 	case "leases.model_login":
 		h, m := a.str(), a.str()
 		var key bool
 		a.next(&key)
 		if a.err == nil {
-			out, err = s.Leases.ModelLogin(ctx, h, m, key)
+			var g seam.Grant
+			g, err = s.Leases.ModelLogin(ctx, h, m, key)
+			for k, v := range g.Env {
+				g.Env[k] = s.stand(ctx, host, to, g.Kind+" "+g.Name, v)
+			}
+			out = g
 		}
 	case "leases.has_api_key":
 		if p := a.str(); a.err == nil {
@@ -70,7 +104,9 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		}
 	case "leases.named":
 		if kind, name, env := a.str(), a.str(), a.str(); a.err == nil {
-			out, err = s.Leases.Named(ctx, kind, name, env)
+			var v string
+			v, err = s.Leases.Named(ctx, kind, name, env)
+			out = s.stand(ctx, host, to, kind+" "+name, v)
 		}
 	case "logins.lease":
 		machine, h, m, ref := a.str(), a.str(), a.str(), a.str()
@@ -113,8 +149,18 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		a.next(&r)
 		a.next(&secrets)
 		a.next(&env)
-		if d := s.Online.Get(machine); a.err == nil && d != nil {
-			s.Credentials.LeaseSecrets(ctx, d, r, secrets, env)
+		// The thread's secrets, for the computer the grant names and no other.
+		got := map[string]string{}
+		if d := s.Online.Get(machine); a.err == nil && d != nil && machine == to {
+			s.Credentials.LeaseSecrets(ctx, d, r, secrets, got)
+			for k, v := range got {
+				got[k] = s.stand(ctx, host, to, "secret "+k, v)
+			}
+		}
+		out = got
+	case "credentials.scopes":
+		if env := a.str(); a.err == nil {
+			out = s.Credentials.Scopes(ctx, env)
 		}
 	case "models.lists":
 		if h, id := a.str(), a.str(); a.err == nil {
@@ -143,12 +189,16 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if a.next(&repos); a.err == nil {
 			var t token
 			t.Value, t.Expires, err = s.GitHub.AppToken(ctx, repos)
+			t.Value = s.stand(ctx, host, to, "github token "+strings.Join(repos, " "), t.Value)
 			out = t
 		}
 	case "github.checks_token":
 		var repos []string
 		if a.next(&repos); a.err == nil {
-			out, err = s.GitHub.ChecksToken(ctx, repos)
+			var v string
+			v, err = s.GitHub.ChecksToken(ctx, repos)
+			// It only reads checks, and only through the broker: no computer is given it.
+			out = s.Stands.Stand(host, "", v)
 		}
 	case "github.repo.open", "github.repo.pull", "github.repo.files", "github.repo.checks", "github.repo.merge":
 		out, err = s.repo(ctx, q.Method, a)

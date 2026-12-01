@@ -123,7 +123,8 @@ other request stays in the gateway's own switch (sign-in, computers, secrets). T
 carries when the assembly runs on another computer. Besides the seam, the assembly asks its runner for `side.Control`:
 the list of computers, a pairing decision, and a push to the owner's phones. What the project side takes
 from the control side is written down in `internal/seam`, as interfaces the broker implements in process today and
-the relay and the grants carry later: leases (`seam.Leases`), shared sign-ins (`seam.Logins`), credentials
+the relay carries for a project on its computer, where a secret crosses only as a stand-in against a signed grant
+(`seam/remote/grant.go`, `broker/grants`): leases (`seam.Leases`), shared sign-ins (`seam.Logins`), credentials
 (`seam.Credentials`), model lists (`seam.Models`), the passkey step-up (`seam.StepUp`), which computer an HTTP
 request comes from (`seam.Certs`) and GitHub (`seam.GitHub`). Who is asking is `common/who.Identity`, and the
 connected computers are `computers.Online`.

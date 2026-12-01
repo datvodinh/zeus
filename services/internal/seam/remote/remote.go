@@ -38,6 +38,8 @@ type Control interface {
 type question struct {
 	Method string            `json:"method"`
 	Args   []json.RawMessage `json:"args"`
+	// Grant is there when the answer is a secret (grant.go).
+	Grant *grant `json:"grant,omitempty"`
 }
 
 // Errors that cross as a code, so the asking end gets the same sentinel back.

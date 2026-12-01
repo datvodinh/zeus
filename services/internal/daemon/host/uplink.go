@@ -20,6 +20,7 @@ import (
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/project/side"
+	"example.com/app/services/internal/seam/remote"
 )
 
 // Caller sends a request to the broker on the daemon's connection, waiting for one when the broker is away.
@@ -168,7 +169,7 @@ func (s *Service) fromMachine(ctx context.Context, f *pb.HostFrame) ([]byte, err
 		return nil, wire.Errf("bad_request", "the request does not parse")
 	}
 	d.Seen()
-	res, ok, err := sd.FromMachine(ctx, d, req)
+	res, ok, err := sd.FromMachine(remote.For(ctx, d.ID), d, req)
 	if !ok {
 		return nil, wire.Errf("forbidden", "%s is not for the project side", req.Method)
 	}

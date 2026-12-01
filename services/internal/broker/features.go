@@ -3,6 +3,7 @@ package broker
 
 import (
 	"context"
+	"crypto/ed25519"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -10,6 +11,7 @@ import (
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/gateway"
 	"example.com/app/services/internal/broker/github"
+	"example.com/app/services/internal/broker/grants"
 	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
@@ -84,6 +86,16 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.homes = homes.New(pool, online, s.log, eventlog.InboxStream, projects.Stream, &remote.Server{
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth, GitHub: gh,
 		Control: controlHost{s}, Online: online,
+		// A project's computer gets stand-ins for the secrets it grants, never their values (broker/grants).
+		Stands: grants.New(),
+		Audit:  func(ctx context.Context, actor, action string, detail any) { s.Audit(ctx, actor, action, detail) },
+		Key: func(ctx context.Context, machine string) ed25519.PublicKey {
+			m, err := q.GetMachine(ctx, machine)
+			if err != nil {
+				return nil
+			}
+			return m.PublicKey
+		},
 	}, s.logger)
 	f.homes.MachinesChanged = controlHost{s}.MachinesChanged
 	f.homes.PullPoll, f.homes.PullIdle = cfg.PullPoll, cfg.PullIdle

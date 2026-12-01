@@ -169,7 +169,7 @@ func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
 		f := computers.FactsOf(m)
 		// Secrets in Credentials count as on every computer their scope allows.
 		if _, ok := vault[m.Env]; !ok {
-			vault[m.Env], _ = s.q.ListCredentialsForEnv(ctx, m.Env)
+			vault[m.Env] = s.Credentials.Scopes(ctx, m.Env)
 		}
 		for _, c := range vault[m.Env] {
 			if len(c.Machines) == 0 || slices.Contains(c.Machines, m.Name) {

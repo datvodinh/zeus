@@ -68,6 +68,8 @@ func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *p
 	if err := proto.Unmarshal(res, out); err != nil {
 		return nil, wire.Errf("internal", "the project's computer sent an answer that does not parse")
 	}
+	// The secrets it granted this computer: it sent stand-ins, and the values go in here (broker/grants).
+	s.control.Fill(owner, machine, out)
 	return out, nil
 }
 

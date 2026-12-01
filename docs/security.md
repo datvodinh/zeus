@@ -207,6 +207,9 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   the content type, the range and cache conditions and the checkpoint's description go on; cookies and tokens stay
   at the broker. The broker sees the body
   in passing, as it sees every relayed message, and keeps none of it.
+- **No secret value goes to the computer that holds a project.** What its project side asks the broker for a run
+  (a provider key, a task secret, a GitHub token) is answered with a stand-in against a grant it signs, and the
+  broker puts the value in only on the way to the computer that runs the agent (Secrets, below).
 - **A project the broker held crosses in the clear inside the tunnel.** Its rows and its blobs go to the
   coordinator's computer over that computer's own connection (TLS with its client certificate). A blob is opened
   with the broker's blob key and sealed again with the computer's; the broker deletes its rows and blobs once the
@@ -302,7 +305,7 @@ The vault holds what you gave the broker to hand out: API keys, env vars, SSH ke
 harness subscription sign-in: those are kept on one of your own computers (Sealed sign-ins, above).
 
 Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/credentials`
-(`LeaseSecrets`), `services/internal/project/threads/leases.go` (`RunLease`).
+(`LeaseSecrets`), `services/internal/broker/grants`, `services/internal/project/threads/leases.go` (`RunLease`).
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
   with a random nonce and the credential's `kind/name/env` as additional data, so a sealed value cannot be moved to
@@ -330,6 +333,31 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   matches the **machine's** environment and whose machine and agent scopes allow this run, as an environment
   variable (`openrouter/api-key` becomes `OPENROUTER_API_KEY`). No card: a thread may lease any secret of its own
   environment by name, and another environment's is never offered.
+- **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
+  never has a value (`services/internal/broker/grants`, `services/internal/seam/remote/grant.go`). When its project
+  side asks the broker for a key, a task secret or a GitHub token, the question carries a grant: the computer the
+  secret is for, an expiry a minute away, and a signature by the asking computer's machine key over
+  `secret-grant-v1`, the question, that computer and the expiry. The broker checks it against the key the computer
+  paired with and answers with a stand-in, a random name for the value. It puts the value in the stand-in's place
+  only in two spots: in the lease or git credential it passes on from that computer to the computer the grant names,
+  and when that same computer has the broker use a GitHub token at GitHub. A stand-in is good for five minutes, is
+  worth nothing to any other computer, and one that reaches a computer it was not granted to is dropped. A question
+  with no grant gets no secret. Each grant is audited (`secret.grant`: who granted, what, to which computer).
+  What this does not stop: the computer that holds a project decides its runs, so it can grant a secret to any of
+  your computers the credential's own scope allows, itself included. It cannot read a value it grants to another.
+
+  ```mermaid
+  sequenceDiagram
+    participant R as Computer that runs the agent
+    participant B as Broker (vault)
+    participant C as Computer that holds the project
+    R->>B: lease for run r
+    B->>C: passes the request on
+    C->>B: which key? + grant signed for R
+    B-->>C: stand-in
+    C-->>B: lease with the stand-in
+    B-->>R: lease with the value
+  ```
 - **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited. The
   expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
   process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
