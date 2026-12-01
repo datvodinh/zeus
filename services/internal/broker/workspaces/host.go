@@ -284,7 +284,15 @@ func (h *Host) appMux() http.Handler {
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(installs.PowerShell))
 	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(installs.Download))
 	if h.cfg.WebDir != "" {
-		mux.Handle("GET /", web.New(h.cfg.WebDir))
+		// Every method, as "/v1/" above: the mux refuses a pattern with fewer methods and a wider path beside it.
+		app := web.New(h.cfg.WebDir)
+		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
+				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+				return
+			}
+			app.ServeHTTP(w, r)
+		})
 	}
 	return securityHeaders(mux)
 }
