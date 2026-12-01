@@ -4,6 +4,7 @@ package host
 
 import (
 	"context"
+	"crypto/ecdh"
 	"log/slog"
 	"path/filepath"
 	"sync"
@@ -55,6 +56,8 @@ type Service struct {
 	giving *giving
 	// copies are the projects this computer is the standby of.
 	copies copies
+	// Box is this computer's box key: a restore's data key arrives sealed for it.
+	Box func() *ecdh.PrivateKey
 }
 
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.

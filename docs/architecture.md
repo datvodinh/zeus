@@ -359,8 +359,41 @@ public key, then chunks bound to their place, so a backup that was cut short or 
 The broker writes the pieces to `<data>/backups/<project>` and notes the mark, size and time in `project_backups`.
 A project that keeps changing is backed up at most every `-backup-every` (10 min). Replacing the key makes every
 backup again; turning backups off (an empty key) deletes them all. `backup.list` says what the broker has and
-`GET /v1/backups/{project}` gives the sealed bytes to a signed-in app. Nothing restores a backup yet
-([gaps.md](gaps.md)).
+`GET /v1/backups/{project}` gives the sealed bytes to a signed-in app.
+
+A backup is restored when the project's computer is away or gone, onto another of your computers
+(`backup.restore`, `broker/backup/restore.go`). The data key never reaches the broker in the open: the app opens
+it with the key the phrase makes and seals it again for the box key of the computer that restores.
+
+```mermaid
+sequenceDiagram
+    participant A as App (has the phrase)
+    participant B as Broker
+    participant T as Computer that restores
+    A->>B: backup.list
+    B-->>A: the data key, sealed for the backup key
+    A->>B: backup.box (computer)
+    B-->>A: that computer's box key
+    Note over A: opens the data key with the phrase,<br/>seals it for the box key
+    A->>B: backup.restore (project, computer, sealed key)
+    B->>T: backup.in.begin (sealed key)
+    loop the sealed backup
+        B->>T: backup.piece
+    end
+    B->>T: copy.commit
+    Note over T: opened as it arrives,<br/>kept as a standby's copy
+    B->>T: copy.take
+    Note over T: the project runs here
+    B-->>A: done
+```
+
+The computer opens the stream as it arrives and keeps it as a standby keeps a copy; a backup that does not open
+whole, or whose head names another project, is not kept. From there the road is the one a takeover goes
+(`standby.TakeOver`): the first computer is written down to put its rows aside if it returns, the copy is opened
+into the records, the streams jump ahead, and the broker points the project at its new computer. The one
+difference is that the project is not taken for the first computer: `standby_for` stays empty and the project
+stays where it was restored. A restore is refused while the project's computer is connected, and it is in the
+audit log (`backup.restore`).
 
 ## Wire protocol
 

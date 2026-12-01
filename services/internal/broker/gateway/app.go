@@ -74,6 +74,10 @@ type Host interface {
 	// SetBackupKey sets the key backups are sealed for; Backups lists them.
 	SetBackupKey(ctx context.Context, who auth.Identity, key string) error
 	Backups(ctx context.Context) (*pb.Backups, error)
+	// BoxKey is the key a connected computer takes sealed messages on; RestoreBackup has a computer run a project
+	// from its backup.
+	BoxKey(machine string) (*pb.BoxKey, error)
+	RestoreBackup(ctx context.Context, who auth.Identity, r *pb.BackupRestore) error
 }
 
 func New(q *store.Queries, log Streams, publicURL string, parts Parts, host Host) *App {

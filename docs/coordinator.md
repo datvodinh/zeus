@@ -59,8 +59,9 @@ half a minute of a change while both machines are connected
 ([architecture.md](architecture.md#the-standbys-copy)). 
 
 Apart from the standby, the broker can keep a sealed backup of each project that only your recovery phrase opens
-([architecture.md](architecture.md#the-sealed-backup)). It is made on the project's machine and nothing restores
-one yet.
+([architecture.md](architecture.md#the-sealed-backup)). It is made on the project's machine. When that machine is away or
+gone, the project is restored from it onto another of your machines (`backup.restore`) and stays there; the first
+machine puts its own rows aside if it returns.
 
 When the project's machine has been away for `-standby-after` (2 minutes), the standby opens its copy and runs the
 project: the row names the standby as `coordinator_machine`, the first machine as `standby_for`, and the state is

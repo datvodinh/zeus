@@ -407,7 +407,7 @@ func (x *Settings) GetNetwork() *NetworkSettings {
 
 // BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
 // the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
-// can. Empty turns backups off; the ones kept stay until a new key replaces them. Answers Backups.
+// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 type BackupKeySet struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PublicKey     string                 `protobuf:"bytes,1,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
@@ -545,11 +545,14 @@ func (x *Backups) GetBackups() []*Backup {
 // Backup is one project's newest backup: when it was made, its size sealed, and the start of the hash of the key it
 // is sealed for (hex), so an app can tell a backup made for an older phrase.
 type Backup struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
-	AtMs          int64                  `protobuf:"varint,2,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
-	Bytes         int64                  `protobuf:"varint,3,opt,name=bytes,proto3" json:"bytes,omitempty"`
-	KeyId         string                 `protobuf:"bytes,4,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	AtMs    int64                  `protobuf:"varint,2,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	Bytes   int64                  `protobuf:"varint,3,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	KeyId   string                 `protobuf:"bytes,4,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	// The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
+	// computer that restores.
+	SealedKey     []byte `protobuf:"bytes,5,opt,name=sealed_key,json=sealedKey,proto3" json:"sealed_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -612,6 +615,123 @@ func (x *Backup) GetKeyId() string {
 	return ""
 }
 
+func (x *Backup) GetSealedKey() []byte {
+	if x != nil {
+		return x.SealedKey
+	}
+	return nil
+}
+
+// BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
+// Answers BoxKey.
+type BackupBox struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Machine       string                 `protobuf:"bytes,1,opt,name=machine,proto3" json:"machine,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackupBox) Reset() {
+	*x = BackupBox{}
+	mi := &file_protocol_v1_settings_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupBox) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupBox) ProtoMessage() {}
+
+func (x *BackupBox) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_settings_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackupBox.ProtoReflect.Descriptor instead.
+func (*BackupBox) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_settings_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *BackupBox) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+// BackupRestore restores a project from its backup onto one of your computers, when the computer that held it is
+// away or removed. key is the backup's data key sealed for that computer's box key (HPKE as for the backup, under
+// the info "backup-restore-v1\n<project>\n<machine>"); the broker carries the sealed backup and cannot open it.
+// Answers Ok once the project runs there.
+type BackupRestore struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Machine       string                 `protobuf:"bytes,2,opt,name=machine,proto3" json:"machine,omitempty"`
+	Key           []byte                 `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackupRestore) Reset() {
+	*x = BackupRestore{}
+	mi := &file_protocol_v1_settings_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupRestore) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupRestore) ProtoMessage() {}
+
+func (x *BackupRestore) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_settings_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackupRestore.ProtoReflect.Descriptor instead.
+func (*BackupRestore) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_settings_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *BackupRestore) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *BackupRestore) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *BackupRestore) GetKey() []byte {
+	if x != nil {
+		return x.Key
+	}
+	return nil
+}
+
 // NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
 type NetworkSettings struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -624,7 +744,7 @@ type NetworkSettings struct {
 
 func (x *NetworkSettings) Reset() {
 	*x = NetworkSettings{}
-	mi := &file_protocol_v1_settings_proto_msgTypes[10]
+	mi := &file_protocol_v1_settings_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -636,7 +756,7 @@ func (x *NetworkSettings) String() string {
 func (*NetworkSettings) ProtoMessage() {}
 
 func (x *NetworkSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_settings_proto_msgTypes[10]
+	mi := &file_protocol_v1_settings_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -649,7 +769,7 @@ func (x *NetworkSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetworkSettings.ProtoReflect.Descriptor instead.
 func (*NetworkSettings) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_settings_proto_rawDescGZIP(), []int{10}
+	return file_protocol_v1_settings_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *NetworkSettings) GetBlocked() []string {
@@ -680,7 +800,7 @@ type CoordinatorHost struct {
 
 func (x *CoordinatorHost) Reset() {
 	*x = CoordinatorHost{}
-	mi := &file_protocol_v1_settings_proto_msgTypes[11]
+	mi := &file_protocol_v1_settings_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -692,7 +812,7 @@ func (x *CoordinatorHost) String() string {
 func (*CoordinatorHost) ProtoMessage() {}
 
 func (x *CoordinatorHost) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_settings_proto_msgTypes[11]
+	mi := &file_protocol_v1_settings_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -705,7 +825,7 @@ func (x *CoordinatorHost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordinatorHost.ProtoReflect.Descriptor instead.
 func (*CoordinatorHost) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_settings_proto_rawDescGZIP(), []int{11}
+	return file_protocol_v1_settings_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CoordinatorHost) GetHarness() string {
@@ -784,12 +904,20 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\aBackups\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\x12-\n" +
-	"\abackups\x18\x02 \x03(\v2\x13.protocol.v1.BackupR\abackups\"d\n" +
+	"\abackups\x18\x02 \x03(\v2\x13.protocol.v1.BackupR\abackups\"\x83\x01\n" +
 	"\x06Backup\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x13\n" +
 	"\x05at_ms\x18\x02 \x01(\x03R\x04atMs\x12\x14\n" +
 	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\x12\x15\n" +
-	"\x06key_id\x18\x04 \x01(\tR\x05keyId\"\xb9\x01\n" +
+	"\x06key_id\x18\x04 \x01(\tR\x05keyId\x12\x1d\n" +
+	"\n" +
+	"sealed_key\x18\x05 \x01(\fR\tsealedKey\"%\n" +
+	"\tBackupBox\x12\x18\n" +
+	"\amachine\x18\x01 \x01(\tR\amachine\"U\n" +
+	"\rBackupRestore\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x18\n" +
+	"\amachine\x18\x02 \x01(\tR\amachine\x12\x10\n" +
+	"\x03key\x18\x03 \x01(\fR\x03key\"\xb9\x01\n" +
 	"\x0fNetworkSettings\x12\x18\n" +
 	"\ablocked\x18\x01 \x03(\tR\ablocked\x12M\n" +
 	"\vlisted_only\x18\x02 \x03(\v2,.protocol.v1.NetworkSettings.ListedOnlyEntryR\n" +
@@ -815,7 +943,7 @@ func file_protocol_v1_settings_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_settings_proto_rawDescData
 }
 
-var file_protocol_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_protocol_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_protocol_v1_settings_proto_goTypes = []any{
 	(*AgentList)(nil),       // 0: protocol.v1.AgentList
 	(*AgentSet)(nil),        // 1: protocol.v1.AgentSet
@@ -827,22 +955,24 @@ var file_protocol_v1_settings_proto_goTypes = []any{
 	(*BackupList)(nil),      // 7: protocol.v1.BackupList
 	(*Backups)(nil),         // 8: protocol.v1.Backups
 	(*Backup)(nil),          // 9: protocol.v1.Backup
-	(*NetworkSettings)(nil), // 10: protocol.v1.NetworkSettings
-	(*CoordinatorHost)(nil), // 11: protocol.v1.CoordinatorHost
-	nil,                     // 12: protocol.v1.Settings.EnvDefaultsEntry
-	nil,                     // 13: protocol.v1.Settings.EnvInboundEntry
-	nil,                     // 14: protocol.v1.NetworkSettings.ListedOnlyEntry
-	(*Agent)(nil),           // 15: protocol.v1.Agent
+	(*BackupBox)(nil),       // 10: protocol.v1.BackupBox
+	(*BackupRestore)(nil),   // 11: protocol.v1.BackupRestore
+	(*NetworkSettings)(nil), // 12: protocol.v1.NetworkSettings
+	(*CoordinatorHost)(nil), // 13: protocol.v1.CoordinatorHost
+	nil,                     // 14: protocol.v1.Settings.EnvDefaultsEntry
+	nil,                     // 15: protocol.v1.Settings.EnvInboundEntry
+	nil,                     // 16: protocol.v1.NetworkSettings.ListedOnlyEntry
+	(*Agent)(nil),           // 17: protocol.v1.Agent
 }
 var file_protocol_v1_settings_proto_depIdxs = []int32{
-	15, // 0: protocol.v1.AgentSet.agent:type_name -> protocol.v1.Agent
-	15, // 1: protocol.v1.Agents.agents:type_name -> protocol.v1.Agent
-	11, // 2: protocol.v1.Settings.coordinator_hosts:type_name -> protocol.v1.CoordinatorHost
-	12, // 3: protocol.v1.Settings.env_defaults:type_name -> protocol.v1.Settings.EnvDefaultsEntry
-	13, // 4: protocol.v1.Settings.env_inbound:type_name -> protocol.v1.Settings.EnvInboundEntry
-	10, // 5: protocol.v1.Settings.network:type_name -> protocol.v1.NetworkSettings
+	17, // 0: protocol.v1.AgentSet.agent:type_name -> protocol.v1.Agent
+	17, // 1: protocol.v1.Agents.agents:type_name -> protocol.v1.Agent
+	13, // 2: protocol.v1.Settings.coordinator_hosts:type_name -> protocol.v1.CoordinatorHost
+	14, // 3: protocol.v1.Settings.env_defaults:type_name -> protocol.v1.Settings.EnvDefaultsEntry
+	15, // 4: protocol.v1.Settings.env_inbound:type_name -> protocol.v1.Settings.EnvInboundEntry
+	12, // 5: protocol.v1.Settings.network:type_name -> protocol.v1.NetworkSettings
 	9,  // 6: protocol.v1.Backups.backups:type_name -> protocol.v1.Backup
-	14, // 7: protocol.v1.NetworkSettings.listed_only:type_name -> protocol.v1.NetworkSettings.ListedOnlyEntry
+	16, // 7: protocol.v1.NetworkSettings.listed_only:type_name -> protocol.v1.NetworkSettings.ListedOnlyEntry
 	8,  // [8:8] is the sub-list for method output_type
 	8,  // [8:8] is the sub-list for method input_type
 	8,  // [8:8] is the sub-list for extension type_name
@@ -862,7 +992,7 @@ func file_protocol_v1_settings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_settings_proto_rawDesc), len(file_protocol_v1_settings_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -59,7 +59,7 @@ message Settings {
 
 // BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
 // the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
-// can. Empty turns backups off; the ones kept stay until a new key replaces them. Answers Backups.
+// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 message BackupKeySet {
   string public_key = 1;
 }
@@ -80,6 +80,25 @@ message Backup {
   int64 at_ms = 2;
   int64 bytes = 3;
   string key_id = 4;
+  // The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
+  // computer that restores.
+  bytes sealed_key = 5;
+}
+
+// BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
+// Answers BoxKey.
+message BackupBox {
+  string machine = 1;
+}
+
+// BackupRestore restores a project from its backup onto one of your computers, when the computer that held it is
+// away or removed. key is the backup's data key sealed for that computer's box key (HPKE as for the backup, under
+// the info "backup-restore-v1\n<project>\n<machine>"); the broker carries the sealed backup and cannot open it.
+// Answers Ok once the project runs there.
+message BackupRestore {
+  string project = 1;
+  string machine = 2;
+  bytes key = 3;
 }
 
 // NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.

@@ -97,11 +97,15 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	_ = s.saveMarks(marks)
 	_ = store.Delete(t.Project)
 	bg := context.WithoutCancel(ctx)
-	if t.For != "" && !s.online.Is(t.For) {
-		sd.MachineLost(bg, t.For, "its computer stayed away and the standby took the project")
+	lost, why := t.For, "its computer stayed away and the standby took the project"
+	if t.Lost != "" {
+		lost, why = t.Lost, "its computer is gone and the project was restored from its backup"
+	}
+	if lost != "" && !s.online.Is(lost) {
+		sd.MachineLost(bg, lost, why)
 	}
 	sd.Coordinator.HostMoved(bg, t.Project)
-	s.log.Info("standby took a project over", "project", t.Project, "for", t.For)
+	s.log.Info("a kept copy of a project runs here now", "project", t.Project, "for", t.For, "lost", t.Lost)
 	return nil
 }
 

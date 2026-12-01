@@ -36,6 +36,8 @@ type keeping struct {
 	put    chan struct{}
 	failed error
 	limit  *time.Timer
+	// sealed is a backup being restored: its pieces are the sealed bytes, opened here on their way in.
+	sealed bool
 }
 
 // copyMark is the state a project here is in.
@@ -109,6 +111,8 @@ func (s *Service) keep(f *pb.HostFrame) ([]byte, error) {
 		return nil, c.store.Delete(string(f.Body))
 	case tunnel.KindCopyBegin:
 		return nil, s.keepBegin(f.Body)
+	case tunnel.KindBackupInBegin:
+		return nil, s.backupIn(f.Body)
 	case tunnel.KindCopyAbort:
 		s.keepDrop()
 		return nil, nil
@@ -118,7 +122,14 @@ func (s *Service) keep(f *pb.HostFrame) ([]byte, error) {
 		return nil, wire.Errf("failed_precondition", "no copy is on its way here")
 	}
 	switch f.Kind {
-	case tunnel.KindCopyPiece:
+	case tunnel.KindCopyPiece, tunnel.KindBackupPiece:
+		if k.sealed != (f.Kind == tunnel.KindBackupPiece) {
+			return nil, wire.Errf("failed_precondition", "that piece is not of what is on its way here")
+		}
+		if k.sealed {
+			_, err := k.in.Write(f.Body)
+			return nil, err
+		}
 		return nil, record(k.in, f.Body)
 	case tunnel.KindCopyCommit:
 		if string(f.Body) != k.begin.Project {

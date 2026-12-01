@@ -21,6 +21,7 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/backup"
 	"example.com/app/services/internal/broker/github"
+	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
@@ -227,8 +228,12 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.moves = newMoves(s)
-	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, logger)
 	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
+	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, backup.Hooks{
+		Online: s.online.Is,
+		Open:   s.moves.open,
+		Take:   func(ctx context.Context, p homes.Held) error { return s.standby.TakeOver(ctx, p, false) },
+	}, logger)
 	s.Projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.

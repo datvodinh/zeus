@@ -94,24 +94,52 @@ func (s *Writer) chunk(plain []byte, last bool) error {
 	return err
 }
 
-// Open writes the plain stream in r to w, for the holder of the box key's private half.
-func Open(r io.Reader, key *ecdh.PrivateKey, info string, w io.Writer) error {
+// Head is the start of a sealed stream: the data key as it is sealed for the box key, and the nonce prefix.
+type Head struct {
+	Sealed, Prefix []byte
+}
+
+// ReadHead reads the start of a sealed stream.
+func ReadHead(r io.Reader) (*Head, error) {
 	head := make([]byte, len(magic)+2)
 	if _, err := io.ReadFull(r, head); err != nil || string(head[:len(magic)]) != magic {
-		return errors.New("not a sealed stream")
+		return nil, errors.New("not a sealed stream")
 	}
-	sealed := make([]byte, binary.BigEndian.Uint16(head[len(magic):]))
-	prefix := make([]byte, 8)
-	if _, err := io.ReadFull(r, sealed); err != nil {
-		return err
+	h := &Head{Sealed: make([]byte, binary.BigEndian.Uint16(head[len(magic):])), Prefix: make([]byte, 8)}
+	if _, err := io.ReadFull(r, h.Sealed); err != nil {
+		return nil, errors.New("the sealed stream was cut short")
 	}
-	if _, err := io.ReadFull(r, prefix); err != nil {
-		return err
+	if _, err := io.ReadFull(r, h.Prefix); err != nil {
+		return nil, errors.New("the sealed stream was cut short")
 	}
-	data, err := sealbox.Open(key, info, sealed)
+	return h, nil
+}
+
+// Open writes the plain stream in r to w, for the holder of the box key's private half.
+func Open(r io.Reader, key *ecdh.PrivateKey, info string, w io.Writer) error {
+	h, err := ReadHead(r)
 	if err != nil {
 		return err
 	}
+	data, err := sealbox.Open(key, info, h.Sealed)
+	if err != nil {
+		return err
+	}
+	return h.Body(r, data, w)
+}
+
+// OpenWith writes the plain stream in r to w for someone who was handed its data key.
+func OpenWith(r io.Reader, data []byte, w io.Writer) error {
+	h, err := ReadHead(r)
+	if err != nil {
+		return err
+	}
+	return h.Body(r, data, w)
+}
+
+// Body writes what follows the head, opened with the data key.
+func (h *Head) Body(r io.Reader, data []byte, w io.Writer) error {
+	prefix := h.Prefix
 	a, err := newAEAD(data)
 	if err != nil {
 		return err

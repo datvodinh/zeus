@@ -143,7 +143,8 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.moveOut(ctx, f)
 	case tunnel.KindCopyMark:
 		return s.copyMark(ctx, string(f.Body))
-	case tunnel.KindCopyBegin, tunnel.KindCopyPiece, tunnel.KindCopyCommit, tunnel.KindCopyAbort, tunnel.KindCopyList, tunnel.KindCopyDrop:
+	case tunnel.KindCopyBegin, tunnel.KindCopyPiece, tunnel.KindCopyCommit, tunnel.KindCopyAbort, tunnel.KindCopyList, tunnel.KindCopyDrop,
+		tunnel.KindBackupInBegin, tunnel.KindBackupPiece:
 		return s.keep(f)
 	case tunnel.KindCopyTake, tunnel.KindCopyAside, tunnel.KindCopyReturn:
 		return s.takeover(ctx, f)

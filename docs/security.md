@@ -222,6 +222,13 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   computer takes the key from the broker's word, so a broker that is taken over could name a key of its own and
   read the backups made after that (the same broker could ask for a standby's copy); the phrase screens will
   have the computer check the key against the app that made it ([gaps.md](gaps.md)).
+- **A restore hands the data key from the app to one computer.** The app opens the backup's data key with the
+  phrase and seals it for the box key of the computer that restores, under an info that names the project and
+  that computer, so the sealed key is of no use for another computer or another project. The broker carries it
+  and the sealed backup and opens neither. The computer keeps the backup only if every chunk opens and it is the
+  project asked for. The app gets the box key from the broker with the computer's certificate and signature
+  (`BoxKey`); an app that does not check them against the broker's CA would seal for whatever key a broker
+  that is taken over names ([gaps.md](gaps.md)).
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.
