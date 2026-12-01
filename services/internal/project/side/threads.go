@@ -9,6 +9,7 @@ import (
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/project/sessions"
 	"example.com/app/services/internal/project/threads"
+	"example.com/app/services/internal/seam"
 )
 
 // threadsHost is what the threads package needs from the broker.
@@ -94,6 +95,14 @@ func (h chatHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.
 
 func (h chatHost) Machines(ctx context.Context) ([]*pb.Machine, error) {
 	return h.s.control.Machines(ctx)
+}
+
+func (h chatHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {
+	return h.s.control.Projects(ctx)
+}
+
+func (h chatHost) MessageProject(ctx context.Context, m seam.ProjectMessage) error {
+	return h.s.control.MessageProject(ctx, m)
 }
 
 func (h chatHost) HostChanged(ctx context.Context, project string, machines ...string) {

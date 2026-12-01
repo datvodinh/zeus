@@ -54,7 +54,13 @@ func (r repoClient) Merge(ctx context.Context, n int, sha string) error {
 
 // repo answers a question about one repository: its first arguments are the repository and the token.
 func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
-	on := s.GitHub.On(a.str(), a.str())
+	// The token is a stand-in the asking computer was given: the broker uses the value behind it.
+	repo, tok := a.str(), a.str()
+	if s.Stands != nil {
+		host, _ := ctx.Value(fromHost{}).(string)
+		tok = s.Stands.Token(host, tok)
+	}
+	on := s.GitHub.On(repo, tok)
 	switch method {
 	case "github.repo.open":
 		var p seam.NewPull

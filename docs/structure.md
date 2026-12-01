@@ -108,7 +108,7 @@ and the broker can keep only the control side. The control side is `internal/bro
 | --- | --- | --- |
 | Control (`internal/broker`) | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `logins`, `models`, `push`, `github`, `web` | Who you are, your computers, your secrets |
 | Project (`internal/project`) | `side`, `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `carry`, `projects`, `forge`, `desktops`, `nodes`, `agents` | The work and its records |
-| Edge (`internal/broker`) | `gateway`, `relay`, `homes`, `standby`, `backup` | `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
+| Edge (`internal/broker`) | `workspaces`, `gateway`, `relay`, `homes`, `standby`, `backup` | `workspaces` is the front of the broker: the listeners, sign-in, the list of workspaces and a `broker.Server` for each. `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
 | Shared (`internal`) | `db`, `eventlog`, `computers`, `seam` (with `seam/remote`, the seam carried between two computers) | The schema and its queries, the event log, the connected computers and their facts, and the seam between the sides |
 
 The control side never imports the project side (`control-no-project` in depguard; add each new broker package to
@@ -123,7 +123,8 @@ other request stays in the gateway's own switch (sign-in, computers, secrets). T
 carries when the assembly runs on another computer. Besides the seam, the assembly asks its runner for `side.Control`:
 the list of computers, a pairing decision, and a push to the owner's phones. What the project side takes
 from the control side is written down in `internal/seam`, as interfaces the broker implements in process today and
-the relay and the grants carry later: leases (`seam.Leases`), shared sign-ins (`seam.Logins`), credentials
+the relay carries for a project on its computer, where a secret crosses only as a stand-in against a signed grant
+(`seam/remote/grant.go`, `broker/grants`): leases (`seam.Leases`), shared sign-ins (`seam.Logins`), credentials
 (`seam.Credentials`), model lists (`seam.Models`), the passkey step-up (`seam.StepUp`), which computer an HTTP
 request comes from (`seam.Certs`) and GitHub (`seam.GitHub`). Who is asking is `common/who.Identity`, and the
 connected computers are `computers.Online`.

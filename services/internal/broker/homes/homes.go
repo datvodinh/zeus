@@ -165,7 +165,7 @@ func (s *Service) serve(ctx context.Context, h *home, f *pb.HostFrame) ([]byte, 
 		go s.Sync(context.WithoutCancel(ctx))
 		return nil, nil
 	case tunnel.KindControl:
-		return s.control.Answer(ctx, f.Body)
+		return s.control.Answer(remote.From(ctx, h.d.ID), f.Body)
 	case tunnel.KindMachineEvent:
 		return nil, s.toMachine(ctx, h, f)
 	case tunnel.KindEmit:

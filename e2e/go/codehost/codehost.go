@@ -36,9 +36,11 @@ type Host struct {
 	appID   string
 	Root    string
 
-	Mu        sync.Mutex
-	n         int
-	Tokens    map[string][]string
+	Mu     sync.Mutex
+	n      int
+	Tokens map[string][]string
+	// ReadOnly are the tokens that read their repositories and cannot push.
+	ReadOnly  map[string]bool
 	TokenAsks [][]string
 	Opened    []map[string]any
 	Pushes    []string
@@ -52,7 +54,7 @@ func Start(t *testing.T, owner string, repos ...string) *Host {
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := &Host{t: t, key: key, appID: "4242", Root: t.TempDir(), Tokens: map[string][]string{}}
+	g := &Host{t: t, key: key, appID: "4242", Root: t.TempDir(), Tokens: map[string][]string{}, ReadOnly: map[string]bool{}}
 	g.keyFile = filepath.Join(t.TempDir(), "app.pem")
 	_ = os.WriteFile(g.keyFile, pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)}), 0o600)
 	for _, r := range repos {
@@ -109,7 +111,10 @@ func Start(t *testing.T, owner string, repos ...string) *Host {
 			http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
 			return
 		}
-		_, _ = fmt.Fprint(w, repoAllows(g.API))
+		g.Mu.Lock()
+		push := !g.ReadOnly[strings.TrimPrefix(r.Header.Get("Authorization"), "token ")]
+		g.Mu.Unlock()
+		_, _ = fmt.Fprintf(w, repoAllows(g.API), push)
 	})
 	mux.HandleFunc("POST /repos/{o}/{r}/pulls", func(w http.ResponseWriter, r *http.Request) {
 		repo := r.PathValue("o") + "/" + r.PathValue("r")

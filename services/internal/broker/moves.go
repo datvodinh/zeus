@@ -86,8 +86,8 @@ func (m *moves) done(project, machine string, start time.Time, err error) {
 
 // open asks a computer how it is, which has it open its records.
 func (m *moves) open(ctx context.Context, machine string) {
-	var user string
-	if err := m.s.pool.QueryRow(ctx, `SELECT id FROM users ORDER BY created_at LIMIT 1`).Scan(&user); err != nil {
+	user := m.s.owner(ctx)
+	if user == "" {
 		return
 	}
 	go func() {

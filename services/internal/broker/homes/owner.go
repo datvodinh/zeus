@@ -68,7 +68,24 @@ func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *p
 	if err := proto.Unmarshal(res, out); err != nil {
 		return nil, wire.Errf("internal", "the project's computer sent an answer that does not parse")
 	}
+	// The secrets it granted this computer: it sent stand-ins, and the values go in here (broker/grants).
+	s.control.Fill(owner, machine, out)
 	return out, nil
+}
+
+// Names are the projects your computers hold, by id: the ones heard of since the broker started, and the ones
+// whose computer is away.
+func (s *Service) Names(ctx context.Context) map[string]string {
+	out := map[string]string{}
+	for _, pr := range s.AwayProjects(ctx) {
+		out[pr.Id] = pr.Name
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, pr := range s.rows {
+		out[id] = pr.Name
+	}
+	return out
 }
 
 // RunningHomes is every computer whose project side runs.

@@ -56,6 +56,11 @@ flowchart LR
 
 Code: `services/internal/broker/auth`.
 
+- **Workspaces.** A person belongs to one workspace and a session's identity names it; the broker hands a
+  signed-in request only to that workspace's server ([architecture.md](architecture.md#workspaces)). A workspace
+  beside the first is made by the operator (`broker workspace add`), whose one-time link (stored hashed) claims it
+  the same way, once (`-workspaces=false` turns that off). The GitHub App is shared: a workspace beside the first
+  gets its tokens only for repositories its own GitHub connection can push to.
 - **Claiming the workspace.** With no user, the broker writes a random `owner-setup-token` to its data folder and
   logs `<public-url>/#setup=<token>`. Only a request carrying it (constant-time compare) can create the owner, by any
   first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.
@@ -116,8 +121,10 @@ sequenceDiagram
   B-->>D: HelloResult {machine, renewed cert}
 ```
 
-- The broker runs its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert and every
-  machine's client cert are signed by it.
+- Each workspace has its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert for that
+  workspace and every one of its machines' client certs are signed by it, so a certificate from one workspace is
+  nothing in another. A machine names its workspace's CA in the TLS server name and checks that the broker's
+  certificate is a server's from that CA ([architecture.md](architecture.md#workspaces)).
 - A setup code is 8 characters from an alphabet without look-alikes, stored hashed (SHA-256), one use, 10 minutes.
   The `#fingerprint` part pins the CA (first 16 base32 characters of SHA-256 over its certificate), so a daemon
   pairing over an untrusted network cannot be pointed at another server.
@@ -200,6 +207,9 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   the content type, the range and cache conditions and the checkpoint's description go on; cookies and tokens stay
   at the broker. The broker sees the body
   in passing, as it sees every relayed message, and keeps none of it.
+- **No secret value goes to the computer that holds a project.** What its project side asks the broker for a run
+  (a provider key, a task secret, a GitHub token) is answered with a stand-in against a grant it signs, and the
+  broker puts the value in only on the way to the computer that runs the agent (Secrets, below).
 - **A project the broker held crosses in the clear inside the tunnel.** Its rows and its blobs go to the
   coordinator's computer over that computer's own connection (TLS with its client certificate). A blob is opened
   with the broker's blob key and sealed again with the computer's; the broker deletes its rows and blobs once the
@@ -295,7 +305,7 @@ The vault holds what you gave the broker to hand out: API keys, env vars, SSH ke
 harness subscription sign-in: those are kept on one of your own computers (Sealed sign-ins, above).
 
 Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/credentials`
-(`LeaseSecrets`), `services/internal/project/threads/leases.go` (`RunLease`).
+(`LeaseSecrets`), `services/internal/broker/grants`, `services/internal/project/threads/leases.go` (`RunLease`).
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
   with a random nonce and the credential's `kind/name/env` as additional data, so a sealed value cannot be moved to
@@ -323,6 +333,31 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   matches the **machine's** environment and whose machine and agent scopes allow this run, as an environment
   variable (`openrouter/api-key` becomes `OPENROUTER_API_KEY`). No card: a thread may lease any secret of its own
   environment by name, and another environment's is never offered.
+- **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
+  never has a value (`services/internal/broker/grants`, `services/internal/seam/remote/grant.go`). When its project
+  side asks the broker for a key, a task secret or a GitHub token, the question carries a grant: the computer the
+  secret is for, an expiry a minute away, and a signature by the asking computer's machine key over
+  `secret-grant-v1`, the question, that computer and the expiry. The broker checks it against the key the computer
+  paired with and answers with a stand-in, a random name for the value. It puts the value in the stand-in's place
+  only in two spots: in the lease or git credential it passes on from that computer to the computer the grant names,
+  and when that same computer has the broker use a GitHub token at GitHub. A stand-in is good for five minutes, is
+  worth nothing to any other computer, and one that reaches a computer it was not granted to is dropped. A question
+  with no grant gets no secret. Each grant is audited (`secret.grant`: who granted, what, to which computer).
+  What this does not stop: the computer that holds a project decides its runs, so it can grant a secret to any of
+  your computers the credential's own scope allows, itself included. It cannot read a value it grants to another.
+
+  ```mermaid
+  sequenceDiagram
+    participant R as Computer that runs the agent
+    participant B as Broker (vault)
+    participant C as Computer that holds the project
+    R->>B: lease for run r
+    B->>C: passes the request on
+    C->>B: which key? + grant signed for R
+    B-->>C: stand-in
+    C-->>B: lease with the stand-in
+    B-->>R: lease with the value
+  ```
 - **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited. The
   expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
   process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
@@ -426,6 +461,11 @@ instructions)". Each thread's inbound setting (`accept`, `ask`, `refuse`; `accep
 whether a peer message is delivered, held as a `peer_message` Inbox card, or refused. Only you can loosen it. Loop
 limits: 5 rounds per conversation, 4 hops, 10 sends per minute, an inbox cap of 50, spawn depth 3, 8 open threads per starting thread, waits up to 300 s.
 Steering a running turn is allowed only for the coordinator, the thread that started it or you.
+
+Coordinators of your projects message each other the same way (`message_project`, `services/internal/project/chat/across.go`):
+labeled `peer`, read as information and never as an approval, 5 messages to one project until you speak again and
+10 a minute. The broker passes a message on only from the computer that holds the sending project, to a project of
+the same workspace ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
 
 ## Capability nodes
 

@@ -3,12 +3,15 @@ package broker
 
 import (
 	"context"
+	"crypto/ed25519"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/services/internal/broker/credentials"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/gateway"
+	"example.com/app/services/internal/broker/github"
+	"example.com/app/services/internal/broker/grants"
 	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
@@ -55,6 +58,11 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	online := computers.NewOnline()
 	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
 	var f features
+	// The GitHub App is the broker's: a workspace beside the first uses it only where its own connection can push.
+	gh := forgeGitHub{api: cfg.GitHubAPIURL, app: github.NewGate(s.gh, cfg.GitHubAPIURL, s.first, func(ctx context.Context) string {
+		v, _ := s.lease.Named(ctx, "github_token", "github", "")
+		return v
+	})}
 	// The control side first. Its hosts reach the project side through s, once it is built below.
 	f.online = online
 	f.installs = fleet.NewInstalls(fleet.InstallConfig{PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir}, q, online, s.logger)
@@ -72,13 +80,22 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	}, side.Deps{
 		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Online: online, Logger: s.logger,
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth,
-		GitHub: forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}, Control: controlHost{s}, Elsewhere: elsewhere{s},
+		GitHub: gh, Control: controlHost{s}, Elsewhere: elsewhere{s},
 	})
 	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
-	gh := forgeGitHub{app: s.gh, api: cfg.GitHubAPIURL}
 	f.homes = homes.New(pool, online, s.log, eventlog.InboxStream, projects.Stream, &remote.Server{
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth, GitHub: gh,
 		Control: controlHost{s}, Online: online,
+		// A project's computer gets stand-ins for the secrets it grants, never their values (broker/grants).
+		Stands: grants.New(),
+		Audit:  func(ctx context.Context, actor, action string, detail any) { s.Audit(ctx, actor, action, detail) },
+		Key: func(ctx context.Context, machine string) ed25519.PublicKey {
+			m, err := q.GetMachine(ctx, machine)
+			if err != nil {
+				return nil
+			}
+			return m.PublicKey
+		},
 	}, s.logger)
 	f.homes.MachinesChanged = controlHost{s}.MachinesChanged
 	f.homes.PullPoll, f.homes.PullIdle = cfg.PullPoll, cfg.PullIdle

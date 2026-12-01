@@ -27,6 +27,9 @@ type RawDaemon struct {
 	Wakes chan *pb.Wake
 	// Relays are the relayed calls the broker passed to this computer.
 	Relays chan *pb.RelayRequest
+	// Frames are the frames the broker sent this computer as one that holds projects (Control reads its replies).
+	Frames chan *pb.HostFrame
+	key    ed25519.PrivateKey
 }
 
 // Raw connects as this machine (stop its daemon first: a second session replaces the first) and says hello.
@@ -55,13 +58,19 @@ func (m *Machine) Raw(b *Broker) *RawDaemon {
 		m.t.Fatalf("raw daemon dial: %v", err)
 	}
 	nonce := make(chan string, 1)
-	d := &RawDaemon{t: m, Wakes: make(chan *pb.Wake, 64), Relays: make(chan *pb.RelayRequest, 64)}
+	d := &RawDaemon{t: m, key: key, Wakes: make(chan *pb.Wake, 64), Relays: make(chan *pb.RelayRequest, 64), Frames: make(chan *pb.HostFrame, 256)}
 	d.conn = newConn(ws, func(ev *pb.Event) {
 		if w := ev.GetWake(); w != nil {
 			d.Wakes <- w
 		}
 		if r := ev.GetRelayRequest(); r != nil {
 			d.Relays <- r
+		}
+		if f := ev.GetHostFrame(); f != nil {
+			select {
+			case d.Frames <- f:
+			default:
+			}
 		}
 		if c := ev.GetChallenge(); c != nil {
 			select {

@@ -52,6 +52,9 @@ type Logins interface {
 type Credentials interface {
 	RecordLease(ctx context.Context, kind, name, env string, r store.Run, exp time.Time)
 	LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, env map[string]string)
+	// Scopes are the secrets of an environment by name, with the computers and agents each is for: never a value.
+	// Placement reads them to know which computer can have what a thread needs.
+	Scopes(ctx context.Context, env string) []store.ListCredentialsForEnvRow
 }
 
 // Models are the model lists each harness reported.

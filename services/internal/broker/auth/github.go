@@ -109,7 +109,7 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 	var uid string
 	if u, err := a.q.UserByGitHub(ctx, ptext(gid)); err == nil {
 		uid = u.ID
-	} else if a.ownerCount(ctx) == 0 && a.setupOK(st.setup) {
+	} else if ws, ok := a.claim(ctx, st.setup); ok {
 		name := user.Name
 		if name == "" {
 			name = user.Login
@@ -119,7 +119,7 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 		if validEmail(user.Email) {
 			email = ptext(strings.ToLower(user.Email))
 		}
-		if err := a.q.CreateUserWith(ctx, store.CreateUserWithParams{ID: uid, Name: name, Email: email, GithubID: ptext(gid), GithubLogin: user.Login}); err != nil {
+		if err := a.q.CreateUserWith(ctx, store.CreateUserWithParams{ID: uid, Name: name, Email: email, GithubID: ptext(gid), GithubLogin: user.Login, WorkspaceID: ws}); err != nil {
 			a.back(w, r, "error:couldn't create the owner")
 			return
 		}

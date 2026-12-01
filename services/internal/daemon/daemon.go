@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"crypto/ecdh"
+	"crypto/ed25519"
 	"crypto/x509"
 	"errors"
 	"log/slog"
@@ -120,6 +121,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	}, log)
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.call, log)
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
+	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil

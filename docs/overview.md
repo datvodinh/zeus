@@ -46,20 +46,20 @@ Settings (contract section 7).
 
 ## Tenancy
 
-The system is **single-tenant**: one broker, one database and one data folder per owner. There is no workspace id in
-the schema, no invite flow, and no per-tenant isolation inside a broker.
+A broker serves **several workspaces**, each apart from the others by construction
+([architecture.md](architecture.md#workspaces), [ADR 0007](adr/0007-coordinator-on-your-machine.md)): its own
+schema in the database, its own data folder, its own CA and vault key, and its own server inside the broker. A
+workspace has one owner today.
 
-- The first person to open the setup link the broker prints (`<public-url>/#setup=<token>`) becomes the owner. After
-  that, sign-in only accepts the existing user (an email code is sent only to a known address).
-- The `users` table can technically hold more than one row and approvals check "a signed-in member", but nothing adds
-  a second member today. Treat every signed-in session as the owner.
-- To run Zeus for someone else, give them their own broker (their own Postgres, data folder, CA and vault key).
+- The first workspace is the one the broker starts with: the first person to open the setup link the broker prints
+  (`<public-url>/#setup=<token>`) becomes its owner.
+- The operator makes another with `broker workspace add [name]`, which prints a one-time setup link; whoever opens
+  it becomes that workspace's owner. `-workspaces=false` (`BROKER_WORKSPACES=0`) keeps a broker to its first
+  workspace. There is no open sign-up.
+- After a workspace is claimed, sign-in only accepts its existing user (an email code is sent only to a known
+  address). One person belongs to one workspace.
 
-This is what `main` does today. [ADR 0007](adr/0007-coordinator-on-your-machine.md) replaces it: a broker that serves
-several workspaces, with each project's coordinator and history on one of the owner's machines.
-
-Until that lands: Zeus is a personal tool. Multi-member workspaces would need roles on approvals and
-credentials first (see [gaps.md](gaps.md)).
+Multi-member workspaces would need roles on approvals and credentials first (see [gaps.md](gaps.md)).
 
 ## What is built
 

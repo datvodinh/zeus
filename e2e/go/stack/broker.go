@@ -10,6 +10,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -293,4 +294,19 @@ func (b *Broker) Owner() (*Browser, *App) {
 	b.owner = br
 	app := br.Open()
 	return br, app
+}
+
+// AddWorkspace has the broker's operator make a workspace (`broker workspace add`) and returns the token of the
+// one-time setup link the command prints.
+func (b *Broker) AddWorkspace(name string) string {
+	b.t.Helper()
+	out, err := exec.Command(Bin(b.t, "broker"), "-data", b.DataDir, "-db", b.DB, "-public-url", b.URL, "workspace", "add", name).Output()
+	if err != nil {
+		b.t.Fatalf("workspace add: %v", err)
+	}
+	_, token, ok := strings.Cut(strings.TrimSpace(string(out)), "#setup=")
+	if !ok || !strings.HasPrefix(string(out), b.URL) {
+		b.t.Fatalf("workspace add printed %q", out)
+	}
+	return token
 }

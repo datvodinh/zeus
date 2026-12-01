@@ -32,12 +32,16 @@ type Control interface {
 	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
+	Projects(ctx context.Context) ([]seam.ProjectName, error)
+	MessageProject(ctx context.Context, m seam.ProjectMessage) error
 }
 
 // question is one call: the method and its arguments, each as JSON (a protobuf message as protojson).
 type question struct {
 	Method string            `json:"method"`
 	Args   []json.RawMessage `json:"args"`
+	// Grant is there when the answer is a secret (grant.go).
+	Grant *grant `json:"grant,omitempty"`
 }
 
 // Errors that cross as a code, so the asking end gets the same sentinel back.

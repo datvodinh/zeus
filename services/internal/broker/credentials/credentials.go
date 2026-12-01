@@ -233,6 +233,12 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 	}
 }
 
+// Scopes are the secrets of an environment by name and scope, without their values.
+func (s *Service) Scopes(ctx context.Context, env string) []store.ListCredentialsForEnvRow {
+	rows, _ := s.q.ListCredentialsForEnv(ctx, env)
+	return rows
+}
+
 // envName turns "openrouter/api-key" into OPENROUTER_API_KEY.
 func envName(name string) string {
 	var b strings.Builder

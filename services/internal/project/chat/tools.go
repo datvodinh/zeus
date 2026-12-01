@@ -99,6 +99,10 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			return "", err
 		}
 		return out(map[string]string{"message": id})
+	case "list_projects":
+		return s.listProjects(ctx, project)
+	case "message_project":
+		return s.messageProject(ctx, call.Wake, project, str("project"), str("text"))
 	case "list_threads":
 		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project, Column2: str("state")})
 		if err != nil {
