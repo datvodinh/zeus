@@ -13,6 +13,7 @@ code uses neutral names (ADR 0003). Status: P1 built (broker, daemon with the co
 | `crates/` | `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
 | `packages/` | `@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui` | pnpm |
 | `apps/client/` | Web app and PWA; also the desktop frontend | Vite + React |
+| `apps/landing/` | The public landing page, a static site | Vite + React |
 | `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |

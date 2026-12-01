@@ -1,0 +1,137 @@
+/* The closing section: the wall of screens behind the mascot, the closing line and the use cases. */
+.wall {
+  height: clamp(440px, 60vw, 760px);
+  overflow: hidden;
+  position: relative;
+  margin-top: clamp(10px, 2vw, 30px);
+  -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 72%, transparent);
+  mask-image: linear-gradient(transparent, #000 34%, #000 72%, transparent);
+}
+.wall .pl {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  gap: 22px;
+  width: max-content;
+  transform: translate(-50%, -50%) rotateX(52deg) rotateZ(-28deg) scale(1.15);
+  transform-style: preserve-3d;
+}
+.wall .cl {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: clamp(150px, 17vw, 230px);
+  animation: wl 60s linear infinite;
+}
+.wall .cl:nth-child(even) {
+  animation-direction: reverse;
+  animation-duration: 74s;
+}
+.wall .cl img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 393 / 852;
+  border-radius: 13% / 6%;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+@keyframes wl {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-50% - 11px));
+  }
+}
+.wallwrap {
+  perspective: 1600px;
+}
+.close {
+  padding-block: clamp(20px, 4vw, 60px) clamp(60px, 8vw, 100px);
+  text-align: center;
+}
+.close .in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+.close img.m {
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: var(--tile2);
+  padding: 14px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.close h2 {
+  font-size: clamp(40px, 8vw, 104px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+  text-wrap: balance;
+  max-width: 12ch;
+}
+.close .lede {
+  text-wrap: balance;
+}
+.imagine {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  text-align: left;
+  width: 100%;
+  margin-top: clamp(40px, 6vw, 80px);
+}
+.imagine > div {
+  background: var(--tile);
+  border-radius: 28px;
+  padding: clamp(22px, 3vw, 34px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.imagine h3 {
+  font-size: clamp(24px, 2.8vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.imagine p {
+  color: var(--mid);
+  font-size: 16px;
+}
+@media (max-width: 860px) {
+  .imagine {
+    grid-template-columns: 1fr;
+  }
+}
+.close {
+  position: relative;
+  overflow: hidden;
+  padding-block: clamp(120px, 16vw, 220px) clamp(60px, 8vw, 100px);
+}
+.close .wallwrap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(560px, 70vw, 900px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.close .wall {
+  height: 100%;
+  margin: 0;
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 60% at 50% 40%,
+    transparent 22%,
+    #000 60%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, transparent 22%, #000 60%, transparent 100%);
+}
+.close .in {
+  position: relative;
+}

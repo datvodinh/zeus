@@ -1,0 +1,178 @@
+/* The opening section and the marquee of agent tools under it. */
+.hero {
+  padding-block: clamp(92px, 9vw, 124px) 0;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: min(1300px, 170vw);
+  height: 900px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.075), transparent);
+  pointer-events: none;
+}
+.hero .in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+}
+.tagp {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font: 500 12.5px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mid);
+  background: rgb(255 255 255 / 0.06);
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+.tagp i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hi);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.hero h1 {
+  font-size: clamp(42px, 8vw, 104px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.hero h1 em {
+  font-style: normal;
+  color: #8d8d96;
+}
+.hero h1 i {
+  font-style: normal;
+  display: inline-block;
+}
+.js .hero h1 i {
+  animation: word 1s var(--ease) both;
+  animation-delay: calc(var(--w) * 70ms + 120ms);
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(3deg);
+    filter: blur(14px);
+  }
+}
+.hero .lede {
+  max-width: 52ch;
+  text-wrap: balance;
+}
+.btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.btn {
+  font-size: 16px;
+  font-weight: 600;
+  padding: 13px 22px;
+  border-radius: 999px;
+  text-decoration: none;
+  transition:
+    transform 0.2s var(--ease),
+    background 0.2s;
+}
+.btn:hover {
+  transform: translateY(-1px);
+}
+.btn.pri {
+  background: var(--hi);
+  color: var(--ink);
+}
+.stage {
+  width: 100%;
+  margin-top: clamp(24px, 3vw, 44px);
+  perspective: 1800px;
+  position: relative;
+}
+.stage .mac {
+  transform-origin: 50% 0;
+  transform: rotateX(calc(var(--t, 1) * 20deg + var(--ry, 0) * -2deg)) rotateY(calc(var(--rx, 0) * 3deg))
+    scale(calc(1 - var(--t, 1) * 0.08));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+.stage .phone {
+  position: absolute;
+  width: 21.5%;
+  right: 5%;
+  bottom: -6%;
+  transform: translate(calc(var(--rx, 0) * -14px), calc(var(--t, 1) * 90px + var(--ry, 0) * -10px));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+.hero-fade {
+  height: clamp(60px, 10vw, 140px);
+  background: linear-gradient(transparent, var(--bg));
+  margin-top: calc(-1 * clamp(60px, 10vw, 140px));
+  position: relative;
+  z-index: 3;
+}
+@media (max-width: 720px) {
+  .stage {
+    margin-top: 28px;
+    padding-bottom: 34%;
+  }
+  .stage .mac {
+    width: 160%;
+    margin-left: -30%;
+  }
+  .stage .phone {
+    width: 48%;
+    right: 26%;
+    bottom: 0;
+  }
+}
+.runs {
+  padding-block: clamp(40px, 6vw, 80px) clamp(20px, 3vw, 40px);
+  text-align: center;
+}
+.runs .eye {
+  display: block;
+  margin-bottom: 22px;
+}
+.marq {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.marq div {
+  display: flex;
+  gap: clamp(36px, 6vw, 84px);
+  width: max-content;
+  animation: marq 34s linear infinite;
+  font-size: clamp(24px, 3.4vw, 42px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #7d7d86;
+  white-space: nowrap;
+}
+.marq span:nth-child(odd) {
+  color: var(--hi);
+}
+@keyframes marq {
+  to {
+    transform: translateX(-50%);
+  }
+}

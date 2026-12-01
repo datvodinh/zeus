@@ -1,0 +1,202 @@
+/* How it works (steps beside the pinned phone) and the pinned scene where the phone turns. */
+.story .grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 6vw, 90px);
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+}
+.step {
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  opacity: 0.28;
+  transition: opacity 0.5s;
+}
+.step.on {
+  opacity: 1;
+}
+.step .n {
+  font: 500 13px var(--mono);
+  color: var(--low);
+  letter-spacing: 0.1em;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.step .n::after {
+  content: "";
+  width: 44px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--rule);
+  transition:
+    background 0.5s,
+    width 0.5s var(--ease);
+}
+.step.on .n::after {
+  background: var(--hi);
+  width: 88px;
+}
+.step h3 {
+  font-size: clamp(34px, 5vw, 68px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  text-wrap: balance;
+  max-width: 13ch;
+}
+.step p {
+  color: var(--mid);
+  font-size: clamp(16.5px, 1.5vw, 19.5px);
+  max-width: 38ch;
+}
+.step .phone {
+  display: none;
+}
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pin .phone {
+  width: min(380px, 40vh, 100%);
+}
+.pin .phone img + img {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pin .phone img {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+}
+.pin .phone img.on {
+  opacity: 1;
+}
+.pin .phone img:first-child {
+  opacity: 1;
+}
+.pin::before {
+  content: "";
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.07), transparent);
+}
+@media (max-width: 820px) {
+  .story .grid {
+    grid-template-columns: 1fr;
+  }
+  .pin {
+    display: none;
+  }
+  .step {
+    min-height: 0;
+    opacity: 1;
+    padding-block: 34px;
+    gap: 14px;
+  }
+  .step .phone {
+    display: block;
+    width: min(290px, 78%);
+    margin: 18px auto 0;
+  }
+}
+.turn {
+  height: 260vh;
+  position: relative;
+}
+.tsticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  overflow: hidden;
+  text-align: center;
+  padding-top: 60px;
+}
+.tsticky .sec-h {
+  margin: 0;
+  align-items: center;
+  gap: 12px;
+}
+.tsticky h2 {
+  max-width: none;
+  font-size: clamp(32px, 5.4vw, 72px);
+}
+.tsticky .lede {
+  max-width: 50ch;
+  text-wrap: balance;
+}
+.tbox {
+  height: 58vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.tdev {
+  position: relative;
+  width: min(820px, 88vw, 118vh);
+  aspect-ratio: 852 / 393;
+  --p: 1;
+  --o: 1;
+  --s: 1;
+}
+.tdev .tp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46.127%;
+  transform: translate(-50%, -50%) rotate(calc(var(--p) * -90deg)) scale(var(--s));
+  opacity: calc(1 - var(--o));
+}
+.tdev .tw {
+  position: absolute;
+  inset: 0;
+  transform: rotate(calc((1 - var(--p)) * 90deg)) scale(var(--s));
+  opacity: var(--o);
+}
+.tcap {
+  font: 500 13px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--mid);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 20px;
+}
+.tcap i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hi);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn {
+    height: auto;
+  }
+  .tsticky {
+    position: static;
+    height: auto;
+    padding-block: 80px;
+  }
+  .tbox {
+    height: auto;
+  }
+}
