@@ -2,7 +2,7 @@
 SELECT count(*) FROM users;
 
 -- name: CreateUser :exec
-INSERT INTO users (id, name) VALUES ($1, $2);
+INSERT INTO users (id, name, workspace_id) VALUES ($1, $2, $3);
 
 -- name: GetUser :one
 SELECT * FROM users WHERE id = $1;
@@ -36,7 +36,7 @@ WHERE s.token_hash = $1 AND s.expires_at > now();
 DELETE FROM web_sessions WHERE token_hash = $1;
 
 -- name: CreateUserWith :exec
-INSERT INTO users (id, name, email, github_id, github_login, apple_sub) VALUES ($1, $2, $3, $4, $5, $6);
+INSERT INTO users (id, name, email, github_id, github_login, apple_sub, workspace_id) VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: UserByEmail :one
 SELECT * FROM users WHERE lower(email) = lower($1);
@@ -73,7 +73,7 @@ DELETE FROM email_codes WHERE email = lower($1);
 INSERT INTO web_sessions (token_hash, user_id, expires_at, mfa_ok) VALUES ($1, $2, $3, $4);
 
 -- name: GetWebSessionFull :one
-SELECT s.user_id, s.mfa_ok, s.stepup_at, u.name FROM web_sessions s JOIN users u ON u.id = s.user_id
+SELECT s.user_id, s.mfa_ok, s.stepup_at, u.name, u.workspace_id FROM web_sessions s JOIN users u ON u.id = s.user_id
 WHERE s.token_hash = $1 AND s.expires_at > now();
 
 -- name: SetSessionMFA :exec

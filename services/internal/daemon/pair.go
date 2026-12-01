@@ -24,11 +24,15 @@ func Pair(ctx context.Context, st *State, daemonURL, code string, facts *pb.Mach
 		return errors.New("the setup code needs its #fingerprint part; copy the whole command from the app")
 	}
 	// No CA yet: trust the server only if its chain includes the CA whose fingerprint came with the code.
-	tc := &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true, //nolint:gosec // verified below by pinned fingerprint
-		VerifyPeerCertificate: func(raw [][]byte, _ [][]*x509.Certificate) error {
-			for _, der := range raw[1:] {
-				if fingerprint(der) == strings.ToLower(fp) {
-					return verifyChain(raw[0], der)
+	// The server name says which workspace's certificate the broker answers with.
+	tc := &tls.Config{MinVersion: tls.VersionTLS13, ServerName: common.ServerName(fp), InsecureSkipVerify: true, //nolint:gosec // verified below by pinned fingerprint
+		VerifyConnection: func(cs tls.ConnectionState) error {
+			if len(cs.PeerCertificates) == 0 {
+				return errors.New("the broker sent no certificate")
+			}
+			for _, c := range cs.PeerCertificates[1:] {
+				if fingerprint(c.Raw) == strings.ToLower(fp) {
+					return verifyChain(cs.PeerCertificates[0].Raw, c.Raw)
 				}
 			}
 			return errors.New("the broker's certificate does not match the setup code; check the URL")

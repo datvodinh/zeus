@@ -72,21 +72,22 @@ func (q *Queries) CountUsers(ctx context.Context) (int64, error) {
 }
 
 const createUser = `-- name: CreateUser :exec
-INSERT INTO users (id, name) VALUES ($1, $2)
+INSERT INTO users (id, name, workspace_id) VALUES ($1, $2, $3)
 `
 
 type CreateUserParams struct {
-	ID   string
-	Name string
+	ID          string
+	Name        string
+	WorkspaceID string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
-	_, err := q.db.Exec(ctx, createUser, arg.ID, arg.Name)
+	_, err := q.db.Exec(ctx, createUser, arg.ID, arg.Name, arg.WorkspaceID)
 	return err
 }
 
 const createUserWith = `-- name: CreateUserWith :exec
-INSERT INTO users (id, name, email, github_id, github_login, apple_sub) VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO users (id, name, email, github_id, github_login, apple_sub, workspace_id) VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreateUserWithParams struct {
@@ -96,6 +97,7 @@ type CreateUserWithParams struct {
 	GithubID    pgtype.Text
 	GithubLogin string
 	AppleSub    pgtype.Text
+	WorkspaceID string
 }
 
 func (q *Queries) CreateUserWith(ctx context.Context, arg CreateUserWithParams) error {
@@ -106,6 +108,7 @@ func (q *Queries) CreateUserWith(ctx context.Context, arg CreateUserWithParams) 
 		arg.GithubID,
 		arg.GithubLogin,
 		arg.AppleSub,
+		arg.WorkspaceID,
 	)
 	return err
 }
@@ -165,7 +168,7 @@ func (q *Queries) DeleteWebSession(ctx context.Context, tokenHash []byte) error 
 }
 
 const firstUser = `-- name: FirstUser :one
-SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users ORDER BY created_at LIMIT 1
+SELECT id, name, created_at, email, github_id, github_login, apple_sub, workspace_id FROM users ORDER BY created_at LIMIT 1
 `
 
 func (q *Queries) FirstUser(ctx context.Context) (User, error) {
@@ -179,6 +182,7 @@ func (q *Queries) FirstUser(ctx context.Context) (User, error) {
 		&i.GithubID,
 		&i.GithubLogin,
 		&i.AppleSub,
+		&i.WorkspaceID,
 	)
 	return i, err
 }
@@ -211,7 +215,7 @@ func (q *Queries) GetSessionDeviceKey(ctx context.Context, tokenHash []byte) ([]
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE id = $1
+SELECT id, name, created_at, email, github_id, github_login, apple_sub, workspace_id FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id string) (User, error) {
@@ -225,6 +229,7 @@ func (q *Queries) GetUser(ctx context.Context, id string) (User, error) {
 		&i.GithubID,
 		&i.GithubLogin,
 		&i.AppleSub,
+		&i.WorkspaceID,
 	)
 	return i, err
 }
@@ -247,15 +252,16 @@ func (q *Queries) GetWebSession(ctx context.Context, tokenHash []byte) (GetWebSe
 }
 
 const getWebSessionFull = `-- name: GetWebSessionFull :one
-SELECT s.user_id, s.mfa_ok, s.stepup_at, u.name FROM web_sessions s JOIN users u ON u.id = s.user_id
+SELECT s.user_id, s.mfa_ok, s.stepup_at, u.name, u.workspace_id FROM web_sessions s JOIN users u ON u.id = s.user_id
 WHERE s.token_hash = $1 AND s.expires_at > now()
 `
 
 type GetWebSessionFullRow struct {
-	UserID   string
-	MfaOk    bool
-	StepupAt pgtype.Timestamptz
-	Name     string
+	UserID      string
+	MfaOk       bool
+	StepupAt    pgtype.Timestamptz
+	Name        string
+	WorkspaceID string
 }
 
 func (q *Queries) GetWebSessionFull(ctx context.Context, tokenHash []byte) (GetWebSessionFullRow, error) {
@@ -266,6 +272,7 @@ func (q *Queries) GetWebSessionFull(ctx context.Context, tokenHash []byte) (GetW
 		&i.MfaOk,
 		&i.StepupAt,
 		&i.Name,
+		&i.WorkspaceID,
 	)
 	return i, err
 }
@@ -419,7 +426,7 @@ func (q *Queries) UseRecoveryCode(ctx context.Context, codeHash []byte) (string,
 }
 
 const userByApple = `-- name: UserByApple :one
-SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE apple_sub = $1
+SELECT id, name, created_at, email, github_id, github_login, apple_sub, workspace_id FROM users WHERE apple_sub = $1
 `
 
 func (q *Queries) UserByApple(ctx context.Context, appleSub pgtype.Text) (User, error) {
@@ -433,12 +440,13 @@ func (q *Queries) UserByApple(ctx context.Context, appleSub pgtype.Text) (User, 
 		&i.GithubID,
 		&i.GithubLogin,
 		&i.AppleSub,
+		&i.WorkspaceID,
 	)
 	return i, err
 }
 
 const userByEmail = `-- name: UserByEmail :one
-SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE lower(email) = lower($1)
+SELECT id, name, created_at, email, github_id, github_login, apple_sub, workspace_id FROM users WHERE lower(email) = lower($1)
 `
 
 func (q *Queries) UserByEmail(ctx context.Context, lower string) (User, error) {
@@ -452,12 +460,13 @@ func (q *Queries) UserByEmail(ctx context.Context, lower string) (User, error) {
 		&i.GithubID,
 		&i.GithubLogin,
 		&i.AppleSub,
+		&i.WorkspaceID,
 	)
 	return i, err
 }
 
 const userByGitHub = `-- name: UserByGitHub :one
-SELECT id, name, created_at, email, github_id, github_login, apple_sub FROM users WHERE github_id = $1
+SELECT id, name, created_at, email, github_id, github_login, apple_sub, workspace_id FROM users WHERE github_id = $1
 `
 
 func (q *Queries) UserByGitHub(ctx context.Context, githubID pgtype.Text) (User, error) {
@@ -471,6 +480,7 @@ func (q *Queries) UserByGitHub(ctx context.Context, githubID pgtype.Text) (User,
 		&i.GithubID,
 		&i.GithubLogin,
 		&i.AppleSub,
+		&i.WorkspaceID,
 	)
 	return i, err
 }

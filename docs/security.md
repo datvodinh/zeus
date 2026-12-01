@@ -56,6 +56,10 @@ flowchart LR
 
 Code: `services/internal/broker/auth`.
 
+- **Workspaces.** A person belongs to one workspace and a session's identity names it; the broker hands a
+  signed-in request only to that workspace's server ([architecture.md](architecture.md#workspaces)). A workspace
+  beside the first is made by the operator (`broker workspace add`), whose one-time link (stored hashed) claims it
+  the same way, once, and only on a broker started with `-workspaces`.
 - **Claiming the workspace.** With no user, the broker writes a random `owner-setup-token` to its data folder and
   logs `<public-url>/#setup=<token>`. Only a request carrying it (constant-time compare) can create the owner, by any
   first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.
@@ -116,8 +120,10 @@ sequenceDiagram
   B-->>D: HelloResult {machine, renewed cert}
 ```
 
-- The broker runs its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert and every
-  machine's client cert are signed by it.
+- Each workspace has its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert for that
+  workspace and every one of its machines' client certs are signed by it, so a certificate from one workspace is
+  nothing in another. A machine names its workspace's CA in the TLS server name and checks that the broker's
+  certificate is a server's from that CA ([architecture.md](architecture.md#workspaces)).
 - A setup code is 8 characters from an alphabet without look-alikes, stored hashed (SHA-256), one use, 10 minutes.
   The `#fingerprint` part pins the CA (first 16 base32 characters of SHA-256 over its certificate), so a daemon
   pairing over an untrusted network cannot be pointed at another server.
