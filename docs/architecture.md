@@ -135,8 +135,12 @@ reads where it goes and passes the body on unread). The first frames are `hello`
 
 ## A project on its computer
 
-A new project whose coordinator computer you chose keeps its records on that computer
-(ADR 0007). The computer runs the project side on its own database ([machines.md](machines.md#records)); the broker
+A new project keeps its records on its coordinator's computer (ADR 0007): the one you chose, or, when you named
+none, the one its coordinator would take at its first turn (the first connected computer that has the host's
+harness, one paired for coordinators before the others). The project is created there, so the broker holds nothing
+of it even before its first message. Only when no computer can take it yet does the broker hold the new project,
+and carry it over later ([below](#a-project-the-broker-held)).
+The computer runs the project side on its own database ([machines.md](machines.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
 `-records-on-host=false` turns this off: new projects are then created in the broker's database.
 

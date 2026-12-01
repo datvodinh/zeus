@@ -20,8 +20,13 @@ func answered(t *testing.T, app *stack.App, project, text string) {
 	})
 }
 
-func hostOf(b *stack.Broker, project string) string {
-	return strings.Join(b.Strings(`SELECT coordinator_machine FROM projects WHERE id = $1`, project), ",")
+func hostOf(app *stack.App, project string) string {
+	for _, p := range app.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects() {
+		if p.Id == project {
+			return p.CoordinatorMachine
+		}
+	}
+	return ""
 }
 
 const sayHello = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello from %s."}]}]}`
@@ -57,7 +62,7 @@ func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 	// The first computer that connects takes the project, though it is a worker.
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	answered(t, app, first.Id, "Hello from linux-1.")
-	if got, want := hostOf(b, first.Id), machineID(t, app, "linux-1"); got != want {
+	if got, want := hostOf(app, first.Id), machineID(t, app, "linux-1"); got != want {
 		t.Fatalf("first project runs on %q, want linux-1 %q", got, want)
 	}
 
@@ -66,7 +71,7 @@ func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 	second := kit.NewProject(t, app, "Second")
 	send(second.Id, "hi")
 	answered(t, app, second.Id, "Hello from the coordinator computer.")
-	if got, want := hostOf(b, second.Id), machineID(t, app, stack.CoordinatorName); got != want {
+	if got, want := hostOf(app, second.Id), machineID(t, app, stack.CoordinatorName); got != want {
 		t.Fatalf("second project runs on %q, want the coordinator computer %q", got, want)
 	}
 	send(first.Id, "still you")
@@ -108,7 +113,7 @@ func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 	co.SetScenario(`{"rules":[{"match":["new home"],"steps":[{"text":"Moved in."}]},{"match":["New event"],"steps":[{"sleep_ms":1}]}]}`)
 	send(first.Id, "new home")
 	answered(t, app, first.Id, "Moved in.")
-	if got, want := hostOf(b, first.Id), machineID(t, app, stack.CoordinatorName); got != want {
+	if got, want := hostOf(app, first.Id), machineID(t, app, stack.CoordinatorName); got != want {
 		t.Fatalf("after its computer was removed the first project runs on %q, want %q", got, want)
 	}
 }

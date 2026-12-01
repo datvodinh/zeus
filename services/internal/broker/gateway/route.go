@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -31,6 +32,9 @@ type Routed struct {
 	// NewOnHost has a new project's records kept on the computer chosen for its coordinator, when that computer's
 	// project side runs.
 	NewOnHost bool
+	// PickHost is the computer a new project's coordinator runs on when you named none: the first connected one
+	// that can, one paired for coordinators before the others. "" when there is none yet. Set once, at start.
+	PickHost func(ctx context.Context) string
 }
 
 // asked is what an app request is about: the kind of thing and its id; kind is "" when it names nothing.
@@ -137,8 +141,21 @@ func madeBy(req *pb.Request) (kind, id string) {
 func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
 	switch p := req.Params.(type) {
 	case *pb.Request_ProjectCreate:
-		if machine := p.ProjectCreate.GetCoordinatorMachine(); r.NewOnHost && machine != "" && r.wake(ctx, who, machine) {
-			return r.create(ctx, who, machine, req)
+		if !r.NewOnHost {
+			break
+		}
+		if machine := p.ProjectCreate.GetCoordinatorMachine(); machine != "" {
+			if r.wake(ctx, who, machine) {
+				return r.create(ctx, who, machine, req)
+			}
+			break
+		}
+		// You named no computer: the project starts on the one its coordinator would take at its first turn, so the
+		// broker never holds it. With no such computer yet, the broker holds it until there is one.
+		if machine := r.PickHost(ctx); machine != "" && r.wake(ctx, who, machine) {
+			on := proto.Clone(req).(*pb.Request)
+			on.GetProjectCreate().CoordinatorMachine = machine
+			return r.create(ctx, who, machine, on)
 		}
 	case *pb.Request_ProjectList:
 		return r.projects(ctx, who, viewer, req, p.ProjectList.GetArchived())
