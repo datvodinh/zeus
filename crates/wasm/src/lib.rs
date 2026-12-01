@@ -77,3 +77,47 @@ impl Core {
 fn json<T: serde::Serialize>(v: &T) -> String {
     serde_json::to_string(v).unwrap_or_else(|_| "null".to_owned())
 }
+
+/// A new recovery phrase from sixteen random bytes (`crypto.getRandomValues`).
+#[wasm_bindgen(js_name = phraseNew)]
+pub fn phrase_new(random: &[u8]) -> Result<String, JsError> {
+    client_core::backup::phrase_new(random).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Whether the words are a whole recovery phrase.
+#[wasm_bindgen(js_name = phraseOk)]
+pub fn phrase_ok(words: &str) -> bool {
+    client_core::backup::phrase_ok(words)
+}
+
+/// Up to three words of the list that start with the letters typed.
+#[wasm_bindgen(js_name = phraseSuggest)]
+pub fn phrase_suggest(prefix: &str) -> Vec<String> {
+    client_core::backup::phrase_suggest(prefix)
+}
+
+/// The public half of the key a phrase makes, base64.
+#[wasm_bindgen(js_name = backupPublicKey)]
+pub fn backup_public_key(words: &str) -> Result<String, JsError> {
+    client_core::backup::public_key(words).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Whether the phrase opens a backup's data key.
+#[wasm_bindgen(js_name = backupOpens)]
+pub fn backup_opens(words: &str, project: &str, sealed_key: &[u8]) -> bool {
+    client_core::backup::opens(words, project, sealed_key)
+}
+
+/// A backup's data key, opened with the phrase and sealed for the computer that restores.
+#[wasm_bindgen(js_name = backupRestoreKey)]
+pub fn backup_restore_key(
+    words: &str,
+    project: &str,
+    machine: &str,
+    sealed_key: &[u8],
+    box_key: &[u8],
+    random: &[u8],
+) -> Result<Vec<u8>, JsError> {
+    client_core::backup::restore_key(words, project, machine, sealed_key, box_key, random)
+        .map_err(|e| JsError::new(&e.to_string()))
+}
