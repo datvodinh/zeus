@@ -242,7 +242,7 @@ struct StreamingText: View {
                     Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(Theme.text.opacity(0.3 + 0.7 * p)))")
                 }
             } else if MarkdownBlocks.has(text) {
-                MarkdownView(text: text, project: project, size: Theme.mac ? 14 : 19)
+                MarkdownView(text: text, project: project)
             } else {
                 NamedText(text: text, project: project)
             }
@@ -291,7 +291,7 @@ struct FailureBlock: View {
                 HStack(spacing: 7) {
                     MarkGlyph(mark: .failed)
                     Text("Failed").foregroundStyle(Theme.text)
-                    Text(Fmt.clock(ts)).font(Theme.mono(14)).foregroundStyle(Theme.text2)
+                    Text(Fmt.clock(ts)).monospacedDigit().foregroundStyle(Theme.text2)
                 }
                 .font(.scaled(size: Theme.mac ? 12 : 14, weight: .semibold))
             }

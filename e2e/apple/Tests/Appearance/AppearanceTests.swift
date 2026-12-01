@@ -39,6 +39,29 @@ final class AppearanceTests: ShotCase {
         XCTAssertGreaterThan(chat, 0.75, "the chat is too dark in light mode")
     }
 
+    /// Your message is the accent with its ink words: white in dark, near-black in light.
+    func testYourMessageIsTheAccentInDark() async throws {
+        let mine = try await myMessage(appearance: "dark")
+        XCTAssertGreaterThan(brightness(of: mine), 0.55, "your message is not the white accent in dark mode")
+    }
+
+    func testYourMessageIsTheAccentInLight() async throws {
+        let mine = try await myMessage(appearance: "light")
+        XCTAssertLessThan(brightness(of: mine), 0.45, "your message is not the near-black accent in light mode")
+    }
+
+    /// A message long enough to fill its row, so the row's picture is mostly the bubble.
+    private func myMessage(appearance: String) async throws -> XCUIElement {
+        try await seed()
+        try await launch(appearance: appearance, accent: "default")
+        openChat("Billing web")
+        send("Please look at the refunds from last month once more and tell me which of them are still open today")
+        let mine = el("you-message")
+        see(mine)
+        hideKeyboard()
+        return mine
+    }
+
     /// Projects, a chat with a question panel, the Inbox, Machines and the Account sheet.
     private func pictures(_ look: String, appearance: String, accent: String, everyScreen: Bool) async throws {
         try XCTSkipUnless(shots)
@@ -125,12 +148,13 @@ final class AppearanceTests: ShotCase {
         }
     }
 
-    /// How light the screen is, from 0 to 1: the mean of the picture drawn small.
-    private func brightness() -> Double {
+    /// How light the screen (or one part of it) is, from 0 to 1: the mean of the picture drawn small.
+    private func brightness(of part: XCUIElement? = nil) -> Double {
+        let shot = part?.screenshot() ?? XCUIScreen.main.screenshot()
         #if os(iOS)
-            let picture = XCUIScreen.main.screenshot().image.cgImage
+            let picture = shot.image.cgImage
         #else
-            let picture = XCUIScreen.main.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            let picture = shot.image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         #endif
         let side = 8
         let space = CGColorSpaceCreateDeviceRGB()

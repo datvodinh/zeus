@@ -2,7 +2,6 @@
 import type { ContentVm, Item, OutputVm, PullVm, ThreadVm } from "@app/client";
 import {
   ApprovalPointer,
-  BriefPin,
   CodeBlock,
   CoordinatorMessage,
   Icon,
@@ -255,15 +254,6 @@ function renderRow(r: Row, at: At): ReactNode {
       );
     case "output":
       return <OutputChips outputs={[r.output]} project={at.project} at={at} />;
-    case "brief":
-      return (
-        <div className="col" style={{ gap: 8 }}>
-          <BriefPin
-            title={r.text || "Daily brief"}
-            items={r.items.map((i) => ({ label: i.text, state: i.state }))}
-          />
-        </div>
-      );
     case "turnEnd":
       return r.reason && r.reason !== "completed" && r.reason !== "end_turn" ? (
         <QuietLine text={r.reason} />

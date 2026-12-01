@@ -59,7 +59,7 @@ flowchart TB
 
 `Server.housekeeping` ticks every second: marks machines offline after two missed heartbeats, moves runs off machines
 that stay away (`-move-after`, default 1 minute), expires approvals (`-approval-ttl`, default 30 minutes, an expired
-request is a deny), fires due schedules, posts the daily brief, sweeps old checkpoints, offers new daemon releases
+request is a deny), fires due schedules, sweeps old checkpoints, offers new daemon releases
 every 30 s and compacts the event log hourly.
 
 State the broker keeps only in memory: which daemons and coordinators are connected, who watches which screen, who
@@ -260,8 +260,7 @@ sequenceDiagram
   still holds. Blobs (file versions, checkpoints, covers, step pictures) are opened with the broker's key and sealed
   with the computer's. The project's Inbox cards are not carried as events: its computer says each again from its approvals and
   questions (`inbox.Again`), and the broker removes the ones it stored (`homes.Arrived`; a project that arrived before
-  this was built is handed over the same way when its computer next connects). Leases, your computers, settings and usage stay: they are the control side's. The two settings the project side
-  keeps for one project (the day and the words of its last daily brief) go with it.
+  this was built is handed over the same way when its computer next connects). Leases, your computers, settings and usage stay: they are the control side's.
 - **Nothing changes on the way.** The broker reads, sends and deletes inside one transaction that locks the
   project's rows, so a write waits and then finds the project gone. A request about the project meanwhile waits for
   it to arrive and is answered by its computer (a small project takes well under a second); after 20 seconds it is

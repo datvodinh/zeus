@@ -57,7 +57,7 @@ struct Composer: View {
                     placeholder, text: dictation.on ? .constant(joined) : $text,
                     prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical
                 )
-                .font(.scaled(size: Theme.mac ? 14 : 19))
+                .font(Theme.F.chat)
                 .lineSpacing(4)
                 .lineLimit(1...6)
                 .focused($focused)

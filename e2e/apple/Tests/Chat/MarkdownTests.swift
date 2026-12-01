@@ -43,8 +43,8 @@ final class MarkdownTests: ShotCase {
         send("plan the refunds")
         see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Refund plan")).firstMatch, 60)
         hideKeyboard()
-        // "More" opens a long post; the blocks under the fold are then on the page.
-        if el("post-more").waitForExistence(timeout: 3) { el("post-more").tap() }
+        // A long post is whole: nothing folds it, so every block is on the page.
+        XCTAssertFalse(el("post-more").exists, "a long post is still folded")
         see(el("markdown-code"))
         see(el("markdown-list"))
         see(el("markdown-quote"))

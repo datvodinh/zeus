@@ -13,7 +13,7 @@ func (s *Side) Settings(ctx context.Context) *pb.Settings {
 	st := &pb.Settings{
 		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code", Login: "subscription"}},
 		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC",
-		SwitchOnLimit: true, SwitchBackAfterReset: true, BriefTime: "08:00", BriefTopics: []string{"threads", "approvals"},
+		SwitchOnLimit: true, SwitchBackAfterReset: true,
 		ApproveProdWith: "hold_passkey", ApprovalsOnPhone: true, QuietHours: "22:00-07:00",
 		EnvDefaults: map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"},
 	}

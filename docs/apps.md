@@ -110,7 +110,7 @@ second set of screens:
   stacked diff as the iPhone's page, with Merge pinned at the end. Expand opens `MacDiffWindow`, a window of its own per
   change (`MacScenes`, id `diff`, 1196 by 640): files on the left, Unified or Split, and Merge.
 - Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
-  the Mac's rows: Agents Ask Before, Touch ID for production, Daily brief (a page with the time and the topics) and
+  the Mac's rows: Agents Ask Before, Touch ID for production and
   Show in menu bar. It leaves out General and Advanced.
 - With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.
@@ -245,8 +245,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
   the line's bottom edge),
   coordinator prose at 21 pt where
-  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints the capsule behind
-  the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
+  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a rounded shape behind
+  the tag's runs on each line; the title is whole and wraps like the words around it, never cut; a tap opens the thread). A thread's own post sits under its
   connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
   shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
@@ -364,9 +364,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
   in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to \<thread\>"; the quote
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
-  opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
-  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The chat shows one
-  daily brief at a time: a new one takes the place of the one before it.
+  opens a sheet of the project's threads. A post is always shown whole: nothing folds it and there is no More. A
+  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The time mark is the text font
+  with even digits, not mono.
 - **Git (iPhone, design system v2.5, contract 21):** `Features/Git`. `Prose` finds `pr:` and `commit:` links and
   draws them as a mark and a number (`GitChips`, states folded by the core into `ChatView.pulls` and
   `ThreadView.pulls`); a thread's last message carries its changes chip (`GitRow`). A chip pushes `ChangePage`
@@ -523,9 +523,17 @@ flowchart LR
   Threads, pull requests and commits named in a line stay live tags. Plain prose keeps its single text. Swift:
   `Feed/Markdown/MarkdownBlocks.swift` (parser) and `MarkdownView.swift`; web: `feed/markdownBlocks.ts` and
   `feed/Markdown.tsx`. It reads the Markdown agents write, line by line, not all of CommonMark (no nested quotes
-  in lists, no HTML, no images). A folded post with blocks is cut at the height of six lines.
-- **Chat text sits close.** A message is read like a message, not a page: on iPhone the coordinator's prose is 21
-  with 2 between lines, other chat text 19 with 2.
+  in lists, no HTML, no images).
+- **Chat text sits close.** A message is read like a message, not a page: on iPhone chat text is one size, 21
+  with 2 between lines (`Theme.chatSize`, 14 on the Mac): the coordinator's and an agent's words, your message and
+  the composer. Code in a line is Geist Mono three points under the words around it (two on the Mac), so it stands
+  no taller than them.
+- **Your message is the accent.** Your bubble is the accent with its ink words (white with dark words in dark,
+  near-black with white words in light, or the accent you picked), on iPhone, Mac and web; a quoted reply in it is
+  the ink at 85%.
+- **No daily brief.** The broker posts none, Settings has no row for it and a chat draws none: a `brief.posted`
+  event in an old chat's history is skipped. The wire keeps the event and the two settings fields so old history
+  and old apps still read.
 - **The accent** (`Theme.accent` with `Theme.onAccent` on it; `--accent` and `--on-accent`) colors what waits for you
   (the needs-you tag, counts, the jump capsule, the agenda block) and the one main action: the main button of a
   screen or sheet (`.pillPrimaryLarge`, `.btnl.pri`, `.mbtn.pri`), Send when there is something to send, and the

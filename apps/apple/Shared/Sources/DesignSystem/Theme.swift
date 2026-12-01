@@ -137,6 +137,9 @@ public enum Theme {
         TextScale.shared.roomy ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
     }
 
+    /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad, 14 on the Mac.
+    public static var chatSize: CGFloat { Theme.mac ? 14 : 21 }
+
     public enum F {
         public static var largeTitle: Font { Font.scaled(size: 34, weight: .bold) }
         public static var title1: Font { Font.scaled(size: 28, weight: .bold) }
@@ -153,8 +156,9 @@ public enum Theme {
         public static var header: Font { Font.scaled(size: 13, weight: .semibold) }
         public static var mono: Font { Font.scaled(size: Theme.mac ? 12.5 : 15, design: .monospaced) }
         public static var monoBody: Font { Font.scaled(size: Theme.mac ? 13 : 17, design: .monospaced) }
-        public static var chat: Font { Font.scaled(size: Theme.mac ? 14 : 19) }
-        public static var bubble: Font { Font.scaled(size: Theme.mac ? 14 : 19) }
+        /// Chat text is one size everywhere: the coordinator's and an agent's words, your message, the composer.
+        public static var chat: Font { Font.scaled(size: Theme.chatSize) }
+        public static var bubble: Font { Font.scaled(size: Theme.chatSize) }
         /// Card and row names, status lines, section labels and tab labels.
         public static var name: Font { Font.scaled(size: Theme.mac ? 13 : 17, weight: .semibold) }
         public static var status: Font { Font.scaled(size: Theme.mac ? 12 : 14) }

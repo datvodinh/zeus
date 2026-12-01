@@ -2981,8 +2981,6 @@ public enum Item: Equatable, Hashable {
     )
     case output(id: String, tsMs: Int64, output: OutputVm
     )
-    case brief(id: String, tsMs: Int64, text: String, items: [StepVm]
-    )
     case turnEnd(id: String, tsMs: Int64, reason: String
     )
 
@@ -3042,10 +3040,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         case 12: return .output(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), output: try FfiConverterTypeOutputVm.read(from: &buf)
         )
         
-        case 13: return .brief(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf), items: try FfiConverterSequenceTypeStepVm.read(from: &buf)
-        )
-        
-        case 14: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
+        case 13: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -3166,16 +3161,8 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterTypeOutputVm.write(output, into: &buf)
             
         
-        case let .brief(id,tsMs,text,items):
-            writeInt(&buf, Int32(13))
-            FfiConverterString.write(id, into: &buf)
-            FfiConverterInt64.write(tsMs, into: &buf)
-            FfiConverterString.write(text, into: &buf)
-            FfiConverterSequenceTypeStepVm.write(items, into: &buf)
-            
-        
         case let .turnEnd(id,tsMs,reason):
-            writeInt(&buf, Int32(14))
+            writeInt(&buf, Int32(13))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(reason, into: &buf)
