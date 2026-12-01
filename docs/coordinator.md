@@ -300,14 +300,6 @@ days and folds exact duplicates (same scope, kind and text: the newest stays, th
 what needs judgment wakes the coordinator, with `memory.upkeep`: a subject with more than 3 active entries, or a
 commitment still open a week after it was due. `memory_get` on an entry also lists the entries it replaced.
 
-## The daily brief
-
-Not the coordinator: the broker posts it (`brief.go`). At `brief_time` in the workspace time zone (default 08:00,
-within the hour after), it posts one `brief.posted` per project with the topics you chose (threads, approvals,
-usage, schedules), covering the last 24 hours. A brief that would say what the project's last one said is not
-posted (`brief.said.<project>` in settings), and the apps show only the newest brief in a chat, so a quiet project
-never stacks the same lines day after day.
-
 ## Running it
 
 Nothing to run: the daemon (`daemon run`) takes coordinator turns on its broker connection. The hosts keep their own

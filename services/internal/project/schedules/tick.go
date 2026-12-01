@@ -267,7 +267,7 @@ func (s *Service) scriptResult(ctx context.Context, thread string) (int32, strin
 	return exit, out
 }
 
-// notifySchedule posts in chat per the schedule's notify setting: always, on_failure (default), never or digest.
+// notifySchedule posts in chat per the schedule's notify setting: always, on_failure (default) or never (digest, from when there was a daily brief, is never).
 func (s *Service) notifySchedule(ctx context.Context, sc *pb.Schedule, runID, state string, exit int32) {
 	failed := state != "succeeded"
 	switch sc.Notify {

@@ -11,16 +11,10 @@ enum Prose {
         text.replacing(anyLink) { String($0.output.1) }
     }
 
-    /// Whether a post could run past six lines on the narrowest phone at the largest text size (about twenty
-    /// characters a line there): anything shorter never needs "More".
-    static func mayPassSixLines(_ text: String) -> Bool {
-        text.utf8.count > 80 || text.utf8.lazy.filter { $0 == 10 }.count >= 5
-    }
-
-    /// A title over 22 characters, cut in the middle.
+    /// A title over 80 characters, cut at its end. Anything shorter is whole: a tag wraps like the words around it.
     static func short(_ title: String) -> String {
-        guard title.count > 22 else { return title }
-        return "\(title.prefix(10))\u{2026}\(title.suffix(11))"
+        guard title.count > 80 else { return title }
+        return "\(title.prefix(79))\u{2026}"
     }
 }
 
@@ -30,30 +24,34 @@ enum Prose {
 enum InlineMarkdown {
     private static var parsed: [String: AttributedString] = [:]
 
-    static func parse(_ s: String) -> AttributedString {
-        if let a = parsed[s] { return a }
+    /// `size` is the size of the words around: code in a line is Geist Mono three points under it (two on the Mac),
+    /// so a wide mono letter stands as tall as the words beside it and no taller.
+    static func parse(_ s: String, size: CGFloat = Theme.chatSize) -> AttributedString {
+        let code = size - (Theme.mac ? 2 : 3)
+        let key = "\(Int(TextScale.shared.font(code)))\u{1F}\(s)"
+        if let a = parsed[key] { return a }
         var a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+        for range in a.runs.filter({ $0.inlinePresentationIntent?.contains(.code) == true }).map(\.range) {
+            a[range].swiftUI.font = Theme.mono(code)
+        }
         // A link is the text's own color, so the line under it is what says it can be tapped.
         for range in a.runs.filter({ $0.link != nil }).map(\.range) { a[range].swiftUI.underlineStyle = Text.LineStyle.single }
         if parsed.count >= 512 { parsed.removeAll(keepingCapacity: true) }
-        parsed[s] = a
+        parsed[key] = a
         return a
     }
 }
 
 /// Coordinator prose (21/27: lines sit close, like a message, not like a page) with the names in it drawn as chips.
+/// A post is always whole: nothing folds it.
 struct ProseText: View {
     let text: String
     let project: String
-    var lineLimit: Int?
 
     var body: some View {
         if MarkdownBlocks.has(text) {
-            // Blocks have no line count: folded, the post is cut at the height of six lines.
             MarkdownView(text: text, project: project)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxHeight: lineLimit.map { CGFloat($0) * CGFloat(Theme.mac ? 20 : 29).grown }, alignment: .top)
-                .clipped()
                 #if os(macOS)
                     .textSelection(.enabled)
                 #endif
@@ -64,11 +62,10 @@ struct ProseText: View {
 
     private var plain: some View {
         NamedText(text: text, project: project)
-            .font(.scaled(size: Theme.mac ? 14 : 21))
+            .font(Theme.F.chat)
             .lineSpacing(Theme.mac ? 3 : 2)
             .foregroundStyle(Theme.text)
             .tint(Theme.text)
-            .lineLimit(lineLimit)
             #if os(macOS)
                 .textSelection(.enabled)
             #endif
@@ -129,13 +126,13 @@ struct NamedText: View {
         return out
     }
 
-    /// One tag: a figure space, the 12 pt glyph, the title with no-break spaces, a figure space. Every piece carries
-    /// the same `TagStyle`, so the renderer draws one capsule behind them.
+    /// One tag: a figure space, the 12 pt glyph, the whole title, a figure space. Every piece carries the same
+    /// `TagStyle`, so the renderer draws one shape behind them on each line: a long title wraps like the words
+    /// around it and is never cut. The glyph stays with the title's first word.
     private static func chip(_ title: String, id: String, state: String, n: Int) -> Text {
         let kind = TagStyle.Kind(state)
         let style = TagStyle(n: n, kind: kind)
-        let words = Prose.short(title).replacingOccurrences(of: " ", with: "\u{00A0}")
-        var link = AttributedString("\u{202F}\(words)\u{2007}")
+        var link = AttributedString("\u{202F}\(Prose.short(title))\u{2007}")
         link.link = URL(string: "thread:\(id)")
         let glyph: Text =
             switch kind {
@@ -185,7 +182,8 @@ struct TagStyle: TextAttribute {
     let kind: Kind
 }
 
-/// Draws a 26 pt capsule behind each tag's pieces, then the text; a needs-you tag is white with ink words.
+/// Draws a 26 pt rounded shape behind each tag's pieces on every line the tag is on, then the text; a needs-you tag
+/// is the accent with its ink words. A tag on one line reads as a capsule, one on several as one block.
 struct TagRenderer: TextRenderer {
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         for line in layout {
@@ -198,7 +196,7 @@ struct TagRenderer: TextRenderer {
             for (_, box) in boxes {
                 let (b, t) = box
                 let r = CGRect(x: b.minX, y: b.midY - 13, width: b.width, height: 26)
-                ctx.fill(Capsule().path(in: r), with: .color(t.kind == .needs ? Theme.accent : Theme.bg3))
+                ctx.fill(RoundedRectangle(cornerRadius: 10, style: .continuous).path(in: r), with: .color(t.kind == .needs ? Theme.accent : Theme.bg3))
             }
             for run in line {
                 guard let t = run[TagStyle.self] else {

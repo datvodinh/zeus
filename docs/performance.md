@@ -104,8 +104,8 @@ Three things in the feed (`apps/apple/App/Sources/Feed`) cost work on every scro
   drawn again on every frame. The place now sits in a box that nothing draws from (`Holdable`).
 - Inline markdown was parsed every time a row was drawn or came back on screen. It is parsed once per text
   (`InlineMarkdown`), and prose without a thread tag no longer follows the project's threads.
-- Every post was laid out twice, once hidden, to decide whether it needs "More". A post too short to reach six
-  lines is laid out once.
+- Every post was laid out twice, once hidden, to decide whether it needs "More". There is no More now: a post is
+  whole and laid out once.
 
 `ScrollSpeedTests` on the Mac runner's simulator, before and after, three repeats each:
 

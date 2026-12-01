@@ -12,8 +12,8 @@ import (
 
 // Bug: an app that began to follow a chat while the computer that keeps it was away (off, or still connecting after
 // the broker came back) got nothing, and still nothing once the computer was back: the first read of the stream
-// failed and the app's place on it was given up without a word (found by chat.TestDailyBrief once a project with no
-// computer began to go to the first one that connects).
+// failed and the app's place on it was given up without a word (found once a project with no computer
+// began to go to the first one that connects).
 // Property: whenever an app starts to follow a chat, it has the whole chat once the chat's computer is connected.
 func TestAChatOpenedWhileItsComputerIsAwayFillsInWhenItIsBack(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})

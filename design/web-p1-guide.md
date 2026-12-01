@@ -47,7 +47,7 @@ Notes for the rows above:
 - **D. Settings:**
   - Agents: Coordinator host list (drag to reorder, two failover toggles), subscription usage meters, and a login per agent.
   - Credentials: grouped by environment, with lease bars.
-  - Settings window: daily brief and approval settings.
+  - Settings window: approval settings.
 
 ## 4. Rules that apply everywhere
 - Cards only for visual items: projects with live strips, threads, machines, library previews.

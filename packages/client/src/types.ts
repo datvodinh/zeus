@@ -274,7 +274,6 @@ export type Item =
   | (Base & { type: "question"; question: QuestionVm })
   | (Base & { type: "finished"; summary: string; failed: boolean; outputs: OutputVm[] })
   | (Base & { type: "output"; output: OutputVm })
-  | (Base & { type: "brief"; text: string; items: StepVm[] })
   | (Base & { type: "turnEnd"; reason: string });
 
 export interface ChatView {

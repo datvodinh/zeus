@@ -28,8 +28,8 @@ import (
 	"example.com/app/services/internal/project/threads"
 )
 
-// Coordinator is the coordinator's side of the broker: the wake queue, the computers that run its turns, its tools and
-// the agents' tools that reach the chat, and the daily brief.
+// Coordinator is the coordinator's side of the broker: the wake queue, the computers that run its turns, its tools
+// and the agents' tools that reach the chat.
 type Coordinator struct {
 	q      *store.Queries
 	log    *eventlog.Log
