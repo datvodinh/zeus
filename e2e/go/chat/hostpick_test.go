@@ -83,9 +83,9 @@ func TestChooseTheCoordinatorsComputer(t *testing.T) {
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hi"}})
 	answered(t, app, pr.Id, "Hello from linux-1.")
 
-	// A project made with none takes one at its first turn; until then it has no host.
+	// A project made with none starts on the computer its coordinator would take: the one paired as a coordinator.
 	free := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Free"}}).GetProject().GetProject()
-	if free.CoordinatorMachine != "" || free.CoordinatorState != "no_host" {
+	if free.CoordinatorMachine != cm.Id || free.CoordinatorState != "ready" {
 		t.Fatalf("a project with no computer chosen: %q %q", free.CoordinatorMachine, free.CoordinatorState)
 	}
 	app.Subscribe("chat:" + free.Id)

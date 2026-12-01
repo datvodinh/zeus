@@ -133,10 +133,11 @@ func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
+	// Made before any computer is there, so the broker holds it.
+	here := kit.NewProject(t, app, "Here")
 	b.StartCoordinator(kit.CoordStart)
 	b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerUsage})
 	there := onHost(t, app, "There")
-	here := kit.NewProject(t, app, "Here")
 	kit.WaitFinished(t, app, kit.StartThread(t, app, there.Id, "start: there").Id, 1)
 	kit.WaitFinished(t, app, kit.StartThread(t, app, here.Id, "start: here").Id, 1)
 	stack.Eventually(t, 10*time.Second, "one row with the fuller reading", func() bool {

@@ -84,7 +84,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.homes.PullPoll, f.homes.PullIdle = cfg.PullPoll, cfg.PullIdle
 	f.relay.Home = func(ctx context.Context, project string) string { return f.homes.Owner(ctx, "project", project) }
 	// A request about a project whose records are on one of your computers goes there; the rest stay here.
-	routed := &gateway.Routed{Local: f.Side, Homes: f.homes, Relay: f.relay, NewOnHost: cfg.RecordsOnHost}
+	routed := &gateway.Routed{Local: f.Side, Homes: f.homes, Relay: f.relay, NewOnHost: cfg.RecordsOnHost, PickHost: s.pickHost}
 	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: routed}
 	f.gateway = gateway.New(q, gateway.RoutedStreams{Local: s.log, Homes: f.homes}, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
