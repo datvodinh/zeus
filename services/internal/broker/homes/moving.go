@@ -99,9 +99,12 @@ func (s *Service) Settled(ctx context.Context, kind, id string) bool {
 // broker's own, or as the computer's it left, may be that project's.
 func (s *Service) Moved(project, machine string) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	clear(s.owners)
 	s.owners["project:"+project] = machine
+	s.mu.Unlock()
+	// An app that follows one of its streams reads what it lacks from where the project is now: what it asked the
+	// computer that held it before may never have been answered.
+	s.catchUp()
 }
 
 // Held is a project on a computer, with the computers chosen for its coordinator and as its standby as that

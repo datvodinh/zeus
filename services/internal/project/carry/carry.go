@@ -25,9 +25,11 @@ type table struct {
 }
 
 const (
-	byProject  = `t.project_id = $1`
-	byThread   = `t.thread_id IN (SELECT id FROM threads WHERE project_id = $1)`
-	itsStreams = `(t.stream IN ('chat:' || $1::text, 'files:' || $1::text, 'schedules:' || $1::text)
+	byProject = `t.project_id = $1`
+	byThread  = `t.thread_id IN (SELECT id FROM threads WHERE project_id = $1)`
+	// ItsStreams picks the rows of a project's own streams in a table that has a stream column (t is the table,
+	// $1 the project's id).
+	ItsStreams = `(t.stream IN ('chat:' || $1::text, 'files:' || $1::text, 'schedules:' || $1::text)
 		OR t.stream IN (SELECT 'thread:' || id FROM threads WHERE project_id = $1))`
 )
 
@@ -56,8 +58,8 @@ var tables = []table{
 	{"runs", byThread, ""},
 	{"checkpoints", byThread, ""},
 	{"capability_calls", byThread, ""},
-	{"events", itsStreams, "t.stream, t.seq"},
-	{"stream_heads", itsStreams, ""},
+	{"events", ItsStreams, "t.stream, t.seq"},
+	{"stream_heads", ItsStreams, ""},
 }
 
 // ErrBusy says the project has work in flight: a run that is queued or going, a coordinator turn, or a schedule's

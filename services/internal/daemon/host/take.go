@@ -84,6 +84,12 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	if _, err := tx.Exec(ctx, `UPDATE wakes SET state = 'queued' WHERE project_id = $1 AND state = 'running'`, t.Project); err != nil {
 		return err
 	}
+	// The computer it is taken for may have written events after this copy was made, under the numbers that come
+	// next. What is written here from now on is numbered well past them, so an app that saw those reads on from
+	// here without taking a new event for one it has.
+	if _, err := tx.Exec(ctx, `UPDATE stream_heads t SET seq = t.seq + $2 WHERE `+carry.ItsStreams, t.Project, seqGap); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
@@ -98,6 +104,9 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	s.log.Info("standby took a project over", "project", t.Project, "for", t.For)
 	return nil
 }
+
+// seqGap is how far a taken project's streams jump ahead of the copy's numbers.
+const seqGap = 1 << 20
 
 // restore writes a kept copy back: the records of the copy are written to it, and it puts each where a move would.
 type restore struct {

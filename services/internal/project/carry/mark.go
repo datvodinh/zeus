@@ -14,6 +14,6 @@ func Mark(ctx context.Context, db interface {
 ) (string, error) {
 	var mark string
 	err := db.QueryRow(ctx, `SELECT md5((SELECT to_jsonb(p)::text FROM projects p WHERE p.id = $1) || '|' ||
-		coalesce((SELECT string_agg(t.stream || ':' || t.seq, ',' ORDER BY t.stream) FROM stream_heads t WHERE `+itsStreams+`), ''))`, project).Scan(&mark)
+		coalesce((SELECT string_agg(t.stream || ':' || t.seq, ',' ORDER BY t.stream) FROM stream_heads t WHERE `+ItsStreams+`), ''))`, project).Scan(&mark)
 	return mark, err
 }

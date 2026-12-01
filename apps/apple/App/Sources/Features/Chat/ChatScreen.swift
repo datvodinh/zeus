@@ -25,6 +25,9 @@ struct ChatScreen: View {
         // The coordinator runs on one of your computers: while that one is off, the chat says so and messages wait.
         let host = client.fleet().machines.first { $0.id == p?.coordinatorMachine }
         let away = host.map { !$0.online } ?? false
+        // It runs on its standby until the computer it was taken for is back.
+        let home = client.fleet().machines.first { $0.id == p?.standbyFor }
+        let onStandby = if let host, let home { "On \(host.name) until \(home.name) is back" } else { "" }
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 let empty = chat.items.isEmpty && outbox.isEmpty
@@ -69,7 +72,7 @@ struct ChatScreen: View {
                 if nav.compact {
                     ChatStatusLine(
                         working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
-                        away: away ? host?.name ?? "" : ""
+                        away: away ? host?.name ?? "" : "", standby: onStandby
                     )
                     .background {
                         VStack(spacing: 0) {
@@ -195,7 +198,8 @@ struct PendingBubble: View {
 }
 
 /// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you" while the
-/// connection is down (component 39), "linux-01 is offline" while the coordinator's computer is off (component 54), or
+/// connection is down (component 39), "linux-01 is offline" while the coordinator's computer is off (component 54),
+/// "On mac-studio until linux-01 is back" while the project runs on its standby, or
 /// "✓ All quiet". The row is always kept, so the chat never moves when the first
 /// thread starts. The content scrolls under it with the soft edge.
 struct ChatStatusLine: View {
@@ -205,6 +209,8 @@ struct ChatStatusLine: View {
     let needs: Int
     /// The coordinator's computer, by name, while it is off.
     var away = ""
+    /// "On mac-studio until linux-01 is back" while the project runs on its standby computer.
+    var standby = ""
     @State private var now = Date()
 
     var body: some View {
@@ -219,6 +225,8 @@ struct ChatStatusLine: View {
                 MarkGlyph(mark: .offline)
                 Text("\(away) is offline").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-away")
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if working == 0, needs == 0, !standby.isEmpty {
+                Text(standby).foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-standby-line")
             } else if working == 0, needs == 0 {
                 Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
                 Text("All quiet").foregroundStyle(Theme.text2)
