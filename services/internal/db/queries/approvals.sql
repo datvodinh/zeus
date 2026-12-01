@@ -16,3 +16,6 @@ UPDATE approvals SET status = $2, decided_by = $3, decided_at = now() WHERE id =
 
 -- name: ExpireApprovals :many
 UPDATE approvals SET status = 'expired', decided_at = now() WHERE status = 'pending' AND expires_at < now() RETURNING *;
+
+-- name: ApprovalsOfProject :many
+SELECT * FROM approvals WHERE project_id = $1 ORDER BY created_at;

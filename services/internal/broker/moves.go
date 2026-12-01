@@ -178,7 +178,10 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 		_ = s.blobs.Delete(name)
 	}
 	// The computer sends the project's row: the apps see it there, and the broker keeps it for when it is away.
-	_ = ask(tunnel.KindMoveDone, "", []byte(project), 0)
+	// It also says the project's Inbox items again, and the broker removes the ones it stored.
+	if err := s.homes.Arrived(ctx, machine, project); err != nil {
+		s.logger.Warn("a carried project's Inbox not handed over yet", "project", project, "err", err)
+	}
 	// A thread that was about to be placed here when its rows left is placed there.
 	_, _ = s.homes.Side(ctx, machine, tunnel.SideCall{Op: tunnel.SideReplacePaused})
 	return nil

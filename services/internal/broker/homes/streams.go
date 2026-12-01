@@ -83,9 +83,9 @@ func (s *Service) Unsubscribe(stream string, sub *eventlog.Sub) {
 }
 
 // emitted takes an event a computer stored in its log. The apps that follow its stream get it as it is, with that
-// log's seq. An event on a stream every project shares (the Inbox, the list of projects) is added to the broker's
-// own stream of that name, which gives it its place among the others.
-func (s *Service) emitted(ctx context.Context, f *pb.HostFrame) {
+// log's seq. An event on a stream every project shares (the Inbox, the list of projects) gets its place among the
+// others on the broker's stream of that name, and is kept in memory only (shared.go).
+func (s *Service) emitted(ctx context.Context, h *home, f *pb.HostFrame) {
 	ev := &pb.StreamEvent{}
 	if proto.Unmarshal(f.Body, ev) != nil {
 		return
@@ -93,10 +93,10 @@ func (s *Service) emitted(ctx context.Context, f *pb.HostFrame) {
 	if pr := ev.GetProjectChanged().GetProject(); pr != nil {
 		s.SaveProject(ctx, pr)
 	}
-	if s.shared[f.Stream] {
-		ev.Seq = 0
-		if _, err := s.log.Append(ctx, f.Stream, ev); err != nil {
-			s.logger.Error("append a computer's event", "stream", f.Stream, "err", err)
+	if s.sharedStreams[f.Stream] {
+		if s.share(ctx, h.d.ID, f.Stream, ev, ev.Seq, false) {
+			// One before it never arrived: read what is missing, this one with it.
+			go s.readShared(context.WithoutCancel(ctx), h.d.ID)
 		}
 		return
 	}

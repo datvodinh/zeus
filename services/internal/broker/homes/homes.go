@@ -27,9 +27,14 @@ type Service struct {
 	online *computers.Online
 	logger *slog.Logger
 
-	// log is the broker's own event log; shared names the streams every project writes to.
-	log    *eventlog.Log
-	shared map[string]bool
+	// log is the broker's own event log; sharedStreams names the streams every project writes to, and shared is
+	// what the broker keeps of them for the projects on a computer. sharing guards shared; reading lets one read of
+	// a computer's own shared streams run at a time.
+	log           *eventlog.Log
+	sharedStreams map[string]bool
+	shared        sharedLog
+	sharing       sync.Mutex
+	reading       sync.Mutex
 	// projects is the stream the list of projects is followed on.
 	projects string
 	// control answers what a computer's project side asks the control side.
@@ -39,6 +44,9 @@ type Service struct {
 	homes map[string]*home
 	// owners remembers whose records hold a thing ("kind:id" to machine id, "" for the broker's own).
 	owners map[string]string
+	// rows are the projects' rows as their computers last sent them, whole; what is stored of a row leaves out the
+	// words of its last message.
+	rows map[string]*pb.Project
 	// subs are the app subscriptions to streams kept on a computer.
 	subs map[string]map[*eventlog.Sub]struct{}
 	// moving are the projects on their way from the broker to a computer: requests about them wait their turn.
@@ -76,10 +84,11 @@ type home struct {
 // answers the questions a computer's project side asks.
 func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox, projects string, control *remote.Server, logger *slog.Logger) *Service {
 	s := &Service{
-		pool: pool, online: online, log: log, shared: map[string]bool{}, control: control, logger: logger,
-		homes: map[string]*home{}, owners: map[string]string{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{},
+		pool: pool, online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
+		shared: sharedLog{kept: map[string]map[string]*pb.StreamEvent{}, have: map[[2]string]uint64{}},
+		homes:  map[string]*home{}, owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{},
 	}
-	s.shared[inbox], s.shared[projects], s.projects = true, true, projects
+	s.sharedStreams[inbox], s.sharedStreams[projects], s.projects = true, true, projects
 	return s
 }
 
@@ -123,9 +132,7 @@ func (s *Service) MachineGone(ctx context.Context, d *computers.Machine) {
 			continue
 		}
 		ev := &pb.StreamEvent{Id: "p:" + pr.Id, Kind: "project.changed", Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: pr}}}
-		if _, err := s.log.Append(ctx, s.projects, ev); err != nil {
-			s.logger.Error("say a project is away", "project", pr.Id, "err", err)
-		}
+		s.share(ctx, d.ID, s.projects, ev, 0, false)
 	}
 }
 
@@ -160,7 +167,7 @@ func (s *Service) serve(ctx context.Context, h *home, f *pb.HostFrame) ([]byte, 
 	case tunnel.KindMachineEvent:
 		return nil, s.toMachine(ctx, h, f)
 	case tunnel.KindEmit:
-		s.emitted(ctx, f)
+		s.emitted(ctx, h, f)
 		return nil, nil
 	default:
 		return nil, wire.Errf("bad_request", "the broker does not know %q", f.Kind)

@@ -43,6 +43,8 @@ func (s *Service) move(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 	if f.Kind == tunnel.KindMoveDone {
 		if sd, err := s.running(); err == nil {
 			sd.Projects.Changed(context.WithoutCancel(ctx), string(f.Body), true)
+			// Its Inbox is told from here now: the broker forgets what it stored of it.
+			sd.Inbox.Again(context.WithoutCancel(ctx), string(f.Body))
 		}
 		return nil, nil
 	}

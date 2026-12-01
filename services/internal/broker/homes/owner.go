@@ -114,10 +114,19 @@ func (s *Service) SaveProject(ctx context.Context, pr *pb.Project) {
 	if pr.GetId() == "" {
 		return
 	}
-	body, err := proto.Marshal(pr)
+	// What is stored says where the project is and what it is called, and nothing of what was said in it: the full
+	// row is kept in memory, for the list while its computer is away.
+	bare := proto.Clone(pr).(*pb.Project)
+	if bare.LastMessage != nil {
+		bare.LastMessage.Text, bare.LastMessage.ThreadTitle = "", ""
+	}
+	body, err := proto.Marshal(bare)
 	if err != nil {
 		return
 	}
+	s.mu.Lock()
+	s.rows[pr.Id] = proto.Clone(pr).(*pb.Project)
+	s.mu.Unlock()
 	// The row before, read in the same statement: a project that is new here, or whose coordinator's computer
 	// changed, changes what Machines shows under those computers.
 	var before []byte
@@ -155,6 +164,11 @@ func (s *Service) AwayProjects(ctx context.Context) []*pb.Project {
 		if proto.Unmarshal(body, pr) != nil {
 			continue
 		}
+		s.mu.Lock()
+		if full := s.rows[pr.Id]; full != nil {
+			pr = proto.Clone(full).(*pb.Project)
+		}
+		s.mu.Unlock()
 		pr.CoordinatorState = "away"
 		out = append(out, pr)
 	}

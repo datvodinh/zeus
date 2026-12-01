@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"sort"
@@ -371,7 +372,15 @@ func (s RoutedStreams) Replay(ctx context.Context, stream string, after, upto ui
 	if owner := s.Homes.StreamOwner(ctx, stream); owner != "" {
 		return s.Homes.Replay(ctx, owner, stream, after, upto)
 	}
-	return s.Local.Replay(ctx, stream, after, upto)
+	evs, err := s.Local.Replay(ctx, stream, after, upto)
+	if err != nil || !s.Homes.Shared(stream) {
+		return evs, err
+	}
+	// A stream every project writes to: what the broker stored of it, and what it keeps in memory of the projects
+	// on their computers, in the one order of their seqs.
+	evs = append(evs, s.Homes.Kept(stream, after, upto)...)
+	slices.SortStableFunc(evs, func(a, b *pb.StreamEvent) int { return cmp.Compare(a.Seq, b.Seq) })
+	return evs, nil
 }
 
 // Subscribe follows the stream in both places: its events come from whichever holds it.
