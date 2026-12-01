@@ -12,7 +12,6 @@ struct MarkdownView: View {
 
     var body: some View {
         MarkdownStack(blocks: MarkdownBlocks.parse(text), project: project, size: size)
-            .accessibilityIdentifier("markdown")
     }
 }
 

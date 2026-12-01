@@ -514,6 +514,14 @@ flowchart LR
   Glass, with 5% gray in light so it has an edge on the white page (nothing in dark). Scroll-edge fades are made
   from `Theme.bg`, so they fade to white. `Theme.shadow` is a third as strong in light. On the web the glass is the
   page's white at 72% and shadows are halved (`--glass`, `--shk`).
+- **Markdown in chat** (design system 58). A message from the coordinator or an agent, a question and a run's
+  summary are drawn in blocks when they have any: headings (three sizes), bullet and numbered lists with nesting,
+  tasks, fenced code (mono, its own lines, scrolls sideways), quotes, tables (a semibold header, a hairline between
+  rows, scrolls sideways when wide) and rules, 10 apart. Inline: bold, italic, strike, code and underlined links.
+  Threads, pull requests and commits named in a line stay live tags. Plain prose keeps its single text. Swift:
+  `Feed/Markdown/MarkdownBlocks.swift` (parser) and `MarkdownView.swift`; web: `feed/markdownBlocks.ts` and
+  `feed/Markdown.tsx`. It reads the Markdown agents write, line by line, not all of CommonMark (no nested quotes
+  in lists, no HTML, no images). A folded post with blocks is cut at the height of six lines.
 - **Chat text sits close.** A message is read like a message, not a page: on iPhone the coordinator's prose is 21
   with 2 between lines, other chat text 19 with 2.
 - **The accent** (`Theme.accent` with `Theme.onAccent` on it; `--accent` and `--on-accent`) colors what waits for you
