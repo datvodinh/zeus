@@ -186,9 +186,9 @@ func repoAllows(p *Pulls) string {
 	p.Mu.Lock()
 	defer p.Mu.Unlock()
 	if p.SquashOnly {
-		return `{"default_branch":"main","allow_merge_commit":false,"allow_squash_merge":true}`
+		return `{"default_branch":"main","allow_merge_commit":false,"allow_squash_merge":true,"permissions":{"push":%t}}`
 	}
-	return `{"default_branch":"main","allow_merge_commit":true,"allow_squash_merge":true}`
+	return `{"default_branch":"main","allow_merge_commit":true,"allow_squash_merge":true,"permissions":{"push":%t}}`
 }
 
 func asksChecks(perms map[string]string) bool {

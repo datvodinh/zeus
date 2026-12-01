@@ -15,15 +15,17 @@ import (
 
 // forgeGitHub is the forge's way to GitHub: the GitHub App when one is set up, and the API pull requests open on.
 type forgeGitHub struct {
-	app *github.App
+	// app is the broker's App as this workspace may use it.
+	app *github.Gate
 	api string
 }
 
 func (g forgeGitHub) App() (web, host string, ok bool) {
-	if g.app == nil {
+	app := g.app.App()
+	if app == nil {
 		return "", "", false
 	}
-	return g.app.Web, g.app.Host(), true
+	return app.Web, app.Host(), true
 }
 
 func (g forgeGitHub) AppToken(ctx context.Context, repos []string) (string, time.Time, error) {

@@ -102,7 +102,11 @@ flowchart TB
   the certificate is a server's and comes from its pinned CA.
 - **The first workspace** keeps the schema (`public`) and the data folder the broker had, so an upgrade moves
   nothing. The operator makes another with `broker workspace add [name]`: a row and a one-time setup link; its
-  schema, folder and keys are made when its owner first signs in. Served only with `-workspaces`.
+  schema, folder and keys are made when its owner first signs in (`-workspaces=false` keeps a broker to its first).
+- **The GitHub App** is the broker's and may be installed on anyone's repositories, so a workspace beside the first
+  gets an installation token only for a repository its own GitHub connection (Connect GitHub) can push to
+  (`broker/github`, `Gate`; the proof is kept ten minutes). The first workspace is the operator's, who set the App
+  up, and uses it as it is.
 
 ## How a message becomes work
 

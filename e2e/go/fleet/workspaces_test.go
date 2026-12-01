@@ -20,20 +20,20 @@ const helloFrom = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello f
 
 // One broker serves several workspaces (ADR 0007), each apart from the others by construction: its own schema in
 // the database, its own data folder, its own CA and vault key. The operator makes a workspace and its one-time
-// link claims it, only on a broker told to serve several. Two owners on one broker each pair a computer and run a
+// link claims it, unless the broker was told to serve only its first. Two owners on one broker each pair a computer and run a
 // project there; neither sees, reaches or is told of anything of the other's, by its id or otherwise.
 func TestTwoWorkspacesOnOneBroker(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s", "-workspaces=false"}})
 	dana, mine := b.Owner()
 	mine.Subscribe("fleet", "projects", "inbox")
 
-	// A broker that was not told to serve several keeps to its first workspace: the link claims nothing.
+	// A broker told to serve one keeps to its first workspace: the link claims nothing.
 	link := b.AddWorkspace("Riley's")
 	riley := b.NewBrowser()
 	if st, _ := riley.Register("Riley", link); st != 403 {
 		t.Fatalf("a second workspace was claimed on a broker of one: %d", st)
 	}
-	b.RestartWith("-workspaces")
+	b.RestartWith("-workspaces=true")
 	mine = dana.Open()
 	mine.Subscribe("fleet", "projects", "inbox")
 	if st, codes := riley.Register("Riley", link); st != 200 || len(codes) != 8 {

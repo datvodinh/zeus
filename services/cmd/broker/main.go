@@ -41,7 +41,7 @@ func main() {
 	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")
 	flag.DurationVar(&cfg.HandBack, "hand-back", dur("BROKER_HAND_BACK", 120*time.Second), "hand a desktop back this long after the driving app goes to the background or quiet")
 	flag.DurationVar(&cfg.Retention, "retention", dur("BROKER_RETENTION", 30*24*time.Hour), "keep raw deltas and terminal chunks this long")
-	flag.BoolVar(&cfg.Workspaces, "workspaces", os.Getenv("BROKER_WORKSPACES") == "1", "serve the workspaces made with `broker workspace add` beside the first one")
+	flag.BoolVar(&cfg.Workspaces, "workspaces", os.Getenv("BROKER_WORKSPACES") != "0", "serve the workspaces made with `broker workspace add` beside the first one")
 	flag.BoolVar(&cfg.RecordsOnHost, "records-on-host", os.Getenv("BROKER_RECORDS_ON_HOST") != "0", "keep a project's records on the computer chosen for its coordinator")
 	flag.DurationVar(&cfg.StandbyEvery, "standby-every", dur("BROKER_STANDBY_EVERY", 30*time.Second), "copy a project that changed to its standby computer at most this often")
 	flag.DurationVar(&cfg.StandbyAfter, "standby-after", dur("BROKER_STANDBY_AFTER", 2*time.Minute), "a project's standby computer takes it over once its own computer was away this long")
