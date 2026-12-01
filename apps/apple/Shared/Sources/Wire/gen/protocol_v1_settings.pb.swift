@@ -10,6 +10,11 @@
 
 // Settings and agents (harness and model presets).
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
+import Foundation
+#endif
 import SwiftProtobuf
 
 // If the compiler emits an error on this type, it is because this file
@@ -199,7 +204,7 @@ public nonisolated struct Protocol_V1_Settings: @unchecked Sendable {
 
 /// BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
 /// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
-/// can. Empty turns backups off; the ones kept stay until a new key replaces them. Answers Backups.
+/// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 public nonisolated struct Protocol_V1_BackupKeySet: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -252,6 +257,44 @@ public nonisolated struct Protocol_V1_Backup: Sendable {
   public var bytes: Int64 = 0
 
   public var keyID: String = String()
+
+  /// The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
+  /// computer that restores.
+  public var sealedKey: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
+/// Answers BoxKey.
+public nonisolated struct Protocol_V1_BackupBox: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var machine: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// BackupRestore restores a project from its backup onto one of your computers, when the computer that held it is
+/// away or removed. key is the backup's data key sealed for that computer's box key (HPKE as for the backup, under
+/// the info "backup-restore-v1\n<project>\n<machine>"); the broker carries the sealed backup and cannot open it.
+/// Answers Ok once the project runs there.
+public nonisolated struct Protocol_V1_BackupRestore: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var project: String = String()
+
+  public var machine: String = String()
+
+  public var key: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -691,7 +734,7 @@ nonisolated extension Protocol_V1_Backups: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Backup"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{3}at_ms\0\u{1}bytes\0\u{3}key_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{3}at_ms\0\u{1}bytes\0\u{3}key_id\0\u{3}sealed_key\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -703,6 +746,7 @@ nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._
       case 2: try { try decoder.decodeSingularInt64Field(value: &self.atMs) }()
       case 3: try { try decoder.decodeSingularInt64Field(value: &self.bytes) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.keyID) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.sealedKey) }()
       default: break
       }
     }
@@ -721,6 +765,9 @@ nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._
     if !self.keyID.isEmpty {
       try visitor.visitSingularStringField(value: self.keyID, fieldNumber: 4)
     }
+    if !self.sealedKey.isEmpty {
+      try visitor.visitSingularBytesField(value: self.sealedKey, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -729,6 +776,77 @@ nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._
     if lhs.atMs != rhs.atMs {return false}
     if lhs.bytes != rhs.bytes {return false}
     if lhs.keyID != rhs.keyID {return false}
+    if lhs.sealedKey != rhs.sealedKey {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_BackupBox: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BackupBox"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_BackupBox, rhs: Protocol_V1_BackupBox) -> Bool {
+    if lhs.machine != rhs.machine {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_BackupRestore: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BackupRestore"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{1}machine\0\u{1}key\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.key) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 1)
+    }
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 2)
+    }
+    if !self.key.isEmpty {
+      try visitor.visitSingularBytesField(value: self.key, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_BackupRestore, rhs: Protocol_V1_BackupRestore) -> Bool {
+    if lhs.project != rhs.project {return false}
+    if lhs.machine != rhs.machine {return false}
+    if lhs.key != rhs.key {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
