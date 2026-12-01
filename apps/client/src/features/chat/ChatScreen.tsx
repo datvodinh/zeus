@@ -29,6 +29,9 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   const away = host ? !host.online : p?.coordinatorState === "away";
   // It runs on its standby until the computer it was taken for is back.
   const home = fleet.machines.find((m) => m.id === p?.standbyFor);
+  // It is being restored from its backup on another computer: the chat says where, and messages wait for that.
+  const restoring =
+    p?.coordinatorState === "restoring" ? fleet.machines.find((m) => m.id === p.restoringOn) : undefined;
   const last = chat.items.at(-1);
   const waits = away && !!host && last?.type === "message" && last.author === "human";
   const working = chat.threads.filter((t) => t.state === "working");
@@ -48,7 +51,9 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
       <Tbar
         title={p?.name ?? ""}
         sub={
-          away && host ? (
+          restoring ? (
+            <span data-testid="coordinator-restoring">Restoring on {restoring.name}</span>
+          ) : away && host ? (
             <span data-testid="coordinator-away">{host.name} is offline</span>
           ) : host && home ? (
             <span data-testid="coordinator-standby-line">
@@ -119,7 +124,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
                 style={{ textAlign: "right", padding: "4px 16px 0" }}
                 data-testid="chat-waits"
               >
-                Sends when {host.name} is back
+                {restoring ? "Sends after the restore" : `Sends when ${host.name} is back`}
               </p>
             )}
           </div>

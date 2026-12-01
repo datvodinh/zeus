@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
@@ -105,6 +106,9 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 		sd.MachineLost(bg, lost, why)
 	}
 	sd.Coordinator.HostMoved(bg, t.Project)
+	if t.Lost != "" && t.MadeMs != 0 {
+		s.restoredLine(bg, sd, t.Project, time.UnixMilli(t.MadeMs))
+	}
 	s.log.Info("a kept copy of a project runs here now", "project", t.Project, "for", t.For, "lost", t.Lost)
 	return nil
 }

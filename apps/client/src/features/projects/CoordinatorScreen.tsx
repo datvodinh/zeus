@@ -68,6 +68,9 @@ export function CoordinatorScreen({ project }: { project: string }) {
   };
   // While the project runs on its standby, the computer it goes back to.
   const home = fleet.machines.find((m) => m.id === p?.standbyFor);
+  // While it is restored from its backup, the computer that will run it: the page can be left and found so again.
+  const restoring =
+    p?.coordinatorState === "restoring" ? fleet.machines.find((m) => m.id === p.restoringOn) : undefined;
   // A project moves from a computer that is on (its history is there) to one that is on.
   const stuck = !!now && !now.online;
   // Its computer is away or gone and there is a backup: the other computers restore it instead of taking a move.
@@ -98,8 +101,14 @@ export function CoordinatorScreen({ project }: { project: string }) {
                 <span className="col" style={{ minWidth: 0, gap: 2 }}>
                   <b>{now.name}</b>
                   <small className="row l2" style={{ gap: 6 }} data-testid="coordinator-state">
-                    <StatusMark kind={now.online ? "idle" : "off"} />
-                    {!now.online ? "Offline" : home ? `Until ${home.name} is back` : "Online"}
+                    <StatusMark kind={restoring ? "spinner" : now.online ? "idle" : "off"} />
+                    {restoring
+                      ? `Restoring on ${restoring.name}`
+                      : !now.online
+                        ? "Offline"
+                        : home
+                          ? `Until ${home.name} is back`
+                          : "Online"}
                   </small>
                 </span>
               </div>
@@ -114,7 +123,8 @@ export function CoordinatorScreen({ project }: { project: string }) {
           {others.length > 0 && (
             <Grp head={restores ? "Restore To" : "Move To"} testId="coordinator-move">
               {others.map((m) => {
-                const off = (stuck && !restores) || !m.online || (!!moving && moving !== m.id);
+                const going = moving || restoring?.id || "";
+                const off = (stuck && !restores) || !m.online || (!!going && going !== m.id);
                 return (
                   <button
                     type="button"
@@ -129,7 +139,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
                       <small className="l2">{system(m)}</small>
                     </span>
                     <span className="v">
-                      {moving === m.id ? (restores ? "Restoring…" : "Moving…") : m.online ? "" : "Offline"}
+                      {going === m.id ? (restores ? "Restoring…" : "Moving…") : m.online ? "" : "Offline"}
                     </span>
                   </button>
                 );

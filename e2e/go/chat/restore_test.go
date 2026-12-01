@@ -124,6 +124,17 @@ func TestAProjectIsRestoredFromItsBackup(t *testing.T) {
 	if err := restore(lm.Id, sealFor(phrase, lm.Id, lm.Id)); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
+	// The apps were told where it is restored while it was, and that it is away again after each refused one.
+	stack.Eventually(t, 20*time.Second, "the project's states through the restores", func() bool {
+		var states []string
+		for _, ev := range app.Events("projects") {
+			if p := ev.GetProjectChanged().GetProject(); p != nil && p.Id == pr.Id {
+				states = append(states, p.CoordinatorState+" "+p.RestoringOn)
+			}
+		}
+		at := slices.Index(states, "restoring "+lm.Id)
+		return at >= 0 && slices.Contains(states[at:], "away ") && states[len(states)-1] == "ready "
+	})
 	waitRow(t, app, pr.Id, "the project runs where it was restored", func(p *pb.Project) bool {
 		return p.CoordinatorMachine == lm.Id && p.StandbyFor == "" && p.CoordinatorState == "ready"
 	})
@@ -133,6 +144,13 @@ func TestAProjectIsRestoredFromItsBackup(t *testing.T) {
 		got := there.Text(chat)
 		return slices.Contains(got, "First") && slices.Contains(got, "Hello from the coordinator computer.")
 	})
+	// The chat says which backup it is, by its time of day.
+	line := there.Wait(chat, 30*time.Second, "the restored line", func(ev *pb.StreamEvent) bool {
+		return strings.HasPrefix(ev.GetQuietLine().GetText(), "Restored from the backup of ")
+	}).GetQuietLine().Text
+	if _, err := time.Parse("15:04", strings.TrimPrefix(strings.TrimPrefix(line, "Restored from the backup of "), "Yesterday ")); err != nil {
+		t.Fatalf("the restored line %q: %v", line, err)
+	}
 	say(there, "Second")
 	answered(t, there, pr.Id, "Hello from linux-1.")
 

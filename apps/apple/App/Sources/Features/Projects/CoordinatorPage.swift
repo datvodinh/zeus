@@ -23,6 +23,9 @@ struct CoordinatorPage: View {
         let now = machines.first { $0.id == p?.coordinatorMachine }
         // While the project runs on its standby, the computer it goes back to.
         let home = machines.first { $0.id == p?.standbyFor }
+        // While it is restored from its backup, the computer that will run it: the page can be left and found so again.
+        let restoring = p?.coordinatorState == "restoring" ? machines.first { $0.id == p?.restoringOn } : nil
+        let going = moving.isEmpty ? restoring?.id ?? "" : moving
         let others = machines.filter { $0.status == "approved" && $0.canHost && $0.id != now?.id }
         let stuck = now.map { !$0.online } ?? false
         let backup = backups?.backups.first { $0.project == project }
@@ -37,8 +40,8 @@ struct CoordinatorPage: View {
                         .foregroundStyle(now == nil ? Theme.text2 : Theme.text)
                     if let now {
                         StatusWords(
-                            now.online ? .none : .offline,
-                            !now.online ? "Offline" : home.map { "Until \($0.name) is back" } ?? "Online"
+                            restoring != nil ? .running : now.online ? .none : .offline,
+                            restoring.map { "Restoring on \($0.name)" } ?? (!now.online ? "Offline" : home.map { "Until \($0.name) is back" } ?? "Online")
                         )
                         .accessibilityIdentifier("coordinator-state")
                     }
@@ -54,7 +57,7 @@ struct CoordinatorPage: View {
                 Group2(head: restores ? "Restore To" : "Move To") {
                     ForEach(Array(others.enumerated()), id: \.element.id) { i, m in
                         if i > 0 { Sep() }
-                        row(m, off: (stuck && !restores) || !m.online || (!moving.isEmpty && moving != m.id), restores: restores)
+                        row(m, off: (stuck && !restores) || !m.online || (!going.isEmpty && going != m.id), restores: restores, going: going == m.id)
                     }
                 }
             }
@@ -86,12 +89,12 @@ struct CoordinatorPage: View {
         }
     }
 
-    private func row(_ m: MachineVm, off: Bool, restores: Bool) -> some View {
+    private func row(_ m: MachineVm, off: Bool, restores: Bool, going: Bool) -> some View {
         Button {
             if restores { restoreTo = m } else { move(m) }
         } label: {
             Cell(m.name, sub: [Fmt.system(m.os), m.arch].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")) {
-                if moving == m.id {
+                if going {
                     ProgressView().controlSize(.small)
                 } else if !m.online {
                     Text("Offline").foregroundStyle(Theme.text3)

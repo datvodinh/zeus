@@ -87,6 +87,7 @@ test("backup: turn it on and keep the phrase, then restore a project whose compu
   await page.goto(`${broker.url}/p/${p}`);
   await expect(page.getByTestId("you-message")).toContainText("hello");
   await expect(page.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toBeVisible();
+  await expect(page.getByText(/^Restored from the backup of \d\d:\d\d$/)).toBeVisible();
   await box.fill("are you there");
   await box.press("Enter");
   await expect(page.getByTestId("coordinator-message").filter({ hasText: "Back." })).toBeVisible({ timeout: 40_000 });

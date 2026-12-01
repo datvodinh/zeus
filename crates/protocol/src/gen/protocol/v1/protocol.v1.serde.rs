@@ -23240,6 +23240,9 @@ impl serde::Serialize for Project {
         if !self.standby_for.is_empty() {
             len += 1;
         }
+        if !self.restoring_on.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Project", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -23315,6 +23318,9 @@ impl serde::Serialize for Project {
         if !self.standby_for.is_empty() {
             struct_ser.serialize_field("standbyFor", &self.standby_for)?;
         }
+        if !self.restoring_on.is_empty() {
+            struct_ser.serialize_field("restoringOn", &self.restoring_on)?;
+        }
         struct_ser.end()
     }
 }
@@ -23360,6 +23366,8 @@ impl<'de> serde::Deserialize<'de> for Project {
             "coordinatorStandby",
             "standby_for",
             "standbyFor",
+            "restoring_on",
+            "restoringOn",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -23388,6 +23396,7 @@ impl<'de> serde::Deserialize<'de> for Project {
             CoordinatorState,
             CoordinatorStandby,
             StandbyFor,
+            RestoringOn,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -23433,6 +23442,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                             "coordinatorState" | "coordinator_state" => Ok(GeneratedField::CoordinatorState),
                             "coordinatorStandby" | "coordinator_standby" => Ok(GeneratedField::CoordinatorStandby),
                             "standbyFor" | "standby_for" => Ok(GeneratedField::StandbyFor),
+                            "restoringOn" | "restoring_on" => Ok(GeneratedField::RestoringOn),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -23476,6 +23486,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                 let mut coordinator_state__ = None;
                 let mut coordinator_standby__ = None;
                 let mut standby_for__ = None;
+                let mut restoring_on__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -23634,6 +23645,12 @@ impl<'de> serde::Deserialize<'de> for Project {
                             }
                             standby_for__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::RestoringOn => {
+                            if restoring_on__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("restoringOn"));
+                            }
+                            restoring_on__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Project {
@@ -23661,6 +23678,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                     coordinator_state: coordinator_state__.unwrap_or_default(),
                     coordinator_standby: coordinator_standby__.unwrap_or_default(),
                     standby_for: standby_for__.unwrap_or_default(),
+                    restoring_on: restoring_on__.unwrap_or_default(),
                 })
             }
         }

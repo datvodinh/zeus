@@ -51,6 +51,8 @@ type Service struct {
 	subs map[string]map[*eventlog.Sub]struct{}
 	// moving are the projects on their way from the broker to a computer: requests about them wait their turn.
 	moving map[string]bool
+	// restoring are the projects being restored from their backup, each with the computer that will run it.
+	restoring map[string]string
 	// MachinesChanged tells the apps that what Machines shows of these computers changed (empty ids are skipped);
 	// set once, at start.
 	MachinesChanged func(ctx context.Context, machines ...string)

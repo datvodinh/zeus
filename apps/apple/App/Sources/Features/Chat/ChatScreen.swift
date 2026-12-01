@@ -28,6 +28,8 @@ struct ChatScreen: View {
         // It runs on its standby until the computer it was taken for is back.
         let home = client.fleet().machines.first { $0.id == p?.standbyFor }
         let onStandby = if let host, let home { "On \(host.name) until \(home.name) is back" } else { "" }
+        // It is being restored from its backup on another computer: the chat says where, and messages wait for that.
+        let restoring = p?.coordinatorState == "restoring" ? client.fleet().machines.first { $0.id == p?.restoringOn }?.name ?? "" : ""
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 let empty = chat.items.isEmpty && outbox.isEmpty
@@ -48,7 +50,7 @@ struct ChatScreen: View {
                                 items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs, pulls: chat.pulls)
                             ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
                             if away, let host, outbox.isEmpty, Self.lastIsYours(chat.items) {
-                                Text("Sends when \(host.name) is back")
+                                Text(restoring.isEmpty ? "Sends when \(host.name) is back" : "Sends after the restore")
                                     .font(.scaled(size: 16))
                                     .foregroundStyle(Theme.text3)
                                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -72,7 +74,7 @@ struct ChatScreen: View {
                 if nav.compact {
                     ChatStatusLine(
                         working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
-                        away: away ? host?.name ?? "" : "", standby: onStandby
+                        away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring
                     )
                     .background {
                         VStack(spacing: 0) {
@@ -211,6 +213,8 @@ struct ChatStatusLine: View {
     var away = ""
     /// "On mac-studio until linux-01 is back" while the project runs on its standby computer.
     var standby = ""
+    /// The computer the project is being restored on, by name, while it is.
+    var restoring = ""
     @State private var now = Date()
 
     var body: some View {
@@ -220,6 +224,10 @@ struct ChatStatusLine: View {
             if down {
                 Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text("Offline").foregroundStyle(Theme.text2)
+                if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if !restoring.isEmpty {
+                MarkGlyph(mark: .running)
+                Text("Restoring on \(restoring)").foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-restoring")
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             } else if !away.isEmpty {
                 MarkGlyph(mark: .offline)

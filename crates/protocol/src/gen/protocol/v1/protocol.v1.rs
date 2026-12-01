@@ -508,7 +508,7 @@ pub struct Project {
     pub coordinator_machine: ::prost::alloc::string::String,
     /// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
     /// | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
-    /// computer: messages wait)
+    /// computer: messages wait) | restoring (it is being restored from its backup on restoring_on: messages wait)
     #[prost(string, tag="22")]
     pub coordinator_state: ::prost::alloc::string::String,
     /// The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
@@ -518,6 +518,9 @@ pub struct Project {
     /// While the project runs on its standby: the computer it returns to. Empty otherwise.
     #[prost(string, tag="24")]
     pub standby_for: ::prost::alloc::string::String,
+    /// While the project is restored from its backup: the computer that will run it. Empty otherwise.
+    #[prost(string, tag="25")]
+    pub restoring_on: ::prost::alloc::string::String,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
