@@ -4,7 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// One ask from an agent, the coordinator or policy (design system 29): the same panel in the chat, the thread
-/// and the Inbox. The recommended row is the accent until you answer; a confirmation has no accent row. One tap answers; the footer offers your own words before and Undo for 5 s after.
+/// and the Inbox. The recommended row is the accent until you answer; a confirmation has no accent row.
+/// One tap answers; the footer offers your own words before and Undo for 5 s after.
 struct QuestionPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
