@@ -60,7 +60,9 @@ final class AppearanceTests: ShotCase {
         try await launch()
         let page = ["project-row", "open-account"]
         let pageBefore = frames(page)
-        XCTAssertLessThan(brightness(), 0.3, "the app starts dark in the tests")
+        let dark = brightness()
+        XCTAssertGreaterThanOrEqual(dark, 0, "the screen could not be read")
+        XCTAssertLessThan(dark, 0.3, "the app starts dark in the tests")
         openSettings()
         let sheet = ["text-size", "appearance-mode", "accent-default", "accent-mint", "accent-sage", "accent-rose", "accent-sand", "account-done"]
         see(el("accent-sand"))
@@ -68,7 +70,8 @@ final class AppearanceTests: ShotCase {
         XCTAssertTrue(el("accent-default").isSelected, "Default is the accent until another is chosen")
 
         segment("Light")
-        try await eventually("the app is light", 10) { self.brightness() > 0.7 }
+        try await eventually("the app is light, brightness \(self.brightness()) after \(dark)", 10) { self.brightness() > 0.7 }
+        guard brightness() > 0.7 else { return }
         XCTAssertEqual(frames(sheet), before, "choosing Light moved something in the Account sheet")
 
         tap("accent-mint")
@@ -107,21 +110,26 @@ final class AppearanceTests: ShotCase {
         }
     }
 
-    /// How light the screen is, from 0 to 1: the mean of one column of the picture, clear of the status bar.
+    /// How light the screen is, from 0 to 1: the mean of the picture drawn small.
     private func brightness() -> Double {
         #if os(iOS)
         let picture = XCUIScreen.main.screenshot().image.cgImage
         #else
         let picture = XCUIScreen.main.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         #endif
-        guard let image = picture else { return 0 }
-        var pixel = [UInt8](repeating: 0, count: 4)
+        let side = 8
         let space = CGColorSpaceCreateDeviceRGB()
-        guard let ctx = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return 0 }
-        // Drawing the whole picture into one pixel averages it.
-        ctx.interpolationQuality = .medium
-        ctx.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return (Double(pixel[0]) + Double(pixel[1]) + Double(pixel[2])) / (3 * 255)
+        guard let image = picture,
+              let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return -1 }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let data = ctx.data else { return -1 }
+        let bytes = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
+        var sum = 0.0
+        for i in 0 ..< side * side {
+            sum += Double(bytes[i * 4]) + Double(bytes[i * 4 + 1]) + Double(bytes[i * 4 + 2])
+        }
+        return sum / Double(side * side * 3 * 255)
     }
 }
