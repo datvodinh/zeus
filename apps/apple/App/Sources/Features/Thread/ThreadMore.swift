@@ -71,7 +71,7 @@ struct ThreadMore: View {
             .menuIndicator(.hidden)
         #else
             .buttonStyle(.plain)
-            .glassEffect(.regular, in: .circle)
+            .glassEffect(Theme.glass, in: .circle)
         #endif
         .accessibilityLabel("More")
         .accessibilityIdentifier("thread-more")

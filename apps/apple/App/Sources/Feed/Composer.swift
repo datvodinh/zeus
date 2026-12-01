@@ -84,7 +84,7 @@ struct Composer: View {
         }
         .padding(nav.desk ? 5 : 8)
         .frame(minHeight: CGFloat(56).kit)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: 28))
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
         .padding(.horizontal, Theme.mac ? 20 : 16)
         .padding(.top, 8)

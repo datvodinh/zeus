@@ -35,7 +35,7 @@ struct ToastView: View {
                 .padding(.leading, 18)
                 .padding(.trailing, t.action == nil ? 18 : 7)
                 .frame(height: 50)
-                .glassEffect(.regular, in: .capsule)
+                .glassEffect(Theme.glass, in: .capsule)
             }
             .padding(.bottom, 100)
             .region("toast")

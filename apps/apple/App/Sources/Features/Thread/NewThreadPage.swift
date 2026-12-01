@@ -20,7 +20,7 @@ struct NewThreadPage: View {
                     Text("New thread").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                         .padding(.horizontal, 15)
                         .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit, alignment: .leading)
-                        .glassEffect(.regular, in: .capsule)
+                        .glassEffect(Theme.glass, in: .capsule)
                         .accessibilityIdentifier("thread-capsule")
                     Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 }

@@ -87,7 +87,7 @@
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffect(Theme.glass.interactive(), in: .capsule)
                     .disabled(change.merging || Merge.waits(p))
                     .opacity(Merge.waits(p) ? 0.4 : 1)
                     .accessibilityIdentifier("merge")
@@ -111,7 +111,7 @@
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
                 .padding(.top, 60)
                 .padding(.trailing, 9)
                 .accessibilityIdentifier("merge-confirm")

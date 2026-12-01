@@ -42,7 +42,7 @@ struct ThreadInspector: View {
                     Image(systemName: "xmark").font(.scaled(size: 17, weight: .semibold)).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(Theme.glass.interactive(), in: .circle)
                 .accessibilityLabel("Close")
                 Spacer()
             }

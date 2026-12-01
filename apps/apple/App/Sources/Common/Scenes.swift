@@ -351,7 +351,7 @@ private struct StateButtonFill: ViewModifier {
 
     func body(content: Content) -> some View {
         if glass {
-            content.glassEffect(.regular.interactive(), in: .capsule)
+            content.glassEffect(Theme.glass.interactive(), in: .capsule)
         } else {
             content.background(Capsule().fill(Theme.accent))
         }

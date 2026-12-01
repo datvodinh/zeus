@@ -44,7 +44,7 @@ struct PlanPanel: View {
             .frame(height: min(CGFloat(steps.count), 8) * 46 + 20)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+        .glassEffect(Theme.glass, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
         .glassEffectID("plan", in: glass)
         .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height < -30 { close() } })
         .accessibilityElement(children: .contain)
