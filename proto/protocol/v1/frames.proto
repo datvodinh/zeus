@@ -143,6 +143,9 @@ message Request {
     RelayReply relay_reply = 151;
     // a computer that holds projects' records speaks to the broker (see HostFrame)
     HostFrame host_frame = 153;
+    // backups, sealed for your recovery phrase
+    BackupKeySet backup_key_set = 154;
+    BackupList backup_list = 155;
   }
 }
 
@@ -197,6 +200,7 @@ message Response {
     ChangedFiles changed_files = 52;
     CheckRuns check_runs = 53;
     RelayResult relay_result = 60;
+    Backups backups = 61;
   }
 }
 

@@ -139,7 +139,7 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.httpStep(ctx, f)
 	case tunnel.KindMoveBegin, tunnel.KindMoveRows, tunnel.KindMoveBlob, tunnel.KindMoveBlobEnd, tunnel.KindMoveCommit, tunnel.KindMoveAbort, tunnel.KindMoveDone:
 		return s.move(ctx, f)
-	case tunnel.KindMoveOutBegin, tunnel.KindMoveOutNext, tunnel.KindMoveOutEnd, tunnel.KindMoveOutAbort, tunnel.KindCopyOutBegin:
+	case tunnel.KindMoveOutBegin, tunnel.KindMoveOutNext, tunnel.KindMoveOutEnd, tunnel.KindMoveOutAbort, tunnel.KindCopyOutBegin, tunnel.KindBackupOutBegin:
 		return s.moveOut(ctx, f)
 	case tunnel.KindCopyMark:
 		return s.copyMark(ctx, string(f.Body))

@@ -57,6 +57,31 @@ message Settings {
   NetworkSettings network = 16;
 }
 
+// BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
+// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
+// can. Empty turns backups off; the ones kept stay until a new key replaces them. Answers Backups.
+message BackupKeySet {
+  string public_key = 1;
+}
+
+// BackupList lists the backups the broker keeps.
+message BackupList {}
+
+// Backups are the key backups are sealed for ("" when they are off) and the newest backup of each project.
+message Backups {
+  string public_key = 1;
+  repeated Backup backups = 2;
+}
+
+// Backup is one project's newest backup: when it was made, its size sealed, and the start of the hash of the key it
+// is sealed for (hex), so an app can tell a backup made for an older phrase.
+message Backup {
+  string project = 1;
+  int64 at_ms = 2;
+  int64 bytes = 3;
+  string key_id = 4;
+}
+
 // NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
 message NetworkSettings {
   repeated string blocked = 1;

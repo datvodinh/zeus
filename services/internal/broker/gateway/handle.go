@@ -109,6 +109,15 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			h.NoLogin = !s.host.HostHasLogin(ctx, h)
 		}
 		return &pb.Response{Result: &pb.Response_Settings{Settings: st}}, nil
+	case *pb.Request_BackupKeySet:
+		if err := s.host.SetBackupKey(ctx, a.who, p.BackupKeySet.PublicKey); err != nil {
+			return nil, err
+		}
+		list, err := s.host.Backups(ctx)
+		return &pb.Response{Result: &pb.Response_Backups{Backups: list}}, err
+	case *pb.Request_BackupList:
+		list, err := s.host.Backups(ctx)
+		return &pb.Response{Result: &pb.Response_Backups{Backups: list}}, err
 	case *pb.Request_SettingsSet:
 		if err := s.host.CheckHosts(ctx, p.SettingsSet.CoordinatorHosts); err != nil {
 			return nil, err

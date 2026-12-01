@@ -19,6 +19,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/backup"
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
@@ -62,6 +63,8 @@ type Config struct {
 	// StandbyAfter is how long a project's computer stays away before its standby takes the project over (2 min
 	// when zero).
 	StandbyAfter time.Duration
+	// BackupEvery is how often a project that keeps changing is backed up again (10 min when zero).
+	BackupEvery time.Duration
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
 	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
@@ -115,6 +118,8 @@ type Server struct {
 	moves  *moves
 	// standby keeps each project's copy on its standby computer current.
 	standby *standby.Service
+	// backups keeps a sealed backup of each project.
+	backups *backup.Service
 }
 
 // New opens the database, runs migrations and loads keys.
@@ -129,6 +134,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.HandBack == 0 {
 		cfg.HandBack = 120 * time.Second
+	}
+	if cfg.BackupEvery == 0 {
+		cfg.BackupEvery = 10 * time.Minute
 	}
 	if cfg.StandbyAfter == 0 {
 		cfg.StandbyAfter = 2 * time.Minute
@@ -219,6 +227,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.moves = newMoves(s)
+	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, logger)
 	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
 	s.Projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
@@ -283,6 +292,7 @@ func (s *Server) appMux() http.Handler {
 	for pattern, h := range s.AppRoutes() {
 		mux.Handle(pattern, s.auth.Require(s.onItsComputer(false, h)))
 	}
+	mux.Handle("GET /v1/backups/{project}", s.auth.Require(http.HandlerFunc(s.backups.Download)))
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
@@ -359,6 +369,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 			// A project the broker still holds goes to its coordinator's computer once it can.
 			go s.moves.Pass(ctx)
 			go s.standby.Pass(ctx)
+			go s.backups.Pass(ctx)
 		}
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()

@@ -327,6 +327,41 @@ What the first computer did between the last copy and going away is not on the s
 aside, which nothing reads yet ([gaps.md](gaps.md)). After a broker restart the wait starts again, because the
 broker does not store since when a computer is away.
 
+### The sealed backup
+
+A standby is a second computer. The backup is for the day there is none, or both are gone: the broker keeps the
+newest snapshot of each project, sealed so that only your recovery phrase opens it
+([security.md](security.md#the-tunnel-to-a-computer-with-records)). The app makes the phrase and from it a key pair, and sends the
+broker only the public half (`backup.key_set`). From then on a pass (`broker/backup`, with the housekeeping tick)
+asks each connected computer for the mark of each project it holds, and when the backup the broker has is of
+another mark or sealed for another key, has a new one made:
+
+```mermaid
+sequenceDiagram
+    participant H as Project's computer
+    participant B as Broker
+    participant D as Broker's data folder
+    B->>H: copy.mark
+    H-->>B: the mark, other than the backup's
+    B->>H: backup.out.begin (project, public key)
+    Note over H: a snapshot as for a copy,<br/>sealed for the key as it is read
+    loop until the snapshot ends
+        B->>H: move.out.next
+        H-->>B: backup.piece (sealed bytes)
+        B->>D: append
+    end
+    B->>D: backups/<project>, in place of the one before
+```
+
+The computer reads the project in one read-only snapshot, as for a standby's copy, and writes the records of a
+copy (the head, the rows, the blobs) into one sealed stream (`common/sealstream`): a fresh data key sealed for the
+public key, then chunks bound to their place, so a backup that was cut short or joined to another does not open.
+The broker writes the pieces to `<data>/backups/<project>` and notes the mark, size and time in `project_backups`.
+A project that keeps changing is backed up at most every `-backup-every` (10 min). Replacing the key makes every
+backup again; turning backups off (an empty key) deletes them all. `backup.list` says what the broker has and
+`GET /v1/backups/{project}` gives the sealed bytes to a signed-in app. Nothing restores a backup yet
+([gaps.md](gaps.md)).
+
 ## Wire protocol
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust
