@@ -1,10 +1,13 @@
-/* What the business page changes in the sections it shares with the main page, and the row of systems. */
-.marq span {
+/*
+ * What the business page changes in the sections it shares with the main page, and the row of systems. Each
+ * change hangs on the `business` class the page puts on the document, so it never reaches the main page.
+ */
+.business .marq span {
   display: inline-flex;
   align-items: center;
   gap: 0.36em;
 }
-.marq svg {
+.business .marq svg {
   width: 0.82em;
   height: 0.82em;
   fill: currentColor;
@@ -37,27 +40,27 @@
   font-weight: 600;
   letter-spacing: -0.02em;
 }
-.hero h1 em {
+.business .hero h1 em {
   display: block;
 }
-.runs {
+.business .runs {
   padding-bottom: clamp(70px, 10vw, 140px);
 }
-.foot {
+.business .foot {
   padding-top: clamp(40px, 6vw, 80px);
 }
-.foot .fledge {
+.business .foot .fledge {
   background: none;
   box-shadow: none;
   border-radius: 0;
   padding: 0 0 clamp(36px, 6vw, 90px);
 }
-.fword {
+.business .fword {
   margin-bottom: -0.13em;
 }
-.yours {
+.business .yours {
   padding-bottom: 0;
 }
-.foot .fdot {
+.business .foot .fdot {
   display: none;
 }

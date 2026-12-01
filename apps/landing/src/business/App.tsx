@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import "./styles/index.css";
+import { useEffect, useLayoutEffect } from "react";
 import { product } from "../product.ts";
 import { Closing } from "../sections/Closing.tsx";
 import { Fleet } from "../sections/Fleet.tsx";
@@ -34,13 +35,23 @@ const toolMark = (tool: string) => {
  * its own words, screens and films.
  */
 export function App() {
+  // The page's own title, and the class its stylesheets hang on where they change a shared section (page.css).
+  useLayoutEffect(() => {
+    const title = document.title;
+    document.title = `${product} Agent Team`;
+    document.documentElement.classList.add("business");
+    return () => {
+      document.title = title;
+      document.documentElement.classList.remove("business");
+    };
+  }, []);
   useEffect(() => startBusinessEffects(), []);
   return (
     <>
       <Marks />
       <Nav links={LINKS} />
       <Hero
-        tag="AI agents for your business"
+        tag="Your AI agent team"
         headline={["Name the outcome.", "A team does the work."]}
         lede="Run your business from your phone."
         phoneFilm="a request, a question, a live view of the work, an empty Inbox"
