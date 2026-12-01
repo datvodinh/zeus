@@ -45,7 +45,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                                 Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .medium)).frame(width: 44, height: 44)
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .circle)
+                            .glassEffect(Theme.glass.interactive(), in: .circle)
                             .accessibilityLabel("Back")
                             .accessibilityIdentifier("back")
                         }
@@ -61,7 +61,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                                 Text(skip).font(.scaled(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .glassEffect(Theme.glass.interactive(), in: .capsule)
                             .accessibilityIdentifier("skip")
                         }
                     }

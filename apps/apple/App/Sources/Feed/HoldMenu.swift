@@ -156,7 +156,7 @@ struct HoldMenu: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: 22))
         .transition(.scale(scale: 0.9, anchor: ref.mine ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
     }
 

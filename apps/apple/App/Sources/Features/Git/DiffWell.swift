@@ -124,7 +124,7 @@ struct DiffWell: View {
         }
         .frame(width: CGFloat(250).kit)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+        .glassEffect(Theme.glass.interactive(), in: .rect(cornerRadius: 22))
         .padding(.horizontal, 16)
         .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
     }

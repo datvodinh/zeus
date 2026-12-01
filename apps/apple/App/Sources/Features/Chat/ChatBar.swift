@@ -29,7 +29,7 @@ struct ChatBar: ToolbarContent {
                 .frame(height: 40)
             }
             .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .glassEffect(Theme.glass.interactive(), in: .capsule)
             .accessibilityIdentifier("project-name-capsule")
         }
         .sharedBackgroundVisibility(.hidden)
@@ -90,7 +90,7 @@ struct ChatBar: ToolbarContent {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(Theme.glass.interactive(), in: .circle)
                 .sensoryFeedback(.impact(weight: .light), trigger: nav.top(.overview(project))) { _, now in now }
                 .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
                 .accessibilityIdentifier("open-threads")

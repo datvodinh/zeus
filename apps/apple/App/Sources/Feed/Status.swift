@@ -97,7 +97,7 @@ struct ActivityCapsule: View {
         }
         .padding(.horizontal, 14)
         .frame(height: Theme.mac ? 30 : 36)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(Theme.glass.interactive(), in: .capsule)
     }
 }
 

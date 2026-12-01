@@ -252,7 +252,7 @@ struct ThreadScreen: View {
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                     .glassEffectID("plan", in: glass)
                     .animation(.easeOut(duration: 0.2), value: n)
                     .accessibilityElement(children: .combine)
@@ -406,7 +406,7 @@ struct BackCircle: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular, in: .circle)
+        .glassEffect(Theme.glass, in: .circle)
         .accessibilityLabel("Back")
         .accessibilityIdentifier("thread-back")
     }

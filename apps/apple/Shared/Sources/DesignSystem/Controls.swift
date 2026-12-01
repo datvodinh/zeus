@@ -100,7 +100,7 @@ public struct PillButtonStyle: ButtonStyle {
                 if Theme.mac {
                     label.background(Capsule().fill(Theme.fill3))
                 } else {
-                    label.glassEffect(.regular.interactive(), in: .capsule)
+                    label.glassEffect(Theme.glass.interactive(), in: .capsule)
                 }
             }
         }
@@ -155,7 +155,7 @@ public struct RoundGlass<Label: View>: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .glassEffect(Theme.glass.interactive(), in: .circle)
         .overlay(alignment: .topTrailing) {
             if dot {
                 Circle().fill(Theme.accent).frame(width: 9, height: 9)

@@ -43,7 +43,7 @@ struct MergeBar: ViewModifier {
                                     .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .glassEffect(Theme.glass.interactive(), in: .capsule)
                             .accessibilityIdentifier("merge-confirm")
                         }
                         Button("Merge") { asking = true }

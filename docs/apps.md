@@ -510,6 +510,10 @@ flowchart LR
   `bg-4`), and text keeps WCAG AA on all of them: `text-2` and even the quiet `text-3` are at least 4.5 to 1 on
   `bg`, `bg-2` and `bg-3`. `tools/lint/colors.mjs` checks it, and `AppearanceTests` checks on the iPhone that
   Projects and a chat are bright in light.
+- **Glass, fades and shadows in light.** Bars, menus and floating panels use `Theme.glass`: the system's Liquid
+  Glass, with 5% gray in light so it has an edge on the white page (nothing in dark). Scroll-edge fades are made
+  from `Theme.bg`, so they fade to white. `Theme.shadow` is a third as strong in light. On the web the glass is the
+  page's white at 72% and shadows are halved (`--glass`, `--shk`).
 - **Chat text sits close.** A message is read like a message, not a page: on iPhone the coordinator's prose is 21
   with 2 between lines, other chat text 19 with 2.
 - **The accent** (`Theme.accent` with `Theme.onAccent` on it; `--accent` and `--on-accent`) colors what waits for you

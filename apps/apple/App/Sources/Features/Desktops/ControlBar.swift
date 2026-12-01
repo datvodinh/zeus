@@ -13,7 +13,7 @@ struct ControlBar<Items: View>: View {
         layout { items() }
             .padding(6)
             .frame(width: vertical ? 56 : nil, height: vertical ? nil : 56)
-            .glassEffect(.regular, in: .capsule)
+            .glassEffect(Theme.glass, in: .capsule)
     }
 }
 

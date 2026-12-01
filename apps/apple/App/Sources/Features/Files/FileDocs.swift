@@ -143,7 +143,7 @@ struct PDFDoc: View {
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 12)
                     .frame(height: 28)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                     .padding(.bottom, 12)
                     .opacity(shown ? 1 : 0)
                     .animation(.easeOut(duration: 0.3), value: shown)

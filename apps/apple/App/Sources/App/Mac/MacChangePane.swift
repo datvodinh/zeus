@@ -31,7 +31,7 @@
                                 .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .circle)
+                        .glassEffect(Theme.glass.interactive(), in: .circle)
                         .accessibilityLabel("Expand")
                         .accessibilityIdentifier("expand")
                     }
