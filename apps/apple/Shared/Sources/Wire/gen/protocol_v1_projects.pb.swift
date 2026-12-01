@@ -89,6 +89,10 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
   /// Empty keeps the current computer. Another one starts a new host session there.
   public var coordinatorMachine: String = String()
 
+  /// The standby computer (a Machine id that can_host, not the coordinator's own). Empty keeps the current one;
+  /// "none" turns the standby off.
+  public var coordinatorStandby: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -323,7 +327,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectUpdate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -342,6 +346,7 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
       case 9: try { try decoder.decodeSingularStringField(value: &self.color) }()
       case 10: try { try decoder.decodeSingularStringField(value: &self.avatar) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.coordinatorMachine) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.coordinatorStandby) }()
       default: break
       }
     }
@@ -381,6 +386,9 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if !self.coordinatorMachine.isEmpty {
       try visitor.visitSingularStringField(value: self.coordinatorMachine, fieldNumber: 11)
     }
+    if !self.coordinatorStandby.isEmpty {
+      try visitor.visitSingularStringField(value: self.coordinatorStandby, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -396,6 +404,7 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if lhs.color != rhs.color {return false}
     if lhs.avatar != rhs.avatar {return false}
     if lhs.coordinatorMachine != rhs.coordinatorMachine {return false}
+    if lhs.coordinatorStandby != rhs.coordinatorStandby {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
