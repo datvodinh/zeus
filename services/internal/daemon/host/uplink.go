@@ -145,6 +145,8 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.copyMark(ctx, string(f.Body))
 	case tunnel.KindCopyBegin, tunnel.KindCopyPiece, tunnel.KindCopyCommit, tunnel.KindCopyAbort, tunnel.KindCopyList, tunnel.KindCopyDrop:
 		return s.keep(f)
+	case tunnel.KindCopyTake, tunnel.KindCopyAside, tunnel.KindCopyReturn:
+		return s.takeover(ctx, f)
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know %q", f.Kind)
 	}

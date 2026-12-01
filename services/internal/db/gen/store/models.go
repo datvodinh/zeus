@@ -220,6 +220,12 @@ type Project struct {
 	StandbyFor         string
 }
 
+type ProjectAside struct {
+	ProjectID string
+	MachineID string
+	CreatedAt pgtype.Timestamptz
+}
+
 type ProjectFile struct {
 	ProjectID  string
 	Path       string

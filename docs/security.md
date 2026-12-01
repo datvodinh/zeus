@@ -207,7 +207,9 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
 - **A standby's copy crosses the same way.** The project's computer gives a snapshot of its rows and blobs, the
   broker passes each piece on and keeps none, and the standby seals the whole in one file with a key in its own
   state folder ([architecture.md](architecture.md#the-standbys-copy)). The standby is your computer and can open
-  its copy; the seal keeps the copy unreadable to someone who gets the file without the key.
+  its copy; the seal keeps the copy unreadable to someone who gets the file without the key. The broker decides
+  when a standby takes a project over and when a computer sets its rows aside: a broker that is taken over could
+  make a standby run a project early or have a computer set one aside, but the rows set aside stay on that computer.
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.

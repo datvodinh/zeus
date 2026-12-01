@@ -41,6 +41,7 @@ func main() {
 	flag.DurationVar(&cfg.Retention, "retention", dur("BROKER_RETENTION", 30*24*time.Hour), "keep raw deltas and terminal chunks this long")
 	flag.BoolVar(&cfg.RecordsOnHost, "records-on-host", os.Getenv("BROKER_RECORDS_ON_HOST") != "0", "keep a project's records on the computer chosen for its coordinator")
 	flag.DurationVar(&cfg.StandbyEvery, "standby-every", dur("BROKER_STANDBY_EVERY", 30*time.Second), "copy a project that changed to its standby computer at most this often")
+	flag.DurationVar(&cfg.StandbyAfter, "standby-after", dur("BROKER_STANDBY_AFTER", 2*time.Minute), "a project's standby computer takes it over once its own computer was away this long")
 	flag.DurationVar(&cfg.RelayTimeout, "relay-timeout", dur("BROKER_RELAY_TIMEOUT", 15*time.Second), "how long a project's computer has to answer a relayed call")
 	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
 	flag.DurationVar(&cfg.QuestionWait, "question-wait", dur("BROKER_QUESTION_WAIT", 2*time.Minute), "how long ask_user waits for a quick answer")

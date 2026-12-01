@@ -107,7 +107,7 @@ func (s *Service) Moved(project, machine string) {
 // Held is a project on a computer, with the computers chosen for its coordinator and as its standby as that
 // computer last said.
 type Held struct {
-	Project, Machine, Coordinator, Standby string
+	Project, Machine, Coordinator, Standby, StandbyFor string
 }
 
 // HeldProjects are the projects whose records are on a computer.
@@ -125,7 +125,7 @@ func (s *Service) HeldProjects(ctx context.Context) []Held {
 		if rows.Scan(&h.Project, &h.Machine, &body) != nil || proto.Unmarshal(body, pr) != nil {
 			continue
 		}
-		h.Coordinator, h.Standby = pr.CoordinatorMachine, pr.CoordinatorStandby
+		h.Coordinator, h.Standby, h.StandbyFor = pr.CoordinatorMachine, pr.CoordinatorStandby, pr.StandbyFor
 		out = append(out, h)
 	}
 	return out

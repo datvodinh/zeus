@@ -21,6 +21,10 @@ type Service struct {
 	homes *homes.Service
 	// every is how often a project that keeps changing is copied again.
 	every time.Duration
+	// after is how long a project's computer stays away before its standby takes the project over; away is since
+	// when each computer that holds projects has been seen away.
+	after time.Duration
+	away  map[string]time.Time
 	// online says whether a computer is connected; open has a connected computer open its records.
 	online func(machine string) bool
 	open   func(ctx context.Context, machine string)
@@ -32,8 +36,8 @@ type Service struct {
 	later map[string]time.Time
 }
 
-func New(h *homes.Service, every time.Duration, online func(string) bool, open func(context.Context, string), logger *slog.Logger) *Service {
-	return &Service{homes: h, every: every, online: online, open: open, logger: logger, going: make(chan struct{}, 1), later: map[string]time.Time{}}
+func New(h *homes.Service, every, after time.Duration, online func(string) bool, open func(context.Context, string), logger *slog.Logger) *Service {
+	return &Service{homes: h, every: every, after: after, away: map[string]time.Time{}, online: online, open: open, logger: logger, going: make(chan struct{}, 1), later: map[string]time.Time{}}
 }
 
 // retryAfter is how long a project that could not be copied, or a computer asked to open its records, is left alone.
@@ -52,7 +56,7 @@ func (s *Service) Pass(ctx context.Context) {
 	if time.Now().Before(s.next) {
 		return
 	}
-	s.next = time.Now().Add(s.every)
+	s.next = time.Now().Add(min(s.every, max(s.after/4, time.Second)))
 	held := s.homes.HeldProjects(ctx)
 	kept := map[string]map[string]tunnel.CopyBegin{}
 	for _, m := range s.homes.RunningHomes() {
@@ -63,6 +67,7 @@ func (s *Service) Pass(ctx context.Context) {
 		}
 		kept[m] = list
 	}
+	s.takeovers(ctx, held, kept)
 	for _, p := range held {
 		// A computer drops the copy of a project it is not the standby of any more.
 		for m, list := range kept {
