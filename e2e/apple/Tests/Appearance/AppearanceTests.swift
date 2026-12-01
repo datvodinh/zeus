@@ -113,21 +113,24 @@ final class AppearanceTests: ShotCase {
     /// How light the screen is, from 0 to 1: the mean of the picture drawn small.
     private func brightness() -> Double {
         #if os(iOS)
-        let picture = XCUIScreen.main.screenshot().image.cgImage
+            let picture = XCUIScreen.main.screenshot().image.cgImage
         #else
-        let picture = XCUIScreen.main.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            let picture = XCUIScreen.main.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         #endif
         let side = 8
         let space = CGColorSpaceCreateDeviceRGB()
-        guard let image = picture,
-              let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return -1 }
+        let alpha = CGImageAlphaInfo.premultipliedLast.rawValue
+        guard let image = picture else { return -1 }
+        let made = CGContext(
+            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space, bitmapInfo: alpha
+        )
+        guard let ctx = made else { return -1 }
         ctx.interpolationQuality = .high
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
         guard let data = ctx.data else { return -1 }
         let bytes = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
         var sum = 0.0
-        for i in 0 ..< side * side {
+        for i in 0..<side * side {
             sum += Double(bytes[i * 4]) + Double(bytes[i * 4 + 1]) + Double(bytes[i * 4 + 2])
         }
         return sum / Double(side * side * 3 * 255)
