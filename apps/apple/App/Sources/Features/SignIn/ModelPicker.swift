@@ -108,7 +108,7 @@ struct ModelPicker: View {
 
     @ViewBuilder
     private var status: some View {
-        let name = Fmt.agent(agent)
+        let name = Fmt.harness(agent)
         if failed || list?.error == "offline" && (list?.models.isEmpty ?? true) {
             Text("No computer is online to ask \(name)")
         } else if let l = list, !l.error.isEmpty {
@@ -175,8 +175,8 @@ struct ModelPicker: View {
     private func chosenRow(_ id: String) -> Bool { id == selected && agent == harness }
 
     private func defaultWords(_ ms: [ModelInfo]) -> String {
-        guard let d = ms.first(where: \.isDefault) else { return "\(Fmt.agent(agent)) chooses." }
-        return "\(d.name.isEmpty ? d.id : d.name). \(Fmt.agent(agent)) chooses."
+        guard let d = ms.first(where: \.isDefault) else { return "\(Fmt.harness(agent)) chooses." }
+        return "\(d.name.isEmpty ? d.id : d.name). \(Fmt.harness(agent)) chooses."
     }
 
     private struct ProviderGroup {
@@ -196,11 +196,15 @@ struct ModelPicker: View {
     }
 
     private func load(refresh: Bool) async {
+        let asked = agent
         do {
-            list = try await client.models(agent, refresh: refresh)
+            let got = try await client.models(asked, refresh: refresh)
+            // The Agent row may have moved on while this list was on its way.
+            guard asked == agent else { return }
+            list = got
             failed = false
         } catch {
-            failed = list == nil
+            if asked == agent { failed = list == nil }
         }
     }
 }
