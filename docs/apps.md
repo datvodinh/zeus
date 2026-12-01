@@ -525,7 +525,8 @@ flowchart LR
   `feed/Markdown.tsx`. It reads the Markdown agents write, line by line, not all of CommonMark (no nested quotes
   in lists, no HTML, no images).
 - **Chat text sits close.** A message is read like a message, not a page: on iPhone chat text is one size, 21
-  with 2 between lines (`Theme.chatSize`, 14 on the Mac): the coordinator's and an agent's words, your message and
+  with 2 between lines (`Theme.chatSize`; on the Mac it draws at 17 with 4 between lines, and the desktop web
+  layout is 17/24 too): the coordinator's and an agent's words, your message and
   the composer. Code in a line is Geist Mono three points under the words around it (two on the Mac), so it stands
   no taller than them.
 - **Your message is the accent.** Your bubble is the accent with its ink words (white with dark words in dark,

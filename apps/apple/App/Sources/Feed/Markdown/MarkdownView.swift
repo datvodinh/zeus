@@ -20,7 +20,7 @@ struct MarkdownStack: View {
     let project: String?
     let size: CGFloat
 
-    private var gap: CGFloat { Theme.mac ? 3 : 2 }
+    private var gap: CGFloat { Theme.mac ? 4 : 2 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.mac ? 8 : 10) {

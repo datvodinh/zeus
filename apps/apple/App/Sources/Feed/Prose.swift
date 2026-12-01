@@ -63,7 +63,7 @@ struct ProseText: View {
     private var plain: some View {
         NamedText(text: text, project: project)
             .font(Theme.F.chat)
-            .lineSpacing(Theme.mac ? 3 : 2)
+            .lineSpacing(Theme.mac ? 4 : 2)
             .foregroundStyle(Theme.text)
             .tint(Theme.text)
             #if os(macOS)
@@ -143,7 +143,7 @@ struct NamedText: View {
             case .starting: Text(Image(systemName: "circle")).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.text)
             }
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 12)).customAttribute(style)
-        let body = Text(link).font(.scaled(size: Theme.mac ? 12 : 17, weight: .semibold)).customAttribute(style)
+        let body = Text(link).font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold)).customAttribute(style)
         return Text("\(lead)\(glyph.baselineOffset(3).customAttribute(style))\(body)").baselineOffset(2)
     }
 
