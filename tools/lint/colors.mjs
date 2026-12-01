@@ -52,6 +52,8 @@ for (const [mode, group] of [
   for (const ground of ["bg", "bg-2", "bg-3"]) {
     need(`${mode} text on ${ground}`, v("text"), v(ground), 12);
     need(`${mode} text-2 on ${ground}`, v("text-2"), v(ground), 4.5);
+    // Light mode keeps even its quietest text readable (WCAG AA): the grounds are bright, so gray text washes out fast.
+    if (mode === "light") need(`${mode} text-3 on ${ground}`, v("text-3"), v(ground), 4.5);
   }
   for (const choice of ["default", "mint", "sage", "rose", "sand"]) {
     const fill = native.accent[`${choice}-${mode}`]?.$value;

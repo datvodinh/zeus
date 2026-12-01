@@ -506,6 +506,12 @@ flowchart LR
   view reads `Theme.bg` and the mode on screen picks. The web maps them to variables in `styles/theme.css` under
   `[data-theme="dark"]` and `[data-theme="light"]`. A faint fill is `Theme.overlay(n)` or
   `rgb(var(--ov) / calc(N% * var(--ovk)))`: white at N in dark, black at half of N in light.
+- **Light is bright.** In light the page (`bg`) is white, raised surfaces step down in pale grays (`bg-2` to
+  `bg-4`), and text keeps WCAG AA on all of them: `text-2` and even the quiet `text-3` are at least 4.5 to 1 on
+  `bg`, `bg-2` and `bg-3`. `tools/lint/colors.mjs` checks it, and `AppearanceTests` checks on the iPhone that
+  Projects and a chat are bright in light.
+- **Chat text sits close.** A message is read like a message, not a page: on iPhone the coordinator's prose is 21
+  with 2 between lines, other chat text 19 with 2.
 - **The accent** (`Theme.accent` with `Theme.onAccent` on it; `--accent` and `--on-accent`) colors what waits for you
   (the needs-you tag, counts, the jump capsule, the agenda block) and the one main action: the main button of a
   screen or sheet (`.pillPrimaryLarge`, `.btnl.pri`, `.mbtn.pri`), Send when there is something to send, and the

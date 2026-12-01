@@ -39,7 +39,7 @@ enum InlineMarkdown {
     }
 }
 
-/// Coordinator prose (21/29) with the names in it drawn as chips.
+/// Coordinator prose (21/27: lines sit close, like a message, not like a page) with the names in it drawn as chips.
 struct ProseText: View {
     let text: String
     let project: String
@@ -48,7 +48,7 @@ struct ProseText: View {
     var body: some View {
         NamedText(text: text, project: project)
             .font(.scaled(size: Theme.mac ? 14 : 21))
-            .lineSpacing(Theme.mac ? 4 : 6)
+            .lineSpacing(Theme.mac ? 3 : 2)
             .foregroundStyle(Theme.text)
             .tint(Theme.text)
             .lineLimit(lineLimit)

@@ -48,7 +48,7 @@ struct MarkdownDoc: View {
                 .padding(14)
                 .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.bg2))
         case .para:
-            Text(inline(b.text)).font(Theme.F.chat).lineSpacing(5).foregroundStyle(Theme.text)
+            Text(inline(b.text)).font(Theme.F.chat).lineSpacing(3).foregroundStyle(Theme.text)
         }
     }
 

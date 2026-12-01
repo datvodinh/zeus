@@ -137,7 +137,7 @@ struct HoldMenu: View {
         } else {
             Text(Prose.plain(ref.text))
                 .font(.scaled(size: 21))
-                .lineSpacing(6)
+                .lineSpacing(2)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.bg2).padding(-12))

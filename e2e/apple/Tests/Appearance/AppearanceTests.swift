@@ -24,6 +24,21 @@ final class AppearanceTests: ShotCase {
         try await pictures("LightMint", appearance: "light", accent: "mint", everyScreen: false)
     }
 
+    /// Light is light: the page is white, so most of what is on screen is bright, in the list and in a chat.
+    func testLightModeIsBright() async throws {
+        try await seed()
+        try await launch(appearance: "light", accent: "default")
+        see(el("project-row"))
+        let list = brightness()
+        XCTAssertGreaterThan(list, 0.85, "Projects is too dark in light mode")
+        openChat("Billing web")
+        send("which account")
+        see(el("question"), 60)
+        hideKeyboard()
+        let chat = brightness()
+        XCTAssertGreaterThan(chat, 0.75, "the chat is too dark in light mode")
+    }
+
     /// Projects, a chat with a question panel, the Inbox, Machines and the Account sheet.
     private func pictures(_ look: String, appearance: String, accent: String, everyScreen: Bool) async throws {
         try XCTSkipUnless(shots)

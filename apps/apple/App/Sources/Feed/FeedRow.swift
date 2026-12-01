@@ -205,7 +205,7 @@ struct Markdown: View {
     var body: some View {
         Text(InlineMarkdown.parse(text))
             .font(Theme.F.chat)
-            .lineSpacing(5)
+            .lineSpacing(2)
             .foregroundStyle(Theme.text)
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -246,7 +246,7 @@ struct StreamingText: View {
             }
         }
         .font(Theme.F.chat)
-        .lineSpacing(Theme.mac ? 5 : 4)
+        .lineSpacing(Theme.mac ? 3 : 2)
         .foregroundStyle(Theme.text)
         #if os(macOS)
             .textSelection(.enabled)

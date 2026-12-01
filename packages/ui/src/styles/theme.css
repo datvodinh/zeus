@@ -79,7 +79,7 @@
   --ov: 0 0 0;
   --ovk: 0.5;
   --shk: 0.5;
-  --glass: color-mix(in srgb, var(--bg2) 62%, transparent);
+  --glass: color-mix(in srgb, var(--bg) 72%, transparent);
   --glass-hi: rgb(255 255 255 / 60%);
 }
 
