@@ -133,7 +133,7 @@ func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
-	// Made before any computer is there, so the broker holds it.
+	// Made before any computer is there: the broker holds it until the coordinator's computer connects.
 	here := kit.NewProject(t, app, "Here")
 	b.StartCoordinator(kit.CoordStart)
 	b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerUsage})

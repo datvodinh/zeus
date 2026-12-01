@@ -31,7 +31,7 @@ func hostOf(app *stack.App, project string) string {
 
 const sayHello = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello from %s."}]}]}`
 
-// The coordinator runs on one of your own computers (ADR 0007): a project takes a computer at its first turn and
+// The coordinator runs on one of your own computers (ADR 0007): a project takes a computer as soon as one can host it and
 // keeps it. A computer paired as a coordinator is taken before the others and gets no agent runs. While a project's
 // computer is off its messages wait, even with another computer free, and are answered when it is back. A project
 // whose computer was removed takes another. There is no coordinator socket on the broker.

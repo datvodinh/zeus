@@ -32,9 +32,11 @@ const (
 )
 
 // tables are the tables that hold a project, a table after the ones its rows point to. Leases, your computers,
-// the settings and the usage meters are the control side's and stay where they are.
+// the settings and the usage meters are the control side's and stay where they are; the few settings the project
+// side keeps for one project (its last daily brief) go with it.
 var tables = []table{
 	{"projects", `t.id = $1`, ""},
+	{"settings", `t.key IN ('brief.last.' || $1::text, 'brief.said.' || $1::text)`, ""},
 	{"threads", byProject, "t.created_at, t.id"},
 	{"coordinator_state", byProject, ""},
 	{"wakes", byProject, ""},

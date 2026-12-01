@@ -169,8 +169,15 @@ func (s *Coordinator) runs(machine, wake string) bool {
 	return false
 }
 
-// MachineOnline starts what waited for a computer, and its projects show their coordinator is back.
+// MachineOnline starts what waited for a computer, and its projects show their coordinator is back. A project that
+// has no computer yet takes one now and does not wait for its first message, so the place that held it for want of
+// a computer can let it go.
 func (s *Coordinator) MachineOnline(ctx context.Context, machine string) {
+	if waiting, err := s.q.ProjectsHostedOn(ctx, ""); err == nil {
+		for _, p := range waiting {
+			s.hostMachine(ctx, p)
+		}
+	}
 	s.kickWakes()
 	s.hostedChanged(ctx, machine)
 }

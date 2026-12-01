@@ -176,31 +176,29 @@ func (a *session) pump(ctx context.Context, stream string, since uint64, live *e
 	last := since
 	// The replay is folded (eventlog.Replay): one window of the stream at a time, up to the head as it stood when
 	// the replay began. What came after that is on the live channel, or is a gap the loop below reads again.
-	replay := func() bool {
+	replay := func() {
 		head, err := a.s.log.Head(ctx, stream)
 		if err != nil {
-			return false
+			return
 		}
 		for last < head {
 			upto := min(last+replayWindow, head)
 			evs, err := a.s.log.Replay(ctx, stream, last, upto)
 			if err != nil {
-				return false
+				return
 			}
 			for _, ev := range evs {
 				if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
-					return false
+					return
 				}
 			}
 			last = upto
 		}
-		return true
 	}
-	ok := replay()
+	// A replay that fails is tried again at the next sign of life: the computer that keeps the stream may be away or
+	// still connecting, and the app that follows it must get it once that computer is back.
+	replay()
 	close(ready)
-	if !ok {
-		return
-	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -208,19 +206,16 @@ func (a *session) pump(ctx context.Context, stream string, since uint64, live *e
 		case <-a.conn.Closed():
 			return
 		case <-live.Behind:
-			// A live event was dropped while this app was slow: read what is missing from the log.
-			if !replay() {
-				return
-			}
+			// A live event was dropped while this app was slow, or the stream's computer is back: read what is
+			// missing from the log.
+			replay()
 		case ev := <-live.C:
 			if ev.Seq <= last {
 				continue
 			}
 			if ev.Seq != last+1 {
 				// A gap (dropped while busy): read it from the log.
-				if !replay() {
-					return
-				}
+				replay()
 				continue
 			}
 			if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
