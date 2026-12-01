@@ -60,7 +60,7 @@ struct ChatBar: ToolbarContent {
                         // the dot sits whole inside it, half a point clear of the glyph's top line (mac-spec v1.1.2).
                         .overlay {
                             if dot {
-                                Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
+                                Circle().fill(Theme.accent).frame(width: 9, height: 9)
                                     .offset(x: 8, y: -10.5)
                                     .accessibilityIdentifier("needs-you-dot")
                             }
@@ -82,7 +82,7 @@ struct ChatBar: ToolbarContent {
                         .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                         .overlay(alignment: .topTrailing) {
                             if dot {
-                                Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
+                                Circle().fill(Theme.accent).frame(width: 9, height: 9)
                                     .offset(x: -9, y: 8)
                                     .accessibilityIdentifier("needs-you-dot")
                             }
@@ -107,7 +107,7 @@ struct ChatBar: ToolbarContent {
 
         func body(content: Content) -> some View {
             if on {
-                content.buttonStyle(.borderedProminent).tint(Color.white.opacity(0.2))
+                content.buttonStyle(.borderedProminent).tint(Theme.overlay(0.2))
             } else {
                 content
             }

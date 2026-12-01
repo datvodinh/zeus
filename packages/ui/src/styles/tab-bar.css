@@ -34,7 +34,7 @@
   position: relative;
 }
 .tab.on {
-  background: rgb(255 255 255 / 12%);
+  background: rgb(var(--ov) / calc(12% * var(--ovk)));
 }
 .tab .i {
   width: 25px;

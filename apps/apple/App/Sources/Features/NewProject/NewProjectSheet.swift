@@ -25,7 +25,7 @@ struct NewProjectSheet: View {
         }
         .padding(.top, 10)
         .ignoresSafeArea(.container, edges: .bottom)
-        .environment(\.groupFill, Color.white.opacity(0.07))
+        .environment(\.groupFill, Theme.overlay(0.07))
         .environment(\.inSheet, true)
         .interactiveDismissDisabled(draft.busy)
         .newProjectSize()

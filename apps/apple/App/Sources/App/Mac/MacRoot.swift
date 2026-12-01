@@ -152,7 +152,7 @@
             .id(project)
             .background(Theme.bg.ignoresSafeArea())
             // One step lighter than the window (mac-spec v1.1: #1C1C1F on #161618), surfaces and all.
-            .overlay { Color.white.opacity(0.025).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
+            .overlay { Theme.overlay(0.025).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
             .region("pane")
         }
     }

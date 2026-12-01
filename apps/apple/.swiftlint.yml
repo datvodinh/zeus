@@ -45,3 +45,19 @@ opening_brace:
 large_tuple:
   warning: 4
   error: 5
+
+# Every color has a dark and a light value and comes from Theme (design system v3.1, Tokens). A color written in a
+# screen would be wrong in one of the two modes, so only the theme, the palette and the generated tokens may write one.
+custom_rules:
+  theme_colors_only:
+    name: "Colors come from Theme"
+    regex: '(?<!weight: )(?<![\w\)\]])(Color)?\.(white|black)\b|\b(Color|UIColor|NSColor)\((red|white|hue|hex|\.sRGB|srgbRed|calibratedRed|displayP3Red):'
+    excluded:
+      - ".*/DesignSystem/Theme\\.swift"
+      - ".*/Tokens/Palette\\.swift"
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Read a Theme color (or add a token with a dark and a light value) instead of writing a color here."
+    severity: error

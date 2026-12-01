@@ -104,7 +104,7 @@ export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSav
                 />
               ))}
               <MCell
-                label={<span style={{ color: "#fff" }}>Add a New Key…</span>}
+                label={<span style={{ color: "var(--l1)" }}>Add a New Key…</span>}
                 onClick={() => setNewKey(true)}
               />
             </Grp>

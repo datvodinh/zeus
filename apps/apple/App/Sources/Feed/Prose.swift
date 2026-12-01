@@ -123,7 +123,7 @@ struct NamedText: View {
         let glyph: Text =
             switch kind {
             case .working, .git: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text)
-            case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.ink)
+            case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.onAccent)
             case .done: Text(Image(systemName: "checkmark")).font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.text)
             case .failed: Text(Image(systemName: "xmark.circle.fill")).font(.system(size: 12)).foregroundStyle(Theme.danger)
             case .starting: Text(Image(systemName: "circle")).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.text)
@@ -181,7 +181,7 @@ struct TagRenderer: TextRenderer {
             for (_, box) in boxes {
                 let (b, t) = box
                 let r = CGRect(x: b.minX, y: b.midY - 13, width: b.width, height: 26)
-                ctx.fill(Capsule().path(in: r), with: .color(t.kind == .needs ? Theme.needsYou : Theme.bg3))
+                ctx.fill(Capsule().path(in: r), with: .color(t.kind == .needs ? Theme.accent : Theme.bg3))
             }
             for run in line {
                 guard let t = run[TagStyle.self] else {
@@ -190,7 +190,7 @@ struct TagRenderer: TextRenderer {
                 }
                 var c = ctx
                 switch t.kind {
-                case .needs: c.addFilter(.colorMultiply(Theme.ink))
+                case .needs: c.addFilter(.colorMultiply(Theme.onAccent))
                 case .done, .starting: c.opacity = 0.62
                 default: break
                 }

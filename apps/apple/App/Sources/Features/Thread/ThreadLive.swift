@@ -129,7 +129,7 @@ struct ScreenStrip: View {
                     .font(.scaled(size: 18))
                     .foregroundStyle(Theme.text)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color.white.opacity(0.1)))
+                    .background(Circle().fill(Theme.overlay(0.1)))
                     .padding(.trailing, 4)
             }
             .padding(8)
@@ -254,7 +254,7 @@ struct PipScreen: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("pip")
-            .shadow(color: .black.opacity(0.4), radius: 16, y: 6)
+            .shadow(color: Theme.shadow.opacity(0.4), radius: 16, y: 6)
             .offset(drag)
             .onTapGesture { nav.open(.thread(id)) }
             .gesture(
@@ -292,7 +292,7 @@ struct ClearGlass: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.scaled(size: 14, weight: .semibold))
-            .foregroundStyle(Color.white)
+            .foregroundStyle(Theme.onPicture)
             .padding(.horizontal, 14)
             .frame(height: 36)
             .glassEffect(.clear.interactive(), in: .capsule)
@@ -308,7 +308,7 @@ struct FrameSkeleton: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
-            .fill(Color.white.opacity(0.08))
+            .fill(Theme.overlay(0.08))
             .aspectRatio(16 / 10, contentMode: .fit)
             .opacity(dim ? 0.4 : 1)
             .onAppear {

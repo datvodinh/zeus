@@ -12,6 +12,7 @@ import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Accounts } from "./Accounts.tsx";
 import { Advanced } from "./Advanced.tsx";
+import { Appearance } from "./Appearance.tsx";
 import { Approvals } from "./Approvals.tsx";
 import { Backup } from "./Backup.tsx";
 import { General } from "./General.tsx";
@@ -72,7 +73,7 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
             justifyContent: "center",
             borderRadius: 12,
             fontSize: 11,
-            background: t.id === cur?.id ? "rgb(255 255 255/12%)" : undefined,
+            background: t.id === cur?.id ? "rgb(var(--ov) / calc(12% * var(--ovk)))" : undefined,
           }}
           data-testid={`tab-${t.id}`}
         >
@@ -181,6 +182,7 @@ function PhoneSettings() {
             </span>
           </button>
         </div>
+        <Appearance />
         <Grp>
           <MCell
             label="Machines"

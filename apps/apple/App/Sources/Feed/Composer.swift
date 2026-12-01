@@ -150,7 +150,7 @@ struct Composer: View {
         .padding(.leading, 12)
         .padding(.trailing, 6)
         .frame(height: 32)
-        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .background(Capsule().fill(Theme.overlay(0.1)))
         .accessibilityIdentifier(id)
     }
 
@@ -165,7 +165,7 @@ struct Composer: View {
             Button {
                 attaching = true
             } label: {
-                circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text)
+                circle("plus", fill: Theme.overlay(0.1), ink: Theme.text)
             }
             .buttonStyle(.plain)
             .disabled(project == nil)
@@ -183,7 +183,7 @@ struct Composer: View {
                     }
                     .accessibilityIdentifier("composer-new-schedule")
                 } label: {
-                    circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text)
+                    circle("plus", fill: Theme.overlay(0.1), ink: Theme.text)
                 }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .accessibilityLabel("Add")
@@ -206,7 +206,7 @@ struct Composer: View {
                 Waveform(levels: Array(dictation.levels.suffix(5)))
                     .frame(width: 22, height: 18)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.18)))
+                    .background(Circle().fill(Theme.overlay(0.18)))
             } else {
                 circle("mic", fill: .clear, ink: Theme.text)
             }
@@ -230,7 +230,7 @@ struct Composer: View {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.text)
                     .frame(width: 11, height: 11)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.18)))
+                    .background(Circle().fill(Theme.overlay(0.18)))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
@@ -238,8 +238,8 @@ struct Composer: View {
         } else {
             Button(action: submit) {
                 circle(
-                    editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
-                    ink: ready || dictation.on ? Theme.ink : Theme.text3, weight: .bold)
+                    editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.accent : Theme.overlay(0.1),
+                    ink: ready || dictation.on ? Theme.onAccent : Theme.text3, weight: .bold)
             }
             .buttonStyle(.plain)
             .disabled(!(ready || dictation.on) || busy)

@@ -72,10 +72,20 @@
   font-size: 15px;
   color: var(--l2);
 }
-.qopt.rec,
 .qopt.on,
-.qopt:hover:not(:disabled) {
+.qopt:hover:not(:disabled, .rec) {
   background: var(--bg3);
+}
+/* The recommended row is the accent until you answer; a confirmation has none (design system, Accent rule). */
+.qopt.rec {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.qopt.rec small {
+  color: color-mix(in srgb, var(--on-accent) 62%, transparent);
+}
+.qopt.rec .qrec {
+  color: color-mix(in srgb, var(--on-accent) 50%, transparent);
 }
 .qrec {
   align-self: flex-start;

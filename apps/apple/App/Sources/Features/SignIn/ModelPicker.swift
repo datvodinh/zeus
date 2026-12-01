@@ -69,7 +69,7 @@ struct ModelPicker: View {
                         }
                     }
                 }
-                .environment(\.groupFill, Color.white.opacity(0.07))
+                .environment(\.groupFill, Theme.overlay(0.07))
                 .padding(.bottom, 20)
             }
             .scrollIndicators(.hidden)
@@ -133,7 +133,7 @@ struct ModelPicker: View {
                         if isDefault {
                             Text("Default").font(.scaled(size: 14, weight: .medium)).foregroundStyle(Theme.text2)
                                 .padding(.horizontal, 8).frame(height: 22)
-                                .background(Capsule().fill(Color.white.opacity(0.1)))
+                                .background(Capsule().fill(Theme.overlay(0.1)))
                         }
                     }
                     if !desc.isEmpty {
@@ -220,6 +220,6 @@ struct Well<Content: View>: View {
         VStack(spacing: 0) { content }
             .padding(padding)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.overlay(0.07)))
     }
 }

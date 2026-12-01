@@ -24,7 +24,7 @@
             let groups = k.isEmpty ? [] : MacPaletteHits.groups(k, model: model, client: client, files: files)
             let all = groups.flatMap(\.hits)
             ZStack(alignment: .top) {
-                Color.black.opacity(0.3)
+                Theme.shadow.opacity(0.3)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: close)
                     .accessibilityIdentifier("palette-dim")
@@ -62,7 +62,7 @@
                 .padding(EdgeInsets(top: 7, leading: 7, bottom: k.isEmpty ? 7 : 11, trailing: 7))
                 .frame(width: 684)
                 .glassEffect(
-                    .regular.tint(Color(red: 44 / 255, green: 44 / 255, blue: 48 / 255).opacity(0.8)),
+                    .regular.tint(Theme.bg3.opacity(0.8)),
                     in: .rect(cornerRadius: 27, style: .continuous)
                 )
                 .padding(.top, 135)
@@ -163,7 +163,7 @@
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 56)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(selected ? 0.1 : 0)))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.overlay(selected ? 0.1 : 0)))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

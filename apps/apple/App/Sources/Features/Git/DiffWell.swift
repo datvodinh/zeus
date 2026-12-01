@@ -92,7 +92,7 @@ struct DiffWell: View {
     /// The held lines: the bar on their left and the lighter ground, over every row between but a hunk's head.
     private func mark(_ ruler: DiffRuler, _ rows: [PatchRow], _ h: Held) -> some View {
         ForEach(h.range.filter { !rows[$0].hunk && rows[$0].line != nil }, id: \.self) { i in
-            Color.white.opacity(0.1)
+            Theme.overlay(0.1)
                 .overlay(alignment: .leading) { Theme.text.frame(width: 3) }
                 .frame(height: ruler.height(i))
                 .offset(y: ruler.tops[i])

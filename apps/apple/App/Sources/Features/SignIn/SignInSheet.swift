@@ -246,7 +246,7 @@ struct SignInSheet: View {
                     .accessibilityIdentifier("sign-in-method")
                 }
             }
-            .environment(\.groupFill, Color.white.opacity(0.07))
+            .environment(\.groupFill, Theme.overlay(0.07))
         } else {
             Well(padding: EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)) {
                 VStack(spacing: 0) {
@@ -333,7 +333,7 @@ struct SignInSheet: View {
             HStack(spacing: 12) {
                 Text("\(n)").font(Theme.mono(14)).foregroundStyle(Theme.text)
                     .frame(width: 26, height: 26)
-                    .background(Circle().fill(Color.white.opacity(0.12)))
+                    .background(Circle().fill(Theme.overlay(0.12)))
                 Text(label).font(.scaled(size: 19)).foregroundStyle(later ? Theme.text2 : Theme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)

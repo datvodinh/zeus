@@ -62,7 +62,7 @@ struct ScreenView: View {
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay {
             if driving {
-                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.white, lineWidth: 2.5)
+                RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.text, lineWidth: 2.5)
             }
         }
         .overlay {
@@ -177,7 +177,7 @@ struct TerminalFace: View {
             }
             .padding(small ? 6 : 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: small ? 4 : 6).fill(Color(red: 0x2c / 255, green: 0x2c / 255, blue: 0x30 / 255)))
+            .background(RoundedRectangle(cornerRadius: small ? 4 : 6).fill(Theme.bg3))
             .padding(.horizontal, small ? 5 : 12)
             .padding(.top, small ? 6 : 12)
             .padding(.bottom, small ? 4 : 10)
@@ -249,7 +249,7 @@ struct ThreadCard: View {
                     ThreadFace(thread: thread, radius: Theme.mac ? 13 : 17)
                         .frame(maxWidth: .infinity)
                         .aspectRatio(16 / 10, contentMode: .fit)
-                        .background(RoundedRectangle(cornerRadius: Theme.mac ? 13 : 17, style: .continuous).fill(inv ? Color.black : Theme.bg3))
+                        .background(RoundedRectangle(cornerRadius: Theme.mac ? 13 : 17, style: .continuous).fill(inv ? Theme.onAccent : Theme.bg3))
                         .clipShape(RoundedRectangle(cornerRadius: Theme.mac ? 13 : 17, style: .continuous))
                         .padding(.bottom, 8)
                     Text(thread.title)
@@ -259,12 +259,12 @@ struct ThreadCard: View {
                     StatusLine(thread: thread, inverted: inv)
                         .padding(.horizontal, 6)
                 }
-                .foregroundStyle(inv ? Color.black : Theme.text)
+                .foregroundStyle(inv ? Theme.onAccent : Theme.text)
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
                 .padding(.bottom, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(inv ? Color.white : Theme.card))
+                .background(RoundedRectangle(cornerRadius: Theme.mac ? 20 : 24, style: .continuous).fill(inv ? Theme.accent : Theme.card))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

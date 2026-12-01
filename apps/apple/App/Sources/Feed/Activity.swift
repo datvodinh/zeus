@@ -98,19 +98,21 @@ enum Act {
     }
 }
 
-/// The white arc over a faint track, one turn every 0.9 s; still under Reduce Motion.
+/// An arc in text color over a faint track, one turn every 0.9 s; still under Reduce Motion. On the main button it
+/// takes `onAccent` as its ink.
 struct Spinner: View {
     var size: CGFloat = Theme.mac ? 11 : 14
     var line: CGFloat = Theme.mac ? 1.5 : 1.7
+    var ink: Color?
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         TimelineView(.animation(paused: reduce)) { tl in
             let turn = reduce ? 0 : tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.9) / 0.9
             ZStack {
-                Circle().stroke(Theme.text4, lineWidth: line)
+                Circle().stroke(ink?.opacity(0.25) ?? Theme.text4, lineWidth: line)
                 Circle().trim(from: 0, to: 0.25)
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .stroke(ink ?? Theme.text, style: StrokeStyle(lineWidth: line, lineCap: .round))
                     .rotationEffect(.degrees(turn * 360 - 90))
             }
         }
@@ -135,7 +137,7 @@ struct Shimmer: ViewModifier {
                     .overlay {
                         LinearGradient(
                             stops: [
-                                .init(color: .clear, location: 0.4), .init(color: .white, location: 0.5),
+                                .init(color: .clear, location: 0.4), .init(color: Theme.text, location: 0.5),
                                 .init(color: .clear, location: 0.6)
                             ],
                             startPoint: UnitPoint(x: x, y: 0.5), endPoint: UnitPoint(x: x + 1, y: 0.5)
@@ -237,7 +239,7 @@ struct StreamingText: View {
                     (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
                 TimelineView(.animation(paused: reduce)) { tl in
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
-                    Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))")
+                    Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(Theme.text.opacity(0.3 + 0.7 * p)))")
                 }
             } else {
                 NamedText(text: text, project: project)
@@ -317,7 +319,7 @@ struct FailureBlock: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous)
-                .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2)
+                .fill(Theme.mac ? Theme.overlay(0.06) : Theme.bg2)
         )
         #if os(iOS)
             .sensoryFeedback(.warning, trigger: ts)

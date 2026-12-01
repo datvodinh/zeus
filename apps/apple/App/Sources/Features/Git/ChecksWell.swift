@@ -99,7 +99,7 @@ struct CheckMark: View {
         switch state {
         case "failed":
             Circle().fill(Theme.gitClosed).frame(width: 14, height: 14)
-                .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(.white))
+                .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(Theme.onDanger))
         case "passed":
             Image(systemName: "checkmark").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(tint).frame(width: 14, height: 14)
         default:

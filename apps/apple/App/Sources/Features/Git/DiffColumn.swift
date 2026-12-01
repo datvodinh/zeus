@@ -114,7 +114,7 @@ struct DiffColumn: View, Equatable {
         ZStack(alignment: .topLeading) {
             DiffBars(ruler: ruler, rows: bar { $0.line?.kind == .add && !$0.hunk }).fill(Theme.diffAdded)
             DiffBars(ruler: ruler, rows: bar { $0.line?.kind == .del && !$0.hunk }).fill(Theme.diffRemoved)
-            DiffBars(ruler: ruler, rows: bar(\.hunk)).fill(Color.white.opacity(0.04))
+            DiffBars(ruler: ruler, rows: bar(\.hunk)).fill(Theme.overlay(0.04))
             ForEach(bar(\.hunk), id: \.self) { i in
                 if let l = rows[i].line {
                     Text(verbatim: "@@ \(l.text)")

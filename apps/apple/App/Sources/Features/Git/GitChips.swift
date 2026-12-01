@@ -114,7 +114,7 @@ struct QuoteChip: View {
                 .fixedSize()
                 .padding(.horizontal, 12)
                 .frame(height: 32)
-                .background(Capsule().fill(Color.white.opacity(0.12)))
+                .background(Capsule().fill(Theme.overlay(0.12)))
             if let drop {
                 Button(action: drop) {
                     Image(systemName: "xmark").font(.scaled(size: 12, weight: .bold)).foregroundStyle(Theme.text2)
@@ -129,7 +129,7 @@ struct QuoteChip: View {
         .padding(.leading, 12)
         .padding(.trailing, drop == nil ? 0 : 6)
         .frame(height: 32)
-        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .background(Capsule().fill(Theme.overlay(0.1)))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(GitWords.name(path)) \(from)\u{2013}\(to)")
         .accessibilityIdentifier("quote-chip")

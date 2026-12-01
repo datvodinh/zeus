@@ -80,7 +80,7 @@ export function Detail({
           {list.map((r) => (
             <MCell
               key={r.id}
-              label={<span style={{ color: "#fff" }}>{dayTime(Number(r.forMs || r.startedMs))}</span>}
+              label={<span style={{ color: "var(--l1)" }}>{dayTime(Number(r.forMs || r.startedMs))}</span>}
               value={runResult(r)}
               onClick={() =>
                 r.thread && s.kind === "agent"

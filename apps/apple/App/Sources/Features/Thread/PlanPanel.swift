@@ -23,7 +23,7 @@ struct PlanPanel: View {
                 Button(action: close) {
                     Image(systemName: "xmark").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
                         .frame(width: 44, height: 44)
-                        .background(Circle().fill(Color.white.opacity(0.1)))
+                        .background(Circle().fill(Theme.overlay(0.1)))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close plan")
@@ -66,7 +66,7 @@ struct PlanRow: View {
                 if done {
                     Image(systemName: "checkmark").font(.scaled(size: 11, weight: .bold)).foregroundStyle(Theme.text2)
                         .frame(width: 20, height: 20)
-                        .background(Circle().fill(Color.white.opacity(0.12)))
+                        .background(Circle().fill(Theme.overlay(0.12)))
                 } else if now {
                     Circle().fill(Theme.text).frame(width: 10, height: 10)
                         .background(

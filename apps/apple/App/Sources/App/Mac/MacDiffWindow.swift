@@ -158,7 +158,7 @@
                 .lineLimit(1)
                 .padding(.horizontal, 11)
                 .frame(maxWidth: .infinity, minHeight: 57, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(on ? Color.white.opacity(0.11) : Color.clear))
+                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(on ? Theme.overlay(0.11) : Color.clear))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

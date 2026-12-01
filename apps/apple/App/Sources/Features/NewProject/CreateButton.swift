@@ -1,7 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// Create: the same size while it works, with a spinner in place of the word.
+/// Create, the sheet's main button: the same size while it works, with a spinner in place of the word.
 struct CreateButton: View {
     let draft: ProjectDraft
     let create: () -> Void
@@ -10,19 +10,19 @@ struct CreateButton: View {
         Button(action: create) {
             ZStack {
                 Text("Create").opacity(draft.busy ? 0 : 1)
-                if draft.busy { Spinner(size: 18, line: 2) }
+                if draft.busy { Spinner(size: 18, line: 2, ink: Theme.onAccent) }
             }
             #if os(macOS)
                 .font(.mac(size: 17, weight: .semibold))
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.onAccent)
                 .frame(maxWidth: .infinity)
                 .frame(height: 45)
+                .background(Capsule().fill(Theme.accent))
                 .contentShape(Capsule())
             #endif
         }
         #if os(macOS)
             .buttonStyle(.plain)
-            .glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
             .opacity(draft.ready ? 1 : 0.4)
         #else
             .buttonStyle(.pillPrimaryLarge)

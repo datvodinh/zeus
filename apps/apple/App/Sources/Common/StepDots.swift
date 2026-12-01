@@ -8,7 +8,7 @@ struct StepDots: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(0..<count, id: \.self) { i in
-                Capsule().fill(i == current ? Color.white : Theme.fill).frame(width: 24, height: 4)
+                Capsule().fill(i == current ? Theme.text : Theme.fill).frame(width: 24, height: 4)
             }
         }
         .frame(maxWidth: .infinity)

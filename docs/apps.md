@@ -437,8 +437,54 @@ monochrome compositions, picked and placed by FNV-1a of the project (or thread, 
 
 ## Design system
 
-`design/tokens.json` (DTCG, dark first) generates CSS variables, Swift `Tokens` and the native theme;
+`design/tokens.json` (DTCG) generates CSS variables, Swift `Tokens` and the native theme;
 `design/components.json` generates component contracts for React and Swift; `design/icons.json` maps project icon
 keys to SF Symbols and Lucide icons. `design/boards` and `design/prototype` are the reference boards every screen is
-checked against. Rules for the owner's apps: dark flat gray (never pure black), monochrome, no borders, contrast-driven
-hierarchy, glass only on chrome, no helper text, layout stable under updates.
+checked against. Rules for the owner's apps: flat gray (never pure black, never pure white), monochrome, no borders,
+contrast-driven hierarchy, glass only on chrome, no helper text, layout stable under updates.
+
+### Colors, modes and the accent
+
+Every color is a token with a dark and a light value, and no screen writes a color.
+
+```mermaid
+flowchart LR
+  T["design/tokens.json<br/>native.color (dark), native.light, native.accent"] -->|mise run gen| S["Tokens.gen.swift"]
+  T -->|mise run gen| C["tokens.gen.css"]
+  S --> P["Tokens/Palette.swift<br/>Color(light:dark:), AccentChoice, AppearanceStore"]
+  P --> TH["DesignSystem/Theme.swift<br/>Theme.bg, Theme.accent, Theme.overlay(n)"]
+  P --> W["Widgets and the Live Activity"]
+  TH --> SC["iPhone, iPad and Mac screens"]
+  C --> TC["packages/ui/src/styles/theme.css<br/>data-theme and data-accent on html"]
+  TC --> WS["web and desktop screens"]
+  L["tools/lint/colors.mjs and SwiftLint theme_colors_only"] -.->|refuse a color written anywhere else| SC
+  L -.-> WS
+```
+
+- **Tokens.** `native.color` holds the dark values, `native.light` the light value of the same name and
+  `native.accent` the five accent choices in both modes. Swift pairs them in `Theme` with `Color(light:dark:)`, so a
+  view reads `Theme.bg` and the mode on screen picks. The web maps them to variables in `styles/theme.css` under
+  `[data-theme="dark"]` and `[data-theme="light"]`. A faint fill is `Theme.overlay(n)` or
+  `rgb(var(--ov) / calc(N% * var(--ovk)))`: white at N in dark, black at half of N in light.
+- **The accent** (`Theme.accent` with `Theme.onAccent` on it; `--accent` and `--on-accent`) colors what waits for you
+  (the needs-you tag, counts, the jump capsule, the agenda block) and the one main action: the main button of a
+  screen or sheet (`.pillPrimaryLarge`, `.btnl.pri`, `.mbtn.pri`), Send when there is something to send, and the
+  recommended row of a question until it is answered. It is never a confirmation's Allow, a state, a toggle, a small
+  or second button, or anything destructive. Default is white in dark and near-black in light; Mint, Sage, Rose and
+  Sand are the only other choices.
+- **Appearance** is a group under Text size in the Account sheet (`Features/Settings/AppearanceRows.swift`), in the
+  Mac's Settings window, and in the web's Settings (General, and the phone Settings page;
+  `features/settings/Appearance.tsx`): System, Dark or Light in a segmented control (System by default), then five
+  swatches. A choice applies at once with a 0.2 s cross-fade and moves nothing.
+- **Kept on the device, like Text size.** The Apple apps keep `appearance` and `accent` in `UserDefaults` (the App
+  Group on iPhone and iPad, so the widgets and the Live Activity read the accent; they follow the system's mode). The
+  web keeps them in `localStorage`, and a script in `index.html` puts them on `<html>` before the first paint.
+  Nothing is sent to the broker, nothing is in the contract, and nothing is shared between people, workspaces or
+  devices.
+- **Always dark:** Full Screen and Control on its side (`.alwaysDark()`), because a desktop picture is content.
+- **Checks.** `tools/lint/colors.mjs` (lane `colors` of `mise run lint`) keeps the token table's contrast in both
+  modes (text 12 to 1 and text-2 4.5 to 1 on the three grounds; every accent 5 to 1 on the page and its label 5.7 to
+  1 on it) and refuses a hex value, `rgb(...)`, `.white`, `.black` or `Color(red:)` outside `Theme.swift`,
+  `Palette.swift`, `theme.css` and generated files. SwiftLint's `theme_colors_only` says the same on the Mac.
+  `e2e/apple/Tests/Appearance` and `e2e/web/tests/appearance.spec.ts` check that a change moves no frame and is kept,
+  and take the review pictures in dark and light.

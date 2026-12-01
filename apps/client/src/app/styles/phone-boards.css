@@ -15,7 +15,7 @@
 }
 .seg button.on {
   background: var(--bg4);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  box-shadow: 0 2px 8px rgb(var(--shade) / calc(30% * var(--shk)));
 }
 @media (max-width: 699px) {
   .pnav .ttl {

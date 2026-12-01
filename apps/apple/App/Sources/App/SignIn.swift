@@ -238,10 +238,10 @@ struct WelcomeScreen: View {
             Button(action: next) {
                 Text("Get Started")
                     .font(.scaled(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 24)
                     .frame(height: 50)
-                    .glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
+                    .background(Capsule().fill(Theme.accent))
             }
             .buttonStyle(.plain)
             .padding(.top, 24)

@@ -49,10 +49,10 @@
   height: 560px;
   max-height: calc(100% - 48px);
   border-radius: 26px;
-  background: #161618;
+  background: var(--bg);
   box-shadow:
-    0 0 0 0.5px rgb(255 255 255 / 14%),
-    0 40px 100px rgb(0 0 0 / 70%);
+    0 0 0 0.5px rgb(var(--ov) / calc(14% * var(--ovk))),
+    0 40px 100px rgb(var(--shade) / calc(70% * var(--shk)));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -61,7 +61,7 @@
   color: var(--l2);
 }
 .mg > button[aria-pressed="true"] {
-  color: #fff;
+  color: var(--l1);
 }
 .insp .grid2 {
   gap: 10px;
@@ -92,7 +92,7 @@
     position: absolute;
     inset: 0;
     z-index: 9;
-    background: #161618;
+    background: var(--bg);
     padding-bottom: 120px;
     overflow-y: auto;
   }
@@ -108,7 +108,7 @@
   }
 }
 .pin .ck.d i .i {
-  color: #000;
+  color: var(--bg);
   width: 11px;
   height: 11px;
   stroke-width: 2.6;

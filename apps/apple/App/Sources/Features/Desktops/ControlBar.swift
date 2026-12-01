@@ -51,7 +51,7 @@ struct ControlBarLabel: View {
         .padding(.horizontal, words ? 14 : 0)
         .frame(minWidth: 44)
         .frame(height: 44)
-        .background { if on { Capsule().fill(Color.white.opacity(0.17)) } }
+        .background { if on { Capsule().fill(Theme.overlay(0.17)) } }
         .contentShape(Capsule())
     }
 }

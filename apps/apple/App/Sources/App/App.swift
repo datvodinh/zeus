@@ -1,6 +1,7 @@
 import ClientKit
 import DesignSystem
 import SwiftUI
+import Tokens
 
 @main
 struct MainApp: App {
@@ -23,7 +24,7 @@ struct MainApp: App {
             Root()
                 .environment(model)
                 .environment(nav)
-                .preferredColorScheme(.dark)
+                .modifier(AppLook())
                 .modifier(TextSized())
                 .scrollEdgeEffectStyle(.soft, for: .all)
                 #if os(macOS)
@@ -85,6 +86,8 @@ enum TestHooks {
                 DiskCache.wipeAll()
                 for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
                 if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+                AppearanceStore.defaults.removeObject(forKey: AppearanceStore.modeKey)
+                AppearanceStore.defaults.removeObject(forKey: AppearanceStore.accentKey)
                 UserDefaults.standard.synchronize()
                 exit(0)
             }
@@ -93,6 +96,10 @@ enum TestHooks {
             for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
             UserDefaults.standard.removeObject(forKey: "followed")
             UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)
+            // The look a test asks for, or dark with the default accent: the pictures the design review compares.
+            // "keep" leaves what the last launch chose, for the test that the choice survives a restart.
+            if env["E2E_APPEARANCE"] != "keep" { AppearanceStore.mode = AppearanceMode(rawValue: env["E2E_APPEARANCE"] ?? "") ?? .dark }
+            if env["E2E_ACCENT"] != "keep" { AppearanceStore.accent = AccentChoice(rawValue: env["E2E_ACCENT"] ?? "") ?? .standard }
             UserDefaults.standard.set(s, forKey: "broker")
             for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") where kv.contains("=") {
                 let i = kv.firstIndex(of: "=")!

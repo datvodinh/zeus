@@ -62,7 +62,7 @@ struct RestoreSheet: View {
             .padding(.horizontal, 16)
             .padding(.top, 14)
             .padding(.bottom, 12)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.overlay(0.07)))
             .padding(.top, 12)
             Spacer(minLength: 8)
             offers(typed)
@@ -78,7 +78,7 @@ struct RestoreSheet: View {
             } label: {
                 ZStack {
                     Text("Restore").opacity(busy ? 0 : 1)
-                    if busy { Spinner(size: 18, line: 2) }
+                    if busy { Spinner(size: 18, line: 2, ink: Theme.onAccent) }
                 }
             }
             .buttonStyle(.pillPrimaryLarge)
@@ -109,7 +109,7 @@ struct RestoreSheet: View {
                         .foregroundStyle(i == 0 ? Theme.text : Theme.text2)
                         .frame(maxWidth: .infinity)
                         .frame(height: 40)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.12)))
+                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.overlay(0.12)))
                 }
                 .buttonStyle(.plain)
             }

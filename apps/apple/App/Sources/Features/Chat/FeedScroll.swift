@@ -55,14 +55,14 @@ struct FeedScroll<Content: View, Top: View>: View {
                         withAnimation(.spring(duration: 0.4)) { proxy.scrollTo(jump.id, anchor: .center) }
                     } label: {
                         HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.ink).frame(width: 9, height: 9)
+                            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.onAccent).frame(width: 9, height: 9)
                             Text(jump.title).font(.scaled(size: 16, weight: .semibold)).lineLimit(1)
                             Image(systemName: "arrow.down").font(.scaled(size: 14, weight: .semibold))
                         }
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 16)
                         .frame(height: 40)
-                        .background(Capsule().fill(Theme.needsYou))
+                        .background(Capsule().fill(Theme.accent))
                     }
                     .buttonStyle(.plain)
                     .padding(.bottom, 12)
@@ -124,8 +124,8 @@ private struct TopFade: ViewModifier {
         if on {
             content.mask {
                 VStack(spacing: 0) {
-                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: height)
-                    Color.black.ignoresSafeArea(edges: [.horizontal, .bottom])
+                    LinearGradient(colors: [.clear, Theme.mask], startPoint: .top, endPoint: .bottom).frame(height: height)
+                    Theme.mask.ignoresSafeArea(edges: [.horizontal, .bottom])
                 }
             }
         } else {

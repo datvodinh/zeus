@@ -100,7 +100,7 @@
   place-items: center;
   flex: none;
   background: var(--bg4);
-  color: #fff;
+  color: var(--l1);
 }
 .ico .i {
   width: 18px;
@@ -108,8 +108,8 @@
   stroke-width: 1.7;
 }
 .ico.w {
-  background: #fff;
-  color: #000;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .ico.lg {
   width: 40px;
@@ -136,28 +136,29 @@
   width: 37px;
   height: 24px;
   border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+  background: var(--knob-off);
+  box-shadow: 0 2px 6px rgb(var(--shade) / calc(25% * var(--shk)));
 }
 .tg.on {
-  background: #fff;
+  background: var(--toggle-on);
 }
 .tg.on::after {
   left: 24px;
-  background: #000;
+  background: var(--knob-on);
 }
 .radio {
   width: 22px;
   height: 22px;
   flex: none;
-  color: #fff;
+  color: var(--l1);
 }
 .badge {
   min-width: 22px;
   height: 22px;
   border-radius: 11px;
-  background: var(--red);
-  color: #fff;
+  /* A count of what waits for you is the accent; red is never a fill (design system, Accent rule). */
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 13px;
   font-weight: 600;
   display: inline-grid;
@@ -179,14 +180,14 @@
   white-space: nowrap;
 }
 .pillx.inv {
-  background: #fff;
-  color: #000;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--l1);
   flex: none;
   display: inline-block;
 }
@@ -201,7 +202,7 @@
   background: var(--red);
 }
 .dot.live {
-  box-shadow: 0 0 0 3px rgb(255 255 255 / 18%);
+  box-shadow: 0 0 0 3px rgb(var(--ov) / calc(18% * var(--ovk)));
 }
 .seg {
   display: flex;
@@ -221,7 +222,7 @@
 }
 .seg span.on {
   background: var(--bg4);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  box-shadow: 0 2px 8px rgb(var(--shade) / calc(30% * var(--shk)));
 }
 .field {
   display: flex;
@@ -241,12 +242,12 @@
   font-weight: 600;
 }
 .btnl.pri {
-  background: #fff;
-  color: #000;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .btnl.sec {
   background: var(--fill3);
-  color: #fff;
+  color: var(--l1);
   margin: 0;
 }
 .btnl.dest {
@@ -262,5 +263,5 @@
   left: 0;
   top: 0;
   bottom: 0;
-  background: rgb(0 0 0 / 14%);
+  background: rgb(var(--shade) / calc(14% * var(--shk)));
 }

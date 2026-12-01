@@ -100,7 +100,7 @@ struct Connector: View {
                     .padding(.leading, 4)
                     .offset(y: 1)
                 if asking {
-                    RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.needsYou).frame(width: 9, height: 9)
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.accent).frame(width: 9, height: 9)
                 }
                 Text(asking ? "\(title) asks" : title)
                     .font(.scaled(size: 16, weight: .semibold))

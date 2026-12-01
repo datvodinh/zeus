@@ -118,6 +118,7 @@ in the pull request that closes it.
 
 | Gap | Design | Built |
 | --- | --- | --- |
+| Appearance beyond the iPhone and web checks | Dark and light on every surface, checked in pictures; the accent everywhere at once (design system 57, mac-spec v1.2) | iPhone and web are tested in both modes ([apps.md](apps.md#colors-modes-and-the-accent)). The Mac app compiles with the same colors but has no pictures in light yet (`mac_pictures.py` takes dark only). Widgets read the accent when their timeline next reloads, not at the moment it is changed |
 | Idempotency keys | Requests with side effects carry `idem` | The broker never reads `Request.idem` |
 | `Subscribe.detail` | `full` or `summary` | Not read; every subscription gets full detail |
 | Swift wire types | ADR 0002: "Swift gets no protobuf types; it reads view models from client-core" | The Apple client encodes frames with SwiftProtobuf types (`Shared/Sources/Wire/gen`) and passes events to the core as JSON |

@@ -117,7 +117,7 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
                   <button
                     type="button"
                     key={i}
-                    className={`qopt${on ? " on" : ""}${item.recommended === i && !answered && !held ? " rec" : ""}`}
+                    className={`qopt${on ? " on" : ""}${item.recommended === i && !answered && !held && !confirm ? " rec" : ""}`}
                     style={dim ? { opacity: 0.4 } : undefined}
                     disabled={answered || closed || !!held}
                     aria-pressed={on}
@@ -133,7 +133,8 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
                     ) : (
                       item.recommended === i &&
                       !answered &&
-                      !held && <span className="qrec">Recommended</span>
+                      !held &&
+                      !confirm && <span className="qrec">Recommended</span>
                     )}
                   </button>
                 );

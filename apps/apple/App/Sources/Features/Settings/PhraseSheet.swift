@@ -52,7 +52,7 @@ struct PhraseSheet: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.overlay(0.07)))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("phrase-words")
             Button {

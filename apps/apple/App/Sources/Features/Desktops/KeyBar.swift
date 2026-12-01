@@ -68,10 +68,10 @@ struct KeyBar: View {
             .font(.system(size: 16, weight: .medium))
             .frame(minWidth: 40, minHeight: 40)
             .padding(.horizontal, 6)
-            .foregroundStyle(on ? Theme.ink : Theme.text)
+            .foregroundStyle(on ? Theme.bg : Theme.text)
             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(on ? Theme.text : Theme.bg3))
             .overlay(alignment: .bottom) {
-                if locked.contains(name) { Circle().fill(Theme.ink).frame(width: 4, height: 4).padding(.bottom, 4) }
+                if locked.contains(name) { Circle().fill(Theme.bg).frame(width: 4, height: 4).padding(.bottom, 4) }
             }
             .contentShape(Rectangle())
             .onTapGesture(count: 2) {

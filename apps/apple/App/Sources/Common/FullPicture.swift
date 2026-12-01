@@ -60,7 +60,7 @@ extension View {
 }
 
 /// A picture filling the display, to watch it: on iPhone it lies on its side, zooms and pans; the caption stays in
-/// the corner and the xmark closes it.
+/// the corner and the xmark closes it. Dark in both modes (design system 57).
 struct FullPicture<Picture: View>: View {
     @Environment(\.dismiss) private var dismiss
     var caption = ""
@@ -82,6 +82,7 @@ struct FullPicture<Picture: View>: View {
             if !caption.isEmpty { ScreenTag(text: caption).padding(16).allowsHitTesting(false) }
         }
         .region("full-screen")
+        .alwaysDark()
         #if os(iOS)
             .persistentSystemOverlays(.hidden)
         #endif

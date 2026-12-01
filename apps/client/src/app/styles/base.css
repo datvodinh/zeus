@@ -4,11 +4,8 @@ body,
   height: 100%;
 }
 body {
-  background: var(--bg, #161618);
+  background: var(--bg);
   overflow: hidden;
-}
-#root {
-  --bg: #161618;
 }
 button {
   cursor: pointer;
@@ -17,7 +14,7 @@ button:disabled {
   cursor: default;
 }
 :focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--l1);
   outline-offset: 2px;
 }
 input,
@@ -33,7 +30,7 @@ select {
 .app {
   position: fixed;
   inset: 0;
-  background: #161618;
+  background: var(--bg);
   display: flex;
   font-size: 13px;
   line-height: 18px;

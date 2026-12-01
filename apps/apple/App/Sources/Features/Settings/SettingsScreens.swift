@@ -19,7 +19,7 @@ private func topicLabel(_ k: String) -> String {
             .joined(separator: ", ")
 }
 
-/// Settings: your accounts, text size, questions, notifications and the daily brief, General and Advanced, Sign Out.
+/// Settings: your accounts, text size, appearance, questions, notifications and the daily brief, General and Advanced, Sign Out.
 /// The Account sheet on iPhone and iPad; the same groups in the Settings window on the Mac (mac-spec, Settings).
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
@@ -146,6 +146,7 @@ struct PhoneSettings: View {
                 .accessibilityIdentifier("backup")
             }
             Group2 { TextSizeRow() }
+            Group2(head: "Appearance") { AppearanceRows() }
             if let s = model.settings {
                 Group2(head: "Questions") {
                     #if os(macOS)

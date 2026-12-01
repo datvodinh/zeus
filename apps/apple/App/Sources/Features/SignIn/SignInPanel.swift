@@ -26,13 +26,13 @@ struct SignInPanel: View {
                 OptionRow(
                     title: "Sign In",
                     detail: waiting > 1 ? "Then the \(waiting) threads continue." : "This thread continues by itself.",
-                    chevron: true, fill: inSheet ? Color.white.opacity(0.12) : Theme.bg3
+                    chevron: true, fill: inSheet ? Theme.overlay(0.12) : Theme.bg3
                 ) { open = true }
                 .accessibilityIdentifier("sign-in-panel-action")
             }
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(inSheet ? Color.white.opacity(0.07) : Theme.bg2))
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(inSheet ? Theme.overlay(0.07) : Theme.bg2))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("sign-in-panel")
         .sheet(isPresented: $open) { SignInSheet(harness: harness) }
