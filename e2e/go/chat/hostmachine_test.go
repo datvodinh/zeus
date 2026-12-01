@@ -125,7 +125,8 @@ func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 // Only the computer that runs a turn speaks for it: another paired computer cannot call the coordinator's tools, end
 // the turn, or lease the host's model login, and a computer with no turn running gets no host login either.
 func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+	// The broker holds the project, so the test can read the turn's row where the broker keeps it.
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Mine")
 	b.StartCoordinator(`{"rules":[{"match":["chat.message"],"steps":[{"sleep_ms":6000},{"text":"Done thinking."}]}]}`)
@@ -165,7 +166,9 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 			t.Fatalf("another computer wrote in the chat: %q", m.Text)
 		}
 	}
-	if st := b.Strings(`SELECT state FROM wakes WHERE id = $1`, wake); len(st) != 1 || st[0] != "done" {
-		t.Fatalf("wake state %v", st)
-	}
+	// The answer is in the chat a moment before the computer says its turn is over.
+	stack.Eventually(t, 10*time.Second, "the turn is over", func() bool {
+		st := b.Strings(`SELECT state FROM wakes WHERE id = $1`, wake)
+		return len(st) == 1 && st[0] == "done"
+	})
 }
