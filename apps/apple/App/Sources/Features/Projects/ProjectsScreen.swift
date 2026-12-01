@@ -176,9 +176,6 @@ struct ProjectsScreen: View {
         } preview: {
             // The preview is drawn outside this screen and does not get its environment: hand it what it reads.
             ChatPreview(project: p)
-                .environment(client)
-                .environment(model)
-                .environment(nav)
         }
     }
 
