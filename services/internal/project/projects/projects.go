@@ -90,6 +90,10 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 			return nil, err
 		}
 	}
+	standby, err := s.standbyChoice(ctx, old, p)
+	if err != nil {
+		return nil, err
+	}
 	f, err := projectFields(p.Name, p.Env, p.SessionVisibility, p.Icon, p.Color)
 	if err != nil {
 		return nil, err
@@ -117,6 +121,13 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 		s.host.Audit(ctx, who.UserID, "project.coordinator_machine", map[string]string{"id": pr.ID, "from": old.CoordinatorMachine, "to": p.CoordinatorMachine})
 		s.host.HostMoved(ctx, pr.ID, old.CoordinatorMachine, p.CoordinatorMachine)
 	}
+	if standby != old.CoordinatorStandby {
+		if err := s.q.SetProjectCoordinatorStandby(ctx, store.SetProjectCoordinatorStandbyParams{ID: pr.ID, CoordinatorStandby: standby}); err != nil {
+			return nil, err
+		}
+		s.host.Audit(ctx, who.UserID, "project.coordinator_standby", map[string]string{"id": pr.ID, "from": old.CoordinatorStandby, "to": standby})
+	}
+	pr.CoordinatorStandby = standby
 	s.host.Audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name, "env": pr.Env})
 	s.Changed(ctx, pr.ID, true)
 	return s.Row(ctx, pr), nil

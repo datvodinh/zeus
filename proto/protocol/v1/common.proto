@@ -67,7 +67,14 @@ message Project {
   // The computer that runs the project's coordinator (a Machine id). Empty until one is chosen or taken.
   string coordinator_machine = 21;
   // ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+  // | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
+  // computer: messages wait)
   string coordinator_state = 22;
+  // The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
+  // coordinator's computer stays away. Empty: no standby.
+  string coordinator_standby = 23;
+  // While the project runs on its standby: the computer it returns to. Empty otherwise.
+  string standby_for = 24;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").

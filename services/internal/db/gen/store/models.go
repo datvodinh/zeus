@@ -216,6 +216,8 @@ type Project struct {
 	Archived           bool
 	ReadSeq            int64
 	CoordinatorMachine string
+	CoordinatorStandby string
+	StandbyFor         string
 }
 
 type ProjectFile struct {
