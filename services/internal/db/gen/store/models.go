@@ -226,6 +226,15 @@ type ProjectAside struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ProjectBackup struct {
+	ProjectID string
+	MachineID string
+	Mark      string
+	KeyID     string
+	Bytes     int64
+	MadeAt    pgtype.Timestamptz
+}
+
 type ProjectFile struct {
 	ProjectID  string
 	Path       string
@@ -411,6 +420,7 @@ type User struct {
 	GithubID    pgtype.Text
 	GithubLogin string
 	AppleSub    pgtype.Text
+	WorkspaceID string
 }
 
 type Wake struct {
@@ -433,4 +443,13 @@ type WebSession struct {
 	MfaOk     bool
 	StepupAt  pgtype.Timestamptz
 	DeviceKey []byte
+}
+
+type Workspace struct {
+	ID         string
+	Name       string
+	SchemaName string
+	Dir        string
+	SetupHash  []byte
+	CreatedAt  pgtype.Timestamptz
 }

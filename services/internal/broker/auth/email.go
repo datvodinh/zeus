@@ -42,14 +42,17 @@ func (a *Auth) emailStart(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	send := false
-	if a.ownerCount(ctx) == 0 {
-		if !a.setupOK(req.SetupToken) {
-			http.Error(w, "open the setup link the broker printed to claim this workspace", http.StatusForbidden)
-			return
-		}
+	if _, err := a.q.UserByEmail(ctx, email); err == nil {
 		send = true
-	} else if _, err := a.q.UserByEmail(ctx, email); err == nil {
+	} else if ws, ok := a.claim(ctx, req.SetupToken); ok {
+		// The address is new and the link claims a workspace: the code's finish makes its owner.
 		send = true
+		a.mu.Lock()
+		a.claimed[email] = ws
+		a.mu.Unlock()
+	} else if a.ownerCount(ctx) == 0 {
+		http.Error(w, "open the setup link the broker printed to claim this workspace", http.StatusForbidden)
+		return
 	}
 	if send {
 		code := sixDigits()
@@ -106,13 +109,13 @@ func (a *Auth) emailFinish(w http.ResponseWriter, r *http.Request) {
 	var uid string
 	if u, err := a.q.UserByEmail(ctx, email); err == nil {
 		uid = u.ID
-	} else if errors.Is(err, pgx.ErrNoRows) && a.ownerCount(ctx) == 0 {
+	} else if ws := a.claimedBy(email); errors.Is(err, pgx.ErrNoRows) && a.unclaimed(ctx, ws) {
 		name := strings.TrimSpace(req.Name)
 		if name == "" {
 			name = nameFromEmail(email)
 		}
 		uid = ids.New("u")
-		if err := a.q.CreateUserWith(ctx, store.CreateUserWithParams{ID: uid, Name: name, Email: ptext(email)}); err != nil {
+		if err := a.q.CreateUserWith(ctx, store.CreateUserWithParams{ID: uid, Name: name, Email: ptext(email), WorkspaceID: ws}); err != nil {
 			httpErr(w, err)
 			return
 		}
@@ -126,6 +129,15 @@ func (a *Auth) emailFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"ok": true, "needPasskey": need})
+}
+
+// claimedBy takes the workspace an address claimed when its code was sent.
+func (a *Auth) claimedBy(email string) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	ws := a.claimed[email]
+	delete(a.claimed, email)
+	return ws
 }
 
 func nameFromEmail(e string) string {

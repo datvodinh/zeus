@@ -23,8 +23,12 @@ lists what is left.
   machine is away. Without one, the apps show what they last loaded and messages wait.
 - **Coordinators of one owner's projects can message each other** through the relay, under the rules threads already
   follow: labeled as information, never an approval, with the same loop limits.
-- **A broker can serve several workspaces.** Every broker row carries a workspace id, and each workspace has its own
-  key and CA. A machine belongs to one workspace.
+- **A broker can serve several workspaces.** Each workspace has its own schema in the database, its own data
+  folder, and its own vault key and CA, and the broker runs it as a server of its own behind the shared listeners,
+  so what one workspace keeps is out of reach of a request for another by construction and not by a filter on
+  every query. Only who signs in and which workspace is theirs is kept in common. A machine belongs to one
+  workspace. (First written as "every broker row carries a workspace id"; built as a schema per workspace,
+  2026-12-01.)
 
 This replaces "one owner, one broker" (`docs/overview.md`, Tenancy; `docs/security.md`, Principles) and the shared
 sign-ins the broker holds (contract 17).

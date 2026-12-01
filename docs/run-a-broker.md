@@ -115,6 +115,11 @@ data folder **separately** and keep the keys out of the database backup: the dat
 `vault.key`, and together they open every secret. Losing `ca.key` means re-pairing every machine; losing `vault.key`
 means re-entering every credential; losing `blob.key` loses checkpoints.
 
+A workspace beside the first keeps the same files under `<data>/workspaces/<id>/` and its rows in a schema of its
+own (`ws_…`) in the same database, so one backup of the database and the data folder covers every workspace. Make
+one with `broker -data … -db … -public-url … workspace add "Name"` (it prints the one-time setup link) and start
+the broker with `-workspaces` (`BROKER_WORKSPACES=1`) to serve it.
+
 `<data>/backups/` holds the sealed backup of each project, one file a project, when an owner turned backups on.
 They open only with that owner's recovery phrase, so copying them with the data folder gives nobody a
 conversation; keep them in your backup of the data folder, because they are what a project is restored from when

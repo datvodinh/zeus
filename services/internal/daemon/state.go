@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"example.com/app/services/internal/common"
+
 	"example.com/app/services/internal/daemon/keystore"
 	"example.com/app/services/internal/daemon/update"
 )
@@ -102,10 +104,29 @@ func (s *State) tlsConfig() (*tls.Config, error) {
 	if !pool.AppendCertsFromPEM(caPEM) {
 		return nil, errors.New("ca.pem is not PEM")
 	}
+	ca, _ := pem.Decode(caPEM)
+	if ca == nil {
+		return nil, errors.New("ca.pem is not PEM")
+	}
 	return &tls.Config{
 		MinVersion:   tls.VersionTLS13,
-		RootCAs:      pool,
 		Certificates: []tls.Certificate{{Certificate: [][]byte{blk.Bytes}, PrivateKey: s.key}},
+		// The server name is the workspace's CA, which tells a broker of several workspaces which certificate to
+		// answer with. So the name is not what is checked: the certificate must be a server's and come from that
+		// CA, which signs no other server.
+		ServerName:         common.ServerName(fingerprint(ca.Bytes)),
+		InsecureSkipVerify: true, //nolint:gosec // verified in VerifyConnection against the pinned CA
+		VerifyConnection: func(cs tls.ConnectionState) error {
+			if len(cs.PeerCertificates) == 0 {
+				return errors.New("the broker sent no certificate")
+			}
+			mid := x509.NewCertPool()
+			for _, c := range cs.PeerCertificates[1:] {
+				mid.AddCert(c)
+			}
+			_, err := cs.PeerCertificates[0].Verify(x509.VerifyOptions{Roots: pool, Intermediates: mid, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}})
+			return err
+		},
 	}, nil
 }
 
