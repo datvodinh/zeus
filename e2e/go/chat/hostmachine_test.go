@@ -35,8 +35,12 @@ const sayHello = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello fr
 // keeps it. A computer paired as a coordinator is taken before the others and gets no agent runs. While a project's
 // computer is off its messages wait, even with another computer free, and are answered when it is back. A project
 // whose computer was removed takes another. There is no coordinator socket on the broker.
+//
+// This is a project the broker holds (-records-on-host=false). One whose records are on its computer refuses a
+// message while that computer is off (onhost.TestAProjectWhoseComputerIsOff) and cannot take another computer by
+// itself, because its records are on the first.
 func TestCoordinatorRunsOnYourComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
 	_, app := b.Owner()
 	first := kit.NewProject(t, app, "First")
 	send := func(project, text string) {
