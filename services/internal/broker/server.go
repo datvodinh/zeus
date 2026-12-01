@@ -23,6 +23,7 @@ import (
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
+	"example.com/app/services/internal/broker/standby"
 	"example.com/app/services/internal/broker/web"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/db"
@@ -56,6 +57,8 @@ type Config struct {
 	// HandBack is how long a desktop you drive stays yours once the app goes to the background or quiet.
 	HandBack    time.Duration
 	ApprovalTTL time.Duration
+	// StandbyEvery is how often a project that keeps changing is copied to its standby computer (30 s when zero).
+	StandbyEvery time.Duration
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
 	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
@@ -107,6 +110,8 @@ type Server struct {
 	blobs  *blob.Store
 	apns   *push.APNs
 	moves  *moves
+	// standby keeps each project's copy on its standby computer current.
+	standby *standby.Service
 }
 
 // New opens the database, runs migrations and loads keys.
@@ -121,6 +126,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.HandBack == 0 {
 		cfg.HandBack = 120 * time.Second
+	}
+	if cfg.StandbyEvery == 0 {
+		cfg.StandbyEvery = 30 * time.Second
 	}
 	if cfg.MoveAfter == 0 {
 		cfg.MoveAfter = time.Minute
@@ -205,6 +213,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.moves = newMoves(s)
+	s.standby = standby.New(s.homes, cfg.StandbyEvery, s.online.Is, s.moves.open, logger)
 	s.Projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
@@ -343,6 +352,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		if s.cfg.RecordsOnHost {
 			// A project the broker still holds goes to its coordinator's computer once it can.
 			go s.moves.Pass(ctx)
+			go s.standby.Pass(ctx)
 		}
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()

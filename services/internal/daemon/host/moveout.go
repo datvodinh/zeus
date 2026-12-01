@@ -26,6 +26,8 @@ type giving struct {
 	// why making them stopped, read once pieces is closed.
 	pieces chan *pb.HostFrame
 	failed error
+	// copy says this is a snapshot for the project's standby: nothing is held still and nothing leaves.
+	copy bool
 }
 
 // moveOut takes one step of giving a project to another computer.
@@ -33,8 +35,15 @@ func (s *Service) moveOut(ctx context.Context, f *pb.HostFrame) ([]byte, error) 
 	s.moveMu.Lock()
 	defer s.moveMu.Unlock()
 	project := string(f.Body)
-	if f.Kind == tunnel.KindMoveOutBegin {
-		return nil, s.outBegin(ctx, project)
+	switch f.Kind {
+	case tunnel.KindMoveOutBegin:
+		_, err := s.outBegin(ctx, project, false)
+		return nil, err
+	case tunnel.KindCopyOutBegin:
+		if s.giving != nil && !s.giving.copy {
+			return nil, wire.Errf("failed_precondition", "a project is on its way out")
+		}
+		return s.outBegin(ctx, project, true)
 	}
 	g := s.giving
 	if f.Kind == tunnel.KindMoveOutAbort {
@@ -58,6 +67,9 @@ func (s *Service) moveOut(ctx context.Context, f *pb.HostFrame) ([]byte, error) 
 			return nil, ctx.Err()
 		}
 	case tunnel.KindMoveOutEnd:
+		if g.copy {
+			return nil, wire.Errf("failed_precondition", "a copy does not leave")
+		}
 		select {
 		case _, more := <-g.pieces:
 			if more {
@@ -87,38 +99,50 @@ func (s *Service) moveOut(ctx context.Context, f *pb.HostFrame) ([]byte, error) 
 	return nil, wire.Errf("bad_request", "this computer does not know %q", f.Kind)
 }
 
-func (s *Service) outBegin(ctx context.Context, project string) error {
+// outBegin opens a project to give. For a move its rows are held still; for a copy they are read as they stood at one
+// moment, and the answer is that moment's mark.
+func (s *Service) outBegin(ctx context.Context, project string, snapshot bool) ([]byte, error) {
 	s.outDrop()
 	s.mu.Lock()
 	pool, blobs := s.pool, s.blobs
 	s.mu.Unlock()
 	if pool == nil {
-		return errNotRunning
+		return nil, errNotRunning
 	}
 	var here bool
 	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE id = $1)`, project).Scan(&here); err != nil {
-		return err
+		return nil, err
 	}
 	if !here {
-		return wire.Errf("not_found", "that project is not here")
+		return nil, wire.Errf("not_found", "that project is not here")
 	}
 	run, stop := context.WithCancel(context.WithoutCancel(ctx))
-	tx, err := pool.Begin(run)
+	opts := pgx.TxOptions{}
+	if snapshot {
+		opts = pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
+	}
+	tx, err := pool.BeginTx(run, opts)
 	if err != nil {
 		stop()
-		return err
+		return nil, err
 	}
-	g := &giving{project: project, tx: tx, stop: stop, pieces: make(chan *pb.HostFrame)}
-	if err = carry.Lock(run, tx, project); err == nil {
+	g := &giving{project: project, tx: tx, stop: stop, pieces: make(chan *pb.HostFrame), copy: snapshot}
+	mark := ""
+	if snapshot {
+		mark, err = carry.Mark(run, tx, project)
+	} else {
+		err = carry.Lock(run, tx, project)
+	}
+	if err == nil {
 		g.blobs, err = carry.Blobs(run, tx, project, blobs)
 	}
 	if err != nil {
 		_ = tx.Rollback(run)
 		stop()
 		if errors.Is(err, carry.ErrBusy) {
-			return wire.Errf("failed_precondition", "the project has work in flight")
+			return nil, wire.Errf("failed_precondition", "the project has work in flight")
 		}
-		return err
+		return nil, err
 	}
 	give := func(kind, stream string, body []byte) error {
 		select {
@@ -156,7 +180,7 @@ func (s *Service) outBegin(ctx context.Context, project string) error {
 		}
 	})
 	s.giving = g
-	return nil
+	return []byte(mark), nil
 }
 
 // outDrop stops giving a project, if one is being given: its rows stay as they are unless the end already removed

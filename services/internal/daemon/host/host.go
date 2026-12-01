@@ -53,6 +53,8 @@ type Service struct {
 	taking *taking
 	// giving is the project the broker is carrying from here to another computer, if one is.
 	giving *giving
+	// copies are the projects this computer is the standby of.
+	copies copies
 }
 
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.

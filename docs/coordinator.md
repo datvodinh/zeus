@@ -50,8 +50,10 @@ The machine opens a database for the project's records when it first hosts one
 
 A project can have a standby machine (`Project.coordinator_standby`, set with `project.update`; `none` turns it
 off). It is another of your machines that can run a coordinator, never the coordinator's own, and a project with no
-machine yet has none. Moving the coordinator onto its standby leaves the project without one. Only the choice is
-built: the standby does not hold a copy yet and does not take over ([gaps.md](gaps.md)).
+machine yet has none. Moving the coordinator onto its standby leaves the project without one. The standby
+keeps a copy of the project, sealed and apart from its own records, which the broker brings up to date within about
+half a minute of a change while both machines are connected
+([architecture.md](architecture.md#the-standbys-copy)). It does not take over yet ([gaps.md](gaps.md)).
 
 ## What it does and cannot do
 

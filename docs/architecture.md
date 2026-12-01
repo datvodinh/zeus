@@ -250,6 +250,40 @@ Not carried yet, so a project kept on a computer does not have them ([gaps.md](g
 broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, and screens.
 That is why the switch is off.
 
+### The standby's copy
+
+A project can have a standby computer ([coordinator.md](coordinator.md)). The broker keeps a copy of the project on
+it (`broker/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
+(`copy.mark`: a hash of its row and the heads of its streams, which every message, step, file and schedule moves)
+and, when the standby's copy has another mark, carries a new copy across. The road is the one a move takes, with two
+differences. The first computer opens a read-only snapshot (`copy.out.begin`) instead of holding the rows still, so
+the project keeps working and nothing leaves. The standby writes the pieces into one file under `project/copies/`
+in its state folder, sealed with a key of that folder (`copy.begin`, `copy.piece`, `copy.commit`), and not into its
+records: its project side never sees a copy, so no schedule runs twice and no thread is listed twice. The copy
+before stays in place until the new one is whole.
+
+```mermaid
+sequenceDiagram
+    participant H as Project's computer
+    participant B as Broker
+    participant S as Standby
+    B->>H: copy.mark
+    B->>S: copy.list
+    Note over B: marks differ
+    B->>H: copy.out.begin (snapshot, returns its mark)
+    B->>S: copy.begin {project, schema, mark, from}
+    loop each piece
+        B->>H: move.out.next
+        B->>S: copy.piece
+    end
+    B->>S: copy.commit
+    B->>H: move.out.abort (the snapshot is let go)
+```
+
+A copy is the whole project each time, so a project is not copied again sooner than ten times as long as its last
+copy took. A computer that is no longer a project's standby drops its copy on the next pass (`copy.drop`). The broker
+stores none of it. The standby does not take over yet ([gaps.md](gaps.md)).
+
 ## Wire protocol
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust

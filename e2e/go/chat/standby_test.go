@@ -1,6 +1,10 @@
 package chat
 
 import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -72,4 +76,70 @@ func TestChooseTheStandbyComputer(t *testing.T) {
 	if got.CoordinatorMachine != cm.Id || got.CoordinatorStandby != lm.Id {
 		t.Fatalf("swapping the coordinator and its standby: %v", got)
 	}
+}
+
+// copyMark is the mark of the copy a computer keeps of a project, "" when it keeps none.
+func copyMark(m *stack.Machine, project string) string {
+	marks := map[string]struct {
+		Mark string `json:"mark"`
+	}{}
+	if body, err := os.ReadFile(filepath.Join(m.State, "project", "copies", "marks.json")); err == nil {
+		_ = json.Unmarshal(body, &marks)
+	}
+	if _, err := os.Stat(filepath.Join(m.State, "project", "copies", "objects", project)); err != nil {
+		return ""
+	}
+	return marks[project].Mark
+}
+
+// A project's standby keeps a copy of it (ADR 0007): the broker has the project's computer give a snapshot whenever
+// the project changed, and the standby keeps it sealed in one file beside its records, never in them. A standby that
+// is turned off drops its copy.
+func TestTheStandbyKeepsACopy(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-standby-every=1s"}})
+	_, app := b.Owner()
+	app.Subscribe("projects", "fleet")
+	b.StartCoordinator(strings.Replace(sayHello, "%s", "the coordinator computer", 1))
+	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
+	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
+
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
+	app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: pr.Id, Name: "Kept", CoordinatorStandby: lm.Id}})
+	first := ""
+	stack.Eventually(t, 60*time.Second, "the standby has a copy", func() bool {
+		first = copyMark(linux, pr.Id)
+		return first != ""
+	})
+
+	const said = "Plan the launch with the purple elephants"
+	chat := "chat:" + pr.Id
+	app.Subscribe(chat)
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: said}})
+	app.Wait(chat, 60*time.Second, "coordinator idle", func(ev *pb.StreamEvent) bool {
+		return strings.HasPrefix(ev.Id, "coordinator:") && ev.GetSessionState().GetState() == "idle"
+	})
+	// The copy follows the project: the same mark twice in a row, later than the first, is the copy of a project at rest.
+	last := ""
+	stack.Eventually(t, 60*time.Second, "the copy follows the project", func() bool {
+		now := copyMark(linux, pr.Id)
+		settled := now != "" && now != first && now == last
+		last = now
+		return settled
+	})
+	sealed, err := os.ReadFile(filepath.Join(linux.State, "project", "copies", "objects", pr.Id))
+	if err != nil || len(sealed) < len(said) || bytes.Contains(sealed, []byte(said)) || bytes.Contains(sealed, []byte(pr.Id)) {
+		t.Fatalf("the copy is sealed: %d bytes, %v", len(sealed), err)
+	}
+	// The copy is in no computer's records: the project's rows are on its own computer only.
+	rows := b.Strings(`SELECT coalesce(sum((xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.projects WHERE id = %L', nspname, $1::text), false, true, '')))[1]::text::int), 0)::text
+		FROM pg_namespace WHERE nspname LIKE 'records\_%'`, pr.Id)
+	if rows[0] != "1" {
+		t.Fatalf("records that hold the project: %s", rows[0])
+	}
+	if p := projectRow(t, app, pr.Id); p.CoordinatorMachine != cm.Id || p.CoordinatorState != "ready" {
+		t.Fatalf("the project stays where it is: %q %q", p.CoordinatorMachine, p.CoordinatorState)
+	}
+
+	app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: pr.Id, Name: "Kept", CoordinatorStandby: "none"}})
+	stack.Eventually(t, 60*time.Second, "a standby turned off drops its copy", func() bool { return copyMark(linux, pr.Id) == "" })
 }
