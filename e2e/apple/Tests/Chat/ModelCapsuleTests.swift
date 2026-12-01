@@ -33,7 +33,8 @@ final class ModelCapsuleTests: ShotCase {
         codex.tap()
         let small = row("Fake Small")
         see(small, 60)
-        XCTAssertEqual(try await firstHost()["harness"] as? String, "claude-code")
+        let before = try await firstHost()
+        XCTAssertEqual(before["harness"] as? String, "claude-code")
         shot("ModelCapsuleAgent")
         small.tap()
 
@@ -41,7 +42,8 @@ final class ModelCapsuleTests: ShotCase {
             let h = try await firstHost()
             return h["harness"] as? String == "codex" && h["model"] as? String == "fake-codex-small"
         }
-        let capsule = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'model-capsule' AND value CONTAINS 'Fake Small'")).firstMatch
+        let named = NSPredicate(format: "identifier == 'model-capsule' AND value CONTAINS 'Fake Small'")
+        let capsule = app.descendants(matching: .any).matching(named).firstMatch
         see(capsule, 30)
     }
 
