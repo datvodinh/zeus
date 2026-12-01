@@ -1,5 +1,6 @@
 // One TypeScript API over client-core: the wasm build in the browser (Tauri reuses the same web build).
 export * from "./auth.ts";
+export { phrase } from "./backup.ts";
 export * from "./client.ts";
 export { Core, loadCore } from "./core.ts";
 export * from "./types.ts";

@@ -13,6 +13,7 @@ import { toast } from "../../lib/toast.ts";
 import { Accounts } from "./Accounts.tsx";
 import { Advanced } from "./Advanced.tsx";
 import { Approvals } from "./Approvals.tsx";
+import { Backup } from "./Backup.tsx";
 import { General } from "./General.tsx";
 import { hourLabel, hours, quiet, quietLabel, topicLabel, topicSets } from "./options.ts";
 
@@ -20,6 +21,7 @@ const tabs: { id: string; label: string; icon: IconName }[] = [
   { id: "general", label: "General", icon: "gear" },
   { id: "accounts", label: "Accounts", icon: "users" },
   { id: "approvals", label: "Approvals", icon: "shield" },
+  { id: "backup", label: "Backup", icon: "lock" },
   { id: "advanced", label: "Advanced", icon: "sliders" },
 ];
 
@@ -48,6 +50,7 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
       {cur?.id === "general" && <General s={settings.data} save={save} />}
       {cur?.id === "accounts" && <Accounts />}
       {cur?.id === "approvals" && <Approvals s={settings.data} save={save} />}
+      {cur?.id === "backup" && <Backup />}
       {cur?.id === "advanced" && <Advanced s={settings.data} save={save} />}
     </div>
   );
@@ -269,6 +272,11 @@ function PhoneSettings() {
               <MCell
                 label="General"
                 onClick={() => navigate("/settings/general")}
+                value={<Icon name="chevR" size="s" />}
+              />
+              <MCell
+                label="Backup"
+                onClick={() => navigate("/settings/backup")}
                 value={<Icon name="chevR" size="s" />}
               />
               <MCell

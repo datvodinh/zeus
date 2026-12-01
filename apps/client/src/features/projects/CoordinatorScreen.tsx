@@ -1,13 +1,16 @@
-import type { MachineVm } from "@app/client";
+import { type MachineVm, phrase } from "@app/client";
 import { StatusMark } from "@app/ui";
 import { useState } from "react";
+import { RestoreSheet } from "../../components/backup/RestoreSheet.tsx";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
+import { useBackups } from "../../hooks/useBackups.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
+import { backupTime } from "../../lib/backup.ts";
 import { systemName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
 
@@ -19,6 +22,10 @@ export function CoordinatorScreen({ project }: { project: string }) {
   const { projects, reload } = useProjects();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const [moving, setMoving] = useState("");
+  const saved = useBackups();
+  const backup = saved.backups.find((b) => b.project === project);
+  // The computer a restore was asked onto: the phrase is entered next.
+  const [restoreTo, setRestoreTo] = useState<MachineVm>();
   const p = projects.find((x) => x.id === project);
   const now = fleet.machines.find((m) => m.id === p?.coordinatorMachine);
   const others = fleet.machines.filter((m) => m.status === "approved" && m.canHost && m.id !== now?.id);
@@ -63,6 +70,23 @@ export function CoordinatorScreen({ project }: { project: string }) {
   const home = fleet.machines.find((m) => m.id === p?.standbyFor);
   // A project moves from a computer that is on (its history is there) to one that is on.
   const stuck = !!now && !now.online;
+  // Its computer is away or gone and there is a backup: the other computers restore it instead of taking a move.
+  const gone = !!p?.coordinatorMachine && !now?.online;
+  const restores = gone && !!backup?.atMs && !p?.standbyFor;
+  // The data key is opened with the phrase here and sealed for the computer that restores; the broker sees neither.
+  const restore = async (words: string) => {
+    if (!backup || !restoreTo) return;
+    setMoving(restoreTo.id);
+    try {
+      const box = await c.call("backupBox", { machine: restoreTo.id }, "boxKey");
+      const key = phrase.restoreKey(words, project, restoreTo.id, backup.sealedKey, box.key);
+      await c.request("backupRestore", { project, machine: restoreTo.id, key });
+      reload();
+      saved.reload();
+    } finally {
+      setMoving("");
+    }
+  };
   return (
     <>
       <Tbar title="Coordinator" sub={p?.name} left={<Back to={`/p/${project}`} label={p?.name} />} />
@@ -88,23 +112,25 @@ export function CoordinatorScreen({ project }: { project: string }) {
             )}
           </div>
           {others.length > 0 && (
-            <Grp head="Move To" testId="coordinator-move">
+            <Grp head={restores ? "Restore To" : "Move To"} testId="coordinator-move">
               {others.map((m) => {
-                const off = stuck || !m.online || (!!moving && moving !== m.id);
+                const off = (stuck && !restores) || !m.online || (!!moving && moving !== m.id);
                 return (
                   <button
                     type="button"
                     key={m.id}
                     className="mcell"
                     disabled={off}
-                    onClick={() => void move(m)}
+                    onClick={() => (restores ? setRestoreTo(m) : void move(m))}
                     style={{ width: "100%", textAlign: "left", minHeight: 64, opacity: off ? 0.4 : 1 }}
                   >
                     <span className="col" style={{ minWidth: 0, gap: 2 }}>
                       <span>{m.name}</span>
                       <small className="l2">{system(m)}</small>
                     </span>
-                    <span className="v">{moving === m.id ? "Moving…" : m.online ? "" : "Offline"}</span>
+                    <span className="v">
+                      {moving === m.id ? (restores ? "Restoring…" : "Moving…") : m.online ? "" : "Offline"}
+                    </span>
                   </button>
                 );
               })}
@@ -130,8 +156,24 @@ export function CoordinatorScreen({ project }: { project: string }) {
               />
             </Grp>
           )}
+          {saved.on && (
+            <Grp>
+              <MCell
+                label="Backup"
+                testId="coordinator-backup"
+                value={backup?.atMs ? backupTime(Number(backup.atMs)) : "Waiting"}
+              />
+            </Grp>
+          )}
         </div>
       </div>
+      {restoreTo && backup && (
+        <RestoreSheet
+          opens={(words) => phrase.opens(words, project, backup.sealedKey)}
+          restore={restore}
+          onClose={() => setRestoreTo(undefined)}
+        />
+      )}
     </>
   );
 }
