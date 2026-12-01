@@ -85,7 +85,7 @@ whether it needs an end-to-end run at all, then run only the affected tests.
 | A change made for speed | The same, plus `mise run perf` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
 | A change made for how smoothly the iPhone app scrolls | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/ScrollSpeedTests` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
 | `packages/`, `apps/client/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
-| `apps/landing/` | `pnpm --filter landing build`, then look at both pages (`index.html`, `business.html`) at phone and desktop widths (`pnpm --filter landing preview`). It has no end-to-end test: it is a static site with no flows |
+| `apps/landing/` | `pnpm --filter landing build`, then look at both pages (`/`, `/team`) at phone and desktop widths (`pnpm --filter landing preview`). It has no end-to-end test: it is a static site with no flows |
 | `apps/apple/`, `crates/client-core`, `crates/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
 | `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
 

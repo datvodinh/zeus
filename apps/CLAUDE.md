@@ -1,6 +1,6 @@
 # apps
 
-`client/` (Vite + React, web and desktop frontend), `landing/` (Vite + React, the public landing pages, main and business: a static
+`client/` (Vite + React, web and desktop frontend), `landing/` (Vite + React, the public landing site, main page at `/` and business page at `/team`: a static
 site with its own stylesheet, `docs/apps.md`), `desktop/src-tauri/` (Tauri 2, needs WebKitGTK on Linux),
 `apple/` (Tuist; macOS only). Screens follow `contract/interaction-contract.md` and `design/components.json`;
 navigation stays native per platform.
