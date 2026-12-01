@@ -507,8 +507,17 @@ pub struct Project {
     #[prost(string, tag="21")]
     pub coordinator_machine: ::prost::alloc::string::String,
     /// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+    /// | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
+    /// computer: messages wait)
     #[prost(string, tag="22")]
     pub coordinator_state: ::prost::alloc::string::String,
+    /// The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
+    /// coordinator's computer stays away. Empty: no standby.
+    #[prost(string, tag="23")]
+    pub coordinator_standby: ::prost::alloc::string::String,
+    /// While the project runs on its standby: the computer it returns to. Empty otherwise.
+    #[prost(string, tag="24")]
+    pub standby_for: ::prost::alloc::string::String,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3117,6 +3126,10 @@ pub struct ProjectUpdate {
     /// Empty keeps the current computer. Another one starts a new host session there.
     #[prost(string, tag="11")]
     pub coordinator_machine: ::prost::alloc::string::String,
+    /// The standby computer (a Machine id that can_host, not the coordinator's own). Empty keeps the current one;
+    /// "none" turns the standby off.
+    #[prost(string, tag="12")]
+    pub coordinator_standby: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for New Project.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

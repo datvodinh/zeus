@@ -43,6 +43,9 @@ message ProjectUpdate {
   string avatar = 10;
   // Empty keeps the current computer. Another one starts a new host session there.
   string coordinator_machine = 11;
+  // The standby computer (a Machine id that can_host, not the coordinator's own). Empty keeps the current one;
+  // "none" turns the standby off.
+  string coordinator_standby = 12;
 }
 
 // RepoList lists repositories the paired machines have, for New Project.

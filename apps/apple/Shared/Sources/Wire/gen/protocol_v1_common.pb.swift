@@ -188,9 +188,24 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
   }
 
   /// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+  /// | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
+  /// computer: messages wait)
   public var coordinatorState: String {
     get {_storage._coordinatorState}
     set {_uniqueStorage()._coordinatorState = newValue}
+  }
+
+  /// The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
+  /// coordinator's computer stays away. Empty: no standby.
+  public var coordinatorStandby: String {
+    get {_storage._coordinatorStandby}
+    set {_uniqueStorage()._coordinatorStandby = newValue}
+  }
+
+  /// While the project runs on its standby: the computer it returns to. Empty otherwise.
+  public var standbyFor: String {
+    get {_storage._standbyFor}
+    set {_uniqueStorage()._standbyFor = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1122,7 +1137,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1147,6 +1162,8 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     var _archived: Bool = false
     var _coordinatorMachine: String = String()
     var _coordinatorState: String = String()
+    var _coordinatorStandby: String = String()
+    var _standbyFor: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1179,6 +1196,8 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       _archived = source._archived
       _coordinatorMachine = source._coordinatorMachine
       _coordinatorState = source._coordinatorState
+      _coordinatorStandby = source._coordinatorStandby
+      _standbyFor = source._standbyFor
     }
   }
 
@@ -1219,6 +1238,8 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._archived) }()
         case 21: try { try decoder.decodeSingularStringField(value: &_storage._coordinatorMachine) }()
         case 22: try { try decoder.decodeSingularStringField(value: &_storage._coordinatorState) }()
+        case 23: try { try decoder.decodeSingularStringField(value: &_storage._coordinatorStandby) }()
+        case 24: try { try decoder.decodeSingularStringField(value: &_storage._standbyFor) }()
         default: break
         }
       }
@@ -1297,6 +1318,12 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._coordinatorState.isEmpty {
         try visitor.visitSingularStringField(value: _storage._coordinatorState, fieldNumber: 22)
       }
+      if !_storage._coordinatorStandby.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._coordinatorStandby, fieldNumber: 23)
+      }
+      if !_storage._standbyFor.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._standbyFor, fieldNumber: 24)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1328,6 +1355,8 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._archived != rhs_storage._archived {return false}
         if _storage._coordinatorMachine != rhs_storage._coordinatorMachine {return false}
         if _storage._coordinatorState != rhs_storage._coordinatorState {return false}
+        if _storage._coordinatorStandby != rhs_storage._coordinatorStandby {return false}
+        if _storage._standbyFor != rhs_storage._standbyFor {return false}
         return true
       }
       if !storagesAreEqual {return false}

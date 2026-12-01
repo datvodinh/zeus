@@ -72,3 +72,6 @@ UPDATE projects SET coordinator_machine = $2 WHERE id = $1;
 -- name: ProjectsHostedOn :many
 -- The projects whose coordinator runs on a computer.
 SELECT id FROM projects WHERE coordinator_machine = $1 ORDER BY created_at;
+
+-- name: SetProjectCoordinatorStandby :exec
+UPDATE projects SET coordinator_standby = $2 WHERE id = $1;

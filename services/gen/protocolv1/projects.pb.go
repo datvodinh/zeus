@@ -162,6 +162,9 @@ type ProjectUpdate struct {
 	Avatar string `protobuf:"bytes,10,opt,name=avatar,proto3" json:"avatar,omitempty"`
 	// Empty keeps the current computer. Another one starts a new host session there.
 	CoordinatorMachine string `protobuf:"bytes,11,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`
+	// The standby computer (a Machine id that can_host, not the coordinator's own). Empty keeps the current one;
+	// "none" turns the standby off.
+	CoordinatorStandby string `protobuf:"bytes,12,opt,name=coordinator_standby,json=coordinatorStandby,proto3" json:"coordinator_standby,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -269,6 +272,13 @@ func (x *ProjectUpdate) GetAvatar() string {
 func (x *ProjectUpdate) GetCoordinatorMachine() string {
 	if x != nil {
 		return x.CoordinatorMachine
+	}
+	return ""
+}
+
+func (x *ProjectUpdate) GetCoordinatorStandby() string {
+	if x != nil {
+		return x.CoordinatorStandby
 	}
 	return ""
 }
@@ -689,7 +699,7 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x05color\x18\b \x01(\tR\x05color\x12\x16\n" +
 	"\x06avatar\x18\t \x01(\tR\x06avatar\x12/\n" +
 	"\x13coordinator_machine\x18\n" +
-	" \x01(\tR\x12coordinatorMachine\"\xbd\x02\n" +
+	" \x01(\tR\x12coordinatorMachine\"\xee\x02\n" +
 	"\rProjectUpdate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -702,7 +712,8 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x05color\x18\t \x01(\tR\x05color\x12\x16\n" +
 	"\x06avatar\x18\n" +
 	" \x01(\tR\x06avatar\x12/\n" +
-	"\x13coordinator_machine\x18\v \x01(\tR\x12coordinatorMachine\"\n" +
+	"\x13coordinator_machine\x18\v \x01(\tR\x12coordinatorMachine\x12/\n" +
+	"\x13coordinator_standby\x18\f \x01(\tR\x12coordinatorStandby\"\n" +
 	"\n" +
 	"\bRepoList\"J\n" +
 	"\x05Repos\x12\x14\n" +

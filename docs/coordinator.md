@@ -45,8 +45,13 @@ stateDiagram-v2
 ```
 
 The machine opens a database for the project's records when it first hosts one
-([machines.md](machines.md#records)); the records themselves are still in the broker. A standby machine and moving a
-project's records are not built yet ([gaps.md](gaps.md)).
+([machines.md](machines.md#records)), and the project's records live there
+([architecture.md](architecture.md#a-project-on-its-computer)). Choosing another machine carries the records to it.
+
+A project can have a standby machine (`Project.coordinator_standby`, set with `project.update`; `none` turns it
+off). It is another of your machines that can run a coordinator, never the coordinator's own, and a project with no
+machine yet has none. Moving the coordinator onto its standby leaves the project without one. Only the choice is
+built: the standby does not hold a copy yet and does not take over ([gaps.md](gaps.md)).
 
 ## What it does and cannot do
 
