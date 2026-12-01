@@ -19709,12 +19709,18 @@ impl serde::Serialize for ModelChanged {
         if !self.by.is_empty() {
             len += 1;
         }
+        if !self.harness.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ModelChanged", len)?;
         if !self.model.is_empty() {
             struct_ser.serialize_field("model", &self.model)?;
         }
         if !self.by.is_empty() {
             struct_ser.serialize_field("by", &self.by)?;
+        }
+        if !self.harness.is_empty() {
+            struct_ser.serialize_field("harness", &self.harness)?;
         }
         struct_ser.end()
     }
@@ -19728,12 +19734,14 @@ impl<'de> serde::Deserialize<'de> for ModelChanged {
         const FIELDS: &[&str] = &[
             "model",
             "by",
+            "harness",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Model,
             By,
+            Harness,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -19757,6 +19765,7 @@ impl<'de> serde::Deserialize<'de> for ModelChanged {
                         match value {
                             "model" => Ok(GeneratedField::Model),
                             "by" => Ok(GeneratedField::By),
+                            "harness" => Ok(GeneratedField::Harness),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -19778,6 +19787,7 @@ impl<'de> serde::Deserialize<'de> for ModelChanged {
             {
                 let mut model__ = None;
                 let mut by__ = None;
+                let mut harness__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Model => {
@@ -19792,11 +19802,18 @@ impl<'de> serde::Deserialize<'de> for ModelChanged {
                             }
                             by__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Harness => {
+                            if harness__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("harness"));
+                            }
+                            harness__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ModelChanged {
                     model: model__.unwrap_or_default(),
                     by: by__.unwrap_or_default(),
+                    harness: harness__.unwrap_or_default(),
                 })
             }
         }
@@ -38999,12 +39016,18 @@ impl serde::Serialize for ThreadSetModel {
         if !self.model.is_empty() {
             len += 1;
         }
+        if !self.harness.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ThreadSetModel", len)?;
         if !self.thread.is_empty() {
             struct_ser.serialize_field("thread", &self.thread)?;
         }
         if !self.model.is_empty() {
             struct_ser.serialize_field("model", &self.model)?;
+        }
+        if !self.harness.is_empty() {
+            struct_ser.serialize_field("harness", &self.harness)?;
         }
         struct_ser.end()
     }
@@ -39018,12 +39041,14 @@ impl<'de> serde::Deserialize<'de> for ThreadSetModel {
         const FIELDS: &[&str] = &[
             "thread",
             "model",
+            "harness",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Thread,
             Model,
+            Harness,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -39047,6 +39072,7 @@ impl<'de> serde::Deserialize<'de> for ThreadSetModel {
                         match value {
                             "thread" => Ok(GeneratedField::Thread),
                             "model" => Ok(GeneratedField::Model),
+                            "harness" => Ok(GeneratedField::Harness),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -39068,6 +39094,7 @@ impl<'de> serde::Deserialize<'de> for ThreadSetModel {
             {
                 let mut thread__ = None;
                 let mut model__ = None;
+                let mut harness__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Thread => {
@@ -39082,11 +39109,18 @@ impl<'de> serde::Deserialize<'de> for ThreadSetModel {
                             }
                             model__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Harness => {
+                            if harness__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("harness"));
+                            }
+                            harness__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ThreadSetModel {
                     thread: thread__.unwrap_or_default(),
                     model: model__.unwrap_or_default(),
+                    harness: harness__.unwrap_or_default(),
                 })
             }
         }
@@ -39116,6 +39150,12 @@ impl serde::Serialize for ThreadSpawn {
         if !self.project.is_empty() {
             len += 1;
         }
+        if !self.harness.is_empty() {
+            len += 1;
+        }
+        if !self.model.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ThreadSpawn", len)?;
         if !self.from_thread.is_empty() {
             struct_ser.serialize_field("fromThread", &self.from_thread)?;
@@ -39131,6 +39171,12 @@ impl serde::Serialize for ThreadSpawn {
         }
         if !self.project.is_empty() {
             struct_ser.serialize_field("project", &self.project)?;
+        }
+        if !self.harness.is_empty() {
+            struct_ser.serialize_field("harness", &self.harness)?;
+        }
+        if !self.model.is_empty() {
+            struct_ser.serialize_field("model", &self.model)?;
         }
         struct_ser.end()
     }
@@ -39148,6 +39194,8 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
             "title",
             "needs",
             "project",
+            "harness",
+            "model",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -39157,6 +39205,8 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
             Title,
             Needs,
             Project,
+            Harness,
+            Model,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -39183,6 +39233,8 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                             "title" => Ok(GeneratedField::Title),
                             "needs" => Ok(GeneratedField::Needs),
                             "project" => Ok(GeneratedField::Project),
+                            "harness" => Ok(GeneratedField::Harness),
+                            "model" => Ok(GeneratedField::Model),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -39207,6 +39259,8 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                 let mut title__ = None;
                 let mut needs__ = None;
                 let mut project__ = None;
+                let mut harness__ = None;
+                let mut model__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::FromThread => {
@@ -39239,6 +39293,18 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                             }
                             project__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Harness => {
+                            if harness__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("harness"));
+                            }
+                            harness__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Model => {
+                            if model__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("model"));
+                            }
+                            model__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ThreadSpawn {
@@ -39247,6 +39313,8 @@ impl<'de> serde::Deserialize<'de> for ThreadSpawn {
                     title: title__.unwrap_or_default(),
                     needs: needs__,
                     project: project__.unwrap_or_default(),
+                    harness: harness__.unwrap_or_default(),
+                    model: model__.unwrap_or_default(),
                 })
             }
         }

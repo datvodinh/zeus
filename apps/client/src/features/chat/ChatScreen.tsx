@@ -4,8 +4,8 @@ import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
-import { ThreadMiniCard } from "../../components/thread/ThreadMiniCard.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
+import { ThreadMiniCard } from "../../components/thread/ThreadMiniCard.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -47,7 +47,8 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
     const st = settings.data;
     if (!st) return;
     const kept = st.coordinatorHosts.find((h) => h.harness === harness);
-    const login = kept?.login ?? (harness === "opencode" && !model.startsWith("openai/") ? "api_key" : "subscription");
+    const login =
+      kept?.login ?? (harness === "opencode" && !model.startsWith("openai/") ? "api_key" : "subscription");
     const host = { $typeName: "protocol.v1.CoordinatorHost" as const, harness, model, login, noLogin: false };
     const rest = st.coordinatorHosts.filter((h) => h.harness !== harness);
     await c.request("settingsSet", { ...st, coordinatorHosts: [host, ...rest] });
@@ -147,7 +148,12 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
             onSend={send}
             accessory={
               first && (
-                <ModelCapsule harness={first.harness} model={first.model} agents={hostHarnesses} onPick={pick} />
+                <ModelCapsule
+                  harness={first.harness}
+                  model={first.model}
+                  agents={hostHarnesses}
+                  onPick={pick}
+                />
               )
             }
           />

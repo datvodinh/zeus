@@ -277,7 +277,11 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
                   model={t.model}
                   agents={pickHarnesses}
                   onPick={(harness, model) =>
-                    c.request("threadSetModel", { thread: id, model, harness: harness === t.harness ? "" : harness })
+                    c.request("threadSetModel", {
+                      thread: id,
+                      model,
+                      harness: harness === t.harness ? "" : harness,
+                    })
                   }
                 />
               ) : undefined

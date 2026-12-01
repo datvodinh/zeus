@@ -445,11 +445,9 @@ impl Core {
 }
 
 fn model_line(m: &protocol::v1::ModelChanged) -> String {
-    if m.harness.is_empty() {
-        let model = if m.model.is_empty() { "the default" } else { &m.model };
-        return format!("Model: {model} from now on");
-    }
     let agent = match m.harness.as_str() {
+        "" if m.model.is_empty() => return "Model: the default from now on".into(),
+        "" => return format!("Model: {} from now on", m.model),
         "claude-code" => "Claude Code",
         "codex" => "Codex",
         "opencode" => "OpenCode",

@@ -55,7 +55,9 @@ public nonisolated struct Protocol_V1_ThreadSend: Sendable {
   fileprivate var _quote: Protocol_V1_Quote? = nil
 }
 
-/// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
+/// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
+/// default, from the thread's next run. With harness it also moves the thread to that agent (claude-code | codex |
+/// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
 public nonisolated struct Protocol_V1_ThreadSetModel: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -64,6 +66,9 @@ public nonisolated struct Protocol_V1_ThreadSetModel: Sendable {
   public var thread: String = String()
 
   public var model: String = String()
+
+  /// Empty keeps the thread's agent.
+  public var harness: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -112,6 +117,11 @@ public nonisolated struct Protocol_V1_ThreadSpawn: Sendable {
   public mutating func clearNeeds() {self._needs = nil}
 
   public var project: String = String()
+
+  /// The agent and model it starts on (the New thread page's picker). Empty leaves both to placement.
+  public var harness: String = String()
+
+  public var model: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -519,7 +529,7 @@ nonisolated extension Protocol_V1_ThreadSend: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_ThreadSetModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ThreadSetModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}thread\0\u{1}model\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}thread\0\u{1}model\0\u{1}harness\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -529,6 +539,7 @@ nonisolated extension Protocol_V1_ThreadSetModel: SwiftProtobuf.Message, SwiftPr
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.thread) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.model) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.harness) }()
       default: break
       }
     }
@@ -541,12 +552,16 @@ nonisolated extension Protocol_V1_ThreadSetModel: SwiftProtobuf.Message, SwiftPr
     if !self.model.isEmpty {
       try visitor.visitSingularStringField(value: self.model, fieldNumber: 2)
     }
+    if !self.harness.isEmpty {
+      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_ThreadSetModel, rhs: Protocol_V1_ThreadSetModel) -> Bool {
     if lhs.thread != rhs.thread {return false}
     if lhs.model != rhs.model {return false}
+    if lhs.harness != rhs.harness {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -589,7 +604,7 @@ nonisolated extension Protocol_V1_ThreadAct: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ThreadSpawn"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}from_thread\0\u{1}goal\0\u{1}title\0\u{1}needs\0\u{1}project\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}from_thread\0\u{1}goal\0\u{1}title\0\u{1}needs\0\u{1}project\0\u{1}harness\0\u{1}model\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -602,6 +617,8 @@ nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProto
       case 3: try { try decoder.decodeSingularStringField(value: &self.title) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._needs) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.harness) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.model) }()
       default: break
       }
     }
@@ -627,6 +644,12 @@ nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProto
     if !self.project.isEmpty {
       try visitor.visitSingularStringField(value: self.project, fieldNumber: 5)
     }
+    if !self.harness.isEmpty {
+      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 6)
+    }
+    if !self.model.isEmpty {
+      try visitor.visitSingularStringField(value: self.model, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -636,6 +659,8 @@ nonisolated extension Protocol_V1_ThreadSpawn: SwiftProtobuf.Message, SwiftProto
     if lhs.title != rhs.title {return false}
     if lhs._needs != rhs._needs {return false}
     if lhs.project != rhs.project {return false}
+    if lhs.harness != rhs.harness {return false}
+    if lhs.model != rhs.model {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

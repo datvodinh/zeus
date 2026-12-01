@@ -4,7 +4,7 @@ import { expect, startThread, test } from "../support/stack.ts";
 test("thread: checklist, collapsed tools that open to output and diff, outputs, details", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
+  await broker.machine("linux-02", worker, "dev", [], false, [], ["claude-code", "computer-use", "codex"]);
   await startThread(app, broker, p, "start: fix Safari checkout");
 
   const pin = app.getByTestId("checklist");

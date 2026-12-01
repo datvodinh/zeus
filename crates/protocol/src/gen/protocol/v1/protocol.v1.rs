@@ -562,7 +562,7 @@ pub struct Thread {
     pub latest: ::prost::alloc::string::String,
     #[prost(message, optional, tag="10")]
     pub needs: ::core::option::Option<Needs>,
-    /// Fixed at start (Details only).
+    /// Set by the first placement, or by you (thread.spawn, thread.set_model with a harness).
     #[prost(string, tag="11")]
     pub harness: ::prost::alloc::string::String,
     #[prost(string, tag="12")]
@@ -2291,6 +2291,9 @@ pub struct ModelChanged {
     pub model: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub by: ::prost::alloc::string::String,
+    /// Set when the thread also moved to another agent.
+    #[prost(string, tag="3")]
+    pub harness: ::prost::alloc::string::String,
 }
 /// QuietLine is a centered note: moves, host switches, API key fallback.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3413,13 +3416,18 @@ pub struct ThreadSend {
     #[prost(message, optional, tag="5")]
     pub quote: ::core::option::Option<Quote>,
 }
-/// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
+/// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
+/// default, from the thread's next run. With harness it also moves the thread to that agent (claude-code | codex |
+/// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSetModel {
     #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub model: ::prost::alloc::string::String,
+    /// Empty keeps the thread's agent.
+    #[prost(string, tag="3")]
+    pub harness: ::prost::alloc::string::String,
 }
 /// ThreadList lists a project's threads.
 /// ThreadAct pauses a thread (its run stops; it waits until you resume) or resumes it.
@@ -3447,6 +3455,11 @@ pub struct ThreadSpawn {
     pub needs: ::core::option::Option<Needs>,
     #[prost(string, tag="5")]
     pub project: ::prost::alloc::string::String,
+    /// The agent and model it starts on (the New thread page's picker). Empty leaves both to placement.
+    #[prost(string, tag="6")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="7")]
+    pub model: ::prost::alloc::string::String,
 }
 /// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
