@@ -107,12 +107,12 @@ test("Appearance: the recommended answer and Send are the accent; pictures in da
   await box.fill("Use the US one");
   for (const [mode, accent] of [["dark", "default"], ["light", "default"], ["dark", "mint"], ["light", "mint"]] as const) {
     await app.evaluate(
-      ([m, a]) => {
-        localStorage.setItem("appearance", m);
-        localStorage.setItem("accent", a);
+      (to) => {
+        localStorage.setItem("appearance", to.mode);
+        localStorage.setItem("accent", to.accent);
         dispatchEvent(new StorageEvent("storage", { key: "appearance" }));
       },
-      [mode, accent],
+      { mode, accent },
     );
     await expect.poll(async () => (await look(app)).theme).toBe(mode);
     const now = await paint();

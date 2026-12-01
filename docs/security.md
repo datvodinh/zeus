@@ -476,6 +476,13 @@ from the notification is offered only for non-production approvals that need no 
 registered per signed-in session and removed at sign-out or when APNs says they are gone. Widgets read an App Group
 snapshot with counts and titles only, never the session cookie.
 
+## Appearance
+
+The mode (System, Dark, Light) and the accent are a device's own look. They are kept on the device only
+(`UserDefaults`, the App Group on iPhone and iPad; `localStorage` on the web), never sent to the broker, not part of
+the contract, and never shared between people or workspaces: one person's choice cannot reach another tenant, and the
+broker learns nothing from it.
+
 ## Threat model
 
 | Threat | What stops it today | Residual risk |

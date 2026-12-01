@@ -82,10 +82,11 @@ them. `tools/lint/lint.sh` runs them all; the rules live in each tool's own conf
 | Python (`sidecars/sandbox/`) | ruff format | ruff: bugs, async, performance, security, annotations | `pyproject.toml` |
 | Protobuf (`proto/`) | buf format | buf lint (`STANDARD`), buf breaking (`PACKAGE`) | `proto/buf.yaml` |
 | Workflows (`.github/workflows/`) | | actionlint | |
+| Colors (`design/tokens.json`, Swift, CSS, TSX) | | `tools/lint/colors.mjs`: the token table keeps its contrast in dark and in light, and no color is written outside the theme ([apps.md](apps.md), Colors, modes and the accent) | `tools/lint/colors.mjs` |
 
 ```sh
 mise run lint                # every lane, check only
-mise run lint go ts          # the lanes named: go rust ts python proto swift actions
+mise run lint go ts          # the lanes named: go rust ts python proto swift actions colors
 mise run lint:fix            # rewrite what the tools can fix (formatting and safe lint fixes)
 ```
 

@@ -30,8 +30,9 @@ const over = (top, under) => {
   const u = rgba(under);
   return [r * a + u[0] * (1 - a), g * a + u[1] * (1 - a), b * a + u[2] * (1 - a)];
 };
+const linear = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
 const lum = (c) => {
-  const f = (v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const f = linear;
   return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
 };
 const contrast = (fg, bg) => {
@@ -99,11 +100,11 @@ for (const f of files) {
   const lines = readFileSync(`${root}/${f}`, "utf8").split("\n");
   lines.forEach((line, i) => {
     // Comments may name a color; code may not write one.
-    let code = line.replace(/\/\/.*$/, "").replace(/\/\*.*?\*\//g, "");
+    let code = line.replace(/\/\/.*$/, "").replaceAll(/\/\*.*?\*\//g, "");
     if (/^\s*(\*|\/\*|\/\/\/)/.test(line)) return;
-    if (isSwift) code = code.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+    if (isSwift) code = code.replaceAll(/"(?:[^"\\]|\\.)*"/g, '""');
     // An id in a URL or an anchor is not a color.
-    else code = code.replace(/(href|to|id|htmlFor)=["{][^"}]*["}]/g, "").replace(/&#\w+;/g, "");
+    else code = code.replaceAll(/(href|to|id|htmlFor)=["{][^"}]*["}]/g, "").replaceAll(/&#\w+;/g, "");
     if ((isSwift ? swift : web).test(code))
       problems.push(
         `${f}:${i + 1}: a color is written here; read a theme token instead: ${line.trim().slice(0, 90)}`,
