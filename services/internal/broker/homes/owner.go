@@ -168,8 +168,12 @@ func (s *Service) AwayProjects(ctx context.Context) []*pb.Project {
 		if full := s.rows[pr.Id]; full != nil {
 			pr = proto.Clone(full).(*pb.Project)
 		}
+		on := s.restoring[pr.Id]
 		s.mu.Unlock()
 		pr.CoordinatorState = "away"
+		if on != "" {
+			pr.CoordinatorState, pr.RestoringOn = "restoring", on
+		}
 		out = append(out, pr)
 	}
 	return out

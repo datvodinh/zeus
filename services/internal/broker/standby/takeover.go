@@ -46,7 +46,7 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 		if !has || c.Schema != schemas[p.Standby] {
 			continue
 		}
-		if err := s.TakeOver(ctx, p, true); err != nil {
+		if err := s.TakeOver(ctx, p, true, 0); err != nil {
 			s.later[p.Project] = time.Now().Add(retryAfter)
 			s.logger.Warn("standby did not take the project over", "project", p.Project, "standby", p.Standby, "err", err)
 			continue
@@ -60,8 +60,8 @@ var errBack = wire.Errf("failed_precondition", "the project's computer is connec
 
 // TakeOver has the standby open its copy and run the project. What the computer that held it did after that copy
 // was made is not in it: that computer puts its rows aside when it is back. With back, the project is taken for
-// that computer and returns to it; without (a restore from a backup), it stays.
-func (s *Service) TakeOver(ctx context.Context, p homes.Held, back bool) error {
+// that computer and returns to it; without (a restore from a backup made at madeMs), it stays.
+func (s *Service) TakeOver(ctx context.Context, p homes.Held, back bool, madeMs int64) error {
 	// Written down first: if the computer comes back from here on, it sets the project aside before anything is
 	// routed to it.
 	if err := s.homes.SetAside(ctx, p.Project, p.Machine); err != nil {
@@ -73,7 +73,7 @@ func (s *Service) TakeOver(ctx context.Context, p homes.Held, back bool) error {
 	}
 	take := tunnel.CopyTake{Project: p.Project, Machine: p.Standby, For: p.Machine}
 	if !back {
-		take.For, take.Lost = "", p.Machine
+		take.For, take.Lost, take.MadeMs = "", p.Machine, madeMs
 	}
 	body, _ := json.Marshal(take)
 	if _, err := s.homes.AskFor(ctx, p.Standby, &pb.HostFrame{Kind: tunnel.KindCopyTake, Body: body}, 10*time.Minute); err != nil {

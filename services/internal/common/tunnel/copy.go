@@ -57,4 +57,6 @@ type CopyTake struct {
 	// Lost is the computer that held the project when it is not taken for it: a restore from a backup, which the
 	// project does not go back from.
 	Lost string `json:"lost,omitempty"`
+	// MadeMs is when the backup a restore opens was made, as the broker kept it: the chat says so.
+	MadeMs int64 `json:"made_ms,omitempty"`
 }

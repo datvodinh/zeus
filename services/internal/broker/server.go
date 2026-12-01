@@ -232,7 +232,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, backup.Hooks{
 		Online: s.online.Is,
 		Open:   s.moves.open,
-		Take:   func(ctx context.Context, p homes.Held) error { return s.standby.TakeOver(ctx, p, false) },
+		Take: func(ctx context.Context, p homes.Held, madeMs int64) error {
+			return s.standby.TakeOver(ctx, p, false, madeMs)
+		},
 	}, logger)
 	s.Projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {

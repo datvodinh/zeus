@@ -173,13 +173,15 @@ type Project struct {
 	CoordinatorMachine string `protobuf:"bytes,21,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`
 	// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
 	// | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
-	// computer: messages wait)
+	// computer: messages wait) | restoring (it is being restored from its backup on restoring_on: messages wait)
 	CoordinatorState string `protobuf:"bytes,22,opt,name=coordinator_state,json=coordinatorState,proto3" json:"coordinator_state,omitempty"`
 	// The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
 	// coordinator's computer stays away. Empty: no standby.
 	CoordinatorStandby string `protobuf:"bytes,23,opt,name=coordinator_standby,json=coordinatorStandby,proto3" json:"coordinator_standby,omitempty"`
 	// While the project runs on its standby: the computer it returns to. Empty otherwise.
-	StandbyFor    string `protobuf:"bytes,24,opt,name=standby_for,json=standbyFor,proto3" json:"standby_for,omitempty"`
+	StandbyFor string `protobuf:"bytes,24,opt,name=standby_for,json=standbyFor,proto3" json:"standby_for,omitempty"`
+	// While the project is restored from its backup: the computer that will run it. Empty otherwise.
+	RestoringOn   string `protobuf:"bytes,25,opt,name=restoring_on,json=restoringOn,proto3" json:"restoring_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -378,6 +380,13 @@ func (x *Project) GetCoordinatorStandby() string {
 func (x *Project) GetStandbyFor() string {
 	if x != nil {
 		return x.StandbyFor
+	}
+	return ""
+}
+
+func (x *Project) GetRestoringOn() string {
+	if x != nil {
+		return x.RestoringOn
 	}
 	return ""
 }
@@ -2524,7 +2533,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\x82\x06\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xa5\x06\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2552,7 +2561,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x11coordinator_state\x18\x16 \x01(\tR\x10coordinatorState\x12/\n" +
 	"\x13coordinator_standby\x18\x17 \x01(\tR\x12coordinatorStandby\x12\x1f\n" +
 	"\vstandby_for\x18\x18 \x01(\tR\n" +
-	"standbyFor\"\x85\x01\n" +
+	"standbyFor\x12!\n" +
+	"\frestoring_on\x18\x19 \x01(\tR\vrestoringOn\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +

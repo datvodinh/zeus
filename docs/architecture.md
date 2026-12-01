@@ -395,6 +395,12 @@ difference is that the project is not taken for the first computer: `standby_for
 stays where it was restored. A restore is refused while the project's computer is connected, and it is in the
 audit log (`backup.restore`).
 
+While a restore runs the broker marks the project's row `restoring` with the computer it is restored on
+(`homes.SetRestoring`, in memory, laid over the row as `away` is): the project's own computer cannot say so. The
+mark ends with the call; a restore that failed leaves the row away. The take carries the time the broker took the
+backup (`CopyTake.made_ms`), and the computer that restored writes "Restored from the backup of 03:40" into the
+project's chat in your time zone (`daemon/host/restoredline.go`). That time is the broker's word.
+
 ## Wire protocol
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust

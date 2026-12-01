@@ -24,7 +24,8 @@ type Hooks struct {
 	Online func(machine string) bool
 	// Open has a connected computer open its records, which one that holds no project yet has not done.
 	Open func(ctx context.Context, machine string)
-	Take func(ctx context.Context, p homes.Held) error
+	// Take has the computer open the backup it was given, made at madeMs, and run the project.
+	Take func(ctx context.Context, p homes.Held, madeMs int64) error
 }
 
 // sealedKey is the data key of a project's backup as it is sealed for the backup key, nil when there is none.
@@ -71,6 +72,13 @@ func (s *Service) Restore(ctx context.Context, project, machine string, key []by
 	case !s.hooks.Online(machine):
 		return wire.Errf("failed_precondition", "that computer is not connected")
 	}
+	var made time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT made_at FROM project_backups WHERE project_id = $1`, project).Scan(&made); err != nil {
+		return wire.Errf("not_found", "there is no backup of that project")
+	}
+	// The apps show the project as restoring on that computer until it runs there or the restore failed.
+	s.homes.SetRestoring(ctx, project, machine)
+	defer s.homes.SetRestoring(context.WithoutCancel(ctx), project, "")
 	if err := s.opened(ctx, machine); err != nil {
 		return err
 	}
@@ -115,7 +123,7 @@ func (s *Service) Restore(ctx context.Context, project, machine string, key []by
 	if err := ask(tunnel.KindCopyCommit, []byte(project)); err != nil {
 		return err
 	}
-	if err := s.hooks.Take(ctx, homes.Held{Project: project, Machine: held.Machine, Coordinator: held.Coordinator, Standby: machine}); err != nil {
+	if err := s.hooks.Take(ctx, homes.Held{Project: project, Machine: held.Machine, Coordinator: held.Coordinator, Standby: machine}, made.UnixMilli()); err != nil {
 		return err
 	}
 	// The project is numbered anew where it runs now: its next backup is made from there.
