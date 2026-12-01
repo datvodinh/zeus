@@ -244,7 +244,8 @@ public nonisolated struct Protocol_V1_Backups: Sendable {
 }
 
 /// Backup is one project's newest backup: when it was made, its size sealed, and the start of the hash of the key it
-/// is sealed for (hex), so an app can tell a backup made for an older phrase.
+/// is sealed for (hex), so an app can tell a backup made for an older phrase. A project that has no backup yet is
+/// listed with at_ms 0 while backups are on.
 public nonisolated struct Protocol_V1_Backup: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -261,6 +262,9 @@ public nonisolated struct Protocol_V1_Backup: Sendable {
   /// The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
   /// computer that restores.
   public var sealedKey: Data = Data()
+
+  /// The computer a project with no backup yet waits for, when the one that holds it is not connected.
+  public var waitsFor: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -734,7 +738,7 @@ nonisolated extension Protocol_V1_Backups: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Backup"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{3}at_ms\0\u{1}bytes\0\u{3}key_id\0\u{3}sealed_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{3}at_ms\0\u{1}bytes\0\u{3}key_id\0\u{3}sealed_key\0\u{3}waits_for\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -747,6 +751,7 @@ nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._
       case 3: try { try decoder.decodeSingularInt64Field(value: &self.bytes) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.keyID) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.sealedKey) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.waitsFor) }()
       default: break
       }
     }
@@ -768,6 +773,9 @@ nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._
     if !self.sealedKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.sealedKey, fieldNumber: 5)
     }
+    if !self.waitsFor.isEmpty {
+      try visitor.visitSingularStringField(value: self.waitsFor, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -777,6 +785,7 @@ nonisolated extension Protocol_V1_Backup: SwiftProtobuf.Message, SwiftProtobuf._
     if lhs.bytes != rhs.bytes {return false}
     if lhs.keyID != rhs.keyID {return false}
     if lhs.sealedKey != rhs.sealedKey {return false}
+    if lhs.waitsFor != rhs.waitsFor {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
