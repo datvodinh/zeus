@@ -32,7 +32,9 @@ enum InlineMarkdown {
 
     static func parse(_ s: String) -> AttributedString {
         if let a = parsed[s] { return a }
-        let a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+        var a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+        // A link is the text's own color, so the line under it is what says it can be tapped.
+        for range in a.runs.filter({ $0.link != nil }).map(\.range) { a[range].swiftUI.underlineStyle = Text.LineStyle.single }
         if parsed.count >= 512 { parsed.removeAll(keepingCapacity: true) }
         parsed[s] = a
         return a
@@ -46,6 +48,21 @@ struct ProseText: View {
     var lineLimit: Int?
 
     var body: some View {
+        if MarkdownBlocks.has(text) {
+            // Blocks have no line count: folded, the post is cut at the height of six lines.
+            MarkdownView(text: text, project: project)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxHeight: lineLimit.map { CGFloat($0) * CGFloat(Theme.mac ? 20 : 29).grown }, alignment: .top)
+                .clipped()
+                #if os(macOS)
+                    .textSelection(.enabled)
+                #endif
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
         NamedText(text: text, project: project)
             .font(.scaled(size: Theme.mac ? 14 : 21))
             .lineSpacing(Theme.mac ? 3 : 2)

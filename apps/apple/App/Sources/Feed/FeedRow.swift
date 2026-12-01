@@ -203,12 +203,17 @@ struct Markdown: View {
     let text: String
 
     var body: some View {
-        Text(InlineMarkdown.parse(text))
-            .font(Theme.F.chat)
-            .lineSpacing(2)
-            .foregroundStyle(Theme.text)
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        if MarkdownBlocks.has(text) {
+            MarkdownView(text: text, size: Theme.mac ? 14 : 19)
+        } else {
+            Text(InlineMarkdown.parse(text))
+                .font(Theme.F.chat)
+                .lineSpacing(2)
+                .foregroundStyle(Theme.text)
+                .tint(Theme.text)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 

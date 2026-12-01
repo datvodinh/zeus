@@ -241,6 +241,8 @@ struct StreamingText: View {
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
                     Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(Theme.text.opacity(0.3 + 0.7 * p)))")
                 }
+            } else if MarkdownBlocks.has(text) {
+                MarkdownView(text: text, project: project, size: Theme.mac ? 14 : 19)
             } else {
                 NamedText(text: text, project: project)
             }
