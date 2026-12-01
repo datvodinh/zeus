@@ -204,6 +204,10 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   coordinator's computer over that computer's own connection (TLS with its client certificate). A blob is opened
   with the broker's blob key and sealed again with the computer's; the broker deletes its rows and blobs once the
   computer has kept them ([architecture.md](architecture.md#a-project-the-broker-held)).
+- **A standby's copy crosses the same way.** The project's computer gives a snapshot of its rows and blobs, the
+  broker passes each piece on and keeps none, and the standby seals the whole in one file with a key in its own
+  state folder ([architecture.md](architecture.md#the-standbys-copy)). The standby is your computer and can open
+  its copy; the seal keeps the copy unreadable to someone who gets the file without the key.
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.

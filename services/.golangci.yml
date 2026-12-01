@@ -221,6 +221,7 @@ linters:
             - "**/internal/broker/web/**"
             - "**/internal/broker/relay/**"
             - "**/internal/broker/homes/**"
+            - "**/internal/broker/standby/**"
           deny:
             - pkg: example.com/app/services/internal/project
               desc: the control side never imports the project side (ADR 0007)
