@@ -109,7 +109,12 @@ final class AppearanceTests: ShotCase {
 
     /// How light the screen is, from 0 to 1: the mean of one column of the picture, clear of the status bar.
     private func brightness() -> Double {
-        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
+        #if os(iOS)
+        let picture = XCUIScreen.main.screenshot().image.cgImage
+        #else
+        let picture = XCUIScreen.main.screenshot().image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        #endif
+        guard let image = picture else { return 0 }
         var pixel = [UInt8](repeating: 0, count: 4)
         let space = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
