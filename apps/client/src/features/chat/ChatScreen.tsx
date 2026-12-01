@@ -27,6 +27,8 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const host = fleet.machines.find((m) => m.id === p?.coordinatorMachine);
   const away = host ? !host.online : p?.coordinatorState === "away";
+  // It runs on its standby until the computer it was taken for is back.
+  const home = fleet.machines.find((m) => m.id === p?.standbyFor);
   const last = chat.items.at(-1);
   const waits = away && !!host && last?.type === "message" && last.author === "human";
   const working = chat.threads.filter((t) => t.state === "working");
@@ -45,7 +47,15 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
     <>
       <Tbar
         title={p?.name ?? ""}
-        sub={away && host ? <span data-testid="coordinator-away">{host.name} is offline</span> : undefined}
+        sub={
+          away && host ? (
+            <span data-testid="coordinator-away">{host.name} is offline</span>
+          ) : host && home ? (
+            <span data-testid="coordinator-standby-line">
+              On {host.name} until {home.name} is back
+            </span>
+          ) : undefined
+        }
         left={!wide && <Back to="/" label="Projects" />}
         right={
           wide ? (

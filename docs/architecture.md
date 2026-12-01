@@ -293,8 +293,10 @@ The same pass watches for a project whose computer is away (`broker/standby/take
    is back by then, nothing happens.
 2. The standby opens its copy into its records (`copy.take`): the rows and blobs as a move writes them, the row's
    `coordinator_machine` set to the standby and `standby_for` to the first computer, running wakes queued again,
-   the runs on the lost computer moved. The copy is used up.
+   the runs on the lost computer moved. The heads of its streams jump ahead (by 2^20), so an event written on the
+   standby never has the number of one the first computer wrote after the copy. The copy is used up.
 3. The broker points `project_homes` at the standby and has it say the project's row and Inbox, as after a move.
+   Every app that follows one of the project's streams reads what it lacks from the standby (`homes.Moved`).
 
 When the first computer connects again, the broker asks it to set the project aside (`copy.aside`) before it sends
 the first mirror, so before anything is routed to its project side: the rows go out of its records into one sealed

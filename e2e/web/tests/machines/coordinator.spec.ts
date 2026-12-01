@@ -162,3 +162,51 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   expect(now?.role).not.toBe("coordinator");
   expect((now?.hostedProjects ?? []).toSorted()).toEqual([waiting, p].toSorted());
 });
+
+test("a standby: you choose it on the Coordinator page, it takes the project over and gives it back", async ({ page, context, newBroker }) => {
+  const broker = await newBroker({ args: ["-standby-every=1s", "-standby-after=3s"] });
+  await broker.signIn(context);
+  await page.goto(broker.url);
+  const first = await broker.machine("linux-01", host);
+  const second = await broker.machine("mac-studio", host);
+  const p = await broker.project("Billing web", { coordinatorMachine: first });
+  await page.goto(`${broker.url}/p/${p}`);
+  const box = page.getByRole("textbox", { name: "Message" });
+  await box.fill("hello");
+  await box.press("Enter");
+  await expect(page.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toBeVisible();
+
+  // Off by default; the menu has your other computers that can host.
+  await page.getByTestId("open-coordinator").click();
+  const standby = page.getByTestId("coordinator-standby");
+  await expect(standby).toHaveValue("");
+  await expect(page.getByTestId("coordinator-standby-row")).toContainText("Off");
+  await standby.selectOption(second);
+  await expect(page.getByTestId("coordinator-standby-row")).toContainText("mac-studio");
+  type Row = { id: string; coordinatorMachine?: string; coordinatorStandby?: string; standbyFor?: string; coordinatorState?: string };
+  const row = async () => (await broker.do<{ projects: { projects: Row[] } }>({ projectList: {} })).projects.projects.find((x) => x.id === p);
+  await expect.poll(async () => (await row())?.coordinatorStandby).toBe(second);
+  // The standby has its copy within a few passes of the broker (one a second here).
+  await page.waitForTimeout(6000);
+
+  await broker.power("linux-01", "off");
+  await page.goto(`${broker.url}/p/${p}`);
+  await expect(page.getByTestId("coordinator-standby-line")).toHaveText("On mac-studio until linux-01 is back", { timeout: 60_000 });
+  await expect(page.getByTestId("you-message")).toContainText("hello");
+  await box.fill("are you there");
+  await box.press("Enter");
+  await expect(page.getByTestId("coordinator-message").filter({ hasText: "Back." })).toBeVisible({ timeout: 40_000 });
+  expect(JSON.stringify(await broker.calls("mac-studio"))).toContain("are you there");
+  await page.getByTestId("open-coordinator").click();
+  await expect(page.getByTestId("coordinator-now")).toContainText("mac-studio");
+  await expect(page.getByTestId("coordinator-state")).toHaveText("Until linux-01 is back");
+  await expect(page.getByTestId("coordinator-standby-row")).toHaveCount(0);
+
+  await broker.power("linux-01", "on");
+  await expect(page.getByTestId("coordinator-now")).toContainText("linux-01", { timeout: 60_000 });
+  await expect(page.getByTestId("coordinator-state")).toHaveText("Online");
+  await expect(standby).toHaveValue(second);
+  await page.goto(`${broker.url}/p/${p}`);
+  await expect(page.getByTestId("coordinator-standby-line")).toHaveCount(0);
+  await expect(page.getByTestId("coordinator-message").filter({ hasText: "Back." })).toBeVisible({ timeout: 40_000 });
+});

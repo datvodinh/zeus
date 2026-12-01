@@ -3,8 +3,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// A project's coordinator (component 54): the computer it runs on with its state, then the computers it can move
-/// to. A project moves only while its computer is on, because its history is there.
+/// A project's coordinator (component 54): the computer it runs on with its state, the computers it can move to,
+/// and its standby, which holds a copy and takes over by itself. A project moves only while its computer is on,
+/// because its history is there.
 struct CoordinatorPage: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -14,7 +15,10 @@ struct CoordinatorPage: View {
 
     var body: some View {
         let machines = client.fleet().machines
-        let now = machines.first { $0.id == model.project(project)?.coordinatorMachine }
+        let p = model.project(project)
+        let now = machines.first { $0.id == p?.coordinatorMachine }
+        // While the project runs on its standby, the computer it goes back to.
+        let home = machines.first { $0.id == p?.standbyFor }
         let others = machines.filter { $0.status == "approved" && $0.canHost && $0.id != now?.id }
         let stuck = now.map { !$0.online } ?? false
         Page(spacing: 22) {
@@ -24,7 +28,10 @@ struct CoordinatorPage: View {
                         .font(.scaled(size: 19, weight: .semibold))
                         .foregroundStyle(now == nil ? Theme.text2 : Theme.text)
                     if let now {
-                        StatusWords(now.online ? .none : .offline, now.online ? "Online" : "Offline")
+                        StatusWords(
+                            now.online ? .none : .offline,
+                            !now.online ? "Offline" : home.map { "Until \($0.name) is back" } ?? "Online"
+                        )
                             .accessibilityIdentifier("coordinator-state")
                     }
                 }
@@ -42,6 +49,9 @@ struct CoordinatorPage: View {
                         row(m, off: stuck || !m.online || (!moving.isEmpty && moving != m.id))
                     }
                 }
+            }
+            if now != nil, home == nil, !others.isEmpty {
+                Group2 { standbyRow(others, chosen: p?.coordinatorStandby ?? "") }
             }
             if !error.isEmpty { Text(error).font(Theme.F.footnote).foregroundStyle(Theme.danger).padding(.horizontal, 4) }
         }
@@ -69,9 +79,46 @@ struct CoordinatorPage: View {
         .accessibilityIdentifier("coordinator-move")
     }
 
+    private func standbyRow(_ others: [MachineVm], chosen: String) -> some View {
+        Cell("Standby") {
+            Menu {
+                Button {
+                    change { $0.coordinatorStandby = "none" }
+                } label: {
+                    if chosen.isEmpty { Label("Off", systemImage: "checkmark") } else { Text("Off") }
+                }
+                ForEach(others, id: \.id) { m in
+                    Button {
+                        change { $0.coordinatorStandby = m.id }
+                    } label: {
+                        if m.id == chosen { Label(m.name, systemImage: "checkmark") } else { Text(m.name) }
+                    }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(others.first { $0.id == chosen }?.name ?? "Off")
+                    Image(systemName: "chevron.up.chevron.down").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
+                }
+                .foregroundStyle(Theme.text2)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("coordinator-standby")
+        }
+        .region("coordinator-standby-row")
+    }
+
     private func move(_ to: MachineVm) {
-        guard moving.isEmpty, let p = model.project(project) else { return }
+        guard moving.isEmpty else { return }
         moving = to.id
+        change { $0.coordinatorMachine = to.id }
+    }
+
+    /// Sends the project's settings as they are with one change: the coordinator's computer or its standby.
+    private func change(_ set: @escaping (inout Protocol_V1_ProjectUpdate) -> Void) {
+        guard let p = model.project(project) else {
+            moving = ""
+            return
+        }
         error = ""
         Task {
             defer { moving = "" }
@@ -88,7 +135,7 @@ struct CoordinatorPage: View {
                             $0.sessionVisibility = p.sessionVisibility
                             $0.icon = p.icon
                             $0.color = p.color
-                            $0.coordinatorMachine = to.id
+                            set(&$0)
                         }), { if case .project(let x) = $0 { x } else { nil } })
                 await model.loadProjects()
                 model.haptic(.success)

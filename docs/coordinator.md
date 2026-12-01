@@ -68,6 +68,11 @@ on the standby, and the standby is its standby again
 ([architecture.md](architecture.md#the-standby-takes-over)). Choosing a coordinator machine yourself while the
 project runs on its standby ends the stay: the project goes where you say.
 
+In the apps the Coordinator page has a Standby row under Move To: a menu with Off (the default) and your other
+machines that can host. While the project runs on its standby the page's state line reads "Until linux-01 is back"
+and the row is not shown, and the chat's status line reads "On mac-studio until linux-01 is back" (on iPhone in
+place of "All quiet").
+
 ## What it does and cannot do
 
 It can: reply in chat, start threads, message or steer a thread, read threads, put a decision card
