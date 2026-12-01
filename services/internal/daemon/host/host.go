@@ -58,6 +58,9 @@ type Service struct {
 	copies copies
 	// Box is this computer's box key: a restore's data key arrives sealed for it.
 	Box func() *ecdh.PrivateKey
+	// Sign signs with this computer's machine key: the grants for the secrets its projects' runs get. Set once,
+	// before Open.
+	Sign func(msg []byte) []byte
 }
 
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.
@@ -90,7 +93,7 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 	}
 	// What the project side asks the control side goes through the tunnel; what it reads from it (your computers,
 	// the settings) is mirrored into the records.
-	c := &remote.Client{Ask: func(ctx context.Context, body []byte) ([]byte, error) {
+	c := &remote.Client{Sign: s.Sign, Ask: func(ctx context.Context, body []byte) ([]byte, error) {
 		return s.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindControl, Body: body})
 	}}
 	elog := eventlog.New(pool)
