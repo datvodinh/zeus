@@ -71,6 +71,9 @@ type Host interface {
 	HostHasLogin(ctx context.Context, h *pb.CoordinatorHost) bool
 	CheckHosts(ctx context.Context, hosts []*pb.CoordinatorHost) error
 	SaveSettings(ctx context.Context, st *pb.Settings) error
+	// SetBackupKey sets the key backups are sealed for; Backups lists them.
+	SetBackupKey(ctx context.Context, who auth.Identity, key string) error
+	Backups(ctx context.Context) (*pb.Backups, error)
 }
 
 func New(q *store.Queries, log Streams, publicURL string, parts Parts, host Host) *App {

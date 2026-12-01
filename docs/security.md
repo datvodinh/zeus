@@ -210,6 +210,18 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   its copy; the seal keeps the copy unreadable to someone who gets the file without the key. The broker decides
   when a standby takes a project over and when a computer sets its rows aside: a broker that is taken over could
   make a standby run a project early or have a computer set one aside, but the rows set aside stay on that computer.
+- **The sealed backup is the one conversation data the broker keeps, and it cannot read it**
+  ([architecture.md](architecture.md#the-sealed-backup)). The app makes a recovery
+  phrase and from it an X25519 key pair; only the public half reaches the broker. The project's computer seals
+  each backup for that key before a byte leaves it (HPKE for a data key that is new for every backup, then
+  AES-256-GCM in chunks), under an info that names the project, so one project's backup does not open as
+  another's. The broker has the sealed bytes, their size, their time and the short name of the key; it has no
+  private key, in its database, its data folder or its memory. Whoever copies the broker's disk gets nothing they
+  can read, and so does whoever runs the broker. Lose the phrase and the backups cannot be opened by anyone.
+  Turning backups off deletes them. Setting the key is in the audit log (`backup.key`). What is left open: the
+  computer takes the key from the broker's word, so a broker that is taken over could name a key of its own and
+  read the backups made after that (the same broker could ask for a standby's copy); the phrase screens will
+  have the computer check the key against the app that made it ([gaps.md](gaps.md)).
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.

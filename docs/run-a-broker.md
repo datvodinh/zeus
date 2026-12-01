@@ -47,6 +47,7 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
 | `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([architecture.md](architecture.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that cannot open a database, the project stays with the broker until one connects, then goes there |
+| `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([architecture.md](architecture.md#the-sealed-backup)) |
 | `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long ([architecture.md](architecture.md#the-standby-takes-over)) |
 | `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([architecture.md](architecture.md#the-standbys-copy)) |
 | `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([architecture.md](architecture.md#streams)) |
@@ -113,6 +114,11 @@ and the mail outbox ([architecture.md](architecture.md#storage)). Back up the da
 data folder **separately** and keep the keys out of the database backup: the database alone is useless without
 `vault.key`, and together they open every secret. Losing `ca.key` means re-pairing every machine; losing `vault.key`
 means re-entering every credential; losing `blob.key` loses checkpoints.
+
+`<data>/backups/` holds the sealed backup of each project, one file a project, when an owner turned backups on.
+They open only with that owner's recovery phrase, so copying them with the data folder gives nobody a
+conversation; keep them in your backup of the data folder, because they are what a project is restored from when
+its computers are gone.
 
 ## Upgrades
 

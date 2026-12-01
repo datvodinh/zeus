@@ -2,10 +2,12 @@ package broker
 
 import (
 	"context"
+	"encoding/base64"
 	"slices"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/backup"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
 )
@@ -123,3 +125,14 @@ func (h gatewayHost) CheckHosts(ctx context.Context, hosts []*pb.CoordinatorHost
 func (h gatewayHost) SaveSettings(ctx context.Context, st *pb.Settings) error {
 	return h.s.saveSettings(ctx, st)
 }
+
+func (h gatewayHost) SetBackupKey(ctx context.Context, who auth.Identity, key string) error {
+	if err := h.s.backups.SetKey(ctx, key); err != nil {
+		return err
+	}
+	raw, _ := base64.StdEncoding.DecodeString(key)
+	h.s.Audit(ctx, who.UserID, "backup.key", map[string]string{"key_id": backup.KeyID(raw)})
+	return nil
+}
+
+func (h gatewayHost) Backups(ctx context.Context) (*pb.Backups, error) { return h.s.backups.List(ctx) }
