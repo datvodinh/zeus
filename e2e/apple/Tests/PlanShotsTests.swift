@@ -3,7 +3,7 @@ import XCTest
 // The scenarios and fixtures here are JSON kept on one line.
 // swiftlint:disable line_length
 
-/// The plan and thread boards: a summary, a long report with More, a time mark, the Threads tab with a working and a
+/// The plan and thread boards: a summary, a long report shown whole, a time mark, the Threads tab with a working and a
 /// done thread, a working thread with its plan capsule, steps and the plan open, and messages in a thread.
 final class PlanShotsTests: ShotCase {
     static let coordinator = #"""
@@ -101,7 +101,9 @@ final class PlanShotsTests: ShotCase {
         let wait = 22 - Date().timeIntervalSince(kept)
         if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
         try await broker.chat(pid, "report")
-        see(el("post-more"), 30)
+        // A long post is whole: its last line is on the page and nothing folds it.
+        see(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "post again when it has gone out")).firstMatch, 30)
+        XCTAssertFalse(el("post-more").exists, "a long post is still folded")
         shot("LongReport")
 
         let mine = app.descendants(matching: .any).matching(identifier: "you-message")

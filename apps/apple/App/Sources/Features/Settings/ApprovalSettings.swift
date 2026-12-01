@@ -10,8 +10,6 @@ struct ApprovalSettings: View {
 
     var body: some View {
         if let s = model.settings {
-            Sec("Coordinator") { BriefPickers(s: s) }
-                .task { await loadRules() }
             Sec("How You Approve") {
                 Picker(
                     "Approve Production With",
@@ -32,6 +30,7 @@ struct ApprovalSettings: View {
                 Toggle("Approvals on iPhone", isOn: Binding(get: { s.approvalsOnPhone }, set: { v in saveSetting(model, s) { $0.approvalsOnPhone = v } }))
                 QuietPicker(s: s)
             }
+            .task { await loadRules() }
             Sec("Defaults by Environment") {
                 ForEach(["dev", "staging", "prod"], id: \.self) { e in
                     Picker(

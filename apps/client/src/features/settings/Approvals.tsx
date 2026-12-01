@@ -8,47 +8,15 @@ import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { harnessName } from "../../lib/names.ts";
 import type { Save } from "./General.tsx";
-import { envModes, hourLabel, hours, quiet, quietLabel, topicLabel, topicSets } from "./options.ts";
+import { envModes, quiet, quietLabel } from "./options.ts";
 
 export function Approvals({ s, save }: { s: Settings; save: Save }) {
   const c = useClient();
   const rules = useLoad((c) => c.call("ruleList", {}, "rules"), []);
   const now = useNow(60000);
   const [open, setOpen] = useState("");
-  const topics = s.briefTopics.join(",");
   return (
     <>
-      <Grp head="Coordinator">
-        <MCell
-          label="Daily brief"
-          right={
-            <Popup
-              label="Daily brief"
-              value={s.briefTime}
-              onChange={(v) => void save({ briefTime: v })}
-              options={[
-                { value: "", label: "Off" },
-                ...hours.map((h) => ({ value: h, label: hourLabel(h) })),
-              ]}
-              testId="brief-time"
-            />
-          }
-        />
-        <MCell
-          label="Brief topics"
-          right={
-            <Popup
-              label="Brief topics"
-              value={topics}
-              onChange={(v) => void save({ briefTopics: topicSets[v] ?? [] })}
-              options={[...new Set([topics, ...Object.keys(topicSets)])].map((k) => ({
-                value: k,
-                label: topicLabel(k),
-              }))}
-            />
-          }
-        />
-      </Grp>
       <Grp head="How you approve">
         <MCell
           label="Approve production with"

@@ -67,7 +67,7 @@ test("Threads at once per subscription: the next thread waits until one stops", 
   await expect(app.getByTestId("agent-text").first()).toHaveText("Working on it.", { timeout: 20_000 });
 });
 
-test("Model for new threads, and the daily brief posts in the chat at its time", async ({ app, broker }) => {
+test("Model for new threads, and no daily brief", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
@@ -78,26 +78,11 @@ test("Model for new threads, and the daily brief posts in the chat at its time",
   await startThread(app, broker, p, "start: slow one");
   await expect(app.getByTestId("model")).toHaveValue("haiku");
 
+  // There is no daily brief: Settings has no row for it and the chat gets none.
   await app.goto(`${broker.url}/settings/approvals`);
-  // Each save is waited for: leaving the page at once could drop the last one, and the brief would never post.
-  const topics = app.getByRole("combobox", { name: "Brief topics" });
-  await topics.selectOption("threads,approvals,usage,schedules");
-  await expect(topics).toHaveValue("threads,approvals,usage,schedules");
-  // The brief posts in the hour it is set to. Just before the top of the hour, wait for the next one: the hour
-  // chosen here must still be the hour when the brief is due.
-  const left = 3_600_000 - (Date.now() % 3_600_000);
-  if (left < 30_000) {
-    test.setTimeout(test.info().timeout + left + 1_000);
-    await app.waitForTimeout(left + 500);
-  }
-  const hour = `${String(new Date().getUTCHours()).padStart(2, "0")}:00`;
-  await app.getByTestId("brief-time").selectOption(hour);
-  await expect(app.getByTestId("brief-time")).toHaveValue(hour);
+  await expect(app.getByText("How you approve")).toBeVisible();
+  await expect(app.getByText("Daily brief")).toHaveCount(0);
   await app.goto(`${broker.url}/p/${p}`);
-  const brief = app.getByTestId("brief");
-  await expect(brief).toContainText("Daily brief", { timeout: 10_000 });
-  await expect(brief).toContainText("1 thread working");
-  // Once a day.
-  await app.reload();
-  await expect(app.getByTestId("brief")).toHaveCount(1);
+  await expect(app.getByTestId("thread-chip").first()).toBeVisible();
+  await expect(app.getByTestId("brief")).toHaveCount(0);
 });

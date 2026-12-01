@@ -56,7 +56,7 @@ struct FeedRowView: View {
                         if marks.streaming, marks.streamingId == id {
                             StreamingText(text: text, streaming: true)
                         } else {
-                            MoreText(long: Prose.mayPassSixLines(text)) { limit in ProseText(text: text, project: project, lineLimit: limit) }
+                            ProseText(text: text, project: project)
                         }
                     }
                     .holdable(text.isEmpty ? nil : ref, marks: mk)
@@ -160,8 +160,6 @@ struct FeedRowView: View {
             }
         case .output(_, _, let o):
             OutputChips(outputs: [o], project: project, inThread: inThread)
-        case .brief(_, let ts, let text, let items):
-            BriefCard(name: text.isEmpty || text == "Morning brief" ? "Daily brief" : text, ts: ts, items: items)
         case .turnEnd(let id, let ts, let reason):
             switch reason {
             case "", "completed", "end_turn":
@@ -204,7 +202,7 @@ struct Markdown: View {
 
     var body: some View {
         if MarkdownBlocks.has(text) {
-            MarkdownView(text: text, size: Theme.mac ? 14 : 19)
+            MarkdownView(text: text)
         } else {
             Text(InlineMarkdown.parse(text))
                 .font(Theme.F.chat)
@@ -217,7 +215,7 @@ struct Markdown: View {
     }
 }
 
-/// Your message (design system 46): a quoted reply above the text, and your reactions hanging off its lower edge
+/// Your message (design system 46), in the accent with its ink words: a quoted reply above the text, and your reactions hanging off its lower edge
 /// when no line sits under it.
 struct YouBubble: View {
     let text: String
@@ -240,7 +238,7 @@ struct YouBubble: View {
                         }
                     }
                     .font(.scaled(size: 16))
-                    .foregroundStyle(Theme.text2)
+                    .foregroundStyle(Theme.onAccent.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .accessibilityIdentifier("quoted-reply")
@@ -248,7 +246,7 @@ struct YouBubble: View {
                 Text(text)
                     .font(Theme.F.bubble)
                     .lineSpacing(2)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(Theme.onAccent)
                     #if os(macOS)
                         .textSelection(.enabled)
                     #endif
@@ -256,7 +254,7 @@ struct YouBubble: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
             .frame(minHeight: 51)
-            .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.mac ? Theme.bg2 : Theme.bg3))
+            .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.accent))
             .overlay(alignment: .bottomLeading) {
                 if let m = marks, let ref, !m.hasLine, !m.chips.isEmpty {
                     ReactionRow(marks: m, ref: ref, ring: Theme.bg)

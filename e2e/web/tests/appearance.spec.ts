@@ -78,7 +78,7 @@ test("Appearance: System follows the computer, a choice applies at once, moves n
   expect(dark.fill).toBe(dark.mint[0]);
 });
 
-test("Appearance: the recommended answer and Send are the accent; pictures in dark and light", async ({ app, broker }) => {
+test("Appearance: the recommended answer, Send and your message are the accent; pictures in dark and light", async ({ app, broker }) => {
   const dir = process.env.SHOTS;
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
@@ -99,7 +99,9 @@ test("Appearance: the recommended answer and Send are the accent; pictures in da
       probe.remove();
       const rec = document.querySelector(".qopt.rec, .chip.pri");
       const send = document.querySelector(".csend");
+      const mine = document.querySelector(".me");
       return {
+        mine: mine && getComputedStyle(mine).backgroundColor,
         accent,
         scheme: s.colorScheme,
         rec: rec && getComputedStyle(rec).backgroundColor,
@@ -121,6 +123,9 @@ test("Appearance: the recommended answer and Send are the accent; pictures in da
     expect(now.scheme).toBe(mode);
     expect(now.rec).toBe(now.accent);
     expect(now.send).toBe(now.accent);
+    // Your message is the accent too: white in dark and near-black in light by default.
+    expect(now.mine).toBe(now.accent);
+    if (accent === "default") expect(now.accent).toBe(mode === "dark" ? "rgb(250, 250, 250)" : "rgb(24, 24, 27)");
     if (dir) {
       await app.waitForTimeout(400);
       await app.screenshot({ path: `${dir}/appearance-chat-${mode}-${accent}.png` });

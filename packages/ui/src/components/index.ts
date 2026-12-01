@@ -20,7 +20,6 @@ export * from "./cards/stateWords.ts";
 export * from "./cards/ThreadCard.tsx";
 export * from "./cards/ThreadChip.tsx";
 export * from "./chat/ApprovalPointer.tsx";
-export * from "./chat/BriefPin.tsx";
 export * from "./chat/ChecklistPin.tsx";
 export * from "./chat/Composer.tsx";
 export * from "./chat/CoordinatorMessage.tsx";

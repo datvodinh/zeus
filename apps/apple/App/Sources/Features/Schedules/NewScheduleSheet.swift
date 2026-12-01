@@ -82,7 +82,7 @@ struct NewScheduleSheet: View {
                         PickCell(label: "Project", selection: $chosen, options: projects.map { ($0.id, $0.name) }, id: "schedule-project")
                     }
                     Sep()
-                    PickCell(label: "Notify", selection: $notify, options: ["always", "on_failure", "never", "digest"].map { ($0, notifyWord[$0] ?? $0) })
+                    PickCell(label: "Notify", selection: $notify, options: ["always", "on_failure", "never"].map { ($0, notifyWord[$0] ?? $0) })
                     Sep()
                     NavigationLink {
                         advanced

@@ -199,11 +199,10 @@ func (s *Side) Start(ctx context.Context) {
 }
 
 // Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,
-// the daily brief, memory and files upkeep, old checkpoints and old events.
+// memory and files upkeep, old checkpoints and old events.
 func (s *Side) Tick(ctx context.Context) {
 	s.Inbox.Expire(ctx)
 	s.Schedules.Tick(ctx)
-	s.Coordinator.BriefTick(ctx)
 	s.memoryTick(ctx)
 	s.Checkpoints.Sweep(ctx)
 	if time.Since(s.lastCompact) > time.Hour {

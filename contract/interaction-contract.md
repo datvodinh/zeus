@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.46
+# Zeus interaction contract v1.47
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -48,7 +48,7 @@ Run (Details only): `queued` · `starting` · `running` · `handing_off` · `fin
 6. On finish/failure: one short summary with output chips and a link to the thread.
 7. On computer offline or move: one note in plain words ("moved to another computer"); the computer name is in thread Details.
 8. Never approves anything, holds no secrets, does no task work itself: research, files, code, documents and anything past a few lookups go to a thread.
-9. Proactive: the broker posts a daily brief (event `brief.posted`); the coordinator and otherwise messages you only when something needs you. Frequency and topics are set in project settings.
+9. Proactive: the coordinator messages you only when something needs you. There is no daily brief (removed in v1.46: the broker posts none and the apps draw none).
 10. Agents work on their own: commands, installs and connections never ask (section 16). A confirmation policy still requires shows the exact action (command, recipient, amount) as a question. Policy can mark actions as always blocked.
 
 ## 4. Placement
@@ -87,7 +87,7 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `subthread.started` (wire name kept) | Nothing of its own: the starting agent's tool call already reads "Start a thread: \<title\>". The new thread is an ordinary thread everywhere |
 | `desktop.changed` | Machines > computer > Screen and the live thumbnails: a desktop booted, closed, or changed driver (v1.26) |
 | `peer_message` | Thread view, labeled "from \<thread\> (peer)" |
-| `brief.posted` | Chat message from the broker plus push; summary of threads, needs-you items, outputs. Not posted when it would repeat the last one; a chat shows only the newest |
+| `brief.posted` | Retired in v1.46: never posted and never drawn. The event stays on the wire so old history reads |
 | `computer.joined` / `computer.offline` | Settings > Machines; coordinator can use a new computer right away |
 
 Seq is per stream. Stream names: `chat:<project>`, `thread:<id>`, `schedules:<project>`. Clients subscribe with a cursor per stream. UI state = each stream's events folded in `seq` order, merged by `id` (architecture page, "Live session view").
@@ -111,7 +111,7 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - OpenCode (built, bf144ca): `opencode acp`; OpenAI models use the headless ChatGPT login per machine (Sign In row "Sign in to ChatGPT in OpenCode on \<machine\>"); other providers get the key via a 0600 file referenced as `{file:}` in config, never env; no code → login unavailable on that machine, API key fallback. Known gap: SuperGrok login not built (Grok models use the xAI key, or placement picks another model/harness). Coordinator on OpenCode: key or login leased per wake into a `{file:}` in the host home, deleted at turn end; a host with no usable login is skipped with a quiet line and shown as "No login for \<model\>" in Settings > Agents.
 - Gemini CLI and Grok Build (building): `gemini --acp` (API key only; not offered without a Google key) and `grok agent --no-leader stdio` ("Sign in to Grok" device row, XAI_API_KEY at a plan limit). Keys set for that process only, other provider keys stripped, harness runs as the task user. Approvals via ACP `session/request_permission` (not hooks); Grok stays sandbox-only. Limits from Retry-After/reset when reported, else 1 h. Coordinator host device sign-in (Inbox row for the coordinator) is a follow-up.
 - Codex (built, 7730877): Sign In row offered once at pairing, clears on success; a Codex thread on an unsigned machine goes needs_you ("Waiting for you to sign in to ChatGPT on \<machine\>"), reuses the same code, continues by itself. An expired code is refreshed in the same row (the run does not fail). API key fallback signs in over the protocol in a separate home, key never in env, sign-in file removed at exit. Coordinator on Codex: commands declined, web search off.
-- Usage: one meter per subscription in Settings > Agents and in the daily brief. On a limit, runs switch to the API key (if set, under the daily cap, default $20) or wait for the reset. The thread shows one quiet line ("Using API key until 16:40" or "Waiting for limit reset at 16:40"). Not an approval.
+- Usage: one meter per subscription in Settings > Agents. On a limit, runs switch to the API key (if set, under the daily cap, default $20) or wait for the reset. The thread shows one quiet line ("Using API key until 16:40" or "Waiting for limit reset at 16:40"). Not an approval.
 - Events: `usage.updated`, `usage.limit`, `login.required` (Inbox item), `login.expiring`.
 - Harnesses (v1.4): Claude Code, Codex, OpenCode, Gemini CLI, Grok Build are first-class. Settings > Agents lists each with its login kind: token (Claude), device code per machine (Codex, Grok, OpenCode's ChatGPT or SuperGrok login), API key (Gemini CLI default, any fallback).
 - `login.required` covers all device-code logins with the harness name in the item ("Sign in to Grok on linux-02: code …").
@@ -134,7 +134,7 @@ Onboarding: sign in, connect AI, pair a computer, then the first project's chat.
 - Created by you (in the app or by asking in chat) or by the coordinator. A coordinator-created schedule, any prod schedule, and any widened grant are Inbox items showing the exact trigger, action and grant; inactive until approved. Only you can delete.
 - Navigation: iPhone has no tabs inside screens: the Schedules tab is the Agenda, with All Schedules pushed from it; Mac toolbar tabs per project: Chat, Threads, Schedules, Library.
 - Screens: Schedules per project (list: name, next run in your time zone, last result, on/off). Schedule detail: trigger in words ("Every day at 2:00 AM"), action, where, grant, policy, run history. Run detail: log (terminal) or link to its thread. Run now, pause.
-- Results: agent runs open a thread with a "Scheduled · daily 8 AM" label. Script runs live in the schedule's history. Notify: on failure (default), always, never, or digest (in the daily brief). Failures: one coordinator line with the log.
+- Results: agent runs open a thread with a "Scheduled · daily 8 AM" label. Script runs live in the schedule's history. Notify: on failure (default), always or never. Failures: one coordinator line with the log.
 - Unattended runs never auto-approve: anything outside the grant becomes an Inbox item; the run waits until its timeout, then fails.
 - Events: `schedule.created`, `schedule.approval_required`, `schedule.updated`, `schedule.paused`, `schedule.deleted`, `schedule.fired`, `schedule.run_started`, `schedule.run_finished`, `schedule.run_failed`, `schedule.run_timed_out`, `schedule.missed`.
 - Coordinator tools: `schedule_create`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause`, `schedule_update`; `schedule_delete` is the user's only.
@@ -337,7 +337,7 @@ Pull requests, what they change and merging them live in the conversation. There
 2. Coordinator scope: one per project.
 3. Talking to a thread directly: allowed, optional. Work still only starts in project chat.
 4. Approvals (changed by Dat, 2026-11-27): agents do not ask permission for their steps; the Inbox and the chat cards are for questions (v1.31, section 16). What needs you is in the Inbox, in the project chat and in its thread, answered on whichever you are looking at. Before v1.30: every risky step was an approval, in the Inbox only.
-5. Machine and harness names: never on cards, chat or thread body; only in thread Details, Settings and the model picker opened from the input bar (v1.46).
+5. Machine and harness names: never on cards, chat or thread body; only in thread Details, Settings and the model picker opened from the input bar (v1.47).
 
 ## 8. Change log
 - v1.0: merge of the architecture and UI drafts.
@@ -386,4 +386,5 @@ Pull requests, what they change and merging them live in the conversation. There
 - v1.43: Restoring a project from its backup (ADR 0007): `Backup.sealed_key`, `backup.box`, `backup.restore` (section 20, Restore). No screen changes yet.
 - v1.44: The Backup screens (component 56): the Backup row and page, the recovery phrase shown once, the Backup row on the Coordinator page and Restore To with the phrase; `Backup.waits_for` (section 20, Backup screens).
 - v1.45: The `restoring` value of `coordinator_state` with `Project.restoring_on`, "Restoring on mac-studio", "Sends after the restore" and the chat line "Restored from the backup of 03:40" (section 20, Restoring).
-- v1.46: The model capsule and the Agent row (design system 59; Dat, 2026-12-01): `ThreadSetModel.harness` moves a thread to another agent, `ThreadSpawn.harness` and `.model` start one on a chosen agent, `ModelChanged.harness`; an empty model in `thread.set_model` is the CLI's default.
+- v1.46: No daily brief (Dat, 2026-12-01: "It should be deleted completely"): the broker posts none, Settings has no Daily brief or Brief topics row, a chat draws none, and a schedule's Notify has no Digest. `brief.posted`, `Settings.brief_time` and `Settings.brief_topics` stay on the wire, unused. Chat text is one size, your message is the accent with its ink words, a post is always whole (no More), a thread tag wraps onto more lines and is never cut, code in a line is sized to the words around it, and the time mark is the text font.
+- v1.47: The model capsule and the Agent row (design system 59; Dat, 2026-12-01): `ThreadSetModel.harness` moves a thread to another agent, `ThreadSpawn.harness` and `.model` start one on a chosen agent, `ModelChanged.harness`; an empty model in `thread.set_model` is the CLI's default.

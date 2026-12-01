@@ -109,12 +109,7 @@
    "props": {
     "time": "string",
     "text": "string",
-    "children": "(ThreadChip|ApprovalPointer|BriefPin)[]"
-   }
-  },
-  "BriefPin": {
-   "props": {
-    "items": "{label,state}[]"
+    "children": "(ThreadChip|ApprovalPointer)[]"
    }
   },
   "ChecklistPin": {

@@ -53,10 +53,6 @@ impl Core {
                     working_since_ms = if working { ev.ts_ms } else { 0 };
                 }
                 if let Some(it) = self.item(ev, false) {
-                    // The daily brief is a standing digest: a new one takes the place of the one before it.
-                    if matches!(it, Item::Brief { .. }) {
-                        items.retain(|i| !matches!(i, Item::Brief { .. }));
-                    }
                     items.push(it);
                 }
             }
@@ -419,20 +415,6 @@ impl Core {
                 thread: String::new(),
                 thread_title: String::new(),
                 marks: MarksVm::default(),
-            },
-            Body::BriefPosted(b) => Item::Brief {
-                id,
-                ts_ms,
-                text: b.text.clone(),
-                items: b
-                    .items
-                    .iter()
-                    .map(|s| StepVm {
-                        text: s.text.clone(),
-                        state: s.state.clone(),
-                        done_ms: 0,
-                    })
-                    .collect(),
             },
             Body::TurnEnd(t) => Item::TurnEnd {
                 id,

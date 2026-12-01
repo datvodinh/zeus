@@ -354,7 +354,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	if !st.CoordinatorHosts[0].NoLogin || st.CoordinatorHosts[1].NoLogin {
 		t.Fatalf("Settings should flag the host whose key went away: %v", st.CoordinatorHosts)
 	}
-	st.BriefTime = "09:00"
+	st.QuietHours = "23:00-06:00"
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
 
 	auth := filepath.Join(home, "homes", "opencode", "data", "opencode", "auth.json")

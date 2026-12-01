@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::{ApprovalVm, ContentVm, PullVm, QuestionVm, QuoteVm, StepVm, ThreadVm};
+use super::{ApprovalVm, ContentVm, PullVm, QuestionVm, QuoteVm, ThreadVm};
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -210,12 +210,6 @@ pub enum Item {
         id: String,
         ts_ms: i64,
         output: OutputVm,
-    },
-    Brief {
-        id: String,
-        ts_ms: i64,
-        text: String,
-        items: Vec<StepVm>,
     },
     TurnEnd {
         id: String,

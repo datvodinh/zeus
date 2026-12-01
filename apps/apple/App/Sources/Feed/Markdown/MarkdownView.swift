@@ -7,8 +7,8 @@ import SwiftUI
 struct MarkdownView: View {
     let text: String
     var project: String?
-    /// The body size: 21 for the coordinator's prose, 19 for other chat text.
-    var size: CGFloat = Theme.mac ? 14 : 21
+    /// The body size: the one size of chat text.
+    var size: CGFloat = Theme.chatSize
 
     var body: some View {
         MarkdownStack(blocks: MarkdownBlocks.parse(text), project: project, size: size)
@@ -75,7 +75,7 @@ struct MarkdownStack: View {
             if let project {
                 NamedText(text: t, project: project)
             } else {
-                Text(InlineMarkdown.parse(t))
+                Text(InlineMarkdown.parse(t, size: size))
             }
         }
         .tint(Theme.text)
@@ -171,7 +171,7 @@ struct MarkdownTable: View {
     @ViewBuilder
     private func cell(_ s: String, _ n: Int, head: Bool) -> some View {
         let side = n < align.count ? align[n] : .leading
-        let text = Text(InlineMarkdown.parse(s))
+        let text = Text(InlineMarkdown.parse(s, size: size - 3))
             .monospacedDigit()
             .font(.scaled(size: size - 3, weight: head ? .semibold : .regular))
             .foregroundStyle(Theme.text)
