@@ -42,10 +42,11 @@ type Service struct {
 	// going is taken while a pass runs; later holds back a project that was just backed up or could not be.
 	going chan struct{}
 	later map[string]time.Time
+	hooks Hooks
 }
 
-func New(pool *pgxpool.Pool, h *homes.Service, dir string, every time.Duration, logger *slog.Logger) *Service {
-	return &Service{pool: pool, homes: h, dir: dir, every: every, logger: logger, going: make(chan struct{}, 1), later: map[string]time.Time{}}
+func New(pool *pgxpool.Pool, h *homes.Service, dir string, every time.Duration, hooks Hooks, logger *slog.Logger) *Service {
+	return &Service{hooks: hooks, pool: pool, homes: h, dir: dir, every: every, logger: logger, going: make(chan struct{}, 1), later: map[string]time.Time{}}
 }
 
 var projectID = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
@@ -131,6 +132,7 @@ func (s *Service) List(ctx context.Context) (*pb.Backups, error) {
 			return nil, err
 		}
 		b.AtMs = at.UnixMilli()
+		b.SealedKey = s.sealedKey(b.Project)
 		out.Backups = append(out.Backups, b)
 	}
 	return out, rows.Err()

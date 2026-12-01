@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/settings.proto.
  */
 export const file_protocol_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9zZXR0aW5ncy5wcm90bxILcHJvdG9jb2wudjEiCwoJQWdlbnRMaXN0Ii0KCEFnZW50U2V0EiEKBWFnZW50GAEgASgLMhIucHJvdG9jb2wudjEuQWdlbnQiGQoLQWdlbnREZWxldGUSCgoCaWQYASABKAkiLAoGQWdlbnRzEiIKBmFnZW50cxgBIAMoCzISLnByb3RvY29sLnYxLkFnZW50Ig0KC1NldHRpbmdzR2V0IosFCghTZXR0aW5ncxI3ChFjb29yZGluYXRvcl9ob3N0cxgBIAMoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBIlCh1tYXhfcGFyYWxsZWxfcGVyX3N1YnNjcmlwdGlvbhgCIAEoBRIbChNkYWlseV9zcGVuZF9jYXBfdXNkGAMgASgBEhEKCXRpbWVfem9uZRgEIAEoCRIcChRkZWZhdWx0X3dvcmtlcl9tb2RlbBgFIAEoCRIXCg9zd2l0Y2hfb25fbGltaXQYBiABKAgSHwoXc3dpdGNoX2JhY2tfYWZ0ZXJfcmVzZXQYByABKAgSEgoKYnJpZWZfdGltZRgIIAEoCRIUCgxicmllZl90b3BpY3MYCSADKAkSGQoRYXBwcm92ZV9wcm9kX3dpdGgYCiABKAkSGgoSYXBwcm92YWxzX29uX3Bob25lGAsgASgIEhMKC3F1aWV0X2hvdXJzGAwgASgJEjwKDGVudl9kZWZhdWx0cxgNIAMoCzImLnByb3RvY29sLnYxLlNldHRpbmdzLkVudkRlZmF1bHRzRW50cnkSEQoJb25ib2FyZGVkGA4gASgIEjoKC2Vudl9pbmJvdW5kGA8gAygLMiUucHJvdG9jb2wudjEuU2V0dGluZ3MuRW52SW5ib3VuZEVudHJ5Ei0KB25ldHdvcmsYECABKAsyHC5wcm90b2NvbC52MS5OZXR3b3JrU2V0dGluZ3MaMgoQRW52RGVmYXVsdHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjEKD0VudkluYm91bmRFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiIKDEJhY2t1cEtleVNldBISCgpwdWJsaWNfa2V5GAEgASgJIgwKCkJhY2t1cExpc3QiQwoHQmFja3VwcxISCgpwdWJsaWNfa2V5GAEgASgJEiQKB2JhY2t1cHMYAiADKAsyEy5wcm90b2NvbC52MS5CYWNrdXAiRwoGQmFja3VwEg8KB3Byb2plY3QYASABKAkSDQoFYXRfbXMYAiABKAMSDQoFYnl0ZXMYAyABKAMSDgoGa2V5X2lkGAQgASgJIpgBCg9OZXR3b3JrU2V0dGluZ3MSDwoHYmxvY2tlZBgBIAMoCRJBCgtsaXN0ZWRfb25seRgCIAMoCzIsLnByb3RvY29sLnYxLk5ldHdvcmtTZXR0aW5ncy5MaXN0ZWRPbmx5RW50cnkaMQoPTGlzdGVkT25seUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCDoCOAEiUgoPQ29vcmRpbmF0b3JIb3N0Eg8KB2hhcm5lc3MYASABKAkSDQoFbW9kZWwYAiABKAkSDQoFbG9naW4YAyABKAkSEAoIbm9fbG9naW4YBCABKAhCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9zZXR0aW5ncy5wcm90bxILcHJvdG9jb2wudjEiCwoJQWdlbnRMaXN0Ii0KCEFnZW50U2V0EiEKBWFnZW50GAEgASgLMhIucHJvdG9jb2wudjEuQWdlbnQiGQoLQWdlbnREZWxldGUSCgoCaWQYASABKAkiLAoGQWdlbnRzEiIKBmFnZW50cxgBIAMoCzISLnByb3RvY29sLnYxLkFnZW50Ig0KC1NldHRpbmdzR2V0IosFCghTZXR0aW5ncxI3ChFjb29yZGluYXRvcl9ob3N0cxgBIAMoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBIlCh1tYXhfcGFyYWxsZWxfcGVyX3N1YnNjcmlwdGlvbhgCIAEoBRIbChNkYWlseV9zcGVuZF9jYXBfdXNkGAMgASgBEhEKCXRpbWVfem9uZRgEIAEoCRIcChRkZWZhdWx0X3dvcmtlcl9tb2RlbBgFIAEoCRIXCg9zd2l0Y2hfb25fbGltaXQYBiABKAgSHwoXc3dpdGNoX2JhY2tfYWZ0ZXJfcmVzZXQYByABKAgSEgoKYnJpZWZfdGltZRgIIAEoCRIUCgxicmllZl90b3BpY3MYCSADKAkSGQoRYXBwcm92ZV9wcm9kX3dpdGgYCiABKAkSGgoSYXBwcm92YWxzX29uX3Bob25lGAsgASgIEhMKC3F1aWV0X2hvdXJzGAwgASgJEjwKDGVudl9kZWZhdWx0cxgNIAMoCzImLnByb3RvY29sLnYxLlNldHRpbmdzLkVudkRlZmF1bHRzRW50cnkSEQoJb25ib2FyZGVkGA4gASgIEjoKC2Vudl9pbmJvdW5kGA8gAygLMiUucHJvdG9jb2wudjEuU2V0dGluZ3MuRW52SW5ib3VuZEVudHJ5Ei0KB25ldHdvcmsYECABKAsyHC5wcm90b2NvbC52MS5OZXR3b3JrU2V0dGluZ3MaMgoQRW52RGVmYXVsdHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjEKD0VudkluYm91bmRFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiIKDEJhY2t1cEtleVNldBISCgpwdWJsaWNfa2V5GAEgASgJIgwKCkJhY2t1cExpc3QiQwoHQmFja3VwcxISCgpwdWJsaWNfa2V5GAEgASgJEiQKB2JhY2t1cHMYAiADKAsyEy5wcm90b2NvbC52MS5CYWNrdXAiWwoGQmFja3VwEg8KB3Byb2plY3QYASABKAkSDQoFYXRfbXMYAiABKAMSDQoFYnl0ZXMYAyABKAMSDgoGa2V5X2lkGAQgASgJEhIKCnNlYWxlZF9rZXkYBSABKAwiHAoJQmFja3VwQm94Eg8KB21hY2hpbmUYASABKAkiPgoNQmFja3VwUmVzdG9yZRIPCgdwcm9qZWN0GAEgASgJEg8KB21hY2hpbmUYAiABKAkSCwoDa2V5GAMgASgMIpgBCg9OZXR3b3JrU2V0dGluZ3MSDwoHYmxvY2tlZBgBIAMoCRJBCgtsaXN0ZWRfb25seRgCIAMoCzIsLnByb3RvY29sLnYxLk5ldHdvcmtTZXR0aW5ncy5MaXN0ZWRPbmx5RW50cnkaMQoPTGlzdGVkT25seUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCDoCOAEiUgoPQ29vcmRpbmF0b3JIb3N0Eg8KB2hhcm5lc3MYASABKAkSDQoFbW9kZWwYAiABKAkSDQoFbG9naW4YAyABKAkSEAoIbm9fbG9naW4YBCABKAhCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * AgentList lists configured agents.
@@ -216,7 +216,7 @@ export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
 /**
  * BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
  * the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
- * can. Empty turns backups off; the ones kept stay until a new key replaces them. Answers Backups.
+ * can. Empty turns backups off and deletes the ones kept. Answers Backups.
  *
  * @generated from message protocol.v1.BackupKeySet
  */
@@ -299,6 +299,14 @@ export type Backup = Message<"protocol.v1.Backup"> & {
    * @generated from field: string key_id = 4;
    */
   keyId: string;
+
+  /**
+   * The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
+   * computer that restores.
+   *
+   * @generated from field: bytes sealed_key = 5;
+   */
+  sealedKey: Uint8Array;
 };
 
 /**
@@ -307,6 +315,58 @@ export type Backup = Message<"protocol.v1.Backup"> & {
  */
 export const BackupSchema: GenMessage<Backup> = /*@__PURE__*/
   messageDesc(file_protocol_v1_settings, 9);
+
+/**
+ * BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
+ * Answers BoxKey.
+ *
+ * @generated from message protocol.v1.BackupBox
+ */
+export type BackupBox = Message<"protocol.v1.BackupBox"> & {
+  /**
+   * @generated from field: string machine = 1;
+   */
+  machine: string;
+};
+
+/**
+ * Describes the message protocol.v1.BackupBox.
+ * Use `create(BackupBoxSchema)` to create a new message.
+ */
+export const BackupBoxSchema: GenMessage<BackupBox> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_settings, 10);
+
+/**
+ * BackupRestore restores a project from its backup onto one of your computers, when the computer that held it is
+ * away or removed. key is the backup's data key sealed for that computer's box key (HPKE as for the backup, under
+ * the info "backup-restore-v1\n<project>\n<machine>"); the broker carries the sealed backup and cannot open it.
+ * Answers Ok once the project runs there.
+ *
+ * @generated from message protocol.v1.BackupRestore
+ */
+export type BackupRestore = Message<"protocol.v1.BackupRestore"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string machine = 2;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: bytes key = 3;
+   */
+  key: Uint8Array;
+};
+
+/**
+ * Describes the message protocol.v1.BackupRestore.
+ * Use `create(BackupRestoreSchema)` to create a new message.
+ */
+export const BackupRestoreSchema: GenMessage<BackupRestore> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_settings, 11);
 
 /**
  * NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
@@ -332,7 +392,7 @@ export type NetworkSettings = Message<"protocol.v1.NetworkSettings"> & {
  * Use `create(NetworkSettingsSchema)` to create a new message.
  */
 export const NetworkSettingsSchema: GenMessage<NetworkSettings> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_settings, 10);
+  messageDesc(file_protocol_v1_settings, 12);
 
 /**
  * CoordinatorHost is one entry in the coordinator's ordered host list.
@@ -368,5 +428,5 @@ export type CoordinatorHost = Message<"protocol.v1.CoordinatorHost"> & {
  * Use `create(CoordinatorHostSchema)` to create a new message.
  */
 export const CoordinatorHostSchema: GenMessage<CoordinatorHost> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_settings, 11);
+  messageDesc(file_protocol_v1_settings, 13);
 

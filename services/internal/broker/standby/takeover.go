@@ -8,6 +8,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/common/tunnel"
+	"example.com/app/services/internal/common/wire"
 )
 
 // takeovers has a standby run each project whose computer stayed away longer than the standby waits, and has each
@@ -45,7 +46,7 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 		if !has || c.Schema != schemas[p.Standby] {
 			continue
 		}
-		if err := s.takeOver(ctx, p); err != nil {
+		if err := s.TakeOver(ctx, p, true); err != nil {
 			s.later[p.Project] = time.Now().Add(retryAfter)
 			s.logger.Warn("standby did not take the project over", "project", p.Project, "standby", p.Standby, "err", err)
 			continue
@@ -54,9 +55,13 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 	}
 }
 
-// takeOver has the standby open its copy and run the project. What the computer that held it did after that copy
-// was made is not in it: that computer puts its rows aside when it is back.
-func (s *Service) takeOver(ctx context.Context, p homes.Held) error {
+// errBack is why a project is not taken: its computer is here again.
+var errBack = wire.Errf("failed_precondition", "the project's computer is connected again")
+
+// TakeOver has the standby open its copy and run the project. What the computer that held it did after that copy
+// was made is not in it: that computer puts its rows aside when it is back. With back, the project is taken for
+// that computer and returns to it; without (a restore from a backup), it stays.
+func (s *Service) TakeOver(ctx context.Context, p homes.Held, back bool) error {
 	// Written down first: if the computer comes back from here on, it sets the project aside before anything is
 	// routed to it.
 	if err := s.homes.SetAside(ctx, p.Project, p.Machine); err != nil {
@@ -64,9 +69,13 @@ func (s *Service) takeOver(ctx context.Context, p homes.Held) error {
 	}
 	if s.online(p.Machine) {
 		s.homes.ClearAside(ctx, p.Project, p.Machine)
-		return nil
+		return errBack
 	}
-	body, _ := json.Marshal(tunnel.CopyTake{Project: p.Project, Machine: p.Standby, For: p.Machine})
+	take := tunnel.CopyTake{Project: p.Project, Machine: p.Standby, For: p.Machine}
+	if !back {
+		take.For, take.Lost = "", p.Machine
+	}
+	body, _ := json.Marshal(take)
 	if _, err := s.homes.AskFor(ctx, p.Standby, &pb.HostFrame{Kind: tunnel.KindCopyTake, Body: body}, 10*time.Minute); err != nil {
 		// The standby may have taken it and the answer was lost.
 		res, oerr := s.homes.Ask(ctx, p.Standby, &pb.HostFrame{Kind: tunnel.KindOwns, Body: []byte("project:" + p.Project)})

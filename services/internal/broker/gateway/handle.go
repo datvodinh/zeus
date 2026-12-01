@@ -115,6 +115,14 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		list, err := s.host.Backups(ctx)
 		return &pb.Response{Result: &pb.Response_Backups{Backups: list}}, err
+	case *pb.Request_BackupBox:
+		box, err := s.host.BoxKey(p.BackupBox.Machine)
+		return &pb.Response{Result: &pb.Response_BoxKey{BoxKey: box}}, err
+	case *pb.Request_BackupRestore:
+		if err := s.host.RestoreBackup(ctx, a.who, p.BackupRestore); err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}, nil
 	case *pb.Request_BackupList:
 		list, err := s.host.Backups(ctx)
 		return &pb.Response{Result: &pb.Response_Backups{Backups: list}}, err

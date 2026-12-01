@@ -119,6 +119,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
 	}, log)
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.call, log)
+	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil

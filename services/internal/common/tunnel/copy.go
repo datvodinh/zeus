@@ -49,9 +49,12 @@ const (
 )
 
 // CopyTake names a project, the standby that takes it (its own id, as the broker knows it) and the computer it
-// takes it for.
+// takes it for ("" when the project stays: a restore).
 type CopyTake struct {
 	Project string `json:"project"`
 	Machine string `json:"machine"`
 	For     string `json:"for"`
+	// Lost is the computer that held the project when it is not taken for it: a restore from a backup, which the
+	// project does not go back from.
+	Lost string `json:"lost,omitempty"`
 }

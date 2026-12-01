@@ -9,7 +9,23 @@ const (
 	KindBackupOutBegin = "backup.out.begin"
 	// KindBackupPiece is the next piece of the sealed stream.
 	KindBackupPiece = "backup.piece"
+	// KindBackupInBegin opens a restore on the computer that will run the project: body is a BackupIn as JSON. The
+	// sealed backup follows in backup.piece frames as the broker keeps it, and copy.commit ends it: the computer
+	// then has the backup as a standby has its copy, and copy.take opens it.
+	KindBackupInBegin = "backup.in.begin"
 )
+
+// BackupIn names the project to restore and carries the backup's data key, sealed for this computer's box key.
+type BackupIn struct {
+	Project string `json:"project"`
+	Machine string `json:"machine"`
+	Key     []byte `json:"key"`
+}
+
+// RestoreInfo is the info a backup's data key is sealed under for the computer that restores it.
+func RestoreInfo(project, machine string) string {
+	return "backup-restore-v1\n" + project + "\n" + machine
+}
 
 // BackupBegin names the project to back up and the key to seal it for (an X25519 public key).
 type BackupBegin struct {

@@ -136,3 +136,19 @@ func (h gatewayHost) SetBackupKey(ctx context.Context, who auth.Identity, key st
 }
 
 func (h gatewayHost) Backups(ctx context.Context) (*pb.Backups, error) { return h.s.backups.List(ctx) }
+
+func (h gatewayHost) BoxKey(machine string) (*pb.BoxKey, error) {
+	m := h.s.online.Get(machine)
+	if m == nil || m.Box == nil {
+		return nil, wire.Errf("failed_precondition", "that computer is not connected")
+	}
+	return m.Box, nil
+}
+
+func (h gatewayHost) RestoreBackup(ctx context.Context, who auth.Identity, r *pb.BackupRestore) error {
+	if err := h.s.backups.Restore(ctx, r.Project, r.Machine, r.Key); err != nil {
+		return err
+	}
+	h.s.Audit(ctx, who.UserID, "backup.restore", map[string]string{"project": r.Project, "machine": r.Machine})
+	return nil
+}

@@ -2408,7 +2408,7 @@ pub struct Settings {
 }
 /// BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
 /// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
-/// can. Empty turns backups off; the ones kept stay until a new key replaces them. Answers Backups.
+/// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BackupKeySet {
     #[prost(string, tag="1")]
@@ -2438,6 +2438,30 @@ pub struct Backup {
     pub bytes: i64,
     #[prost(string, tag="4")]
     pub key_id: ::prost::alloc::string::String,
+    /// The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
+    /// computer that restores.
+    #[prost(bytes="vec", tag="5")]
+    pub sealed_key: ::prost::alloc::vec::Vec<u8>,
+}
+/// BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
+/// Answers BoxKey.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BackupBox {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+}
+/// BackupRestore restores a project from its backup onto one of your computers, when the computer that held it is
+/// away or removed. key is the backup's data key sealed for that computer's box key (HPKE as for the backup, under
+/// the info "backup-restore-v1\n<project>\n<machine>"); the broker carries the sealed backup and cannot open it.
+/// Answers Ok once the project runs there.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BackupRestore {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(bytes="vec", tag="3")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
 }
 /// NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3612,7 +3636,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3829,6 +3853,10 @@ pub mod request {
         BackupKeySet(super::BackupKeySet),
         #[prost(message, tag="155")]
         BackupList(super::BackupList),
+        #[prost(message, tag="156")]
+        BackupBox(super::BackupBox),
+        #[prost(message, tag="157")]
+        BackupRestore(super::BackupRestore),
     }
 }
 /// Response answers the Request with the same id.
@@ -3840,7 +3868,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61, 62")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -3939,6 +3967,8 @@ pub mod response {
         RelayResult(super::RelayResult),
         #[prost(message, tag="61")]
         Backups(super::Backups),
+        #[prost(message, tag="62")]
+        BoxKey(super::BoxKey),
     }
 }
 /// Event is pushed without a request.
