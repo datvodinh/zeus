@@ -2,7 +2,9 @@ package threads
 
 import (
 	"context"
+	"slices"
 
+	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/seam"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -122,4 +124,63 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	toM, _ := s.q.GetMachine(ctx, pgval.Text(to.MachineID))
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "move:" + r.ID, Body: &pb.StreamEvent_RunMoved{RunMoved: &pb.RunMoved{From: RunPB(from, fromM.Name), To: RunPB(to, toM.Name), Reason: reason}}})
 	s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Title + " moved to another computer, nothing lost"}}})
+}
+
+// Pickable are the agents you can put a thread on. The computer-use agent and a schedule's script are placed, never
+// picked.
+var Pickable = []string{"claude-code", "codex", "opencode", "grok-build", "gemini-cli"}
+
+// CheckPick refuses an agent you cannot pick and a model that agent's CLI does not list. Both may be empty.
+func (s *Hub) CheckPick(ctx context.Context, harness, model string) error {
+	if harness != "" && !slices.Contains(Pickable, harness) {
+		return bad("pick one of the agents")
+	}
+	if harness != "" && model != "" && !s.Models.Fits(ctx, harness, "", model) {
+		return wire.Errf("forbidden", "%s does not list %s", harness, model)
+	}
+	return nil
+}
+
+// setAgent moves a thread to another agent. A CLI's session cannot be opened by another CLI, so the run on the old
+// agent ends with its summary kept, and the thread goes on from that summary: at once when a turn was running or
+// the thread waited on the old agent's limit, else with your next message (Deliver).
+func (s *Hub) setAgent(ctx context.Context, t store.Thread, harness, model, by string) error {
+	if t.Harness == "script" || t.Harness == "computer-use" {
+		return wire.Errf("forbidden", "this thread keeps its agent (%s)", t.Harness)
+	}
+	if err := s.CheckPick(ctx, harness, model); err != nil {
+		return err
+	}
+	if t.State == "done" {
+		return bad("the thread already ended")
+	}
+	s.placeMu.Lock()
+	_, running := s.q.ActiveRunForThread(ctx, t.ID)
+	goOn := (running == nil && t.InTurn) || (t.State == "paused" && t.Reason != PausedByYou)
+	if running == nil {
+		s.CloseRun(ctx, t, "agent")
+	}
+	_, err := s.pool.Exec(ctx, `UPDATE threads SET harness = $2, provider = $3, model = $4, in_turn = false, updated_at = now() WHERE id = $1`,
+		t.ID, harness, ProviderOf(harness, model), model)
+	if err != nil {
+		s.placeMu.Unlock()
+		return err
+	}
+	t, _ = s.q.GetThread(ctx, t.ID)
+	stream := eventlog.ThreadStream(t.ID)
+	s.host.Emit(ctx, stream, &pb.StreamEvent{Body: &pb.StreamEvent_ModelChanged{ModelChanged: &pb.ModelChanged{Model: model, By: by, Harness: harness}}})
+	s.host.Emit(ctx, stream, &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
+	if goOn {
+		if t.State == "paused" {
+			s.SetState(ctx, t.ID, "working", "", "")
+			t, _ = s.q.GetThread(ctx, t.ID)
+		}
+		prompt := "Continue where you stopped. The goal: " + t.Goal
+		if sum := s.LastSummary(ctx, t.ID); sum != "" {
+			prompt += "\n\nWhere you were: " + sum
+		}
+		s.Place(ctx, t, nil, prompt)
+	}
+	s.placeMu.Unlock()
+	return nil
 }

@@ -135,7 +135,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		}
 		return out(map[string]string{"decision": q.Id, "question": q.Id})
 	case "set_thread_model":
-		if err := s.Hub.SetModel(ctx, str("thread"), str("model"), "coordinator"); err != nil {
+		if err := s.Hub.SetModel(ctx, str("thread"), "", str("model"), "coordinator"); err != nil {
 			return "", err
 		}
 		return out(map[string]bool{"ok": true})

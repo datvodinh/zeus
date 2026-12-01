@@ -13,14 +13,22 @@ struct ModelPicker: View {
     @Environment(\.dismiss) private var dismiss
     let harness: String
     let selected: String
+    /// With agents, the sheet has the Agent row on top and a tap on a model hands back the agent and the model
+    /// together (design system 59).
+    var agents: [String] = []
+    var pickAgent: ((String, String) -> Void)?
     let pick: (String) -> Void
     @State private var list: Protocol_V1_Models?
     @State private var failed = false
+    @State private var chosen = ""
+
+    /// The agent whose models are listed: the one chosen in the Agent row, else the one in use.
+    private var agent: String { chosen.isEmpty ? (harness.isEmpty ? agents.first ?? "claude-code" : harness) : chosen }
 
     /// A provider group's label: its display name, with the plan when OpenAI runs on the ChatGPT sign-in.
     private func head(_ provider: String) -> String {
         let name = SignIn.providerName(provider)
-        if provider.lowercased() == "openai", let l = client.logins[harness], SignIn.signedIn(l), l.kind == "subscription" {
+        if provider.lowercased() == "openai", let l = client.logins[agent], SignIn.signedIn(l), l.kind == "subscription" {
             return "\(name) \u{00B7} \(SignIn.plan(l))"
         }
         return name
@@ -50,6 +58,14 @@ struct ModelPicker: View {
                 .accessibilityIdentifier("models-status")
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
+                    if !agents.isEmpty {
+                        AgentRow(agents: agents, agent: agent) { a in
+                            guard a != agent else { return }
+                            chosen = a
+                            list = nil
+                            failed = false
+                        }
+                    }
                     if list == nil || (models.isEmpty && list?.refreshing == true) {
                         Group2 {
                             ForEach(0..<5, id: \.self) { i in
@@ -60,7 +76,7 @@ struct ModelPicker: View {
                     } else {
                         Group2 { row(id: "", name: "Default", desc: defaultWords(models), isDefault: false) }
                         ForEach(groups(models), id: \.provider) { g in
-                            Group2(head: harness == "opencode" ? head(g.provider) : nil) {
+                            Group2(head: agent == "opencode" ? head(g.provider) : nil) {
                                 ForEach(Array(g.models.enumerated()), id: \.element.id) { i, m in
                                     if i > 0 { Sep() }
                                     row(id: m.id, name: m.name.isEmpty ? m.id : m.name, desc: m.description_p, isDefault: m.isDefault)
@@ -80,9 +96,9 @@ struct ModelPicker: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(.regularMaterial)
-        .task { await load(refresh: false) }
+        .task(id: agent) { await load(refresh: false) }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
-        .onChange(of: client.modelRevs[harness] ?? 0) { _, _ in Task { await load(refresh: false) } }
+        .onChange(of: client.modelRevs[agent] ?? 0) { _, _ in Task { await load(refresh: false) } }
         .task(id: list?.refreshing == true) {
             guard list?.refreshing == true else { return }
             try? await Task.sleep(for: .seconds(3))
@@ -92,7 +108,7 @@ struct ModelPicker: View {
 
     @ViewBuilder
     private var status: some View {
-        let name = Fmt.harness(harness)
+        let name = Fmt.agent(agent)
         if failed || list?.error == "offline" && (list?.models.isEmpty ?? true) {
             Text("No computer is online to ask \(name)")
         } else if let l = list, !l.error.isEmpty {
@@ -123,7 +139,7 @@ struct ModelPicker: View {
 
     private func row(id: String, name: String, desc: String, isDefault: Bool) -> some View {
         Button {
-            pick(id)
+            if let pickAgent, !agents.isEmpty { pickAgent(agent, id) } else { pick(id) }
             dismiss()
         } label: {
             HStack(spacing: 12) {
@@ -143,7 +159,7 @@ struct ModelPicker: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "checkmark").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
                     .frame(width: 22, height: 22)
-                    .opacity(id == selected ? 1 : 0)
+                    .opacity(chosenRow(id) ? 1 : 0)
             }
             .padding(.horizontal, Theme.S.cell)
             .frame(minHeight: 66)
@@ -152,12 +168,15 @@ struct ModelPicker: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("model-row")
         .accessibilityValue(id.isEmpty ? "default" : id)
-        .accessibilityAddTraits(id == selected ? .isSelected : [])
+        .accessibilityAddTraits(chosenRow(id) ? .isSelected : [])
     }
 
+    /// The check: the model in use, while the list is of the agent in use.
+    private func chosenRow(_ id: String) -> Bool { id == selected && agent == harness }
+
     private func defaultWords(_ ms: [ModelInfo]) -> String {
-        guard let d = ms.first(where: \.isDefault) else { return "\(Fmt.harness(harness)) chooses." }
-        return "\(d.name.isEmpty ? d.id : d.name). \(Fmt.harness(harness)) chooses."
+        guard let d = ms.first(where: \.isDefault) else { return "\(Fmt.agent(agent)) chooses." }
+        return "\(d.name.isEmpty ? d.id : d.name). \(Fmt.agent(agent)) chooses."
     }
 
     private struct ProviderGroup {
@@ -166,7 +185,7 @@ struct ModelPicker: View {
     }
 
     private func groups(_ ms: [ModelInfo]) -> [ProviderGroup] {
-        guard harness == "opencode" else { return [ProviderGroup(provider: "", models: ms)] }
+        guard agent == "opencode" else { return [ProviderGroup(provider: "", models: ms)] }
         var order: [String] = []
         var by: [String: [ModelInfo]] = [:]
         for m in ms {
@@ -178,7 +197,7 @@ struct ModelPicker: View {
 
     private func load(refresh: Bool) async {
         do {
-            list = try await client.models(harness, refresh: refresh)
+            list = try await client.models(agent, refresh: refresh)
             failed = false
         } catch {
             failed = list == nil

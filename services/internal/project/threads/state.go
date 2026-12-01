@@ -219,23 +219,27 @@ func (s *Hub) toRun(ctx context.Context, t store.Thread, run store.Run, in input
 	}
 }
 
-func (s *Hub) SetModel(ctx context.Context, threadID, model, by string) error {
+// SetModel changes a thread's model, and its agent when harness names another one (setAgent). A model on the same
+// agent goes to the live run and applies from its next turn; an empty model is the CLI's default, from the next run.
+func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string) error {
 	t, err := s.q.GetThread(ctx, threadID)
 	if err != nil {
 		return wire.Errf("not_found", "no such thread")
 	}
 	model = strings.TrimSpace(model)
-	if model == "" {
-		return bad("empty model")
+	if harness != "" && harness != t.Harness {
+		return s.setAgent(ctx, t, harness, model, by)
 	}
-	if t.Harness != "" && !s.Models.Fits(ctx, t.Harness, t.Provider, model) {
-		return wire.Errf("forbidden", "a thread keeps its agent (%s); pick one of the models it lists", t.Harness)
+	if model != "" && t.Harness != "" && !s.Models.Fits(ctx, t.Harness, t.Provider, model) {
+		return wire.Errf("forbidden", "%s does not list %s; pick one of the models it lists", t.Harness, model)
 	}
-	if _, err := s.q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model}); err != nil {
+	t, err = s.q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model})
+	if err != nil {
 		return err
 	}
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_ModelChanged{ModelChanged: &pb.ModelChanged{Model: model, By: by}}})
-	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
+	if run, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil && model != "" {
 		_ = s.q.SetRunModel(ctx, store.SetRunModelParams{ID: run.ID, Model: model})
 		if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunSetModel{RunSetModel: &pb.RunSetModel{Run: run.ID, Model: model}}})

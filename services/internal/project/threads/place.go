@@ -113,7 +113,8 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumeP
 		prompt = t.Goal
 	}
 	resume := ""
-	if prev, err := s.previousRun(ctx, t.ID, run.ID); err == nil && pgval.Text(prev.MachineID) == pgval.Text(run.MachineID) {
+	// Only the same agent on the same computer can open the earlier session.
+	if prev, err := s.previousRun(ctx, t.ID, run.ID); err == nil && pgval.Text(prev.MachineID) == pgval.Text(run.MachineID) && prev.Harness == run.Harness {
 		resume = prev.NativeSession
 	}
 	if _, err := s.SetRunState(ctx, run.ID, "starting"); err != nil {
@@ -151,7 +152,7 @@ func (s *Hub) previousRun(ctx context.Context, thread, except string) (store.Run
 	for _, r := range slices.Backward(rs) {
 		if r.ID != except {
 			r := r
-			return store.Run{ID: r.ID, MachineID: r.MachineID, NativeSession: r.NativeSession, Summary: r.Summary}, nil
+			return store.Run{ID: r.ID, MachineID: r.MachineID, Harness: r.Harness, NativeSession: r.NativeSession, Summary: r.Summary}, nil
 		}
 	}
 	return store.Run{}, pgx.ErrNoRows

@@ -41,8 +41,8 @@ flowchart LR
 Thread states are one enum everywhere: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused`. Run states
 (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [threads.md](threads.md).
 
-Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details and
-Settings (contract section 7).
+Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details,
+Settings and the model picker you open from the input bar (contract section 7).
 
 ## Tenancy
 

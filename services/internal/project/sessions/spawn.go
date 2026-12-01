@@ -111,7 +111,10 @@ func (s *Service) startIn(ctx context.Context, who string, ts *pb.ThreadSpawn, g
 	if title == "" {
 		title = titleOf(goal)
 	}
-	th, err := s.hub.Start(ctx, threads.StartArgs{Project: ts.Project, Title: title, Goal: goal, Needs: ts.Needs})
+	if err := s.hub.CheckPick(ctx, ts.Harness, strings.TrimSpace(ts.Model)); err != nil {
+		return "", err
+	}
+	th, err := s.hub.Start(ctx, threads.StartArgs{Project: ts.Project, Title: title, Goal: goal, Needs: ts.Needs, Harness: ts.Harness, Model: strings.TrimSpace(ts.Model)})
 	if err != nil {
 		return "", err
 	}

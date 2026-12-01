@@ -103,11 +103,15 @@ func (x *ThreadSend) GetQuote() *Quote {
 	return nil
 }
 
-// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list).
+// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
+// default, from the thread's next run. With harness it also moves the thread to that agent (claude-code | codex |
+// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
 type ThreadSetModel struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Thread        string                 `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
-	Model         string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Thread string                 `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	Model  string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
+	// Empty keeps the thread's agent.
+	Harness       string `protobuf:"bytes,3,opt,name=harness,proto3" json:"harness,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -152,6 +156,13 @@ func (x *ThreadSetModel) GetThread() string {
 func (x *ThreadSetModel) GetModel() string {
 	if x != nil {
 		return x.Model
+	}
+	return ""
+}
+
+func (x *ThreadSetModel) GetHarness() string {
+	if x != nil {
+		return x.Harness
 	}
 	return ""
 }
@@ -215,12 +226,15 @@ func (x *ThreadAct) GetAction() string {
 // Overview's New thread, whose first message is the goal). Title defaults to the goal's first sentence, needs to the
 // project's. Answered with ThreadDetail.
 type ThreadSpawn struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	FromThread    string                 `protobuf:"bytes,1,opt,name=from_thread,json=fromThread,proto3" json:"from_thread,omitempty"`
-	Goal          string                 `protobuf:"bytes,2,opt,name=goal,proto3" json:"goal,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	Needs         *Needs                 `protobuf:"bytes,4,opt,name=needs,proto3" json:"needs,omitempty"`
-	Project       string                 `protobuf:"bytes,5,opt,name=project,proto3" json:"project,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	FromThread string                 `protobuf:"bytes,1,opt,name=from_thread,json=fromThread,proto3" json:"from_thread,omitempty"`
+	Goal       string                 `protobuf:"bytes,2,opt,name=goal,proto3" json:"goal,omitempty"`
+	Title      string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Needs      *Needs                 `protobuf:"bytes,4,opt,name=needs,proto3" json:"needs,omitempty"`
+	Project    string                 `protobuf:"bytes,5,opt,name=project,proto3" json:"project,omitempty"`
+	// The agent and model it starts on (the New thread page's picker). Empty leaves both to placement.
+	Harness       string `protobuf:"bytes,6,opt,name=harness,proto3" json:"harness,omitempty"`
+	Model         string `protobuf:"bytes,7,opt,name=model,proto3" json:"model,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -286,6 +300,20 @@ func (x *ThreadSpawn) GetNeeds() *Needs {
 func (x *ThreadSpawn) GetProject() string {
 	if x != nil {
 		return x.Project
+	}
+	return ""
+}
+
+func (x *ThreadSpawn) GetHarness() string {
+	if x != nil {
+		return x.Harness
+	}
+	return ""
+}
+
+func (x *ThreadSpawn) GetModel() string {
+	if x != nil {
+		return x.Model
 	}
 	return ""
 }
@@ -1357,20 +1385,23 @@ const file_protocol_v1_threads_proto_rawDesc = "" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x14\n" +
 	"\x05steer\x18\x03 \x01(\bR\x05steer\x12\x19\n" +
 	"\breply_to\x18\x04 \x01(\tR\areplyTo\x12(\n" +
-	"\x05quote\x18\x05 \x01(\v2\x12.protocol.v1.QuoteR\x05quote\">\n" +
+	"\x05quote\x18\x05 \x01(\v2\x12.protocol.v1.QuoteR\x05quote\"X\n" +
 	"\x0eThreadSetModel\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\";\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\x12\x18\n" +
+	"\aharness\x18\x03 \x01(\tR\aharness\";\n" +
 	"\tThreadAct\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x16\n" +
-	"\x06action\x18\x02 \x01(\tR\x06action\"\x9c\x01\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\"\xcc\x01\n" +
 	"\vThreadSpawn\x12\x1f\n" +
 	"\vfrom_thread\x18\x01 \x01(\tR\n" +
 	"fromThread\x12\x12\n" +
 	"\x04goal\x18\x02 \x01(\tR\x04goal\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12(\n" +
 	"\x05needs\x18\x04 \x01(\v2\x12.protocol.v1.NeedsR\x05needs\x12\x18\n" +
-	"\aproject\x18\x05 \x01(\tR\aproject\"D\n" +
+	"\aproject\x18\x05 \x01(\tR\aproject\x12\x18\n" +
+	"\aharness\x18\x06 \x01(\tR\aharness\x12\x14\n" +
+	"\x05model\x18\a \x01(\tR\x05model\"D\n" +
 	"\x10ThreadSetInbound\x12\x16\n" +
 	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x18\n" +
 	"\ainbound\x18\x02 \x01(\tR\ainbound\"<\n" +

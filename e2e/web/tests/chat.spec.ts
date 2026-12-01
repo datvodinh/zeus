@@ -89,3 +89,18 @@ test("sidebar: projects, sections, new project, and counts", async ({ app, broke
   const list = await broker.do<{ projects: { projects: { name: string; env: string }[] } }>({ projectList: {} });
   expect(list.projects.projects.find((x) => x.name === "Website")?.env).toBe("staging");
 });
+
+test("the model capsule in the chat changes the coordinator's agent and model", async ({ app, broker }) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/p/${p}`);
+  const capsule = app.getByTestId("model-capsule");
+  await expect(capsule).toBeVisible();
+  await capsule.click();
+  await expect(app.getByTestId("model-agent").locator("option")).toHaveText(["Claude Code", "Codex", "OpenCode"]);
+  await app.getByTestId("model-option").filter({ hasText: "Sonnet" }).click();
+  await expect(capsule).toHaveText("Sonnet");
+  await app.goto(`${broker.url}/agents/coordinator`);
+  await expect(app.getByTestId("host").first()).toContainText("Sonnet");
+});

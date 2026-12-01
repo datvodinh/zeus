@@ -3478,9 +3478,11 @@ func (x *HostChanged) GetSkippedModel() string {
 
 // ModelChanged is thread.model_changed.
 type ModelChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Model         string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
-	By            string                 `protobuf:"bytes,2,opt,name=by,proto3" json:"by,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Model string                 `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	By    string                 `protobuf:"bytes,2,opt,name=by,proto3" json:"by,omitempty"`
+	// Set when the thread also moved to another agent.
+	Harness       string `protobuf:"bytes,3,opt,name=harness,proto3" json:"harness,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3525,6 +3527,13 @@ func (x *ModelChanged) GetModel() string {
 func (x *ModelChanged) GetBy() string {
 	if x != nil {
 		return x.By
+	}
+	return ""
+}
+
+func (x *ModelChanged) GetHarness() string {
+	if x != nil {
+		return x.Harness
 	}
 	return ""
 }
@@ -4110,10 +4119,11 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x19\n" +
 	"\buntil_ms\x18\x03 \x01(\x03R\auntilMs\x12\x16\n" +
 	"\x06reason\x18\x04 \x01(\tR\x06reason\x12#\n" +
-	"\rskipped_model\x18\x05 \x01(\tR\fskippedModel\"4\n" +
+	"\rskipped_model\x18\x05 \x01(\tR\fskippedModel\"N\n" +
 	"\fModelChanged\x12\x14\n" +
 	"\x05model\x18\x01 \x01(\tR\x05model\x12\x0e\n" +
-	"\x02by\x18\x02 \x01(\tR\x02by\"\x1f\n" +
+	"\x02by\x18\x02 \x01(\tR\x02by\x12\x18\n" +
+	"\aharness\x18\x03 \x01(\tR\aharness\"\x1f\n" +
 	"\tQuietLine\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\"<\n" +
 	"\x05Other\x12\x18\n" +

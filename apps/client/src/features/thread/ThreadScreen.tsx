@@ -8,6 +8,7 @@ import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
+import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
@@ -20,7 +21,7 @@ import { useScreen } from "../../hooks/useScreen.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { clock } from "../../lib/format.ts";
-import { envWord, harnessName, listedHarnesses } from "../../lib/names.ts";
+import { envWord, harnessName, listedHarnesses, pickHarnesses } from "../../lib/names.ts";
 import { holdQuote, useQuote } from "../../lib/quotes.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
@@ -269,6 +270,18 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
           <Composer
             onSend={send}
             above={quote && <QuoteChip quote={quote} onDrop={() => holdQuote(id, null)} />}
+            accessory={
+              t && pickHarnesses.includes(t.harness) && t.state !== "done" ? (
+                <ModelCapsule
+                  harness={t.harness}
+                  model={t.model}
+                  agents={pickHarnesses}
+                  onPick={(harness, model) =>
+                    c.request("threadSetModel", { thread: id, model, harness: harness === t.harness ? "" : harness })
+                  }
+                />
+              ) : undefined
+            }
           />
         </div>
         {pane}

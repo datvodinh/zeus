@@ -102,7 +102,8 @@ struct ThreadScreen: View {
                         stop: {
                             model.haptic(.stop)
                             await act("stop", undo: false)
-                        }
+                        },
+                        modelPick: modelPick(t)
                     ) { text, reply in
                         let ok =
                             await model.run(
@@ -270,6 +271,22 @@ struct ThreadScreen: View {
                     PlanPanel(thread: t, steps: tv.plan, count: n, glyph: glyph, glass: glass, close: closePlan)
                         .padding(.horizontal, 8 - Theme.S.edge)
                 }
+            }
+        }
+    }
+
+    /// The model capsule: this thread's agent and model. A script, a computer-only agent and a resolved thread have none.
+    private func modelPick(_ t: ThreadVm?) -> ModelPick? {
+        guard let t, ModelPick.threadAgents.contains(t.harness), t.state != "done" else { return nil }
+        return ModelPick(harness: t.harness, model: t.model, agents: ModelPick.threadAgents) { harness, m in
+            Task {
+                await model.run(
+                    .threadSetModel(
+                        .with {
+                            $0.thread = id
+                            $0.model = m
+                            if harness != t.harness { $0.harness = harness }
+                        }))
             }
         }
     }

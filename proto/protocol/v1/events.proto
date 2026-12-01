@@ -437,6 +437,8 @@ message HostChanged {
 message ModelChanged {
   string model = 1;
   string by = 2;
+  // Set when the thread also moved to another agent.
+  string harness = 3;
 }
 
 // QuietLine is a centered note: moves, host switches, API key fallback.
