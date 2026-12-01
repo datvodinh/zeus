@@ -11,8 +11,7 @@ export default defineConfig({
     react(),
     {
       name: "product-title",
-      transformIndexHtml: (html) =>
-        html.replace("<title>App</title>", `<title>${product.displayName}</title>`),
+      transformIndexHtml: (html) => html.replace("<title>App", `<title>${product.displayName}`),
     },
   ],
   define: { __PRODUCT__: JSON.stringify(product.displayName) },
@@ -22,5 +21,10 @@ export default defineConfig({
   clearScreen: false,
   // The stylesheet ships as written: a minifier rounds translucent colors to eight bits, which shifts the soft
   // glows by a shade.
-  build: { target: "es2022", cssMinify: false },
+  build: {
+    target: "es2022",
+    cssMinify: false,
+    // Two pages share one build: the main page, and the page for business readers (src/business).
+    rollupOptions: { input: ["index.html", "business.html"] },
+  },
 });

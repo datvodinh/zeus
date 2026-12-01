@@ -17,19 +17,34 @@ const LINUX =
 const WINDOWS =
   "M0 0h11.377v11.372H0zm12.623 0H24v11.372H12.623zM0 12.623h11.377V24H0zm12.623 0H24V24H12.623z";
 
+/** The path of each mark, on a 24 by 24 grid, for a section that draws one outside the graph. */
+export const MARKS = {
+  claude: CLAUDE,
+  codex: OPENAI,
+  gemini: GEMINI,
+  opencode: OPENCODE,
+  grok: GROK,
+  apple: APPLE,
+  linux: LINUX,
+  windows: WINDOWS,
+};
+
 export interface Logos {
   /** One mark per agent tool, in a fixed order. */
   agents: Path2D[];
   apple: Path2D;
   linux: Path2D;
   windows: Path2D;
+  /** The marks a business map shows on its tiles in place of the systems. Empty on the network of computers. */
+  tools: Path2D[];
 }
 
-export function makeLogos(): Logos {
+export function makeLogos(tools: string[] = []): Logos {
   return {
     agents: [CLAUDE, OPENAI, GEMINI, OPENCODE, GROK].map((d) => new Path2D(d)),
     apple: new Path2D(APPLE),
     linux: new Path2D(LINUX),
     windows: new Path2D(WINDOWS),
+    tools: tools.map((d) => new Path2D(d)),
   };
 }

@@ -1,0 +1,341 @@
+/* The small drawn screens of agents at work: a web page, a list, a chat, a chart, a board and a document. */
+.scr {
+  aspect-ratio: 16 / 10;
+  border-radius: clamp(8px, 1.1vw, 14px);
+  background: #0c0c0e;
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.09),
+    0 24px 44px -22px #000;
+  transition: box-shadow 0.4s;
+}
+.scr .ok {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(12 12 14 / 0.78);
+  opacity: 0;
+  transition: opacity 0.35s;
+  z-index: 5;
+}
+.scr .ok svg {
+  width: 26%;
+  stroke: var(--hi);
+  stroke-width: 2.4;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+}
+.v {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+@keyframes ty {
+  0% {
+    width: 0;
+  }
+  9%,
+  86% {
+    width: var(--w);
+  }
+  90%,
+  100% {
+    width: 0;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.v.web {
+  background: #f4f4f6;
+}
+.v.web .bar {
+  flex: 0 0 17%;
+  background: #dedee4;
+  display: flex;
+  align-items: center;
+  gap: 3%;
+  padding: 0 5%;
+}
+.v.web .bar b {
+  width: 3.6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #b9b9c2;
+}
+.v.web .bar em {
+  flex: 1;
+  height: 48%;
+  border-radius: 99px;
+  background: #fff;
+  margin-left: 4%;
+}
+.v.web .pg {
+  flex: 1;
+  padding: 6% 9%;
+  display: flex;
+  flex-direction: column;
+  gap: 7%;
+}
+.v.web .pg i {
+  height: 8%;
+  border-radius: 2px;
+  background: #d3d3da;
+}
+.v.web .pg i.h {
+  height: 12%;
+  width: 44%;
+  background: #18181b;
+}
+.v.web .pg i.in {
+  height: 17%;
+  width: 52%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #18181b;
+  border-radius: 4px;
+}
+.v.web .pg i.bt {
+  height: 16%;
+  width: 34%;
+  background: #18181b;
+  border-radius: 4px;
+  align-self: flex-end;
+  animation: press 5s infinite;
+  animation-delay: calc(var(--o, 0s) * -1);
+}
+.v.web .cur {
+  position: absolute;
+  left: 30%;
+  top: 40%;
+  width: 7%;
+  aspect-ratio: 1;
+  background: #18181b;
+  clip-path: polygon(0 0, 0 100%, 30% 72%, 52% 100%, 68% 90%, 48% 64%, 84% 60%);
+  animation: cur 5s var(--ease) infinite;
+  animation-delay: calc(var(--o, 0s) * -1);
+}
+@keyframes cur {
+  0%,
+  12% {
+    left: 26%;
+    top: 38%;
+  }
+  45%,
+  62% {
+    left: 78%;
+    top: 80%;
+  }
+  90%,
+  100% {
+    left: 26%;
+    top: 38%;
+  }
+}
+@keyframes press {
+  0%,
+  48%,
+  60%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  53% {
+    transform: scale(0.9);
+    filter: brightness(1.3);
+  }
+}
+.v.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.v.plot path.l {
+  fill: none;
+  stroke: #fafafa;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 240;
+  animation: draw 6s var(--ease) infinite;
+  animation-delay: calc(var(--o, 0s) * -1);
+}
+.v.plot path.g {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.1);
+  stroke-width: 1;
+}
+.v.plot rect {
+  fill: #4a4a52;
+  transform-origin: 50% 100%;
+  transform-box: fill-box;
+  animation: grow 6s var(--ease) infinite;
+  animation-delay: calc(var(--k) * 0.25s - var(--o, 0s));
+}
+@keyframes draw {
+  0% {
+    stroke-dashoffset: 240;
+  }
+  70%,
+  92% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 240;
+  }
+}
+@keyframes grow {
+  0% {
+    transform: scaleY(0.05);
+  }
+  45%,
+  90% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes pop {
+  0%,
+  8% {
+    opacity: 0.12;
+    transform: scale(0.7);
+  }
+  18%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0.12;
+    transform: scale(0.7);
+  }
+}
+.v.doc {
+  background: #fbfbfc;
+  padding: 10% 12%;
+  gap: 6.5%;
+}
+.v.doc i {
+  height: 6%;
+  border-radius: 2px;
+  background: #c9c9d1;
+  width: 0;
+  animation: ty 7s steps(18) infinite;
+  animation-delay: calc(var(--n) * 0.55s - var(--o, 0s));
+}
+.v.doc i.h {
+  height: 10%;
+  background: #18181b;
+}
+@media (prefers-reduced-motion: reduce) {
+  .v.doc i {
+    width: var(--w);
+  }
+}
+.v.rows {
+  padding: 7% 8%;
+  gap: 7%;
+  justify-content: center;
+}
+.v.rows div {
+  display: flex;
+  align-items: center;
+  gap: 5%;
+  flex: 0 0 13%;
+  animation: pop 6.4s infinite;
+  animation-delay: calc(var(--n) * 0.34s);
+}
+.v.rows b {
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #4a4a52;
+  flex: none;
+}
+.v.rows i {
+  flex: 1;
+  height: 44%;
+  border-radius: 2px;
+  background: #6e6e78;
+}
+.v.rows u {
+  width: 12%;
+  height: 70%;
+  border-radius: 99px;
+  background: #fafafa;
+  flex: none;
+  animation: pop 6.4s infinite;
+  animation-delay: calc(var(--n) * 0.34s + 0.8s);
+}
+.v.chat {
+  padding: 8% 8%;
+  gap: 6%;
+  justify-content: center;
+}
+.v.chat i {
+  flex: 0 0 13%;
+  border-radius: 99px;
+  background: #3a3a41;
+  animation: pop 6s infinite;
+  animation-delay: calc(var(--n) * 0.7s);
+  transform-origin: 0 100%;
+}
+.v.chat i.me {
+  background: #fafafa;
+  align-self: flex-end;
+  transform-origin: 100% 100%;
+}
+.v.kan {
+  flex-direction: row;
+  gap: 5%;
+  padding: 8%;
+}
+.v.kan div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9%;
+  background: rgb(255 255 255 / 0.04);
+  border-radius: 8%;
+  padding: 7%;
+}
+.v.kan i {
+  flex: 0 0 22%;
+  border-radius: 12%;
+  background: #4a4a52;
+}
+.v.kan i.d {
+  background: #b4b4bc;
+}
+.v.kan i.mv {
+  background: #fafafa;
+  animation: kan 5.6s var(--ease) infinite;
+  position: relative;
+  z-index: 2;
+}
+@keyframes kan {
+  0%,
+  14% {
+    transform: none;
+  }
+  32%,
+  48% {
+    transform: translate(125%, -60%);
+  }
+  66%,
+  90% {
+    transform: translate(250%, 0);
+  }
+  100% {
+    transform: none;
+  }
+}

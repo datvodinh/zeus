@@ -14,8 +14,10 @@ export interface GraphNode {
   phase: number;
   /** Fill of its tile. */
   shade: string;
-  /** Which system mark a machine shows: 0 Apple, 1 Linux, 2 Windows. */
+  /** Which mark a machine shows. A system: 0 Apple, 1 Linux, 2 Windows. On a business map, any number: a tool. */
   system: number;
+  /** The name drawn under a broker: the team it stands for on a business map. Empty otherwise. */
+  label: string;
   /** Which agent mark a machine's badge shows. */
   badge: number;
   /** Until when (graph time) the node is lit because it asks the phone. */
@@ -33,7 +35,20 @@ export interface Graph {
 const SHADES = ["#2e2e33", "#3a3a41", "#4a4a52", "#5d5d66", "#74747e", "#8d8d96", "#b4b4bc"];
 
 function makeNode(x: number, y: number, kind: NodeKind, parent: GraphNode | null, t: number): GraphNode {
-  return { x, y, kind, parent, t, phase: 0, shade: "", system: 0, badge: 0, askUntil: 0, lastEmit: 0 };
+  return {
+    x,
+    y,
+    kind,
+    parent,
+    t,
+    phase: 0,
+    shade: "",
+    system: 0,
+    label: "",
+    badge: 0,
+    askUntil: 0,
+    lastEmit: 0,
+  };
 }
 
 /** Brokers spread over the canvas, each joined to the nearest broker that came before it. */
@@ -82,9 +97,10 @@ function placeHubs(random: () => number, width: number, height: number, nodes: G
 
 /**
  * The whole network for a canvas of this size: the first broker with the phone and a few computers, then more
- * brokers, each with its own computers, and agents on some of the computers.
+ * brokers, each with its own computers, and agents on some of the computers. With `teams`, it is a business map:
+ * each broker carries the name of a team, and each tile a tool in place of a system.
  */
-export function buildGraph(width: number, height: number): Graph {
+export function buildGraph(width: number, height: number, teams?: string[]): Graph {
   const random = seededRandom(7);
   const nodes: GraphNode[] = [];
   const scale = width < 700 ? 0.86 : 1.16;
@@ -94,6 +110,7 @@ export function buildGraph(width: number, height: number): Graph {
 
   const hubs = placeHubs(random, width, height, nodes);
   hubs.forEach((hub, k) => {
+    hub.label = teams?.[k] ?? "";
     const count = k === 0 ? 8 : 5 + Math.floor(random() * 4);
     const base = random() * 6.28;
     let made = 0;
@@ -115,7 +132,8 @@ export function buildGraph(width: number, height: number): Graph {
       node.phase = random() * 6;
       node.shade = shade();
       // The second node of the first broker is always a Mac: the opening is a phone, a MacBook and a server.
-      node.system = k === 0 && made === 1 ? 0 : Math.floor(random() * 3);
+      if (teams) node.system = nodes.length * 5;
+      else node.system = k === 0 && made === 1 ? 0 : Math.floor(random() * 3);
       node.badge = Math.floor(random() * 5);
       nodes.push(node);
       made++;
