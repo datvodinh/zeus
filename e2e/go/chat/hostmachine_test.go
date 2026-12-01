@@ -41,19 +41,15 @@ const sayHello = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello fr
 // itself, because its records are on the first.
 func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
-	_, app := b.Owner()
+	br, app := b.Owner()
 	first := kit.NewProject(t, app, "First")
 	send := func(project, text string) {
 		app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: project, Text: text}})
 	}
 
-	res, err := http.Get(b.URL + "/v1/coordinator")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_ = res.Body.Close()
-	if res.StatusCode == http.StatusOK || res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusSwitchingProtocols {
-		t.Fatalf("the broker still serves a coordinator socket: %d", res.StatusCode)
+	// Asked as the owner: without a session every path under /v1 answers 401, whether it exists or not.
+	if code, _ := br.Get("/v1/coordinator"); code == http.StatusOK || code == http.StatusUnauthorized || code == http.StatusSwitchingProtocols {
+		t.Fatalf("the broker still serves a coordinator socket: %d", code)
 	}
 
 	// No computer yet: the message waits.
