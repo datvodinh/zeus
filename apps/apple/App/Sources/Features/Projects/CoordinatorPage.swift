@@ -32,7 +32,7 @@ struct CoordinatorPage: View {
                             now.online ? .none : .offline,
                             !now.online ? "Offline" : home.map { "Until \($0.name) is back" } ?? "Online"
                         )
-                            .accessibilityIdentifier("coordinator-state")
+                        .accessibilityIdentifier("coordinator-state")
                     }
                 }
                 .lineLimit(1)
