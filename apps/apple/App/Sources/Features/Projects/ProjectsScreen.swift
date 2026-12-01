@@ -160,18 +160,25 @@ struct ProjectsScreen: View {
             } label: {
                 Label(p.pinned ? "Unpin" : "Pin", systemImage: p.pinned ? "pin.slash" : "pin")
             }
+            .accessibilityIdentifier("hold-pin-project")
             Button {
                 flag(p, muted: !p.muted)
             } label: {
                 Label(p.muted ? "Unmute" : "Mute", systemImage: p.muted ? "bell" : "bell.slash")
             }
+            .accessibilityIdentifier("hold-mute-project")
             Button {
                 flag(p, archived: true)
             } label: {
                 Label("Archive", systemImage: "archivebox")
             }
+            .accessibilityIdentifier("hold-archive-project")
         } preview: {
+            // The preview is drawn outside this screen and does not get its environment: hand it what it reads.
             ChatPreview(project: p)
+                .environment(client)
+                .environment(model)
+                .environment(nav)
         }
     }
 
@@ -205,6 +212,7 @@ struct ChatPreview: View {
         .padding(16)
         .frame(width: 360, alignment: .topLeading)
         .background(Theme.bg)
+        .accessibilityIdentifier("project-preview")
     }
 }
 
