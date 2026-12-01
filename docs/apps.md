@@ -297,7 +297,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model that will answer, in words only, at most 124 wide. On iPhone it steps aside while the field holds words, like
   the placeholder, and nothing else in the bar moves; on the Mac, iPad and the web it stays. A tap opens the model
   picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with what each is
-  signed in to, one that is not signed in turned off. Choosing an agent only changes the list under it; a tap on a
+  signed in to; one that reads "Not signed in" can still be chosen. Choosing an agent only changes the list under it; a tap on a
   model (or Default) saves the agent and the model together and closes the sheet. On the web the capsule opens a
   popover with the Agent menu and the same rows (`ModelList.tsx`). It means three things by place: in the project chat
   it is the coordinator's first choice (the agents that can coordinate: Claude Code, Codex, OpenCode), and a pick puts

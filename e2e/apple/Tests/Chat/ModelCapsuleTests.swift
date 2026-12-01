@@ -14,7 +14,7 @@ final class ModelCapsuleTests: ShotCase {
     func testTheCapsuleChangesTheCoordinatorsAgentAndModel() async throws {
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Self.coordinator)
-        try await broker.machine("linux-02")
+        try await broker.machine("linux-02", harnesses: ["claude-code", "computer-use", "codex"])
         try await launch(appearance: "dark")
         openChat("Billing web")
         see(el("model-capsule"), 60)
