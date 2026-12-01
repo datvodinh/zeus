@@ -31,6 +31,19 @@ func (r *Repo) get(ctx context.Context, out any, format string, args ...any) err
 	return r.app.do(ctx, http.MethodGet, "/repos/"+r.name+fmt.Sprintf(format, args...), r.auth, nil, out)
 }
 
+// CanPush is whether the token may push to the repository.
+func (r *Repo) CanPush(ctx context.Context) (bool, error) {
+	var repo struct {
+		Permissions struct {
+			Push bool `json:"push"`
+		} `json:"permissions"`
+	}
+	if err := r.get(ctx, &repo, ""); err != nil {
+		return false, err
+	}
+	return repo.Permissions.Push, nil
+}
+
 // Open opens a pull request.
 func (r *Repo) Open(ctx context.Context, p seam.NewPull) (seam.Opened, error) {
 	if p.Base == "" {

@@ -59,7 +59,8 @@ Code: `services/internal/broker/auth`.
 - **Workspaces.** A person belongs to one workspace and a session's identity names it; the broker hands a
   signed-in request only to that workspace's server ([architecture.md](architecture.md#workspaces)). A workspace
   beside the first is made by the operator (`broker workspace add`), whose one-time link (stored hashed) claims it
-  the same way, once, and only on a broker started with `-workspaces`.
+  the same way, once (`-workspaces=false` turns that off). The GitHub App is shared: a workspace beside the first
+  gets its tokens only for repositories its own GitHub connection can push to.
 - **Claiming the workspace.** With no user, the broker writes a random `owner-setup-token` to its data folder and
   logs `<public-url>/#setup=<token>`. Only a request carrying it (constant-time compare) can create the owner, by any
   first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.

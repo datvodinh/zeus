@@ -54,9 +54,8 @@ workspace has one owner today.
 - The first workspace is the one the broker starts with: the first person to open the setup link the broker prints
   (`<public-url>/#setup=<token>`) becomes its owner.
 - The operator makes another with `broker workspace add [name]`, which prints a one-time setup link; whoever opens
-  it becomes that workspace's owner. A broker serves those only when started with `-workspaces`
-  (`BROKER_WORKSPACES=1`), which is off until the last shared piece (the GitHub App, see [gaps.md](gaps.md)) is
-  per workspace too. There is no open sign-up.
+  it becomes that workspace's owner. `-workspaces=false` (`BROKER_WORKSPACES=0`) keeps a broker to its first
+  workspace. There is no open sign-up.
 - After a workspace is claimed, sign-in only accepts its existing user (an email code is sent only to a known
   address). One person belongs to one workspace.
 

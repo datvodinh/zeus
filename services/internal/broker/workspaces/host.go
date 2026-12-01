@@ -182,7 +182,7 @@ func (h *Host) server(ctx context.Context, workspace string) (*broker.Server, er
 	if err != nil {
 		return nil, err
 	}
-	s, err := broker.Open(context.WithoutCancel(ctx), ws.ID, cfg, broker.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Owner: h.owner})
+	s, err := broker.Open(context.WithoutCancel(ctx), ws.ID, cfg, broker.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Owner: h.owner, First: h.home})
 	if err != nil {
 		return nil, err
 	}

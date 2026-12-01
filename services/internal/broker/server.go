@@ -124,6 +124,7 @@ type Server struct {
 	backups *backup.Service
 	// workspace is the workspace this server is, and owner the person it belongs to ("" until it is claimed).
 	workspace string
+	first     bool
 	owner     func(ctx context.Context) string
 	// leaf is the daemon listener's certificate for this workspace's computers.
 	leaf *tls.Certificate
@@ -183,6 +184,8 @@ type Shared struct {
 	Logger *slog.Logger
 	// Owner is the person a workspace belongs to, "" while nobody claimed it.
 	Owner func(ctx context.Context, workspace string) string
+	// First is the broker's first workspace: its operator's own.
+	First string
 }
 
 // Open opens one workspace: its schema in the database, its data folder and its keys. cfg is the broker's with
@@ -220,7 +223,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	}
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs,
-		workspace: workspace, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
+		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.moves = newMoves(s)
