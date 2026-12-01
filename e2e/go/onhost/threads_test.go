@@ -3,6 +3,7 @@ package onhost
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -127,17 +128,21 @@ const workerUsage = `{"rules":[
  {"match":["start: here"],"steps":[{"usage":0.3},{"text":"Done here."}]}
 ]}`
 
-// Usage is one list across your projects, wherever each is kept: a subscription used by a project on its computer
-// and by one the broker holds is one row, with the fuller reading of its window.
+// Usage is one list across your projects, wherever each is kept: a subscription used by projects on two of your
+// computers is one row, with the fuller reading of its window.
 func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
-	// Made before any computer is there: the broker holds it until the coordinator's computer connects.
-	here := kit.NewProject(t, app, "Here")
 	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "second", Role: "coordinator", Scenario: kit.CoordStart})
 	b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerUsage})
 	there := onHost(t, app, "There")
+	here := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Here", CoordinatorMachine: machine(t, app, "second").Id}}).GetProject().GetProject()
+	app.Subscribe("chat:" + here.Id)
+	if held := machine(t, app, "second").HostedProjects; !slices.Contains(held, here.Id) {
+		t.Fatalf("the second computer holds the other project: %v", held)
+	}
 	kit.WaitFinished(t, app, kit.StartThread(t, app, there.Id, "start: there").Id, 1)
 	kit.WaitFinished(t, app, kit.StartThread(t, app, here.Id, "start: here").Id, 1)
 	stack.Eventually(t, 10*time.Second, "one row with the fuller reading", func() bool {

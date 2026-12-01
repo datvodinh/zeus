@@ -14,7 +14,7 @@ on the wire). A project keeps its machine until you move it.
 - **Choosing it.** New Project has a Coordinator row, filled in with the first machine that can host; `project.create`
   takes `coordinator_machine`. A project made with none takes one as it is made: the first connected, approved
   machine that has the host's harness, a machine paired in the `coordinator` role before the others, then the longest
-  paired. With no such machine yet it takes one the same way as soon as one connects. If the machine was removed, the project takes another the same way.
+  paired. With no such machine yet it takes one the same way as soon as one connects or is approved. If the machine was removed, the project takes another the same way.
 - **Which machines can host.** An approved machine that has one of the host harnesses (Settings > Agents >
   Coordinator), whatever its role, except a capability node. `Machine.can_host` says so, `Machine.host_blocker` says
   why not (`capability`, `no_agent`), and `Machine.hosted_projects` lists the projects a machine hosts. The broker

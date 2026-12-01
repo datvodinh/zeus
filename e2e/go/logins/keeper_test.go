@@ -158,10 +158,12 @@ func TestASignInStaysOnTheComputerThatKeepsIt(t *testing.T) {
 func TestARunWaitsForTheComputerThatKeepsTheSignIn(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := kit.NewProject(t, app, "Keeper away")
+	app.Subscribe("fleet", "inbox")
 	keeper := b.Pair(app, stack.MachineOpts{Name: "keeper", Role: "code", Scenario: workerKeeper, ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1"}})
 	signIn(t, app, keeper, "codex", "device", "codex-device-ok")
 	b.StartCoordinator(coordKeeper)
+	// The project is on the coordinator's computer, which stays on.
+	pr := kit.NewProject(t, app, "Keeper away")
 	keeper.Proc.Kill()
 	app.Wait("fleet", 60*time.Second, "the sign-in says its computer is off", func(ev *pb.StreamEvent) bool {
 		l := ev.GetLoginChanged().GetLogin()

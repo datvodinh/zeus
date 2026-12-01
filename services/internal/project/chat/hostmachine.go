@@ -173,13 +173,21 @@ func (s *Coordinator) runs(machine, wake string) bool {
 // has no computer yet takes one now and does not wait for its first message, so the place that held it for want of
 // a computer can let it go.
 func (s *Coordinator) MachineOnline(ctx context.Context, machine string) {
-	if waiting, err := s.q.ProjectsHostedOn(ctx, ""); err == nil {
-		for _, p := range waiting {
-			s.hostMachine(ctx, p)
-		}
-	}
+	s.TakeHosts(ctx)
 	s.kickWakes()
 	s.hostedChanged(ctx, machine)
+}
+
+// TakeHosts gives each project that has no computer the one its coordinator would take, when there is one now: a
+// computer connected, was approved, or was given what a coordinator needs.
+func (s *Coordinator) TakeHosts(ctx context.Context) {
+	waiting, err := s.q.ProjectsHostedOn(ctx, "")
+	if err != nil {
+		return
+	}
+	for _, p := range waiting {
+		s.hostMachine(ctx, p)
+	}
 }
 
 // hostedChanged sends the rows of the projects a computer hosts: their coordinator came back or went away.
