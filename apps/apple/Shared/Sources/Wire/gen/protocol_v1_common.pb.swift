@@ -189,7 +189,7 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
 
   /// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
   /// | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
-  /// computer: messages wait)
+  /// computer: messages wait) | restoring (it is being restored from its backup on restoring_on: messages wait)
   public var coordinatorState: String {
     get {_storage._coordinatorState}
     set {_uniqueStorage()._coordinatorState = newValue}
@@ -206,6 +206,12 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
   public var standbyFor: String {
     get {_storage._standbyFor}
     set {_uniqueStorage()._standbyFor = newValue}
+  }
+
+  /// While the project is restored from its backup: the computer that will run it. Empty otherwise.
+  public var restoringOn: String {
+    get {_storage._restoringOn}
+    set {_uniqueStorage()._restoringOn = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1137,7 +1143,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1164,6 +1170,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     var _coordinatorState: String = String()
     var _coordinatorStandby: String = String()
     var _standbyFor: String = String()
+    var _restoringOn: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1198,6 +1205,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       _coordinatorState = source._coordinatorState
       _coordinatorStandby = source._coordinatorStandby
       _standbyFor = source._standbyFor
+      _restoringOn = source._restoringOn
     }
   }
 
@@ -1240,6 +1248,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         case 22: try { try decoder.decodeSingularStringField(value: &_storage._coordinatorState) }()
         case 23: try { try decoder.decodeSingularStringField(value: &_storage._coordinatorStandby) }()
         case 24: try { try decoder.decodeSingularStringField(value: &_storage._standbyFor) }()
+        case 25: try { try decoder.decodeSingularStringField(value: &_storage._restoringOn) }()
         default: break
         }
       }
@@ -1324,6 +1333,9 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._standbyFor.isEmpty {
         try visitor.visitSingularStringField(value: _storage._standbyFor, fieldNumber: 24)
       }
+      if !_storage._restoringOn.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._restoringOn, fieldNumber: 25)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1357,6 +1369,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._coordinatorState != rhs_storage._coordinatorState {return false}
         if _storage._coordinatorStandby != rhs_storage._coordinatorStandby {return false}
         if _storage._standbyFor != rhs_storage._standbyFor {return false}
+        if _storage._restoringOn != rhs_storage._restoringOn {return false}
         return true
       }
       if !storagesAreEqual {return false}
