@@ -21,6 +21,9 @@ const (
 	SideReplacePaused = "paused.replace"
 	// SideMachineRuns counts the runs going on a computer and says when it last ran one.
 	SideMachineRuns = "machine.runs"
+	// SideProjectMessage hands the coordinator of Project a message from the coordinator of another of your
+	// projects (From, FromName, Text).
+	SideProjectMessage = "project.message"
 )
 
 // SideCall is one question or change.
@@ -33,6 +36,11 @@ type SideCall struct {
 	Reason  string `json:"reason,omitempty"`
 	Fix     string `json:"fix,omitempty"`
 	SignIn  string `json:"sign_in,omitempty"`
+	// A message between coordinators (SideProjectMessage).
+	Project  string `json:"project,omitempty"`
+	From     string `json:"from,omitempty"`
+	FromName string `json:"from_name,omitempty"`
+	Text     string `json:"text,omitempty"`
 }
 
 // SideReply is its answer: the thread as it is now, or the count and time for SideMachineRuns.

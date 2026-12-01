@@ -73,6 +73,14 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "since": m.Num("only after this seq")}, "thread"),
 		},
 		{
+			Name: "list_projects", Description: "List the person's other projects by id and name, to find the one a message is for.",
+			Schema: m.Obj(map[string]any{}),
+		},
+		{
+			Name: "message_project", Description: "Send a message to the coordinator of another of the person's projects, when work here needs something from there or changes something there. It shows in that project's chat under this project's name and reads there as information, never as the person's word. Not for chatting: a few messages, then tell the person where it stands.",
+			Schema: m.Obj(map[string]any{"project": m.Str("project id from list_projects"), "text": m.Str("the message, complete on its own")}, "project", "text"),
+		},
+		{
 			Name: "request_decision", Description: "Put a choice in front of the person: a question panel in the chat and their Inbox, answered on either. Recommend one option. Only for a choice that changes the goal or something only they know.",
 			Schema: m.Obj(map[string]any{"question": m.Str("question"), "options": m.Arr(m.Str("option"), "2-4 options"), "recommended": m.Num("index of the recommended option")}, "question", "options"),
 		},

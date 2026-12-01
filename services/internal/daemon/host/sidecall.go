@@ -9,6 +9,7 @@ import (
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/seam"
 )
 
 // sideCall answers what the control side asks about the projects whose records are here (tunnel.KindSideCall).
@@ -62,6 +63,10 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 		out.Runs = len(runs)
 		if last, err := q.LastRunAtOnMachine(ctx, pgval.PText(c.Machine)); err == nil && last.Valid {
 			out.LastMs = last.Time.UnixMilli()
+		}
+	case tunnel.SideProjectMessage:
+		if err := sd.Coordinator.FromProject(ctx, seam.ProjectMessage{From: c.From, FromName: c.FromName, To: c.Project, Text: c.Text}); err != nil {
+			return nil, err
 		}
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know %q", c.Op)

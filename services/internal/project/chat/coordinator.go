@@ -46,6 +46,8 @@ type Coordinator struct {
 	replied sync.Map
 	// wakes holds a *wakeTurn per running wake: its kind, start and the read calls it used.
 	wakes sync.Map
+	// across counts the messages each project's coordinator sent other projects (across.go).
+	across across
 }
 
 // Parts are the broker's parts the coordinator's tools work with.
@@ -69,6 +71,10 @@ type CoordinatorHost interface {
 	// HostChanged: a project's coordinator computer changed or went on or offline. Its row goes out again, and so do
 	// the rows of the computers named.
 	HostChanged(ctx context.Context, project string, machines ...string)
+	// Projects are all your projects, and MessageProject hands another project's coordinator a message, wherever
+	// that project's records are.
+	Projects(ctx context.Context) ([]seam.ProjectName, error)
+	MessageProject(ctx context.Context, m seam.ProjectMessage) error
 }
 
 func NewCoordinator(q *store.Queries, log *eventlog.Log, leaser seam.Leases, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
@@ -123,7 +129,7 @@ const (
 var readTools = map[string]bool{
 	"list_threads": true, "read_thread": true, "memory_read": true, "memory_search": true, "memory_get": true,
 	"files_list": true, "files_read": true, "files_search": true, "usage": true, "fleet": true,
-	"schedule_list": true, "schedule_runs": true,
+	"schedule_list": true, "schedule_runs": true, "list_projects": true,
 }
 
 // wakeTurn is one running wake as the broker sees it.

@@ -237,6 +237,13 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if a.next(qu); a.err == nil {
 			s.Control.PushQuestion(qu)
 		}
+	case "control.projects":
+		out, err = s.Control.Projects(ctx)
+	case "control.message_project":
+		var m seam.ProjectMessage
+		if a.next(&m); a.err == nil {
+			err = s.Control.MessageProject(ctx, m)
+		}
 	default:
 		return nil, wire.Errf("bad_request", "the control side does not know %q", q.Method)
 	}
