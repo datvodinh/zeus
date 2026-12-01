@@ -200,3 +200,13 @@ func (c *Client) PushQuestion(q *pb.Question) {
 	defer cancel()
 	_ = c.do(ctx, "control.push_question", nil, q)
 }
+
+func (c *Client) Projects(ctx context.Context) ([]seam.ProjectName, error) {
+	var ps []seam.ProjectName
+	err := c.do(ctx, "control.projects", &ps)
+	return ps, err
+}
+
+func (c *Client) MessageProject(ctx context.Context, m seam.ProjectMessage) error {
+	return c.do(ctx, "control.message_project", nil, m)
+}

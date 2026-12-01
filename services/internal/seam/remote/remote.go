@@ -32,6 +32,8 @@ type Control interface {
 	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
+	Projects(ctx context.Context) ([]seam.ProjectName, error)
+	MessageProject(ctx context.Context, m seam.ProjectMessage) error
 }
 
 // question is one call: the method and its arguments, each as JSON (a protobuf message as protojson).

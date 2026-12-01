@@ -107,6 +107,7 @@ machine disconnected is requeued; on broker start every running wake is requeued
 | `approval.requested` | A thread's request went to the Inbox | `relay` |
 | `thread.spawned` | A thread started another thread with `sessions_spawn`, or you did from a thread's menu or a project's Overview | `relay` |
 | `thread.message` (peer) | A thread sent the coordinator a session message | `peer` |
+| `project.message` | The coordinator of another of your projects called `message_project` | `peer` |
 | `message.edited` | You edited a chat message; the text is the correction | `principal` |
 | `message.deleted` | You deleted a chat message; disregard it | `principal` |
 
@@ -163,7 +164,7 @@ The broker holds every host to the brief (`budget` in `project/chat/`), whicheve
 
 - **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
   `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `schedule_list`,
-  `schedule_runs`. The 6th is refused with "reply with what you have, or start a thread". Delegating calls never
+  `schedule_runs`, `list_projects`. The 6th is refused with "reply with what you have, or start a thread". Delegating calls never
   count: starting, messaging or steering threads, decisions, resolving, memory curation, schedules, `post_message`.
   Other wakes count their reads but have no budget.
 - **Notes only.** `files_write` takes up to 4 KB; longer text is refused with "start a thread to write a document".
@@ -230,6 +231,7 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model` |
 | `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
+| `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([threads.md](threads.md#questions)); your answer comes back as `decision.answered` |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
@@ -241,6 +243,28 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); active at once, shown in the chat with Pause |
+
+### Coordinators messaging each other
+
+Code: `services/internal/project/chat/across.go`, `controlHost.MessageProject` in `services/internal/broker/seam_host.go`.
+
+```mermaid
+sequenceDiagram
+  participant A as Coordinator of Alpha (its computer)
+  participant B as Broker
+  participant C as Coordinator of Beta (its computer)
+  A->>B: message_project(Beta, text)
+  B->>B: Alpha is on the computer that asks? Beta exists?
+  B->>C: the message, with Alpha's name as the broker knows it
+  C->>C: chat line "from Alpha (peer)", wake project.message
+```
+
+The broker only finds where the other project is and passes the message on: it keeps none of it. A computer can
+send only in the name of a project it holds, and the name shown is the one the broker has, not one the sender
+gives. Both projects are in one workspace by construction: a workspace's server knows no other's projects. A
+message to a project whose computer is away is refused, not kept for later ([gaps.md](gaps.md)). The counts that
+stop two coordinators from answering each other for ever are kept in memory by the sending project's side, and
+start again when it restarts.
 
 ## Project memory
 

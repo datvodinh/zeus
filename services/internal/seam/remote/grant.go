@@ -67,6 +67,12 @@ func From(ctx context.Context, host string) context.Context {
 	return context.WithValue(ctx, fromHost{}, host)
 }
 
+// Host is the computer a question came from; "" when the control side asks itself.
+func Host(ctx context.Context) string {
+	host, _ := ctx.Value(fromHost{}).(string)
+	return host
+}
+
 // grantFor signs a grant for the question when its answer is a secret.
 func (c *Client) grantFor(ctx context.Context, q *question) {
 	if !valued[q.Method] || c.Sign == nil {

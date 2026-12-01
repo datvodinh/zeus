@@ -462,6 +462,11 @@ whether a peer message is delivered, held as a `peer_message` Inbox card, or ref
 limits: 5 rounds per conversation, 4 hops, 10 sends per minute, an inbox cap of 50, spawn depth 3, 8 open threads per starting thread, waits up to 300 s.
 Steering a running turn is allowed only for the coordinator, the thread that started it or you.
 
+Coordinators of your projects message each other the same way (`message_project`, `services/internal/project/chat/across.go`):
+labeled `peer`, read as information and never as an approval, 5 messages to one project until you speak again and
+10 a minute. The broker passes a message on only from the computer that holds the sending project, to a project of
+the same workspace ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
+
 ## Capability nodes
 
 Code: `services/internal/project/nodes/nodes.go`, `services/internal/daemon/capability.go`, `services/internal/common/capability`.

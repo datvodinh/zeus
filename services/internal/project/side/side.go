@@ -90,6 +90,10 @@ type Control interface {
 	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
+	// Projects are all your projects, wherever their records are; MessageProject hands the coordinator of one a
+	// message from the coordinator of another.
+	Projects(ctx context.Context) ([]seam.ProjectName, error)
+	MessageProject(ctx context.Context, m seam.ProjectMessage) error
 }
 
 // Deps is everything the project side is built on.

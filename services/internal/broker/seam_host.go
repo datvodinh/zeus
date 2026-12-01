@@ -1,16 +1,21 @@
 package broker
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/github"
+	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/common/who"
+	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/seam"
+	"example.com/app/services/internal/seam/remote"
 )
 
 // forgeGitHub is the forge's way to GitHub: the GitHub App when one is set up, and the API pull requests open on.
@@ -83,6 +88,54 @@ func (h controlHost) SaveRule(ctx context.Context, rule []byte) error {
 	}
 	h.s.homes.Sync(ctx)
 	return nil
+}
+
+// Projects are all your projects: the ones the broker holds and the ones on your computers.
+func (h controlHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {
+	var out []seam.ProjectName
+	held := h.s.homes.Names(ctx)
+	rows, err := h.s.q.ListProjects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range rows {
+		if _, there := held[p.ID]; !there {
+			out = append(out, seam.ProjectName{ID: p.ID, Name: p.Name})
+		}
+	}
+	for id, name := range held {
+		out = append(out, seam.ProjectName{ID: id, Name: name})
+	}
+	slices.SortFunc(out, func(a, b seam.ProjectName) int { return cmp.Compare(a.Name+a.ID, b.Name+b.ID) })
+	return out, nil
+}
+
+// MessageProject hands the coordinator of one of your projects a message from the coordinator of another, wherever
+// each is kept. A computer speaks only for a project it holds, and the name shown is the one the broker knows.
+func (h controlHost) MessageProject(ctx context.Context, m seam.ProjectMessage) error {
+	if h.s.homes.Owner(ctx, "project", m.From) != remote.Host(ctx) {
+		return wire.Errf("forbidden", "that project is not on the computer that asks")
+	}
+	m.FromName = ""
+	all, err := h.Projects(ctx)
+	if err != nil {
+		return err
+	}
+	known := false
+	for _, p := range all {
+		if p.ID == m.From {
+			m.FromName = p.Name
+		}
+		known = known || p.ID == m.To
+	}
+	if !known || m.FromName == "" {
+		return wire.Errf("not_found", "no such project")
+	}
+	if home := h.s.homes.Owner(ctx, "project", m.To); home != "" {
+		_, err := h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideProjectMessage, Project: m.To, From: m.From, FromName: m.FromName, Text: m.Text})
+		return err
+	}
+	return h.s.Coordinator.FromProject(ctx, m)
 }
 
 func (h controlHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }
