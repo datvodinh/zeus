@@ -472,7 +472,7 @@ func (q *Queries) SetProjectAvatar(ctx context.Context, arg SetProjectAvatarPara
 }
 
 const setProjectCoordinatorMachine = `-- name: SetProjectCoordinatorMachine :exec
-UPDATE projects SET coordinator_machine = $2 WHERE id = $1
+UPDATE projects SET coordinator_machine = $2, standby_for = '' WHERE id = $1
 `
 
 type SetProjectCoordinatorMachineParams struct {
@@ -480,6 +480,7 @@ type SetProjectCoordinatorMachineParams struct {
 	CoordinatorMachine string
 }
 
+// A computer chosen or taken for the coordinator ends a stay on the standby.
 func (q *Queries) SetProjectCoordinatorMachine(ctx context.Context, arg SetProjectCoordinatorMachineParams) error {
 	_, err := q.db.Exec(ctx, setProjectCoordinatorMachine, arg.ID, arg.CoordinatorMachine)
 	return err

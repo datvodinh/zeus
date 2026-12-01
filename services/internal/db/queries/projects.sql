@@ -67,7 +67,8 @@ SELECT count(*)::int FROM threads WHERE state NOT IN ('done', 'failed') AND pare
 SELECT count(*)::int FROM threads WHERE state = 'needs_you' AND project_id = $1;
 
 -- name: SetProjectCoordinatorMachine :exec
-UPDATE projects SET coordinator_machine = $2 WHERE id = $1;
+-- A computer chosen or taken for the coordinator ends a stay on the standby.
+UPDATE projects SET coordinator_machine = $2, standby_for = '' WHERE id = $1;
 
 -- name: ProjectsHostedOn :many
 -- The projects whose coordinator runs on a computer.

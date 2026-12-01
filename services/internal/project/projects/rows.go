@@ -107,15 +107,17 @@ func (s *Service) Row(ctx context.Context, p store.Project) *pb.Project {
 }
 
 // hostState is where the project's coordinator stands: no_host until a computer is chosen or taken, ready while that
-// computer is connected, away while it is not (messages wait for it).
+// computer is connected, away while it is not (messages wait for it), standby while it runs on its standby computer.
 func (s *Service) hostState(p store.Project) string {
 	switch {
 	case p.CoordinatorMachine == "":
 		return "no_host"
-	case s.host.MachineOnline(p.CoordinatorMachine):
-		return "ready"
+	case !s.host.MachineOnline(p.CoordinatorMachine):
+		return "away"
+	case p.StandbyFor != "":
+		return "standby"
 	}
-	return "away"
+	return "ready"
 }
 
 func projectPB(p store.Project, needsYou int32) *pb.Project {

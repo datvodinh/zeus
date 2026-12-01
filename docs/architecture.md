@@ -282,7 +282,48 @@ sequenceDiagram
 
 A copy is the whole project each time, so a project is not copied again sooner than ten times as long as its last
 copy took. A computer that is no longer a project's standby drops its copy on the next pass (`copy.drop`). The broker
-stores none of it. The standby does not take over yet ([gaps.md](gaps.md)).
+stores none of it.
+
+### The standby takes over
+
+The same pass watches for a project whose computer is away (`broker/standby/takeover.go`). Once it has been away for
+`-standby-after` (2 min) and the standby is connected with a copy in the schema its records are on:
+
+1. The broker writes down that the first computer must set the project aside (`project_asides`). If that computer
+   is back by then, nothing happens.
+2. The standby opens its copy into its records (`copy.take`): the rows and blobs as a move writes them, the row's
+   `coordinator_machine` set to the standby and `standby_for` to the first computer, running wakes queued again,
+   the runs on the lost computer moved. The copy is used up.
+3. The broker points `project_homes` at the standby and has it say the project's row and Inbox, as after a move.
+
+When the first computer connects again, the broker asks it to set the project aside (`copy.aside`) before it sends
+the first mirror, so before anything is routed to its project side: the rows go out of its records into one sealed
+file, `copies/<project>.aside`, because they are older than what the standby has and two computers must not run one
+project. Then the broker asks the standby to give the project back (`copy.return`): the row names the first
+computer as the coordinator's again and the standby as the standby, and the ordinary move between computers carries
+the records once nothing is in flight.
+
+```mermaid
+sequenceDiagram
+    participant H as Project's computer
+    participant B as Broker
+    participant S as Standby
+    Note over H: away longer than -standby-after
+    B->>B: project_asides (H must set the project aside)
+    B->>S: copy.take {project, machine, for}
+    S->>S: copy into records, row: on S for H
+    B->>B: project_homes: S
+    Note over H: back
+    H->>B: hello
+    B->>H: copy.aside (rows into copies/<project>.aside)
+    B->>H: mirror
+    B->>S: copy.return
+    S->>H: the project, as in a move between computers (through the broker)
+```
+
+What the first computer did between the last copy and going away is not on the standby; it is in the file set
+aside, which nothing reads yet ([gaps.md](gaps.md)). After a broker restart the wait starts again, because the
+broker does not store since when a computer is away.
 
 ## Wire protocol
 

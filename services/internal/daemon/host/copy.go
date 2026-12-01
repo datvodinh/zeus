@@ -76,17 +76,26 @@ func (s *Service) saveMarks(m map[string]tunnel.CopyBegin) error {
 	return os.Rename(tmp, s.marksPath())
 }
 
-// keep takes one step of keeping a copy of a project this computer is the standby of.
-func (s *Service) keep(f *pb.HostFrame) ([]byte, error) {
+// copyStore is where the copies are kept, opened when first needed. The caller holds copies.mu.
+func (s *Service) copyStore() (*blob.Store, error) {
 	c := &s.copies
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	if c.store == nil {
 		store, err := blob.Open(filepath.Join(s.dir, "copies"))
 		if err != nil {
 			return nil, err
 		}
 		c.store = store
+	}
+	return c.store, nil
+}
+
+// keep takes one step of keeping a copy of a project this computer is the standby of.
+func (s *Service) keep(f *pb.HostFrame) ([]byte, error) {
+	c := &s.copies
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, err := s.copyStore(); err != nil {
+		return nil, err
 	}
 	switch f.Kind {
 	case tunnel.KindCopyList:

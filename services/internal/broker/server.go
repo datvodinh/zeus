@@ -59,6 +59,9 @@ type Config struct {
 	ApprovalTTL time.Duration
 	// StandbyEvery is how often a project that keeps changing is copied to its standby computer (30 s when zero).
 	StandbyEvery time.Duration
+	// StandbyAfter is how long a project's computer stays away before its standby takes the project over (2 min
+	// when zero).
+	StandbyAfter time.Duration
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
 	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
@@ -126,6 +129,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.HandBack == 0 {
 		cfg.HandBack = 120 * time.Second
+	}
+	if cfg.StandbyAfter == 0 {
+		cfg.StandbyAfter = 2 * time.Minute
 	}
 	if cfg.StandbyEvery == 0 {
 		cfg.StandbyEvery = 30 * time.Second
@@ -213,7 +219,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.moves = newMoves(s)
-	s.standby = standby.New(s.homes, cfg.StandbyEvery, s.online.Is, s.moves.open, logger)
+	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
 	s.Projects.AssignAvatars(ctx)
 	if n, _ := q.CountUsers(ctx); n == 0 {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.

@@ -33,3 +33,25 @@ type CopyBegin struct {
 	Mark    string `json:"mark"`
 	From    string `json:"from"`
 }
+
+// A standby takes a project over when the computer that holds it stays away, and gives it back when that computer
+// returns.
+const (
+	// KindCopyTake has a standby open its copy of a project into its records and run it: body is a CopyTake as
+	// JSON. The copy is used up.
+	KindCopyTake = "copy.take"
+	// KindCopyAside has a computer put its rows of the project in body aside, sealed beside its records: its standby
+	// runs the project now. Nothing answers differently when the project is not there.
+	KindCopyAside = "copy.aside"
+	// KindCopyReturn has the standby that runs a project name the computer it took it from as the coordinator's
+	// again, and itself as the standby: body is a CopyTake as JSON. The records follow as in any move.
+	KindCopyReturn = "copy.return"
+)
+
+// CopyTake names a project, the standby that takes it (its own id, as the broker knows it) and the computer it
+// takes it for.
+type CopyTake struct {
+	Project string `json:"project"`
+	Machine string `json:"machine"`
+	For     string `json:"for"`
+}

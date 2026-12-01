@@ -24,8 +24,9 @@ on the wire). A project keeps its machine until you move it.
   `coordinator_machine` (empty keeps the current one). The host's session lives on the machine that ran it, so the
   project starts a new host session there with a fresh context pack. The apps do not offer a move while the
   project's machine is off.
-- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline) or `no_host` (none yet), sent on
-  the `projects` stream when it changes.
+- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet) or
+  `standby` (it runs on its standby machine, and `Project.standby_for` is the machine it goes back to), sent on the
+  `projects` stream when it changes.
 
 While the machine is offline the project's wakes stay queued and run when it is back: your messages are stored and
 shown, and the coordinator answers once its machine reconnects. The chat's status line reads "linux-01 is offline"
@@ -39,6 +40,8 @@ stateDiagram-v2
     no_host --> ready: a machine that can host connects
     ready --> away: machine goes offline
     away --> ready: machine is back, queued wakes run
+    away --> standby: away longer than -standby-after and the standby has a copy
+    standby --> ready: the first machine is back and the project is carried to it
     ready --> ready: moved to another machine (new host session)
     away --> no_host: machine removed
     ready --> no_host: machine removed
@@ -53,7 +56,17 @@ off). It is another of your machines that can run a coordinator, never the coord
 machine yet has none. Moving the coordinator onto its standby leaves the project without one. The standby
 keeps a copy of the project, sealed and apart from its own records, which the broker brings up to date within about
 half a minute of a change while both machines are connected
-([architecture.md](architecture.md#the-standbys-copy)). It does not take over yet ([gaps.md](gaps.md)).
+([architecture.md](architecture.md#the-standbys-copy)). 
+
+When the project's machine has been away for `-standby-after` (2 minutes), the standby opens its copy and runs the
+project: the row names the standby as `coordinator_machine`, the first machine as `standby_for`, and the state is
+`standby`. The chat has everything up to the last copy; what the first machine did after it is not there. A turn
+that was running is asked again on the standby, and runs on the lost machine move as they do when any machine is
+lost. When the first machine is back it puts its own, older rows of the project aside (kept sealed in
+`project/copies/<project>.aside`), the project is carried back to it once nothing is in flight, with what happened
+on the standby, and the standby is its standby again
+([architecture.md](architecture.md#the-standby-takes-over)). Choosing a coordinator machine yourself while the
+project runs on its standby ends the stay: the project goes where you say.
 
 ## What it does and cannot do
 
