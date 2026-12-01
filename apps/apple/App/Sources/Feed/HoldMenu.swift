@@ -170,7 +170,7 @@ struct HoldMenu: View {
                 } label: {
                     Text(verbatim: e).font(.system(size: 30))
                         .frame(width: 44, height: 44)
-                        .background { if given { Circle().fill(Color.white.opacity(0.16)).frame(width: 40, height: 40) } }
+                        .background { if given { Circle().fill(Theme.overlay(0.16)).frame(width: 40, height: 40) } }
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
@@ -183,7 +183,7 @@ struct HoldMenu: View {
         #endif
         .padding(.horizontal, 8)
         .frame(height: 60)
-        .background(Color.black.opacity(0.12))
+        .background(Theme.shadow.opacity(0.12))
     }
 
     @ViewBuilder
@@ -192,7 +192,7 @@ struct HoldMenu: View {
         let list = reversed ? Array(all.reversed()) : all
         ForEach(Array(list.enumerated()), id: \.offset) { _, r in
             if r.band {
-                Color.black.opacity(0.18).frame(height: 6)
+                Theme.shadow.opacity(0.18).frame(height: 6)
             } else {
                 Button(role: r.destructive ? .destructive : nil) {
                     MessageActions.shared.release()
@@ -216,7 +216,7 @@ struct HoldMenu: View {
 
     private struct RowPress: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
-            configuration.label.background(configuration.isPressed ? Color.white.opacity(0.1) : Color.clear)
+            configuration.label.background(configuration.isPressed ? Theme.overlay(0.1) : Color.clear)
         }
     }
 

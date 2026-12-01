@@ -82,7 +82,7 @@
             }
             .environment(model)
             .environment(nav)
-            .preferredColorScheme(.dark)
+            .modifier(AppLook())
             .modifier(TextSized())
         }
     }

@@ -53,10 +53,10 @@ struct CountBadge: View {
                     .font(.scaled(size: 14, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .foregroundStyle(questions > 0 ? Theme.ink : Theme.text)
+                    .foregroundStyle(questions > 0 ? Theme.onAccent : Theme.text)
                     .padding(.horizontal, n > 9 ? 6 : 0)
                     .frame(minWidth: CGFloat(24).kit, minHeight: CGFloat(24).kit)
-                    .background(Capsule().fill(questions > 0 ? Theme.needsYou : Theme.bg4))
+                    .background(Capsule().fill(questions > 0 ? Theme.accent : Theme.bg4))
                     .accessibilityLabel(questions > 0 ? "\(n) question\(n == 1 ? "" : "s")" : "\(n) unread")
                     .accessibilityIdentifier(questions > 0 ? "question-count" : "unread-count")
             }

@@ -14,7 +14,7 @@ struct ToastView: View {
                     if t.failed {
                         Image(systemName: "xmark")
                             .font(.scaled(size: 9, weight: .heavy))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Theme.onDanger)
                             .frame(width: 18, height: 18)
                             .background(Circle().fill(Theme.danger))
                             .accessibilityIdentifier("action-failed")

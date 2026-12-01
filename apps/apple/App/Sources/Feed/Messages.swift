@@ -356,9 +356,9 @@ enum ThreadWords {
     }
 }
 
-/// The hold menu's dim: black 45% over everything, with no blur, so the chat shows through the glass.
+/// The hold menu's dim (black 40% in dark, 20% in light) over everything, with no blur, so the chat shows through the glass.
 struct Dim: View {
     var body: some View {
-        Color.black.opacity(0.45)
+        Theme.dim
     }
 }

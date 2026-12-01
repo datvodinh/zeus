@@ -56,10 +56,10 @@ struct PlanCard: View {
                         if current, needsYou {
                             Text("Needs you")
                                 .font(.scaled(size: 13, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
+                                .foregroundStyle(Theme.onAccent)
                                 .padding(.horizontal, 10)
                                 .frame(height: 24)
-                                .background(Capsule().fill(Theme.needsYou))
+                                .background(Capsule().fill(Theme.accent))
                         }
                     }
                     .padding(.bottom, i < steps.count - 1 ? 14 : 0)
@@ -113,7 +113,7 @@ struct MarkGlyph: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        let c = ink ? Theme.ink : Theme.text
+        let c = ink ? Theme.onAccent : Theme.text
         Group {
             switch mark {
             case .running:
@@ -131,7 +131,7 @@ struct MarkGlyph: View {
             case .offline: Circle().strokeBorder(c, lineWidth: 1.6).frame(width: 9, height: 9)
             case .failed:
                 Circle().fill(Theme.danger).frame(width: 14, height: 14)
-                    .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(.white))
+                    .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(Theme.onDanger))
             case .none: EmptyView()
             }
         }
@@ -192,7 +192,7 @@ struct StatusWords: View {
             MarkGlyph(mark: mark, ink: ink)
             text
                 .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
-                .foregroundStyle(ink ? Theme.ink.opacity(0.55) : strong ? Theme.text : Theme.text2)
+                .foregroundStyle(ink ? Theme.onAccent.opacity(0.55) : strong ? Theme.text : Theme.text2)
                 .lineLimit(1)
         }
     }
@@ -204,7 +204,7 @@ private struct StatusText: ViewModifier {
 
     func body(content: Content) -> some View {
         if inverted {
-            content.foregroundStyle(Theme.ink.opacity(0.55))
+            content.foregroundStyle(Theme.onAccent.opacity(0.55))
         } else if active {
             content.shimmer()
         } else {

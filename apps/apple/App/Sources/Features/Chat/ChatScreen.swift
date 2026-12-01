@@ -245,7 +245,7 @@ struct ChatStatusLine: View {
             }
             if working > 0, needs > 0, !down, away.isEmpty { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             if needs > 0 {
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.needsYou).frame(width: 9, height: 9)
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.accent).frame(width: 9, height: 9)
                 Text("\(needs) needs you").contentTransition(.numericText()).foregroundStyle(Theme.text)
             }
         }

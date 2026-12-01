@@ -27,7 +27,7 @@
                     } label: {
                         Image(systemName: "pip.enter").font(.mac(size: 15, weight: .medium)).foregroundStyle(Theme.text)
                             .frame(width: 32, height: 32)
-                            .background(Circle().fill(Color.white.opacity(0.1)))
+                            .background(Circle().fill(Theme.overlay(0.1)))
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)

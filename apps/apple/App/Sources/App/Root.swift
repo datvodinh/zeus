@@ -298,7 +298,7 @@ struct Sidebar: View {
         }
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
-        .tint(.white)
+        .tint(Theme.text)
         .accessibilityIdentifier("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .safeAreaInset(edge: .bottom) { AccountFooter() }
@@ -340,7 +340,7 @@ struct SidebarRow<Label: View>: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
         .listRowBackground(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(selected ? Color.white.opacity(0.13) : Color.clear)
+                .fill(selected ? Theme.overlay(0.13) : Color.clear)
                 .padding(.horizontal, 8)
         )
     }
@@ -377,7 +377,7 @@ struct ProjectIcon: View {
         let color = ProjectLook.color(id: project.id, color: project.color)
         Image(systemName: ProjectLook.symbols[icon] ?? "folder")
             .font(.scaled(size: size))
-            .foregroundStyle(Color(hex: ProjectLook.colors[color] ?? "#A1A1AA"))
+            .foregroundStyle(Theme.icon(ProjectLook.colors[color]))
     }
 }
 

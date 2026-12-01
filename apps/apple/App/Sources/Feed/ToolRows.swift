@@ -41,7 +41,7 @@ struct ToolGroup: View {
         }
         .background(
             RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous)
-                .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2)
+                .fill(Theme.mac ? Theme.overlay(0.06) : Theme.bg2)
         )
         .onChange(of: running) { _, now in
             guard !now, choice == nil else { return }
@@ -233,7 +233,7 @@ struct OutputPeek: View {
         .clipped()
         .mask(
             LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
+                stops: [.init(color: .clear, location: 0), .init(color: Theme.mask, location: 0.45)],
                 startPoint: .top, endPoint: .bottom)
         )
         .accessibilityIdentifier("output-peek")

@@ -92,7 +92,7 @@ struct ForwardSheet: View {
 
     private func well(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(spacing: 0, content: content)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.overlay(0.07)))
     }
 
     private func row(_ t: ThreadVm) -> some View {

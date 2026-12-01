@@ -48,6 +48,8 @@ struct ControlScreen: View {
         }
         .environment(pointer)
         .background(Theme.bg.ignoresSafeArea())
+        // On its side the picture fills the display, and the page beside it stays dark in both modes.
+        .alwaysDark(landscapeLayout)
         .navigationTitle(computer)
         .inlineTitle()
         .navigationBarBackButtonHidden()

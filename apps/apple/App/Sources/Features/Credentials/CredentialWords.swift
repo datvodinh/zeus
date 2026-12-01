@@ -37,7 +37,7 @@ struct Meter: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.fill)
-                    Capsule().fill(Color.white).frame(width: g.size.width * min(1, max(0, pct / 100)))
+                    Capsule().fill(Theme.text).frame(width: g.size.width * min(1, max(0, pct / 100)))
                 }
             }
             .frame(height: 4)

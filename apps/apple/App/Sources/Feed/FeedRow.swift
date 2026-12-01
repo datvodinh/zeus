@@ -374,11 +374,11 @@ struct CodeBlock: View {
                             .font(.scaled(size: 12.5, design: .monospaced))
                             .lineSpacing(4)
                             .foregroundStyle(l.1 > 0 ? Theme.text : l.1 < 0 ? Theme.text3 : Theme.text2)
-                            .strikethrough(l.1 < 0, color: Color.white.opacity(0.25))
+                            .strikethrough(l.1 < 0, color: Theme.overlay(0.25))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 1.5)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(l.1 > 0 ? Color.white.opacity(0.09) : Color.clear)
+                            .background(l.1 > 0 ? Theme.overlay(0.09) : Color.clear)
                     }
                 }
                 .padding(.vertical, 8)

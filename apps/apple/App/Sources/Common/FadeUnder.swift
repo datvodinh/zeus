@@ -12,9 +12,9 @@ struct FadeUnder: ViewModifier {
         if on {
             content.mask {
                 VStack(spacing: 0) {
-                    if top > 0 { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: top) }
-                    Color.black
-                    LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: bottom)
+                    if top > 0 { LinearGradient(colors: [.clear, Theme.mask], startPoint: .top, endPoint: .bottom).frame(height: top) }
+                    Theme.mask
+                    LinearGradient(colors: [Theme.mask, .clear], startPoint: .top, endPoint: .bottom).frame(height: bottom)
                 }
                 .ignoresSafeArea(edges: .top)
             }

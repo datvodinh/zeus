@@ -1,7 +1,8 @@
 import SwiftUI
 import Tokens
 
-/// The switch: system size, a light track with a dark knob when on, a gray track with a white knob when off.
+/// The switch: system size. On is a state, so it is never the accent: a light track with a dark knob in dark, a dark
+/// track with a white knob in light. Off is a gray track with a white knob.
 public struct BoardSwitch: View {
     @Binding public var isOn: Bool
 
@@ -17,9 +18,9 @@ public struct BoardSwitch: View {
         ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule().fill(isOn ? Theme.onTrack : Theme.offTrack)
             Capsule()
-                .fill(isOn ? Theme.bg : Color.white)
+                .fill(isOn ? Theme.knobOn : Theme.knobOff)
                 .frame(width: kw, height: kh)
-                .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                .shadow(color: Theme.shadow.opacity(0.25), radius: 3, y: 2)
                 .padding(2)
         }
         .frame(width: w, height: h)
@@ -48,11 +49,12 @@ extension ToggleStyle where Self == BoardToggleStyle {
     public static var board: BoardToggleStyle { BoardToggleStyle() }
 }
 
-/// Capsule buttons. Glass for secondary actions and Deny; tinted glass for primary actions that are not approvals (Run
-/// Now, Create, New Project, Open); white Approve on dark, black Approve inside a white needs-you block. Large ones are
-/// 50 pt and fill the width on iPhone and iPad; small ones are 36 pt. The Mac keeps 36 and 28 pt and its own fills.
+/// Capsule buttons. `main` is the one main button of a screen or sheet: a flat capsule in the accent with its label in
+/// `onAccent`, no glass (Create, Merge, Continue, Run Now, Done). Glass for a second action and Don't allow; tinted
+/// glass for small buttons and for Allow in a confirmation, which is never the accent. Inside the accent agenda block
+/// a button is `onWhite`. Large ones are 50 pt and fill the width on iPhone and iPad; small ones are 40 pt.
 public struct PillButtonStyle: ButtonStyle {
-    public enum Kind: Sendable { case glass, tinted, approve, approveInk, onWhite, destructive }
+    public enum Kind: Sendable { case glass, tinted, main, approve, approveInk, onWhite, destructive }
     public var kind = Kind.glass
     public var large = false
     /// Small buttons that share a row equally (Deny and Approve in an Inbox row or a needs-you block).
@@ -83,13 +85,16 @@ public struct PillButtonStyle: ButtonStyle {
             .contentShape(Capsule())
         Group {
             switch kind {
-            case .approveInk: label.background(Capsule().fill(Theme.ink))
-            case .onWhite: label.background(Capsule().fill(Theme.ink.opacity(0.07)))
+            case .main:
+                label.background(Capsule().fill(Theme.accent))
+                    .overlay(Capsule().fill(Theme.onAccent.opacity(configuration.isPressed ? 0.1 : 0)).allowsHitTesting(false))
+            case .approveInk: label.background(Capsule().fill(Theme.onAccent))
+            case .onWhite: label.background(Capsule().fill(Theme.onAccent.opacity(0.07)))
             case .tinted, .approve:
                 if Theme.mac {
-                    label.background(Capsule().fill(Color.white.opacity(0.17)))
+                    label.background(Capsule().fill(Theme.tint))
                 } else {
-                    label.glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
+                    label.glassEffect(.regular.tint(Theme.tint).interactive(), in: .capsule)
                 }
             case .glass, .destructive:
                 if Theme.mac {
@@ -99,15 +104,15 @@ public struct PillButtonStyle: ButtonStyle {
                 }
             }
         }
-        .opacity(configuration.isPressed ? 0.8 : enabled ? 1 : 0.4)
+        .opacity(configuration.isPressed && kind != .main ? 0.8 : enabled ? 1 : 0.4)
         .scaleEffect(configuration.isPressed ? 0.97 : 1)
         .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 
     private var foreground: Color {
         switch kind {
-        case .onWhite: Theme.ink
-        case .approveInk: Theme.needsYou
+        case .onWhite, .main: Theme.onAccent
+        case .approveInk: Theme.accent
         case .destructive: Theme.danger
         case .glass, .tinted, .approve: Theme.text
         }
@@ -119,7 +124,8 @@ extension ButtonStyle where Self == PillButtonStyle {
     public static var pillPrimary: PillButtonStyle { PillButtonStyle(kind: .tinted) }
     public static var pillDestructive: PillButtonStyle { PillButtonStyle(kind: .destructive) }
     public static var pillLarge: PillButtonStyle { PillButtonStyle(large: true) }
-    public static var pillPrimaryLarge: PillButtonStyle { PillButtonStyle(kind: .tinted, large: true) }
+    /// The main button of a screen or sheet. At most one on screen.
+    public static var pillPrimaryLarge: PillButtonStyle { PillButtonStyle(kind: .main, large: true) }
     public static var pillDestructiveLarge: PillButtonStyle { PillButtonStyle(kind: .destructive, large: true) }
     public static var approve: PillButtonStyle { PillButtonStyle(kind: .approve) }
     public static var approveLarge: PillButtonStyle { PillButtonStyle(kind: .approve, large: true) }
@@ -152,7 +158,7 @@ public struct RoundGlass<Label: View>: View {
         .glassEffect(.regular.interactive(), in: .circle)
         .overlay(alignment: .topTrailing) {
             if dot {
-                Circle().fill(Theme.needsYou).frame(width: 9, height: 9)
+                Circle().fill(Theme.accent).frame(width: 9, height: 9)
                     .overlay(Circle().strokeBorder(Theme.bg3, lineWidth: 2))
                     .padding(.top, 8).padding(.trailing, 9)
                     .accessibilityIdentifier("needs-you-dot")

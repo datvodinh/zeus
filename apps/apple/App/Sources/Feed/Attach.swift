@@ -139,7 +139,7 @@ struct ComposerTray: View {
         case .failed:
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg.opacity(0.45))
-                Image(systemName: "xmark").font(.scaled(size: 10, weight: .heavy)).foregroundStyle(Color.white)
+                Image(systemName: "xmark").font(.scaled(size: 10, weight: .heavy)).foregroundStyle(Theme.onDanger)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(Theme.danger))
             }

@@ -78,7 +78,7 @@ struct ThreadScreen: View {
                     )
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
-                    .shadow(color: .black.opacity(0.55), radius: 22, y: 18)
+                    .shadow(color: Theme.shadow.opacity(0.55), radius: 22, y: 18)
                     .transition(.scale(scale: 0.25, anchor: .topLeading).combined(with: .opacity))
                 }
             }
