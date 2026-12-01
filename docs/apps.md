@@ -11,6 +11,33 @@ component contracts in `design/components.json`.
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/ci.md`, The Mac app's pictures) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
+| Landing page | `apps/landing` (Vite + React) | A static site that shows the product ([The landing page](#the-landing-page)); not served by the broker and not deployed anywhere yet |
+
+## The landing page
+
+`apps/landing` is the public page that shows the product: one long page of real screens and screen recordings. It is
+a static site with no sign-in, no client core and no call to the broker, so it shares no code with the apps.
+
+```sh
+pnpm --filter landing dev       # http://localhost:5174
+pnpm --filter landing build     # apps/landing/dist: plain files with relative URLs, for any static host
+```
+
+| Part | Where | What it holds |
+| --- | --- | --- |
+| Sections | `src/sections/` | One component per section, in reading order in `src/App.tsx`: navigation, hero, the marquee of agent tools, the network graph, how it works, the phone that turns, the feature reel, privacy, the closing and the footer |
+| Styles | `src/styles/` | One stylesheet per section; `index.css` imports them in the order the cascade needs |
+| Effects | `src/effects/` | What moves: the scroll reveal, the films (loaded and played only near the viewport), the scroll-driven hero and turning phone, the lit step of the story. `startEffects` starts them once the page is mounted |
+| Network graph | `src/network/` | The canvas graph: a seeded layout (the same on every visit), packets on the links, and the marks of the systems and agent tools |
+| Media | `public/img/`, `public/films/` | The screens (WebP) and screen recordings (MP4) the page shows. They are rendered from the design system's boards outside the repo and committed as files |
+
+The page has its own look, the app's neutral dark gray with the soft white accent, written in its own stylesheets: it
+does not import `@app/tokens` or `@app/ui`, and the color check (`tools/lint/colors.mjs`) does not cover it. The
+product name comes from `product.json`, as in the web app. With "reduce motion" on, nothing animates: the graph is
+drawn once, films get controls, and the pinned scenes lie flat.
+
+It has no end-to-end test: there are no flows to drive. A change is checked by building it and looking at every
+section at phone and desktop widths (`docs/ci.md`).
 
 ## The Mac window
 

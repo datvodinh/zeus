@@ -46,7 +46,7 @@ lanes_of() {
       *.swift | apps/apple/.swiftlint.yml | apps/apple/.swift-format) add swift ;;
       services/* | e2e/go/*) add go ;;
       crates/* | apps/desktop/src-tauri/* | Cargo.toml | Cargo.lock | rustfmt.toml) add rust ;;
-      packages/* | apps/client/* | apps/desktop/* | tools/* | e2e/web/* | biome.json | .oxlintrc.json | package.json | tsconfig.base.json) add ts ;;
+      packages/* | apps/client/* | apps/landing/* | apps/desktop/* | tools/* | e2e/web/* | biome.json | .oxlintrc.json | package.json | tsconfig.base.json) add ts ;;
       sidecars/sandbox/*) add python ;;
       proto/*) add proto ;;
       .github/workflows/*) add actions ;;

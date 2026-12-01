@@ -77,7 +77,7 @@ them. `tools/lint/lint.sh` runs them all; the rules live in each tool's own conf
 | --- | --- | --- | --- |
 | Go (`services/`, `e2e/go/`) | gofumpt, goimports | golangci-lint: the standard set plus about 40 more for bugs (errorlint, nilerr, bodyclose, sqlclosecheck, rowserrcheck, exhaustive, gosec, ...), performance (gocritic's performance checks, perfsprint, modernize, intrange, unconvert) and import boundaries (depguard) | `services/.golangci.yml` |
 | Rust (`crates/`, `apps/desktop/src-tauri/`) | rustfmt | clippy: `all`, `pedantic` and `perf`, plus picked nursery and restriction rules (`redundant_clone`, `needless_collect`, `unwrap_used`, `dbg_macro`, ...), all with `-D warnings` | `[workspace.lints]` in `Cargo.toml` |
-| TypeScript and React (`packages/`, `apps/client/`, `tools/`, `e2e/web/`) | Biome | Oxlint with type-aware rules (tsgolint): the `correctness`, `suspicious` and `perf` groups, React and hooks rules, promise and import rules, and the import boundaries. Biome lints the CSS and JSON | `.oxlintrc.json`, `biome.json` |
+| TypeScript and React (`packages/`, `apps/client/`, `apps/landing/`, `tools/`, `e2e/web/`) | Biome | Oxlint with type-aware rules (tsgolint): the `correctness`, `suspicious` and `perf` groups, React and hooks rules, promise and import rules, and the import boundaries. Biome lints the CSS and JSON | `.oxlintrc.json`, `biome.json` |
 | Swift (`apps/apple/`, `e2e/apple/`) | swift format | SwiftLint (`--strict`) | `apps/apple/.swift-format`, `apps/apple/.swiftlint.yml` |
 | Python (`sidecars/sandbox/`) | ruff format | ruff: bugs, async, performance, security, annotations | `pyproject.toml` |
 | Protobuf (`proto/`) | buf format | buf lint (`STANDARD`), buf breaking (`PACKAGE`) | `proto/buf.yaml` |
@@ -160,6 +160,7 @@ Affected lanes (`tools/affected/affected.sh`):
 | `services/`, `deploy/` | go, e2e |
 | `crates/`, `Cargo.*`, `.cargo/` | rust, apple, desktop, ts, e2e |
 | `packages/`, `apps/client/`, `tools/`, pnpm, Oxlint and Biome config | ts, desktop, e2e |
+| `apps/landing/` | ts |
 | `apps/desktop/` | desktop |
 | `apps/apple/` | apple |
 | `sidecars/` | python, e2e |

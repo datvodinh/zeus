@@ -16,6 +16,7 @@ while IFS= read -r f; do
     services/*|deploy/*) add go; add e2e ;;
     crates/*|Cargo.toml|Cargo.lock|.cargo/*) add rust; add apple; add desktop; add ts; add e2e ;;
     packages/*|apps/client/*|tools/*|package.json|pnpm-*|biome.json|.oxlintrc.json|tsconfig.base.json) add ts; add desktop; add e2e ;;
+    apps/landing/*) add ts ;;
     apps/desktop/*) add desktop ;;
     apps/apple/*) add apple ;;
     sidecars/*) add python; add e2e ;;

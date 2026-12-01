@@ -33,7 +33,7 @@ cargo-deny = "0.22.0"
 "cargo:wasm-bindgen-cli" = "0.2.130"
 
 [monorepo]
-config_roots = ["deploy", "services", "crates", "packages", "apps/client", "apps/desktop", "apps/apple", "sidecars/sandbox", "proto", "design"]
+config_roots = ["deploy", "services", "crates", "packages", "apps/client", "apps/landing", "apps/desktop", "apps/apple", "sidecars/sandbox", "proto", "design"]
 
 [tasks.gen]
 description = "Run every generator (proto, tokens, components, Swift bindings for the core)"
