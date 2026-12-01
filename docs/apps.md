@@ -236,7 +236,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
   `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
-  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
+  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); the held row's
+  menu sits over a read-only preview of the chat (`ChatPreview`), which SwiftUI draws outside the screen, so the row
+  hands it the client, the model and the navigation itself (`ProjectHoldTests` holds a row); opening a chat
   sends `project.read` with the chat's cursor. Project Settings has the Mascot picker; New Project has the Mochi row
   (the twelve in a grid on the Mac). Until a project has a message its second line is its repositories.
 - **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
