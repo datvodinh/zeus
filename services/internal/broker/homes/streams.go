@@ -114,3 +114,18 @@ func (s *Service) emitted(ctx context.Context, f *pb.HostFrame) {
 		}
 	}
 }
+
+// catchUp has every app that follows a stream read what it lacks from the log: a computer that keeps streams is
+// back, and what an app asked for while it was away was not answered.
+func (s *Service) catchUp() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, subs := range s.subs {
+		for sub := range subs {
+			select {
+			case sub.Behind <- struct{}{}:
+			default:
+			}
+		}
+	}
+}

@@ -125,8 +125,10 @@ func (s *Service) Sync(ctx context.Context) {
 		h.sent, h.ready = sum, true
 		s.mu.Unlock()
 		if first {
-			// It also learns which streams the apps follow now.
+			// It also learns which streams the apps follow now, and an app that began to follow one of its streams
+			// while it was away reads it now.
 			go s.TellWatched(context.WithoutCancel(ctx))
+			s.catchUp()
 		}
 	}
 }

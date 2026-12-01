@@ -116,7 +116,8 @@ test("the coordinator's computer: move the project, and the chat waits while tha
 });
 
 test("Runs Threads off adds a computer for coordinators only; its tile counts the projects it hosts", async ({ app, broker }) => {
-  await broker.project("Billing web");
+  // Made before any computer: it waits for one that can run a coordinator.
+  const waiting = await broker.project("Billing web");
   await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   // The command is ready once it carries the setup code.
@@ -132,7 +133,8 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   await app.getByTestId("approve-add").click();
   const card = app.getByTestId("machine-card").filter({ hasText: name });
   await expect(card).toContainText("Coordinator");
-  await expect(card.getByTestId("coordinator-face")).toHaveText("0 projects");
+  // The project that waited takes the computer once it is approved.
+  await expect(card.getByTestId("coordinator-face")).toHaveText("1 project");
   // Approving sets the role first and the approval last, and the card shows the role as soon as it is set: wait for
   // the approval itself before a project is given this computer.
   let m: { id: string; role: string; status?: string } | undefined;
@@ -145,9 +147,9 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
     .toBe("approved");
   expect(m?.role).toBe("coordinator");
 
-  // A new project takes it, and its tile says so.
+  // A new project takes it too, and its tile says so.
   const p = await broker.project("Website", { coordinatorMachine: m?.id });
-  await expect(card.getByTestId("coordinator-face")).toHaveText("1 project");
+  await expect(card.getByTestId("coordinator-face")).toHaveText("2 projects");
   await card.click();
   await expect(app.getByTestId("machine-hosts")).toContainText("Website");
   // Turn Runs Threads on again: it takes threads, and still hosts the project.
@@ -158,5 +160,5 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   const after = await broker.do<Machines>({ machineList: {} });
   const now = after.machines.machines?.find((x) => x.name === name);
   expect(now?.role).not.toBe("coordinator");
-  expect(now?.hostedProjects).toEqual([p]);
+  expect((now?.hostedProjects ?? []).toSorted()).toEqual([waiting, p].toSorted());
 });

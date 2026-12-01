@@ -138,8 +138,9 @@ reads where it goes and passes the body on unread). The first frames are `hello`
 A new project keeps its records on its coordinator's computer (ADR 0007): the one you chose, or, when you named
 none, the one its coordinator would take at its first turn (the first connected computer that has the host's
 harness, one paired for coordinators before the others). The project is created there, so the broker holds nothing
-of it even before its first message. Only when no computer can take it yet does the broker hold the new project,
-and carry it over later ([below](#a-project-the-broker-held)).
+of it even before its first message. Only when no computer can take it yet does the broker hold the new project. It
+takes the first computer that can host as soon as one connects, with no message from you, and is carried there
+([below](#a-project-the-broker-held)): the broker holds a project only for want of a computer.
 The computer runs the project side on its own database ([machines.md](machines.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
 `-records-on-host=false` turns this off: new projects are then created in the broker's database.
@@ -170,7 +171,7 @@ sequenceDiagram
 | --- | --- | --- |
 | An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `daemon/relay.go` |
 | The lists that span projects (projects, approvals, questions, usage) | The broker's own list plus each such computer's. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `gateway/usage.go` |
-| A project whose computer is off | The broker keeps the project's row as that computer last sent it (`project_homes.project`), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again | `homes.AwayProjects`, `homes.MachineGone`, `daemon/host/mirror.go` |
+| A project whose computer is off | The broker keeps the project's row as that computer last sent it (`project_homes.project`), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again, and an app that began to follow one of the project's streams meanwhile reads it then | `homes.AwayProjects`, `homes.MachineGone`, `homes.catchUp`, `daemon/host/mirror.go` |
 | HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/passed.go`, `homes.Pass`, `daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
 | The screen of a run of the project | Shown by the broker, as every screen: frames go from the computer that runs the thread to the apps that watch, and are stored nowhere. The broker asks the project's computer which computer and thread the run is on (`run.info`), and has it write who drives into the thread (`stream.append`). The still for the thread's cover goes to the project's computer | `homes/screens.go`, `side.Elsewhere`, `Routed.FromMachine` |
 | Git for the project: pull requests and a thread's changes | The project's computer asks the broker for what only the broker has, the GitHub App: tokens and each read or change of a repository cross as `control.call` (`github.*`). A thread's changes are asked of the computer that ran it (`diff_get`), and its answer goes back to the computer that asked | `seam/remote/github.go`, `homes.toMachine` |
@@ -214,7 +215,8 @@ sequenceDiagram
   `thread:`). Rows cross as JSON of the row and are read back into the same columns, so both ends must be on the
   same schema version; the broker does not start otherwise. An event keeps its seq, so an app's place in a stream
   still holds. Blobs (file versions, checkpoints, covers, step pictures) are opened with the broker's key and sealed
-  with the computer's. Leases, your computers, settings and usage stay: they are the control side's.
+  with the computer's. Leases, your computers, settings and usage stay: they are the control side's. The two settings the project side
+  keeps for one project (the day and the words of its last daily brief) go with it.
 - **Nothing changes on the way.** The broker reads, sends and deletes inside one transaction that locks the
   project's rows, so a write waits and then finds the project gone. A request about the project meanwhile waits for
   it to arrive and is answered by its computer (a small project takes well under a second); after 20 seconds it is
