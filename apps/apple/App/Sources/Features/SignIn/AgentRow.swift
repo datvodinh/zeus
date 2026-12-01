@@ -3,7 +3,8 @@ import DesignSystem
 import SwiftUI
 
 /// The Agent row on top of the model picker (design system 59): a system menu of the agents, each with what it is
-/// signed in to. One with no sign-in and no key is off. Choosing one only changes the list under the row.
+/// signed in to. One with no sign-in from the app can still be chosen: its own sign-in on the computer may work, and a
+/// thread asks for the sign-in when it needs one. Choosing one only changes the list under the row.
 struct AgentRow: View {
     @Environment(Client.self) private var client
     let agents: [String]
@@ -22,7 +23,6 @@ struct AgentRow: View {
                         if let login { Text(SignIn.signedIn(login) ? SignIn.summary(login) : "Not signed in") }
                         if a == agent { Image(systemName: "checkmark") }
                     }
-                    .disabled(login != nil && !SignIn.signedIn(login))
                     .accessibilityIdentifier("agent-\(a)")
                 }
             } label: {
