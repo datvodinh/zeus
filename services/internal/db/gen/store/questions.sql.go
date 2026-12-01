@@ -166,6 +166,41 @@ func (q *Queries) QuestionByApproval(ctx context.Context, approvalID pgtype.Text
 	return i, err
 }
 
+const questionsOfProject = `-- name: QuestionsOfProject :many
+SELECT id, project_id, thread_id, run_id, source, approval_id, body, state, created_at, answered_at FROM questions WHERE project_id = $1 ORDER BY created_at
+`
+
+func (q *Queries) QuestionsOfProject(ctx context.Context, projectID string) ([]Question, error) {
+	rows, err := q.db.Query(ctx, questionsOfProject, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Question
+	for rows.Next() {
+		var i Question
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ThreadID,
+			&i.RunID,
+			&i.Source,
+			&i.ApprovalID,
+			&i.Body,
+			&i.State,
+			&i.CreatedAt,
+			&i.AnsweredAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setQuestion = `-- name: SetQuestion :one
 UPDATE questions SET state = $2, body = $3, answered_at = now() WHERE id = $1 AND state = 'open' RETURNING id, project_id, thread_id, run_id, source, approval_id, body, state, created_at, answered_at
 `

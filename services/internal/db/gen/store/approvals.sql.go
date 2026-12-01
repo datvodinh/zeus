@@ -11,6 +11,42 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const approvalsOfProject = `-- name: ApprovalsOfProject :many
+SELECT id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at FROM approvals WHERE project_id = $1 ORDER BY created_at
+`
+
+func (q *Queries) ApprovalsOfProject(ctx context.Context, projectID pgtype.Text) ([]Approval, error) {
+	rows, err := q.db.Query(ctx, approvalsOfProject, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Approval
+	for rows.Next() {
+		var i Approval
+		if err := rows.Scan(
+			&i.ID,
+			&i.RunID,
+			&i.ThreadID,
+			&i.ProjectID,
+			&i.Pattern,
+			&i.Body,
+			&i.Status,
+			&i.DecidedBy,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.DecidedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createApproval = `-- name: CreateApproval :one
 INSERT INTO approvals (id, run_id, thread_id, project_id, pattern, body, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, run_id, thread_id, project_id, pattern, body, status, decided_by, created_at, expires_at, decided_at

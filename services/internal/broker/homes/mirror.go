@@ -129,6 +129,8 @@ func (s *Service) Sync(ctx context.Context) {
 			// while it was away reads it now.
 			go s.TellWatched(context.WithoutCancel(ctx))
 			s.catchUp()
+			// And the broker reads what that computer's Inbox and list of projects hold that it has not.
+			go s.readShared(context.WithoutCancel(ctx), h.d.ID)
 		}
 	}
 }

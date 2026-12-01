@@ -98,6 +98,13 @@ func TestAProjectWhoseComputerIsOff(t *testing.T) {
 		return p != nil && p.CoordinatorState == "ready" && p.GetLastMessage().GetAtMs() > 0
 	})
 
+	// What the broker stores of the row has none of the words said in the project.
+	for _, words := range []string{"Plan the launch", "Here is the plan"} {
+		if n := b.Strings(`SELECT count(*)::text FROM project_homes WHERE position(convert_to($1, 'UTF8') in project) > 0`, words); n[0] != "0" {
+			t.Fatalf("%q is in the row the broker stores", words)
+		}
+	}
+
 	host.Proc.Stop()
 	app.Wait("projects", 20*time.Second, "the project is away", func(ev *pb.StreamEvent) bool {
 		p := ev.GetProjectChanged().GetProject()

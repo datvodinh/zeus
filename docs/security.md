@@ -210,7 +210,8 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
 - **What the project side asks the control side** (`control.call`) is the seam: a model login or a named secret for
   a run it holds (the broker sends such leases to the computers that run the work today), a shared sign-in sealed
   for the computer that needs it, model lists, a push to your phones. The broker stores no conversation of such a
-  project; its `inbox` and `projects` events still pass into the broker's own streams.
+  project. Its `inbox` and `projects` events pass through the broker's streams of those names and are kept in the
+  broker's memory only, and the row the broker stores for the list of projects has no words of its last message.
 - **What the control side asks the project side** (`side.call`) is the other way round: one thread or run row, a
   thread's state or the sign-in it waits for, a run to stop, how many runs a computer has. The broker reads back only
   what it asked for and keeps none of it; no message, tool call or file crosses in such a call.

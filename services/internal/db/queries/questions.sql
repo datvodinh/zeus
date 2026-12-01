@@ -16,3 +16,6 @@ SELECT * FROM questions WHERE state = 'open' AND thread_id = $1 ORDER BY created
 
 -- name: SetQuestion :one
 UPDATE questions SET state = $2, body = $3, answered_at = now() WHERE id = $1 AND state = 'open' RETURNING *;
+
+-- name: QuestionsOfProject :many
+SELECT * FROM questions WHERE project_id = $1 ORDER BY created_at;
