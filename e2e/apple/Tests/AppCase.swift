@@ -36,13 +36,17 @@ class AppCase: XCTestCase {
     @discardableResult
     func launch(
         signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
-        keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil
+        keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil,
+        appearance: String? = nil, accent: String? = nil
     ) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
         a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"
         if let textSize { a.launchEnvironment["E2E_TEXT_SIZE"] = "\(textSize)" }
+        // Dark with the default accent unless a test asks for another look (Account > Appearance).
+        if let appearance { a.launchEnvironment["E2E_APPEARANCE"] = appearance }
+        if let accent { a.launchEnvironment["E2E_ACCENT"] = accent }
         if let state { a.launchArguments += ["-state", state] }
         if let slow { a.launchArguments += ["-slow", "\(slow)"] }
         if keepCache { a.launchEnvironment["E2E_KEEP_CACHE"] = "1" }

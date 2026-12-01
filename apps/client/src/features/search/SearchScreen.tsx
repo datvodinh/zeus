@@ -36,7 +36,7 @@ export function SearchScreen() {
             placeholder="Projects and threads"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            style={{ flex: 1, minWidth: 0, fontSize: 17, color: "#fff", outline: "none" }}
+            style={{ flex: 1, minWidth: 0, fontSize: 17, color: "var(--l1)", outline: "none" }}
             autoFocus
           />
         </label>

@@ -37,13 +37,13 @@
   stroke-width: 1.7;
 }
 .gmark.open {
-  color: var(--native-color-git-open);
+  color: var(--git-open);
 }
 .gmark.merged {
-  color: var(--native-color-git-merged);
+  color: var(--git-merged);
 }
 .gmark.closed {
-  color: var(--native-color-git-closed);
+  color: var(--git-closed);
 }
 .gitrow {
   display: flex;
@@ -134,13 +134,13 @@
   font-weight: 600;
 }
 .gword.open {
-  color: var(--native-color-git-open);
+  color: var(--git-open);
 }
 .gword.merged {
-  color: var(--native-color-git-merged);
+  color: var(--git-merged);
 }
 .gword.closed {
-  color: var(--native-color-git-closed);
+  color: var(--git-closed);
 }
 .gword.draft {
   color: var(--l2);
@@ -215,8 +215,8 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--native-color-git-closed);
-  color: #fff;
+  background: var(--git-closed);
+  color: var(--on-red);
   display: grid;
   place-items: center;
   flex: none;

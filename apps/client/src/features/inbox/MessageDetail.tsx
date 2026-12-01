@@ -39,7 +39,7 @@ export function MessageDetail({ a, held, onDone }: { a: ApprovalVm; held: boolea
               <button
                 type="button"
                 className="v"
-                style={{ color: "#fff" }}
+                style={{ color: "var(--l1)" }}
                 onClick={() => navigate(`/t/${a.fromThread}`)}
               >
                 {a.fromTitle}
@@ -52,7 +52,7 @@ export function MessageDetail({ a, held, onDone }: { a: ApprovalVm; held: boolea
               <button
                 type="button"
                 className="v"
-                style={{ color: "#fff" }}
+                style={{ color: "var(--l1)" }}
                 onClick={() => navigate(`/t/${a.thread}`)}
               >
                 {a.threadTitle}

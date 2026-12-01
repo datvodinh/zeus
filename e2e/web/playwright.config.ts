@@ -29,6 +29,8 @@ export default defineConfig({
   globalSetup: "./setup.ts",
   use: {
     viewport: { width: 1360, height: 860 },
+    // Settings > Appearance defaults to System: the tests and pictures run on a dark computer unless one says otherwise.
+    colorScheme: "dark",
     launchOptions: { executablePath: chromium() },
     trace: "off",
   },

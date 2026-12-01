@@ -44,12 +44,12 @@
   font-size: 13px;
   font-weight: 500;
   background: var(--fill3);
-  color: #fff;
+  color: var(--l1);
   white-space: nowrap;
 }
 .mbtn.pri {
-  background: #fff;
-  color: #000;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .mbtn.dest {
   color: var(--red);

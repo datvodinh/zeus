@@ -4,7 +4,7 @@
   height: 900px;
   position: relative;
   overflow: hidden;
-  background: #2a2a2d;
+  background: var(--bg3);
 }
 .mbar {
   height: 28px;
@@ -15,7 +15,7 @@
   font-size: 13px;
   font-weight: 500;
   letter-spacing: -0.08px;
-  color: rgb(255 255 255 / 88%);
+  color: rgb(var(--ov) / calc(88% * var(--ovk)));
   position: relative;
   z-index: 5;
 }
@@ -29,12 +29,12 @@
   width: 1360px;
   height: 820px;
   border-radius: 26px;
-  background: #161618;
+  background: var(--bg);
   overflow: hidden;
   box-shadow:
-    0 0 0 0.5px rgb(255 255 255 / 14%),
-    0 40px 100px rgb(0 0 0 / 70%),
-    0 10px 30px rgb(0 0 0 / 50%);
+    0 0 0 0.5px rgb(var(--ov) / calc(14% * var(--ovk))),
+    0 40px 100px rgb(var(--shade) / calc(70% * var(--shk))),
+    0 10px 30px rgb(var(--shade) / calc(50% * var(--shk)));
   display: flex;
   font-size: 13px;
   line-height: 18px;
@@ -52,9 +52,9 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: #3a3a3c;
+  background: var(--bg4);
   display: block;
-  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 12%);
+  box-shadow: inset 0 0 0 0.5px rgb(var(--ov) / calc(12% * var(--ovk)));
 }
 .side {
   position: absolute;
@@ -68,13 +68,13 @@
   flex-direction: column;
   gap: 2px;
   z-index: 10;
-  background: rgb(44 44 48 / 62%);
+  background: var(--glass);
   -webkit-backdrop-filter: blur(30px) saturate(170%);
   backdrop-filter: blur(30px) saturate(170%);
   box-shadow:
-    inset 0 0.5px 0 rgb(255 255 255 / 18%),
-    inset 0 0 0 0.5px rgb(255 255 255 / 8%),
-    0 6px 20px rgb(0 0 0 / 30%);
+    inset 0 0.5px 0 rgb(var(--hi) / 18%),
+    inset 0 0 0 0.5px rgb(var(--ov) / calc(8% * var(--ovk))),
+    0 6px 20px rgb(var(--shade) / calc(30% * var(--shk)));
 }
 .side .h {
   font-size: 11px;
@@ -100,10 +100,10 @@
   color: var(--l2);
 }
 .side a.on {
-  background: rgb(255 255 255 / 13%);
+  background: rgb(var(--ov) / calc(13% * var(--ovk)));
 }
 .side a.on .i {
-  color: #fff;
+  color: var(--l1);
 }
 .side a .n {
   margin-left: auto;

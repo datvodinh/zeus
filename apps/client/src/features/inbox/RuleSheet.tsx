@@ -37,7 +37,7 @@ export function RuleSheet({
     <Sheet title="New Rule" onClose={onClose}>
       <input
         className="field-in mono"
-        style={{ height: 40, fontSize: 13, color: "#fff" }}
+        style={{ height: 40, fontSize: 13, color: "var(--l1)" }}
         aria-label="Pattern"
         value={pattern}
         onChange={(e) => setPattern(e.target.value)}

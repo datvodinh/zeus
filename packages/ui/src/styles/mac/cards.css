@@ -85,11 +85,11 @@
   margin: 8px 6px 0;
 }
 .card.inv {
-  background: #fff;
-  color: #000;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .card.inv small {
-  color: rgb(0 0 0 / 55%);
+  color: color-mix(in srgb, currentcolor 55%, transparent);
 }
 .card.row {
   flex-direction: row;
@@ -107,8 +107,8 @@
   flex: none;
 }
 .card.inv.row .bi {
-  background: #000;
-  color: #fff;
+  background: var(--on-accent);
+  color: var(--accent);
 }
 .card.row .tx {
   display: flex;
@@ -142,7 +142,7 @@
   padding: 6px 24px 24px;
 }
 .mcard {
-  background: rgb(255 255 255 / 5%);
+  background: rgb(var(--ov) / calc(5% * var(--ovk)));
   border-radius: 20px;
   padding: 8px 8px 12px;
   display: flex;
@@ -158,7 +158,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 10;
   margin-bottom: 8px;
-  background: rgb(255 255 255 / 6%);
+  background: rgb(var(--ov) / calc(6% * var(--ovk)));
   display: grid;
   place-items: center;
   position: relative;
@@ -199,7 +199,7 @@
   color: var(--l2);
 }
 .mcard.sel {
-  box-shadow: inset 0 0 0 2px #fff;
+  box-shadow: inset 0 0 0 2px var(--l1);
 }
 .card .face .pillx,
 .mcard .face .pillx {
@@ -207,7 +207,7 @@
   right: auto;
 }
 .card.sel {
-  box-shadow: inset 0 0 0 2px #fff;
+  box-shadow: inset 0 0 0 2px var(--l1);
 }
 .card .t b {
   font-size: 14px;

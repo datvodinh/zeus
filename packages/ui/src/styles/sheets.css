@@ -2,7 +2,7 @@
 .dim {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 45%);
+  background: rgb(var(--shade) / calc(45% * var(--shk)));
   z-index: 50;
 }
 .sheet {
@@ -22,12 +22,12 @@
   right: 8px;
   bottom: 8px;
   border-radius: 38px 38px 48px 48px;
-  background: rgb(44 44 48 / 72%);
+  background: color-mix(in srgb, var(--bg3) 72%, transparent);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   backdrop-filter: blur(30px) saturate(180%);
   box-shadow:
-    inset 0 0.5px 0 rgb(255 255 255 / 25%),
-    0 20px 60px rgb(0 0 0 / 60%);
+    inset 0 0.5px 0 rgb(var(--hi) / 25%),
+    0 20px 60px rgb(var(--shade) / calc(60% * var(--shk)));
 }
 .sheet .grab {
   width: 36px;
@@ -44,7 +44,7 @@
   background: var(--bg3);
 }
 .sheet.part .grp {
-  background: rgb(255 255 255 / 7%);
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
 }
 .under {
   transform: scale(0.93) translateY(10px);
