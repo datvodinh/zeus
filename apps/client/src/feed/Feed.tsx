@@ -19,6 +19,7 @@ import { useClient } from "../hooks/useClient.ts";
 import { clock } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
 import { toast } from "../lib/toast.ts";
+import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
 import { tagged } from "./tagged.tsx";
 
@@ -186,7 +187,7 @@ function renderRow(r: Row, at: At): ReactNode {
                 : r.authorName || "Coordinator"
           }
           time={clock(r.tsMs)}
-          text={tagged(r.text, at)}
+          text={markdown(r.text, at)}
         >
           <OutputChips outputs={r.outputs} project={at.project} at={at} />
         </CoordinatorMessage>
@@ -201,7 +202,7 @@ function renderRow(r: Row, at: At): ReactNode {
     case "agent":
       return (
         <div className="ctext" data-testid="agent-text">
-          {tagged(r.text, at)}
+          {markdown(r.text, at)}
         </div>
       );
     case "thought":
@@ -248,7 +249,7 @@ function renderRow(r: Row, at: At): ReactNode {
     case "finished":
       return (
         <div className="col" style={{ gap: 8 }} data-testid="finished">
-          {r.summary && (r.failed || !at.inThread) && <div className="ctext">{r.summary}</div>}
+          {r.summary && (r.failed || !at.inThread) && <div className="ctext">{markdown(r.summary)}</div>}
           <OutputChips outputs={r.outputs} project={at.project} at={at} />
         </div>
       );
@@ -297,7 +298,7 @@ function Decision({ d, stream }: { d: Extract<Item, { type: "decision" }>; strea
   const answered = d.chosen >= 0;
   return (
     <div className="col" style={{ gap: 8 }} data-testid="decision">
-      <div className="ctext">{d.question}</div>
+      <div className="ctext">{markdown(d.question)}</div>
       <div className="chips">
         {d.options.map((o, i) => (
           <button

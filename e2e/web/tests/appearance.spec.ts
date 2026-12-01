@@ -39,7 +39,7 @@ test("Appearance: System follows the computer, a choice applies at once, moves n
   await expect(mode.getByRole("tab", { name: "System" })).toHaveAttribute("aria-selected", "true");
   await expect(app.getByTestId("accent-default")).toHaveAttribute("aria-checked", "true");
   expect((await look(app)).theme).toBe("light");
-  expect((await look(app)).bg).toBe("rgb(244, 244, 246)");
+  expect((await look(app)).bg).toBe("rgb(255, 255, 255)");
   await app.emulateMedia({ colorScheme: "dark" });
   await expect.poll(async () => (await look(app)).theme).toBe("dark");
   expect((await look(app)).bg).toBe("rgb(22, 22, 24)");

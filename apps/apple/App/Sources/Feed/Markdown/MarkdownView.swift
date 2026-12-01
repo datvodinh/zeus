@@ -1,0 +1,191 @@
+import DesignSystem
+import SwiftUI
+
+/// A message's Markdown in blocks (design system 58): headings, lists, tasks, code, quotes, tables and rules, with
+/// 10 between blocks. Paragraph lines sit close (2 between them), and a heading has a little more air above it.
+/// With a project, the threads, pull requests and commits a line names are drawn as tags, as in plain prose.
+struct MarkdownView: View {
+    let text: String
+    var project: String?
+    /// The body size: 21 for the coordinator's prose, 19 for other chat text.
+    var size: CGFloat = Theme.mac ? 14 : 21
+
+    var body: some View {
+        MarkdownStack(blocks: MarkdownBlocks.parse(text), project: project, size: size)
+    }
+}
+
+struct MarkdownStack: View {
+    let blocks: [MarkdownBlock]
+    let project: String?
+    let size: CGFloat
+
+    private var gap: CGFloat { Theme.mac ? 3 : 2 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.mac ? 8 : 10) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { n, b in
+                block(b).padding(.top, n > 0 && b.isHeading ? 6 : 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private func block(_ b: MarkdownBlock) -> some View {
+        switch b {
+        case .heading(let level, let t):
+            words(t)
+                .font(.scaled(size: headSize(level), weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .accessibilityAddTraits(.isHeader)
+        case .para(let t):
+            words(t).font(.scaled(size: size)).lineSpacing(gap).foregroundStyle(Theme.text)
+        case .list(let items):
+            list(items)
+        case .code(let lang, let t):
+            code(lang, t)
+        case .quote(let inner):
+            AnyView(MarkdownStack(blocks: inner, project: project, size: size))
+                .opacity(0.72)
+                .padding(.leading, 15)
+                .overlay(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(Theme.text4).frame(width: 3)
+                }
+                .accessibilityIdentifier("markdown-quote")
+        case .table(let head, let align, let rows):
+            MarkdownTable(head: head, align: align, rows: rows, size: size)
+        case .rule:
+            Rectangle().fill(Theme.sep).frame(height: 1).padding(.vertical, 4)
+        }
+    }
+
+    /// Headings step down from a little over the body size; from the third level they are the body size in semibold.
+    private func headSize(_ level: Int) -> CGFloat {
+        switch level {
+        case 1: size + (Theme.mac ? 4 : 5)
+        case 2: size + 2
+        default: size
+        }
+    }
+
+    @ViewBuilder
+    private func words(_ t: String) -> some View {
+        Group {
+            if let project {
+                NamedText(text: t, project: project)
+            } else {
+                Text(InlineMarkdown.parse(t))
+            }
+        }
+        .tint(Theme.text)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func list(_ items: [MarkdownBlock.Item]) -> some View {
+        VStack(alignment: .leading, spacing: Theme.mac ? 4 : 6) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                HStack(alignment: .firstTextBaseline, spacing: Theme.mac ? 6 : 8) {
+                    marker(item)
+                    words(item.text)
+                        .font(.scaled(size: size))
+                        .lineSpacing(gap)
+                        .foregroundStyle(item.check == true ? Theme.text2 : Theme.text)
+                }
+                .padding(.leading, CGFloat(item.level) * (Theme.mac ? 16 : 22))
+            }
+        }
+        .accessibilityIdentifier("markdown-list")
+    }
+
+    @ViewBuilder
+    private func marker(_ item: MarkdownBlock.Item) -> some View {
+        if let done = item.check {
+            Image(systemName: done ? "checkmark.square.fill" : "square")
+                .font(.scaled(size: size - 3, weight: .medium))
+                .foregroundStyle(done ? Theme.text : Theme.text3)
+                .accessibilityLabel(done ? "Done" : "Not done")
+        } else {
+            Text(item.marker)
+                .font(.scaled(size: size))
+                .monospacedDigit()
+                .foregroundStyle(Theme.text2)
+                .frame(minWidth: Theme.mac ? 12 : 16, alignment: .trailing)
+        }
+    }
+
+    /// Code keeps its own lines: a long one scrolls sideways inside the block instead of wrapping.
+    private func code(_ lang: String, _ t: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if !lang.isEmpty {
+                Text(lang).font(.scaled(size: Theme.mac ? 11 : 13, weight: .medium)).foregroundStyle(Theme.text3)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(t.isEmpty ? " " : t)
+                    .font(Theme.F.code)
+                    .lineSpacing(2)
+                    .foregroundStyle(Theme.text)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: true, vertical: true)
+            }
+        }
+        .padding(Theme.mac ? 10 : 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.code))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("markdown-code")
+    }
+}
+
+/// A table: a semibold header row, a hairline between rows, columns as wide as their words up to a cap. A table
+/// wider than the message scrolls sideways inside its block.
+struct MarkdownTable: View {
+    let head: [String]
+    let align: [MarkdownBlock.Align]
+    let rows: [[String]]
+    let size: CGFloat
+
+    private var cap: CGFloat { Theme.mac ? 280 : 240 }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            Grid(alignment: .topLeading, horizontalSpacing: Theme.mac ? 16 : 20, verticalSpacing: 0) {
+                GridRow {
+                    ForEach(Array(head.enumerated()), id: \.offset) { n, c in cell(c, n, head: true) }
+                }
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    Rectangle().fill(Theme.sep).frame(height: 1).gridCellUnsizedAxes(.horizontal)
+                    GridRow {
+                        ForEach(Array(row.enumerated()), id: \.offset) { n, c in cell(c, n, head: false) }
+                    }
+                }
+            }
+            .padding(.horizontal, Theme.mac ? 10 : 14)
+            .padding(.vertical, 2)
+        }
+        .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.code))
+        .accessibilityIdentifier("markdown-table")
+    }
+
+    @ViewBuilder
+    private func cell(_ s: String, _ n: Int, head: Bool) -> some View {
+        let side = n < align.count ? align[n] : .leading
+        let text = Text(InlineMarkdown.parse(s))
+            .monospacedDigit()
+            .font(.scaled(size: size - 3, weight: head ? .semibold : .regular))
+            .foregroundStyle(Theme.text)
+            .tint(Theme.text)
+            .multilineTextAlignment(side == .center ? .center : side == .trailing ? .trailing : .leading)
+        Group {
+            // About half the type size a letter: a cell that would pass the cap wraps at it, a short one keeps its line.
+            if CGFloat(s.count) * (size - 3) * 0.5 > cap {
+                text.frame(width: cap, alignment: side == .trailing ? .trailing : .leading).fixedSize(horizontal: false, vertical: true)
+            } else {
+                text.fixedSize()
+            }
+        }
+        .padding(.vertical, Theme.mac ? 7 : 10)
+        .gridColumnAlignment(side == .center ? .center : side == .trailing ? .trailing : .leading)
+    }
+}

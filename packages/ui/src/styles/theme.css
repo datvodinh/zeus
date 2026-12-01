@@ -42,6 +42,8 @@
   /* Shadows and dims: black, half as strong in light. */
   --shade: 0 0 0;
   --shk: 1;
+  /* The chosen segment of a segmented control: raised gray in dark, white on the gray track in light. */
+  --seg-on: var(--bg4);
   --glass: color-mix(in srgb, var(--bg3) 52%, transparent);
   --glass-hi: rgb(255 255 255 / 14%);
   --hi: 255 255 255;
@@ -79,7 +81,8 @@
   --ov: 0 0 0;
   --ovk: 0.5;
   --shk: 0.5;
-  --glass: color-mix(in srgb, var(--bg2) 62%, transparent);
+  --seg-on: var(--bg);
+  --glass: color-mix(in srgb, var(--bg) 72%, transparent);
   --glass-hi: rgb(255 255 255 / 60%);
 }
 

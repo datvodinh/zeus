@@ -52,8 +52,14 @@ public enum Theme {
     public static let tint = Color(light: Tokens.nativeLightTint, dark: Tokens.nativeColorTint)
     /// The dim behind a sheet or a held message.
     public static let dim = Color(light: Tokens.nativeLightDim, dark: Tokens.nativeColorDim)
-    /// A soft shadow under something that floats. The same black in both modes.
-    public static let shadow = Tokens.nativeColorShadow
+    /// A soft shadow under something that floats. On the white page of light mode a third of it is enough: the full
+    /// black that lifts a panel off dark gray would smudge white.
+    public static let shadow = Color(light: Tokens.nativeLightShadow.opacity(0.32), dark: Tokens.nativeColorShadow)
+    /// Liquid Glass for bars, menus and floating panels. In light it carries a breath of gray (5%, far under the
+    /// 20% the design system allows), so glass has an edge on a white page instead of vanishing into it; in dark it
+    /// is the system's glass untouched.
+    public static var glass: Glass { .regular.tint(glassTint) }
+    static let glassTint = Color(light: Tokens.nativeLightOverlay.opacity(0.05), dark: Tokens.nativeColorOverlay.opacity(0))
     /// A mask's opaque part (only its alpha is used).
     public static let mask = Tokens.nativeColorShadow
     /// The page beside a picture in Full Screen, and text on it: dark in both modes.

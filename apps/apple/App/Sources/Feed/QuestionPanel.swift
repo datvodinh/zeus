@@ -70,7 +70,7 @@ struct QuestionPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(it.prompt)
                 .font(.scaled(size: 19))
-                .lineSpacing(6)
+                .lineSpacing(3)
                 .foregroundStyle(Theme.text2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16)
@@ -118,8 +118,8 @@ struct QuestionPanel: View {
                     if !o.detail.isEmpty {
                         Text(o.detail)
                             .font(.scaled(size: 16))
-                            .lineSpacing(5)
-                            .foregroundStyle(dim ? Theme.text3 : rec ? Theme.onAccent.opacity(0.62) : Theme.text2)
+                            .lineSpacing(2)
+                            .foregroundStyle(dim ? Theme.text3 : rec ? Theme.onAccent.opacity(0.85) : Theme.text2)
                             .lineLimit(2)
                     }
                 }
@@ -132,7 +132,7 @@ struct QuestionPanel: View {
                 } else if rec {
                     Text("Recommended")
                         .font(.scaled(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.onAccent.opacity(0.5))
+                        .foregroundStyle(Theme.onAccent.opacity(0.85))
                         .padding(.top, 3)
                 }
             }

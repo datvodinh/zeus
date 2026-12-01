@@ -174,7 +174,7 @@ struct ThreadLiveActivity: Widget {
                     }
                     Text(needs ? "\(ctx.state.line.isEmpty ? ctx.state.step : ctx.state.line) needs you" : ctx.state.step)
                         .font(.system(size: 13))
-                        .foregroundStyle(needs ? Look.onAccent.opacity(0.6) : Look.text2)
+                        .foregroundStyle(needs ? Look.onAccent.opacity(0.85) : Look.text2)
                         .lineLimit(1)
                     if !needs, ctx.state.total > 0 { Segments(state: ctx.state).padding(.top, 4) }
                 }

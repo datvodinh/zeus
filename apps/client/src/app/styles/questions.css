@@ -23,7 +23,7 @@
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: var(--l1);
+  background: var(--accent);
 }
 .qstep {
   color: var(--l3);
@@ -82,10 +82,10 @@
   color: var(--on-accent);
 }
 .qopt.rec small {
-  color: color-mix(in srgb, var(--on-accent) 62%, transparent);
+  color: color-mix(in srgb, var(--on-accent) 85%, transparent);
 }
 .qopt.rec .qrec {
-  color: color-mix(in srgb, var(--on-accent) 50%, transparent);
+  color: color-mix(in srgb, var(--on-accent) 85%, transparent);
 }
 .qrec {
   align-self: flex-start;

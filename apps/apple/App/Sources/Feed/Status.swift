@@ -97,7 +97,7 @@ struct ActivityCapsule: View {
         }
         .padding(.horizontal, 14)
         .frame(height: Theme.mac ? 30 : 36)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(Theme.glass.interactive(), in: .capsule)
     }
 }
 
@@ -192,7 +192,7 @@ struct StatusWords: View {
             MarkGlyph(mark: mark, ink: ink)
             text
                 .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
-                .foregroundStyle(ink ? Theme.onAccent.opacity(0.55) : strong ? Theme.text : Theme.text2)
+                .foregroundStyle(ink ? Theme.onAccent.opacity(0.85) : strong ? Theme.text : Theme.text2)
                 .lineLimit(1)
         }
     }
@@ -204,7 +204,7 @@ private struct StatusText: ViewModifier {
 
     func body(content: Content) -> some View {
         if inverted {
-            content.foregroundStyle(Theme.onAccent.opacity(0.55))
+            content.foregroundStyle(Theme.onAccent.opacity(0.85))
         } else if active {
             content.shimmer()
         } else {

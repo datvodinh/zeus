@@ -48,7 +48,7 @@ struct MarkdownDoc: View {
                 .padding(14)
                 .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.bg2))
         case .para:
-            Text(inline(b.text)).font(Theme.F.chat).lineSpacing(5).foregroundStyle(Theme.text)
+            Text(inline(b.text)).font(Theme.F.chat).lineSpacing(3).foregroundStyle(Theme.text)
         }
     }
 
@@ -143,7 +143,7 @@ struct PDFDoc: View {
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 12)
                     .frame(height: 28)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                     .padding(.bottom, 12)
                     .opacity(shown ? 1 : 0)
                     .animation(.easeOut(duration: 0.3), value: shown)

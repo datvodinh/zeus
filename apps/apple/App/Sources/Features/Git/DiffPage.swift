@@ -59,7 +59,7 @@ struct DiffPage: View {
         }
         .padding(.horizontal, 4)
         .frame(height: 56)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(Theme.glass.interactive(), in: .capsule)
         .padding(.bottom, 4)
     }
 
