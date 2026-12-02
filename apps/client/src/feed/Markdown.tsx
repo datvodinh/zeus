@@ -9,9 +9,9 @@ interface At {
   base: string;
 }
 
-// Code first, so marks inside it stay as typed; then links, bold, italic and strike.
+// Code first, so marks inside it stay as typed; then links, an address typed bare, bold, italic and strike.
 const mark =
-  /`([^`\n]+)`|\[([^\]\n]+)\]\((https?:[^)\s]+)\)|\*\*([^\n]+?)\*\*|__([^\n]+?)__|\*([^*\s][^*\n]*?)\*|\b_([^_\s][^_\n]*?)_\b|~~([^\n]+?)~~/g;
+  /`([^`\n]+)`|\b(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])|\[([^\]\n]+)\]\((https?:[^)\s]+)\)|\*\*([^\n]+?)\*\*|__([^\n]+?)__|\*([^*\s][^*\n]*?)\*|\b_([^_\s][^_\n]*?)_\b|~~([^\n]+?)~~/g;
 
 /** The inline marks of one stretch of words: code, links, bold, italic and strike. */
 function inline(text: string, key: string): ReactNode[] {
@@ -23,16 +23,23 @@ function inline(text: string, key: string): ReactNode[] {
     const k = `${key}.${n++}`;
     if (m[1] !== undefined) out.push(<code key={k}>{m[1]}</code>);
     else if (m[2] !== undefined)
+      // A bare address reads as code and opens like a link.
       out.push(
-        <a key={k} href={m[3]} target="_blank" rel="noreferrer">
-          {inline(m[2], k)}
+        <a key={k} className="md-url" href={m[2]} target="_blank" rel="noreferrer">
+          <code>{m[2]}</code>
         </a>,
       );
-    else if (m[4] !== undefined || m[5] !== undefined)
-      out.push(<strong key={k}>{inline(m[4] ?? m[5] ?? "", k)}</strong>);
-    else if (m[6] !== undefined || m[7] !== undefined)
-      out.push(<em key={k}>{inline(m[6] ?? m[7] ?? "", k)}</em>);
-    else out.push(<s key={k}>{inline(m[8] ?? "", k)}</s>);
+    else if (m[3] !== undefined)
+      out.push(
+        <a key={k} href={m[4]} target="_blank" rel="noreferrer">
+          {inline(m[3], k)}
+        </a>,
+      );
+    else if (m[5] !== undefined || m[6] !== undefined)
+      out.push(<strong key={k}>{inline(m[5] ?? m[6] ?? "", k)}</strong>);
+    else if (m[7] !== undefined || m[8] !== undefined)
+      out.push(<em key={k}>{inline(m[7] ?? m[8] ?? "", k)}</em>);
+    else out.push(<s key={k}>{inline(m[9] ?? "", k)}</s>);
     at = m.index + m[0].length;
   }
   if (at < text.length) out.push(text.slice(at));

@@ -95,7 +95,7 @@ var kindNames = map[protoreflect.Name]string{
 	"output_added": "output.added", "peer_message": "peer_message",
 	"brief_posted": "brief.posted", "computer": "computer", "usage": "usage.updated", "login_required": "login.required",
 	"host_changed": "coordinator.host_changed", "model_changed": "thread.model_changed", "quiet_line": "quiet_line",
-	"decision": "decision", "pull_request_changed": "pr.changed", "schedule_event": "schedule.event", "step": "step", "other": "other",
+	"decision": "decision", "pull_request_changed": "pr.changed", "schedule_event": "schedule.event", "step": "step", "relay": "relay", "other": "other",
 }
 
 // detailsOnly are the kinds shown only in Details, never in the conversation.

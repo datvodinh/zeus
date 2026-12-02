@@ -27015,6 +27015,132 @@ impl<'de> serde::Deserialize<'de> for Records {
         deserializer.deserialize_struct("protocol.v1.Records", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for Relay {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.thread.is_empty() {
+            len += 1;
+        }
+        if !self.thread_title.is_empty() {
+            len += 1;
+        }
+        if !self.text.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.Relay", len)?;
+        if !self.thread.is_empty() {
+            struct_ser.serialize_field("thread", &self.thread)?;
+        }
+        if !self.thread_title.is_empty() {
+            struct_ser.serialize_field("threadTitle", &self.thread_title)?;
+        }
+        if !self.text.is_empty() {
+            struct_ser.serialize_field("text", &self.text)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for Relay {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "thread",
+            "thread_title",
+            "threadTitle",
+            "text",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Thread,
+            ThreadTitle,
+            Text,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "thread" => Ok(GeneratedField::Thread),
+                            "threadTitle" | "thread_title" => Ok(GeneratedField::ThreadTitle),
+                            "text" => Ok(GeneratedField::Text),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = Relay;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.Relay")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<Relay, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut thread__ = None;
+                let mut thread_title__ = None;
+                let mut text__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Thread => {
+                            if thread__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("thread"));
+                            }
+                            thread__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::ThreadTitle => {
+                            if thread_title__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("threadTitle"));
+                            }
+                            thread_title__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Text => {
+                            if text__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("text"));
+                            }
+                            text__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(Relay {
+                    thread: thread__.unwrap_or_default(),
+                    thread_title: thread_title__.unwrap_or_default(),
+                    text: text__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.Relay", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for RelayCall {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -36737,6 +36863,9 @@ impl serde::Serialize for StreamEvent {
                 stream_event::Body::PullRequestChanged(v) => {
                     struct_ser.serialize_field("pullRequestChanged", v)?;
                 }
+                stream_event::Body::Relay(v) => {
+                    struct_ser.serialize_field("relay", v)?;
+                }
                 stream_event::Body::Other(v) => {
                     struct_ser.serialize_field("other", v)?;
                 }
@@ -36828,6 +36957,7 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
             "loginChanged",
             "pull_request_changed",
             "pullRequestChanged",
+            "relay",
             "other",
         ];
 
@@ -36878,6 +37008,7 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
             LoginStep,
             LoginChanged,
             PullRequestChanged,
+            Relay,
             Other,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -36945,6 +37076,7 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
                             "loginStep" | "login_step" => Ok(GeneratedField::LoginStep),
                             "loginChanged" | "login_changed" => Ok(GeneratedField::LoginChanged),
                             "pullRequestChanged" | "pull_request_changed" => Ok(GeneratedField::PullRequestChanged),
+                            "relay" => Ok(GeneratedField::Relay),
                             "other" => Ok(GeneratedField::Other),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -37285,6 +37417,13 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
                                 return Err(serde::de::Error::duplicate_field("pullRequestChanged"));
                             }
                             body__ = map_.next_value::<::std::option::Option<_>>()?.map(stream_event::Body::PullRequestChanged)
+;
+                        }
+                        GeneratedField::Relay => {
+                            if body__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("relay"));
+                            }
+                            body__ = map_.next_value::<::std::option::Option<_>>()?.map(stream_event::Body::Relay)
 ;
                         }
                         GeneratedField::Other => {

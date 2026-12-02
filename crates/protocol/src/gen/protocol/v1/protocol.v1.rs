@@ -1675,7 +1675,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -1758,6 +1758,8 @@ pub mod stream_event {
         LoginChanged(super::LoginChanged),
         #[prost(message, tag="48")]
         PullRequestChanged(super::PullRequestChanged),
+        #[prost(message, tag="49")]
+        Relay(super::Relay),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -1854,6 +1856,20 @@ pub struct ForwardRef {
     /// The copy's id in the thread's stream.
     #[prost(string, tag="3")]
     pub message: ::prost::alloc::string::String,
+}
+/// Relay is a message between the coordinator and a thread, kept in the sender's own stream so both sides of the
+/// exchange can be read (v1.48). In a project chat: the coordinator's message to `thread`. In a thread: the
+/// thread's message to the coordinator (`thread` is empty). The receiving side has its own event: a UserMessage
+/// with author coordinator in the thread, a ChatMessage with author thread in the chat.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Relay {
+    /// The thread the coordinator wrote to; empty in a thread's stream, where the coordinator is the receiver.
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub thread_title: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub text: ::prost::alloc::string::String,
 }
 /// UserMessage is your message inside a thread.
 #[derive(Clone, PartialEq, ::prost::Message)]

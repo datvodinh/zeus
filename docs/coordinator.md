@@ -186,6 +186,7 @@ that holds the wake, and appends them to the project chat stream (`coordEvents` 
 | Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs` argument), text after that call is the host narrating what it did and is left out, so each message gets one reply |
 | Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the broker puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
 | Thread posts | A worker's `message_coordinator` text (at most 280 characters) is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it |
+| Relays | The coordinator's `message_thread` text is also a `relay` event in the chat, with the thread's id and title: the chat shows it as "Sent to Fix currency", one line that opens to the message. The thread has it as a `user.message` with `author: coordinator` ("From the coordinator") |
 
 The brief keeps answers short (contract 19): the outcome first in three sentences at most, anything longer in a file
 with one line saying what is in it, a summary as one line per thread led by its tag, never repeating what a thread
@@ -229,7 +230,7 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 | --- | --- |
 | `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model` |
-| `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
+| `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([threads.md](threads.md#questions)); your answer comes back as `decision.answered` |

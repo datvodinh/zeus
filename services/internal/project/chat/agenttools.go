@@ -43,6 +43,8 @@ func (s *Coordinator) AgentTool(ctx context.Context, r store.Run, t store.Thread
 				return "", err
 			}
 		}
+		// The thread keeps its own side of the exchange: "Sent to coordinator" in its conversation.
+		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_Relay{Relay: &pb.Relay{Text: msg}}})
 		s.Wake(ctx, t.ProjectID, kind, s.host.Envelope(kind, t.ID, "thread", "relay", t.Title, msg))
 		return `{"ok":true}`, nil
 	case "ask_user":

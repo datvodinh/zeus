@@ -235,11 +235,11 @@ struct StreamingText: View {
         // A text still streaming changes with every word, so only a finished one is worth keeping parsed.
         Group {
             if streaming {
-                let attr =
-                    (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
+                let words = InlineMarkdown.chips(InlineMarkdown.styled(text, code: Theme.chatSize - (Theme.mac ? 2 : 3)))
                 TimelineView(.animation(paused: reduce)) { tl in
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
-                    Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(Theme.text.opacity(0.3 + 0.7 * p)))")
+                    Text("\(words)\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(Theme.text.opacity(0.3 + 0.7 * p)))")
+                        .textRenderer(TagRenderer())
                 }
             } else if MarkdownBlocks.has(text) {
                 MarkdownView(text: text, project: project)

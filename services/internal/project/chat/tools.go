@@ -94,11 +94,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		}
 		return out(map[string]bool{"ok": true})
 	case "message_thread":
-		id, err := s.Hub.Message(ctx, threads.Message{Thread: str("thread"), Text: str("text"), Trust: "coordinator", Name: "Coordinator", Steer: args["steer"] == true})
-		if err != nil {
-			return "", err
-		}
-		return out(map[string]string{"message": id})
+		return s.messageThread(ctx, project, str("thread"), str("text"), args["steer"] == true)
 	case "list_projects":
 		return s.listProjects(ctx, project)
 	case "message_project":
@@ -238,6 +234,8 @@ func (s *Coordinator) readThread(ctx context.Context, thread string, since uint6
 			}
 			userAt[ev.Id] = len(lines)
 			lines = append(lines, line)
+		case *pb.StreamEvent_Relay:
+			lines = append(lines, "to coordinator: "+b.Relay.Text)
 		case *pb.StreamEvent_ToolCall:
 			if b.ToolCall.Status == "in_progress" && b.ToolCall.Tool != nil {
 				lines = append(lines, "tool: "+b.ToolCall.Tool.Title)

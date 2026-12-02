@@ -25,7 +25,6 @@ struct FeedView: View {
     var workingSince: Int64 = 0
     /// The pull requests its messages may name.
     var pulls: [PullVm] = []
-    @State private var unfolded: Set<String> = []
 
     var body: some View {
         let deleting = MessageActions.shared.deleting
@@ -52,7 +51,7 @@ struct FeedView: View {
         let sight = FeedSight(
             inThread: inThread, compact: nav.compact, failedThread: live?.thread?.state == "failed",
             openThought: marks.openThought, turnMs: marks.turnMs, tagged: tagged, pulls: pulls)
-        let entries = FeedEntry.list(rows, layout: layout, unfolded: unfolded, sight: sight)
+        let entries = FeedEntry.list(rows, layout: layout, sight: sight)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         LazyVStack(alignment: .leading, spacing: 12) {
             ForEach(entries) { e in
@@ -60,15 +59,9 @@ struct FeedView: View {
                 // has to walk every row before it to place the ones on screen.
                 VStack(alignment: .leading, spacing: 12) {
                     if let ts = e.mark { TimeMark(ts: ts) }
-                    if e.notes > 0 {
-                        CoordinatorNotes(count: e.notes) {
-                            withAnimation(.easeOut(duration: 0.2)) { _ = unfolded.insert(e.id) }
-                        }
-                    } else if e.notes == 0 {
-                        FeedRowView(
-                            row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
-                            tagged: tagged, continued: layout.continued.contains(e.id))
-                    }
+                    FeedRowView(
+                        row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
+                        tagged: tagged, continued: layout.continued.contains(e.id))
                     if e.id == lastAgent { gitRow }
                 }
                 .id(e.anchor)
@@ -106,13 +99,11 @@ struct FeedView: View {
     }
 }
 
-/// Where the feed adds a time mark, which thread posts share the connector above them, and which runs of coordinator
-/// notes in a thread fold into one line (design system 28 and 46).
+/// Where the feed adds a time mark and which thread posts share the connector above them (design system 28 and 46).
+/// A coordinator's note in a thread is a relay row of its own (62), so nothing folds here.
 struct FeedLayout {
     var timeMarks: [String: Int64] = [:]
     var continued: Set<String> = []
-    var foldOf: [String: String] = [:]
-    var foldCount: [String: Int] = [:]
 
     /// Ten minutes between groups; UI tests shrink it (E2E_TIME_MARK_SECONDS) to show a time mark without waiting.
     nonisolated static var markGapMs: Int64 {
@@ -125,11 +116,9 @@ struct FeedLayout {
     init(rows: [FeedRow], inThread: Bool) {
         var lastTs: Int64?
         var lastPost = ""
-        var head = ""
         for r in rows {
             guard case .item(let it) = r else {
                 lastPost = ""
-                head = ""
                 continue
             }
             var marked = false
@@ -146,35 +135,7 @@ struct FeedLayout {
             } else {
                 lastPost = ""
             }
-            if inThread, case .you(_, _, _, _, let author, _, _) = it, author == "coordinator" {
-                if head.isEmpty { head = r.id }
-                foldOf[r.id] = head
-                foldCount[head, default: 0] += 1
-            } else {
-                head = ""
-            }
         }
-    }
-}
-
-/// A run of the coordinator's notes in a thread, folded: "2 messages from the coordinator ›".
-struct CoordinatorNotes: View {
-    let count: Int
-    let open: () -> Void
-
-    var body: some View {
-        Button(action: open) {
-            HStack(spacing: 6) {
-                Text(count == 1 ? "1 message from the coordinator" : "\(count) messages from the coordinator").foregroundStyle(Theme.text2)
-                Image(systemName: "chevron.right").font(.scaled(size: 13, weight: .semibold)).foregroundStyle(Theme.text3)
-            }
-            .font(.scaled(size: 16))
-            .frame(height: 22)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityIdentifier("coordinator-notes")
     }
 }
 
