@@ -3,9 +3,10 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The composer (design system 11): one glass row, 56 tall. + on the left, the text, then the mic and Send, which
-/// always keep their slots. It grows upward to six lines. Dictation fills the same message; while you answer a
-/// question in your own words, a chip names it above the text.
+/// The composer (design system 11 and 60): one glass row, 56 tall. + on the left, the text, then the mic and Send. On
+/// iPhone it is two rows while you write (the field has the cursor or words): the text on top, and under it +, the
+/// model capsule, the mic and Send. It grows upward to six lines. Dictation fills the same message; while you answer
+/// a question in your own words, a chip names it above the text.
 struct Composer: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
@@ -17,7 +18,7 @@ struct Composer: View {
     /// A turn is running: an empty field offers Stop in the send slot.
     var active = false
     var stop: (() async -> Void)?
-    /// The model capsule at the end of the field (design system 59). On iPhone it steps aside for your words.
+    /// The model capsule (design system 59): beside your words on the Mac and iPad, in the second row on iPhone.
     var modelPick: ModelPick?
     /// Sends the text, replying to the message id when it is not empty.
     let send: (String, String) async -> Bool
@@ -42,8 +43,11 @@ struct Composer: View {
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
         let ph = modelPick == nil ? placeholder : "Message"
-        // The Mac's and the iPad's bars have room for the capsule beside your words.
+        // The Mac's and the iPad's bars have room for the capsule beside your words. The iPhone's bar is one row at
+        // rest and two while you write: the words on top, then +, the capsule, the mic and Send.
         let roomy = !nav.compact || nav.desk
+        let tall = !roomy && (focused || typed || dictation.on)
+        let capsule = nav.answering == nil && editing == nil ? modelPick : nil
         VStack(alignment: .leading, spacing: 6) {
             if let q = quote {
                 QuoteChip(path: q.path, from: q.startLine, to: q.endLine) { Quotes.shared.held[quoted] = nil }
@@ -57,7 +61,7 @@ struct Composer: View {
             }
             if let project, nav.answering == nil { ComposerTray(project: project) }
             HStack(alignment: .bottom, spacing: 8) {
-                plus
+                if !tall { plus }
                 TextField(
                     ph, text: dictation.on ? .constant(joined) : $text,
                     prompt: Text(ph).foregroundStyle(Theme.text3), axis: .vertical
@@ -68,6 +72,7 @@ struct Composer: View {
                 .focused($focused)
                 .disabled(dictation.on)
                 .padding(.vertical, 8)
+                .padding(.horizontal, tall ? 8 : 0)
                 .frame(minHeight: 40)
                 .onSubmit(submit)
                 #if os(macOS)
@@ -79,11 +84,21 @@ struct Composer: View {
                     }
                 #endif
                 .accessibilityIdentifier("composer")
-                if let modelPick, nav.answering == nil, editing == nil, roomy || !(typed || dictation.on) {
-                    ModelCapsule(pick: modelPick)
+                if !tall {
+                    if roomy, let capsule { ModelCapsule(pick: capsule) }
+                    mic
+                    sendSlot(ready: ready)
                 }
-                mic
-                sendSlot(ready: ready)
+            }
+            if tall {
+                HStack(spacing: 8) {
+                    plus
+                    if let capsule { ModelCapsule(pick: capsule) }
+                    Spacer(minLength: 8)
+                    mic
+                    sendSlot(ready: ready)
+                }
+                .accessibilityIdentifier("composer-row")
             }
             if !dictation.error.isEmpty {
                 Text(dictation.error).font(Theme.F.footnote).foregroundStyle(Theme.text2)
@@ -93,6 +108,7 @@ struct Composer: View {
         .padding(nav.desk ? 5 : 8)
         .frame(minHeight: CGFloat(56).kit)
         .glassEffect(Theme.glass, in: .rect(cornerRadius: 28))
+        .animation(.snappy(duration: 0.2), value: tall)
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
         .padding(.horizontal, Theme.mac ? 20 : 16)
         .padding(.top, 8)
