@@ -1,7 +1,7 @@
 // Messages between the coordinator and a thread (design system 62): each side keeps its own line. The chat shows
 // "Sent to <thread>", the thread shows "From the coordinator" and "Sent to the coordinator"; a line opens in place
 // to the whole message. An address typed bare is drawn as code that opens it (61). With SHOTS=<dir> it saves pictures.
-import { expect, test } from "../support/stack.ts";
+import { expect, test } from "../../support/stack.ts";
 
 const note = "Use the EU rates from `rates.json`.\n\nSign in at https://rates.example.test:8443/setup. Then **re-run** the export.";
 
