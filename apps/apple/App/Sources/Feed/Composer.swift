@@ -98,7 +98,6 @@ struct Composer: View {
                     mic
                     sendSlot(ready: ready)
                 }
-                .accessibilityIdentifier("composer-row")
             }
             if !dictation.error.isEmpty {
                 Text(dictation.error).font(Theme.F.footnote).foregroundStyle(Theme.text2)
