@@ -180,12 +180,15 @@ final class PlanShotsTests: ShotCase {
         gone(el("plan-panel"))
 
         // The coordinator's two notes are relay lines (design system 62): folded, and one opens in place.
+        // The second one: the first sits right under the header's glass, where a touch lands on the bar.
         see(el("relay-received"), 30)
-        tap("relay-received")
+        let note = app.descendants(matching: .any).matching(identifier: "relay-received").element(boundBy: 1)
+        see(note)
+        press(note)
         see(el("relay-body"))
         try await Task.sleep(for: .seconds(1))
         shot("ThreadRelayOpen")
-        tap("relay-received")
+        press(note)
         gone(el("relay-body"))
         let origin = app.coordinate(withNormalizedOffset: .zero)
         for _ in 0..<2 {
