@@ -51,6 +51,8 @@ final class PlanShotsTests: ShotCase {
     func testPlanThreadsAndMessages() async throws {
         try XCTSkipUnless(shots)
         try XCTSkipIf(wide)
+        // Eleven boards and two waits on a running step: more than the four minutes a test gets by default.
+        executionTimeAllowance = 300
         let pid = try await broker.project("Billing web")
         try await broker.coordinator(Self.coordinator)
         try await broker.machine("linux-02", scenario: Self.worker)
@@ -180,17 +182,20 @@ final class PlanShotsTests: ShotCase {
         gone(el("plan-panel"))
 
         // The coordinator's two notes are relay lines (design system 62): folded, and one opens in place.
-        // The second one: the first sits right under the header's glass, where a touch lands on the bar.
+        // They are the thread's first rows, which the newer rows have pushed under the header and the screen
+        // strip: pull the conversation down to its top first, so the touch lands on the line.
         see(el("relay-received"), 30)
-        let note = app.descendants(matching: .any).matching(identifier: "relay-received").element(boundBy: 1)
-        see(note)
-        press(note)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for _ in 0..<2 {
+            origin.withOffset(CGVector(dx: 200, dy: 380)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 700)))
+        }
+        try await Task.sleep(for: .seconds(1))
+        tap("relay-received")
         see(el("relay-body"))
         try await Task.sleep(for: .seconds(1))
         shot("ThreadRelayOpen")
-        press(note)
+        tap("relay-received")
         gone(el("relay-body"))
-        let origin = app.coordinate(withNormalizedOffset: .zero)
         for _ in 0..<2 {
             origin.withOffset(CGVector(dx: 200, dy: 700)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 380)))
         }
