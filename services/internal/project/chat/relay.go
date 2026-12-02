@@ -24,7 +24,8 @@ func (s *Coordinator) messageThread(ctx context.Context, project, thread, text s
 		return "", err
 	}
 	s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_Relay{Relay: &pb.Relay{
-		Thread: t.ID, ThreadTitle: t.Title, Text: strings.TrimSpace(text)}}})
+		Thread: t.ID, ThreadTitle: t.Title, Text: strings.TrimSpace(text),
+	}}})
 	b, err := json.Marshal(map[string]string{"message": id})
 	return string(b), err
 }

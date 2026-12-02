@@ -102,20 +102,6 @@ func num(v any) float64 {
 	return f
 }
 
-func plural(n int, w string) string {
-	if n == 1 {
-		return "1 " + w
-	}
-	return fmt.Sprintf("%d %ss", n, w)
-}
-
-func harnessOfLogin(login string) string {
-	if i := strings.Index(login, ":"); i > 0 {
-		return login[:i]
-	}
-	return login
-}
-
 // The coordinator answers or delegates (contract section 14): a wake from your message gets readBudget read calls and
 // chatTurn to answer; other wakes get otherTurn. Delegating calls (start, message, decide, resolve, memory curation,
 // schedules) never count.
