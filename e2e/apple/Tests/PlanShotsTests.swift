@@ -183,12 +183,11 @@ final class PlanShotsTests: ShotCase {
 
         // The coordinator's two notes are relay lines (design system 62): folded, and one opens in place.
         // They are the thread's first rows, which the newer rows have pushed under the header and the screen
-        // strip: pull the conversation down to its top first, so the touch lands on the line.
+        // strip: bring the conversation down by that much first, so the touch lands on the line. A longer pull
+        // would close the thread.
         see(el("relay-received"), 30)
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        for _ in 0..<2 {
-            origin.withOffset(CGVector(dx: 200, dy: 380)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 700)))
-        }
+        origin.withOffset(CGVector(dx: 200, dy: 420)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 200, dy: 560)))
         try await Task.sleep(for: .seconds(1))
         tap("relay-received")
         see(el("relay-body"))
