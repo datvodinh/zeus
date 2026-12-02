@@ -132,6 +132,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
                 project={project}
                 threads={chat.threads}
                 pulls={chat.pulls}
+                working={chat.working}
               />
             )}
             {waits && (

@@ -10,6 +10,7 @@
 @import "./styles/sheets.css";
 @import "./styles/screens.css";
 @import "./styles/progress.css";
+@import "./styles/presence.css";
 @import "./styles/messages.css";
 @import "./styles/mac/window.css";
 @import "./styles/mac/controls.css";

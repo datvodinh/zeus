@@ -146,7 +146,7 @@ struct ToolRow: View {
                         if held {
                             Circle().fill(Theme.text4).frame(width: 7, height: 7)
                         } else if moving {
-                            Spinner(size: Theme.mac ? 10 : 12)
+                            Dots(size: Theme.mac ? 3 : 3.5)
                         } else {
                             Image(systemName: failed ? "xmark" : "checkmark")
                                 .font(.scaled(size: Theme.mac ? 9 : 10, weight: .bold))

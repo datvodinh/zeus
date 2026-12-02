@@ -317,7 +317,7 @@ struct StateView: View {
                     } label: {
                         ZStack {
                             Text(button).opacity(busy ? 0 : 1)
-                            if busy { Spinner(size: 16, line: 1.8, ink: glass ? nil : Theme.onAccent) }
+                            if busy { Dots(size: 6, ink: glass ? Theme.text : Theme.onAccent) }
                         }
                         .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(glass ? Theme.text : Theme.onAccent)

@@ -1,4 +1,5 @@
 import { Icon } from "./Icon.tsx";
+import { Dots } from "./Presence.tsx";
 
 export function StatusMark({
   kind,
@@ -7,7 +8,7 @@ export function StatusMark({
 }) {
   switch (kind) {
     case "spinner":
-      return <span className="spin" aria-label="Working" />;
+      return <Dots small />;
     case "check":
       return <Icon name="check" size="s" />;
     case "live":

@@ -256,7 +256,7 @@ struct ConnectionCapsule: View {
                     case .offline:
                         ActivityCapsule(text: "Offline", spinning: false, icon: "wifi.slash")
                     case .reconnecting:
-                        ActivityCapsule(text: "Reconnecting")
+                        ActivityCapsule(text: "Reconnecting", motion: .hollow)
                     case .unreachable:
                         Button {
                             client.retryNow()

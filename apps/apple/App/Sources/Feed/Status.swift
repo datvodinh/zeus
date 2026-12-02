@@ -87,10 +87,11 @@ struct ActivityCapsule: View {
     var count = ""
     var spinning = true
     var icon = ""
+    var motion = DotMotion.wave
 
     var body: some View {
         HStack(spacing: 7) {
-            if spinning { Spinner(size: Theme.mac ? 10 : 12, line: 1.5) }
+            if spinning { Dots(motion, size: Theme.mac ? 4 : 5, ink: Theme.text) }
             if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 11 : 12, weight: .semibold)) }
             Text(text).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
             if !count.isEmpty { Text(count).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }

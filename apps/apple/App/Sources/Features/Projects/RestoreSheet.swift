@@ -78,7 +78,7 @@ struct RestoreSheet: View {
             } label: {
                 ZStack {
                     Text("Restore").opacity(busy ? 0 : 1)
-                    if busy { Spinner(size: 18, line: 2, ink: Theme.onAccent) }
+                    if busy { Dots(size: 6, ink: Theme.onAccent) }
                 }
             }
             .buttonStyle(.pillPrimaryLarge)

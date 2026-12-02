@@ -369,7 +369,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
   where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from
   the coordinator ›"; a finished thought folds the same way into "Thought for 1s ›". The iPhone conversation has no
-  Thinking row and no "Done in" line: the status line and the strip already say both. A failed thread ends on the
+  "Done in" line: the status line and the strip already say it. While the agent thinks it ends on the presence bubble
+  (design system 63): three dots in a soft capsule, never a spinner or the word "Thinking". A failed thread ends on the
   reason card, which starts with the reason (no "Failed" header: the capsule and status line say it), then Open Log and
   Run Again. A done or failed strip names the last tool call as written ("Write refunds.md").
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
@@ -554,6 +555,17 @@ flowchart LR
   rail under the mark; in the chat it ends with "Open thread". The line itself never moves when it opens, and an
   open row stays open when it scrolls away and back (`RelayFolds`). Swift: `Feed/Relay.swift`; web:
   `feed/Relay.tsx` (a native `details`).
+- **Presence** (design system 63). Nothing in the apps spins and nothing says "Thinking". What an agent is doing is
+  three dots in a soft capsule at the end of its turn, the same height and place in every state, so the feed never
+  moves. Thinking is the dots alone, lifting one after another. Words join them only when they say something the dots
+  cannot: the running step where the feed draws no tool rows ("Run the checkout tests"), "To Fix currency" with the
+  dots drifting while a message is on its way, and after 30 s without output the computer and the time beside dots
+  that breathe. A feed that stops on an open question ends on "Waiting for you", the one bubble that takes the
+  accent. Reconnecting is rings that fill in turn. The same dots, smaller, mark work everywhere else: a project's
+  avatar and sidebar row, a running tool row, a card with no screen yet, a busy button. They hold still under
+  Reduce Motion. Apple: `PresenceBubble` and `Dots` in `Shared/Sources/DesignSystem/Presence.swift`, placed by
+  `ActivityLine` and `WaitingBubble` (`Feed/Activity.swift`). Web: `Presence` and `Dots` in `@app/ui`
+  (`styles/presence.css`), placed by `feed/Tail.tsx`.
 - **Chat text sits close.** A message is read like a message, not a page: on iPhone chat text is one size, 21
   with 2 between lines (`Theme.chatSize`; on the Mac it draws at 17 with 4 between lines, and the desktop web
   layout is 17/24 too): the coordinator's and an agent's words, your message and

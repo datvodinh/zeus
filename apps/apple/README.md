@@ -121,8 +121,12 @@ item moves, new items append at the bottom without shifting anything, and red ma
 - `FeedView` takes a `ThreadLive` (thread, plan, machine, Retry and Log actions) and derives `Marks` from the items:
   how long each thought took, which message is still streaming, which of your messages waits for the next step, and
   how long each turn took.
-- Thinking (`ActivityLine`) appears 400 ms into a turn with nothing streamed, shows the elapsed time from 3 s and turns
-  into "No output for 40s · waiting on \<machine\>" after 30 s. Agent text streams with a breathing dot.
+- The presence bubble (`ActivityLine` around `PresenceBubble`, design system 63, `DesignSystem/Presence.swift`) ends a
+  running turn: three dots in a soft capsule, 40 tall in every state, appearing 400 ms into a turn with nothing
+  streamed. Thinking is the dots alone. In the project chat, which draws no tool rows, a running call adds its words
+  ("Run the checkout tests"); a message on its way reads "To Fix currency" with the dots drifting; after 30 s without
+  output the dots breathe beside "\<machine\> · 40s". A feed that stops on an open question ends on the one bubble
+  that takes the accent, "Waiting for you". Agent text streams with a breathing dot.
 - Consecutive tool calls fold into a `ToolGroup` ("Ran 1 command, edited 1 file"), open while a call runs and closing
   600 ms after the last one ends. Each `ToolRow` has a glyph, a verb from the call's category, the object and the
   result; a running command shows its last lines in a fixed `OutputPeek`. While the thread waits on you, a call in
@@ -133,7 +137,8 @@ item moves, new items append at the bottom without shifting anything, and red ma
   Approvals in a thread are the same white block as in chat (`NeedsYouBlock` around `NeedsYouCard`), a failed turn a
   `FailureBlock` with the red ×, Open Log and Run Again (`ThreadAct retry`), a finished turn "Done in 6m 12s" (Resolve is in the thread's More menu). While a turn runs, an empty composer offers Stop
   (`ThreadAct stop`).
-- Spinner and shimmer are drawn by hand (`Spinner`, `.shimmer()`), not `ProgressView`, and hold still under Reduce
+- Nothing spins: progress is the three dots (`Dots`, also in busy buttons, tool rows, the sidebar and the avatar's
+  working mark), and shimmer is drawn by hand (`.shimmer()`), not `ProgressView`; both hold still under Reduce
   Motion. Lists and cards show a `MarkGlyph` and words per thread state.
 - The Live Activity shows the title, the step and up to eight progress bars; the Dynamic Island shows the step count.
   When the thread needs you, Mochi asking takes the leading spot (its head in the compact and minimal island).

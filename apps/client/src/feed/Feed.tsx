@@ -21,6 +21,7 @@ import { toast } from "../lib/toast.ts";
 import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
 import { RelayRow } from "./Relay.tsx";
+import { FeedTail } from "./Tail.tsx";
 import { tagged } from "./tagged.tsx";
 
 type Tool = Extract<Item, { type: "tool" }>;
@@ -147,6 +148,7 @@ export function Feed({
   thread,
   threads = noThreads,
   pulls = noPulls,
+  working = false,
 }: {
   items: Item[];
   stream: string;
@@ -154,6 +156,8 @@ export function Feed({
   thread?: ThreadVm | null;
   threads?: ThreadVm[];
   pulls?: PullVm[];
+  /** Chat only: the coordinator is answering. */
+  working?: boolean;
 }) {
   const rows = group(items);
   const inThread = stream.startsWith("thread:");
@@ -169,6 +173,7 @@ export function Feed({
         </Fragment>
       ))}
       {!last && <GitRow at={at} />}
+      <FeedTail items={items} thread={inThread ? thread : undefined} working={working} />
     </div>
   );
 }

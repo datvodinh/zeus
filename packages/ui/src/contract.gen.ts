@@ -22,6 +22,7 @@ export const componentNames = [
   "LiveScreen",
   "MachineCard",
   "Pill",
+  "Presence",
   "ProjectAvatar",
   "ProjectRow",
   "QuestionPanel",
