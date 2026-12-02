@@ -255,7 +255,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
   row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
   the red failed glyph, with Retry. A question off screen shows the white jump
-  capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
+  capsule above the composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
@@ -292,10 +292,13 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
-- **Model capsule and Agent row (design system 59):** the composer ends its empty field with the model capsule
+- **Model capsule and Agent row (design system 59 and 60):** the composer carries the model capsule
   (`Features/SignIn/ModelCapsule.swift`, `ModelPick`; `components/form/ModelCapsule.tsx` on the web): the name of the
-  model that will answer, in words only, at most 124 wide. On iPhone it steps aside while the field holds words, like
-  the placeholder, and nothing else in the bar moves; on the Mac, iPad and the web it stays. A tap opens the model
+  model that will answer, in words only, at most 124 wide. On iPhone the bar is one row at rest, with no capsule, and
+  two rows while you write (the field has the cursor, words or dictation; `Feed/Composer.swift`, `tall`): your words
+  on top at the full width, and under them the plus, the capsule, then the mic and Send at the right. On the Mac, the
+  iPad and the wide web the bar stays one row and the capsule ends the field; on the web under 700 wide a bar with a
+  capsule is always two rows (`model-capsule.css`). A tap opens the model
   picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with what each is
   signed in to; one that reads "Not signed in" can still be chosen. Choosing an agent only changes the list under it; a tap on a
   model (or Default) saves the agent and the model together and closes the sheet. On the web the capsule opens a

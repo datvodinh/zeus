@@ -108,6 +108,25 @@
   }
   .mpop {
     width: min(320px, calc(100vw - 40px));
+    left: 0;
+    right: auto;
+  }
+  /* A phone-width bar with a capsule is two rows (design system 60): the words, then plus, the capsule and Send. */
+  .composer:has(.mcapbox) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding: 8px 6px 6px 8px;
+  }
+  .composer:has(.mcapbox) .cabove {
+    order: -2;
+  }
+  .composer:has(.mcapbox) textarea {
+    order: -1;
+    flex: 1 0 100%;
+    padding: 2px 6px;
+  }
+  .composer:has(.mcapbox) .mcapbox {
+    margin-right: auto;
   }
   .mpoplist button {
     min-height: 52px;

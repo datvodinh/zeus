@@ -16,8 +16,9 @@ struct ModelPick {
     static let hostAgents = ["claude-code", "codex", "opencode"]
 }
 
-/// The model capsule at the end of the composer's field (design system 59): the name of the model that will answer,
-/// in words only. A tap opens the model picker with the Agent row.
+/// The model capsule in the composer (design system 59 and 60): the name of the model that will answer, in words
+/// only. On iPhone it is in the bar's second row while you write; on the Mac and iPad it ends the field. A tap opens
+/// the model picker with the Agent row.
 struct ModelCapsule: View {
     @Environment(Client.self) private var client
     let pick: ModelPick
