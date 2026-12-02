@@ -252,6 +252,13 @@
     "runAgain"
    ]
   },
+  "Presence": {
+   "props": {
+    "mode": "think|tool|send|wait|ask|offline",
+    "label": "string?"
+   },
+   "notes": "design system 63: three dots in a capsule at the end of a running turn; words only when they add something; ask takes the accent; nothing spins"
+  },
   "QuietLine": {
    "props": {
     "text": "string"

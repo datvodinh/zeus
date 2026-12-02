@@ -22,6 +22,7 @@ public enum ComponentName: String, CaseIterable, Sendable {
     case liveScreen = "LiveScreen"
     case machineCard = "MachineCard"
     case pill = "Pill"
+    case presence = "Presence"
     case projectAvatar = "ProjectAvatar"
     case projectRow = "ProjectRow"
     case questionPanel = "QuestionPanel"

@@ -8,6 +8,7 @@ export * from "./basics/GlassCapsule.tsx";
 export * from "./basics/Icon.tsx";
 export * from "./basics/LargeTitle.tsx";
 export * from "./basics/Pill.tsx";
+export * from "./basics/Presence.tsx";
 export * from "./basics/Radio.tsx";
 export * from "./basics/Segmented.tsx";
 export * from "./basics/StatusMark.tsx";

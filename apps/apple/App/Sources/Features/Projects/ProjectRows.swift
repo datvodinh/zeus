@@ -66,20 +66,12 @@ struct CountBadge: View {
     }
 }
 
-/// The working dot on an avatar's bottom-right: an 18 pt circle in the page color holding a pulsing 12 pt white dot.
+/// The working mark on an avatar's bottom-right: the three dots (design system 63) on a capsule in the page color.
 struct WorkingDot: View {
-    @Environment(\.accessibilityReduceMotion) private var still
-    @State private var dim = false
-
     var body: some View {
-        Circle().fill(Theme.text).frame(width: 12, height: 12)
-            .opacity(dim ? 0.45 : 1)
-            .frame(width: 18, height: 18)
-            .background(Circle().fill(Theme.bg))
-            .onAppear {
-                guard !still else { return }
-                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
-            }
+        Dots(size: 4, ink: Theme.text)
+            .frame(width: 28, height: 18)
+            .background(Capsule().fill(Theme.bg))
             .accessibilityIdentifier("working-dot")
     }
 }

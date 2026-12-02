@@ -1,5 +1,5 @@
 import type { ThreadVm } from "@app/client";
-import { Icon, LiveScreen } from "@app/ui";
+import { Dots, Icon, LiveScreen } from "@app/ui";
 import { useView } from "../../hooks/useClient.ts";
 import { useScreen } from "../../hooks/useScreen.ts";
 import { lastTerminal, TerminalFace } from "./TerminalFace.tsx";
@@ -24,7 +24,7 @@ export function ThreadFace({ thread, live = true }: { thread: ThreadVm; live?: b
     );
   const term = lastTerminal(tv);
   if (term.caption && thread.state !== "done") return <TerminalFace term={term} busy={turn} small />;
-  if (thread.state === "working") return turn ? <span className="spin" /> : null;
+  if (thread.state === "working") return turn ? <Dots /> : null;
   if (thread.state === "needs_you" || thread.state === "failed") return <Icon name="warn" size="l" />;
   return <Icon name="check" size="l" />;
 }

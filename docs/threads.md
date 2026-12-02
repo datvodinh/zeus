@@ -20,7 +20,7 @@ stateDiagram-v2
 ```
 
 - `working` covers both "in a turn" and "idle between turns". `Thread.active` (`threads.in_turn`) is true only during
-  a turn, which is what the live dot and spinner show. A turn ending raises the `thread.idle` wake.
+  a turn, which is what the live dot and the three dots show. A turn ending raises the `thread.idle` wake.
 - `review_ready`: idle with outputs to look at.
 - `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
   process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.

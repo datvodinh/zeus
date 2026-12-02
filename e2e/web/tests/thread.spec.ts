@@ -114,14 +114,14 @@ test("a turn that ends leaves the thread ready for review; you resolve it, undo,
   await startThread(app, broker, p, "start: fix Safari checkout");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.", { timeout: 60_000 });
 
-  // Between turns: ready for review with the Resolve capsule above the composer, and no spinner on its card.
+  // Between turns: ready for review with the Resolve capsule above the composer, and no dots on its card.
   const capsule = app.getByTestId("resolve-capsule");
   await expect(capsule).toBeVisible();
   await expect(capsule).toHaveText("Resolve");
   await app.goto(`${broker.url}/p/${p}/threads`);
   const card = app.getByTestId("threads-grid").getByTestId("thread-card");
   await expect(card).toContainText("start: fix Safari checkout");
-  await expect(card.locator(".spin")).toHaveCount(0);
+  await expect(card.locator(".dots")).toHaveCount(0);
   await expect(card.getByTestId("terminal-face")).toBeVisible();
   await card.click();
 

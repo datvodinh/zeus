@@ -10,7 +10,7 @@ struct CreateButton: View {
         Button(action: create) {
             ZStack {
                 Text("Create").opacity(draft.busy ? 0 : 1)
-                if draft.busy { Spinner(size: 18, line: 2, ink: Theme.onAccent) }
+                if draft.busy { Dots(size: 6, ink: Theme.onAccent) }
             }
             #if os(macOS)
                 .font(.mac(size: 17, weight: .semibold))

@@ -95,14 +95,6 @@
   z-index: 28;
   white-space: nowrap;
 }
-.spin {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--fill);
-  border-top-color: var(--l1);
-  flex: none;
-}
 .empty {
   display: flex;
   flex-direction: column;

@@ -359,7 +359,7 @@ struct ProjectRow: View {
             Text(project.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
             Spacer(minLength: 4)
             if project.activeThreads > 0 {
-                Spinner(size: 11, line: 1.5).accessibilityIdentifier("project-working")
+                Dots(size: 4, ink: Theme.text2).accessibilityIdentifier("project-working")
             }
         }
         .accessibilityIdentifier("project-row")

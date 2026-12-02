@@ -69,9 +69,12 @@ struct FeedView: View {
             if lastAgent == nil { gitRow }
             if let live, let t = live.thread {
                 tail(t, live: live, rows: rows, marks: marks)
-            } else if working, !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
-                ActivityLine(since: max(workingSince, marks.lastTs ?? 0))
-                    .id("activity:\(marks.lastId)")
+            } else if working, !marks.streaming {
+                // The chat draws no tool rows, so the bubble names the running step.
+                ActivityLine(since: max(workingSince, marks.lastTs ?? 0), step: Marks.runningStep(rows), sendingTo: marks.sendingTo)
+                    .id("activity")
+            } else if !working, !inThread, Marks.asks(rows) {
+                WaitingBubble()
             }
         }
         .region("feed")
@@ -85,16 +88,19 @@ struct FeedView: View {
         if inThread, let t = live?.thread { GitRow(thread: t) }
     }
 
-    /// The newest thing that moves: Thinking (or the stalled line), or the failure block.
+    /// The newest thing that moves: the presence bubble, or the failure block.
     @ViewBuilder
     private func tail(_ t: ThreadVm, live: ThreadLive, rows: [FeedRow], marks: Marks) -> some View {
         if t.state == "failed" {
             FailureBlock(
                 ts: marks.failedAt ?? t.updatedMs, title: t.reason.isEmpty ? (marks.failure ?? "The run failed") : t.reason,
                 step: live.plan.first(where: PlanCard.isNow)?.text ?? "", header: !nav.compact, retry: live.retry, log: live.log)
-        } else if !nav.compact, t.inTurn, t.state != "needs_you", !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
-            ActivityLine(since: marks.lastTs ?? t.updatedMs, waitingOn: live.machine)
-                .id("activity:\(marks.lastId)")
+        } else if t.state == "needs_you" {
+            // The iPhone's thread page says it in its capsule and status line.
+            if !nav.compact { WaitingBubble() }
+        } else if t.inTurn, !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
+            ActivityLine(since: marks.lastTs ?? t.updatedMs, sendingTo: marks.sendingTo, waitingOn: live.machine)
+                .id("activity")
         }
     }
 }
@@ -151,6 +157,8 @@ struct Marks {
     var lastId = ""
     var failedAt: Int64?
     var failure: String?
+    /// Who the turn's newest message is on its way to, while that relay is the last thing in the feed.
+    var sendingTo = ""
 
     init(items: [Item], thread: ThreadVm?, working: Bool = false) {
         let inTurn = thread?.inTurn ?? working
@@ -183,9 +191,24 @@ struct Marks {
             lastTs = last.tsMs
             lastId = last.itemId
             if inTurn, case .agent(let id, _, _, _) = last { streaming = true; streamingId = id }
+            if inTurn, case .relay(_, _, let thread, let title, _) = last {
+                sendingTo = thread.isEmpty ? "the coordinator" : title.isEmpty ? "the thread" : title
+            }
             if inTurn, case .message(let id, _, let author, _, _, _, _, _, _, _, _, _) = last, author == "coordinator" { streaming = true; streamingId = id }
         }
         if !inTurn { openThought = "" }
+    }
+
+    /// What the newest running call is doing, in the words of its step row.
+    static func runningStep(_ rows: [FeedRow]) -> String {
+        guard case .tools(_, let ts)? = rows.last, let t = ts.last(where: \.running) else { return "" }
+        return Act.step(t)
+    }
+
+    /// The feed ends on a question still open.
+    static func asks(_ rows: [FeedRow]) -> Bool {
+        if case .item(.question(_, _, let q))? = rows.last { return q.state == "open" }
+        return false
     }
 
     static func isRunningTools(_ r: FeedRow) -> Bool {

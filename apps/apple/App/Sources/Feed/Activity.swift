@@ -3,8 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Agent activity (design spec "Agent activity v1"): only the newest item moves, nothing shifts the layout, and
-/// red marks only failures.
+/// Agent activity (design spec "Agent activity v1", presence in design system 63): only the newest item moves,
+/// nothing shifts the layout, nothing spins, and red marks only failures.
 enum Act {
     static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -98,29 +98,6 @@ enum Act {
     }
 }
 
-/// An arc in text color over a faint track, one turn every 0.9 s; still under Reduce Motion. On the main button it
-/// takes `onAccent` as its ink.
-struct Spinner: View {
-    var size: CGFloat = Theme.mac ? 11 : 14
-    var line: CGFloat = Theme.mac ? 1.5 : 1.7
-    var ink: Color?
-    @Environment(\.accessibilityReduceMotion) private var reduce
-
-    var body: some View {
-        TimelineView(.animation(paused: reduce)) { tl in
-            let turn = reduce ? 0 : tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.9) / 0.9
-            ZStack {
-                Circle().stroke(ink?.opacity(0.25) ?? Theme.text4, lineWidth: line)
-                Circle().trim(from: 0, to: 0.25)
-                    .stroke(ink ?? Theme.text, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(turn * 360 - 90))
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 /// A light sweep across l3 text, 1.8 s; plain l2 under Reduce Motion or when off.
 struct Shimmer: ViewModifier {
     var on = true
@@ -153,38 +130,48 @@ extension View {
     func shimmer(_ on: Bool = true) -> some View { modifier(Shimmer(on: on)) }
 }
 
-/// Thinking, or the stalled line: spinner, label, and the elapsed time from 3 s. It waits 400 ms before showing.
+/// The presence bubble at the end of a running turn (design system 63): the dots alone while the agent thinks, the
+/// running step where no tool row shows it, "To Fix currency" while a message is on its way, and after 30 s without
+/// output the computer and the time. It waits 400 ms before showing and keeps its place and height in every state.
 struct ActivityLine: View {
     let since: Int64
-    var label = "Thinking"
+    /// The call that is running, where the feed draws no tool rows.
+    var step = ""
+    var sendingTo = ""
     var waitingOn = ""
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { tl in
             let ms = Int64(tl.date.timeIntervalSince1970 * 1000) - since
-            let stalled = ms > 30000
-            HStack(spacing: 8) {
-                if stalled {
-                    Text("No output for \(Act.span(ms))" + (waitingOn.isEmpty ? "" : " · waiting on \(waitingOn)"))
-                        .font(.scaled(size: Theme.mac ? 13 : 15))
-                        .foregroundStyle(Theme.text3)
-                } else {
-                    Spinner()
-                    Text(label).font(.scaled(size: Theme.mac ? 13 : 15)).shimmer()
-                }
-                Spacer(minLength: 8)
-                if !stalled {
-                    Text(Act.elapsed(ms))
-                        .font(.scaled(size: Theme.mac ? 12 : 13).monospacedDigit())
-                        .foregroundStyle(Theme.text3)
-                        .contentTransition(.numericText())
-                }
-            }
-            .frame(height: 24)
-            .opacity(ms < 400 ? 0 : 1)
+            let state = Self.state(ms: ms, step: step, sendingTo: sendingTo, waitingOn: waitingOn)
+            PresenceBubble(state.mode, label: state.label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(ms < 400 && step.isEmpty ? 0 : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(state.spoken)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("activity-line")
+    }
+
+    static func state(ms: Int64, step: String, sendingTo: String, waitingOn: String) -> (mode: PresenceMode, label: String, spoken: String) {
+        if !step.isEmpty { return (.tool, step, step) }
+        if ms > 30000 {
+            let label = (waitingOn.isEmpty ? "" : "\(waitingOn) \u{00B7} ") + Act.span(ms)
+            return (.wait, label, "No output for \(Act.span(ms))" + (waitingOn.isEmpty ? "" : ", waiting on \(waitingOn)"))
+        }
+        if !sendingTo.isEmpty { return (.send, "To \(sendingTo)", "Sending to \(sendingTo)") }
+        return (.think, "", "Thinking")
+    }
+}
+
+/// The turn stopped on a question: the one bubble that takes the accent.
+struct WaitingBubble: View {
+    var body: some View {
+        PresenceBubble(.ask, label: "Waiting for you")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Waiting for you")
+            .accessibilityIdentifier("waiting-for-you")
     }
 }
 
