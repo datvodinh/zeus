@@ -64,6 +64,7 @@ message StreamEvent {
     LoginStep login_step = 46;
     LoginChanged login_changed = 47;
     PullRequestChanged pull_request_changed = 48;
+    Relay relay = 49;
     Other other = 99;
   }
 }
@@ -130,6 +131,17 @@ message ForwardRef {
   string thread_title = 2;
   // The copy's id in the thread's stream.
   string message = 3;
+}
+
+// Relay is a message between the coordinator and a thread, kept in the sender's own stream so both sides of the
+// exchange can be read (v1.48). In a project chat: the coordinator's message to `thread`. In a thread: the
+// thread's message to the coordinator (`thread` is empty). The receiving side has its own event: a UserMessage
+// with author coordinator in the thread, a ChatMessage with author thread in the chat.
+message Relay {
+  // The thread the coordinator wrote to; empty in a thread's stream, where the coordinator is the receiver.
+  string thread = 1;
+  string thread_title = 2;
+  string text = 3;
 }
 
 // UserMessage is your message inside a thread.

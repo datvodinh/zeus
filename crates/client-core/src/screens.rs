@@ -299,6 +299,13 @@ impl Core {
                 marks: MarksVm::from(m.marks.as_ref()),
                 quote: QuoteVm::from(m.quote.as_ref()),
             },
+            Body::Relay(r) => Item::Relay {
+                id,
+                ts_ms,
+                thread: r.thread.clone(),
+                thread_title: r.thread_title.clone(),
+                text: r.text.clone(),
+            },
             Body::AgentMessage(m) => Item::Agent {
                 id,
                 ts_ms,

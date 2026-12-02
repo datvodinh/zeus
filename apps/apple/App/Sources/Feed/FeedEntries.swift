@@ -11,9 +11,6 @@ struct FeedEntry: Identifiable {
     let index: Int
     /// The time mark above the row, when a new group starts here.
     var mark: Int64?
-    /// More than zero for the head of a folded run of coordinator notes: the line that stands for the run. Below
-    /// zero for a folded row that keeps only its time mark.
-    var notes = 0
     /// What a jump scrolls to: a question's "q:<id>", else the row's own id.
     var anchor: String
 }
@@ -30,22 +27,13 @@ struct FeedSight {
 }
 
 extension FeedEntry {
-    /// The entries of a feed: rows folded into a run's head are left out, and so is a row that draws nothing, so
-    /// no entry leaves an empty gap in the stack.
-    static func list(_ rows: [FeedRow], layout: FeedLayout, unfolded: Set<String>, sight: FeedSight) -> [FeedEntry] {
+    /// The entries of a feed: a row that draws nothing is left out, so no entry leaves an empty gap in the stack.
+    static func list(_ rows: [FeedRow], layout: FeedLayout, sight: FeedSight) -> [FeedEntry] {
         var out: [FeedEntry] = []
         out.reserveCapacity(rows.count)
         for (i, r) in rows.enumerated() {
             let id = r.id
             let mark = layout.timeMarks[id]
-            if let head = layout.foldOf[id], !unfolded.contains(head) {
-                if head == id {
-                    out.append(FeedEntry(id: id, index: i, mark: mark, notes: layout.foldCount[head] ?? 1, anchor: id))
-                } else if let mark {
-                    out.append(FeedEntry(id: id, index: i, mark: mark, notes: -1, anchor: id))
-                }
-                continue
-            }
             guard mark != nil || draws(r, sight) else { continue }
             var anchor = id
             if case .item(.question(_, _, let q)) = r { anchor = "q:\(q.id)" }

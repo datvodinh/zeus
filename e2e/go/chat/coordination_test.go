@@ -68,6 +68,11 @@ func TestCoordinatorTools(t *testing.T) {
 		m := ev.GetChatMessage()
 		return m != nil && m.Text == "Read it: Database: Postgres"
 	})
+	// The chat keeps the coordinator's side of the exchange: what it sent the thread, under the thread's name.
+	app.Wait(chat, 30*time.Second, "the coordinator's relay to the thread", func(ev *pb.StreamEvent) bool {
+		r := ev.GetRelay()
+		return r != nil && r.Thread != "" && r.ThreadTitle == "Set up Postgres" && r.Text == "Use version 18."
+	})
 	// Your second message queued behind the first turn, so the thread went idle once, after both.
 	done := 0
 	for _, call := range kit.Calls(c.Calls(), "turn") {

@@ -253,7 +253,7 @@ export type Item =
       thread: string;
       threadTitle: string;
     })
-  | (Base & { type: "you"; text: string; authorName: string; quote: QuoteVm })
+  | (Base & { type: "you"; text: string; authorName: string; author: string; quote: QuoteVm })
   | (Base & { type: "agent"; text: string })
   | (Base & { type: "thought"; text: string })
   | (Base & {
@@ -274,7 +274,9 @@ export type Item =
   | (Base & { type: "question"; question: QuestionVm })
   | (Base & { type: "finished"; summary: string; failed: boolean; outputs: OutputVm[] })
   | (Base & { type: "output"; output: OutputVm })
-  | (Base & { type: "turnEnd"; reason: string });
+  | (Base & { type: "turnEnd"; reason: string })
+  /** The sender's side of a message between the coordinator and a thread; `thread` is empty inside a thread. */
+  | (Base & { type: "relay"; thread: string; threadTitle: string; text: string });
 
 export interface ChatView {
   project: string;

@@ -540,6 +540,20 @@ flowchart LR
   `Feed/Markdown/MarkdownBlocks.swift` (parser) and `MarkdownView.swift`; web: `feed/markdownBlocks.ts` and
   `feed/Markdown.tsx`. It reads the Markdown agents write, line by line, not all of CommonMark (no nested quotes
   in lists, no HTML, no images).
+- **Code in a line is a chip** (design system 61). Code between backticks is Geist Mono, three points under the
+  words around it (two on the Mac), in `text-2` on a faint chip (the overlay at 11%, 7 at the corners). A chip
+  wraps like the words: on each line it is on it has its own round ends, and its height is the same on every line.
+  An address typed bare (`https://…`) becomes code that opens it, so a URL reads as one chip and the mark that ends
+  the sentence stays outside it; a link written as a link stays underlined words. Swift: `Feed/Markdown/InlineCode.swift`
+  (the pieces carry a `CodeStyle` and `TagRenderer` fills the chips); web: `code` in `markdown.css`
+  (`box-decoration-break: clone`) and the bare address in `feed/Markdown.tsx`.
+- **Relays** (design system 62, contract 19). A message between the coordinator and a thread is one quiet line on
+  each side: a round mark with an arrow (up and right for sent, down and left for received), "Sent to **Fix
+  currency**" in the chat, "From **the coordinator**" and "Sent to **the coordinator**" in a thread, then the
+  message's first words and a chevron. A tap opens the whole message under the line, as Markdown, hanging from a
+  rail under the mark; in the chat it ends with "Open thread". The line itself never moves when it opens, and an
+  open row stays open when it scrolls away and back (`RelayFolds`). Swift: `Feed/Relay.swift`; web:
+  `feed/Relay.tsx` (a native `details`).
 - **Chat text sits close.** A message is read like a message, not a page: on iPhone chat text is one size, 21
   with 2 between lines (`Theme.chatSize`; on the Mac it draws at 17 with 4 between lines, and the desktop web
   layout is 17/24 too): the coordinator's and an agent's words, your message and

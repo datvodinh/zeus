@@ -25,19 +25,31 @@ enum InlineMarkdown {
     private static var parsed: [String: AttributedString] = [:]
 
     /// `size` is the size of the words around: code in a line is Geist Mono three points under it (two on the Mac),
-    /// so a wide mono letter stands as tall as the words beside it and no taller.
+    /// so a wide mono letter stands as tall as the words beside it and no taller. Draw the result through
+    /// `InlineMarkdown.text`, which puts the chip behind each stretch of code.
     static func parse(_ s: String, size: CGFloat = Theme.chatSize) -> AttributedString {
         let code = size - (Theme.mac ? 2 : 3)
         let key = "\(Int(TextScale.shared.font(code)))\u{1F}\(s)"
         if let a = parsed[key] { return a }
-        var a = (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
-        for range in a.runs.filter({ $0.inlinePresentationIntent?.contains(.code) == true }).map(\.range) {
-            a[range].swiftUI.font = Theme.mono(code)
-        }
-        // A link is the text's own color, so the line under it is what says it can be tapped.
-        for range in a.runs.filter({ $0.link != nil }).map(\.range) { a[range].swiftUI.underlineStyle = Text.LineStyle.single }
+        let a = styled(s, code: code)
         if parsed.count >= 512 { parsed.removeAll(keepingCapacity: true) }
         parsed[key] = a
+        return a
+    }
+
+    /// The parse itself, kept by nobody: a text still streaming changes with every word.
+    static func styled(_ s: String, code: CGFloat) -> AttributedString {
+        let source = linked(s)
+        var a =
+            (try? AttributedString(markdown: source, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+        // A link is the text's own color, so the line under it is what says it can be tapped. Code needs no line:
+        // its chip already sets it apart (design system 61).
+        for range in a.runs.filter({ $0.link != nil }).map(\.range) { a[range].swiftUI.underlineStyle = Text.LineStyle.single }
+        for range in a.runs.filter({ $0.inlinePresentationIntent?.contains(.code) == true }).map(\.range) {
+            a[range].swiftUI.font = Theme.mono(code)
+            a[range].swiftUI.foregroundColor = Theme.text2
+            a[range].swiftUI.underlineStyle = nil
+        }
         return a
     }
 }
@@ -92,7 +104,7 @@ struct NamedText: View {
                 .textRenderer(TagRenderer())
                 .environment(\.openURL, OpenURLAction { open($0) })
         } else {
-            Text(InlineMarkdown.parse(text))
+            InlineMarkdown.text(text).textRenderer(TagRenderer())
         }
     }
 
@@ -112,7 +124,7 @@ struct NamedText: View {
         var out = Text(verbatim: "")
         for (n, piece) in Names.pieces(text, pulls: pulls).enumerated() {
             switch piece {
-            case .words(let s): out = Text("\(out)\(Text(InlineMarkdown.parse(s)))")
+            case .words(let s): out = Text("\(out)\(InlineMarkdown.text(s))")
             case .thread(let id, let title): out = Text("\(out)\(chip(title, id: id, state: states[id] ?? "", n: n))")
             case .pull(let repo, let number):
                 let state = pulls.first { $0.repo == repo && $0.number == number }?.state ?? ""
@@ -184,9 +196,11 @@ struct TagStyle: TextAttribute {
 
 /// Draws a 26 pt rounded shape behind each tag's pieces on every line the tag is on, then the text; a needs-you tag
 /// is the accent with its ink words. A tag on one line reads as a capsule, one on several as one block.
+/// Code in a line gets its chip the same way (`codeChips`, design system 61).
 struct TagRenderer: TextRenderer {
     func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
         for line in layout {
+            Self.codeChips(line, in: &ctx)
             var boxes: [Int: (CGRect, TagStyle)] = [:]
             for run in line {
                 guard let t = run[TagStyle.self] else { continue }

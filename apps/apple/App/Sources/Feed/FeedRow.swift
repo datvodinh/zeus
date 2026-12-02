@@ -72,11 +72,8 @@ struct FeedRowView: View {
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author == "coordinator")
             } else if author == "coordinator" {
-                Text(text)
-                    .font(.scaled(size: 17))
-                    .foregroundStyle(Theme.text2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("coordinator-note")
+                // The coordinator's note to this thread: the receiving side of a relay (design system 62).
+                RelayRow(id: id, sent: false, text: text, project: project)
             } else if marks.queued.contains(id) {
                 QueuedBubble(text: text)
             } else {
@@ -160,6 +157,8 @@ struct FeedRowView: View {
             }
         case .output(_, _, let o):
             OutputChips(outputs: [o], project: project, inThread: inThread)
+        case .relay(let id, _, let thread, let title, let text):
+            RelayRow(id: id, sent: true, thread: thread, title: title, text: text, project: project)
         case .turnEnd(let id, let ts, let reason):
             switch reason {
             case "", "completed", "end_turn":
@@ -204,12 +203,13 @@ struct Markdown: View {
         if MarkdownBlocks.has(text) {
             MarkdownView(text: text)
         } else {
-            Text(InlineMarkdown.parse(text))
+            InlineMarkdown.text(text)
                 .font(Theme.F.chat)
                 .lineSpacing(2)
                 .foregroundStyle(Theme.text)
                 .tint(Theme.text)
                 .textSelection(.enabled)
+                .textRenderer(TagRenderer())
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

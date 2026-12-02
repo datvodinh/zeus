@@ -100,6 +100,7 @@ extension Item {
         case .approval(let id, _, _): return id
         case .finished(let id, _, _, _, _): return id
         case .output(let id, _, _): return id
+        case .relay(let id, _, _, _, _): return id
         }
     }
 
@@ -114,6 +115,7 @@ extension Item {
         case .approval(_, let ts, _): return ts
         case .finished(_, let ts, _, _, _): return ts
         case .output(_, let ts, _): return ts
+        case .relay(_, let ts, _, _, _): return ts
         }
     }
 }

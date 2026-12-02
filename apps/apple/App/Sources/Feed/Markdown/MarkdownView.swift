@@ -75,7 +75,7 @@ struct MarkdownStack: View {
             if let project {
                 NamedText(text: t, project: project)
             } else {
-                Text(InlineMarkdown.parse(t, size: size))
+                InlineMarkdown.text(t, size: size).textRenderer(TagRenderer())
             }
         }
         .tint(Theme.text)
@@ -171,11 +171,12 @@ struct MarkdownTable: View {
     @ViewBuilder
     private func cell(_ s: String, _ n: Int, head: Bool) -> some View {
         let side = n < align.count ? align[n] : .leading
-        let text = Text(InlineMarkdown.parse(s, size: size - 3))
+        let text = InlineMarkdown.text(s, size: size - 3)
             .monospacedDigit()
             .font(.scaled(size: size - 3, weight: head ? .semibold : .regular))
             .foregroundStyle(Theme.text)
             .tint(Theme.text)
+            .textRenderer(TagRenderer())
             .multilineTextAlignment(side == .center ? .center : side == .trailing ? .trailing : .leading)
         Group {
             // About half the type size a letter: a cell that would pass the cap wraps at it, a short one keeps its line.

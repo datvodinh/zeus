@@ -216,6 +216,15 @@ pub enum Item {
         ts_ms: i64,
         reason: String,
     },
+    /// A message between the coordinator and a thread, on the sender's side (contract 19, v1.48). In a chat: what
+    /// the coordinator sent to `thread`. In a thread: what the thread sent the coordinator (`thread` is empty).
+    Relay {
+        id: String,
+        ts_ms: i64,
+        thread: String,
+        thread_title: String,
+        text: String,
+    },
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]

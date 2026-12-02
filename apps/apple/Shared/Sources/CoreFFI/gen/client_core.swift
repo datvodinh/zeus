@@ -2983,6 +2983,12 @@ public enum Item: Equatable, Hashable {
     )
     case turnEnd(id: String, tsMs: Int64, reason: String
     )
+    /**
+     * A message between the coordinator and a thread, on the sender's side (contract 19, v1.48). In a chat: what
+     * the coordinator sent to `thread`. In a thread: what the thread sent the coordinator (`thread` is empty).
+     */
+    case relay(id: String, tsMs: Int64, thread: String, threadTitle: String, text: String
+    )
 
 
 
@@ -3041,6 +3047,9 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         )
         
         case 13: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 14: return .relay(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -3166,6 +3175,15 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .relay(id,tsMs,thread,threadTitle,text):
+            writeInt(&buf, Int32(14))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterInt64.write(tsMs, into: &buf)
+            FfiConverterString.write(thread, into: &buf)
+            FfiConverterString.write(threadTitle, into: &buf)
+            FfiConverterString.write(text, into: &buf)
             
         }
     }

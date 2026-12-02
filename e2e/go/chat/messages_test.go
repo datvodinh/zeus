@@ -126,6 +126,16 @@ func TestMessageActions(t *testing.T) {
 		c := ev.GetChatMessage()
 		return c != nil && c.Author == "thread" && c.Thread == th.Id && c.Text == "Started the build."
 	})
+	// The thread keeps its side of the exchange: what it sent the coordinator, and nothing for the post refused.
+	app.Wait(ts, 30*time.Second, "the thread's relay to the coordinator", func(ev *pb.StreamEvent) bool {
+		r := ev.GetRelay()
+		return r != nil && r.Thread == "" && r.Text == "Started the build." && ev.Kind == "relay"
+	})
+	for _, ev := range app.Events(ts) {
+		if r := ev.GetRelay(); r != nil && len(r.Text) > 280 {
+			t.Fatalf("a refused post left a relay: %d characters", len(r.Text))
+		}
+	}
 	stack.Eventually(t, 30*time.Second, "the long post refused", func() bool {
 		for _, c := range kit.Calls(m.Calls(), "mcp") {
 			if r, _ := c["result"].(string); strings.Contains(c["tool"].(string), "message_coordinator") && strings.Contains(r, "at most 280 characters") {

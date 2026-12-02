@@ -89,6 +89,11 @@ it is sent (contract 19). Code: `services/internal/project/chat/`.
   coordinator). The apps keep Undo in its place for five seconds before sending the delete.
 - **Short posts.** `message_coordinator` refuses a post over 280 characters and tells the agent to put the details in
   a file with `report_output` and post one line; a thread posts milestones only (started, needs you, blocked, done).
+- **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread
+  has the coordinator's message as a `user.message` with `author: coordinator` ("From the coordinator") and its own
+  `message_coordinator` text as a `relay` event ("Sent to the coordinator"); the chat has the thread's post under
+  its connector and the coordinator's `message_thread` text as a `relay` event with the thread's id and title
+  ("Sent to Fix currency"). The apps draw each as one quiet line that opens in place (design system 62).
 
 ## Pull requests and changes
 

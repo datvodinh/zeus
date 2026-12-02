@@ -20,6 +20,7 @@ import { navigate } from "../lib/router.ts";
 import { toast } from "../lib/toast.ts";
 import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
+import { RelayRow } from "./Relay.tsx";
 import { tagged } from "./tagged.tsx";
 
 type Tool = Extract<Item, { type: "tool" }>;
@@ -172,6 +173,15 @@ export function Feed({
   );
 }
 
+/** A message's first line without its Markdown marks, for a folded relay. */
+function gist(text: string): string {
+  const line = text.split("\n").find((l) => l.trim()) ?? "";
+  return line
+    .replaceAll(/\[([^\]\n]*)\]\([^)\s]*\)/g, "$1")
+    .replaceAll(/[*_`#>]+/g, "")
+    .trim();
+}
+
 function renderRow(r: Row, at: At): ReactNode {
   switch (r.type) {
     case "message":
@@ -192,6 +202,13 @@ function renderRow(r: Row, at: At): ReactNode {
         </CoordinatorMessage>
       );
     case "you":
+      // The coordinator's note to this thread: the receiving side of a relay.
+      if (r.author === "coordinator")
+        return (
+          <RelayRow sent={false} thread="" title="" gist={gist(r.text)}>
+            <div className="ctext">{markdown(r.text, at)}</div>
+          </RelayRow>
+        );
       return (
         <YouMessage
           text={tagged(r.text, at)}
@@ -254,6 +271,12 @@ function renderRow(r: Row, at: At): ReactNode {
       );
     case "output":
       return <OutputChips outputs={[r.output]} project={at.project} at={at} />;
+    case "relay":
+      return (
+        <RelayRow sent thread={r.thread} title={r.threadTitle} gist={gist(r.text)}>
+          <div className="ctext">{markdown(r.text, at)}</div>
+        </RelayRow>
+      );
     case "turnEnd":
       return r.reason && r.reason !== "completed" && r.reason !== "end_turn" ? (
         <QuietLine text={r.reason} />
