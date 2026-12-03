@@ -11,7 +11,7 @@ component contracts in `design/components.json`.
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/ci.md`, The Mac app's pictures) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
-| Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker and not deployed anywhere yet |
+| Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
 
 ## The landing page
 
@@ -34,6 +34,34 @@ pnpm --filter landing build     # apps/landing/dist: plain files with relative U
 
 A host that can rewrite addresses sends every path to `index.html`. For one that cannot, the build also writes the
 app as `team.html`, with that page's title, so `/team` and `/team.html` still open the business page.
+
+### Deploying the landing page
+
+The site runs on Cloudflare as a Worker that only serves the built files: no script, no server code
+(`apps/landing/wrangler.jsonc`). Deploying is one command, run by hand from a machine that holds a Cloudflare login;
+no workflow deploys it.
+
+```sh
+mise run //apps/landing:deploy   # builds, then uploads apps/landing/dist with wrangler
+```
+
+```mermaid
+flowchart LR
+  build["pnpm build<br/>apps/landing/dist"] --> wrangler["wrangler deploy"]
+  wrangler --> worker["Cloudflare Worker<br/>static files only"]
+  worker --> root["/ : index.html"]
+  worker --> team["/team : team.html"]
+  worker --> other["any other path : index.html"]
+```
+
+| Thing | Value |
+| --- | --- |
+| Worker name | The product name from `product.json` in lower case, then `-landing`. The task passes it with `--name`, so the config file carries no product name |
+| Address | `https://<worker name>.<account subdomain>.workers.dev`, plus any custom domain added to the Worker in the Cloudflare dashboard |
+| Sign-in | `wrangler login` once on the machine, or `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID` in the environment. Never in the repo |
+| Routes | `/team` is served from `team.html` and `/team/` goes to `/team`, so the page's relative URLs resolve; every unknown path gets `index.html` and the app picks its page (`src/router.ts`) |
+
+After a deploy, open `/` and `/team` on the live address at phone and desktop widths.
 
 | Part | Where | What it holds |
 | --- | --- | --- |
