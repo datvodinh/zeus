@@ -1,0 +1,14 @@
+{
+  // The landing page on Cloudflare: a Worker that only serves the built files (no script). The Worker's name comes
+  // from product.json at deploy time (mise.toml, deploy), so no product name lives here.
+  "$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+  "name": "landing",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // `/team` is served from team.html, and `/team/` goes to `/team`, so the page's relative URLs keep working.
+    "html_handling": "drop-trailing-slash",
+    // Any other address shows the app, which picks its page from the address (src/router.ts).
+    "not_found_handling": "single-page-application"
+  }
+}

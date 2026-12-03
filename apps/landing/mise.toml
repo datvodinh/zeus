@@ -3,3 +3,11 @@ run = "pnpm dev"
 
 [tasks.build]
 run = "pnpm build"
+
+[tasks.deploy]
+description = "Build the site and put it on Cloudflare (docs/apps.md, The landing page). Needs a wrangler login or CLOUDFLARE_API_TOKEN"
+depends = ["build"]
+run = '''
+name="$(node -p 'require("../../product.json").name.toLowerCase()')-landing"
+pnpm dlx wrangler@4.170.0 deploy --name "$name"
+'''

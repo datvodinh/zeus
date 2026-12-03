@@ -31,3 +31,4 @@ e2e/web/playwright-report/
 **/testdata/rapid/
 # stray test binaries
 /e2e/go/claude
+.wrangler/
