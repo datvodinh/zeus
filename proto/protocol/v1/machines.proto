@@ -35,6 +35,9 @@ message MachineDecide {
   optional bool host_screen = 6;
   // update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
   optional bool agents_on_host = 7;
+  // approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+  // role. A capability node's role does not change.
+  string role = 8;
 }
 
 // Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
@@ -68,6 +71,9 @@ message DaemonHello {
   string signature = 1;
   string version = 2;
   Machine facts = 3;
+  // The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
+  bytes box_key = 4;
+  bytes box_sig = 5;
 }
 
 // HelloResult carries the machine record and a renewed client certificate.
@@ -142,4 +148,108 @@ message NodeCallList {
 message DaemonUpdate {
   bytes manifest = 1;
   bytes signature = 2;
+}
+
+// The relay: an app's request to the computer that hosts a project, passed on by the broker (ADR 0007).
+
+// RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
+// computer can check, passes the call on and returns the answer. It stores neither.
+message RelayCall {
+  string project = 1;
+  oneof call {
+    HostInfoGet host_info = 10;
+    // A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
+    // Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
+    bytes request = 11;
+  }
+  // The display name of who asks, for what the computer writes down (the token names the user id).
+  string user_name = 2;
+}
+
+// HostInfoGet asks the coordinator's computer how it is.
+message HostInfoGet {}
+
+// RelayResult is the computer's answer to a RelayCall.
+message RelayResult {
+  oneof result {
+    HostInfo host_info = 10;
+    // The Response to a relayed Request, in protobuf binary.
+    bytes response = 11;
+  }
+}
+
+// HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
+message HostInfo {
+  // The Machine id of the computer that answered.
+  string machine = 1;
+  // Its daemon's version.
+  string version = 2;
+  // The harnesses it found installed.
+  repeated string harnesses = 3;
+  // Coordinator turns running on it now, over all the projects it hosts.
+  int32 turns = 4;
+  // It holds the coordinator's home for this project (the host's session and files live there).
+  bool has_home = 5;
+  // Its clock when it answered.
+  int64 at_ms = 6;
+  // The database that holds the records of the projects it hosts.
+  Records records = 7;
+}
+
+// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+message Records {
+  // starting | ready | failed. Empty on a computer whose daemon has no such database yet.
+  string state = 1;
+  // What answers, e.g. "PostgreSQL 17.12".
+  string engine = 2;
+  // The daemon runs the database itself, in its state folder; false when it was given one to use.
+  bool managed = 3;
+  // Why it failed, in plain words.
+  string error = 4;
+  // When this computer first made the database: it stays the same for as long as the records are kept.
+  int64 since_ms = 5;
+  // The version of the records' schema, once this computer's project side runs on them (the newest migration it
+  // applied); 0 until then.
+  int64 schema = 6;
+}
+
+// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
+message RelayRequest {
+  // Pairs the RelayReply with this request.
+  string id = 1;
+  // Who asks and for what, signed by the broker's CA key (services/internal/common/relaytoken). The computer checks
+  // the signature, that the token names this computer and these exact call bytes, and that it has not run out.
+  string token = 2;
+  // The RelayCall, in protobuf binary, so the token can name its bytes.
+  bytes call = 3;
+}
+
+// HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
+// the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
+// on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
+// kind and the addressing fields and passes body on unread.
+message HostFrame {
+  // What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
+  string kind = 1;
+  // Pairs a reply with what it answers; empty for a message nothing answers.
+  string id = 2;
+  // The other computer this is from or for, when there is one.
+  string machine = 3;
+  string project = 4;
+  // The stream an emitted event belongs to.
+  string stream = 5;
+  // The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
+  bytes body = 6;
+  // Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+  string error_code = 7;
+  string error_message = 8;
+}
+
+// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
+message RelayReply {
+  string id = 1;
+  RelayResult result = 2;
+  // Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
+  string error_code = 3;
+  string error_message = 4;
 }

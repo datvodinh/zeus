@@ -155,60 +155,98 @@ linters:
         # another feature. Add each new feature package to files and to deny. fleet is the layer below: features may import it.
         features-stand-alone:
           files:
-            - "**/internal/broker/schedules/**"
-            - "**/internal/broker/memory/**"
-            - "**/internal/broker/files/**"
+            - "**/internal/project/schedules/**"
+            - "**/internal/project/memory/**"
+            - "**/internal/project/files/**"
             - "**/internal/broker/fleet/**"
             - "**/internal/broker/logins/**"
-            - "**/internal/broker/desktops/**"
-            - "**/internal/broker/inbox/**"
-            - "**/internal/broker/projects/**"
-            - "**/internal/broker/agents/**"
+            - "**/internal/project/desktops/**"
+            - "**/internal/project/inbox/**"
+            - "**/internal/project/projects/**"
+            - "**/internal/project/agents/**"
             - "**/internal/broker/credentials/**"
             - "**/internal/broker/models/**"
-            - "**/internal/broker/nodes/**"
-            - "**/internal/broker/forge/**"
+            - "**/internal/project/nodes/**"
+            - "**/internal/project/forge/**"
           deny:
             - pkg: example.com/app/services/internal/broker/server
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/gateway
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/threads
+            - pkg: example.com/app/services/internal/project/threads
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/chat
+            - pkg: example.com/app/services/internal/project/chat
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/inbox
+            - pkg: example.com/app/services/internal/project/inbox
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/desktops
+            - pkg: example.com/app/services/internal/project/desktops
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/files
+            - pkg: example.com/app/services/internal/project/files
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/memory
+            - pkg: example.com/app/services/internal/project/memory
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/projects
+            - pkg: example.com/app/services/internal/project/projects
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/agents
+            - pkg: example.com/app/services/internal/project/agents
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/credentials
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/models
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/nodes
+            - pkg: example.com/app/services/internal/project/nodes
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/forge
+            - pkg: example.com/app/services/internal/project/forge
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/sessions
+            - pkg: example.com/app/services/internal/project/sessions
               desc: a broker feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/services/internal/broker/schedules
+            - pkg: example.com/app/services/internal/project/schedules
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/logins
               desc: a broker feature package never imports another feature; use its Host interface
+        # Two sides (ADR 0007). The control side (who you are, your computers, your secrets) is internal/broker and
+        # never imports the project side (internal/project: the work and its records), which moves to the computer
+        # that hosts a project. internal/db, eventlog, computers and seam are shared. Add each new broker package here.
+        control-no-project:
+          files:
+            - "**/internal/broker/auth/**"
+            - "**/internal/broker/pairing/**"
+            - "**/internal/broker/vault/**"
+            - "**/internal/broker/lease/**"
+            - "**/internal/broker/credentials/**"
+            - "**/internal/broker/fleet/**"
+            - "**/internal/broker/logins/**"
+            - "**/internal/broker/models/**"
+            - "**/internal/broker/push/**"
+            - "**/internal/broker/github/**"
+            - "**/internal/broker/web/**"
+            - "**/internal/broker/relay/**"
+            - "**/internal/broker/homes/**"
+            - "**/internal/broker/standby/**"
+            - "**/internal/broker/backup/**"
+            - "**/internal/broker/grants/**"
+          deny:
+            - pkg: example.com/app/services/internal/project
+              desc: the control side never imports the project side (ADR 0007)
+        # The project side runs in the broker today and on the computer that hosts a project next, so it links no
+        # broker code: what it needs from the control side is an interface in internal/seam.
+        project-no-broker:
+          files:
+            - "**/internal/project/**"
+            - "**/internal/seam/**"
+            - "**/internal/computers/**"
+            - "**/internal/eventlog/**"
+            - "**/internal/db/**"
+          deny:
+            - pkg: example.com/app/services/internal/broker
+              desc: the project side and what both sides share never import broker packages; use internal/seam
+            - pkg: example.com/app/services/internal/daemon
+              desc: the project side and what both sides share never import daemon packages
         # Pure packages: no I/O, no database, no network.
         pure-packages:
           files:
-            - "**/internal/broker/placement/**"
-            - "**/internal/broker/policy/**"
-            - "**/internal/broker/cronexpr/**"
+            - "**/internal/project/placement/**"
+            - "**/internal/project/policy/**"
+            - "**/internal/project/cronexpr/**"
           deny:
             - pkg: net
               desc: placement, policy and cronexpr are pure
@@ -216,13 +254,13 @@ linters:
               desc: placement, policy and cronexpr are pure
             - pkg: database/sql
               desc: placement, policy and cronexpr are pure
-            - pkg: example.com/app/services/internal/broker/db/gen/store
+            - pkg: example.com/app/services/internal/db/gen/store
               desc: placement, policy and cronexpr are pure
   exclusions:
     generated: strict
     paths:
       - gen
-      - internal/broker/db/gen
+      - internal/db/gen
     rules:
       # Tests open local servers and files on purpose and let the process end close them.
       - path: '(_test\.go$|e2e/go/)'
@@ -238,4 +276,4 @@ formatters:
     generated: strict
     paths:
       - gen
-      - internal/broker/db/gen
+      - internal/db/gen

@@ -11,6 +11,74 @@ component contracts in `design/components.json`.
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/ci.md`, The Mac app's pictures) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
+| Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
+
+## The landing page
+
+`apps/landing` is the public site that shows the product: long pages of real screens and screen recordings. It is
+a static site with no sign-in, no client core and no call to the broker, so it shares no code with the apps.
+
+It is one React app with two routes. `src/router.ts` picks the page from the last part of the address, so the
+site works from any folder of a host; there is no router dependency. The main page is in the first bundle, and the
+business page's code and stylesheets load only when its route is shown (`src/Site.tsx`).
+
+| Route | Page | Code | For |
+| --- | --- | --- | --- |
+| `/` | Main | `src/App.tsx` | Someone who runs agents: machines, brokers, the fleet |
+| `/team` | Business | `src/business/App.tsx` | Someone who runs a business. It presents the product as their agent team: outcomes first, no machines or setup, and every example a plain business task (marketing, sales, support, finance) |
+
+```sh
+pnpm --filter landing dev       # http://localhost:5174 and http://localhost:5174/team
+pnpm --filter landing build     # apps/landing/dist: plain files with relative URLs, for any static host
+```
+
+A host that can rewrite addresses sends every path to `index.html`. For one that cannot, the build also writes the
+app as `team.html`, with that page's title, so `/team` and `/team.html` still open the business page.
+
+### Deploying the landing page
+
+The site runs on Cloudflare as a Worker that only serves the built files: no script, no server code
+(`apps/landing/wrangler.jsonc`). Deploying is one command, run by hand from a machine that holds a Cloudflare login;
+no workflow deploys it.
+
+```sh
+mise run //apps/landing:deploy   # builds, then uploads apps/landing/dist with wrangler
+```
+
+```mermaid
+flowchart LR
+  build["pnpm build<br/>apps/landing/dist"] --> wrangler["wrangler deploy"]
+  wrangler --> worker["Cloudflare Worker<br/>static files only"]
+  worker --> root["/ : index.html"]
+  worker --> team["/team : team.html"]
+  worker --> other["any other path : index.html"]
+```
+
+| Thing | Value |
+| --- | --- |
+| Worker name | The product name from `product.json` in lower case, then `-landing`. The task passes it with `--name`, so the config file carries no product name |
+| Address | `https://<worker name>.<account subdomain>.workers.dev`, plus any custom domain added to the Worker in the Cloudflare dashboard |
+| Sign-in | `wrangler login` once on the machine, or `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID` in the environment. Never in the repo |
+| Routes | `/team` is served from `team.html` and `/team/` goes to `/team`, so the page's relative URLs resolve; every unknown path gets `index.html` and the app picks its page (`src/router.ts`) |
+
+After a deploy, open `/` and `/team` on the live address at phone and desktop widths.
+
+| Part | Where | What it holds |
+| --- | --- | --- |
+| Sections | `src/sections/` | One component per section, in reading order in `src/App.tsx`: navigation, hero, the marquee of agent tools, the network graph, how it works, the phone that turns, the feature reel, privacy, the closing and the footer. The ones both pages use (navigation, hero, marquee, graph, how it works, closing, footer) take their words, links and media as props, and each page's `App.tsx` holds its own |
+| Styles | `src/styles/` | One stylesheet per section; `index.css` imports them in the order the cascade needs |
+| Effects | `src/effects/` | What moves: the scroll reveal, the films (loaded and played only near the viewport), the scroll-driven hero and turning phone, the lit step of the story. `startEffects` starts them once the page is mounted |
+| Network graph | `src/network/` | The canvas graph: a seeded layout (the same on every visit), packets on the links, and the marks of the systems and agent tools. Given a `map`, it draws a business in place of computers: a team's name under each hub, and a tool's mark on each tile |
+| Business page | `src/business/` | What only the business page has: its sections (the departments with their message bar, the night's timeline, the row of systems, the trust diagram), their effects and stylesheets, its words (`content.ts`) and the marks of the tools on its map (`tools.ts`). Its stylesheets load after `src/styles/`, so the look stays the same; where they change a shared section they hang on the `business` class the page puts on the document, so they never reach the main page |
+| Media | `public/img/`, `public/films/`, `public/business/` | The screens (WebP) and screen recordings (MP4) the pages show. They are rendered from the design system's boards outside the repo and committed as files. The business page has its own set, recorded with business wording, in `public/business/`; the mascot art in `public/img/` is shared |
+
+The page has its own look, the app's neutral dark gray with the soft white accent, written in its own stylesheets: it
+does not import `@app/tokens` or `@app/ui`, and the color check (`tools/lint/colors.mjs`) does not cover it. The
+product name comes from `product.json`, as in the web app. With "reduce motion" on, nothing animates: the graph is
+drawn once, films get controls, and the pinned scenes lie flat.
+
+It has no end-to-end test: there are no flows to drive. A change is checked by building it and looking at every
+section of both pages at phone and desktop widths (`docs/ci.md`). A change to a shared section shows on both pages.
 
 ## The Mac window
 
@@ -66,8 +134,11 @@ second set of screens:
   asset catalog, drawn in `zeus/design-system/mac/menubar`), swapped for the one with a dot while something needs
   you, and the Dock icon's badge carries the same count. Settings > Show in menu bar hides
   it.
+- A pull request or a thread's changes (`MacChangePane`) is a page of the pane: the same head, checks, file rows and
+  stacked diff as the iPhone's page, with Merge pinned at the end. Expand opens `MacDiffWindow`, a window of its own per
+  change (`MacScenes`, id `diff`, 1196 by 640): files on the left, Unified or Split, and Merge.
 - Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
-  the Mac's rows: Agents Ask Before, Touch ID for production, Daily brief (a page with the time and the topics) and
+  the Mac's rows: Agents Ask Before, Touch ID for production and
   Show in menu bar. It leaves out General and Advanced.
 - With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.
@@ -107,7 +178,7 @@ Golden streams in `proto/testdata` exercise the fold.
 The Projects list is a list of chats (contract 18). `project.list` answers whole rows, pinned first and then by the
 latest message (`project.list {archived: true}` lists the archived ones), and the `projects` stream carries
 `project.changed` with the whole row (`p:<id>`) whenever it changes, at most once a second per project
-(`broker/projects/rows.go`; any event on a project's chat stream schedules it). A row is:
+(`project/projects/rows.go`; any event on a project's chat stream schedules it). A row is:
 
 - `avatar`: `<look>-<tone>` from `design/avatars.json` (twelve Mochi busts, three circle tones). The broker picks the
   first look no other project uses, starting at FNV-1a of the project id, and gives older projects theirs on start.
@@ -142,6 +213,10 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   Inbox approval row; the core drops the approval's chat and thread pointers, since the panel stands for them.
 - Inline thread tags: the coordinator's `[title](thread:<id>)` links become tags with the thread's live state that
   open the thread; a post from a thread shows under the thread's name.
+- Git ([threads.md](threads.md#pull-requests-and-changes)): `components/git/` has the chips (`PullChip`, `ChangesChip`,
+  `CommitChip`, `QuoteChip`), `features/git/` the page. A chip opens `ChangePage` in the pane beside the chat (checks,
+  files, the stacked diff, Merge); Expand opens `DiffWindow` over the app with the files beside the diff and Unified or
+  Split. Dragging down the line numbers selects lines, and Ask the Thread puts them on the thread's composer.
 
 ## Apple apps
 
@@ -189,14 +264,17 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
   `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
-  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); opening a chat
-  sends `project.read` with the chat's cursor. Project Settings and New Project have the Mascot picker.
+  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); the held row's
+  menu sits over a read-only preview of the chat (`ChatPreview`), which SwiftUI draws outside the screen, so the row
+  hands it the client, the model and the navigation itself (`ProjectHoldTests` holds a row); opening a chat
+  sends `project.read` with the chat's cursor. Project Settings has the Mascot picker; New Project has the Mochi row
+  (the twelve in a grid on the Mac). Until a project has a message its second line is its repositories.
 - **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
   "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
   the line's bottom edge),
   coordinator prose at 21 pt where
-  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints the capsule behind
-  the tag's runs, so the sentence wraps around it; a tap opens the thread). A thread's own post sits under its
+  `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a rounded shape behind
+  the tag's runs on each line; the title is whole and wraps like the words around it, never cut; a tap opens the thread). A thread's own post sits under its
   connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
   shows only its "asks" connector above the panel. The coordinator's tool calls are not shown in the chat. Files are
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
@@ -205,7 +283,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
   row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
   the red failed glyph, with Retry. A question off screen shows the white jump
-  capsule above the one-row composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
+  capsule above the composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
   sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
@@ -242,6 +320,51 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
+- **Model capsule and Agent row (design system 59 and 60):** the composer carries the model capsule
+  (`Features/SignIn/ModelCapsule.swift`, `ModelPick`; `components/form/ModelCapsule.tsx` on the web): the name of the
+  model that will answer, in words only, at most 124 wide. On iPhone the bar is one row at rest, with no capsule, and
+  two rows while you write (the field has the cursor, words or dictation; `Feed/Composer.swift`, `tall`): your words
+  on top at the full width, and under them the plus, the capsule, then the mic and Send at the right. On the Mac, the
+  iPad and the wide web the bar stays one row and the capsule ends the field; on the web under 700 wide a bar with a
+  capsule is always two rows (`model-capsule.css`). A tap opens the model
+  picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with what each is
+  signed in to; one that reads "Not signed in" can still be chosen. Choosing an agent only changes the list under it; a tap on a
+  model (or Default) saves the agent and the model together and closes the sheet. On the web the capsule opens a
+  popover with the Agent menu and the same rows (`ModelList.tsx`). It means three things by place: in the project chat
+  it is the coordinator's first choice (the agents that can coordinate: Claude Code, Codex, OpenCode), and a pick puts
+  that agent's entry first in the coordinator's order with the others behind it as the fallbacks; in a thread it is
+  the thread's own agent and model (`thread.set_model`, [agents.md](agents.md)), with the five agents; on the New
+  thread page it starts as "Automatic" and what you pick rides with the first message (`thread.spawn`). A script, a
+  computer-use thread and a resolved thread have no capsule.
+- **The coordinator's computer (component 54, contract 20):** New Project has a Coordinator row
+  (`Features/NewProject/CoordinatorRow.swift`, `features/onboarding/CoordinatorRow.tsx` on the web): the first
+  computer that can host (`MachineVm.canHost`), a menu with two or more (an offline one can't be chosen), and "Add a
+  Machine" with Create off when there is none. Project settings have a Coordinator row that opens the Coordinator
+  page (`Features/Projects/CoordinatorPage.swift`; `/p/<project>/coordinator` on the web, from the cpu button in the
+  chat's toolbar): the computer with Online or Offline under it, then Move To. While the coordinator's computer is
+  off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back".
+  While the project is restored from its backup (`coordinator_state` `restoring`, `restoring_on`) both read
+  "Restoring on mac-studio" and the message shows "Sends after the restore".
+  Add a Machine and the computer's page have a "Runs Threads" switch; off dims Environment and Agents and approves
+  the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
+  four, then three and "+N"; the web shows the count) and "3 projects" under its name.
+- **Backup (component 56, contract 20):** the recovery phrase and the keys it makes are in the shared core
+  (`crates/client-core/src/backup.rs`: twelve words, the public key, the restore key), reached as `phrase` from
+  `@app/client` and as `phraseNew`, `backupPublicKey`, `backupRestoreKey` from `CoreFFI`; the shell supplies the
+  random bytes. Settings has the Backup page (`features/settings/Backup.tsx`, `Features/Settings/BackupPage.swift`)
+  with the phrase sheet shown once (`components/backup/PhraseSheet.tsx`, `Features/Settings/PhraseSheet.swift`).
+  The Coordinator page has the Backup row and, when the project's computer is away and a backup exists, Restore To
+  with the phrase (`components/backup/RestoreSheet.tsx`, `Features/Projects/RestoreSheet.swift`). No screen keeps
+  the words. Tests: `e2e/web/tests/machines/backup.spec.ts`, `e2e/apple/Tests/Projects/BackupTests.swift`.
+- **New Project (component 54, contract 20):** `Features/NewProject/`, one form in a full-height sheet, on a page in
+  first run and in a 576 sheet on the Mac. `ProjectDraft` holds what it collects: a Mochi no other project uses, the
+  name, the coordinator's computer and the repositories. `MochiRow` is the iPhone's row (native scrolling that snaps,
+  twelve looks nine times over, put back in the middle copy when it rests); `MochiGrid` is the Mac's. A repository row
+  names its computers (`Repos.items`) and picking one fills an empty name. Create is pinned under the form with a line
+  over it for a failure. Only the repositories scroll; with no room for the whole Coordinator row (the keyboard) the row
+  goes, and at a Text size where the form itself has no room the form scrolls. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
+  the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
+  Mac). On the web the sheet has no Mochi and keeps Machines and Environment, which have no settings page there.
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:
@@ -274,7 +397,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
   where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from
   the coordinator ›"; a finished thought folds the same way into "Thought for 1s ›". The iPhone conversation has no
-  Thinking row and no "Done in" line: the status line and the strip already say both. A failed thread ends on the
+  "Done in" line: the status line and the strip already say it. While the agent thinks it ends on the presence bubble
+  (design system 63): three dots in a soft capsule, never a spinner or the word "Thinking". A failed thread ends on the
   reason card, which starts with the reason (no "Failed" header: the capsule and status line say it), then Open Log and
   Run Again. A done or failed strip names the last tool call as written ("Write refunds.md").
 - **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
@@ -285,9 +409,16 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
   in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to \<thread\>"; the quote
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
-  opens a sheet of the project's threads. A post longer than six lines ends in an ellipsis with More under it; a
-  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The chat shows one
-  daily brief at a time: a new one takes the place of the one before it.
+  opens a sheet of the project's threads. A post is always shown whole: nothing folds it and there is no More. A
+  thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The time mark is the text font
+  with even digits, not mono.
+- **Git (iPhone, design system v2.5, contract 21):** `Features/Git`. `Prose` finds `pr:` and `commit:` links and
+  draws them as a mark and a number (`GitChips`, states folded by the core into `ChatView.pulls` and
+  `ThreadView.pulls`); a thread's last message carries its changes chip (`GitRow`). A chip pushes `ChangePage`
+  (`Nav.change`), a file pushes its `DiffPage`, with the previous and next file at the bottom. `ChangeModel` is one per
+  change, kept while it is open and shared by the page, its diffs and the Mac's window; it reads again when the core's
+  copy of the pull request changes. Holding lines in a diff (`DiffWell`) offers Ask the Thread, which returns to the
+  thread with a `QuoteChip` on its composer.
 - **Picture in picture:** floats a thread's screen over the app in a corner you drag it to, with what it does now and
   the plan count; a tap opens the thread page again.
 - **Dictation:** the composer's mic runs on-device speech recognition (`Services/Dictation.swift`); the microphone is on
@@ -302,7 +433,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again, environment,
   leases, scripts, Remove; its picture also opens Screen). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
   drives each. Opening one watches it at its own shape (`DesktopScreen`): the latest steps of the thread on it sit
-  under the picture, Open Thread and Control are pinned at the bottom (Open boots the sandbox), and the Full Screen
+  under the picture, Open Thread and Control are pinned at the bottom (with a thread on the desktop Open Thread leads
+  and Control is narrow beside it; Open boots the sandbox), and the Full Screen
   button in the nav row or a tap on the picture opens it full screen with zoom and pan; taking it from an agent asks
   first. See [Live screens](#live-screens) for the Control view.
 - **Real screen (iPhone):** under the grid, a Real screen group has Show Real Screen and Let Agents Use It (the second
@@ -317,7 +449,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 ## Project files
 
 Each project's files (the folder every run gets, [agents.md](agents.md#worker-sessions)) are open to the apps too.
-Code: `services/internal/broker/files` (`app.go`, `http.go`).
+Code: `services/internal/project/files` (`app.go`, `http.go`).
 
 | Request or route | What it does |
 | --- | --- |
@@ -363,10 +495,14 @@ coordinator's as file cards.
    desktop back and leaves. Upright, the picture takes touch (tap clicks, double tap double-clicks, a long press
    right-clicks, one finger drags, two fingers scroll) and the room under it is a trackpad: one finger moves the
    cursor drawn on the picture, tap clicks there (`ControlSurface`, `ControlPointer`). The glass bar has Full Screen,
-   Keyboard and More (Paste from iPhone, Right Click). Full Screen lays the app on its side whatever the rotation
+   Keyboard and More (Paste from iPhone, Right Click) in one capsule (`ControlBar`): an item has no fill of its own
+   and only one that is on (Keyboard with the keys up) is tinted. The bar, the rail and the key bar keep their size
+   at every Text size, like the tab bar. With the keys up the trackpad is hidden and the picture keeps its width and
+   place. Full Screen lays the app on its side whatever the rotation
    lock says, so the picture fills the display; there the back button sits top left and a rail on the right has Exit
    Full Screen, the input mode (Touch or Trackpad on the whole picture, remembered per computer), the keyboard and
-   More. Turning the phone gives the same layout. The key bar (`KeyBar`) has esc, tab, ctrl, option, cmd (Super on
+   More; the home indicator is hidden there and while a watched screen is full screen. Turning the phone gives the
+   same layout. The key bar (`KeyBar`) has esc, tab, ctrl, option, cmd (Super on
    Linux), arrows and Paste; a modifier tapped once holds for the next key, tapped twice stays on (a dot) until tapped
    again. Going to the background sends `ScreenControl { background: true }`: the broker hands back after 2 minutes
    unless the app takes it again, and the app then says "Handed back after 2 min away". A lost computer shows
@@ -379,7 +515,7 @@ coordinator's as file cards.
 
 A computer run sends a small still of its screen (640 wide) every 30 seconds, the first as soon as the screen is up,
 whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the broker keeps instead of relaying
-(`services/internal/broker/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
+(`services/internal/project/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
 store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
 `Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
 machine tiles (`Common/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no
@@ -388,8 +524,106 @@ monochrome compositions, picked and placed by FNV-1a of the project (or thread, 
 
 ## Design system
 
-`design/tokens.json` (DTCG, dark first) generates CSS variables, Swift `Tokens` and the native theme;
+`design/tokens.json` (DTCG) generates CSS variables, Swift `Tokens` and the native theme;
 `design/components.json` generates component contracts for React and Swift; `design/icons.json` maps project icon
 keys to SF Symbols and Lucide icons. `design/boards` and `design/prototype` are the reference boards every screen is
-checked against. Rules for the owner's apps: dark flat gray (never pure black), monochrome, no borders, contrast-driven
-hierarchy, glass only on chrome, no helper text, layout stable under updates.
+checked against. Rules for the owner's apps: flat gray (never pure black, never pure white), monochrome, no borders,
+contrast-driven hierarchy, glass only on chrome, no helper text, layout stable under updates.
+
+### Colors, modes and the accent
+
+Every color is a token with a dark and a light value, and no screen writes a color.
+
+```mermaid
+flowchart LR
+  T["design/tokens.json<br/>native.color (dark), native.light, native.accent"] -->|mise run gen| S["Tokens.gen.swift"]
+  T -->|mise run gen| C["tokens.gen.css"]
+  S --> P["Tokens/Palette.swift<br/>Color(light:dark:), AccentChoice, AppearanceStore"]
+  P --> TH["DesignSystem/Theme.swift<br/>Theme.bg, Theme.accent, Theme.overlay(n)"]
+  P --> W["Widgets and the Live Activity"]
+  TH --> SC["iPhone, iPad and Mac screens"]
+  C --> TC["packages/ui/src/styles/theme.css<br/>data-theme and data-accent on html"]
+  TC --> WS["web and desktop screens"]
+  L["tools/lint/colors.mjs and SwiftLint theme_colors_only"] -.->|refuse a color written anywhere else| SC
+  L -.-> WS
+```
+
+- **Tokens.** `native.color` holds the dark values, `native.light` the light value of the same name and
+  `native.accent` the five accent choices in both modes. Swift pairs them in `Theme` with `Color(light:dark:)`, so a
+  view reads `Theme.bg` and the mode on screen picks. The web maps them to variables in `styles/theme.css` under
+  `[data-theme="dark"]` and `[data-theme="light"]`. A faint fill is `Theme.overlay(n)` or
+  `rgb(var(--ov) / calc(N% * var(--ovk)))`: white at N in dark, black at half of N in light.
+- **Light is bright.** In light the page (`bg`) is white, raised surfaces step down in pale grays (`bg-2` to
+  `bg-4`), and text keeps WCAG AA on all of them: `text-2` and even the quiet `text-3` are at least 4.5 to 1 on
+  `bg`, `bg-2` and `bg-3`. `tools/lint/colors.mjs` checks it, and `AppearanceTests` checks on the iPhone that
+  Projects and a chat are bright in light.
+- **Glass, fades and shadows in light.** Bars, menus and floating panels use `Theme.glass`: the system's Liquid
+  Glass, with 5% gray in light so it has an edge on the white page (nothing in dark). Scroll-edge fades are made
+  from `Theme.bg`, so they fade to white. `Theme.shadow` is a third as strong in light. On the web the glass is the
+  page's white at 72% and shadows are halved (`--glass`, `--shk`).
+- **Markdown in chat** (design system 58). A message from the coordinator or an agent, a question and a run's
+  summary are drawn in blocks when they have any: headings (three sizes), bullet and numbered lists with nesting,
+  tasks, fenced code (mono, its own lines, scrolls sideways), quotes, tables (a semibold header, a hairline between
+  rows, scrolls sideways when wide) and rules, 10 apart. Inline: bold, italic, strike, code and underlined links.
+  Threads, pull requests and commits named in a line stay live tags. Plain prose keeps its single text. Swift:
+  `Feed/Markdown/MarkdownBlocks.swift` (parser) and `MarkdownView.swift`; web: `feed/markdownBlocks.ts` and
+  `feed/Markdown.tsx`. It reads the Markdown agents write, line by line, not all of CommonMark (no nested quotes
+  in lists, no HTML, no images).
+- **Code in a line is a chip** (design system 61). Code between backticks is Geist Mono, three points under the
+  words around it (two on the Mac), in `text-2` on a faint chip (the overlay at 11%, 7 at the corners). A chip
+  wraps like the words: on each line it is on it has its own round ends, and its height is the same on every line.
+  An address typed bare (`https://…`) becomes code that opens it, so a URL reads as one chip and the mark that ends
+  the sentence stays outside it; a link written as a link stays underlined words. Swift: `Feed/Markdown/InlineCode.swift`
+  (the pieces carry a `CodeStyle` and `TagRenderer` fills the chips); web: `code` in `markdown.css`
+  (`box-decoration-break: clone`) and the bare address in `feed/Markdown.tsx`.
+- **Relays** (design system 62, contract 19). A message between the coordinator and a thread is one quiet line on
+  each side: a round mark with an arrow (up and right for sent, down and left for received), "Sent to **Fix
+  currency**" in the chat, "From **the coordinator**" and "Sent to **the coordinator**" in a thread, then the
+  message's first words and a chevron. A tap opens the whole message under the line, as Markdown, hanging from a
+  rail under the mark; in the chat it ends with "Open thread". The line itself never moves when it opens, and an
+  open row stays open when it scrolls away and back (`RelayFolds`). Swift: `Feed/Relay.swift`; web:
+  `feed/Relay.tsx` (a native `details`).
+- **Presence** (design system 63). Nothing in the apps spins and nothing says "Thinking". What an agent is doing is
+  three dots in a soft capsule at the end of its turn, the same height and place in every state, so the feed never
+  moves. Thinking is the dots alone, lifting one after another. Words join them only when they say something the dots
+  cannot: the running step where the feed draws no tool rows ("Run the checkout tests"), "To Fix currency" with the
+  dots drifting while a message is on its way, and after 30 s without output the computer and the time beside dots
+  that breathe. A feed that stops on an open question ends on "Waiting for you", the one bubble that takes the
+  accent. Reconnecting is rings that fill in turn. The same dots, smaller, mark work everywhere else: a project's
+  avatar and sidebar row, a running tool row, a card with no screen yet, a busy button. They hold still under
+  Reduce Motion. Apple: `PresenceBubble` and `Dots` in `Shared/Sources/DesignSystem/Presence.swift`, placed by
+  `ActivityLine` and `WaitingBubble` (`Feed/Activity.swift`). Web: `Presence` and `Dots` in `@app/ui`
+  (`styles/presence.css`), placed by `feed/Tail.tsx`.
+- **Chat text sits close.** A message is read like a message, not a page: on iPhone chat text is one size, 21
+  with 2 between lines (`Theme.chatSize`; on the Mac it draws at 17 with 4 between lines, and the desktop web
+  layout is 17/24 too): the coordinator's and an agent's words, your message and
+  the composer. Code in a line is Geist Mono three points under the words around it (two on the Mac), so it stands
+  no taller than them.
+- **Your message is the accent.** Your bubble is the accent with its ink words (white with dark words in dark,
+  near-black with white words in light, or the accent you picked), on iPhone, Mac and web; a quoted reply in it is
+  the ink at 85%.
+- **No daily brief.** The broker posts none, Settings has no row for it and a chat draws none: a `brief.posted`
+  event in an old chat's history is skipped. The wire keeps the event and the two settings fields so old history
+  and old apps still read.
+- **The accent** (`Theme.accent` with `Theme.onAccent` on it; `--accent` and `--on-accent`) colors what waits for you
+  (the needs-you tag, counts, the jump capsule, the agenda block) and the one main action: the main button of a
+  screen or sheet (`.pillPrimaryLarge`, `.btnl.pri`, `.mbtn.pri`), Send when there is something to send, and the
+  recommended row of a question until it is answered. It is never a confirmation's Allow, a state, a toggle, a small
+  or second button, or anything destructive. Default is white in dark and near-black in light; Mint, Sage, Rose and
+  Sand are the only other choices.
+- **Appearance** is a group under Text size in the Account sheet (`Features/Settings/AppearanceRows.swift`), in the
+  Mac's Settings window, and in the web's Settings (General, and the phone Settings page;
+  `features/settings/Appearance.tsx`): System, Dark or Light in a segmented control (System by default), then five
+  swatches. A choice applies at once with a 0.2 s cross-fade and moves nothing.
+- **Kept on the device, like Text size.** The Apple apps keep `appearance` and `accent` in `UserDefaults` (the App
+  Group on iPhone and iPad, so the widgets and the Live Activity read the accent; they follow the system's mode). The
+  web keeps them in `localStorage`, and a script in `index.html` puts them on `<html>` before the first paint.
+  Nothing is sent to the broker, nothing is in the contract, and nothing is shared between people, workspaces or
+  devices.
+- **Always dark:** Full Screen and Control on its side (`.alwaysDark()`), because a desktop picture is content.
+- **Checks.** `tools/lint/colors.mjs` (lane `colors` of `mise run lint`) keeps the token table's contrast in both
+  modes (text 12 to 1 and text-2 4.5 to 1 on the three grounds; every accent 5 to 1 on the page and its label 5.7 to
+  1 on it) and refuses a hex value, `rgb(...)`, `.white`, `.black` or `Color(red:)` outside `Theme.swift`,
+  `Palette.swift`, `theme.css` and generated files. SwiftLint's `theme_colors_only` says the same on the Mac.
+  `e2e/apple/Tests/Appearance` and `e2e/web/tests/appearance.spec.ts` check that a change moves no frame and is kept,
+  and take the review pictures in dark and light.

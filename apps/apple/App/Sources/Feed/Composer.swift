@@ -3,9 +3,10 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The composer (design system 11): one glass row, 56 tall. + on the left, the text, then the mic and Send, which
-/// always keep their slots. It grows upward to six lines. Dictation fills the same message; while you answer a
-/// question in your own words, a chip names it above the text.
+/// The composer (design system 11 and 60): one glass row, 56 tall. + on the left, the text, then the mic and Send. On
+/// iPhone it is two rows while you write (the field has the cursor or words): the text on top, and under it +, the
+/// model capsule, the mic and Send. It grows upward to six lines. Dictation fills the same message; while you answer
+/// a question in your own words, a chip names it above the text.
 struct Composer: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
@@ -17,12 +18,15 @@ struct Composer: View {
     /// A turn is running: an empty field offers Stop in the send slot.
     var active = false
     var stop: (() async -> Void)?
+    /// The model capsule (design system 59): beside your words on the Mac and iPad, in the second row on iPhone.
+    var modelPick: ModelPick?
     /// Sends the text, replying to the message id when it is not empty.
     let send: (String, String) async -> Bool
     @State private var text = ""
     @State private var busy = false
     @State private var dictation = Dictation()
     @State private var attaching = false
+    @State private var here = false
     @FocusState private var focused: Bool
 
     /// Files wait in the tray for the next message (the project chat on iPhone).
@@ -31,10 +35,23 @@ struct Composer: View {
     private var editing: MessageRef? { MessageActions.shared.editing.flatMap { $0.stream == stream ? $0 : nil } }
     private var replying: MessageRef? { MessageActions.shared.replying.flatMap { $0.stream == stream ? $0 : nil } }
 
+    /// The thread this bar writes to, when it is one, and the lines you asked it about.
+    private var quoted: String { stream.hasPrefix("thread:") ? String(stream.dropFirst("thread:".count)) : "" }
+    private var quote: Protocol_V1_Quote? { Quotes.shared.held[quoted] }
+
     var body: some View {
         let typed = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
+        let ph = modelPick == nil ? placeholder : "Message"
+        // The Mac's and the iPad's bars have room for the capsule beside your words. The iPhone's bar is one row at
+        // rest and two while you write: the words on top, then +, the capsule, the mic and Send.
+        let roomy = !nav.compact || nav.desk
+        let tall = !roomy && (focused || typed || dictation.on)
+        let capsule = nav.answering == nil && editing == nil ? modelPick : nil
         VStack(alignment: .leading, spacing: 6) {
+            if let q = quote {
+                QuoteChip(path: q.path, from: q.startLine, to: q.endLine) { Quotes.shared.held[quoted] = nil }
+            }
             if let q = nav.answering {
                 answeringChip(q)
             } else if editing != nil {
@@ -44,17 +61,18 @@ struct Composer: View {
             }
             if let project, nav.answering == nil { ComposerTray(project: project) }
             HStack(alignment: .bottom, spacing: 8) {
-                plus
+                if !tall { plus }
                 TextField(
-                    placeholder, text: dictation.on ? .constant(joined) : $text,
-                    prompt: Text(placeholder).foregroundStyle(Theme.text3), axis: .vertical
+                    ph, text: dictation.on ? .constant(joined) : $text,
+                    prompt: Text(ph).foregroundStyle(Theme.text3), axis: .vertical
                 )
-                .font(.scaled(size: Theme.mac ? 14 : 19))
+                .font(Theme.F.chat)
                 .lineSpacing(4)
                 .lineLimit(1...6)
                 .focused($focused)
                 .disabled(dictation.on)
                 .padding(.vertical, 8)
+                .padding(.horizontal, tall ? 8 : 0)
                 .frame(minHeight: 40)
                 .onSubmit(submit)
                 #if os(macOS)
@@ -66,8 +84,20 @@ struct Composer: View {
                     }
                 #endif
                 .accessibilityIdentifier("composer")
-                mic
-                sendSlot(ready: ready)
+                if !tall {
+                    if roomy, let capsule { ModelCapsule(pick: capsule) }
+                    mic
+                    sendSlot(ready: ready)
+                }
+            }
+            if tall {
+                HStack(spacing: 8) {
+                    plus
+                    if let capsule { ModelCapsule(pick: capsule) }
+                    Spacer(minLength: 8)
+                    mic
+                    sendSlot(ready: ready)
+                }
             }
             if !dictation.error.isEmpty {
                 Text(dictation.error).font(Theme.F.footnote).foregroundStyle(Theme.text2)
@@ -76,7 +106,8 @@ struct Composer: View {
         }
         .padding(nav.desk ? 5 : 8)
         .frame(minHeight: CGFloat(56).kit)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .glassEffect(Theme.glass, in: .rect(cornerRadius: 28))
+        .animation(.snappy(duration: 0.2), value: tall)
         .frame(maxWidth: Theme.mac ? 640 : .infinity)
         .padding(.horizontal, Theme.mac ? 20 : 16)
         .padding(.top, 8)
@@ -84,6 +115,12 @@ struct Composer: View {
         .padding(.bottom, nav.desk ? 20 : 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        .modifier(Arrived(here: $here))
+        .onChange(of: here && !quoted.isEmpty && Quotes.shared.asked == quoted, initial: true) { _, now in
+            guard now else { return }
+            Quotes.shared.asked = ""
+            focused = true
+        }
         .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
         .onChange(of: nav.current.count) { was, now in if now > was { focused = false } }
         .onChange(of: editing?.id) { _, now in
@@ -136,7 +173,7 @@ struct Composer: View {
         .padding(.leading, 12)
         .padding(.trailing, 6)
         .frame(height: 32)
-        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .background(Capsule().fill(Theme.overlay(0.1)))
         .accessibilityIdentifier(id)
     }
 
@@ -151,7 +188,7 @@ struct Composer: View {
             Button {
                 attaching = true
             } label: {
-                circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text)
+                circle("plus", fill: Theme.overlay(0.1), ink: Theme.text)
             }
             .buttonStyle(.plain)
             .disabled(project == nil)
@@ -169,7 +206,7 @@ struct Composer: View {
                     }
                     .accessibilityIdentifier("composer-new-schedule")
                 } label: {
-                    circle("plus", fill: Color.white.opacity(0.1), ink: Theme.text)
+                    circle("plus", fill: Theme.overlay(0.1), ink: Theme.text)
                 }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .accessibilityLabel("Add")
@@ -192,7 +229,7 @@ struct Composer: View {
                 Waveform(levels: Array(dictation.levels.suffix(5)))
                     .frame(width: 22, height: 18)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.18)))
+                    .background(Circle().fill(Theme.overlay(0.18)))
             } else {
                 circle("mic", fill: .clear, ink: Theme.text)
             }
@@ -216,7 +253,7 @@ struct Composer: View {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(Theme.text)
                     .frame(width: 11, height: 11)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(Color.white.opacity(0.18)))
+                    .background(Circle().fill(Theme.overlay(0.18)))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Stop")
@@ -224,8 +261,8 @@ struct Composer: View {
         } else {
             Button(action: submit) {
                 circle(
-                    editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.text : Color.white.opacity(0.1),
-                    ink: ready || dictation.on ? Theme.ink : Theme.text3, weight: .bold)
+                    editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.accent : Theme.overlay(0.1),
+                    ink: ready || dictation.on ? Theme.onAccent : Theme.text3, weight: .bold)
             }
             .buttonStyle(.plain)
             .disabled(!(ready || dictation.on) || busy)

@@ -285,7 +285,10 @@ func TestScheduleRetriesAndCatchup(t *testing.T) {
 	none := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Hourly none", Every: "1h", Kind: "script", Run: "echo none", Catchup: "none", Notify: "never"})
 	latest := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Hourly latest", Every: "1h", Kind: "script", Run: "echo latest", Catchup: "latest:3h", Notify: "never"})
 	b.Stop()
-	b.SQL(`UPDATE schedules SET next_run_at = now() - interval '5 hours' WHERE id = ANY($1)`, []string{none.Id, latest.Id})
+	// The schedules are where the project's records are: on the coordinator's computer.
+	for _, schema := range b.Strings(`SELECT table_schema::text FROM information_schema.tables WHERE table_name = 'schedules' AND (table_schema = 'public' OR table_schema LIKE 'records\_%')`) {
+		b.SQL(`UPDATE `+schema+`.schedules SET next_run_at = now() - interval '5 hours' WHERE id = ANY($1)`, []string{none.Id, latest.Id})
+	}
 	b.Start()
 	app = br.Open()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")

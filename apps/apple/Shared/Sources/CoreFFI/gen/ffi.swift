@@ -564,6 +564,24 @@ fileprivate struct FfiConverterString: FfiConverter {
     }
 }
 
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterData: FfiConverterRustBuffer {
+    typealias SwiftType = Data
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Data {
+        let len: Int32 = try readInt(&buf)
+        return Data(try readBytes(&buf, count: Int(len)))
+    }
+
+    public static func write(_ value: Data, into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        writeBytes(&buf, value)
+    }
+}
+
 
 
 
@@ -588,6 +606,8 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func ingest(json: String) throws  -> String?
     
     func markLoaded(stream: String) 
+    
+    func pulls(project: String)  -> [PullVm]
     
     /**
      * Loads a snapshot from the disk cache into this (empty) core. False when it can't be read.
@@ -734,6 +754,16 @@ open func markLoaded(stream: String)  {try! rustCall() {
         FfiConverterString.lower(stream),uniffiCallStatus
     )
 }
+}
+    
+open func pulls(project: String) -> [PullVm]  {
+    return try!  FfiConverterSequenceTypePullVm.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_pulls(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(project),uniffiCallStatus
+    )
+})
 }
     
     /**
@@ -894,6 +924,8 @@ enum CoreError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     
     case BadEvent(message: String
     )
+    case Backup(message: String
+    )
 
     
 
@@ -926,6 +958,9 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
         case 1: return .BadEvent(
             message: try FfiConverterString.read(from: &buf)
             )
+        case 2: return .Backup(
+            message: try FfiConverterString.read(from: &buf)
+            )
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -940,6 +975,11 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
         
         case let .BadEvent(message):
             writeInt(&buf, Int32(1))
+            FfiConverterString.write(message, into: &buf)
+            
+        
+        case let .Backup(message):
+            writeInt(&buf, Int32(2))
             FfiConverterString.write(message, into: &buf)
             
         }
@@ -982,6 +1022,56 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
         case 1: return try FfiConverterString.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePullVm: FfiConverterRustBuffer {
+    typealias SwiftType = [PullVm]
+
+    public static func write(_ value: [PullVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePullVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PullVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PullVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePullVm.read(from: &buf))
+        }
+        return seq
     }
 }
 
@@ -1035,12 +1125,85 @@ fileprivate struct FfiConverterSequenceTypeCursor: FfiConverterRustBuffer {
     }
 }
 /**
+ * Whether the phrase opens a backup's data key.
+ */
+public func backupOpens(words: String, project: String, sealedKey: Data) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_backup_opens(
+        FfiConverterString.lower(words),
+        FfiConverterString.lower(project),
+        FfiConverterData.lower(sealedKey),uniffiCallStatus
+    )
+})
+}
+/**
+ * The public half of the key a phrase makes, base64.
+ */
+public func backupPublicKey(words: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_backup_public_key(
+        FfiConverterString.lower(words),uniffiCallStatus
+    )
+})
+}
+/**
+ * A backup's data key, opened with the phrase and sealed for the computer that restores.
+ */
+public func backupRestoreKey(words: String, project: String, machine: String, sealedKey: Data, boxKey: Data, random: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_backup_restore_key(
+        FfiConverterString.lower(words),
+        FfiConverterString.lower(project),
+        FfiConverterString.lower(machine),
+        FfiConverterData.lower(sealedKey),
+        FfiConverterData.lower(boxKey),
+        FfiConverterData.lower(random),uniffiCallStatus
+    )
+})
+}
+/**
  * Version of the shared core.
  */
 public func coreVersion() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_ffi_fn_func_core_version(uniffiCallStatus
+    )
+})
+}
+/**
+ * A new recovery phrase from sixteen random bytes (`SecRandomCopyBytes`).
+ */
+public func phraseNew(random: Data)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_phrase_new(
+        FfiConverterData.lower(random),uniffiCallStatus
+    )
+})
+}
+/**
+ * Whether the words are a whole recovery phrase.
+ */
+public func phraseOk(words: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_phrase_ok(
+        FfiConverterString.lower(words),uniffiCallStatus
+    )
+})
+}
+/**
+ * Up to three words of the list that start with the letters typed.
+ */
+public func phraseSuggest(prefix: String) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_phrase_suggest(
+        FfiConverterString.lower(prefix),uniffiCallStatus
     )
 })
 }
@@ -1060,7 +1223,25 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_ffi_checksum_func_backup_opens() != 41528) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_func_backup_public_key() != 29673) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_func_backup_restore_key() != 49084) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_ffi_checksum_func_core_version() != 13625) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_func_phrase_new() != 8041) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_func_phrase_ok() != 32063) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_func_phrase_suggest() != 4013) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_chat() != 23006) {
@@ -1082,6 +1263,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_mark_loaded() != 62472) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_pulls() != 23258) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_restore() != 35532) {

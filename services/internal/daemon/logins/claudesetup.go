@@ -80,7 +80,18 @@ func (d *Service) OnClaudeSetup(m *pb.ClaudeSetup) {
 			d.setup = nil
 		}
 		d.mu.Unlock()
-		d.Report(d.Life(), &pb.LoginReport{Harness: "claude-code", Paste: true, Done: true, Ok: token != "", Token: token})
+		rep := &pb.LoginReport{Harness: "claude-code", Paste: true, Done: true}
+		if token != "" {
+			// The token stays on this computer; the broker hears only that it is here.
+			k := kept{Token: token}
+			if err := d.keep("claude-code", k); err != nil {
+				rep.Error = err.Error()
+			} else {
+				rep.Ok = true
+				describe("claude-code", k, rep)
+			}
+		}
+		d.Report(d.Life(), rep)
 	}()
 }
 

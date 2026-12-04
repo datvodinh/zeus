@@ -1,8 +1,7 @@
 // Chat and thread feeds: one renderer for every item kind from client-core.
-import type { ContentVm, Item, OutputVm, ThreadVm } from "@app/client";
+import type { ContentVm, Item, OutputVm, PullVm, ThreadVm } from "@app/client";
 import {
   ApprovalPointer,
-  BriefPin,
   CodeBlock,
   CoordinatorMessage,
   Icon,
@@ -11,6 +10,7 @@ import {
   YouMessage,
 } from "@app/ui";
 import { Fragment, type ReactNode, useState } from "react";
+import { ChangesChip, PullChip, QuoteChip } from "../components/git/index.ts";
 import { OpenSignIn } from "../components/thread/OpenSignIn.tsx";
 import { stateLine } from "../components/thread/stateLine.ts";
 import { ThreadFace } from "../components/thread/ThreadFace.tsx";
@@ -18,7 +18,11 @@ import { useClient } from "../hooks/useClient.ts";
 import { clock } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
 import { toast } from "../lib/toast.ts";
+import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
+import { RelayRow } from "./Relay.tsx";
+import { FeedTail } from "./Tail.tsx";
+import { tagged } from "./tagged.tsx";
 
 type Tool = Extract<Item, { type: "tool" }>;
 type Row = Item | { type: "tools"; id: string; tsMs: number; tools: Tool[] };
@@ -46,11 +50,28 @@ export function outputHref(o: OutputVm, project: string): string {
   return o.url;
 }
 
-export function OutputChips({ outputs, project }: { outputs: OutputVm[]; project: string }) {
-  if (!outputs.length) return null;
+export function OutputChips({
+  outputs,
+  project,
+  at,
+}: {
+  outputs: OutputVm[];
+  project: string;
+  at?: { pulls: PullVm[]; base: string; inThread: boolean };
+}) {
+  const pullOf = (o: OutputVm) =>
+    o.kind === "pr" ? at?.pulls.find((p) => p.url === o.url || pullPath(p) === pathOf(o.url)) : undefined;
+  // In its thread a pull request sits in the row under the last message.
+  const shown = at?.inThread ? outputs.filter((o) => !pullOf(o)?.thread) : outputs;
+  if (!shown.length) return null;
   return (
     <div className="chips">
-      {outputs.map((o) => {
+      {shown.map((o) => {
+        const p = pullOf(o);
+        if (p && at)
+          return (
+            <PullChip key={o.id || o.name} repo={p.repo} number={p.number} pulls={at.pulls} base={at.base} />
+          );
         const href = outputHref(o, project);
         const internal = href.startsWith("/p/");
         if (!href)
@@ -81,43 +102,95 @@ export function OutputChips({ outputs, project }: { outputs: OutputVm[]; project
   );
 }
 
+const pullPath = (p: PullVm) => `/${p.repo}/pull/${p.number}`;
+const pathOf = (url: string) => url.replace(/^https?:\/\/[^/]+/, "").toLowerCase();
+
 const noThreads: ThreadVm[] = [];
+const noPulls: PullVm[] = [];
+
+interface At {
+  stream: string;
+  project: string;
+  thread?: ThreadVm | null;
+  inThread: boolean;
+  threads: ThreadVm[];
+  pulls: PullVm[];
+  /** The chat or thread this feed is. */
+  base: string;
+}
+
+/** The thread's own pull requests and how much it changes, under its last message. */
+function GitRow({ at }: { at: At }) {
+  const t = at.thread;
+  if (!t) return null;
+  const opened = at.pulls.filter((p) => p.thread === t.id);
+  if (!opened.length && !t.changes.files) return null;
+  return (
+    <div className="gitrow" data-testid="git-row">
+      {opened.map((p) => (
+        <PullChip
+          key={`${p.repo}#${p.number}`}
+          repo={p.repo}
+          number={p.number}
+          pulls={at.pulls}
+          base={at.base}
+        />
+      ))}
+      {t.changes.files > 0 && <ChangesChip thread={t.id} changes={t.changes} />}
+    </div>
+  );
+}
 
 export function Feed({
   items,
   stream,
   project,
-  inThread,
+  thread,
   threads = noThreads,
+  pulls = noPulls,
+  working = false,
 }: {
   items: Item[];
   stream: string;
   project: string;
-  inThread?: boolean;
+  thread?: ThreadVm | null;
   threads?: ThreadVm[];
+  pulls?: PullVm[];
+  /** Chat only: the coordinator is answering. */
+  working?: boolean;
 }) {
   const rows = group(items);
+  const inThread = stream.startsWith("thread:");
+  const base = inThread ? `/t/${stream.slice(7)}` : `/p/${project}`;
+  const at: At = { stream, project, thread, inThread, threads, pulls, base };
+  const last = rows.findLast((r) => r.type === "agent")?.id;
   return (
     <div className="chat" data-testid="feed">
-      {rows.map((r) => {
-        const head = r.type === "message";
-        return (
-          <Fragment key={r.id}>
-            {renderRow(r, { stream, project, inThread: !!inThread, head, threads })}
-          </Fragment>
-        );
-      })}
+      {rows.map((r) => (
+        <Fragment key={r.id}>
+          {renderRow(r, at)}
+          {r.id === last && <GitRow at={at} />}
+        </Fragment>
+      ))}
+      {!last && <GitRow at={at} />}
+      <FeedTail items={items} thread={inThread ? thread : undefined} working={working} />
     </div>
   );
 }
 
-function renderRow(
-  r: Row,
-  ctx: { stream: string; project: string; inThread: boolean; head: boolean; threads: ThreadVm[] },
-): ReactNode {
+/** A message's first line without its Markdown marks, for a folded relay. */
+function gist(text: string): string {
+  const line = text.split("\n").find((l) => l.trim()) ?? "";
+  return line
+    .replaceAll(/\[([^\]\n]*)\]\([^)\s]*\)/g, "$1")
+    .replaceAll(/[*_`#>]+/g, "")
+    .trim();
+}
+
+function renderRow(r: Row, at: At): ReactNode {
   switch (r.type) {
     case "message":
-      if (r.author === "human") return <YouMessage text={r.text} />;
+      if (r.author === "human") return <YouMessage text={tagged(r.text, at)} />;
       return (
         <CoordinatorMessage
           who={
@@ -127,18 +200,30 @@ function renderRow(
                 ? r.threadTitle || r.authorName
                 : r.authorName || "Coordinator"
           }
-          time={ctx.head ? clock(r.tsMs) : ""}
-          text={tagged(r.text, ctx.threads)}
+          time={clock(r.tsMs)}
+          text={markdown(r.text, at)}
         >
-          <OutputChips outputs={r.outputs} project={ctx.project} />
+          <OutputChips outputs={r.outputs} project={at.project} at={at} />
         </CoordinatorMessage>
       );
     case "you":
-      return <YouMessage text={r.text} />;
+      // The coordinator's note to this thread: the receiving side of a relay.
+      if (r.author === "coordinator")
+        return (
+          <RelayRow sent={false} thread="" title="" gist={gist(r.text)}>
+            <div className="ctext">{markdown(r.text, at)}</div>
+          </RelayRow>
+        );
+      return (
+        <YouMessage
+          text={tagged(r.text, at)}
+          quote={r.quote.path ? <QuoteChip quote={r.quote} /> : undefined}
+        />
+      );
     case "agent":
       return (
         <div className="ctext" data-testid="agent-text">
-          {r.text}
+          {markdown(r.text, at)}
         </div>
       );
     case "thought":
@@ -151,9 +236,9 @@ function renderRow(
     case "quiet":
       return <QuietLine text={r.text} />;
     case "decision":
-      return <Decision d={r} stream={ctx.stream} />;
+      return <Decision d={r} stream={at.stream} />;
     case "approval":
-      if (ctx.inThread || r.approval.status !== "pending")
+      if (at.inThread || r.approval.status !== "pending")
         return (
           <ApprovalPointer
             action={r.approval.action}
@@ -181,61 +266,27 @@ function renderRow(
         </button>
       );
     case "question":
-      return <QuestionPanel q={r.question} from={ctx.inThread ? "thread" : "chat"} />;
+      return <QuestionPanel q={r.question} from={at.inThread ? "thread" : "chat"} />;
     case "finished":
       return (
         <div className="col" style={{ gap: 8 }} data-testid="finished">
-          {r.summary && (r.failed || !ctx.inThread) && <div className="ctext">{r.summary}</div>}
-          <OutputChips outputs={r.outputs} project={ctx.project} />
+          {r.summary && (r.failed || !at.inThread) && <div className="ctext">{markdown(r.summary)}</div>}
+          <OutputChips outputs={r.outputs} project={at.project} at={at} />
         </div>
       );
     case "output":
-      return <OutputChips outputs={[r.output]} project={ctx.project} />;
-    case "brief":
+      return <OutputChips outputs={[r.output]} project={at.project} at={at} />;
+    case "relay":
       return (
-        <div className="col" style={{ gap: 8 }}>
-          <BriefPin
-            title={r.text || "Daily brief"}
-            items={r.items.map((i) => ({ label: i.text, state: i.state }))}
-          />
-        </div>
+        <RelayRow sent thread={r.thread} title={r.threadTitle} gist={gist(r.text)}>
+          <div className="ctext">{markdown(r.text, at)}</div>
+        </RelayRow>
       );
     case "turnEnd":
       return r.reason && r.reason !== "completed" && r.reason !== "end_turn" ? (
         <QuietLine text={r.reason} />
       ) : null;
   }
-}
-
-const threadLink = /\[([^\]\n]*)\]\(thread:([A-Za-z0-9_-]+)\)/g;
-
-/** The coordinator names threads inline as [title](thread:<id>): each becomes a live tag with the thread's state. */
-export function tagged(text: string, threads: ThreadVm[]): ReactNode {
-  if (!text.includes("](thread:")) return text;
-  const out: ReactNode[] = [];
-  let at = 0;
-  for (const m of text.matchAll(threadLink)) {
-    const [whole, title, id] = m;
-    const i = m.index;
-    if (i > at) out.push(text.slice(at, i));
-    const t = threads.find((x) => x.id === id);
-    const needs = t?.state === "needs_you";
-    out.push(
-      <button
-        type="button"
-        key={`${id}:${i}`}
-        className={`ttag${needs ? " needs" : ""}`}
-        onClick={() => navigate(`/t/${id}`)}
-        data-testid="thread-tag"
-      >
-        {t?.state === "done" ? <Icon name="check" size="xs" /> : <span className="dot" />}
-        {t?.title || title}
-      </button>,
-    );
-    at = i + whole.length;
-  }
-  if (at < text.length) out.push(text.slice(at));
-  return out;
 }
 
 function ThreadRow({ t }: { t: ThreadVm }) {
@@ -265,7 +316,7 @@ function Decision({ d, stream }: { d: Extract<Item, { type: "decision" }>; strea
   const answered = d.chosen >= 0;
   return (
     <div className="col" style={{ gap: 8 }} data-testid="decision">
-      <div className="ctext">{d.question}</div>
+      <div className="ctext">{markdown(d.question)}</div>
       <div className="chips">
         {d.options.map((o, i) => (
           <button

@@ -1,9 +1,26 @@
 <!doctype html>
-<html lang="en" class="dk">
+<html lang="en" class="dk" data-theme="dark" data-accent="default">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="" />
+    <!-- The mode and accent chosen in Settings > Appearance, kept on this device. Set here, before the first paint,
+         so the page never flashes in the other mode; src/lib/appearance.ts keeps them in step afterwards. -->
+    <script>
+      (() => {
+        const d = document.documentElement;
+        try {
+          const m = localStorage.getItem("appearance");
+          const a = localStorage.getItem("accent");
+          const light = m === "light" || (m !== "dark" && matchMedia("(prefers-color-scheme: light)").matches);
+          d.dataset.theme = light ? "light" : "dark";
+          d.dataset.accent = ["mint", "sage", "rose", "sand"].includes(a) ? a : "default";
+        } catch {
+          d.dataset.theme = "dark";
+        }
+      })();
+    </script>
     <title>App</title>
   </head>
   <body>

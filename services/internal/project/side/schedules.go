@@ -1,0 +1,39 @@
+package side
+
+import (
+	"context"
+
+	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/project/schedules"
+	"example.com/app/services/internal/project/threads"
+)
+
+// scheduleHost is what the schedules package may use from the rest of the broker.
+type scheduleHost struct{ s *Side }
+
+func (h scheduleHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	return h.s.Emit(ctx, stream, ev)
+}
+
+func (h scheduleHost) Audit(ctx context.Context, actor, action string, detail any) {
+	h.s.Audit(ctx, actor, action, detail)
+}
+
+func (h scheduleHost) TimeZone(ctx context.Context) string { return h.s.Settings(ctx).TimeZone }
+
+func (h scheduleHost) MachineName(ctx context.Context, id string) string {
+	return h.s.Hub.MachineName(ctx, id)
+}
+
+func (h scheduleHost) StartThread(ctx context.Context, a schedules.StartArgs) (*pb.Thread, error) {
+	return h.s.Hub.Start(ctx, threads.StartArgs{
+		Project: a.Project, Title: a.Title, Goal: a.Goal, Needs: a.Needs,
+		Harness: a.Harness, Label: a.Label, ScheduleRun: a.ScheduleRun, Hidden: a.Hidden,
+	})
+}
+
+func (h scheduleHost) CancelRun(ctx context.Context, machine, run, reason string) {
+	if d := h.s.online.Get(machine); d != nil {
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: reason}}})
+	}
+}

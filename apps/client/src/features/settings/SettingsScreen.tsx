@@ -12,18 +12,21 @@ import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Accounts } from "./Accounts.tsx";
 import { Advanced } from "./Advanced.tsx";
+import { Appearance } from "./Appearance.tsx";
 import { Approvals } from "./Approvals.tsx";
+import { Backup } from "./Backup.tsx";
 import { General } from "./General.tsx";
-import { hourLabel, hours, quiet, quietLabel, topicLabel, topicSets } from "./options.ts";
+import { quiet, quietLabel } from "./options.ts";
 
 const tabs: { id: string; label: string; icon: IconName }[] = [
   { id: "general", label: "General", icon: "gear" },
   { id: "accounts", label: "Accounts", icon: "users" },
   { id: "approvals", label: "Approvals", icon: "shield" },
+  { id: "backup", label: "Backup", icon: "lock" },
   { id: "advanced", label: "Advanced", icon: "sliders" },
 ];
 
-// Settings: General, Accounts, Approvals (daily brief, how you approve, defaults by environment, standing rules), Advanced.
+// Settings: General, Accounts, Approvals (how you approve, defaults by environment, standing rules), Advanced.
 export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
   const tab = tabArg ?? "approvals";
   const wide = useWide();
@@ -48,6 +51,7 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
       {cur?.id === "general" && <General s={settings.data} save={save} />}
       {cur?.id === "accounts" && <Accounts />}
       {cur?.id === "approvals" && <Approvals s={settings.data} save={save} />}
+      {cur?.id === "backup" && <Backup />}
       {cur?.id === "advanced" && <Advanced s={settings.data} save={save} />}
     </div>
   );
@@ -69,7 +73,7 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
             justifyContent: "center",
             borderRadius: 12,
             fontSize: 11,
-            background: t.id === cur?.id ? "rgb(255 255 255/12%)" : undefined,
+            background: t.id === cur?.id ? "rgb(var(--ov) / calc(12% * var(--ovk)))" : undefined,
           }}
           data-testid={`tab-${t.id}`}
         >
@@ -114,7 +118,7 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
   );
 }
 
-/** Phone Settings (iPhone board): you, Machines / Agents / Credentials, accounts, the coordinator's brief, approvals. */
+/** Phone Settings (iPhone board): you, Machines / Agents / Credentials, accounts, approvals. */
 function PhoneSettings() {
   const c = useClient();
   const { auth } = useAuth();
@@ -145,7 +149,6 @@ function PhoneSettings() {
     .map((w) => w[0]?.toUpperCase())
     .join("")
     .slice(0, 2);
-  const topics = s?.briefTopics.join(",") ?? "";
   return (
     <>
       <Tbar large title="Settings" left={<Back to="/" label="Projects" />} />
@@ -178,6 +181,7 @@ function PhoneSettings() {
             </span>
           </button>
         </div>
+        <Appearance />
         <Grp>
           <MCell
             label="Machines"
@@ -204,36 +208,6 @@ function PhoneSettings() {
         </Grp>
         {s && (
           <>
-            <Grp head="Coordinator">
-              <MCell
-                label="Daily Brief"
-                right={
-                  <Popup
-                    label="Daily brief"
-                    value={s.briefTime}
-                    onChange={(v) => void save({ briefTime: v })}
-                    options={[
-                      { value: "", label: "Off" },
-                      ...hours.map((h) => ({ value: h, label: hourLabel(h) })),
-                    ]}
-                  />
-                }
-              />
-              <MCell
-                label="Brief Topics"
-                right={
-                  <Popup
-                    label="Brief topics"
-                    value={topics}
-                    onChange={(v) => void save({ briefTopics: topicSets[v] ?? [] })}
-                    options={[...new Set([topics, ...Object.keys(topicSets)])].map((k) => ({
-                      value: k,
-                      label: topicLabel(k),
-                    }))}
-                  />
-                }
-              />
-            </Grp>
             <Grp head="Approvals">
               <MCell
                 label="Quiet Hours"
@@ -269,6 +243,11 @@ function PhoneSettings() {
               <MCell
                 label="General"
                 onClick={() => navigate("/settings/general")}
+                value={<Icon name="chevR" size="s" />}
+              />
+              <MCell
+                label="Backup"
+                onClick={() => navigate("/settings/backup")}
                 value={<Icon name="chevR" size="s" />}
               />
               <MCell

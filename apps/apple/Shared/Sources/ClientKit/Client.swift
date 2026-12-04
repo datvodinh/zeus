@@ -363,7 +363,7 @@ public final class Client {
     public func send(_ params: Params, idem: String = "") async throws -> Response {
         if failActions {
             switch params {
-            case .chatSend, .approvalResolve, .questionAnswer: throw BrokerError("The broker didn't answer", code: "unavailable")
+            case .chatSend, .approvalResolve, .questionAnswer, .projectCreate: throw BrokerError("The broker didn't answer", code: "unavailable")
             default: break
             }
         }

@@ -16,9 +16,9 @@ import (
 	"example.com/app/services/internal/harness/adapters/codex"
 )
 
-// Shared sign-ins (contract section 17): the app's Sign In runs the CLI's own sign-in here in a private folder; the
-// file the CLI wrote goes to the broker and the folder is wiped. The broker's keeper has a computer renew its copy
-// the same way. Runs get the result through their lease (run.go).
+// Shared sign-ins (contract section 17): the app's Sign In runs the CLI's own sign-in here in a private folder; what
+// the CLI wrote is kept on this computer (keep.go) and the folder is wiped. The broker has this computer renew its
+// kept copy the same way. Runs get what they need through their lease, sealed for their computer.
 
 // appSignin is a sign-in the app started that runs here.
 type appSignin struct {
@@ -67,6 +67,10 @@ func (d *Service) OnRun(m *pb.LoginRun) {
 			}
 		}
 		return
+	case m.Method == "token":
+		d.signinMu.Unlock()
+		go d.keepToken(m)
+		return
 	case m.Code != "":
 		d.signinMu.Unlock()
 		if cur != nil && cur.claude != nil {
@@ -100,7 +104,32 @@ func (d *Service) OnRun(m *pb.LoginRun) {
 	}()
 }
 
-// runSignin runs one harness's own sign-in in a scratch home and returns what it produced.
+// keepToken keeps a token you pasted in the app (Claude's setup-token) as this computer's kept sign-in.
+func (d *Service) keepToken(m *pb.LoginRun) {
+	rep := &pb.LoginReport{LoginId: m.Id, Harness: m.Harness, Done: true}
+	k := kept{Token: m.Code}
+	if m.Harness != "claude-code" || m.Code == "" {
+		rep.Error = "no token to keep"
+	} else if err := d.keep(m.Harness, k); err != nil {
+		rep.Error = err.Error()
+	} else {
+		rep.Ok = true
+		describe(m.Harness, k, rep)
+	}
+	d.Report(d.Life(), rep)
+}
+
+// kept keeps what a sign-in produced and says so in its report.
+func (d *Service) keptReport(h string, k kept) *pb.LoginReport {
+	if err := d.keep(h, k); err != nil {
+		return &pb.LoginReport{Error: err.Error()}
+	}
+	rep := &pb.LoginReport{Ok: true}
+	describe(h, k, rep)
+	return rep
+}
+
+// runSignin runs one harness's own sign-in in a scratch home, keeps what it produced here and reports the end.
 func (d *Service) runSignin(ctx context.Context, m *pb.LoginRun, si *appSignin) *pb.LoginReport {
 	bin := d.Bin(m.Harness)
 	if bin == "" {
@@ -111,7 +140,7 @@ func (d *Service) runSignin(ctx context.Context, m *pb.LoginRun, si *appSignin) 
 		if token == "" {
 			return &pb.LoginReport{Error: "the Claude sign-in did not finish"}
 		}
-		return &pb.LoginReport{Ok: true, Token: token}
+		return d.keptReport(m.Harness, kept{Token: token})
 	}
 	home, err := d.scratch()
 	if err != nil {
@@ -138,15 +167,20 @@ func (d *Service) runSignin(ctx context.Context, m *pb.LoginRun, si *appSignin) 
 	if err != nil || len(b) == 0 {
 		return &pb.LoginReport{Error: "the CLI finished without writing its sign-in"}
 	}
-	return &pb.LoginReport{Ok: true, File: string(b)}
+	return d.keptReport(m.Harness, kept{File: string(b)})
 }
 
-// OnRenew is the keeper's job: the CLI renews the broker's login file in a scratch home and the new file goes
-// back. The scratch home is wiped either way.
+// OnRenew is the keeper's job: the CLI renews the kept login file in a scratch home and the new file is kept. The
+// scratch home is wiped either way.
 func (d *Service) OnRenew(m *pb.LoginRenew) {
 	go func() {
 		rep := &pb.LoginReport{LoginId: m.Id, Harness: m.Harness, Renewed: true, Done: true}
 		defer func() { d.Report(d.Life(), rep) }()
+		k, ok := d.kept(m.Harness)
+		if !ok || k.File == "" {
+			rep.Error = "no sign-in for " + m.Harness + " is kept on this computer"
+			return
+		}
 		home, err := d.scratch()
 		if err != nil {
 			rep.Error = err.Error()
@@ -155,7 +189,7 @@ func (d *Service) OnRenew(m *pb.LoginRenew) {
 		defer func() { _ = os.RemoveAll(home) }()
 		path := loginFile(m.Harness, home)
 		_ = os.MkdirAll(filepath.Dir(path), 0o700)
-		if err := os.WriteFile(path, []byte(m.File), 0o600); err != nil {
+		if err := os.WriteFile(path, []byte(k.File), 0o600); err != nil {
 			rep.Error = err.Error()
 			return
 		}
@@ -176,12 +210,23 @@ func (d *Service) OnRenew(m *pb.LoginRenew) {
 			rep.Error = "the CLI renewed without writing its sign-in"
 			return
 		}
-		rep.Ok, rep.File = true, string(b)
+		k = kept{File: string(b)}
+		if err := d.keep(m.Harness, k); err != nil {
+			rep.Error = err.Error()
+			return
+		}
+		rep.Ok = true
+		describe(m.Harness, k, rep)
 	}()
 }
 
-// OnUpdated: a shared sign-in that ended is removed from where runs here had it written.
+// OnUpdated: a shared sign-in that ended is removed from where runs here had it written, and the copy kept here is
+// deleted. forget deletes only the kept copy: another computer keeps the sign-in now.
 func (d *Service) OnUpdated(m *pb.LoginUpdated) {
+	if m.Forget {
+		d.forget(m.Harness)
+		return
+	}
 	if !m.Ended {
 		d.signinMu.Lock()
 		if ch := d.loginWatch[m.Id]; ch != nil {
@@ -191,6 +236,7 @@ func (d *Service) OnUpdated(m *pb.LoginUpdated) {
 		d.signinMu.Unlock()
 		return
 	}
+	d.forget(m.Harness)
 	if m.Harness == "grok-build" || m.Harness == "opencode" {
 		_ = os.Remove(d.SharedPath(m.Harness))
 	}

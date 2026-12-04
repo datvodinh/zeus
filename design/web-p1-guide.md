@@ -7,12 +7,12 @@
 - Final reference: only the top-level files in /mnt/project-files/zeus/canvas/ (canvas.json, *.dc.html, native.css). Anything in v0.x/ or archive-pre-v0.6/ is old and wrong; current boards are exactly the 81 listed in canvas.json. Generators: canvas-gen/ios.py, mac.py and nat.py.
 
 ## 2. Tokens
-- native.css is the source; there is no newer list. Dark first; light comes later.
+- native.css is the source; there is no newer list. Dark first. Since design system v3.1 every color also has a light value and the values below are the dark ones: `packages/ui/src/styles/theme.css` holds both (`docs/apps.md`, Colors, modes and the accent).
 - Background: bg #161618 · bg2 #232326 · bg3 #2f2f33 · bg4 #3d3d42
 - Mac only: desk #2a2a2d · inspector #1d1d20 · code block #1e1e21
 - Text: l1 #fff · l2 rgb(235 235 245/60%) · l3 30% · l4 18%
 - Separator: rgb(84 84 88/55%)
-- Red for deny and errors only. White is the primary button and the needs-you inversion.
+- Red for deny and errors only. The accent (white in dark, near-black in light, or one of four chosen colors) is the main button and what waits for you.
 - No borders, no gradients, no pure black.
 - Fonts: system UI (SF / Inter fallback) for text; mono for commands.
 - Radii: iOS group 26, card ~20, Mac group 14, buttons pill-shaped.
@@ -47,7 +47,7 @@ Notes for the rows above:
 - **D. Settings:**
   - Agents: Coordinator host list (drag to reorder, two failover toggles), subscription usage meters, and a login per agent.
   - Credentials: grouped by environment, with lease bars.
-  - Settings window: daily brief and approval settings.
+  - Settings window: approval settings.
 
 ## 4. Rules that apply everywhere
 - Cards only for visual items: projects with live strips, threads, machines, library previews.

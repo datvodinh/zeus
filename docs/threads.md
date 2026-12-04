@@ -20,7 +20,7 @@ stateDiagram-v2
 ```
 
 - `working` covers both "in a turn" and "idle between turns". `Thread.active` (`threads.in_turn`) is true only during
-  a turn, which is what the live dot and spinner show. A turn ending raises the `thread.idle` wake.
+  a turn, which is what the live dot and the three dots show. A turn ending raises the `thread.idle` wake.
 - `review_ready`: idle with outputs to look at.
 - `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
   process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.
@@ -42,7 +42,7 @@ second line of its row in Threads (contract 19).
 ## Questions
 
 What reaches you from a thread is a question (contract 16), never a request to approve a routine step. Code:
-`services/internal/broker/inbox/questions.go`.
+`services/internal/project/inbox/questions.go`.
 
 | Source | How | Shape |
 | --- | --- | --- |
@@ -64,7 +64,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 ## Messages: reactions, replies, forwards, edits, deletes
 
 Every message in the project chat or a thread (`chat.message`, `user.message`, `agent_message`) can be changed after
-it is sent (contract 19). Code: `services/internal/broker/chat/`.
+it is sent (contract 19). Code: `services/internal/project/chat/`.
 
 - **One id, the whole body.** A change re-sends the message on its stream with the same event id, the same kind and its
   whole body, so every client's fold replaces it in place; the broker's own readers fold the same way
@@ -89,6 +89,39 @@ it is sent (contract 19). Code: `services/internal/broker/chat/`.
   coordinator). The apps keep Undo in its place for five seconds before sending the delete.
 - **Short posts.** `message_coordinator` refuses a post over 280 characters and tells the agent to put the details in
   a file with `report_output` and post one line; a thread posts milestones only (started, needs you, blocked, done).
+- **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread
+  has the coordinator's message as a `user.message` with `author: coordinator` ("From the coordinator") and its own
+  `message_coordinator` text as a `relay` event ("Sent to the coordinator"); the chat has the thread's post under
+  its connector and the coordinator's `message_thread` text as a `relay` event with the thread's id and title
+  ("Sent to Fix currency"). The apps draw each as one quiet line that opens in place (design system 62).
+
+## Pull requests and changes
+
+A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
+both open one page (contract 21). Code: `services/internal/project/forge/`, requests in `project/side/git.go`.
+
+- **Naming.** Agents write `[#142](pr:<owner>/<repo>#142)` (their briefs say so); an address on the code host counts
+  too. Before an agent's message is stored, a link to a pull request that is not the project's own becomes a plain link
+  (`forge.Links`). The project's own are those on its repositories and those its threads opened.
+- **Following.** The first time a stream names a pull request, the broker reads it, keeps it (`pull_requests`, and
+  `pull_request_streams` for the streams that name it) and sends `pr.changed` (id `pr:<repo>#<number>`) there. It is
+  sent again, to every one of those streams, whenever what GitHub says differs. Open and draft ones are asked about
+  every `-pull-poll` while an app has such a stream open and every `-pull-idle` otherwise; merged and closed ones stop.
+- **Checks.** Check runs and commit statuses on the head become `passed`, `failed`, `running` or `none`. They are read
+  with a token of their own, so when the GitHub App may not read checks everything else still works: the summary is
+  `unknown`, `pr.checks` answers `denied`, and the broker asks again after ten minutes.
+- **The page.** `pr.get` asks GitHub now. `pr.files` reads a page of files with their patches (each cut at 400 KB, at a
+  line end) and `pr.checks` the checks; neither is stored.
+- **Merge.** `pr.merge {head_sha}` is an app request only. The broker asks GitHub first and refuses with a reason when
+  the pull request is not open (`not_open`), a check failed or runs (`checks_failed`, `checks_running`), the head is not
+  the one you looked at (`head_moved`), or GitHub says no (`blocked`). With checks `unknown` GitHub's own branch rules
+  decide. A production project needs a fresh step-up. Merges and refusals are audited.
+- **A thread's changes.** When a turn is saved, the daemon counts the work against the commit the thread started from
+  (`Thread.changes`) and puts the files, with secrets redacted, in the checkpoint as `changes.json`. `thread.diff` asks
+  the thread's computer (`DiffGet`, answered with `DiffReport` within 20 s) and falls back to that file, so the page
+  works with the computer off: `source` is `live`, `saved` or `none`.
+- **Quotes.** `thread.send` takes the lines you held, `quote {path, start_line, end_line, side, text}`. The message
+  keeps them and the agent reads them above your words.
 
 ## Steps
 
@@ -113,7 +146,7 @@ the run's `ScreenInfo` (`step_label`, `step_index`) for the live screen's captio
 
 ## Placement
 
-The coordinator states **needs**; `services/internal/broker/placement` (pure) picks the machine and harness.
+The coordinator states **needs**; `services/internal/project/placement` (pure) picks the machine and harness.
 
 ```
 needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [...], env: dev|staging|prod,
@@ -174,7 +207,7 @@ started again from where it stopped". Between turns it just closes.
 
 These rules are model-checked in [`formal/Runs.tla`](formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
-**Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/broker/threads/checkpoints.go`):
+**Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/project/threads/checkpoints.go`):
 
 1. At every turn end the daemon archives the thread's folder: a git worktree becomes a work-in-progress commit of
    tracked and untracked, non-ignored files, carried as a git bundle against the base commit; a plain folder is a tar.
@@ -196,7 +229,7 @@ computer threads, the desktop.
 ## Sessions talking to each other
 
 Every thread is a **session** other threads in the project can find, message, spawn and wait on
-(`services/internal/broker/sessions/`, agent tools `sessions_*`). A session card is the thread (id = thread id);
+(`services/internal/project/sessions/`, agent tools `sessions_*`). A session card is the thread (id = thread id);
 capability nodes appear as `n_<machine>` cards.
 
 | Tool | Does |
@@ -230,8 +263,8 @@ thread started another (`Thread` has no parent on the wire).
 
 ## Schedules
 
-`services/internal/broker/schedules` (the service; it reaches the rest of the broker through its `Host` interface),
-`services/internal/broker/cronexpr`. A schedule is a trigger, an action, where
+`services/internal/project/schedules` (the service; it reaches the rest of the broker through its `Host` interface),
+`services/internal/project/cronexpr`. A schedule is a trigger, an action, where
 it runs, a grant and a policy:
 
 | Part | Fields |

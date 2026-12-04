@@ -51,6 +51,23 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
       toast((e as Error).message);
     }
   };
+  const runsThreads = m.role !== "coordinator";
+  // A computer that stops running threads keeps the coordinators it hosts and hands its runs to the others.
+  const setRunsThreads = async (on: boolean) => {
+    try {
+      await c.request("machineDecide", {
+        machine: m.id,
+        decision: "update",
+        env: m.env,
+        harnesses: m.harnesses,
+        hostScripts: m.hostScripts,
+        role: on ? (m.desktops ? "computer" : "code") : "coordinator",
+      });
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+  const hosted = projects.filter((p) => m.hostedProjects.includes(p.id));
   return (
     <div className="mdet-grid" data-testid="machine-detail">
       <div className="col" style={{ gap: 14 }}>
@@ -70,6 +87,10 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
       </div>
       <div className="col" style={{ gap: 14 }}>
         <Grp head="Access">
+          <MCell
+            label="Runs Threads"
+            right={<Toggle on={runsThreads} label="Runs Threads" onChange={(v) => void setRunsThreads(v)} />}
+          />
           <MCell
             label="Environment"
             right={
@@ -94,6 +115,13 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
               .join(", ")}
           />
         </Grp>
+        {hosted.length > 0 && (
+          <Grp head="Coordinator For" testId="machine-hosts">
+            {hosted.map((p) => (
+              <MCell key={p.id} label={p.name} onClick={() => navigate(`/p/${p.id}/coordinator`)} />
+            ))}
+          </Grp>
+        )}
         {leases.length > 0 && (
           <Grp head="Leased now">
             {leases.map(({ name, l }) => (

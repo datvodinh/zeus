@@ -42,7 +42,7 @@ func envOr(k, d string) string {
 	return d
 }
 
-// Bin returns a built binary path (broker, daemon, coordinator, claude).
+// Bin returns a built binary path (broker, daemon, claude).
 func Bin(t testing.TB, name string) string {
 	buildOnce.Do(build)
 	if errBuild != nil {
@@ -59,7 +59,6 @@ func build() {
 	for _, c := range []struct{ dir, pkg, out string }{
 		{"services", "./cmd/broker", "broker"},
 		{"services", "./cmd/daemon", "daemon"},
-		{"services", "./cmd/coordinator", "coordinator"},
 		{"services", "./cmd/release", "release"},
 		{"e2e/go", "./fakes/claude", "claude"},
 		{"e2e/go", "./fakes/codex", "codex"},

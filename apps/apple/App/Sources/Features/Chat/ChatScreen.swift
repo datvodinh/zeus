@@ -22,46 +22,74 @@ struct ChatScreen: View {
         let open = chat.items.compactMap { if case .question(_, _, let q) = $0, q.state == "open" { q } else { nil } }
         let jump = open.first { !seen.contains($0.id) }
         let outbox = client.outbox.pending(project)
+        // The coordinator runs on one of your computers: while that one is off, the chat says so and messages wait.
+        let host = client.fleet().machines.first { $0.id == p?.coordinatorMachine }
+        let away = host.map { !$0.online } ?? false
+        // It runs on its standby until the computer it was taken for is back.
+        let home = client.fleet().machines.first { $0.id == p?.standbyFor }
+        let onStandby = if let host, let home { "On \(host.name) until \(home.name) is back" } else { "" }
+        // It is being restored from its backup on another computer: the chat says where, and messages wait for that.
+        let restoring = p?.coordinatorState == "restoring" ? client.fleet().machines.first { $0.id == p?.restoringOn }?.name ?? "" : ""
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
-                if chat.items.isEmpty, outbox.isEmpty {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    FeedScroll(
-                        last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
-                        jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }
-                    ) {
-                        FeedView(items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs)
-                        ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
-                    }
-                    .environment(
-                        \.questionSeen,
-                        { id, on in
-                            if on { seen.insert(id) } else { seen.remove(id) }
+                let empty = chat.items.isEmpty && outbox.isEmpty
+                ZStack {
+                    Color.clear
+                    if empty, let p {
+                        NewChat(project: p, host: host?.name ?? "", away: away) { text in
+                            client.outbox.send(project: project, text: text)
+                            model.haptic(.send)
                         }
-                    )
-                    .region("chat-feed")
+                        .transition(.opacity)
+                    } else if !empty {
+                        FeedScroll(
+                            last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
+                            jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }
+                        ) {
+                            FeedView(
+                                items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs, pulls: chat.pulls)
+                            ForEach(outbox) { PendingBubble(item: $0, outbox: client.outbox) }
+                            if away, let host, outbox.isEmpty, Self.lastIsYours(chat.items) {
+                                Text(restoring.isEmpty ? "Sends when \(host.name) is back" : "Sends after the restore")
+                                    .font(.scaled(size: 16))
+                                    .foregroundStyle(Theme.text3)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                                    .accessibilityIdentifier("chat-waits")
+                            }
+                        }
+                        .environment(
+                            \.questionSeen,
+                            { id, on in
+                                if on { seen.insert(id) } else { seen.remove(id) }
+                            }
+                        )
+                        .region("chat-feed")
+                    }
                 }
+                .animation(.easeOut(duration: 0.2), value: empty)
             } skeleton: {
                 ChatSkeleton()
             }
             .safeAreaBar(edge: .top, spacing: 0) {
                 if nav.compact {
-                    ChatStatusLine(working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count))
-                        .background {
-                            VStack(spacing: 0) {
-                                Theme.bg
-                                LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
-                                    .frame(height: 16)
-                            }
-                            .padding(.bottom, -16)
-                            .ignoresSafeArea(edges: .top)
-                            .allowsHitTesting(false)
+                    ChatStatusLine(
+                        working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
+                        away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring
+                    )
+                    .background {
+                        VStack(spacing: 0) {
+                            Theme.bg
+                            LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 16)
                         }
+                        .padding(.bottom, -16)
+                        .ignoresSafeArea(edges: .top)
+                        .allowsHitTesting(false)
+                    }
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                Composer(project: nav.compact ? project : nil, stream: Streams.chat(project)) { text, reply in
+                Composer(project: nav.compact ? project : nil, stream: Streams.chat(project), modelPick: hostPick) { text, reply in
                     client.outbox.send(project: project, text: text, replyTo: reply)
                     model.haptic(.send)
                     return true
@@ -107,7 +135,32 @@ struct ChatScreen: View {
         .task(id: project) {
             nav.lastProject = project
             model.markRead(project)
-            await client.watching([Streams.chat(project)])
+            await client.watching([Streams.chat(project), Streams.fleet])
+        }
+    }
+
+    /// The last thing in the chat is your own message: with the coordinator's computer off, it waits there.
+    private static func lastIsYours(_ items: [Item]) -> Bool {
+        if case .message(_, _, let author, _, _, _, _, _, _, _, _, _)? = items.last { return author == "human" }
+        return false
+    }
+
+    /// The model capsule: the coordinator's agent and model, the first entry of its order. A pick puts that agent's
+    /// entry first with the model; the others keep their order behind it as the fallbacks (design system 59).
+    private var hostPick: ModelPick? {
+        guard let s = model.settings, let first = s.coordinatorHosts.first else { return nil }
+        return ModelPick(harness: first.harness, model: first.model, agents: ModelPick.hostAgents) { harness, m in
+            var host =
+                s.coordinatorHosts.first { $0.harness == harness }
+                ?? .with {
+                    $0.harness = harness
+                    $0.login = harness == "opencode" && !m.hasPrefix("openai/") ? "api_key" : "subscription"
+                }
+            host.model = m
+            host.noLogin = false
+            var next = s
+            next.coordinatorHosts = [host] + s.coordinatorHosts.filter { $0.harness != harness }
+            Task { await model.saveSettings(next) }
         }
     }
 
@@ -166,13 +219,21 @@ struct PendingBubble: View {
 }
 
 /// Under the chat title (design system 22): "● 1 working · ■ 1 needs you", "Offline · ■ 1 needs you" while the
-/// connection is down (component 39), or "✓ All quiet". The row is always kept, so the chat never moves when the first
+/// connection is down (component 39), "linux-01 is offline" while the coordinator's computer is off (component 54),
+/// "On mac-studio until linux-01 is back" while the project runs on its standby, or
+/// "✓ All quiet". The row is always kept, so the chat never moves when the first
 /// thread starts. The content scrolls under it with the soft edge.
 struct ChatStatusLine: View {
     @Environment(Client.self) private var client
     @Environment(AppModel.self) private var model
     let working: Int
     let needs: Int
+    /// The coordinator's computer, by name, while it is off.
+    var away = ""
+    /// "On mac-studio until linux-01 is back" while the project runs on its standby computer.
+    var standby = ""
+    /// The computer the project is being restored on, by name, while it is.
+    var restoring = ""
     @State private var now = Date()
 
     var body: some View {
@@ -183,17 +244,27 @@ struct ChatStatusLine: View {
                 Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text("Offline").foregroundStyle(Theme.text2)
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if !restoring.isEmpty {
+                MarkGlyph(mark: .running)
+                Text("Restoring on \(restoring)").foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-restoring")
+                if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if !away.isEmpty {
+                MarkGlyph(mark: .offline)
+                Text("\(away) is offline").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-away")
+                if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if working == 0, needs == 0, !standby.isEmpty {
+                Text(standby).foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-standby-line")
             } else if working == 0, needs == 0 {
                 Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
                 Text("All quiet").foregroundStyle(Theme.text2)
             }
-            if working > 0, !down {
+            if working > 0, !down, away.isEmpty {
                 Circle().fill(Theme.text).frame(width: 7, height: 7)
                 Text("\(working) working").contentTransition(.numericText()).foregroundStyle(Theme.text2)
             }
-            if working > 0, needs > 0, !down { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            if working > 0, needs > 0, !down, away.isEmpty { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             if needs > 0 {
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.needsYou).frame(width: 9, height: 9)
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.accent).frame(width: 9, height: 9)
                 Text("\(needs) needs you").contentTransition(.numericText()).foregroundStyle(Theme.text)
             }
         }

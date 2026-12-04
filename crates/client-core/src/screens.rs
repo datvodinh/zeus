@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use crate::view::{
     ApprovalVm, ChatView, ContentVm, DesktopVm, FileRefVm, FleetView, InboxView, Item, LoginVm,
-    MachineVm, MarksVm, OutputVm, QuestionVm, RunVm, ScreenVm, StepVm, ThreadView, ThreadVm,
-    UsageVm,
+    MachineVm, MarksVm, OutputVm, PullVm, QuestionVm, QuoteVm, RunVm, ScreenVm, StepVm, ThreadView,
+    ThreadVm, UsageVm,
 };
 use crate::{Core, FLEET, INBOX, chat_stream, thread_stream};
 
@@ -29,6 +29,18 @@ impl Core {
         self.threads.get(id).cloned()
     }
 
+    /// The project's pull requests this client knows, in order.
+    pub fn pulls(&self, project: &str) -> Vec<PullVm> {
+        let mut v: Vec<PullVm> = self
+            .pulls
+            .values()
+            .filter(|p| p.project == project)
+            .cloned()
+            .collect();
+        v.sort_by(|a, b| a.repo.cmp(&b.repo).then(a.number.cmp(&b.number)));
+        v
+    }
+
     /// Project chat.
     pub fn chat(&self, project: &str) -> ChatView {
         let name = chat_stream(project);
@@ -41,10 +53,6 @@ impl Core {
                     working_since_ms = if working { ev.ts_ms } else { 0 };
                 }
                 if let Some(it) = self.item(ev, false) {
-                    // The daily brief is a standing digest: a new one takes the place of the one before it.
-                    if matches!(it, Item::Brief { .. }) {
-                        items.retain(|i| !matches!(i, Item::Brief { .. }));
-                    }
                     items.push(it);
                 }
             }
@@ -55,6 +63,7 @@ impl Core {
             working,
             working_since_ms,
             threads: self.threads(project),
+            pulls: self.pulls(project),
             loaded: self.loaded.contains(&name),
         }
     }
@@ -67,6 +76,9 @@ impl Core {
             loaded: self.loaded.contains(&name),
             ..Default::default()
         };
+        if let Some(t) = &out.thread {
+            out.pulls = self.pulls(&t.project);
+        }
         let Some(s) = self.streams.get(&name) else {
             return out;
         };
@@ -285,6 +297,14 @@ impl Core {
                 author_name: m.author_name.clone(),
                 author: m.author.clone(),
                 marks: MarksVm::from(m.marks.as_ref()),
+                quote: QuoteVm::from(m.quote.as_ref()),
+            },
+            Body::Relay(r) => Item::Relay {
+                id,
+                ts_ms,
+                thread: r.thread.clone(),
+                thread_title: r.thread_title.clone(),
+                text: r.text.clone(),
             },
             Body::AgentMessage(m) => Item::Agent {
                 id,
@@ -344,7 +364,7 @@ impl Core {
             Body::ModelChanged(m) => Item::Quiet {
                 id,
                 ts_ms,
-                text: format!("Model: {} from now on", m.model),
+                text: model_line(m),
             },
             Body::RunMoved(_) => Item::Quiet {
                 id,
@@ -403,20 +423,6 @@ impl Core {
                 thread_title: String::new(),
                 marks: MarksVm::default(),
             },
-            Body::BriefPosted(b) => Item::Brief {
-                id,
-                ts_ms,
-                text: b.text.clone(),
-                items: b
-                    .items
-                    .iter()
-                    .map(|s| StepVm {
-                        text: s.text.clone(),
-                        state: s.state.clone(),
-                        done_ms: 0,
-                    })
-                    .collect(),
-            },
             Body::TurnEnd(t) => Item::TurnEnd {
                 id,
                 ts_ms,
@@ -424,6 +430,24 @@ impl Core {
             },
             _ => return None,
         })
+    }
+}
+
+fn model_line(m: &protocol::v1::ModelChanged) -> String {
+    let agent = match m.harness.as_str() {
+        "" if m.model.is_empty() => return "Model: the default from now on".into(),
+        "" => return format!("Model: {} from now on", m.model),
+        "claude-code" => "Claude Code",
+        "codex" => "Codex",
+        "opencode" => "OpenCode",
+        "gemini-cli" => "Gemini CLI",
+        "grok-build" => "Grok Build",
+        other => other,
+    };
+    if m.model.is_empty() {
+        format!("Now on {agent}")
+    } else {
+        format!("Now on {agent} \u{b7} {}", m.model)
     }
 }
 

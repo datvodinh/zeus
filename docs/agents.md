@@ -61,63 +61,94 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
 
 ## Logins, limits and fallback
 
-Each harness is signed in once, the way its own CLI signs in, and the broker holds that sign-in for every computer
-(contract 17, see Shared sign-ins below). A computer's own sign-in, the per-computer device sign-in and the API key
-are the fallbacks, in that order. The apps' Sign In screens are not built yet ([gaps.md](gaps.md)).
+Each harness is signed in once, the way its own CLI signs in. One of your own computers keeps that sign-in and hands
+your other computers what a run needs, sealed for each one; the broker never holds it (ADR 0007, contract 17, see
+Shared sign-ins below). A computer's own sign-in, the per-computer device sign-in and the API key are the fallbacks,
+in that order.
 
 ### Shared sign-ins
 
 `login.list` returns one `Login` per harness (`login:<harness>`) with the methods its CLI has (`methods[].command` is
-the command you would type). `login.start {harness, method}` picks the computer that connected most recently with
-that CLI (`unavailable`, reason `offline`, when none) and pushes `LoginRun` to it. The daemon runs the CLI's own
-sign-in in an empty scratch home (`<state>/scratch/<random>`): `codex login --device-auth` through the app-server,
-OpenCode's and Grok Build's device sign-in over ACP, `claude setup-token` for Claude. Each step comes back as a
-`LoginReport` with the login id and reaches the apps as `login.step` on the fleet stream (`confirm_code`,
-`open_url`, `paste_code`, then `done` or `failed`); `login.answer` carries a pasted code or a key, `login.cancel`
-stops it. When the CLI is done the daemon sends the file it wrote (Claude: the token) and wipes the scratch home. The
-broker seals it as credential kind `agent_login` (Claude's stays `claude_token`), reads the account, plan and expiry
-from it, says `login.changed`, clears the harness's sign-in items (and the per-computer ones), reads the model list
-again and places threads that were waiting.
+the command you would type). `login.start {harness, method}` picks the keeper and pushes `LoginRun` to it
+(`unavailable`, reason `offline`, when no connected computer has the CLI). The keeper is, among connected computers
+with the CLI: the one that keeps the sign-in now, else one that hosts a project, else one paired for coordinators,
+else the one that connected last. The daemon runs the CLI's own sign-in in an empty scratch home
+(`<state>/scratch/<random>`): `codex login --device-auth` through the app-server, OpenCode's and Grok Build's device
+sign-in over ACP, `claude setup-token` for Claude. Each step comes back as a `LoginReport` with the login id and
+reaches the apps as `login.step` on the fleet stream (`confirm_code`, `open_url`, `paste_code`, then `done` or
+`failed`); `login.answer` carries a pasted code or a key, `login.cancel` stops it.
 
-Runs get it through their lease (`LeaseGet`):
+```mermaid
+sequenceDiagram
+  participant K as Keeper (daemon)
+  participant B as Broker
+  participant W as Another computer (daemon)
+  K->>K: CLI signs in, file kept in <state>/kept/<harness>.json
+  K->>B: LoginReport {done, ok, account, plan, expires}
+  B->>B: shared_logins: who keeps it (no sign-in)
+  W->>B: LeaseGet {run}
+  B->>K: LoginSeal {harness, run, W's box key, token}
+  K->>K: check token and W's key, seal a LoginGrant for W
+  K->>B: LoginSealed {sealed}
+  B->>W: Lease {sealed, keeper's box key}
+  W->>W: open with its box key, start the run
+```
 
-- **Codex** gets only the access token (`Lease.token`), never the file. The daemon starts Codex in
+**Kept on the computer.** When the CLI is done the daemon keeps what it wrote (Claude: the token) in
+`<state>/kept/<harness>.json` (0600), wipes the scratch home, and reports `done`, `ok` and what it read from the
+sign-in: `account`, `plan`, `token_expires_ms`. The broker writes that to `shared_logins` with the computer's id, says
+`login.changed`, clears the harness's sign-in items (and the per-computer ones), reads the model list again (on the
+keeper, so it lists signed in as runs are) and places threads that were waiting. A token you paste (`login.answer`
+with the method `token`, or `credential.set` kind `claude_token`) goes to the keeper in a `LoginRun` and is kept the
+same way; with no computer connected yet it waits in the broker's memory until one is.
+
+Runs get it through their lease (`LeaseGet`), as `Lease.sealed`: a `LoginGrant` the keeper sealed for the computer
+that asked ([security.md](security.md#sealed-sign-ins)). The same goes for a coordinator turn (`LeaseGet` with `ref`,
+the wake).
+
+- **Claude Code** gets its token as `CLAUDE_CODE_OAUTH_TOKEN` (`LoginGrant.env`), in its own config folder.
+- **Codex** gets only the access token (`LoginGrant.token`), never the file. The daemon starts Codex in
   `<state>/homes/codex-shared` with `cli_auth_credentials_store = "ephemeral"` and signs it in over the app-server
   with `account/login/start` `chatgptAuthTokens`; nothing is written to disk. When Codex asks for a new token
-  (`account/chatgptAuthTokens/refresh`), the daemon leases again and answers with the broker's current one.
-- **Grok Build** and **OpenCode** (OpenAI models) get the file (`Lease.file`), written 0600 into
+  (`account/chatgptAuthTokens/refresh`), the daemon leases again and answers with the keeper's current one.
+- **Grok Build** and **OpenCode** (OpenAI models) get the file (`LoginGrant.file`), written 0600 into
   `<state>/homes/<harness>-shared`, so the computer's own sign-in is never overwritten. If the CLI renewed the file
-  during the run, the daemon sends it back (`LoginFileChanged`) and it replaces the broker's copy. Signing out
-  removes these files on every computer.
+  during the run, the daemon seals it for the keeper (`Lease.keeper`) and sends it back (`LoginFileChanged`); the
+  broker passes it on as `LoginKeep`, and holds it, still sealed, in `shared_logins.pending` while the keeper is off.
+  Signing out removes these files on every computer.
 
-**The keeper.** Only the broker's copy renews. Codex renews when less than half of the access token's life is left
-and at least every `-login-renew` (default 24h): the broker pushes `LoginRenew` with the file to one computer with
-the CLI, which renews it in a scratch home with the CLI's own call (`account/read` with `refreshToken`) and sends the
-new file back. Running threads keep going and take the new token at their next refresh. A renewal the vendor refuses
+**Renewal.** Only the keeper's copy renews. Codex renews when less than half of the access token's life is left and
+at least every `-login-renew` (default 24h): the broker pushes `LoginRenew` to the keeper, which renews its kept file
+in a scratch home with the CLI's own call (`account/read` with `refreshToken`), keeps the new file and reports.
+Running threads keep going and take the new token at their next refresh. A renewal the vendor refuses
 (`refresh_token_reused`, `invalid_grant`, ...) marks the sign-in `expired` with a hint and raises the one item
 `login.required` `login:codex`; a network failure is tried again at the next check. Grok Build and OpenCode renew in
 file mode only.
 
-**Waiting.** While the shared sign-in is expired, a run on a computer with a sign-in of its own runs on that. On one
-without, the run waits: its thread goes `needs_you` with `sign_in = login:<harness>` (the same item, no per-computer
-one) and starts by itself when you sign in again. A computer that joins while a shared sign-in exists is not asked
-for one of its own.
+**Waiting.** While the shared sign-in is expired, or the computer that keeps it is off (`Lease.away`), a run on a
+computer with a sign-in of its own runs on that. On one without, the run waits: its thread goes `needs_you` with
+`sign_in = login:<harness>` (the same item, no per-computer one) and the reason "Waiting for you to sign in to ..."
+or "Waiting for \<computer\> to come back", and starts by itself when you sign in again or the keeper reconnects. A
+Claude Code run always waits for the shared token, because Claude Code's own sign-in cannot be read from outside. A
+computer that joins while a shared sign-in exists is not asked for one of its own.
 
-**Sign out.** `login.end` deletes the stored sign-in. Runs holding it stop and their threads pause ("Signed out",
-fix "Sign in again in Agents"); they go on when you sign in again or send them a message.
+**Sign out.** `login.end` deletes the broker's record and tells every computer; the keeper deletes its copy (a keeper
+that is off deletes it when it reconnects). Runs holding it stop and their threads pause ("Signed out", fix "Sign in
+again in Agents"); they go on when you sign in again or send them a message. Removing the computer that keeps a
+sign-in ends that sign-in (`expired`, "The computer that kept it was removed. Sign in again.").
 
 What follows is how each harness signs in without a shared sign-in.
 
 Subscriptions are the default and API keys the fallback (contract section 9). What each harness gets is in the table
 in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
-- **Claude Code**: while no `claude_token` is stored, the first machine with Claude Code that connects runs
+- **Claude Code**: while no computer keeps a Claude token, the first machine with Claude Code that connects runs
   `claude setup-token` in a terminal (`daemon/logins/claudesetup.go`, broker `logins/claudesetup.go`). Its sign-in page waits in
   the Inbox as "Sign in to Claude for every machine" with Open and a field for the code that page shows (`LoginCode`);
   a wrong code brings a fresh page in the same item (3 tries), and a page unused for 30 minutes (`-setup-page`) is
-  replaced by a fresh one, so the item waits until you come to it. The token it prints is stored
-  as `claude_token`, so every machine paired later signs in with it; pasting a token in Credentials ends the setup.
-  The long-lived token from `claude setup-token` is stored as credential kind `claude_token`; each run
+  replaced by a fresh one, so the item waits until you come to it. The token it prints is kept on
+  that machine, so every machine paired later gets it from there, sealed; pasting a token in Credentials ends the
+  setup. `credential.list` still shows it as kind `claude_token` (where it is kept, never its value); each run
   gets it as `CLAUDE_CODE_OAUTH_TOKEN`, in its own config folder. Without one, the run uses the machine's own Claude
   sign-in: no `CLAUDE_CONFIG_DIR`, so Claude Code reads the default config folder (or the daemon's own
   `CLAUDE_CONFIG_DIR`). A thread that resumes under the other login, or in a new work folder, has its session copied
@@ -139,7 +170,7 @@ in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
 **Usage meters.** Each adapter reports rate-limit samples (`UsageReport`); the broker keeps one meter per login
 (`<harness>:subscription`, `<harness>:api_key`) with utilization, window, reset time and spend today, shown in
-Settings > Agents and the daily brief.
+Settings > Agents.
 
 **Parallel cap.** A harness's subscription takes at most `max_parallel_per_subscription` runs **mid-turn** at once
 (default 3; an agent's own `max_parallel` overrides it). Idle sessions between turns, and runs waiting for you to sign
@@ -148,9 +179,43 @@ in, do not hold a slot; a thread paused for room is placed again as soon as one 
 **At a limit.** When a run's turn ends `limited`, the broker stops the run. If the provider has an API key and today's
 spend is under the cap (`daily_spend_cap_usd`, default 20), the thread is placed again at once on the key with
 "Continue where you stopped". Otherwise it is `paused` ("Waiting for the limit reset at 16:40") and resumes after the
-reset (one hour if the harness reported none). A thread keeps its harness and provider: it only ever falls back to the
-same provider's key. Only its model can change, to one its CLI lists (`thread.set_model`, `set_thread_model`); on
-OpenCode also within the thread's provider.
+reset (one hour if the harness reported none). By itself a thread keeps its harness and provider: it only ever falls
+back to the same provider's key, and a move to another computer keeps the harness.
+
+**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model capsule, a thread's
+Details; the coordinator's `set_thread_model` changes the model only):
+
+- **A model on the same agent** must be one its CLI lists (on OpenCode also within the thread's provider). It goes to
+  the live run and applies from its next turn. An empty model is the CLI's default, from the thread's next run.
+- **Another agent** (`harness`: `claude-code`, `codex`, `opencode`, `grok-build` or `gemini-cli`; the computer-use
+  agent and a schedule's script are placed, never picked) with a model that agent lists, or none. One CLI cannot open
+  another CLI's session, so the run on the old agent ends with its summary kept (`Hub.setAgent`,
+  `threads/moves.go`) and the thread's harness, provider and model change. If a turn was running, or the thread was
+  waiting on the old agent's limit, a run starts at once on the new agent with "Continue where you stopped" and the
+  summary; otherwise your next message starts it with "Earlier in this thread: …". A resolved thread, a script and
+  a computer-use thread refuse the change.
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant Hub as Project side (threads.Hub)
+    participant Old as Run on the old agent
+    participant New as Run on the new agent
+    App->>Hub: thread.set_model {harness: codex, model}
+    Hub->>Hub: agent can be picked, model is listed
+    Hub->>Old: run.cancel (agent), summary kept
+    Hub->>App: thread.model_changed {harness, model}, thread.state
+    alt a turn was running, or it waited on a limit
+        Hub->>New: run.assigned "Continue where you stopped" + summary
+    else between turns
+        App->>Hub: thread.send
+        Hub->>New: run.assigned "Earlier in this thread" + summary + message
+    end
+```
+
+Both show as one quiet line in the conversation (`thread.model_changed`): "Model: Sonnet from now on", or "Now on Codex
+· gpt-6.2" when the agent changed. `thread.spawn` takes the same `harness` and `model` for a thread that starts on a
+chosen agent (the New thread page).
 
 ## Model lists
 
@@ -324,7 +389,7 @@ run history.
 ## Adding a harness
 
 1. Write an adapter under `services/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP), register
-   it in `init()`, and import it in `cmd/daemon` (and `cmd/coordinator` if it can host the coordinator).
+   it in `init()`, and import it in `cmd/daemon` (which also hosts the coordinator).
 2. Add its login to `lease.ModelLogin` and its key variables to the quirks so they are stripped from other agents.
 3. Add it to `knownHarnesses` (broker) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
 4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the

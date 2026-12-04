@@ -20,12 +20,14 @@ class AppCase: XCTestCase {
     /// Onboarding cases claim the workspace through the app; every other case starts with the owner made.
     var claims: Bool { false }
     var cookie = ""
+    /// A stand-in GitHub with acme/web, and its App on this case's broker.
+    var codeHost: Bool { false }
     /// Flags for this case's broker.
     var brokerArgs: [String] { [] }
 
     override func setUp() async throws {
         continueAfterFailure = false
-        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down, args: brokerArgs)
+        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down, codeHost: codeHost, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }
 
@@ -37,13 +39,17 @@ class AppCase: XCTestCase {
     @discardableResult
     func launch(
         signedIn: Bool = true, setup: Bool = false, state: String? = nil, slow: Double? = nil,
-        keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil
+        keepCache: Bool = false, textSize: Int? = nil, timeMarkSeconds: Int? = nil,
+        appearance: String? = nil, accent: String? = nil
     ) async throws -> XCUIApplication {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
         a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"
         if let textSize { a.launchEnvironment["E2E_TEXT_SIZE"] = "\(textSize)" }
+        // Dark with the default accent unless a test asks for another look (Account > Appearance).
+        if let appearance { a.launchEnvironment["E2E_APPEARANCE"] = appearance }
+        if let accent { a.launchEnvironment["E2E_ACCENT"] = accent }
         if let state { a.launchArguments += ["-state", state] }
         if let slow { a.launchArguments += ["-slow", "\(slow)"] }
         if keepCache { a.launchEnvironment["E2E_KEEP_CACHE"] = "1" }
@@ -130,6 +136,14 @@ class AppCase: XCTestCase {
         see(e, file: file, line: line)
         e.tap()
         skipKeyboardIntro()
+        #if os(iOS)
+            // A tap that lands while the screen is still settling (an iPad's columns sliding in) leaves the field
+            // without the keyboard, and typing then fails: tap again until it has it.
+            for _ in 0..<4 where !((e.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) {
+                Thread.sleep(forTimeInterval: 1)
+                if !((e.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) { e.tap() }
+            }
+        #endif
         e.typeText(s)
     }
 
@@ -219,13 +233,6 @@ class AppCase: XCTestCase {
             tab("Inbox")
         }
         see(el("inbox-list"))
-    }
-
-    /// Mac and iPad: a project's page from the toolbar tabs.
-    func projectPage(_ name: String) {
-        let seg = el("project-tabs").buttons[name].firstMatch
-        see(seg)
-        seg.tap()
     }
 
     /// iPhone: the Machines tab, or the Agents or Credentials page pushed from its list.

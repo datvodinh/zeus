@@ -152,13 +152,13 @@
             .id(project)
             .background(Theme.bg.ignoresSafeArea())
             // One step lighter than the window (mac-spec v1.1: #1C1C1F on #161618), surfaces and all.
-            .overlay { Color.white.opacity(0.025).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
+            .overlay { Theme.overlay(0.025).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
             .region("pane")
         }
     }
 
-    /// A page over the pane's Overview. A thread and New thread draw their own back button beside their capsule; any
-    /// other page gets a back row above it.
+    /// A page over the pane's Overview. A thread, New thread and a change draw their own back button; any other page
+    /// gets a back row above it.
     private struct MacPanePage: View {
         @Environment(Nav.self) private var nav
         let route: Route
@@ -183,7 +183,7 @@
 
         private var ownsBack: Bool {
             switch route {
-            case .thread, .newThread: true
+            case .thread, .change, .newThread: true
             default: false
             }
         }

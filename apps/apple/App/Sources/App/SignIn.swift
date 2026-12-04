@@ -17,6 +17,8 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     var inline = false
     /// The foot pinned over the scrolling page, 16 from the sides and 38 above the screen's bottom (Pair a Computer).
     var pinned = false
+    /// The page does not scroll: its content takes the room there is (New Project).
+    var fixed = false
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
     #if os(iOS)
@@ -43,7 +45,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                                 Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .medium)).frame(width: 44, height: 44)
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .circle)
+                            .glassEffect(Theme.glass.interactive(), in: .circle)
                             .accessibilityLabel("Back")
                             .accessibilityIdentifier("back")
                         }
@@ -59,7 +61,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                                 Text(skip).font(.scaled(size: 17, weight: .medium)).padding(.horizontal, 18).frame(height: 44)
                             }
                             .buttonStyle(.plain)
-                            .glassEffect(.regular.interactive(), in: .capsule)
+                            .glassEffect(Theme.glass.interactive(), in: .capsule)
                             .accessibilityIdentifier("skip")
                         }
                     }
@@ -68,27 +70,13 @@ struct OnboardingPage<Content: View, Foot: View>: View {
                 .frame(height: 54)
                 .frame(maxWidth: column)
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.S.section) {
-                    if !title.isEmpty, !inline || Theme.mac {
-                        Text(title)
-                            .font(Theme.mac ? .scaled(size: 26, weight: .bold) : Theme.F.largeTitle)
-                            .tracking(Theme.mac ? 0 : 0.37)
-                            .padding(.horizontal, Theme.mac ? 4 : 0)
-                            .padding(.top, Theme.mac ? 36 : (back == nil && onSkip == nil ? 54 : 2))
-                            .padding(.bottom, Theme.mac ? 0 : -6)
-                    }
-                    content
-                }
-                .padding(.top, inline && !Theme.mac ? 4 : 0)
-                .padding(.bottom, pinned ? FadeUnder.edge : 0)
-                .padding(.horizontal, Theme.S.edge)
-                .frame(maxWidth: column, alignment: .leading)
-                .frame(maxWidth: .infinity)
-                .modifier(MiddleThird(on: centered))
+            if fixed {
+                page.frame(maxHeight: .infinity, alignment: .top)
+            } else {
+                ScrollView { page.modifier(MiddleThird(on: centered)) }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .modifier(FadeUnder(on: pinned))
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .modifier(FadeUnder(on: pinned))
             if pinned {
                 VStack(spacing: 12) { foot }
                     .padding(.horizontal, Theme.S.edge)
@@ -110,6 +98,25 @@ struct OnboardingPage<Content: View, Foot: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg.ignoresSafeArea())
         .region(id)
+    }
+
+    private var page: some View {
+        VStack(alignment: .leading, spacing: Theme.S.section) {
+            if !title.isEmpty, !inline || Theme.mac {
+                Text(title)
+                    .font(Theme.mac ? .scaled(size: 26, weight: .bold) : Theme.F.largeTitle)
+                    .tracking(Theme.mac ? 0 : 0.37)
+                    .padding(.horizontal, Theme.mac ? 4 : 0)
+                    .padding(.top, Theme.mac ? 36 : (back == nil && onSkip == nil ? 54 : 2))
+                    .padding(.bottom, Theme.mac ? 0 : -6)
+            }
+            content
+        }
+        .padding(.top, inline && !Theme.mac && !fixed ? 4 : 0)
+        .padding(.bottom, pinned && !fixed ? FadeUnder.edge : 0)
+        .padding(.horizontal, Theme.S.edge)
+        .frame(maxWidth: column, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -231,10 +238,10 @@ struct WelcomeScreen: View {
             Button(action: next) {
                 Text("Get Started")
                     .font(.scaled(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(Theme.onAccent)
                     .padding(.horizontal, 24)
                     .frame(height: 50)
-                    .glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
+                    .background(Capsule().fill(Theme.accent))
             }
             .buttonStyle(.plain)
             .padding(.top, 24)

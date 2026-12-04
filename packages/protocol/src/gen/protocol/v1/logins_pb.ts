@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/logins.proto.
  */
 export const file_protocol_v1_logins: GenFile = /*@__PURE__*/
-  fileDesc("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BkxvZ2lucxIiCgZsb2dpbnMYASADKAsyEi5wcm90b2NvbC52MS5Mb2dpbiItCgpMb2dpblN0YXJ0Eg8KB2hhcm5lc3MYASABKAkSDgoGbWV0aG9kGAIgASgJIkcKC0xvZ2luQW5zd2VyEgoKAmlkGAEgASgJEgwKBGNvZGUYAiABKAkSDgoGY2hvaWNlGAMgASgJEg4KBm1ldGhvZBgEIAEoCSIZCgtMb2dpbkNhbmNlbBIKCgJpZBgBIAEoCSIWCghMb2dpbkVuZBIKCgJpZBgBIAEoCSJTCghMb2dpblJ1bhIKCgJpZBgBIAEoCRIPCgdoYXJuZXNzGAIgASgJEg4KBm1ldGhvZBgDIAEoCRIMCgRjb2RlGAQgASgJEgwKBHN0b3AYBSABKAgiNwoKTG9naW5SZW5ldxIKCgJpZBgBIAEoCRIPCgdoYXJuZXNzGAIgASgJEgwKBGZpbGUYAyABKAkiPQoQTG9naW5GaWxlQ2hhbmdlZBIKCgJpZBgBIAEoCRIPCgdoYXJuZXNzGAIgASgJEgwKBGZpbGUYAyABKAkiOgoMTG9naW5VcGRhdGVkEgoKAmlkGAEgASgJEg8KB2hhcm5lc3MYAiABKAkSDQoFZW5kZWQYAyABKAgiJQoJTG9naW5Db2RlEgoKAmlkGAEgASgJEgwKBGNvZGUYAiABKAkiKQoLQ2xhdWRlU2V0dXASDAoEY29kZRgBIAEoCRIMCgRzdG9wGAIgASgIIk0KEEdpdENyZWRlbnRpYWxHZXQSCwoDcnVuGAEgASgJEhAKCHByb3RvY29sGAIgASgJEgwKBGhvc3QYAyABKAkSDAoEcGF0aBgEIAEoCSJHCg1HaXRDcmVkZW50aWFsEhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJEhIKCmV4cGlyZXNfbXMYAyABKAMi8wEKDkNyZWRlbnRpYWxJbmZvEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRILCgNlbnYYAyABKAkSEAoIcHJvdmlkZXIYBCABKAkSEgoKZXhwaXJlc19tcxgFIAEoAxISCgp1cGRhdGVkX21zGAYgASgDEhAKCG1hY2hpbmVzGAcgAygJEg4KBmFnZW50cxgIIAMoCRIPCgdsZWFzZV9zGAkgASgFEhUKDWFza19lYWNoX3RpbWUYCiABKAgSJgoGbGVhc2VzGAsgAygLMhYucHJvdG9jb2wudjEuTGVhc2VJbmZvEgwKBGhpbnQYDCABKAkiPwoLQ3JlZGVudGlhbHMSMAoLY3JlZGVudGlhbHMYASADKAsyGy5wcm90b2NvbC52MS5DcmVkZW50aWFsSW5mb0I0WjJleGFtcGxlLmNvbS9hcHAvc2VydmljZXMvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
+  fileDesc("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CgJpZBgBIAEoCRIPCgdoYXJuZXNzGAIgASgJEg4KBnNlYWxlZBgDIAEoDBINCgV0b2tlbhgEIAEoCSJKCgxMb2dpblVwZGF0ZWQSCgoCaWQYASABKAkSDwoHaGFybmVzcxgCIAEoCRINCgVlbmRlZBgDIAEoCBIOCgZmb3JnZXQYBCABKAgiJQoJTG9naW5Db2RlEgoKAmlkGAEgASgJEgwKBGNvZGUYAiABKAkiKQoLQ2xhdWRlU2V0dXASDAoEY29kZRgBIAEoCRIMCgRzdG9wGAIgASgIIk0KEEdpdENyZWRlbnRpYWxHZXQSCwoDcnVuGAEgASgJEhAKCHByb3RvY29sGAIgASgJEgwKBGhvc3QYAyABKAkSDAoEcGF0aBgEIAEoCSJHCg1HaXRDcmVkZW50aWFsEhAKCHVzZXJuYW1lGAEgASgJEhAKCHBhc3N3b3JkGAIgASgJEhIKCmV4cGlyZXNfbXMYAyABKAMi8wEKDkNyZWRlbnRpYWxJbmZvEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRILCgNlbnYYAyABKAkSEAoIcHJvdmlkZXIYBCABKAkSEgoKZXhwaXJlc19tcxgFIAEoAxISCgp1cGRhdGVkX21zGAYgASgDEhAKCG1hY2hpbmVzGAcgAygJEg4KBmFnZW50cxgIIAMoCRIPCgdsZWFzZV9zGAkgASgFEhUKDWFza19lYWNoX3RpbWUYCiABKAgSJgoGbGVhc2VzGAsgAygLMhYucHJvdG9jb2wudjEuTGVhc2VJbmZvEgwKBGhpbnQYDCABKAkiPwoLQ3JlZGVudGlhbHMSMAoLY3JlZGVudGlhbHMYASADKAsyGy5wcm90b2NvbC52MS5DcmVkZW50aWFsSW5mb0I0WjJleGFtcGxlLmNvbS9hcHAvc2VydmljZXMvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
 
 /**
  * ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
@@ -521,6 +521,13 @@ export type LeaseGet = Message<"protocol.v1.LeaseGet"> & {
    * @generated from field: string model = 3;
    */
   model: string;
+
+  /**
+   * With no run: the coordinator turn (wake) the lease is for. A shared sign-in is sealed for that turn.
+   *
+   * @generated from field: string ref = 4;
+   */
+  ref: string;
 };
 
 /**
@@ -562,21 +569,29 @@ export type Lease = Message<"protocol.v1.Lease"> & {
   keyHelper: boolean;
 
   /**
-   * A shared sign-in (contract section 17): the short-lived token, or the login file for the run's home.
+   * A shared sign-in (contract section 17). The broker holds none: sealed is a LoginGrant the computer that keeps
+   * the sign-in sealed for the computer asking, and keeper is that computer's key, for sending a renewed file back.
    *
-   * @generated from field: protocol.v1.LoginToken token = 5;
-   */
-  token?: LoginToken | undefined;
-
-  /**
-   * @generated from field: string file = 6;
-   */
-  file: string;
-
-  /**
    * @generated from field: string login_id = 7;
    */
   loginId: string;
+
+  /**
+   * @generated from field: bytes sealed = 8;
+   */
+  sealed: Uint8Array;
+
+  /**
+   * @generated from field: protocol.v1.BoxKey keeper = 9;
+   */
+  keeper?: BoxKey | undefined;
+
+  /**
+   * away: the sign-in is fine, but the computer that keeps it is off (its name), so this lease carries none.
+   *
+   * @generated from field: string away = 10;
+   */
+  away: string;
 };
 
 /**
@@ -585,6 +600,77 @@ export type Lease = Message<"protocol.v1.Lease"> & {
  */
 export const LeaseSchema: GenMessage<Lease> = /*@__PURE__*/
   messageDesc(file_protocol_v1_logins, 12);
+
+/**
+ * LoginGrant is what a run needs from a shared sign-in. Only the computer it was sealed for can read it.
+ *
+ * @generated from message protocol.v1.LoginGrant
+ */
+export type LoginGrant = Message<"protocol.v1.LoginGrant"> & {
+  /**
+   * The short-lived token (Codex), the login file for the run's home (Grok Build, OpenCode), or variables for the
+   * process (Claude Code's token).
+   *
+   * @generated from field: protocol.v1.LoginToken token = 1;
+   */
+  token?: LoginToken | undefined;
+
+  /**
+   * @generated from field: string file = 2;
+   */
+  file: string;
+
+  /**
+   * @generated from field: map<string, string> env = 3;
+   */
+  env: { [key: string]: string };
+};
+
+/**
+ * Describes the message protocol.v1.LoginGrant.
+ * Use `create(LoginGrantSchema)` to create a new message.
+ */
+export const LoginGrantSchema: GenMessage<LoginGrant> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 13);
+
+/**
+ * BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
+ * certificate the broker CA issued. Any paired computer can check it against the CA it pinned at pairing.
+ *
+ * @generated from message protocol.v1.BoxKey
+ */
+export type BoxKey = Message<"protocol.v1.BoxKey"> & {
+  /**
+   * @generated from field: string machine = 1;
+   */
+  machine: string;
+
+  /**
+   * The machine certificate, DER.
+   *
+   * @generated from field: bytes cert = 2;
+   */
+  cert: Uint8Array;
+
+  /**
+   * @generated from field: bytes key = 3;
+   */
+  key: Uint8Array;
+
+  /**
+   * The machine key's signature over "box-key-v1\n" and key.
+   *
+   * @generated from field: bytes sig = 4;
+   */
+  sig: Uint8Array;
+};
+
+/**
+ * Describes the message protocol.v1.BoxKey.
+ * Use `create(BoxKeySchema)` to create a new message.
+ */
+export const BoxKeySchema: GenMessage<BoxKey> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 14);
 
 /**
  * UsageReport is a harness rate-limit sample.
@@ -640,25 +726,11 @@ export type LoginReport = Message<"protocol.v1.LoginReport"> & {
   paste: boolean;
 
   /**
-   * token: the long-lived Claude token the setup produced, with done and ok. The broker stores it as claude_token.
-   *
-   * @generated from field: string token = 9;
-   */
-  token: string;
-
-  /**
    * login_id: this report belongs to a sign-in the app started (LoginRun) or a renewal (LoginRenew).
    *
    * @generated from field: string login_id = 10;
    */
   loginId: string;
-
-  /**
-   * file: the login file the CLI wrote, with done and ok; it is not kept on the computer.
-   *
-   * @generated from field: string file = 11;
-   */
-  file: string;
 
   /**
    * Why it failed, in the CLI's words.
@@ -668,11 +740,28 @@ export type LoginReport = Message<"protocol.v1.LoginReport"> & {
   error: string;
 
   /**
-   * renewed: the report answers LoginRenew.
+   * renewed: the report answers LoginRenew, or follows a renewed file a run sent back (LoginKeep).
    *
    * @generated from field: bool renewed = 13;
    */
   renewed: boolean;
+
+  /**
+   * With done and ok: this computer now keeps the sign-in. What it read from it, never the sign-in itself.
+   *
+   * @generated from field: string account = 14;
+   */
+  account: string;
+
+  /**
+   * @generated from field: string plan = 15;
+   */
+  plan: string;
+
+  /**
+   * @generated from field: int64 token_expires_ms = 16;
+   */
+  tokenExpiresMs: bigint;
 };
 
 /**
@@ -680,7 +769,7 @@ export type LoginReport = Message<"protocol.v1.LoginReport"> & {
  * Use `create(LoginReportSchema)` to create a new message.
  */
 export const LoginReportSchema: GenMessage<LoginReport> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 13);
+  messageDesc(file_protocol_v1_logins, 15);
 
 /**
  * LoginList lists every harness's sign-in and what Sign In offers for it.
@@ -695,7 +784,7 @@ export type LoginList = Message<"protocol.v1.LoginList"> & {
  * Use `create(LoginListSchema)` to create a new message.
  */
 export const LoginListSchema: GenMessage<LoginList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 14);
+  messageDesc(file_protocol_v1_logins, 16);
 
 /**
  * @generated from message protocol.v1.Logins
@@ -712,7 +801,7 @@ export type Logins = Message<"protocol.v1.Logins"> & {
  * Use `create(LoginsSchema)` to create a new message.
  */
 export const LoginsSchema: GenMessage<Logins> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 15);
+  messageDesc(file_protocol_v1_logins, 17);
 
 /**
  * LoginStart signs a harness in with one of its methods. A subscription method runs the CLI's own sign-in on one
@@ -737,7 +826,7 @@ export type LoginStart = Message<"protocol.v1.LoginStart"> & {
  * Use `create(LoginStartSchema)` to create a new message.
  */
 export const LoginStartSchema: GenMessage<LoginStart> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 16);
+  messageDesc(file_protocol_v1_logins, 18);
 
 /**
  * LoginAnswer answers the step shown: the code the page showed, a pasted token or key, or a picked option.
@@ -771,7 +860,7 @@ export type LoginAnswer = Message<"protocol.v1.LoginAnswer"> & {
  * Use `create(LoginAnswerSchema)` to create a new message.
  */
 export const LoginAnswerSchema: GenMessage<LoginAnswer> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 17);
+  messageDesc(file_protocol_v1_logins, 19);
 
 /**
  * LoginCancel stops a sign-in in progress (closing the sheet).
@@ -790,7 +879,7 @@ export type LoginCancel = Message<"protocol.v1.LoginCancel"> & {
  * Use `create(LoginCancelSchema)` to create a new message.
  */
 export const LoginCancelSchema: GenMessage<LoginCancel> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 18);
+  messageDesc(file_protocol_v1_logins, 20);
 
 /**
  * LoginEnd signs out: the broker's copy is deleted and runs on it pause.
@@ -809,11 +898,12 @@ export type LoginEnd = Message<"protocol.v1.LoginEnd"> & {
  * Use `create(LoginEndSchema)` to create a new message.
  */
 export const LoginEndSchema: GenMessage<LoginEnd> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 19);
+  messageDesc(file_protocol_v1_logins, 21);
 
 /**
- * LoginRun, broker to daemon: run the harness's own sign-in in a private folder and report its steps and the result
- * with LoginReport (login_id). code passes a pasted code on; stop ends it.
+ * LoginRun, broker to daemon: run the harness's own sign-in in a private folder, keep what it produced on this
+ * computer and report its steps and the end with LoginReport (login_id). code passes a pasted code on; with the
+ * method token it is the token to keep. stop ends it.
  *
  * @generated from message protocol.v1.LoginRun
  */
@@ -849,11 +939,11 @@ export type LoginRun = Message<"protocol.v1.LoginRun"> & {
  * Use `create(LoginRunSchema)` to create a new message.
  */
 export const LoginRunSchema: GenMessage<LoginRun> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 20);
+  messageDesc(file_protocol_v1_logins, 22);
 
 /**
- * LoginRenew, broker to daemon (the keeper): make the CLI renew this login file in a private folder and send the
- * new file back with LoginReport (login_id, renewed).
+ * LoginRenew, broker to daemon (the computer that keeps the sign-in): make the CLI renew the kept login file in a
+ * private folder and report with LoginReport (login_id, renewed).
  *
  * @generated from message protocol.v1.LoginRenew
  */
@@ -867,11 +957,6 @@ export type LoginRenew = Message<"protocol.v1.LoginRenew"> & {
    * @generated from field: string harness = 2;
    */
   harness: string;
-
-  /**
-   * @generated from field: string file = 3;
-   */
-  file: string;
 };
 
 /**
@@ -879,11 +964,11 @@ export type LoginRenew = Message<"protocol.v1.LoginRenew"> & {
  * Use `create(LoginRenewSchema)` to create a new message.
  */
 export const LoginRenewSchema: GenMessage<LoginRenew> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 21);
+  messageDesc(file_protocol_v1_logins, 23);
 
 /**
  * LoginFileChanged, daemon to broker: in file mode the CLI renewed the login file itself; this is now the only valid
- * copy.
+ * copy. It travels sealed for the computer that keeps the sign-in (Lease.keeper), and the broker passes it on.
  *
  * @generated from message protocol.v1.LoginFileChanged
  */
@@ -899,9 +984,9 @@ export type LoginFileChanged = Message<"protocol.v1.LoginFileChanged"> & {
   harness: string;
 
   /**
-   * @generated from field: string file = 3;
+   * @generated from field: bytes sealed = 4;
    */
-  file: string;
+  sealed: Uint8Array;
 };
 
 /**
@@ -909,7 +994,115 @@ export type LoginFileChanged = Message<"protocol.v1.LoginFileChanged"> & {
  * Use `create(LoginFileChangedSchema)` to create a new message.
  */
 export const LoginFileChangedSchema: GenMessage<LoginFileChanged> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 22);
+  messageDesc(file_protocol_v1_logins, 24);
+
+/**
+ * LoginSeal, broker to daemon (the computer that keeps the sign-in): seal what a run needs for the computer `to`.
+ * token is a relay token for this computer over harness, ref and the key; the answer is LoginSealed.
+ *
+ * @generated from message protocol.v1.LoginSeal
+ */
+export type LoginSeal = Message<"protocol.v1.LoginSeal"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string harness = 2;
+   */
+  harness: string;
+
+  /**
+   * The run or coordinator turn it is for.
+   *
+   * @generated from field: string ref = 3;
+   */
+  ref: string;
+
+  /**
+   * @generated from field: protocol.v1.BoxKey to = 4;
+   */
+  to?: BoxKey | undefined;
+
+  /**
+   * @generated from field: string token = 5;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message protocol.v1.LoginSeal.
+ * Use `create(LoginSealSchema)` to create a new message.
+ */
+export const LoginSealSchema: GenMessage<LoginSeal> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 25);
+
+/**
+ * LoginSealed answers LoginSeal: the LoginGrant sealed for that computer, or why not.
+ *
+ * @generated from message protocol.v1.LoginSealed
+ */
+export type LoginSealed = Message<"protocol.v1.LoginSealed"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: bytes sealed = 2;
+   */
+  sealed: Uint8Array;
+
+  /**
+   * @generated from field: string error = 3;
+   */
+  error: string;
+};
+
+/**
+ * Describes the message protocol.v1.LoginSealed.
+ * Use `create(LoginSealedSchema)` to create a new message.
+ */
+export const LoginSealedSchema: GenMessage<LoginSealed> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 26);
+
+/**
+ * LoginKeep, broker to daemon (the computer that keeps the sign-in): a run elsewhere sent back a renewed login file,
+ * sealed for this computer. Keep it and report with LoginReport (login_id, renewed).
+ *
+ * @generated from message protocol.v1.LoginKeep
+ */
+export type LoginKeep = Message<"protocol.v1.LoginKeep"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string harness = 2;
+   */
+  harness: string;
+
+  /**
+   * @generated from field: bytes sealed = 3;
+   */
+  sealed: Uint8Array;
+
+  /**
+   * A relay token for this computer over harness and the sealed bytes.
+   *
+   * @generated from field: string token = 4;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message protocol.v1.LoginKeep.
+ * Use `create(LoginKeepSchema)` to create a new message.
+ */
+export const LoginKeepSchema: GenMessage<LoginKeep> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 27);
 
 /**
  * LoginUpdated, broker to daemon: the shared sign-in changed or ended; drop what was written from it.
@@ -931,6 +1124,13 @@ export type LoginUpdated = Message<"protocol.v1.LoginUpdated"> & {
    * @generated from field: bool ended = 3;
    */
   ended: boolean;
+
+  /**
+   * forget: another computer keeps this sign-in now; drop the copy kept here.
+   *
+   * @generated from field: bool forget = 4;
+   */
+  forget: boolean;
 };
 
 /**
@@ -938,7 +1138,7 @@ export type LoginUpdated = Message<"protocol.v1.LoginUpdated"> & {
  * Use `create(LoginUpdatedSchema)` to create a new message.
  */
 export const LoginUpdatedSchema: GenMessage<LoginUpdated> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 23);
+  messageDesc(file_protocol_v1_logins, 28);
 
 /**
  * LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
@@ -964,7 +1164,7 @@ export type LoginCode = Message<"protocol.v1.LoginCode"> & {
  * Use `create(LoginCodeSchema)` to create a new message.
  */
 export const LoginCodeSchema: GenMessage<LoginCode> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 24);
+  messageDesc(file_protocol_v1_logins, 29);
 
 /**
  * ClaudeSetup, broker to daemon: start `claude setup-token` here (no code), or pass it the pasted code.
@@ -990,7 +1190,7 @@ export type ClaudeSetup = Message<"protocol.v1.ClaudeSetup"> & {
  * Use `create(ClaudeSetupSchema)` to create a new message.
  */
 export const ClaudeSetupSchema: GenMessage<ClaudeSetup> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 25);
+  messageDesc(file_protocol_v1_logins, 30);
 
 /**
  * AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
@@ -1028,7 +1228,7 @@ export type GitCredentialGet = Message<"protocol.v1.GitCredentialGet"> & {
  * Use `create(GitCredentialGetSchema)` to create a new message.
  */
 export const GitCredentialGetSchema: GenMessage<GitCredentialGet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 26);
+  messageDesc(file_protocol_v1_logins, 31);
 
 /**
  * GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
@@ -1057,7 +1257,7 @@ export type GitCredential = Message<"protocol.v1.GitCredential"> & {
  * Use `create(GitCredentialSchema)` to create a new message.
  */
 export const GitCredentialSchema: GenMessage<GitCredential> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 27);
+  messageDesc(file_protocol_v1_logins, 32);
 
 /**
  * CredentialInfo is a credential name without its value.
@@ -1133,7 +1333,7 @@ export type CredentialInfo = Message<"protocol.v1.CredentialInfo"> & {
  * Use `create(CredentialInfoSchema)` to create a new message.
  */
 export const CredentialInfoSchema: GenMessage<CredentialInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 28);
+  messageDesc(file_protocol_v1_logins, 33);
 
 /**
  * Credentials returns names only.
@@ -1152,5 +1352,5 @@ export type Credentials = Message<"protocol.v1.Credentials"> & {
  * Use `create(CredentialsSchema)` to create a new message.
  */
 export const CredentialsSchema: GenMessage<Credentials> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 29);
+  messageDesc(file_protocol_v1_logins, 34);
 

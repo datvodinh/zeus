@@ -56,10 +56,10 @@ struct PlanCard: View {
                         if current, needsYou {
                             Text("Needs you")
                                 .font(.scaled(size: 13, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
+                                .foregroundStyle(Theme.onAccent)
                                 .padding(.horizontal, 10)
                                 .frame(height: 24)
-                                .background(Capsule().fill(Theme.needsYou))
+                                .background(Capsule().fill(Theme.accent))
                         }
                     }
                     .padding(.bottom, i < steps.count - 1 ? 14 : 0)
@@ -87,17 +87,18 @@ struct ActivityCapsule: View {
     var count = ""
     var spinning = true
     var icon = ""
+    var motion = DotMotion.wave
 
     var body: some View {
         HStack(spacing: 7) {
-            if spinning { Spinner(size: Theme.mac ? 10 : 12, line: 1.5) }
+            if spinning { Dots(motion, size: Theme.mac ? 4 : 5, ink: Theme.text) }
             if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 11 : 12, weight: .semibold)) }
             Text(text).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
             if !count.isEmpty { Text(count).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }
         }
         .padding(.horizontal, 14)
         .frame(height: Theme.mac ? 30 : 36)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(Theme.glass.interactive(), in: .capsule)
     }
 }
 
@@ -111,18 +112,18 @@ struct MarkGlyph: View {
     let mark: Mark
     var ink = false
     @Environment(\.accessibilityReduceMotion) private var still
-    @State private var dim = false
 
     var body: some View {
-        let c = ink ? Theme.ink : Theme.text
+        let c = ink ? Theme.onAccent : Theme.text
         Group {
             switch mark {
             case .running:
+                // The pulse is the dot's own: an animation started from onAppear would carry the page's layout along.
                 Circle().fill(c).frame(width: 8, height: 8)
-                    .opacity(dim ? 0.3 : 1)
-                    .onAppear {
-                        guard !still else { return }
-                        withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
+                    .phaseAnimator(still ? [1.0] : [1.0, 0.3]) { dot, glow in
+                        dot.opacity(glow)
+                    } animation: { _ in
+                        .easeInOut(duration: 0.8)
                     }
             case .needsYou: RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(c).frame(width: 9, height: 9)
             case .scheduled: Image(systemName: "clock").font(.scaled(size: 11, weight: .semibold))
@@ -131,7 +132,7 @@ struct MarkGlyph: View {
             case .offline: Circle().strokeBorder(c, lineWidth: 1.6).frame(width: 9, height: 9)
             case .failed:
                 Circle().fill(Theme.danger).frame(width: 14, height: 14)
-                    .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(.white))
+                    .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(Theme.onDanger))
             case .none: EmptyView()
             }
         }
@@ -150,15 +151,6 @@ extension ThreadVm {
         case "paused": .paused
         default: .none
         }
-    }
-}
-
-/// A thread's state glyph for lists, cards and the sidebar.
-struct StatusGlyph: View {
-    let thread: ThreadVm
-
-    var body: some View {
-        MarkGlyph(mark: thread.mark)
     }
 }
 
@@ -201,7 +193,7 @@ struct StatusWords: View {
             MarkGlyph(mark: mark, ink: ink)
             text
                 .font(strong ? Theme.F.status.weight(.semibold) : Theme.F.status)
-                .foregroundStyle(ink ? Theme.ink.opacity(0.55) : strong ? Theme.text : Theme.text2)
+                .foregroundStyle(ink ? Theme.onAccent.opacity(0.85) : strong ? Theme.text : Theme.text2)
                 .lineLimit(1)
         }
     }
@@ -213,7 +205,7 @@ private struct StatusText: ViewModifier {
 
     func body(content: Content) -> some View {
         if inverted {
-            content.foregroundStyle(Theme.ink.opacity(0.55))
+            content.foregroundStyle(Theme.onAccent.opacity(0.85))
         } else if active {
             content.shimmer()
         } else {

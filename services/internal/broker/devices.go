@@ -8,8 +8,8 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/push"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // topicOK says the topic is the bundle id of an app this broker serves.
@@ -129,7 +129,7 @@ func (s *Server) pushApproval(ap *pb.Approval) {
 		aps["sound"] = "default"
 	}
 	aps["interruption-level"] = level
-	if pending, err := s.inbox.Pending(ctx); err == nil {
+	if pending, err := s.Inbox.Pending(ctx); err == nil {
 		aps["badge"] = len(pending)
 	}
 	payload := map[string]any{"aps": aps, "approval": ap.Id, "project": ap.Project}

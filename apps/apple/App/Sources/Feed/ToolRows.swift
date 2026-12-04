@@ -41,7 +41,7 @@ struct ToolGroup: View {
         }
         .background(
             RoundedRectangle(cornerRadius: Theme.mac ? 12 : 18, style: .continuous)
-                .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2)
+                .fill(Theme.mac ? Theme.overlay(0.06) : Theme.bg2)
         )
         .onChange(of: running) { _, now in
             guard !now, choice == nil else { return }
@@ -128,7 +128,6 @@ extension EnvironmentValues {
 /// One tool call: glyph, verb, object, result. A running command shows its last lines in a fixed peek.
 struct ToolRow: View {
     let tool: ToolCall
-    var standalone = false
     @State private var open = false
     @Environment(\.toolsBlocked) private var blocked
 
@@ -147,7 +146,7 @@ struct ToolRow: View {
                         if held {
                             Circle().fill(Theme.text4).frame(width: 7, height: 7)
                         } else if moving {
-                            Spinner(size: Theme.mac ? 10 : 12)
+                            Dots(size: Theme.mac ? 3 : 3.5)
                         } else {
                             Image(systemName: failed ? "xmark" : "checkmark")
                                 .font(.scaled(size: Theme.mac ? 9 : 10, weight: .bold))
@@ -234,7 +233,7 @@ struct OutputPeek: View {
         .clipped()
         .mask(
             LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.45)],
+                stops: [.init(color: .clear, location: 0), .init(color: Theme.mask, location: 0.45)],
                 startPoint: .top, endPoint: .bottom)
         )
         .accessibilityIdentifier("output-peek")

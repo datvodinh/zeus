@@ -9,6 +9,7 @@
     "includes": [
       "packages/**",
       "apps/client/**",
+      "apps/landing/**",
       "tools/**",
       "!**/src/gen",
       "!**/*.gen.ts",

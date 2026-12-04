@@ -1,0 +1,302 @@
+/* ---------- Git in the chat (contract 21): color only on marks, the state word and changed lines ---------- */
+.gchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 7px;
+  border-radius: 13px;
+  background: var(--bg3);
+  color: var(--l1);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.gchip .mono {
+  font-weight: 500;
+}
+.gchip.changes .mono {
+  font-weight: 400;
+}
+.gchip.changes b {
+  font-weight: 600;
+}
+.ctext .gchip,
+.me .gchip {
+  margin: 2px 0;
+}
+.gmark {
+  display: inline-flex;
+  color: var(--l2);
+}
+.gmark .i {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.7;
+}
+.gmark.open {
+  color: var(--git-open);
+}
+.gmark.merged {
+  color: var(--git-merged);
+}
+.gmark.closed {
+  color: var(--git-closed);
+}
+.gitrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.mequote {
+  align-self: flex-end;
+  margin-bottom: -4px;
+}
+.qchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 2px 0 12px;
+  border-radius: 15px;
+  background: var(--fill3);
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 100%;
+}
+.qchip i {
+  font-style: normal;
+  font-weight: 500;
+  height: 26px;
+  line-height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: var(--fill);
+}
+.qchip button {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  color: var(--l2);
+}
+.composer.tall {
+  flex-wrap: wrap;
+}
+.composer .cabove {
+  flex: 1 0 100%;
+  padding: 2px 2px 0;
+}
+/* the page */
+.gpage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 16px 140px;
+  display: flex;
+  flex-direction: column;
+}
+.ghead {
+  padding: 4px 4px 20px;
+}
+.ghead h1 {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.gstate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  font-size: 17px;
+  line-height: 26px;
+}
+.gstate i,
+.gbranch i {
+  font-style: normal;
+  color: var(--l3);
+}
+.gstate .gmark .i {
+  width: 18px;
+  height: 18px;
+}
+.gstate b {
+  font-weight: 600;
+}
+.gword.open {
+  color: var(--git-open);
+}
+.gword.merged {
+  color: var(--git-merged);
+}
+.gword.closed {
+  color: var(--git-closed);
+}
+.gword.draft {
+  color: var(--l2);
+}
+.gbranch {
+  padding-top: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--l2);
+  overflow-wrap: anywhere;
+}
+.gring {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--l2);
+  flex: none;
+}
+.gwellr {
+  border-radius: 22px;
+  background: var(--bg2);
+  overflow: hidden;
+  flex: none;
+}
+.gcheck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  text-align: left;
+  font-size: 17px;
+  position: relative;
+}
+.gcheck + .gcheck::before,
+.gfile + .gfile::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 0;
+  top: 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.gcheck.head {
+  font-size: 19px;
+  min-height: 56px;
+}
+.gsum {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  color: var(--l2);
+}
+.gcn {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gcd {
+  font-size: 15px;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gfail {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--git-closed);
+  color: var(--on-red);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.gfail .i {
+  width: 8px;
+  height: 8px;
+  stroke-width: 3;
+}
+.gpass {
+  width: 14px;
+  height: 14px;
+}
+.gcount {
+  display: flex;
+  padding: 28px 4px 8px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--l2);
+}
+.gwellr + .gcount {
+  padding-top: 28px;
+}
+.ghead + .gcount {
+  padding-top: 4px;
+}
+.gfile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  text-align: left;
+  position: relative;
+}
+.gfile .tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gfile .fn {
+  font-size: 19px;
+  line-height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gfile .fd {
+  direction: rtl;
+  text-align: left;
+  font-family: var(--mono);
+  letter-spacing: 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--l2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gfile .ct {
+  font-size: 14px;
+}
+.gnone {
+  padding: 4px;
+}
+.gpath {
+  display: flex;
+  gap: 12px;
+  padding: 4px 4px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--l2);
+  overflow-wrap: anywhere;
+}
+.gpage.diff {
+  padding: 0 8px 120px;
+}
+.gpage.diff .gpath {
+  padding: 4px 12px 12px;
+}

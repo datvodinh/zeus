@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use protocol::v1::{StreamEvent, stream_event::Body};
 
-use crate::view::ThreadVm;
+use crate::view::{PullVm, ThreadVm};
 use crate::{BadEvent, fold};
 
 /// Folded state of every stream this client has seen.
@@ -13,6 +13,8 @@ pub struct Core {
     pub(crate) streams: BTreeMap<String, fold::Stream>,
     /// Latest record of each thread across chat cards and thread streams.
     pub(crate) threads: HashMap<String, ThreadVm>,
+    /// Latest record of each pull request across chats and threads, by project and key.
+    pub(crate) pulls: HashMap<(String, String), PullVm>,
     /// Streams whose replay reached the head at least once.
     pub(crate) loaded: std::collections::HashSet<String>,
 }
@@ -31,7 +33,14 @@ impl Core {
     /// Folds one stream event. Returns the stream it changed, or None for a duplicate.
     pub fn ingest(&mut self, ev: StreamEvent) -> Option<String> {
         let stream = ev.stream.clone();
-        if let Some(t) = thread_of(&ev) {
+        self.note(&ev);
+        let applied = self.streams.entry(stream.clone()).or_default().apply(ev);
+        applied.then_some(stream)
+    }
+
+    /// Keeps the newest record of the thread or pull request an event carries.
+    fn note(&mut self, ev: &StreamEvent) {
+        if let Some(t) = thread_of(ev) {
             let newer = self
                 .threads
                 .get(&t.id)
@@ -40,8 +49,19 @@ impl Core {
                 self.threads.insert(t.id.clone(), t);
             }
         }
-        let applied = self.streams.entry(stream.clone()).or_default().apply(ev);
-        applied.then_some(stream)
+        if let Some(Body::PullRequestChanged(c)) = &ev.body
+            && let Some(p) = &c.pull_request
+        {
+            let p = PullVm::from(p);
+            let key = (p.project.clone(), p.key());
+            let newer = self
+                .pulls
+                .get(&key)
+                .is_none_or(|old| p.checked_ms >= old.checked_ms);
+            if newer {
+                self.pulls.insert(key, p);
+            }
+        }
     }
 
     /// Marks a stream as replayed to its head (the subscribe response arrived).
@@ -99,15 +119,7 @@ impl Core {
             for ev in s.events {
                 let mut ev = ev;
                 ev.stream.clone_from(&s.name);
-                if let Some(t) = thread_of(&ev) {
-                    let newer = self
-                        .threads
-                        .get(&t.id)
-                        .is_none_or(|old| t.updated_ms >= old.updated_ms);
-                    if newer {
-                        self.threads.insert(t.id.clone(), t);
-                    }
-                }
+                self.note(&ev);
                 let st = self.streams.entry(s.name.clone()).or_default();
                 let key = if ev.id.is_empty() {
                     format!("seq:{}", ev.seq)

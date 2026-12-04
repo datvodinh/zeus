@@ -1,0 +1,48 @@
+/* The reel of feature films. */
+.feat {
+  padding-block: clamp(60px, 9vw, 130px) 0;
+}
+.reel {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 26px);
+}
+.reel figure {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.reel figcaption {
+  font-size: clamp(17px, 1.5vw, 21px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+.reel .phone {
+  transition: transform 0.6s var(--ease);
+}
+.reel figure:hover .phone {
+  transform: translateY(-10px);
+}
+@media (max-width: 900px) {
+  .reel {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 16px;
+    margin-inline: calc(-1 * max(20px, env(safe-area-inset-left, 0px)));
+    padding-inline: max(20px, env(safe-area-inset-left, 0px));
+    scrollbar-width: none;
+    padding-bottom: 6px;
+  }
+  .reel::-webkit-scrollbar {
+    display: none;
+  }
+  .reel figure {
+    flex: 0 0 64%;
+    scroll-snap-align: center;
+  }
+}

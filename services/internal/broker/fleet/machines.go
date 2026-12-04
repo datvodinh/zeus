@@ -3,8 +3,8 @@ package fleet
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -12,12 +12,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/db/pgval"
-	"example.com/app/services/internal/broker/eventlog"
 	"example.com/app/services/internal/broker/pairing"
 	txt "example.com/app/services/internal/common/text"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/eventlog"
 )
 
 // Machines are your computers as the apps see and manage them: the list, a setup code for a new one, approving or
@@ -26,7 +27,7 @@ type Machines struct {
 	q        *store.Queries
 	pool     *pgxpool.Pool
 	ca       *pairing.CA
-	online   *Online
+	online   *computers.Online
 	pairing  *Pairing
 	installs *Installs
 	host     MachinesHost
@@ -41,9 +42,14 @@ type MachinesHost interface {
 	ReplacePaused(ctx context.Context)
 	// ClearPairing clears the Inbox item for a pairing that was decided.
 	ClearPairing(ctx context.Context, machine, status string)
+	// HostHarnesses are the coordinator's host harnesses; HostedProjects the projects whose coordinator runs on a computer.
+	HostHarnesses(ctx context.Context) []string
+	HostedProjects(ctx context.Context, machine string) []string
+	// Runs is how many runs are going on a computer and when it last ran one, across every place that holds projects.
+	Runs(ctx context.Context, machine string) (active int, last pgtype.Timestamptz)
 }
 
-func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
+func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *computers.Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
 	return &Machines{q: q, pool: pool, ca: ca, online: online, pairing: pair, installs: installs, host: host}
 }
 
@@ -63,8 +69,8 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	if role == "" {
 		role = "computer"
 	}
-	if role != "computer" && role != "code" && role != "capability" {
-		return nil, wire.Errf("bad_request", "role is computer, code or capability")
+	if role != "computer" && role != "code" && role != "capability" && role != computers.RoleCoordinator {
+		return nil, wire.Errf("bad_request", "role is computer, code, capability or coordinator")
 	}
 	env := req.Env
 	if env == "" {
@@ -97,9 +103,11 @@ func (s *Machines) List(ctx context.Context) ([]*pb.Machine, error) {
 
 func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	online := s.online.Is(m.ID)
-	runs, _ := s.q.ActiveRunsOnMachine(ctx, pgval.PText(m.ID))
-	last, _ := s.q.LastRunAtOnMachine(ctx, pgval.PText(m.ID))
-	return machinePB(m, online, len(runs), last)
+	runs, last := s.host.Runs(ctx, m.ID)
+	v := machinePB(m, online, runs, last)
+	v.CanHost, v.HostBlocker = computers.CanHost(m, s.host.HostHarnesses(ctx))
+	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
+	return v
 }
 
 func (s *Machines) Decide(ctx context.Context, who string, id, decision string) error {
@@ -133,26 +141,27 @@ func (s *Machines) Decide(ctx context.Context, who string, id, decision string) 
 	return nil
 }
 
-// Repos is every repository a paired machine reported.
-func (s *Machines) Repos(ctx context.Context) ([]string, error) {
+// Repos is every repository a paired machine reported, by name, with the machines that have it.
+func (s *Machines) Repos(ctx context.Context) (*pb.Repos, error) {
 	rows, err := s.q.ListMachines(ctx)
 	if err != nil {
 		return nil, err
 	}
-	seen := map[string]bool{}
-	var out []string
+	have := map[string][]string{}
 	for _, m := range rows {
 		if m.Status != "approved" {
 			continue
 		}
-		for _, r := range FactsOf(m).Repos {
-			if !seen[r] {
-				seen[r] = true
-				out = append(out, r)
+		for _, r := range computers.FactsOf(m).Repos {
+			if !slices.Contains(have[r], m.ID) {
+				have[r] = append(have[r], m.ID)
 			}
 		}
 	}
-	sort.Strings(out)
+	out := &pb.Repos{Repos: slices.Sorted(maps.Keys(have))}
+	for _, r := range out.Repos {
+		out.Items = append(out.Items, &pb.RepoItem{Repo: r, Machines: have[r]})
+	}
 	return out, nil
 }
 
@@ -173,7 +182,7 @@ func (s *Machines) Scope(ctx context.Context, who string, id, env string, harnes
 		allowed = harnesses
 	}
 	if hostScripts != nil {
-		f := FactsOf(m)
+		f := computers.FactsOf(m)
 		f.HostScripts = *hostScripts
 		b, _ := json.Marshal(f)
 		if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, id, b); err != nil {
@@ -192,7 +201,7 @@ func (s *Machines) Scope(ctx context.Context, who string, id, env string, harnes
 }
 
 func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timestamptz) *pb.Machine {
-	f := FactsOf(m)
+	f := computers.FactsOf(m)
 	activity := "off"
 	if online {
 		activity = "idle"

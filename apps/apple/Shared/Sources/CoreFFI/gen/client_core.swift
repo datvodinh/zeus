@@ -783,6 +783,71 @@ public func FfiConverterTypeApprovalVm_lower(_ value: ApprovalVm) -> RustBuffer 
 }
 
 
+/**
+ * How much a thread's work changes, as of its last saved turn. No files: nothing to show.
+ */
+public struct ChangesVm: Equatable, Hashable {
+    public var files: Int32
+    public var additions: Int32
+    public var deletions: Int32
+    public var asOfMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(files: Int32, additions: Int32, deletions: Int32, asOfMs: Int64) {
+        self.files = files
+        self.additions = additions
+        self.deletions = deletions
+        self.asOfMs = asOfMs
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ChangesVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChangesVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChangesVm {
+        return
+            try ChangesVm(
+                files: FfiConverterInt32.read(from: &buf), 
+                additions: FfiConverterInt32.read(from: &buf), 
+                deletions: FfiConverterInt32.read(from: &buf), 
+                asOfMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ChangesVm, into buf: inout [UInt8]) {
+        FfiConverterInt32.write(value.files, into: &buf)
+        FfiConverterInt32.write(value.additions, into: &buf)
+        FfiConverterInt32.write(value.deletions, into: &buf)
+        FfiConverterInt64.write(value.asOfMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChangesVm_lift(_ buf: RustBuffer) throws -> ChangesVm {
+    return try FfiConverterTypeChangesVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChangesVm_lower(_ value: ChangesVm) -> RustBuffer {
+    return FfiConverterTypeChangesVm.lower(value)
+}
+
+
 public struct ChatView: Equatable, Hashable {
     public var project: String
     public var items: [Item]
@@ -798,6 +863,10 @@ public struct ChatView: Equatable, Hashable {
      * The project's threads, newest first, for the inspector.
      */
     public var threads: [ThreadVm]
+    /**
+     * The project's pull requests this client knows, for the chips.
+     */
+    public var pulls: [PullVm]
     public var loaded: Bool
 
     // Default memberwise initializers are never public by default, so we
@@ -811,12 +880,16 @@ public struct ChatView: Equatable, Hashable {
          */workingSinceMs: Int64, 
         /**
          * The project's threads, newest first, for the inspector.
-         */threads: [ThreadVm], loaded: Bool) {
+         */threads: [ThreadVm], 
+        /**
+         * The project's pull requests this client knows, for the chips.
+         */pulls: [PullVm], loaded: Bool) {
         self.project = project
         self.items = items
         self.working = working
         self.workingSinceMs = workingSinceMs
         self.threads = threads
+        self.pulls = pulls
         self.loaded = loaded
     }
 
@@ -841,6 +914,7 @@ public struct FfiConverterTypeChatView: FfiConverterRustBuffer {
                 working: FfiConverterBool.read(from: &buf), 
                 workingSinceMs: FfiConverterInt64.read(from: &buf), 
                 threads: FfiConverterSequenceTypeThreadVm.read(from: &buf), 
+                pulls: FfiConverterSequenceTypePullVm.read(from: &buf), 
                 loaded: FfiConverterBool.read(from: &buf)
         )
     }
@@ -851,6 +925,7 @@ public struct FfiConverterTypeChatView: FfiConverterRustBuffer {
         FfiConverterBool.write(value.working, into: &buf)
         FfiConverterInt64.write(value.workingSinceMs, into: &buf)
         FfiConverterSequenceTypeThreadVm.write(value.threads, into: &buf)
+        FfiConverterSequenceTypePullVm.write(value.pulls, into: &buf)
         FfiConverterBool.write(value.loaded, into: &buf)
     }
 }
@@ -1461,6 +1536,15 @@ public struct MachineVm: Equatable, Hashable {
     public var host: Bool
     public var hostOn: Bool
     public var agentsOnHost: Bool
+    /**
+     * It can run a project's coordinator; when it can't, `host_blocker` says why (`capability` | `no_agent`).
+     */
+    public var canHost: Bool
+    public var hostBlocker: String
+    /**
+     * The projects whose coordinator runs here.
+     */
+    public var hostedProjects: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1474,7 +1558,13 @@ public struct MachineVm: Equatable, Hashable {
         /**
          * It can show its real screen; `host_on` once you turned that on with your passkey, and `agents_on_host` once you
          * let computer threads drive it.
-         */host: Bool, hostOn: Bool, agentsOnHost: Bool) {
+         */host: Bool, hostOn: Bool, agentsOnHost: Bool, 
+        /**
+         * It can run a project's coordinator; when it can't, `host_blocker` says why (`capability` | `no_agent`).
+         */canHost: Bool, hostBlocker: String, 
+        /**
+         * The projects whose coordinator runs here.
+         */hostedProjects: [String]) {
         self.id = id
         self.name = name
         self.role = role
@@ -1497,6 +1587,9 @@ public struct MachineVm: Equatable, Hashable {
         self.host = host
         self.hostOn = hostOn
         self.agentsOnHost = agentsOnHost
+        self.canHost = canHost
+        self.hostBlocker = hostBlocker
+        self.hostedProjects = hostedProjects
     }
 
     
@@ -1536,7 +1629,10 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
                 desktops: FfiConverterBool.read(from: &buf), 
                 host: FfiConverterBool.read(from: &buf), 
                 hostOn: FfiConverterBool.read(from: &buf), 
-                agentsOnHost: FfiConverterBool.read(from: &buf)
+                agentsOnHost: FfiConverterBool.read(from: &buf), 
+                canHost: FfiConverterBool.read(from: &buf), 
+                hostBlocker: FfiConverterString.read(from: &buf), 
+                hostedProjects: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
@@ -1563,6 +1659,9 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
         FfiConverterBool.write(value.host, into: &buf)
         FfiConverterBool.write(value.hostOn, into: &buf)
         FfiConverterBool.write(value.agentsOnHost, into: &buf)
+        FfiConverterBool.write(value.canHost, into: &buf)
+        FfiConverterString.write(value.hostBlocker, into: &buf)
+        FfiConverterSequenceString.write(value.hostedProjects, into: &buf)
     }
 }
 
@@ -1739,6 +1838,143 @@ public func FfiConverterTypeOutputVm_lift(_ buf: RustBuffer) throws -> OutputVm 
 #endif
 public func FfiConverterTypeOutputVm_lower(_ value: OutputVm) -> RustBuffer {
     return FfiConverterTypeOutputVm.lower(value)
+}
+
+
+/**
+ * A pull request as GitHub last said: the chip's mark and the page's first lines (contract 21).
+ */
+public struct PullVm: Equatable, Hashable {
+    public var project: String
+    /**
+     * owner/name, lower case
+     */
+    public var repo: String
+    public var number: Int32
+    /**
+     * open | draft | merged | closed
+     */
+    public var state: String
+    public var files: Int32
+    public var additions: Int32
+    public var deletions: Int32
+    /**
+     * passed | failed | running | none | unknown
+     */
+    public var checks: String
+    public var title: String
+    public var url: String
+    public var head: String
+    public var base: String
+    public var headSha: String
+    /**
+     * The thread that opened it, if one did.
+     */
+    public var thread: String
+    public var threadTitle: String
+    public var checkedMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(project: String, 
+        /**
+         * owner/name, lower case
+         */repo: String, number: Int32, 
+        /**
+         * open | draft | merged | closed
+         */state: String, files: Int32, additions: Int32, deletions: Int32, 
+        /**
+         * passed | failed | running | none | unknown
+         */checks: String, title: String, url: String, head: String, base: String, headSha: String, 
+        /**
+         * The thread that opened it, if one did.
+         */thread: String, threadTitle: String, checkedMs: Int64) {
+        self.project = project
+        self.repo = repo
+        self.number = number
+        self.state = state
+        self.files = files
+        self.additions = additions
+        self.deletions = deletions
+        self.checks = checks
+        self.title = title
+        self.url = url
+        self.head = head
+        self.base = base
+        self.headSha = headSha
+        self.thread = thread
+        self.threadTitle = threadTitle
+        self.checkedMs = checkedMs
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PullVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePullVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PullVm {
+        return
+            try PullVm(
+                project: FfiConverterString.read(from: &buf), 
+                repo: FfiConverterString.read(from: &buf), 
+                number: FfiConverterInt32.read(from: &buf), 
+                state: FfiConverterString.read(from: &buf), 
+                files: FfiConverterInt32.read(from: &buf), 
+                additions: FfiConverterInt32.read(from: &buf), 
+                deletions: FfiConverterInt32.read(from: &buf), 
+                checks: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                url: FfiConverterString.read(from: &buf), 
+                head: FfiConverterString.read(from: &buf), 
+                base: FfiConverterString.read(from: &buf), 
+                headSha: FfiConverterString.read(from: &buf), 
+                thread: FfiConverterString.read(from: &buf), 
+                threadTitle: FfiConverterString.read(from: &buf), 
+                checkedMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PullVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.project, into: &buf)
+        FfiConverterString.write(value.repo, into: &buf)
+        FfiConverterInt32.write(value.number, into: &buf)
+        FfiConverterString.write(value.state, into: &buf)
+        FfiConverterInt32.write(value.files, into: &buf)
+        FfiConverterInt32.write(value.additions, into: &buf)
+        FfiConverterInt32.write(value.deletions, into: &buf)
+        FfiConverterString.write(value.checks, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterString.write(value.head, into: &buf)
+        FfiConverterString.write(value.base, into: &buf)
+        FfiConverterString.write(value.headSha, into: &buf)
+        FfiConverterString.write(value.thread, into: &buf)
+        FfiConverterString.write(value.threadTitle, into: &buf)
+        FfiConverterInt64.write(value.checkedMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePullVm_lift(_ buf: RustBuffer) throws -> PullVm {
+    return try FfiConverterTypePullVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePullVm_lower(_ value: PullVm) -> RustBuffer {
+    return FfiConverterTypePullVm.lower(value)
 }
 
 
@@ -1997,6 +2233,77 @@ public func FfiConverterTypeQuestionVm_lift(_ buf: RustBuffer) throws -> Questio
 #endif
 public func FfiConverterTypeQuestionVm_lower(_ value: QuestionVm) -> RustBuffer {
     return FfiConverterTypeQuestionVm.lower(value)
+}
+
+
+/**
+ * The lines of a file your message is about. An empty path means none.
+ */
+public struct QuoteVm: Equatable, Hashable {
+    public var path: String
+    public var startLine: Int32
+    public var endLine: Int32
+    /**
+     * new | old
+     */
+    public var side: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(path: String, startLine: Int32, endLine: Int32, 
+        /**
+         * new | old
+         */side: String) {
+        self.path = path
+        self.startLine = startLine
+        self.endLine = endLine
+        self.side = side
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension QuoteVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeQuoteVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> QuoteVm {
+        return
+            try QuoteVm(
+                path: FfiConverterString.read(from: &buf), 
+                startLine: FfiConverterInt32.read(from: &buf), 
+                endLine: FfiConverterInt32.read(from: &buf), 
+                side: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: QuoteVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.path, into: &buf)
+        FfiConverterInt32.write(value.startLine, into: &buf)
+        FfiConverterInt32.write(value.endLine, into: &buf)
+        FfiConverterString.write(value.side, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeQuoteVm_lift(_ buf: RustBuffer) throws -> QuoteVm {
+    return try FfiConverterTypeQuoteVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeQuoteVm_lower(_ value: QuoteVm) -> RustBuffer {
+    return FfiConverterTypeQuoteVm.lower(value)
 }
 
 
@@ -2289,6 +2596,10 @@ public struct ThreadView: Equatable, Hashable {
     public var screen: ScreenVm?
     public var outputs: [OutputVm]
     /**
+     * The project's pull requests this client knows, for the chips.
+     */
+    public var pulls: [PullVm]
+    /**
      * starting | running | idle | blocked | ended
      */
     public var session: String
@@ -2298,6 +2609,9 @@ public struct ThreadView: Equatable, Hashable {
     // declare one manually.
     public init(thread: ThreadVm?, plan: [StepVm], items: [Item], runs: [RunVm], screen: ScreenVm?, outputs: [OutputVm], 
         /**
+         * The project's pull requests this client knows, for the chips.
+         */pulls: [PullVm], 
+        /**
          * starting | running | idle | blocked | ended
          */session: String, loaded: Bool) {
         self.thread = thread
@@ -2306,6 +2620,7 @@ public struct ThreadView: Equatable, Hashable {
         self.runs = runs
         self.screen = screen
         self.outputs = outputs
+        self.pulls = pulls
         self.session = session
         self.loaded = loaded
     }
@@ -2332,6 +2647,7 @@ public struct FfiConverterTypeThreadView: FfiConverterRustBuffer {
                 runs: FfiConverterSequenceTypeRunVm.read(from: &buf), 
                 screen: FfiConverterOptionTypeScreenVm.read(from: &buf), 
                 outputs: FfiConverterSequenceTypeOutputVm.read(from: &buf), 
+                pulls: FfiConverterSequenceTypePullVm.read(from: &buf), 
                 session: FfiConverterString.read(from: &buf), 
                 loaded: FfiConverterBool.read(from: &buf)
         )
@@ -2344,6 +2660,7 @@ public struct FfiConverterTypeThreadView: FfiConverterRustBuffer {
         FfiConverterSequenceTypeRunVm.write(value.runs, into: &buf)
         FfiConverterOptionTypeScreenVm.write(value.screen, into: &buf)
         FfiConverterSequenceTypeOutputVm.write(value.outputs, into: &buf)
+        FfiConverterSequenceTypePullVm.write(value.pulls, into: &buf)
         FfiConverterString.write(value.session, into: &buf)
         FfiConverterBool.write(value.loaded, into: &buf)
     }
@@ -2400,6 +2717,7 @@ public struct ThreadVm: Equatable, Hashable {
     public var planNow: Int32
     public var planTotal: Int32
     public var planStep: String
+    public var changes: ChangesVm
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2415,7 +2733,7 @@ public struct ThreadVm: Equatable, Hashable {
          */active: Bool, signIn: String, 
         /**
          * The plan: the step it is on, how many steps, and the current step's text (contract 19). 0, 0, "" before one.
-         */planNow: Int32, planTotal: Int32, planStep: String) {
+         */planNow: Int32, planTotal: Int32, planStep: String, changes: ChangesVm) {
         self.id = id
         self.project = project
         self.title = title
@@ -2438,6 +2756,7 @@ public struct ThreadVm: Equatable, Hashable {
         self.planNow = planNow
         self.planTotal = planTotal
         self.planStep = planStep
+        self.changes = changes
     }
 
     
@@ -2477,7 +2796,8 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
                 signIn: FfiConverterString.read(from: &buf), 
                 planNow: FfiConverterInt32.read(from: &buf), 
                 planTotal: FfiConverterInt32.read(from: &buf), 
-                planStep: FfiConverterString.read(from: &buf)
+                planStep: FfiConverterString.read(from: &buf), 
+                changes: FfiConverterTypeChangesVm.read(from: &buf)
         )
     }
 
@@ -2504,6 +2824,7 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
         FfiConverterInt32.write(value.planNow, into: &buf)
         FfiConverterInt32.write(value.planTotal, into: &buf)
         FfiConverterString.write(value.planStep, into: &buf)
+        FfiConverterTypeChangesVm.write(value.changes, into: &buf)
     }
 }
 
@@ -2626,7 +2947,10 @@ public enum Item: Equatable, Hashable {
     /**
      * Your message inside a thread, or the coordinator's note to it (author coordinator).
      */
-    case you(id: String, tsMs: Int64, text: String, authorName: String, author: String, marks: MarksVm
+    case you(id: String, tsMs: Int64, text: String, authorName: String, author: String, marks: MarksVm, 
+        /**
+         * The lines of a diff you asked about.
+         */quote: QuoteVm
     )
     /**
      * Agent text (markdown).
@@ -2657,9 +2981,13 @@ public enum Item: Equatable, Hashable {
     )
     case output(id: String, tsMs: Int64, output: OutputVm
     )
-    case brief(id: String, tsMs: Int64, text: String, items: [StepVm]
-    )
     case turnEnd(id: String, tsMs: Int64, reason: String
+    )
+    /**
+     * A message between the coordinator and a thread, on the sender's side (contract 19, v1.48). In a chat: what
+     * the coordinator sent to `thread`. In a thread: what the thread sent the coordinator (`thread` is empty).
+     */
+    case relay(id: String, tsMs: Int64, thread: String, threadTitle: String, text: String
     )
 
 
@@ -2685,7 +3013,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         case 1: return .message(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), author: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf), threadRefs: try FfiConverterSequenceString.read(from: &buf), approvalRefs: try FfiConverterSequenceString.read(from: &buf), outputs: try FfiConverterSequenceTypeOutputVm.read(from: &buf), files: try FfiConverterSequenceTypeFileRefVm.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), marks: try FfiConverterTypeMarksVm.read(from: &buf)
         )
         
-        case 2: return .you(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), author: try FfiConverterString.read(from: &buf), marks: try FfiConverterTypeMarksVm.read(from: &buf)
+        case 2: return .you(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), author: try FfiConverterString.read(from: &buf), marks: try FfiConverterTypeMarksVm.read(from: &buf), quote: try FfiConverterTypeQuoteVm.read(from: &buf)
         )
         
         case 3: return .agent(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf), marks: try FfiConverterTypeMarksVm.read(from: &buf)
@@ -2718,10 +3046,10 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         case 12: return .output(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), output: try FfiConverterTypeOutputVm.read(from: &buf)
         )
         
-        case 13: return .brief(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf), items: try FfiConverterSequenceTypeStepVm.read(from: &buf)
+        case 13: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
         )
         
-        case 14: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
+        case 14: return .relay(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -2748,7 +3076,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterTypeMarksVm.write(marks, into: &buf)
             
         
-        case let .you(id,tsMs,text,authorName,author,marks):
+        case let .you(id,tsMs,text,authorName,author,marks,quote):
             writeInt(&buf, Int32(2))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
@@ -2756,6 +3084,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterString.write(authorName, into: &buf)
             FfiConverterString.write(author, into: &buf)
             FfiConverterTypeMarksVm.write(marks, into: &buf)
+            FfiConverterTypeQuoteVm.write(quote, into: &buf)
             
         
         case let .agent(id,tsMs,text,marks):
@@ -2841,19 +3170,20 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterTypeOutputVm.write(output, into: &buf)
             
         
-        case let .brief(id,tsMs,text,items):
+        case let .turnEnd(id,tsMs,reason):
             writeInt(&buf, Int32(13))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
-            FfiConverterString.write(text, into: &buf)
-            FfiConverterSequenceTypeStepVm.write(items, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
             
         
-        case let .turnEnd(id,tsMs,reason):
+        case let .relay(id,tsMs,thread,threadTitle,text):
             writeInt(&buf, Int32(14))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
-            FfiConverterString.write(reason, into: &buf)
+            FfiConverterString.write(thread, into: &buf)
+            FfiConverterString.write(threadTitle, into: &buf)
+            FfiConverterString.write(text, into: &buf)
             
         }
     }
@@ -3193,6 +3523,31 @@ fileprivate struct FfiConverterSequenceTypeOutputVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeOutputVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePullVm: FfiConverterRustBuffer {
+    typealias SwiftType = [PullVm]
+
+    public static func write(_ value: [PullVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePullVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PullVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PullVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePullVm.read(from: &buf))
         }
         return seq
     }

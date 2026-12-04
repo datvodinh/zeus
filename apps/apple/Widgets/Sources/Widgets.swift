@@ -13,6 +13,26 @@ struct Widgets: WidgetBundle {
     }
 }
 
+/// The widgets' colors: the app's tokens in the system's mode (a widget cannot follow the app's own mode) and the
+/// accent chosen in Account > Appearance, read from the App Group (design system 57).
+private enum Look {
+    static let surface = Color(light: Tokens.nativeLightBg2, dark: Tokens.nativeColorBg2)
+    static let raised = Color(light: Tokens.nativeLightBg3, dark: Tokens.nativeColorBg3)
+    static let text = Color(light: Tokens.nativeLightText, dark: Tokens.nativeColorText)
+    static let text2 = Color(light: Tokens.nativeLightText2, dark: Tokens.nativeColorText2)
+    static let text3 = Color(light: Tokens.nativeLightText3, dark: Tokens.nativeColorText3)
+    static let text4 = Color(light: Tokens.nativeLightText4, dark: Tokens.nativeColorText4)
+    static let danger = Color(light: Tokens.nativeLightDanger, dark: Tokens.nativeColorDanger)
+    static var accent: Color { AppearanceStore.accent.fill }
+    static let onAccent = AccentChoice.onFill
+    /// Behind a Live Activity that does not need you, over the Lock Screen.
+    static let scrim = Color(light: Tokens.nativeLightBg2.opacity(0.6), dark: Tokens.nativeColorShadow.opacity(0.45))
+    /// The Dynamic Island is black in both modes.
+    static let islandText = Tokens.nativeColorText
+    static let islandText2 = Tokens.nativeColorText2
+    static let islandText4 = Tokens.nativeColorText4
+}
+
 struct GlanceEntry: TimelineEntry {
     let date: Date
     let glance: Glance
@@ -43,7 +63,7 @@ struct InboxWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "inbox", provider: GlanceProvider()) { e in
             InboxView(g: e.glance)
-                .containerBackground(Tokens.colorSurface, for: .widget)
+                .containerBackground(Look.surface, for: .widget)
                 .widgetURL(e.glance.top.map { GlanceLink.approval($0.id) } ?? GlanceLink.inbox)
         }
         .configurationDisplayName("Inbox")
@@ -78,12 +98,12 @@ struct InboxView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             VStack(alignment: .leading, spacing: 6) {
-                Text("\(g.inboxCount)").font(.system(size: 40, weight: .bold)).foregroundStyle(Tokens.colorText)
-                Text("Inbox").font(.subheadline.weight(.semibold)).foregroundStyle(Tokens.colorText2)
+                Text("\(g.inboxCount)").font(.system(size: 40, weight: .bold)).foregroundStyle(Look.text)
+                Text("Inbox").font(.subheadline.weight(.semibold)).foregroundStyle(Look.text2)
                 Spacer(minLength: 0)
                 if let t = g.top {
-                    Text(t.title).font(.footnote.weight(.semibold)).foregroundStyle(Tokens.colorText).lineLimit(2)
-                    Text(t.detail).font(.caption).foregroundStyle(Tokens.colorText2).lineLimit(1)
+                    Text(t.title).font(.footnote.weight(.semibold)).foregroundStyle(Look.text).lineLimit(2)
+                    Text(t.detail).font(.caption).foregroundStyle(Look.text2).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -95,7 +115,7 @@ struct InboxView: View {
 struct ThreadsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "threads", provider: GlanceProvider()) { e in
-            ThreadsView(g: e.glance).containerBackground(Tokens.colorSurface, for: .widget)
+            ThreadsView(g: e.glance).containerBackground(Look.surface, for: .widget)
         }
         .configurationDisplayName("Working")
         .supportedFamilies([.systemMedium])
@@ -107,7 +127,7 @@ struct ThreadsView: View {
 
     var body: some View {
         if g.threads.isEmpty {
-            Text("Nothing working").font(.subheadline).foregroundStyle(Tokens.colorText2)
+            Text("Nothing working").font(.subheadline).foregroundStyle(Look.text2)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             HStack(spacing: 8) {
@@ -115,16 +135,16 @@ struct ThreadsView: View {
                     Link(destination: GlanceLink.thread(t.id)) {
                         VStack(alignment: .leading, spacing: 4) {
                             ZStack {
-                                RoundedRectangle(cornerRadius: 8).fill(Tokens.colorSurface2)
+                                RoundedRectangle(cornerRadius: 8).fill(Look.raised)
                                 if let f = t.frame, let u = GlanceStore.frameURL(f), let img = loadImage(u) {
                                     img.resizable().scaledToFill()
                                 }
                             }
                             .aspectRatio(16 / 10, contentMode: .fit)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
-                            Text(t.title).font(.caption.weight(.semibold)).foregroundStyle(Tokens.colorText).lineLimit(1)
-                            Text(stateWord(t.state)).font(.caption2).foregroundStyle(Tokens.colorText2)
-                            Text(t.line).font(.caption2).foregroundStyle(Tokens.colorText3).lineLimit(1)
+                            Text(t.title).font(.caption.weight(.semibold)).foregroundStyle(Look.text).lineLimit(1)
+                            Text(stateWord(t.state)).font(.caption2).foregroundStyle(Look.text2)
+                            Text(t.line).font(.caption2).foregroundStyle(Look.text3).lineLimit(1)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -150,19 +170,19 @@ struct ThreadLiveActivity: Widget {
                     HStack(alignment: .firstTextBaseline) {
                         Text(ctx.attributes.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                         Spacer()
-                        if !needs { Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Tokens.nativeColorText2) }
+                        if !needs { Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Look.text2) }
                     }
                     Text(needs ? "\(ctx.state.line.isEmpty ? ctx.state.step : ctx.state.line) needs you" : ctx.state.step)
                         .font(.system(size: 13))
-                        .foregroundStyle(needs ? Color.black.opacity(0.6) : Tokens.nativeColorText2)
+                        .foregroundStyle(needs ? Look.onAccent.opacity(0.85) : Look.text2)
                         .lineLimit(1)
                     if !needs, ctx.state.total > 0 { Segments(state: ctx.state).padding(.top, 4) }
                 }
             }
             .padding(16)
-            .foregroundStyle(needs ? Color.black : Tokens.nativeColorText)
-            .activityBackgroundTint(needs ? Color.white : Color.black.opacity(0.45))
-            .activitySystemActionForegroundColor(needs ? .black : .white)
+            .foregroundStyle(needs ? Look.onAccent : Look.text)
+            .activityBackgroundTint(needs ? Look.accent : Look.scrim)
+            .activitySystemActionForegroundColor(needs ? Look.onAccent : Look.text)
             .widgetURL(GlanceLink.thread(ctx.attributes.thread))
         } dynamicIsland: { ctx in
             DynamicIsland {
@@ -174,12 +194,12 @@ struct ThreadLiveActivity: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Tokens.nativeColorText2)
+                    Text(count(ctx.state)).font(.system(size: 13).monospacedDigit()).foregroundStyle(Look.islandText2)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(ctx.attributes.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                        Text(ctx.state.step).font(.system(size: 13)).foregroundStyle(Tokens.nativeColorText2).lineLimit(1)
+                        Text(ctx.state.step).font(.system(size: 13)).foregroundStyle(Look.islandText2).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -207,24 +227,25 @@ struct ThreadLiveActivity: Widget {
     }
 }
 
-/// The spinner as a still arc (widgets do not animate), or a white dot when the thread needs you.
+/// The spinner as a still arc (widgets do not animate), or a dot when the thread needs you. Only in the Dynamic
+/// Island, which is black in both modes.
 private struct Arc: View {
     let needs: Bool
 
     var body: some View {
         if needs {
-            Circle().fill(Color.white).padding(3)
+            Circle().fill(Look.islandText).padding(3)
         } else {
             ZStack {
-                Circle().stroke(Tokens.nativeColorText4, lineWidth: 1.7)
-                Circle().trim(from: 0, to: 0.25).stroke(Color.white, style: StrokeStyle(lineWidth: 1.7, lineCap: .round))
+                Circle().stroke(Look.islandText4, lineWidth: 1.7)
+                Circle().trim(from: 0, to: 0.25).stroke(Look.islandText, style: StrokeStyle(lineWidth: 1.7, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }
     }
 }
 
-/// Up to eight 4 pt bars: done steps gray, the current one white, a failed one red, the rest faint.
+/// Up to eight 4 pt bars: done steps gray, the current one in text color, a failed one red, the rest faint.
 private struct Segments: View {
     let state: ThreadActivity.ContentState
 
@@ -236,8 +257,8 @@ private struct Segments: View {
                 Capsule()
                     .fill(
                         i < done
-                            ? Tokens.nativeColorText2
-                            : i == done ? (state.state == "failed" ? Tokens.nativeColorDanger : Color.white) : Tokens.nativeColorText4
+                            ? Look.text2
+                            : i == done ? (state.state == "failed" ? Look.danger : Look.text) : Look.text4
                     )
                     .frame(height: 4)
             }

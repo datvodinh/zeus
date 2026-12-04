@@ -1,0 +1,127 @@
+/*
+ * Every color of the web and desktop apps (design system v3.1, Tokens). Each variable has a dark and a light value
+ * from design/tokens.json; `data-theme` on <html> picks the mode and `data-accent` the accent, both set before the
+ * first paint (apps/client/index.html). This file is the only stylesheet that may write a color value: every other
+ * rule reads a variable (tools/lint/colors.mjs enforces it). A part of the page that stays dark in both modes
+ * (Full Screen) sets data-theme="dark" on itself.
+ */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--native-color-bg);
+  --bg2: var(--native-color-bg-2);
+  --bg3: var(--native-color-bg-3);
+  --bg4: var(--native-color-bg-4);
+  --sep: var(--native-color-sep);
+  --l1: var(--native-color-text);
+  --l2: var(--native-color-text-2);
+  --l3: var(--native-color-text-3);
+  --l4: var(--native-color-text-4);
+  --fill: var(--native-color-fill);
+  --fill2: var(--native-color-switch-off);
+  --fill3: var(--native-color-fill-3);
+  --fill4: var(--native-color-fill-4);
+  --red: var(--native-color-danger);
+  --on-red: var(--native-color-switch-knob-off);
+  --code: var(--native-color-code);
+  --inspector: var(--native-color-mac-inspector);
+  --row-on: var(--native-color-mac-row-on);
+  --git-open: var(--native-color-git-open);
+  --git-merged: var(--native-color-git-merged);
+  --git-closed: var(--native-color-git-closed);
+  --diff-added: var(--native-color-diff-added);
+  --diff-removed: var(--native-color-diff-removed);
+  --toggle-on: var(--native-color-switch-on);
+  --knob-on: var(--native-color-switch-knob);
+  --knob-off: var(--native-color-switch-knob-off);
+  --accent: var(--accent-dark);
+  --on-accent: var(--native-accent-on-dark);
+  /* A faint fill over the page: white at N% in dark, black at half of N% in light. */
+  --ov: 255 255 255;
+  --ovk: 1;
+  /* Shadows and dims: black, half as strong in light. */
+  --shade: 0 0 0;
+  --shk: 1;
+  /* The chosen segment of a segmented control: raised gray in dark, white on the gray track in light. */
+  --seg-on: var(--bg4);
+  --glass: color-mix(in srgb, var(--bg3) 52%, transparent);
+  --glass-hi: rgb(255 255 255 / 14%);
+  --hi: 255 255 255;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: var(--native-light-bg);
+  --bg2: var(--native-light-bg-2);
+  --bg3: var(--native-light-bg-3);
+  --bg4: var(--native-light-bg-4);
+  --sep: var(--native-light-sep);
+  --l1: var(--native-light-text);
+  --l2: var(--native-light-text-2);
+  --l3: var(--native-light-text-3);
+  --l4: var(--native-light-text-4);
+  --fill: var(--native-light-fill);
+  --fill2: var(--native-light-switch-off);
+  --fill3: var(--native-light-fill-3);
+  --fill4: var(--native-light-fill-4);
+  --red: var(--native-light-danger);
+  --on-red: var(--native-light-bg);
+  --code: var(--native-light-code);
+  --inspector: var(--native-light-mac-inspector);
+  --row-on: var(--native-light-mac-row-on);
+  --git-open: var(--native-light-git-open);
+  --git-merged: var(--native-light-git-merged);
+  --git-closed: var(--native-light-git-closed);
+  --diff-added: var(--native-light-diff-added);
+  --diff-removed: var(--native-light-diff-removed);
+  --toggle-on: var(--native-light-switch-on);
+  --knob-on: var(--native-light-switch-knob);
+  --knob-off: var(--native-light-switch-knob-off);
+  --accent: var(--accent-light);
+  --on-accent: var(--native-accent-on-light);
+  --ov: 0 0 0;
+  --ovk: 0.5;
+  --shk: 0.5;
+  --seg-on: var(--bg);
+  --glass: color-mix(in srgb, var(--bg) 72%, transparent);
+  --glass-hi: rgb(255 255 255 / 60%);
+}
+
+/* The accent: what waits for you and the one main action. Default is white in dark and near-black in light. */
+:root {
+  --accent-dark: var(--native-accent-default-dark);
+  --accent-light: var(--native-accent-default-light);
+  /* The old names of the main button's fill and label. */
+  --tint: var(--accent);
+  --tint-on: var(--on-accent);
+  /* Content, the same in both modes: a drawn stand-in for a web page or a terminal, and what sits on a picture. */
+  --shot-page: #f2f2f7;
+  --shot-bar: #e5e5ea;
+  --shot-dot: #aeaeb2;
+  --shot-field: #fff;
+  --shot-line: #d1d1d6;
+  --shot-pay: #1c1c1e;
+  --shot-term: #2c2c30;
+  --shot-term-line: #3a3a3c;
+  --shot-term-hi: #8e8e93;
+  --shot-cursor: #fff;
+  --shot-cursor-edge: #000;
+  --on-picture: var(--native-color-always-text);
+  --picture-scrim: color-mix(in srgb, var(--native-color-always-bg) 60%, transparent);
+  --device: #000;
+}
+:root[data-accent="mint"] {
+  --accent-dark: var(--native-accent-mint-dark);
+  --accent-light: var(--native-accent-mint-light);
+}
+:root[data-accent="sage"] {
+  --accent-dark: var(--native-accent-sage-dark);
+  --accent-light: var(--native-accent-sage-light);
+}
+:root[data-accent="rose"] {
+  --accent-dark: var(--native-accent-rose-dark);
+  --accent-light: var(--native-accent-rose-light);
+}
+:root[data-accent="sand"] {
+  --accent-dark: var(--native-accent-sand-dark);
+  --accent-light: var(--native-accent-sand-light);
+}

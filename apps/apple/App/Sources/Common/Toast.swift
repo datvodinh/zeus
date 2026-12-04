@@ -14,7 +14,7 @@ struct ToastView: View {
                     if t.failed {
                         Image(systemName: "xmark")
                             .font(.scaled(size: 9, weight: .heavy))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Theme.onDanger)
                             .frame(width: 18, height: 18)
                             .background(Circle().fill(Theme.danger))
                             .accessibilityIdentifier("action-failed")
@@ -35,7 +35,7 @@ struct ToastView: View {
                 .padding(.leading, 18)
                 .padding(.trailing, t.action == nil ? 18 : 7)
                 .frame(height: 50)
-                .glassEffect(.regular, in: .capsule)
+                .glassEffect(Theme.glass, in: .capsule)
             }
             .padding(.bottom, 100)
             .region("toast")

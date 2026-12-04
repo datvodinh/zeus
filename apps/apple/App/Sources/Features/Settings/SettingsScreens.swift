@@ -2,24 +2,13 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-private let hours = (0..<24).map { String(format: "%02d:00", $0) }
-
 private let quietOptions = ["", "21:00-07:00", "22:00-07:00", "23:00-08:00"]
 
 private func quietLabel(_ v: String) -> String {
     v.isEmpty ? "Off" : v.split(separator: "-").joined(separator: "\u{2013}")
 }
 
-private let topicSets = ["threads,approvals", "threads,approvals,usage", "threads,approvals,usage,schedules", ""]
-
-private func topicLabel(_ k: String) -> String {
-    k.isEmpty
-        ? "Off"
-        : k.split(separator: ",").map { $0 == "approvals" ? "Questions" : $0.prefix(1).uppercased() + $0.dropFirst() }
-            .joined(separator: ", ")
-}
-
-/// Settings: your accounts, text size, questions, notifications and the daily brief, General and Advanced, Sign Out.
+/// Settings: your accounts, text size, appearance, questions and notifications, General and Advanced, Sign Out.
 /// The Account sheet on iPhone and iPad; the same groups in the Settings window on the Mac (mac-spec, Settings).
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
@@ -52,7 +41,7 @@ struct SettingsScreen: View {
 }
 
 /// iPhone: the Account sheet from the Projects avatar. Your name with your accounts, then Face ID for production,
-/// quiet hours, notifications and the daily brief, the rest of Settings, and Sign Out in red.
+/// quiet hours and notifications, the rest of Settings, and Sign Out in red.
 struct AccountSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -103,6 +92,7 @@ struct PhoneSettings: View {
     @Environment(Nav.self) private var nav
     @Environment(\.openURL) private var openURL
     @State private var creds: [Protocol_V1_CredentialInfo] = []
+    @State private var backupOn = false
     #if os(macOS)
         @AppStorage("menuBar") private var menuBar = true
         private static let title = "Settings", unlock = "Touch ID for production", updates = "Updates"
@@ -135,8 +125,17 @@ struct PhoneSettings: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("profile")
+                Sep()
+                NavigationLink {
+                    BackupPage().environment(client)
+                } label: {
+                    Cell("Backup", chevron: true) { Text(backupOn ? "On" : "Off") }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("backup")
             }
             Group2 { TextSizeRow() }
+            Group2(head: "Appearance") { AppearanceRows() }
             if let s = model.settings {
                 Group2(head: "Questions") {
                     #if os(macOS)
@@ -188,30 +187,9 @@ struct PhoneSettings: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("notifications")
-                    Sep()
                     #if os(macOS)
-                        NavigationLink {
-                            Form { BriefPickers(s: s) }.boardForm().navigationTitle("Daily brief")
-                        } label: {
-                            Cell("Daily brief") { Text(verbatim: s.briefTime.isEmpty ? "Off" : s.briefTime).font(Theme.mono(15)) }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("brief-time")
                         Sep()
                         ToggleCell(label: "Show in menu bar", isOn: $menuBar, id: "show-menu-bar")
-                    #else
-                        PickCell(
-                            label: "Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in saveSetting(model, s) { $0.briefTime = v } }),
-                            options: [("", "Off")] + hours.map { ($0, $0) }, id: "brief-time")
-                        Sep()
-                        let topics = s.briefTopics.joined(separator: ",")
-                        PickCell(
-                            label: "Brief Topics",
-                            selection: Binding(
-                                get: { topics },
-                                set: { v in
-                                    saveSetting(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
-                                }), options: Array(Set([topics] + topicSets)).sorted().map { ($0, topicLabel($0)) })
                     #endif
                 }
                 #if os(iOS)
@@ -248,6 +226,10 @@ struct PhoneSettings: View {
             }
         }
         .navigationTitle(Self.title)
+        .task {
+            let list = try? await client.call(.backupList(.init()), { if case .backups(let x) = $0 { x } else { nil } })
+            backupOn = !(list?.publicKey.isEmpty ?? true)
+        }
         .inlineTitle()
         .region("settings-phone")
         .task {
@@ -274,30 +256,6 @@ func saveSetting(_ model: AppModel, _ s: AppSettings, _ change: (inout AppSettin
     var n = s
     change(&n)
     Task { await model.saveSettings(n) }
-}
-
-struct BriefPickers: View {
-    @Environment(AppModel.self) private var model
-    let s: AppSettings
-
-    var body: some View {
-        let topics = s.briefTopics.joined(separator: ",")
-        Picker("Daily Brief", selection: Binding(get: { s.briefTime }, set: { v in saveSetting(model, s) { $0.briefTime = v } })) {
-            Text("Off").tag("")
-            ForEach(hours, id: \.self) { Text($0).tag($0) }
-        }
-        .accessibilityIdentifier("brief-time")
-        Picker(
-            "Brief Topics",
-            selection: Binding(
-                get: { topics },
-                set: { v in
-                    saveSetting(model, s) { $0.briefTopics = v.isEmpty ? [] : v.split(separator: ",").map(String.init) }
-                })
-        ) {
-            ForEach(Array(Set([topics] + topicSets)).sorted(), id: \.self) { Text(topicLabel($0)).tag($0) }
-        }
-    }
 }
 
 struct QuietPicker: View {

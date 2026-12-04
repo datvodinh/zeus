@@ -22,6 +22,7 @@ const MEDIA_HOMES = [
   /^apps\/apple\/[^/]+\/Resources\//, // the Apple apps' bundles
   /^apps\/client\/src\/assets\//, // the web app's bundle
   /^apps\/client\/public\//,
+  /^apps\/landing\/public\//, // the landing page's screens and films
   /^apps\/desktop\/src-tauri\/icons\//,
   /^docs\/readme\//, // pictures the README shows
 ];

@@ -7,10 +7,10 @@
 .mlist .irow + .irow::before {
   left: 12px;
   right: 12px;
-  background: rgb(255 255 255 / 7%);
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
 }
 .mlist .irow.on {
-  background: rgb(255 255 255 / 11%);
+  background: rgb(var(--ov) / calc(11% * var(--ovk)));
 }
 .mlist .irow.on::before,
 .mlist .irow.on + .irow::before {
@@ -64,7 +64,7 @@
 .mdet .icode {
   margin: 0 auto 18px;
   width: 520px;
-  background: rgb(255 255 255 / 5%);
+  background: rgb(var(--ov) / calc(5% * var(--ovk)));
   border-radius: 14px;
   font-size: 12.5px;
   line-height: 20px;
@@ -105,7 +105,7 @@
 }
 .seg a.on {
   background: var(--bg4);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+  box-shadow: 0 2px 8px rgb(var(--shade) / calc(30% * var(--shk)));
 }
 .mrow .tg.sm {
   width: 38px;

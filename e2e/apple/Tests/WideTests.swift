@@ -12,7 +12,8 @@ final class WideTests: AppCase {
         openChat("Billing web")
         send("start: push the branch")
         see(needsYou(), 60)
-        let chip = el("thread-chip")
+        // A thread that asks shows its connector line in place of the chip.
+        let chip = threadLink()
         see(chip)
         chip.tap()
         see(el("thread-feed"))
@@ -27,21 +28,25 @@ final class WideTests: AppCase {
 
     func testSettingsApprovalsSaveAndRulesShow() async throws {
         try XCTSkipUnless(wide)
+        try await broker.onboarded()
         try await launch()
         #if os(macOS)
             app.typeKey(",", modifierFlags: .command)
             let tab = text("Approvals")
             see(tab)
             tab.tap()
+            see(el("inbound-dev"))
         #else
+            // The iPad has the iPhone's Account page: what agents ask before is set on the Mac only.
             openSettings()
+            see(el("settings-phone"))
         #endif
-        see(el("inbound-dev"))
         see(el("face-id-prod"))
     }
 
     func testMachinesGridAndDetail() async throws {
         try XCTSkipUnless(wide)
+        try await broker.onboarded()
         try await broker.machine("linux-02")
         try await launch()
         tap("side-machines")

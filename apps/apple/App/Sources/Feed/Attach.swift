@@ -57,43 +57,6 @@ struct SentFiles: View {
     private func open(_ f: FileRefVm) { openFile?(FileOpen(project: project, path: f.path)) }
 }
 
-/// Files the coordinator points at, under its words: name, then folder and size; opens the file.
-struct FileCards: View {
-    @Environment(\.openFile) private var openFile
-    let project: String
-    let files: [FileRefVm]
-
-    var body: some View {
-        if !files.isEmpty {
-            VStack(spacing: 8) {
-                ForEach(files, id: \.path) { f in
-                    Button {
-                        openFile?(FileOpen(project: project, path: f.path))
-                    } label: {
-                        HStack(spacing: 12) {
-                            FileIcon(project: project, path: f.path, symbol: FileWords.icon(name: f.path), image: f.mime.hasPrefix("image/"))
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text((f.path as NSString).lastPathComponent).font(Theme.F.name).foregroundStyle(Theme.text).lineLimit(1)
-                                FileWords.line([FileWords.folder(f.path.contains("/") ? f.path : ""), f.size > 0 ? FileWords.size(f.size) : ""])
-                                    .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
-                            }
-                            Spacer(minLength: 6)
-                            Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
-                        }
-                        .padding(.horizontal, 12)
-                        .frame(height: CGFloat(64).grown)
-                        .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("file-card")
-                }
-            }
-        }
-    }
-}
-
 /// The composer's tray: what goes with the next message. Uploads show a ring until done; a failed one shows a red ×
 /// and retries on tap; × on the corner takes it out.
 struct ComposerTray: View {
@@ -176,7 +139,7 @@ struct ComposerTray: View {
         case .failed:
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg.opacity(0.45))
-                Image(systemName: "xmark").font(.scaled(size: 10, weight: .heavy)).foregroundStyle(Color.white)
+                Image(systemName: "xmark").font(.scaled(size: 10, weight: .heavy)).foregroundStyle(Theme.onDanger)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(Theme.danger))
             }

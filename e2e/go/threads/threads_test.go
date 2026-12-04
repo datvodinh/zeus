@@ -1,6 +1,7 @@
 package threads
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -116,6 +117,76 @@ func TestModelChangesWithinProvider(t *testing.T) {
 	d := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail()
 	if d.Thread.Model != "opus" || d.Thread.Provider != "anthropic" || d.Thread.Harness != "claude-code" {
 		t.Fatalf("thread details %v", d.Thread)
+	}
+}
+
+const workerAgents = `{"rules":[
+ {"match":["Continue where you stopped","Where you were: Halfway."],"steps":[{"text":"Finished on the new agent."}]},
+ {"match":["Earlier in this thread: Did it.","and now"],"steps":[{"text":"Answered with the summary."}]},
+ {"match":["start: long"],"steps":[{"text":"Halfway."},{"sleep_ms":60000},{"text":"never"}]},
+ {"match":["start: quick"],"steps":[{"text":"Did it."}]}
+]}`
+
+// A thread moves to another agent (design system 59): between turns its run on the old agent ends and your next
+// message starts one on the new agent from the summary; mid-turn it goes on there at once. An agent you cannot pick
+// and a model the new agent does not list are refused, and New thread can name the agent it starts on.
+func TestThreadChangesAgent(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := kit.NewProject(t, app, "Agents")
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerAgents})
+	kit.WaitModels(t, app, "codex")
+
+	th := kit.StartThread(t, app, pr.Id, "start: quick")
+	kit.WaitFinished(t, app, th.Id, 1)
+	var re *stack.RPCError
+	if _, err := app.Try(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Harness: "computer-use"}}); !errors.As(err, &re) || re.Code != "bad_request" {
+		t.Fatalf("an agent you cannot pick: %v", err)
+	}
+	if _, err := app.Try(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Harness: "codex", Model: "opus"}}); !errors.As(err, &re) || re.Code != "forbidden" {
+		t.Fatalf("a model the new agent does not list: %v", err)
+	}
+	app.Do(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: th.Id, Harness: "codex"}})
+	app.Wait("thread:"+th.Id, 10*time.Second, "agent changed", func(ev *pb.StreamEvent) bool {
+		c := ev.GetModelChanged()
+		return c != nil && c.Harness == "codex" && c.Model == "" && c.By == "Dana"
+	})
+	d := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail()
+	if d.Thread.Harness != "codex" || d.Thread.Provider != "openai" || d.Thread.Model != "" || len(d.Runs) != 1 || d.Runs[0].State != "finished" {
+		t.Fatalf("after the change: %v runs %v", d.Thread, d.Runs)
+	}
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "and now"}})
+	app.Wait("thread:"+th.Id, 60*time.Second, "the new agent answers from the summary", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Answered with the summary."
+	})
+	if rs := kit.RunsOf(t, app, th.Id); len(rs) != 2 || rs[0].Harness != "claude-code" || rs[1].Harness != "codex" {
+		t.Fatalf("runs %v", rs)
+	}
+
+	long := kit.StartThread(t, app, pr.Id, "start: long")
+	app.Wait("thread:"+long.Id, 30*time.Second, "first line", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Halfway."
+	})
+	app.Do(&pb.Request_ThreadSetModel{ThreadSetModel: &pb.ThreadSetModel{Thread: long.Id, Harness: "codex"}})
+	app.Wait("thread:"+long.Id, 60*time.Second, "goes on at once on the new agent", func(ev *pb.StreamEvent) bool {
+		a := ev.GetAgentMessage()
+		return a != nil && a.Text == "Finished on the new agent."
+	})
+	if rs := kit.RunsOf(t, app, long.Id); len(rs) != 2 || rs[1].Harness != "codex" {
+		t.Fatalf("runs of the running thread %v", rs)
+	}
+
+	if _, err := app.Try(&pb.Request_ThreadSpawn{ThreadSpawn: &pb.ThreadSpawn{Project: pr.Id, Goal: "start: quick", Harness: "script"}}); !errors.As(err, &re) || re.Code != "bad_request" {
+		t.Fatalf("new thread on an agent you cannot pick: %v", err)
+	}
+	nt := app.Do(&pb.Request_ThreadSpawn{ThreadSpawn: &pb.ThreadSpawn{Project: pr.Id, Goal: "start: quick", Harness: "codex"}}).GetThreadDetail().Thread
+	app.Subscribe("thread:" + nt.Id)
+	kit.WaitFinished(t, app, nt.Id, 1)
+	if rs := kit.RunsOf(t, app, nt.Id); nt.Harness != "codex" || len(rs) != 1 || rs[0].Harness != "codex" {
+		t.Fatalf("new thread %v runs %v", nt, rs)
 	}
 }
 

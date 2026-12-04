@@ -1,15 +1,17 @@
 // A thread: checklist, conversation with collapsed tool calls, live screen with Take Over and Pause, and Details.
 import type { ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
+import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
+import { QuoteChip } from "../../components/git/index.ts";
 import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
 import { lastTerminal, TerminalFace } from "../../components/thread/TerminalFace.tsx";
 import { Feed } from "../../feed/Feed.tsx";
@@ -19,7 +21,8 @@ import { useScreen } from "../../hooks/useScreen.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { clock } from "../../lib/format.ts";
-import { envWord, harnessName, listedHarnesses } from "../../lib/names.ts";
+import { envWord, harnessName, listedHarnesses, pickHarnesses } from "../../lib/names.ts";
+import { holdQuote, useQuote } from "../../lib/quotes.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 
@@ -161,7 +164,7 @@ function Controls({ tv }: { tv: ThreadView }) {
   );
 }
 
-export function ThreadScreen({ id }: { id: string }) {
+export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
   const tv = useView([`thread:${id}`], (c) => c.core.thread(id));
@@ -170,9 +173,11 @@ export function ThreadScreen({ id }: { id: string }) {
   const [details, setDetails] = useState(false);
   const feed = useStickToBottom(tv.items.length + (tv.items.at(-1)?.tsMs ?? 0));
   const back = project ? `/p/${project}` : "/";
+  const quote = useQuote(id);
   const send = async (text: string) => {
     try {
-      await c.request("threadSend", { thread: id, text });
+      await c.request("threadSend", { thread: id, text, quote });
+      holdQuote(id, null);
     } catch (e) {
       toast((e as Error).message);
       throw e;
@@ -235,7 +240,14 @@ export function ThreadScreen({ id }: { id: string }) {
                 <ChecklistPin steps={tv.plan} />
               </div>
             )}
-            <Feed items={tv.items} stream={`thread:${id}`} project={project} inThread />
+            <Feed
+              items={tv.items}
+              stream={`thread:${id}`}
+              project={project}
+              thread={t}
+              threads={c.core.threads(project)}
+              pulls={tv.pulls}
+            />
           </div>
           {t?.state === "needs_you" && t.signIn && (
             <div className="row" style={{ justifyContent: "center", padding: "6px 0 0" }}>
@@ -255,9 +267,29 @@ export function ThreadScreen({ id }: { id: string }) {
               </button>
             </div>
           )}
-          <Composer onSend={send} />
+          <Composer
+            onSend={send}
+            above={quote && <QuoteChip quote={quote} onDrop={() => holdQuote(id, null)} />}
+            accessory={
+              t && pickHarnesses.includes(t.harness) && t.state !== "done" ? (
+                <ModelCapsule
+                  harness={t.harness}
+                  model={t.model}
+                  agents={pickHarnesses}
+                  onPick={(harness, model) =>
+                    c.request("threadSetModel", {
+                      thread: id,
+                      model,
+                      harness: harness === t.harness ? "" : harness,
+                    })
+                  }
+                />
+              ) : undefined
+            }
+          />
         </div>
-        {showInsp && (
+        {pane}
+        {!pane && showInsp && (
           <aside className="insp" data-testid="thread-inspector">
             <div className="wide-only col" style={{ gap: 14 }}>
               <Screen tv={tv} onClick={() => tv.screen?.live && navigate(`/t/${id}/takeover`)} />

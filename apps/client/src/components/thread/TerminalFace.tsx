@@ -1,4 +1,5 @@
 import type { ThreadView } from "@app/client";
+import { Dots } from "@app/ui";
 
 // Mac-board building blocks (tbar, glass groups, grouped cells, popups) shared by the screens.
 export function lastTerminal(tv: ThreadView): { caption: string; lines: string[] } {
@@ -51,7 +52,9 @@ export function TerminalFace({
       </div>
       {!small && <span className="cap">{term.caption}</span>}
       {busy && (
-        <span className="spin" style={{ position: "absolute", right: 8, top: 8 }} data-testid="face-spin" />
+        <span style={{ position: "absolute", right: 8, top: 8 }}>
+          <Dots small testId="face-spin" />
+        </span>
       )}
     </div>
   );

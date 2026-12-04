@@ -12,17 +12,17 @@ import (
 	"github.com/coder/websocket"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // PairHost is what pairing needs from the rest of the broker.
 type PairHost interface {
 	// RequestPair asks you to approve the computer (an Inbox item).
 	RequestPair(ctx context.Context, m store.Machine)
-	// Facts are the facts stored for a joining computer, as JSON.
+	// computers.Facts are the facts stored for a joining computer, as JSON.
 	Facts(role string, f *pb.Machine) []byte
 }
 

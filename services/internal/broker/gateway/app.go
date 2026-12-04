@@ -12,75 +12,75 @@ import (
 	"github.com/coder/websocket"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/agents"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/chat"
 	"example.com/app/services/internal/broker/credentials"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/desktops"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/files"
-	"example.com/app/services/internal/broker/inbox"
+	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
-	"example.com/app/services/internal/broker/nodes"
-	"example.com/app/services/internal/broker/projects"
-	"example.com/app/services/internal/broker/schedules"
-	"example.com/app/services/internal/broker/sessions"
-	"example.com/app/services/internal/broker/threads"
+	"example.com/app/services/internal/broker/relay"
 	"example.com/app/services/internal/common/ids"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/desktops"
+	"example.com/app/services/internal/project/projects"
 )
 
 // App serves the app socket.
 type App struct {
 	q         *store.Queries
-	log       *eventlog.Log
+	log       Streams
 	publicURL string
 	host      Host
 	Parts
 }
 
-// Parts are the broker's features the app's requests go to.
+// Parts are the control side's features the app's requests go to, and the project side.
 type Parts struct {
-	Agents      *agents.Service
 	Credentials *credentials.Service
-	Desktops    *desktops.Service
-	Files       *files.Service
-	Hub         *threads.Hub
-	Inbox       *inbox.Service
 	Logins      *logins.Service
-	Messages    *chat.Messages
 	Models      *models.Service
-	Nodes       *nodes.Service
-	Projects    *projects.Service
-	Schedules   *schedules.Service
-	Sessions    *sessions.Service
-	Steps       *threads.Steps
+	Relay       *relay.Service
+	Homes       *homes.Service
+	Project     Project
+}
+
+// Project is the project side as the sockets see it: it answers the requests that are about projects and their
+// work, and hears when an app or a computer comes or goes. The broker runs it in process today (side.Side).
+type Project interface {
+	Request(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (res *pb.Response, ok bool, err error)
+	ViewerGone(viewer desktops.Viewer)
+	FromMachine(ctx context.Context, d *computers.Machine, req *pb.Request) (res *pb.Response, ok bool, err error)
+	MachineOnline(ctx context.Context, d *computers.Machine)
+	MachineGone(ctx context.Context, machine string)
+	MachineLost(ctx context.Context, machine, why string)
 }
 
 // Host is what the app socket needs from the rest of the broker: the requests no feature owns yet.
 type Host interface {
-	UserChat(ctx context.Context, who auth.Identity, project, text, replyTo string, atts ...*pb.ChatAttachment) (string, error)
-	ThreadSpawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (*pb.ThreadDetail, error)
-	ThreadDetail(ctx context.Context, id string) (*pb.ThreadDetail, error)
-	AnswerDecision(ctx context.Context, who auth.Identity, ans *pb.DecisionAnswer) error
 	CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error)
 	Machines(ctx context.Context) ([]*pb.Machine, error)
 	SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error
 	ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
-	RepoList(ctx context.Context) ([]string, error)
-	OutputList(ctx context.Context, project string) (*pb.Outputs, error)
-	Usages(ctx context.Context) ([]*pb.Usage, error)
+	SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error
+	RepoList(ctx context.Context) (*pb.Repos, error)
 	RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error
 	Settings(ctx context.Context) *pb.Settings
 	HostHasLogin(ctx context.Context, h *pb.CoordinatorHost) bool
 	CheckHosts(ctx context.Context, hosts []*pb.CoordinatorHost) error
 	SaveSettings(ctx context.Context, st *pb.Settings) error
+	// SetBackupKey sets the key backups are sealed for; Backups lists them.
+	SetBackupKey(ctx context.Context, who auth.Identity, key string) error
+	Backups(ctx context.Context) (*pb.Backups, error)
+	// BoxKey is the key a connected computer takes sealed messages on; RestoreBackup has a computer run a project
+	// from its backup.
+	BoxKey(machine string) (*pb.BoxKey, error)
+	RestoreBackup(ctx context.Context, who auth.Identity, r *pb.BackupRestore) error
 }
 
-func New(q *store.Queries, log *eventlog.Log, publicURL string, parts Parts, host Host) *App {
+func New(q *store.Queries, log Streams, publicURL string, parts Parts, host Host) *App {
 	return &App{q: q, log: log, publicURL: publicURL, host: host, Parts: parts}
 }
 
@@ -130,14 +130,7 @@ func (a *session) closeAll() {
 	}
 	a.subs = map[string]*eventlog.Sub{}
 	a.mu.Unlock()
-	keys, drove := a.s.Desktops.ViewerGone(a)
-	for _, key := range keys {
-		a.s.Desktops.UpdateWatch(context.Background(), key)
-	}
-	// The app went quiet: what you drove goes back after the grace time unless you come back.
-	for _, key := range drove {
-		a.s.Desktops.StartHandBack(key)
-	}
+	a.s.Project.ViewerGone(a)
 }
 
 func loginRes(l *pb.Login, err error) (*pb.Response, error) {
@@ -190,31 +183,29 @@ func (a *session) pump(ctx context.Context, stream string, since uint64, live *e
 	last := since
 	// The replay is folded (eventlog.Replay): one window of the stream at a time, up to the head as it stood when
 	// the replay began. What came after that is on the live channel, or is a gap the loop below reads again.
-	replay := func() bool {
+	replay := func() {
 		head, err := a.s.log.Head(ctx, stream)
 		if err != nil {
-			return false
+			return
 		}
 		for last < head {
 			upto := min(last+replayWindow, head)
 			evs, err := a.s.log.Replay(ctx, stream, last, upto)
 			if err != nil {
-				return false
+				return
 			}
 			for _, ev := range evs {
 				if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {
-					return false
+					return
 				}
 			}
 			last = upto
 		}
-		return true
 	}
-	ok := replay()
+	// A replay that fails is tried again at the next sign of life: the computer that keeps the stream may be away or
+	// still connecting, and the app that follows it must get it once that computer is back.
+	replay()
 	close(ready)
-	if !ok {
-		return
-	}
 	for {
 		select {
 		case <-ctx.Done():
@@ -222,19 +213,16 @@ func (a *session) pump(ctx context.Context, stream string, since uint64, live *e
 		case <-a.conn.Closed():
 			return
 		case <-live.Behind:
-			// A live event was dropped while this app was slow: read what is missing from the log.
-			if !replay() {
-				return
-			}
+			// A live event was dropped while this app was slow, or the stream's computer is back: read what is
+			// missing from the log.
+			replay()
 		case ev := <-live.C:
 			if ev.Seq <= last {
 				continue
 			}
 			if ev.Seq != last+1 {
 				// A gap (dropped while busy): read it from the log.
-				if !replay() {
-					return
-				}
+				replay()
 				continue
 			}
 			if err := a.conn.Push(ctx, &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: ev}}); err != nil {

@@ -64,7 +64,7 @@
             }
             .padding(EdgeInsets(top: 2, leading: 16, bottom: 9, trailing: 16))
             .frame(width: 432)
-            .environment(\.groupFill, Color.white.opacity(0.07))
+            .environment(\.groupFill, Theme.overlay(0.07))
             .region("menubar")
             .task(id: model.projects.map(\.id)) {
                 await client.watching([Streams.inbox, Streams.fleet] + model.projects.map { Streams.chat($0.id) })
@@ -117,12 +117,7 @@
         /// Brings the window forward, opening one when none is left, on a thread when one was clicked.
         private func open(_ thread: ThreadVm? = nil) {
             if let thread { nav.showThread(thread.project, thread.id) }
-            NSApp.activate(ignoringOtherApps: true)
-            if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix(MacScenes.main) == true }) {
-                window.makeKeyAndOrderFront(nil)
-            } else {
-                openWindow(id: MacScenes.main)
-            }
+            MacScenes.front(openWindow)
         }
     }
 

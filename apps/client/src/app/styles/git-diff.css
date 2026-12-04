@@ -1,0 +1,374 @@
+/* Git in the chat: a file's lines, the window and Merge */
+/* the lines */
+.gwell {
+  position: relative;
+  border-radius: 14px;
+  background: var(--bg2);
+  padding: 8px 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0;
+  flex: none;
+}
+.gwell.none {
+  padding: 14px 16px;
+  color: var(--l2);
+}
+.grows {
+  overflow-x: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.grows > * {
+  width: max-content;
+  min-width: 100%;
+}
+.gl {
+  display: flex;
+  min-height: 22px;
+}
+.gl .no,
+.gl .sg {
+  position: sticky;
+  z-index: 1;
+  background: var(--bg2);
+  flex: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.gl .no {
+  left: 0;
+  width: 42px;
+  padding-right: 8px;
+  text-align: right;
+  color: var(--l3);
+  cursor: pointer;
+}
+.gl .sg {
+  left: 42px;
+  width: 14px;
+}
+.gl .tx {
+  white-space: pre;
+  padding: 0 12px 0 4px;
+}
+.gl.add .no,
+.gl.add .sg,
+.gl.add {
+  background-image: linear-gradient(var(--diff-added), var(--diff-added));
+}
+.gl.del .no,
+.gl.del .sg,
+.gl.del {
+  background-image: linear-gradient(var(--diff-removed), var(--diff-removed));
+}
+.gl.add .sg {
+  color: var(--git-open);
+}
+.gl.del .sg {
+  color: var(--git-closed);
+}
+.gl.hunk {
+  background: rgb(var(--ov) / calc(4% * var(--ovk)));
+  color: var(--l3);
+  padding: 7px 12px;
+  white-space: pre;
+}
+.gl.held {
+  box-shadow:
+    inset 3px 0 0 var(--l1),
+    inset 0 0 0 99px rgb(var(--ov) / calc(10% * var(--ovk)));
+}
+.gl.held .no {
+  box-shadow:
+    inset 3px 0 0 var(--l1),
+    inset 0 0 0 99px rgb(var(--ov) / calc(10% * var(--ovk)));
+}
+.gl.held .sg {
+  box-shadow: inset 0 0 0 99px rgb(var(--ov) / calc(10% * var(--ovk)));
+}
+.gcut {
+  padding: 8px 12px 2px;
+  color: var(--l2);
+}
+.gwell.split .gpair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+.gwell.split .gl {
+  overflow: hidden;
+}
+.gwell.split .gl .tx {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.gwell.split .grows > * {
+  width: 100%;
+}
+.gask {
+  position: absolute;
+  right: 8px;
+  z-index: 5;
+  width: 250px;
+  border-radius: 22px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+}
+.gask button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 46px;
+  padding: 0 14px;
+  font-size: 17px;
+}
+.gstep {
+  position: absolute;
+  bottom: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  height: 56px;
+  border-radius: 28px;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+}
+.gstep button {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+}
+.gstep button:disabled {
+  color: var(--l3);
+}
+.gstep .mono {
+  min-width: 44px;
+  text-align: center;
+}
+/* merge */
+.gmerge {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 38px;
+  z-index: 12;
+}
+.gmbtn,
+.gconfirm {
+  width: 100%;
+  height: 50px;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
+  position: relative;
+}
+.gmbtn:not(:disabled) {
+  background: var(--fill);
+}
+.gmbtn:disabled {
+  color: rgb(var(--ov) / calc(40% * var(--ovk)));
+}
+.gconfirm {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  height: 58px;
+  border-radius: 29px;
+  z-index: 2;
+}
+.gconfirm .mono {
+  font-weight: 400;
+}
+.gdim {
+  position: fixed;
+  inset: 0;
+  background: rgb(var(--shade) / calc(45% * var(--shk)));
+}
+.gmerge.small {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+}
+.gmerge.small .gmbtn {
+  width: auto;
+  height: 36px;
+  border-radius: 18px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+.gmerge.small .gconfirm {
+  bottom: auto;
+  top: calc(100% + 8px);
+  left: auto;
+  right: 0;
+  width: auto;
+  padding: 0 24px;
+  white-space: nowrap;
+  height: 46px;
+  border-radius: 23px;
+}
+/* the pane beside the chat */
+.gpane {
+  width: 440px;
+  position: relative;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.gbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+.gbar .gbtn {
+  width: 36px;
+  height: 36px;
+}
+.gpane .ghead h1 {
+  font-size: 20px;
+  line-height: 26px;
+}
+.gpane .gstate {
+  font-size: 15px;
+}
+.gpane .gbranch,
+.gpane .gcount {
+  font-size: 13px;
+}
+.gpane .gcheck,
+.gpane .gcheck.head,
+.gpane .gsum {
+  font-size: 15px;
+}
+.gpane .gcheck.head {
+  min-height: 48px;
+}
+.gpane .gfile {
+  min-height: 58px;
+}
+.gpane .gfile .fn {
+  font-size: 15px;
+  line-height: 20px;
+}
+.gpane .gfile .fd,
+.gpane .gfile .ct,
+.gpane .gpath {
+  font-size: 13px;
+}
+.gsec {
+  flex: none;
+  padding-top: 18px;
+  margin: 0 -8px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 400px;
+}
+.gsec .gpath {
+  padding: 4px 12px 10px;
+}
+.gpane .gwell {
+  font-size: 13px;
+  line-height: 20px;
+}
+.gpane .gmerge {
+  bottom: 18px;
+}
+.gpane .gmbtn {
+  height: 44px;
+  border-radius: 22px;
+  font-size: 15px;
+}
+/* the diff on its own */
+.gwin {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.gside {
+  width: 270px;
+  flex: none;
+  border-right: 0.5px solid rgb(var(--ov) / calc(8% * var(--ovk)));
+  background: var(--inspector);
+  display: flex;
+  flex-direction: column;
+}
+.gsidetop {
+  padding: 8px 12px;
+}
+.gsidelist {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px;
+}
+.gsidelist button {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.gsidelist button.on {
+  background: var(--row-on);
+}
+.gsidelist .fr {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.gsidelist b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gsidelist .mono {
+  font-size: 13px;
+  color: var(--l2);
+  white-space: nowrap;
+}
+.gsidelist small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gsidefoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  font-size: 13px;
+  color: var(--l2);
+}
+.gwinmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gwinbody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 14px 24px;
+}
+.gwint {
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gseg {
+  width: 170px;
+  flex: none;
+}

@@ -55,7 +55,7 @@ struct OverviewScreen: View {
                             .frame(width: CGFloat(44).kit, height: CGFloat(44).kit).contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
+                    .glassEffect(Theme.glass.interactive(), in: .circle)
                     .accessibilityLabel(tab == .threads ? "New thread" : tab == .files ? "Add file" : "New schedule")
                     .accessibilityIdentifier("overview-plus")
                 }

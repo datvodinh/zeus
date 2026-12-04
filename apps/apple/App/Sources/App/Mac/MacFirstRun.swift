@@ -23,13 +23,13 @@
                 } label: {
                     Text("New Project")
                         .font(.mac(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.text)
+                        .foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 22)
                         .frame(minWidth: 198, minHeight: 45)
+                        .background(Capsule().fill(Theme.accent))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
                 .opacity(shown ? 1 : 0)
                 .accessibilityIdentifier("new-project-zero")
             }

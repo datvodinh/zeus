@@ -81,7 +81,7 @@ export function CoordinatorDetail({
           </div>
         ))}
         <MCell
-          label={<span style={{ color: "#fff" }}>Add Host…</span>}
+          label={<span style={{ color: "var(--l1)" }}>Add Host…</span>}
           onClick={() => setSheet("new")}
           testId="add-host"
         />

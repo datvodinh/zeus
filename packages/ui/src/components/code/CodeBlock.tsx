@@ -18,7 +18,7 @@ export function CodeBlock({
           <div
             key={i}
             className={cx("ln", l.kind === "add" && "add", l.kind === "del" && "del")}
-            style={emphasis && l.text.includes(emphasis) ? { color: "#fff" } : undefined}
+            style={emphasis && l.text.includes(emphasis) ? { color: "var(--l1)" } : undefined}
           >
             {l.text || " "}
           </div>

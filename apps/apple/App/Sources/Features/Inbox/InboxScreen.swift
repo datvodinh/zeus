@@ -191,7 +191,7 @@ struct InboxScreen: View {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, a in
                 let on = (selected ?? "") == a.id
                 if i > 0, !on, (selected ?? "") != list[i - 1].id {
-                    Rectangle().fill(Color.white.opacity(0.07)).frame(height: 0.5).padding(.horizontal, 12)
+                    Rectangle().fill(Theme.overlay(0.07)).frame(height: 0.5).padding(.horizontal, 12)
                 }
                 InboxRow(approval: a)
                     .background(RoundedRectangle(cornerRadius: Theme.R.macRow, style: .continuous).fill(on ? Theme.macRowOn : .clear))

@@ -110,7 +110,7 @@ export function Detail({
                 <button
                   type="button"
                   className="v"
-                  style={{ color: "#fff" }}
+                  style={{ color: "var(--l1)" }}
                   onClick={() => navigate(`/t/${a.thread}`)}
                 >
                   {a.threadTitle}

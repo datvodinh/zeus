@@ -1,11 +1,16 @@
 package stack
 
 import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	pb "example.com/app/services/gen/protocolv1"
 )
@@ -47,6 +52,9 @@ type MachineOpts struct {
 	// Daemon runs this daemon binary instead of the built one; Args go to both pair and run.
 	Daemon string
 	Args   []string
+	// OwnRecords has the daemon run its own Postgres for the records of the projects it hosts, as it does on your
+	// computers. Left false, the test gives it an empty schema of its own, which is much faster.
+	OwnRecords bool
 }
 
 // FakeSidecar is the sidecar command for the drawn test screen.
@@ -131,6 +139,9 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	}
 	m.args = append(m.args, o.Args...)
 	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir, "CODEX_HOME=" + b.t.TempDir()}, o.ExtraEnv...)
+	if !o.OwnRecords && o.Role != "capability" {
+		m.env = append(m.env, "DAEMON_RECORDS_URL="+b.recordsURL())
+	}
 	m.pairProc = Start(b.t, "pair-"+o.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
 	return m
 }
@@ -169,35 +180,33 @@ func (m *Machine) Calls() string {
 	return string(b)
 }
 
-// Coordinator is the coordinator service with the fake host.
-type Coordinator struct {
-	Proc     *Proc
-	FakeDir  string
-	Scenario string
-}
+// Coordinator is the computer that runs the coordinator's turns in a test: a daemon paired in the coordinator role
+// (it takes no agent runs) with the fake host.
+type Coordinator = Machine
 
-// StartCoordinator runs the coordinator against the broker.
+// StartCoordinator pairs that computer as the owner and starts its daemon. Call Owner first.
 func (b *Broker) StartCoordinator(scenario string, extraEnv ...string) *Coordinator {
-	c := &Coordinator{FakeDir: b.t.TempDir()}
-	c.Scenario = filepath.Join(c.FakeDir, "scenario.json")
-	if err := os.WriteFile(c.Scenario, []byte(scenario), 0o600); err != nil {
-		b.t.Fatal(err)
-	}
-	env := append([]string{"FAKE_SCENARIO=" + c.Scenario, "FAKE_STATE=" + c.FakeDir, "COORDINATOR_HOME=" + b.t.TempDir()}, extraEnv...)
-	c.Proc = Start(b.t, "coordinator", Bin(b.t, "coordinator"), env,
-		"-broker", b.URL, "-token-file", filepath.Join(b.DataDir, "coordinator-token"), "-harness-bin", "claude-code="+Bin(b.t, "claude"), "-harness-bin", "codex="+Bin(b.t, "codex"), "-harness-bin", "opencode="+Bin(b.t, "opencode"), "-harness-bin", "gemini-cli="+Bin(b.t, "gemini"), "-harness-bin", "grok-build="+Bin(b.t, "grok"))
-	b.t.Cleanup(func() {
-		if b.t.Failed() {
-			b.t.Logf("---- coordinator host calls ----\n%s", tail(c.Calls(), 60))
-		}
-	})
-	return c
+	b.t.Helper()
+	app := b.ownerApp()
+	defer app.Close()
+	return b.Pair(app, MachineOpts{Name: CoordinatorName, Role: "coordinator", Scenario: scenario, ExtraEnv: extraEnv})
 }
 
-// Calls returns what the fake host recorded.
-func (c *Coordinator) Calls() string {
-	b, _ := os.ReadFile(filepath.Join(c.FakeDir, "calls.jsonl"))
-	return string(b)
+// CoordinatorName is the name of the computer StartCoordinator pairs.
+const CoordinatorName = "coordinator"
+
+// CoordinatorHome is where the coordinator's hosts keep their own folders on that computer.
+func (m *Machine) CoordinatorHome() string { return filepath.Join(m.State, "coordinator") }
+
+// ownerApp opens one more app socket for the owner, for what the stack does on a test's behalf.
+func (b *Broker) ownerApp() *App {
+	b.t.Helper()
+	if b.owner == nil {
+		b.t.Fatal("the coordinator runs on a paired computer: call Owner before StartCoordinator")
+	}
+	app := b.owner.Open()
+	app.Subscribe("fleet")
+	return app
 }
 
 // PairWait waits for `daemon pair` to end.
@@ -212,4 +221,25 @@ func (m *Machine) StopPair() { m.pairProc.Kill() }
 // PairAgain runs `daemon pair` again for the same machine (same key and state folder) with another setup code.
 func (m *Machine) PairAgain(b *Broker, code string) {
 	m.pairProc = Start(m.t, "pair-again-"+m.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
+}
+
+// recordsURL is a database for one test daemon's records: a schema of its own in the broker's test database. A
+// database per daemon would be dropped per daemon, and on a slow disk the drops queue up while the brokers they
+// wait behind keep their connections.
+func (b *Broker) recordsURL() string {
+	b.t.Helper()
+	raw := make([]byte, 6)
+	_, _ = rand.Read(raw)
+	schema := "records_" + hex.EncodeToString(raw)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	c, err := pgx.Connect(ctx, b.DB)
+	if err != nil {
+		b.t.Fatalf("postgres: %v", err)
+	}
+	defer func() { _ = c.Close(context.Background()) }()
+	if _, err := c.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+		b.t.Fatalf("create schema: %v", err)
+	}
+	return b.DB + "&search_path=" + schema
 }

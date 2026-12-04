@@ -22,6 +22,7 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"example.com/app/e2e/codehost"
 	"example.com/app/e2e/stack"
 	pb "example.com/app/services/gen/protocolv1"
 )
@@ -80,6 +81,7 @@ type webBroker struct {
 	coord    *stack.Coordinator
 	codes    []string
 	github   *stack.FakeGitHub
+	code     *codehost.Host
 	apple    *stack.FakeApple
 	stop     chan struct{}
 	stopOnce sync.Once
@@ -107,6 +109,8 @@ func (ws *webStack) get(id string) (*webBroker, error) {
 
 func (ws *webStack) routes() http.Handler {
 	mux := http.NewServeMux()
+	ws.codeHostRoutes(mux)
+	ws.offRoute(mux)
 	mux.HandleFunc("POST /stop", func(w http.ResponseWriter, _ *http.Request) {
 		ws.once.Do(func() { close(ws.done) })
 		reply(w, map[string]bool{"ok": true}, nil)
@@ -127,6 +131,7 @@ func (ws *webStack) routes() http.Handler {
 		var in struct {
 			GitHub      bool     `json:"github"`
 			Apple       bool     `json:"apple"`
+			CodeHost    bool     `json:"codeHost"`
 			LiveKit     bool     `json:"livekit"`
 			LiveKitDown bool     `json:"livekitDown"`
 			Args        []string `json:"args"`
@@ -146,6 +151,10 @@ func (ws *webStack) routes() http.Handler {
 				if in.Apple {
 					wb.apple = stack.StartFakeApple(st, "apple-sub-1", "dana@example.com", "Dana")
 					env = append(env, wb.apple.Env()...)
+				}
+				if in.CodeHost {
+					wb.code = codehost.Start(st, "acme", "web")
+					env = append(append(env, wb.code.Env()...), "BROKER_PULL_POLL=500ms")
 				}
 				if in.LiveKit {
 					env = append(env, stack.StartLiveKit(st).Env()...)
@@ -371,53 +380,7 @@ func (ws *webStack) routes() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write(out)
 	})
-	// Pair a machine with the fake harness using a setup code the app showed; it runs once approved.
-	mux.HandleFunc("POST /broker/{id}/pair", func(w http.ResponseWriter, r *http.Request) {
-		wb, err := ws.get(r.PathValue("id"))
-		if err != nil {
-			reply(w, nil, err)
-			return
-		}
-		var in struct {
-			Code     string   `json:"code"`
-			Name     string   `json:"name"`
-			Scenario string   `json:"scenario"`
-			Apps     []string `json:"apps"`
-			Env      []string `json:"env"`
-			Commands string   `json:"commands"`
-			Repos    []string `json:"repos"`
-			// HostScreen stands the drawn test screen in for the computer's real screen.
-			HostScreen bool `json:"hostScreen"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&in)
-		repos := map[string]string{}
-		for _, n := range in.Repos {
-			dir, err := os.MkdirTemp("", "repo-")
-			if err != nil {
-				reply(w, nil, err)
-				return
-			}
-			repos[n] = dir
-		}
-		code := in.Code
-		if i := strings.LastIndex(code, " "); i >= 0 {
-			code = code[i+1:]
-		}
-		o := stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env, Commands: in.Commands, Repos: repos}
-		if in.HostScreen {
-			o.HostScreen = stack.FakeSidecar()
-		}
-		m := wb.b.PairPending(o, code)
-		ws.mu.Lock()
-		wb.machines[in.Name] = m
-		ws.mu.Unlock()
-		go func() {
-			if err := m.PairWait(5 * time.Minute); err == nil {
-				m.Run()
-			}
-		}()
-		reply(w, map[string]bool{"ok": true}, nil)
-	})
+	ws.pairRoute(mux)
 	mux.HandleFunc("POST /broker/{id}/machine/{name}/scenario", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err != nil {
@@ -482,12 +445,19 @@ func (ws *webStack) routes() http.Handler {
 			Scenario string `json:"scenario"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		if wb.coord != nil {
+		switch {
+		case wb.coord != nil:
 			_ = os.WriteFile(wb.coord.Scenario, []byte(in.Scenario), 0o600)
-		} else {
+		case wb.br == nil:
+			reply(w, nil, errors.New("make the owner first"))
+			return
+		default:
+			// The coordinator runs on a paired computer: the owner pairs it.
+			wb.b.ActAs(wb.br)
 			wb.coord = wb.b.StartCoordinator(in.Scenario)
 		}
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
+	ws.powerRoutes(mux)
 	return mux
 }

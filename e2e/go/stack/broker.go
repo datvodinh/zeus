@@ -10,6 +10,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -30,6 +31,8 @@ type Broker struct {
 	dmnPort   int
 	extra     []string
 	env       []string
+	// owner is the browser Owner signed up with.
+	owner *Browser
 }
 
 // Options tune timing for tests.
@@ -89,6 +92,12 @@ func (b *Broker) start() {
 func (b *Broker) Restart() {
 	b.Proc.Stop()
 	b.start()
+}
+
+// RestartWith is Restart with more flags from here on.
+func (b *Broker) RestartWith(args ...string) {
+	b.extra = append(b.extra, args...)
+	b.Restart()
 }
 
 // Stop stops the broker process (its data and database stay).
@@ -272,12 +281,32 @@ func (br *Browser) SetCookie(cookie string) {
 	br.HTTP.Jar.SetCookies(u, cs)
 }
 
+// ActAs sets the signed-in browser the stack pairs the coordinator's computer with, for a test that signed the owner
+// in itself.
+func (b *Broker) ActAs(br *Browser) { b.owner = br }
+
 // Owner signs up the owner and opens the app socket.
 func (b *Broker) Owner() (*Browser, *App) {
 	br := b.NewBrowser()
 	if st, codes := br.Register("Dana", b.SetupToken()); st != 200 || len(codes) != 8 {
 		b.t.Fatalf("owner sign-up: status %d, %d recovery codes", st, len(codes))
 	}
-	err := br.Open()
-	return br, err
+	b.owner = br
+	app := br.Open()
+	return br, app
+}
+
+// AddWorkspace has the broker's operator make a workspace (`broker workspace add`) and returns the token of the
+// one-time setup link the command prints.
+func (b *Broker) AddWorkspace(name string) string {
+	b.t.Helper()
+	out, err := exec.Command(Bin(b.t, "broker"), "-data", b.DataDir, "-db", b.DB, "-public-url", b.URL, "workspace", "add", name).Output()
+	if err != nil {
+		b.t.Fatalf("workspace add: %v", err)
+	}
+	_, token, ok := strings.Cut(strings.TrimSpace(string(out)), "#setup=")
+	if !ok || !strings.HasPrefix(string(out), b.URL) {
+		b.t.Fatalf("workspace add printed %q", out)
+	}
+	return token
 }

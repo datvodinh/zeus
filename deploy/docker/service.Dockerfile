@@ -1,4 +1,4 @@
-# Dev image for one Go binary (broker or coordinator). Releases use ko -> distroless instead.
+# Dev image for one Go binary (the broker). Releases use ko -> distroless instead.
 # CMD=migrate builds an image that runs goose against $DATABASE_URL.
 FROM golang:1.27 AS build
 ARG CMD=broker
@@ -12,5 +12,5 @@ RUN if [ "$CMD" = migrate ]; then go install github.com/pressly/goose/v3/cmd/goo
 FROM gcr.io/distroless/static-debian12
 ARG CMD=broker
 COPY --from=build /out /app
-COPY --from=build /src/internal/broker/db/migrations /migrations
+COPY --from=build /src/internal/db/migrations /migrations
 ENTRYPOINT ["/app"]

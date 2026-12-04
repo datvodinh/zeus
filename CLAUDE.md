@@ -1,18 +1,19 @@
 # Repo map
 
 One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
-code uses neutral names (ADR 0003). Status: P1 built (broker, coordinator, daemon, web app); tests are end-to-end only (`e2e/`).
+code uses neutral names (ADR 0003). Status: P1 built (broker, daemon with the coordinator's turns, web app); tests are end-to-end only (`e2e/`).
 
 | Folder | What | Tool |
 | --- | --- | --- |
 | `contract/` | Interaction contract (objects, states, events, screens). Change only when UI and architecture agree | |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
 | `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
-| `services/` | One Go module: `cmd/broker`, `cmd/coordinator`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/broker/db` | go, sqlc, goose |
+| `services/` | One Go module: `cmd/broker`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/db` | go, sqlc, goose |
 | `sidecars/sandbox/` | Python sandbox sidecar (stdio JSON-RPC over Cua). No keys | uv |
 | `crates/` | `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
 | `packages/` | `@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui` | pnpm |
 | `apps/client/` | Web app and PWA; also the desktop frontend | Vite + React |
+| `apps/landing/` | The public landing page, a static site | Vite + React |
 | `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
@@ -38,7 +39,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 ## Rules
 
 - Wire types change only in `proto/`, then `mise run gen`. Never hand-edit `services/gen`, `crates/protocol/src/gen`,
-  `packages/protocol/src/gen`, `packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/broker/db/gen/store`.
+  `packages/protocol/src/gen`, `packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Oxlint (ADR 0005). Only `lease` imports `vault`; harness adapters never
   import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/client` a feature never imports

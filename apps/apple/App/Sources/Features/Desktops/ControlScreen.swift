@@ -48,6 +48,8 @@ struct ControlScreen: View {
         }
         .environment(pointer)
         .background(Theme.bg.ignoresSafeArea())
+        // On its side the picture fills the display, and the page beside it stays dark in both modes.
+        .alwaysDark(landscapeLayout)
         .navigationTitle(computer)
         .inlineTitle()
         .navigationBarBackButtonHidden()
@@ -115,27 +117,36 @@ struct ControlScreen: View {
 
     private func portrait(_ d: DesktopVm) -> some View {
         VStack(spacing: 12) {
-            StatusWords(.running, status(d)).accessibilityIdentifier("control-status")
+            statusLine(d)
             DesktopPicture(desktop: d, radius: Theme.R.card, onInput: { input($0) })
                 .frame(maxWidth: .infinity)
                 .region("control-screen")
-            ControlSurface(size: pixels(d), send: { input($0) }, pad: true)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
-                .clipShape(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous))
-                .accessibilityLabel("Trackpad")
+            if keyboard {
+                // With the keys up the picture keeps its width and place; the trackpad gives its room to them.
+                Spacer(minLength: 0)
+            } else {
+                ControlSurface(size: pixels(d), send: { input($0) }, pad: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous))
+                    .accessibilityLabel("Trackpad")
+            }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 16)
         .padding(.top, 4)
-        .padding(.bottom, 10)
+        .padding(.bottom, 12)
         .environment(\.controlMode, .split)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 10) {
-                bar(vertical: false)
+                ViewThatFits(in: .horizontal) {
+                    bar(vertical: false, words: true)
+                    bar(vertical: false, words: false)
+                }
                 if keyboard { KeyBar(held: $held, locked: $locked, send: { input($0) }) }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 6)
+            .frame(maxWidth: .infinity)
+            // The bar ends 16 above the home indicator, which is 5 into the safe area; over the keyboard, 8.
+            .padding(.bottom, keyboard ? 8 : -5)
         }
     }
 
@@ -153,13 +164,16 @@ struct ControlScreen: View {
             DesktopPicture(desktop: d, radius: Theme.R.card, onInput: { input($0) })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .region("control-screen")
-            bar(vertical: true)
-        }
-        .environment(\.controlMode, trackpad ? .trackpad : .touch)
-        .safeAreaInset(edge: .bottom) {
-            if keyboard { KeyBar(held: $held, locked: $locked, send: { input($0) }).padding(.horizontal, 12) }
+            bar(vertical: true, words: false)
         }
         .padding(.horizontal, 8)
+        .environment(\.controlMode, trackpad ? .trackpad : .touch)
+        .safeAreaInset(edge: .bottom, spacing: 8) {
+            if keyboard { KeyBar(held: $held, locked: $locked, send: { input($0) }) }
+        }
+        #if os(iOS)
+            .persistentSystemOverlays(full ? .hidden : .automatic)
+        #endif
     }
 
     /// The way back on the picture's side: the desktop is handed back and the page closes.
@@ -169,61 +183,33 @@ struct ControlScreen: View {
             .accessibilityIdentifier("hand-back")
     }
 
-    @ViewBuilder
-    private func bar(vertical: Bool) -> some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 8))
-        layout {
+    private func bar(vertical: Bool, words: Bool) -> some View {
+        ControlBar(vertical: vertical) {
             if vertical {
                 if full {
-                    Button {
-                        setFull(false)
-                    } label: {
-                        Image(systemName: "arrow.down.right.and.arrow.up.left")
-                    }
-                    .buttonStyle(.pill)
-                    .accessibilityLabel("Exit Full Screen")
-                    .accessibilityIdentifier("control-full-exit")
+                    ControlBarItem(title: "Exit Full Screen", symbol: "arrow.down.right.and.arrow.up.left", words: false) { setFull(false) }
+                        .accessibilityIdentifier("control-full-exit")
                 }
-                Button {
-                    setMode(!trackpad)
-                } label: {
-                    Image(systemName: trackpad ? "rectangle.inset.bottomleft.filled" : "hand.point.up.left")
-                }
-                .buttonStyle(.pill)
-                .accessibilityLabel(trackpad ? "Trackpad" : "Touch")
+                ControlBarItem(
+                    title: trackpad ? "Trackpad" : "Touch", symbol: trackpad ? "rectangle.inset.bottomleft.filled" : "hand.point.up.left",
+                    words: false
+                ) { setMode(!trackpad) }
                 .accessibilityIdentifier("control-mode")
             } else {
-                Button {
-                    setFull(true)
-                } label: {
-                    Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right").lineLimit(1).fixedSize()
-                }
-                .buttonStyle(.pill)
-                .accessibilityIdentifier("control-full")
+                ControlBarItem(title: "Full Screen", symbol: "arrow.up.left.and.arrow.down.right", words: words) { setFull(true) }
+                    .accessibilityIdentifier("control-full")
             }
-            Button {
-                keyboard.toggle()
-            } label: {
-                if vertical {
-                    Image(systemName: "keyboard")
-                } else {
-                    Label("Keyboard", systemImage: "keyboard").lineLimit(1).fixedSize()
-                }
-            }
-            .buttonStyle(PillButtonStyle(kind: keyboard ? .tinted : .glass))
-            .accessibilityLabel("Keyboard")
-            .accessibilityIdentifier("control-keyboard")
+            ControlBarItem(title: "Keyboard", symbol: "keyboard", words: words, on: keyboard) { keyboard.toggle() }
+                .accessibilityIdentifier("control-keyboard")
             Menu {
                 Button("Paste from iPhone", systemImage: "doc.on.clipboard") { paste() }
                 Button("Right Click", systemImage: "cursorarrow.click.2") { input(ScreenInputEvent(action: "click", button: "right")) }
             } label: {
-                Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 28)
+                ControlBarLabel(title: "More", symbol: "ellipsis", words: false)
             }
             .accessibilityLabel("More")
             .accessibilityIdentifier("control-more")
         }
-        .padding(6)
-        .glassEffect(.regular, in: .capsule)
     }
 
     /// Full Screen lays the app on its side whatever the rotation lock says; leaving the page stands it up again.
@@ -232,12 +218,31 @@ struct ControlScreen: View {
         if on { Rotation.landscape() } else { Rotation.free() }
     }
 
-    private func status(_ d: DesktopVm) -> String {
+    /// "You're in control", led by the cursor arrow, and what else holds: one line, or where that does not fit (the
+    /// largest Text sizes) two centered lines without the dot. Never cut short, never scaled down.
+    private func statusLine(_ d: DesktopVm) -> some View {
+        let lead = "You\u{2019}re in control"
         let mods = held.union(locked)
-        if !mods.isEmpty {
-            return "You\u{2019}re in control \u{00B7} \(KeyBar.order.filter { mods.contains($0) }.map(KeyBar.glyph).joined()) held"
+        var more = d.thread.isEmpty ? "" : "\(DesktopWords.agent(d)) waits"
+        if !mods.isEmpty { more = "\(KeyBar.order.filter { mods.contains($0) }.map(KeyBar.glyph).joined()) held" }
+        let arrow = Image(systemName: "cursorarrow").font(.scaled(size: 13, weight: .medium))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                arrow
+                Text(more.isEmpty ? lead : "\(lead) \u{00B7} \(more)").lineLimit(1).fixedSize()
+            }
+            VStack(spacing: 2) {
+                HStack(spacing: 6) {
+                    arrow
+                    Text(lead).lineLimit(1)
+                }
+                Text(more).lineLimit(1)
+            }
         }
-        return d.thread.isEmpty ? "You\u{2019}re in control" : "You\u{2019}re in control \u{00B7} \(DesktopWords.agent(d)) waits"
+        .font(Theme.F.status)
+        .foregroundStyle(Theme.text2)
+        .padding(.bottom, -4)
+        .accessibilityIdentifier("control-status")
     }
 
     private func setMode(_ on: Bool) {

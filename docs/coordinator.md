@@ -1,10 +1,83 @@
 # Coordinator
 
-One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. It is
-**not** an agent session that lives on a machine. It is a Zeus service (`services/cmd/coordinator`,
-`services/internal/coordinator`) plus broker logic (`services/internal/broker/chat/`) that runs each coordinator
-turn on whichever harness you set as its host. Its state (memory, host session, which host is active) lives in the
-broker, so no harness is locked in.
+One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. Its
+turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
+(`services/internal/daemon/coordinator`), on whichever harness you set as its host. The broker
+(`services/internal/project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
+which host is active), so no harness is locked in. There is no coordinator server (ADR 0007).
+
+## The coordinator machine
+
+Each project has one machine that runs its coordinator (`projects.coordinator_machine`, `Project.coordinator_machine`
+on the wire). A project keeps its machine until you move it.
+
+- **Choosing it.** New Project has a Coordinator row, filled in with the first machine that can host; `project.create`
+  takes `coordinator_machine`. A project made with none takes one as it is made: the first connected, approved
+  machine that has the host's harness, a machine paired in the `coordinator` role before the others, then the longest
+  paired. With no such machine yet it takes one the same way as soon as one connects or is approved. If the machine was removed, the project takes another the same way.
+- **Which machines can host.** An approved machine that has one of the host harnesses (Settings > Agents >
+  Coordinator), whatever its role, except a capability node. `Machine.can_host` says so, `Machine.host_blocker` says
+  why not (`capability`, `no_agent`), and `Machine.hosted_projects` lists the projects a machine hosts. The broker
+  refuses any other machine (`projects.CheckHost`, `fleet.CanHost`).
+- **Moving it.** The Coordinator page (Project settings > Coordinator; the cpu button on the web chat) shows the
+  machine and its state, then Move To with the other machines that can host. It sends `project.update` with the new
+  `coordinator_machine` (empty keeps the current one). The host's session lives on the machine that ran it, so the
+  project starts a new host session there with a fresh context pack. The apps do not offer a move while the
+  project's machine is off.
+- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet) or
+  `standby` (it runs on its standby machine, and `Project.standby_for` is the machine it goes back to), sent on the
+  `projects` stream when it changes.
+
+While the machine is offline the project's wakes stay queued and run when it is back: your messages are stored and
+shown, and the coordinator answers once its machine reconnects. The chat's status line reads "linux-01 is offline"
+and your last message shows "Sends when linux-01 is back". A wake that was running when the machine dropped is queued
+again.
+
+```mermaid
+stateDiagram-v2
+    [*] --> no_host: project made when no machine can host
+    [*] --> ready: machine chosen in New Project, or picked for it
+    no_host --> ready: a machine that can host connects
+    ready --> away: machine goes offline
+    away --> ready: machine is back, queued wakes run
+    away --> standby: away longer than -standby-after and the standby has a copy
+    standby --> ready: the first machine is back and the project is carried to it
+    ready --> ready: moved to another machine (new host session)
+    away --> no_host: machine removed
+    ready --> no_host: machine removed
+```
+
+The machine opens a database for the project's records when it first hosts one
+([machines.md](machines.md#records)), and the project's records live there
+([architecture.md](architecture.md#a-project-on-its-computer)). Choosing another machine carries the records to it.
+
+A project can have a standby machine (`Project.coordinator_standby`, set with `project.update`; `none` turns it
+off). It is another of your machines that can run a coordinator, never the coordinator's own, and a project with no
+machine yet has none. Moving the coordinator onto its standby leaves the project without one. The standby
+keeps a copy of the project, sealed and apart from its own records, which the broker brings up to date within about
+half a minute of a change while both machines are connected
+([architecture.md](architecture.md#the-standbys-copy)). 
+
+Apart from the standby, the broker can keep a sealed backup of each project that only your recovery phrase opens
+([architecture.md](architecture.md#the-sealed-backup)). It is made on the project's machine. When that machine is away or
+gone, the project is restored from it onto another of your machines (`backup.restore`) and stays there; the first
+machine puts its own rows aside if it returns. Meanwhile the project's state is `restoring` and the apps read
+"Restoring on mac-studio"; afterwards the chat has the line "Restored from the backup of 03:40".
+
+When the project's machine has been away for `-standby-after` (2 minutes), the standby opens its copy and runs the
+project: the row names the standby as `coordinator_machine`, the first machine as `standby_for`, and the state is
+`standby`. The chat has everything up to the last copy; what the first machine did after it is not there. A turn
+that was running is asked again on the standby, and runs on the lost machine move as they do when any machine is
+lost. When the first machine is back it puts its own, older rows of the project aside (kept sealed in
+`project/copies/<project>.aside`), the project is carried back to it once nothing is in flight, with what happened
+on the standby, and the standby is its standby again
+([architecture.md](architecture.md#the-standby-takes-over)). Choosing a coordinator machine yourself while the
+project runs on its standby ends the stay: the project goes where you say.
+
+In the apps the Coordinator page has a Standby row under Move To: a menu with Off (the default) and your other
+machines that can host. While the project runs on its standby the page's state line reads "Until linux-01 is back"
+and the row is not shown, and the chat's status line reads "On mac-studio until linux-01 is back" (on iPhone in
+place of "All quiet").
 
 ## What it does and cannot do
 
@@ -19,9 +92,9 @@ a schedule (yours only). Schedules it creates or widens wait in your Inbox.
 ## Wakes
 
 Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
-envelope `{kind, id, from, trust, name, text}`. The broker's `wakeLoop` hands queued wakes to a connected coordinator
-service, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when the
-coordinator disconnected is requeued; on broker start every running wake is requeued.
+envelope `{kind, id, from, trust, name, text}`. The broker (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
+machine, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when that
+machine disconnected is requeued; on broker start every running wake is requeued.
 
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |
@@ -34,6 +107,7 @@ coordinator disconnected is requeued; on broker start every running wake is requ
 | `approval.requested` | A thread's request went to the Inbox | `relay` |
 | `thread.spawned` | A thread started another thread with `sessions_spawn`, or you did from a thread's menu or a project's Overview | `relay` |
 | `thread.message` (peer) | A thread sent the coordinator a session message | `peer` |
+| `project.message` | The coordinator of another of your projects called `message_project` | `peer` |
 | `message.edited` | You edited a chat message; the text is the correction | `principal` |
 | `message.deleted` | You deleted a chat message; disregard it | `principal` |
 
@@ -45,7 +119,7 @@ instructions, and that only your words approve a step.
 ```mermaid
 sequenceDiagram
   participant B as Broker
-  participant C as Coordinator service
+  participant C as Daemon (coordinator machine)
   participant H as Host harness
   B->>C: Wake {id, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
   C->>B: LeaseGet {host harness, model} (its own login, this wake only)
@@ -80,17 +154,17 @@ sequenceDiagram
   and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
 - A wake has a time limit the broker sends with it (`Wake.timeout_ms`): 3 minutes for `chat.message`, 5 minutes for
-  every other kind. When it runs out, the service stops the host and reports `timed_out`; the wake is not retried, and
+  every other kind. When it runs out, the daemon stops the host and reports `timed_out`; the wake is not retried, and
   for your message the chat says "The coordinator ran out of time on this one. Ask again, or ask it to start a thread".
   The broker also refuses tool calls 30 seconds past the limit.
 
 ### Answer or delegate
 
-The broker holds every host to the brief (`budget` in `broker/chat/`), whichever harness it is:
+The broker holds every host to the brief (`budget` in `project/chat/`), whichever harness it is:
 
 - **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
   `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `schedule_list`,
-  `schedule_runs`. The 6th is refused with "reply with what you have, or start a thread". Delegating calls never
+  `schedule_runs`, `list_projects`. The 6th is refused with "reply with what you have, or start a thread". Delegating calls never
   count: starting, messaging or steering threads, decisions, resolving, memory curation, schedules, `post_message`.
   Other wakes count their reads but have no budget.
 - **Notes only.** `files_write` takes up to 4 KB; longer text is refused with "start a thread to write a document".
@@ -99,11 +173,11 @@ The broker holds every host to the brief (`budget` in `broker/chat/`), whichever
 
 ### Live output in the project chat
 
-While a wake runs, the coordinator service forwards the host's thinking, text and tool calls to the broker as they
+While a wake runs, the daemon forwards the host's thinking, text and tool calls to the broker as they
 come (`live.go`, request `coord.events`, up to 200 events per call). A tool call travels on its own request, so the
 service first waits (at most 2 seconds) until the events queued so far are sent: text written before `post_message`
-lands in the chat before the message it posts. The broker accepts them only from the coordinator
-connection that holds the wake, and appends them to the project chat stream (`coordEvents` in `broker/chat/`):
+lands in the chat before the message it posts. The broker accepts them only from the machine
+that holds the wake, and appends them to the project chat stream (`coordEvents` in `project/chat/`):
 
 | Host output | In the chat |
 | --- | --- |
@@ -112,6 +186,7 @@ connection that holds the wake, and appends them to the project chat stream (`co
 | Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs` argument), text after that call is the host narrating what it did and is left out, so each message gets one reply |
 | Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the broker puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
 | Thread posts | A worker's `message_coordinator` text (at most 280 characters) is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it |
+| Relays | The coordinator's `message_thread` text is also a `relay` event in the chat, with the thread's id and title: the chat shows it as "Sent to Fix currency", one line that opens to the message. The thread has it as a `user.message` with `author: coordinator` ("From the coordinator") |
 
 The brief keeps answers short (contract 19): the outcome first in three sentences at most, anything longer in a file
 with one line saying what is in it, a summary as one line per thread led by its tag, never repeating what a thread
@@ -141,21 +216,23 @@ On `WakeDone`:
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
   its limit" (or "no host has a login for its model").
 
-Logins per wake: the host leases its model login from the vault like a worker (the Claude token for Claude Code, a
-provider key where needed). OpenCode hosts get the key in a `{file:}` in the host's own home, removed at turn end;
+Logins per wake: the host leases its model login like a worker: the Claude token from the computer that keeps it,
+sealed for the computer running the turn (`LeaseGet` with `ref`, the wake), or a provider key from the vault where
+needed. OpenCode hosts get the key in a `{file:}` in the host's own home, removed at turn end;
 an OpenAI model on OpenCode can use a ChatGPT sign-in made for the coordinator (an Inbox row). A host with no usable
 login is skipped and shown as "No login for \<model\>".
 
 ## Tools
 
-Defined in `services/internal/coordinator/tools.go`, executed by the broker in `coordTool`:
+Defined in `services/internal/daemon/coordinator/tools.go`, executed by the broker in `coordTool`:
 
 | Tool | Does |
 | --- | --- |
 | `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model` |
-| `message_thread` | Send a thread a message; wakes an idle one, reopens a resolved one; `steer` interrupts the running turn |
+| `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
+| `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([threads.md](threads.md#questions)); your answer comes back as `decision.answered` |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
@@ -168,9 +245,31 @@ Defined in `services/internal/coordinator/tools.go`, executed by the broker in `
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); active at once, shown in the chat with Pause |
 
+### Coordinators messaging each other
+
+Code: `services/internal/project/chat/across.go`, `controlHost.MessageProject` in `services/internal/broker/seam_host.go`.
+
+```mermaid
+sequenceDiagram
+  participant A as Coordinator of Alpha (its computer)
+  participant B as Broker
+  participant C as Coordinator of Beta (its computer)
+  A->>B: message_project(Beta, text)
+  B->>B: Alpha is on the computer that asks? Beta exists?
+  B->>C: the message, with Alpha's name as the broker knows it
+  C->>C: chat line "from Alpha (peer)", wake project.message
+```
+
+The broker only finds where the other project is and passes the message on: it keeps none of it. A computer can
+send only in the name of a project it holds, and the name shown is the one the broker has, not one the sender
+gives. Both projects are in one workspace by construction: a workspace's server knows no other's projects. A
+message to a project whose computer is away is refused, not kept for later ([gaps.md](gaps.md)). The counts that
+stop two coordinators from answering each other for ever are kept in memory by the sending project's side, and
+start again when it restarts.
+
 ## Project memory
 
-Memory is entries, not files (`memory_entries`, `services/internal/broker/memory`). Each has a kind (`fact`,
+Memory is entries, not files (`memory_entries`, `services/internal/project/memory`). Each has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who
 wrote it (you, the coordinator or a thread), a version, and a status: `proposed`, `active`, `rejected` or `superseded`.
 Every edit keeps the earlier text in `memory_versions`, and nothing is overwritten: a newer fact supersedes the old one.
@@ -202,20 +301,9 @@ days and folds exact duplicates (same scope, kind and text: the newest stays, th
 what needs judgment wakes the coordinator, with `memory.upkeep`: a subject with more than 3 active entries, or a
 commitment still open a week after it was due. `memory_get` on an entry also lists the entries it replaced.
 
-## The daily brief
-
-Not the coordinator: the broker posts it (`brief.go`). At `brief_time` in the workspace time zone (default 08:00,
-within the hour after), it posts one `brief.posted` per project with the topics you chose (threads, approvals,
-usage, schedules), covering the last 24 hours. A brief that would say what the project's last one said is not
-posted (`brief.said.<project>` in settings), and the apps show only the newest brief in a chat, so a quiet project
-never stacks the same lines day after day.
-
 ## Running it
 
-```sh
-coordinator -broker http://127.0.0.1:8080 -token-file <broker data>/coordinator-token
-```
-
-Flags: `-broker` (`COORDINATOR_BROKER_URL`), `-token-file` (`COORDINATOR_TOKEN_FILE`, or `COORDINATOR_TOKEN`),
-`-home` (`COORDINATOR_HOME`, the hosts' own folders, default `<user config>/coordinator`), `-harness-bin name=path`.
-It reconnects with backoff. Several coordinator processes can connect; the broker sends each wake to the least busy.
+Nothing to run: the daemon (`daemon run`) takes coordinator turns on its broker connection. The hosts keep their own
+folders under `<daemon state>/coordinator` (`homes/<harness>`, apart from your own CLI config), and `-harness-bin
+name=path` overrides a host executable as it does for agents. A turn ends with the connection it came on; the broker
+queues it again. A daemon that is running a turn does not swap itself for an update until the turn ends.

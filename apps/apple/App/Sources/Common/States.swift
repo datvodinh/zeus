@@ -89,7 +89,7 @@ private struct SkeletonFill: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         if let sweep {
-            shape.fill(Color.white.opacity(0.06))
+            shape.fill(Theme.overlay(0.06))
                 .overlay {
                     GeometryReader { g in
                         let f = g.frame(in: .global)
@@ -97,9 +97,9 @@ private struct SkeletonFill: View {
                         let x = -band + sweep.phase * (sweep.width + 2 * band)
                         LinearGradient(
                             stops: [
-                                .init(color: .white.opacity(0), location: 0),
-                                .init(color: .white.opacity(0.06), location: 0.5),
-                                .init(color: .white.opacity(0), location: 1)
+                                .init(color: Theme.overlay(0), location: 0),
+                                .init(color: Theme.overlay(0.06), location: 0.5),
+                                .init(color: Theme.overlay(0), location: 1)
                             ],
                             startPoint: UnitPoint(x: 0, y: 0.41), endPoint: UnitPoint(x: 1, y: 0.59)
                         )
@@ -109,7 +109,7 @@ private struct SkeletonFill: View {
                 }
                 .clipShape(shape)
         } else {
-            shape.fill(Color.white.opacity(0.08))
+            shape.fill(Theme.overlay(0.08))
         }
     }
 }
@@ -256,7 +256,7 @@ struct ConnectionCapsule: View {
                     case .offline:
                         ActivityCapsule(text: "Offline", spinning: false, icon: "wifi.slash")
                     case .reconnecting:
-                        ActivityCapsule(text: "Reconnecting")
+                        ActivityCapsule(text: "Reconnecting", motion: .hollow)
                     case .unreachable:
                         Button {
                             client.retryNow()
@@ -369,11 +369,11 @@ struct GhostWindow: View {
             let w = g.size.width
             VStack(alignment: .leading, spacing: max(4, w * 0.045)) {
                 HStack(spacing: 3) {
-                    ForEach(0..<3, id: \.self) { _ in Circle().fill(Color.white.opacity(0.09)).frame(width: 4, height: 4) }
-                    Capsule().fill(Color.white.opacity(0.07)).frame(height: 5).padding(.leading, 4)
+                    ForEach(0..<3, id: \.self) { _ in Circle().fill(Theme.overlay(0.09)).frame(width: 4, height: 4) }
+                    Capsule().fill(Theme.overlay(0.07)).frame(height: 5).padding(.leading, 4)
                 }
                 ForEach([0.72, 0.56, 0.64], id: \.self) { f in
-                    Capsule().fill(Color.white.opacity(0.05)).frame(width: w * f * 0.8, height: 4)
+                    Capsule().fill(Theme.overlay(0.05)).frame(width: w * f * 0.8, height: 4)
                 }
             }
             .padding(max(6, w * 0.07))
@@ -393,7 +393,7 @@ struct CardSkeleton: View {
             GhostWindow(radius: Theme.R.card)
                 .aspectRatio(16 / 10, contentMode: .fit)
             HStack(spacing: 6) {
-                if dot { Circle().fill(Color.white.opacity(0.08)).frame(width: 9, height: 9) }
+                if dot { Circle().fill(Theme.overlay(0.08)).frame(width: 9, height: 9) }
                 SkeletonBar(size: .text, width: [92, 76, 104, 84][index % 4])
             }
             .padding(.top, 11)

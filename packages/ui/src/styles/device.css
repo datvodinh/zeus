@@ -27,7 +27,7 @@
   width: 124px;
   height: 36px;
   border-radius: 20px;
-  background: #000;
+  background: var(--device);
   transform: translateX(-50%);
 }
 .sb .ic {
@@ -42,7 +42,7 @@
   width: 139px;
   height: 5px;
   border-radius: 3px;
-  background: #fff;
+  background: var(--l1);
   transform: translateX(-50%);
   z-index: 40;
 }
@@ -81,7 +81,7 @@
   right: 0;
   top: 0;
   height: 120px;
-  background: linear-gradient(#000 30%, rgb(0 0 0 / 0%));
+  background: linear-gradient(var(--bg) 30%, transparent);
   z-index: 15;
   pointer-events: none;
 }
@@ -91,7 +91,7 @@
   right: 0;
   bottom: 0;
   height: 130px;
-  background: linear-gradient(rgb(0 0 0 / 0%), rgb(0 0 0 / 85%) 70%);
+  background: linear-gradient(transparent, rgb(var(--shade) / calc(85% * var(--shk))) 70%);
   z-index: 15;
   pointer-events: none;
 }

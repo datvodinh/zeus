@@ -6,6 +6,7 @@ package protocol.v1;
 
 import "protocol/v1/common.proto";
 import "protocol/v1/files.proto";
+import "protocol/v1/git.proto";
 import "protocol/v1/logins.proto";
 import "protocol/v1/schedules.proto";
 
@@ -62,6 +63,8 @@ message StreamEvent {
     ModelsUpdated models_updated = 45;
     LoginStep login_step = 46;
     LoginChanged login_changed = 47;
+    PullRequestChanged pull_request_changed = 48;
+    Relay relay = 49;
     Other other = 99;
   }
 }
@@ -130,6 +133,17 @@ message ForwardRef {
   string message = 3;
 }
 
+// Relay is a message between the coordinator and a thread, kept in the sender's own stream so both sides of the
+// exchange can be read (v1.48). In a project chat: the coordinator's message to `thread`. In a thread: the
+// thread's message to the coordinator (`thread` is empty). The receiving side has its own event: a UserMessage
+// with author coordinator in the thread, a ChatMessage with author thread in the chat.
+message Relay {
+  // The thread the coordinator wrote to; empty in a thread's stream, where the coordinator is the receiver.
+  string thread = 1;
+  string thread_title = 2;
+  string text = 3;
+}
+
 // UserMessage is your message inside a thread.
 message UserMessage {
   string text = 1;
@@ -137,6 +151,8 @@ message UserMessage {
   MessageMarks marks = 3;
   // human | coordinator; empty is human.
   string author = 4;
+  // The lines of a diff you asked about.
+  Quote quote = 5;
 }
 
 // ThreadStarted posts a card in chat and Threads.
@@ -433,6 +449,8 @@ message HostChanged {
 message ModelChanged {
   string model = 1;
   string by = 2;
+  // Set when the thread also moved to another agent.
+  string harness = 3;
 }
 
 // QuietLine is a centered note: moves, host switches, API key fallback.

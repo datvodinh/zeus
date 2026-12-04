@@ -1,4 +1,5 @@
-// Command daemon runs on every machine: pair, run, and the hook and mcp helpers each harness session starts.
+// Command daemon runs on every machine: pair, run (agent runs and the turns of the coordinators it hosts), and the
+// hook and mcp helpers each harness session starts.
 package main
 
 import (
@@ -22,6 +23,7 @@ import (
 	"example.com/app/services/internal/common/mcpstdio"
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/daemon"
+	"example.com/app/services/internal/daemon/coordinator"
 	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/hook"
 	"example.com/app/services/internal/daemon/mcp"
@@ -90,10 +92,12 @@ func main() {
 	releaseKey := fs.String("release-key", common.ReleaseKey, "the release public key to pin at install (base64 ed25519)")
 	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
 	setupPage := fs.Duration("setup-page", 30*time.Minute, "how long a Claude sign-in page waits for its code before a fresh one replaces it")
+	recordsURL := fs.String("records-url", os.Getenv("DAEMON_RECORDS_URL"), "a Postgres database for the records of the projects this computer hosts (default: the daemon runs its own in <state>/records)")
+	recordsBin := fs.String("records-bin", os.Getenv("DAEMON_RECORDS_BIN"), "folder with initdb, pg_ctl and postgres to run in place of the pinned download")
 	cfg := func() daemon.Config {
 		c := daemon.Config{
 			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle,
-			HealthAfter: *health, SetupPage: *setupPage,
+			HealthAfter: *health, SetupPage: *setupPage, RecordsURL: *recordsURL, RecordsBin: *recordsBin,
 		}
 		if *commands != "" {
 			cmds, err := daemon.LoadCommands(*commands)
@@ -175,6 +179,9 @@ func main() {
 	case "mcp":
 		_ = fs.Parse(args)
 		check(mcpstdio.Serve(ctx, "agent", mcp.AgentTools(*computer), *sock))
+	case "coordinator-mcp":
+		_ = fs.Parse(args)
+		check(mcpstdio.Serve(ctx, "coordinator", coordinator.Tools(), *sock))
 	default:
 		usage()
 	}

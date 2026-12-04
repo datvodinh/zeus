@@ -18,8 +18,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // AppleConfig turns on "Sign in with Apple" when ClientID (the Services ID) is set.
@@ -89,7 +89,7 @@ func (a *Auth) appleCallback(w http.ResponseWriter, r *http.Request) {
 	var uid string
 	if u, err := a.q.UserByApple(ctx, ptext(sub)); err == nil {
 		uid = u.ID
-	} else if a.ownerCount(ctx) == 0 && a.setupOK(st.setup) {
+	} else if ws, ok := a.claim(ctx, st.setup); ok {
 		name := "Owner"
 		var user struct {
 			Name struct {
@@ -100,7 +100,7 @@ func (a *Auth) appleCallback(w http.ResponseWriter, r *http.Request) {
 			name = user.Name.FirstName
 		}
 		uid = ids.New("u")
-		if err := a.q.CreateUserWith(ctx, store.CreateUserWithParams{ID: uid, Name: name, Email: ptext(email), AppleSub: ptext(sub)}); err != nil {
+		if err := a.q.CreateUserWith(ctx, store.CreateUserWithParams{ID: uid, Name: name, Email: ptext(email), AppleSub: ptext(sub), WorkspaceID: ws}); err != nil {
 			a.back(w, r, "error:couldn't create the owner")
 			return
 		}

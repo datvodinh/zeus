@@ -3,8 +3,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// One ask from an agent, the coordinator or policy (design system 29): the same dark panel in the chat, the thread
-/// and the Inbox. One tap answers; the footer offers your own words before and Undo for 5 s after.
+/// One ask from an agent, the coordinator or policy (design system 29): the same panel in the chat, the thread
+/// and the Inbox. The recommended row is the accent until you answer; a confirmation has no accent row.
+/// One tap answers; the footer offers your own words before and Undo for 5 s after.
 struct QuestionPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -69,7 +70,7 @@ struct QuestionPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(it.prompt)
                 .font(.scaled(size: 19))
-                .lineSpacing(6)
+                .lineSpacing(3)
                 .foregroundStyle(Theme.text2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 16)
@@ -113,12 +114,12 @@ struct QuestionPanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(o.label)
                         .font(.scaled(size: 19, weight: .semibold))
-                        .foregroundStyle(dim ? Theme.text3 : Theme.text)
+                        .foregroundStyle(dim ? Theme.text3 : rec ? Theme.onAccent : Theme.text)
                     if !o.detail.isEmpty {
                         Text(o.detail)
                             .font(.scaled(size: 16))
-                            .lineSpacing(5)
-                            .foregroundStyle(dim ? Theme.text3 : Theme.text2)
+                            .lineSpacing(2)
+                            .foregroundStyle(dim ? Theme.text3 : rec ? Theme.onAccent.opacity(0.85) : Theme.text2)
                             .lineLimit(2)
                     }
                 }
@@ -131,14 +132,14 @@ struct QuestionPanel: View {
                 } else if rec {
                     Text("Recommended")
                         .font(.scaled(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.text2)
+                        .foregroundStyle(Theme.onAccent.opacity(0.85))
                         .padding(.top, 3)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(minHeight: 56)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Theme.bg4 : rec ? Theme.bg3 : .clear))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Theme.bg4 : rec ? Theme.accent : .clear))
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(RowPress())
@@ -204,7 +205,7 @@ struct QuestionPanel: View {
                             .foregroundStyle(Theme.text)
                             .padding(.horizontal, 16)
                             .frame(height: 40)
-                            .background(Capsule().fill(Color.white.opacity(0.14)))
+                            .background(Capsule().fill(Theme.overlay(0.14)))
                             .buttonStyle(.plain)
                             .transition(.opacity)
                             .accessibilityIdentifier("question-undo")
@@ -227,9 +228,9 @@ struct QuestionPanel: View {
                         send(words)
                     } label: {
                         Image(systemName: "arrow.up").font(.scaled(size: 15, weight: .bold))
-                            .foregroundStyle(words.isEmpty ? Theme.text3 : Theme.ink)
+                            .foregroundStyle(words.isEmpty ? Theme.text3 : Theme.onAccent)
                             .frame(width: 36, height: 36)
-                            .background(Circle().fill(words.isEmpty ? Color.white.opacity(0.1) : Theme.text))
+                            .background(Circle().fill(words.isEmpty ? Theme.overlay(0.1) : Theme.accent))
                     }
                     .buttonStyle(.plain)
                     .disabled(words.trimmingCharacters(in: .whitespaces).isEmpty)

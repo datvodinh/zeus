@@ -3,11 +3,13 @@ package auth
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/services/internal/common/ids"
@@ -35,8 +37,19 @@ func (a *Auth) finishSignIn(w http.ResponseWriter, r *http.Request, uid string) 
 	return n > 0, a.startSessionMFA(w, r, uid, n == 0)
 }
 
-func (a *Auth) setupOK(token string) bool {
-	return a.setupToken != "" && subtle.ConstantTimeCompare([]byte(strings.TrimSpace(token)), []byte(a.setupToken)) == 1
+// claim is the workspace a setup token claims, when it is one nobody signs in to yet.
+func (a *Auth) claim(ctx context.Context, token string) (string, bool) {
+	token = strings.TrimSpace(token)
+	if token == "" || a.cfg.Claim == nil {
+		return "", false
+	}
+	return a.cfg.Claim(ctx, token)
+}
+
+// unclaimed is whether nobody signs in to a workspace yet.
+func (a *Auth) unclaimed(ctx context.Context, workspace string) bool {
+	_, err := a.q.WorkspaceOwner(ctx, workspace)
+	return workspace != "" && errors.Is(err, pgx.ErrNoRows)
 }
 
 func (a *Auth) ownerCount(ctx context.Context) int64 {

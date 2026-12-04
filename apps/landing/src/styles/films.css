@@ -1,0 +1,52 @@
+/* Screen recordings inside the device frames, and the page-wide reduced-motion rules. Imported last: these
+   rules rely on coming after the sections above. */
+.phone video {
+  display: block;
+  width: 97%;
+  margin: 1.5%;
+  height: auto;
+  aspect-ratio: 393 / 852;
+  border-radius: 14% / 6.5%;
+  background: #161618;
+  object-fit: cover;
+}
+.mac video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1440 / 900;
+  object-fit: cover;
+}
+.pin .phone video + video {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pin .phone video {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease);
+}
+.pin .phone video.on {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .rv {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+  .marq div,
+  .wire i,
+  .tagp i,
+  .wall .cl {
+    animation: none;
+  }
+  .stage .mac,
+  .stage .phone {
+    transform: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

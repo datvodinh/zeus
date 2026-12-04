@@ -3,7 +3,7 @@
   position: relative;
   border-radius: 14px;
   overflow: hidden;
-  background: #232326;
+  background: var(--bg2);
   aspect-ratio: 16 / 10;
   width: 100%;
 }
@@ -13,7 +13,7 @@
   top: 8%;
   width: 90%;
   height: 86%;
-  background: #f2f2f7;
+  background: var(--shot-page);
   border-radius: 6px;
   overflow: hidden;
   display: flex;
@@ -21,7 +21,7 @@
 }
 .scr .wb {
   height: 11%;
-  background: #e5e5ea;
+  background: var(--shot-bar);
   display: flex;
   align-items: center;
   gap: 3%;
@@ -31,14 +31,14 @@
   width: 2.2%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #aeaeb2;
+  background: var(--shot-dot);
   display: block;
 }
 .scr .url {
   flex: 1;
   height: 52%;
   border-radius: 4px;
-  background: #fff;
+  background: var(--shot-field);
   margin: 0 14%;
 }
 .scr .pg {
@@ -53,11 +53,11 @@
   min-height: 2px;
   max-height: 7px;
   border-radius: 3px;
-  background: #d1d1d6;
+  background: var(--shot-line);
   margin: 5% 0;
 }
 .scr .box {
-  background: #e5e5ea;
+  background: var(--shot-bar);
   border-radius: 6px;
   padding: 8%;
   display: flex;
@@ -68,12 +68,12 @@
   height: 22%;
   min-height: 5px;
   border-radius: 4px;
-  background: #1c1c1e;
+  background: var(--shot-pay);
 }
 .scr .term {
   position: absolute;
   inset: 8% 5% 6%;
-  background: #2c2c30;
+  background: var(--shot-term);
   border-radius: 6px;
   padding: 6%;
   display: flex;
@@ -85,10 +85,10 @@
   height: 6%;
   min-height: 2px;
   border-radius: 2px;
-  background: #3a3a3c;
+  background: var(--shot-term-line);
 }
 .scr .term i.h {
-  background: #8e8e93;
+  background: var(--shot-term-hi);
 }
 .scr .cur {
   position: absolute;
@@ -100,8 +100,8 @@
 .scr .cur svg {
   width: 100%;
   height: 100%;
-  fill: #fff;
-  stroke: #000;
+  fill: var(--shot-cursor);
+  stroke: var(--shot-cursor-edge);
   stroke-width: 1.5;
 }
 .scr .ring {
@@ -112,8 +112,8 @@
   aspect-ratio: 1;
   border-radius: 50%;
   box-shadow:
-    0 0 0 2px rgb(255 255 255 / 90%),
-    0 0 0 6px rgb(0 0 0 / 25%);
+    0 0 0 2px rgb(var(--ov) / calc(90% * var(--ovk))),
+    0 0 0 6px rgb(var(--shade) / calc(25% * var(--shk)));
 }
 .scr .cap {
   position: absolute;
@@ -128,8 +128,8 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 500;
-  color: #fff;
-  background: rgb(30 30 32 / 60%);
+  color: var(--on-picture);
+  background: var(--picture-scrim);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   white-space: nowrap;
@@ -147,13 +147,13 @@
   gap: 5px;
   font-size: 11px;
   font-weight: 600;
-  background: rgb(30 30 32 / 60%);
+  background: var(--picture-scrim);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   letter-spacing: 0.2px;
 }
 .scr.drive {
-  box-shadow: 0 0 0 2.5px #fff;
+  box-shadow: 0 0 0 2.5px var(--l1);
 }
 .scr.dimmed .w,
 .scr.dimmed .term {
@@ -162,8 +162,8 @@
 .scr .over {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 66%);
-  color: #fff;
+  background: rgb(var(--shade) / calc(66% * var(--shk)));
+  color: var(--on-picture);
   display: flex;
   flex-direction: column;
   align-items: center;

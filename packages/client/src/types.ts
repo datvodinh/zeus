@@ -23,6 +23,44 @@ export interface ThreadVm {
   /** A turn is running (the live dot); false between turns. */
   active: boolean;
   signIn: string;
+  changes: ChangesVm;
+}
+
+/** A pull request as GitHub last said: the chip's mark and the page's first lines. */
+export interface PullVm {
+  project: string;
+  /** owner/name, lower case */
+  repo: string;
+  number: number;
+  state: "open" | "draft" | "merged" | "closed" | (string & {});
+  files: number;
+  additions: number;
+  deletions: number;
+  checks: "passed" | "failed" | "running" | "none" | "unknown" | (string & {});
+  title: string;
+  url: string;
+  head: string;
+  base: string;
+  headSha: string;
+  thread: string;
+  threadTitle: string;
+  checkedMs: number;
+}
+
+/** How much a thread's work changes, as of its last saved turn. No files: nothing to show. */
+export interface ChangesVm {
+  files: number;
+  additions: number;
+  deletions: number;
+  asOfMs: number;
+}
+
+/** The lines of a file your message is about. An empty path means none. */
+export interface QuoteVm {
+  path: string;
+  startLine: number;
+  endLine: number;
+  side: "new" | "old" | (string & {});
 }
 
 export interface ApprovalVm {
@@ -130,6 +168,11 @@ export interface MachineVm {
   host: boolean;
   hostOn: boolean;
   agentsOnHost: boolean;
+  /** It can run a project's coordinator; if not, hostBlocker says why. */
+  canHost: boolean;
+  hostBlocker: "" | "capability" | "no_agent";
+  /** The projects whose coordinator runs here. */
+  hostedProjects: string[];
 }
 
 export interface DesktopVm {
@@ -210,7 +253,7 @@ export type Item =
       thread: string;
       threadTitle: string;
     })
-  | (Base & { type: "you"; text: string; authorName: string })
+  | (Base & { type: "you"; text: string; authorName: string; author: string; quote: QuoteVm })
   | (Base & { type: "agent"; text: string })
   | (Base & { type: "thought"; text: string })
   | (Base & {
@@ -231,8 +274,9 @@ export type Item =
   | (Base & { type: "question"; question: QuestionVm })
   | (Base & { type: "finished"; summary: string; failed: boolean; outputs: OutputVm[] })
   | (Base & { type: "output"; output: OutputVm })
-  | (Base & { type: "brief"; text: string; items: StepVm[] })
-  | (Base & { type: "turnEnd"; reason: string });
+  | (Base & { type: "turnEnd"; reason: string })
+  /** The sender's side of a message between the coordinator and a thread; `thread` is empty inside a thread. */
+  | (Base & { type: "relay"; thread: string; threadTitle: string; text: string });
 
 export interface ChatView {
   project: string;
@@ -241,6 +285,7 @@ export interface ChatView {
   working: boolean;
   workingSinceMs: number;
   threads: ThreadVm[];
+  pulls: PullVm[];
   loaded: boolean;
 }
 
@@ -258,6 +303,7 @@ export interface ThreadView {
   runs: RunVm[];
   screen: ScreenVm | null;
   outputs: OutputVm[];
+  pulls: PullVm[];
   session: string;
   loaded: boolean;
 }

@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // A native app confirms (step-up) with a device key where it cannot use passkeys for the broker's host: Apple checks

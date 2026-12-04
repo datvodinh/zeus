@@ -26,7 +26,7 @@ public struct Chip: View {
             .padding(.horizontal, Theme.mac ? 11 : 15)
             .frame(height: Theme.mac ? 28 : 36)
             .foregroundStyle(Theme.text)
-            .background(Capsule().fill(primary ? Color.white.opacity(0.2) : (Theme.mac ? Color.white.opacity(0.08) : Theme.field)))
+            .background(Capsule().fill(primary ? Theme.overlay(0.2) : (Theme.mac ? Theme.overlay(0.08) : Theme.field)))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -115,10 +115,10 @@ public struct Badge: View {
         Text("\(count)")
             .font(.scaled(size: small ? 11 : 13, weight: .bold))
             .monospacedDigit()
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(Theme.onAccent)
             .padding(.horizontal, small ? 5 : 6)
             .frame(minWidth: small ? 18 : 22, minHeight: small ? 18 : 22)
-            .background(Capsule().fill(Theme.needsYou))
+            .background(Capsule().fill(Theme.accent))
             .contentTransition(.numericText(value: Double(count)))
             .animation(.snappy(duration: 0.25), value: count)
     }
@@ -136,13 +136,13 @@ public struct ScreenTag: View {
 
     public var body: some View {
         HStack(spacing: 5) {
-            if dot { Circle().fill(Color.white).frame(width: 6, height: 6) }
+            if dot { Circle().fill(Theme.onPicture).frame(width: 6, height: 6) }
             Text(text).font(.scaled(size: dot ? 11 : 12, weight: dot ? .semibold : .medium)).lineLimit(1)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.onPicture)
         .padding(.horizontal, dot ? 8 : 10)
         .frame(height: dot ? 22 : 26)
-        .background(Capsule().fill(Color(red: 30 / 255, green: 30 / 255, blue: 32 / 255).opacity(0.6)))
+        .background(Capsule().fill(Theme.pictureScrim))
         .background(.ultraThinMaterial, in: Capsule())
     }
 }

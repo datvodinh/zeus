@@ -14,6 +14,22 @@ async function call<T>(path: string, body?: unknown, method = "POST"): Promise<T
   return j;
 }
 
+export interface FakePull {
+  title: string;
+  head: string;
+  base: string;
+  sha: string;
+  draft?: boolean;
+  closed?: boolean;
+  merged?: boolean;
+  files?: Record<string, unknown>[];
+  runs?: Record<string, unknown>[];
+}
+
+export const changed = (filename: string, additions: number, deletions: number, patch: string, status = "modified") => ({ filename, status, additions, deletions, changes: additions + deletions, patch });
+
+export const check = (name: string, conclusion: string, title = "", status = "completed") => ({ name, status, conclusion, html_url: `https://ci.example.com/${name}`, output: { title } });
+
 export class Broker {
   constructor(
     public id: string,
@@ -22,7 +38,7 @@ export class Broker {
     public setupToken: string,
   ) {}
 
-  static async start(opts: { github?: boolean; apple?: boolean; livekit?: boolean; livekitDown?: boolean; args?: string[] } = {}) {
+  static async start(opts: { github?: boolean; apple?: boolean; livekit?: boolean; livekitDown?: boolean; codeHost?: boolean; args?: string[] } = {}) {
     const r = await call<{ id: string; url: string; daemonURL: string; setupToken: string }>("/broker", opts);
     return new Broker(r.id, r.url, r.daemonURL, r.setupToken);
   }
@@ -79,8 +95,8 @@ export class Broker {
   }
 
   /** Starts `daemon pair` with a setup code (or the whole command the app showed). */
-  async pair(code: string, name: string, scenario = '{"rules":[]}', apps: string[] = [], env: string[] = [], commands = "") {
-    await call(`/broker/${this.id}/pair`, { code, name, scenario, apps, env, commands });
+  async pair(code: string, name: string, scenario = '{"rules":[]}', apps: string[] = [], env: string[] = [], commands = "", repos: string[] = []) {
+    await call(`/broker/${this.id}/pair`, { code, name, scenario, apps, env, commands, repos });
   }
 
   /** Creates a file in a machine's fake harness folder (the fake Codex reads codex-device-ok as a finished sign-in). */
@@ -98,10 +114,11 @@ export class Broker {
     procEnv: string[] = [],
     harnesses: string[] = ["claude-code", "computer-use"],
     commands = "",
+    repos: string[] = [],
   ): Promise<string> {
     const role = commands ? "capability" : "computer";
     const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role, env } });
-    await this.pair(sc.setupCode.code, name, scenario, apps, procEnv, commands);
+    await this.pair(sc.setupCode.code, name, scenario, apps, procEnv, commands, repos);
     let id = "";
     for (let i = 0; i < 200 && !id; i++) {
       const ms = await this.do<{ machines: { machines?: { id: string; name: string; status: string }[] } }>({ machineList: {} });
@@ -120,6 +137,11 @@ export class Broker {
     throw new Error(`${name} did not come online`);
   }
 
+  /** Turns a paired machine off, or on again. */
+  async power(machine: string, to: "off" | "on") {
+    await call(`/broker/${this.id}/machine/${machine}/power/${to}`);
+  }
+
   async scenario(machine: string, scenario: string) {
     await call(`/broker/${this.id}/machine/${machine}/scenario`, { scenario });
   }
@@ -132,16 +154,33 @@ export class Broker {
       .map((l) => JSON.parse(l));
   }
 
+  /** Sets a pull request on the stand-in code host (Broker.start({ codeHost: true })), as someone there would. */
+  async pull(id: string, pull: FakePull) {
+    await call(`/broker/${this.id}/pull`, { id, pull });
+  }
+
+  /** The merges the code host was asked for. */
+  async merges(): Promise<Record<string, unknown>[]> {
+    return call(`/broker/${this.id}/merges`, undefined, "GET");
+  }
+
+  /** Stops a machine's daemon, as a computer that is turned off. */
+  async turnOff(machine: string) {
+    await call(`/broker/${this.id}/machine/${machine}/off`, {});
+  }
+
   async coordinator(scenario: string) {
     await call(`/broker/${this.id}/coordinator`, { scenario });
   }
 }
 
-type Fixtures = { broker: Broker; app: Page; newBroker: (opts?: { github?: boolean; apple?: boolean; livekit?: boolean; livekitDown?: boolean; args?: string[] }) => Promise<Broker> };
+type Fixtures = { codeHost: boolean; broker: Broker; app: Page; newBroker: (opts?: { github?: boolean; apple?: boolean; livekit?: boolean; livekitDown?: boolean; codeHost?: boolean; args?: string[] }) => Promise<Broker> };
 
 export const test = base.extend<Fixtures>({
-  broker: async ({}, use) => {
-    const b = await Broker.start();
+  /** A stand-in GitHub with acme/web, and its App on the broker. */
+  codeHost: [false, { option: true }],
+  broker: async ({ codeHost }, use) => {
+    const b = await Broker.start({ codeHost });
     await use(b);
     await b.stop();
   },

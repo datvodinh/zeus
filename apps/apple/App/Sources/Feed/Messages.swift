@@ -261,58 +261,12 @@ struct TimeMark: View {
 
     var body: some View {
         Text(verbatim: Fmt.mark(ts))
-            .font(Theme.mono(14))
+            .font(.scaled(size: Theme.mac ? 11 : 13, weight: .medium))
+            .monospacedDigit()
             .foregroundStyle(Theme.text3)
             .frame(maxWidth: .infinity)
             .frame(height: 18)
             .accessibilityIdentifier("time-mark")
-    }
-}
-
-/// A post cut at six lines (design system 49): the ellipsis, then "More" on its own line; "Less" folds it again.
-struct MoreText<Content: View>: View {
-    /// False for a post too short to reach six lines at any text size: it is drawn once, with no second copy laid
-    /// out to measure it.
-    var long = true
-    @ViewBuilder let content: (Int?) -> Content
-    @State private var open = false
-    @State private var cut: CGFloat = 0
-    @State private var full: CGFloat = 0
-
-    var body: some View {
-        if long { measured } else { content(nil) }
-    }
-
-    private var measured: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            content(open ? nil : 6)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: {
-                    cut = $0
-                }
-                .background(alignment: .topLeading) {
-                    content(nil)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .hidden()
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            full = $0
-                        }
-                        .accessibilityHidden(true)
-                }
-            if open || full > cut + 2 {
-                Button(open ? "Less" : "More") {
-                    withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
-                }
-                .buttonStyle(.plain)
-                .font(.scaled(size: 16, weight: .semibold))
-                .foregroundStyle(Theme.text2)
-                .frame(height: 24)
-                .accessibilityIdentifier(open ? "post-less" : "post-more")
-            }
-        }
     }
 }
 
@@ -356,9 +310,9 @@ enum ThreadWords {
     }
 }
 
-/// The hold menu's dim: black 45% over everything, with no blur, so the chat shows through the glass.
+/// The hold menu's dim (black 40% in dark, 20% in light) over everything, with no blur, so the chat shows through the glass.
 struct Dim: View {
     var body: some View {
-        Color.black.opacity(0.45)
+        Theme.dim
     }
 }

@@ -34,7 +34,7 @@ struct StateScene: View {
             }
         }
         .frame(width: 240, height: 160)
-        .shadow(color: .black.opacity(0.35), radius: 15, y: 18)
+        .shadow(color: Theme.shadow.opacity(0.35), radius: 15, y: 18)
         .scaleEffect(shown ? 1 : 0.96)
         .opacity(shown ? 1 : 0)
         .modifier(
@@ -280,8 +280,7 @@ private struct SceneArt {
 }
 
 /// An empty or error state: the page's scene, the line (24 pt semibold) 18 pt below, and at most one button 20 pt
-/// below that (tinted glass for a zero state, plain glass for Try Again; white is only for
-/// approvals). The group sits centered in the space above the tab bar.
+/// below that (the main button, in the accent, for a zero state; plain glass for Try Again). The group sits centered in the space above the tab bar.
 struct StateView: View {
     let scene: SceneKind
     let title: String
@@ -318,13 +317,13 @@ struct StateView: View {
                     } label: {
                         ZStack {
                             Text(button).opacity(busy ? 0 : 1)
-                            if busy { Spinner(size: 16, line: 1.8) }
+                            if busy { Dots(size: 6, ink: glass ? Theme.text : Theme.onAccent) }
                         }
                         .font(.scaled(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.text)
+                        .foregroundStyle(glass ? Theme.text : Theme.onAccent)
                         .padding(.horizontal, 24)
                         .frame(height: 50)
-                        .glassEffect(glass ? .regular.interactive() : .regular.tint(Color.white.opacity(0.17)).interactive(), in: .capsule)
+                        .modifier(StateButtonFill(glass: glass))
                     }
                     .buttonStyle(PressDim())
                     .disabled(glass && busy)
@@ -346,7 +345,20 @@ struct StateView: View {
     }
 }
 
-private struct PressDim: ButtonStyle {
+/// A zero state's button is the page's main button, flat in the accent; Try Again after a failed load is plain glass.
+private struct StateButtonFill: ViewModifier {
+    let glass: Bool
+
+    func body(content: Content) -> some View {
+        if glass {
+            content.glassEffect(Theme.glass.interactive(), in: .capsule)
+        } else {
+            content.background(Capsule().fill(Theme.accent))
+        }
+    }
+}
+
+struct PressDim: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
     }

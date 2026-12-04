@@ -56,32 +56,30 @@ struct FeedRowView: View {
                         if marks.streaming, marks.streamingId == id {
                             StreamingText(text: text, streaming: true)
                         } else {
-                            MoreText(long: Prose.mayPassSixLines(text)) { limit in ProseText(text: text, project: project, lineLimit: limit) }
+                            ProseText(text: text, project: project)
                         }
                     }
                     .holdable(text.isEmpty ? nil : ref, marks: mk)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
-                    OutputChips(outputs: outputs, project: project)
+                    OutputChips(outputs: outputs, project: project, inThread: inThread)
                     FileChips(project: project, files: files)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier(author == "thread" ? "thread-post" : "coordinator-message")
             }
-        case .you(let id, _, let text, _, let author, let mk):
+        case .you(let id, _, let text, _, let author, let mk, let quote):
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author == "coordinator")
             } else if author == "coordinator" {
-                Text(text)
-                    .font(.scaled(size: 17))
-                    .foregroundStyle(Theme.text2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("coordinator-note")
+                // The coordinator's note to this thread: the receiving side of a relay (design system 62).
+                RelayRow(id: id, sent: false, text: text, project: project)
             } else if marks.queued.contains(id) {
                 QueuedBubble(text: text)
             } else {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
+                    if !quote.path.isEmpty { QuoteChip(path: quote.path, from: quote.startLine, to: quote.endLine) }
                     YouBubble(text: text, marks: mk, ref: ref).holdable(ref, marks: mk)
                     if mk.hasLine { MarkLine(marks: mk, ref: ref) }
                 }
@@ -93,7 +91,7 @@ struct FeedRowView: View {
             } else {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: false, author: live?.thread?.title ?? "the agent", project: project)
                 VStack(alignment: .leading, spacing: 8) {
-                    StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id)
+                    StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id, project: project)
                         .accessibilityIdentifier("agent-text")
                         .holdable(text.isEmpty ? nil : ref, marks: mk)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
@@ -152,15 +150,15 @@ struct FeedRowView: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     if !summary.isEmpty, failed || !inThread { Markdown(text: summary) }
-                    OutputChips(outputs: outputs, project: project)
+                    OutputChips(outputs: outputs, project: project, inThread: inThread)
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("finished")
             }
         case .output(_, _, let o):
-            OutputChips(outputs: [o], project: project)
-        case .brief(_, let ts, let text, let items):
-            BriefCard(name: text.isEmpty || text == "Morning brief" ? "Daily brief" : text, ts: ts, items: items)
+            OutputChips(outputs: [o], project: project, inThread: inThread)
+        case .relay(let id, _, let thread, let title, let text):
+            RelayRow(id: id, sent: true, thread: thread, title: title, text: text, project: project)
         case .turnEnd(let id, let ts, let reason):
             switch reason {
             case "", "completed", "end_turn":
@@ -202,16 +200,22 @@ struct Markdown: View {
     let text: String
 
     var body: some View {
-        Text(InlineMarkdown.parse(text))
-            .font(Theme.F.chat)
-            .lineSpacing(5)
-            .foregroundStyle(Theme.text)
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        if MarkdownBlocks.has(text) {
+            MarkdownView(text: text)
+        } else {
+            InlineMarkdown.text(text)
+                .font(Theme.F.chat)
+                .lineSpacing(2)
+                .foregroundStyle(Theme.text)
+                .tint(Theme.text)
+                .textSelection(.enabled)
+                .textRenderer(TagRenderer())
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
 
-/// Your message (design system 46): a quoted reply above the text, and your reactions hanging off its lower edge
+/// Your message (design system 46), in the accent with its ink words: a quoted reply above the text, and your reactions hanging off its lower edge
 /// when no line sits under it.
 struct YouBubble: View {
     let text: String
@@ -234,7 +238,7 @@ struct YouBubble: View {
                         }
                     }
                     .font(.scaled(size: 16))
-                    .foregroundStyle(Theme.text2)
+                    .foregroundStyle(Theme.onAccent.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .accessibilityIdentifier("quoted-reply")
@@ -242,7 +246,7 @@ struct YouBubble: View {
                 Text(text)
                     .font(Theme.F.bubble)
                     .lineSpacing(2)
-                    .foregroundStyle(Theme.text)
+                    .foregroundStyle(Theme.onAccent)
                     #if os(macOS)
                         .textSelection(.enabled)
                     #endif
@@ -250,7 +254,7 @@ struct YouBubble: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
             .frame(minHeight: 51)
-            .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.mac ? Theme.bg2 : Theme.bg3))
+            .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.accent))
             .overlay(alignment: .bottomLeading) {
                 if let m = marks, let ref, !m.hasLine, !m.chips.isEmpty {
                     ReactionRow(marks: m, ref: ref, ring: Theme.bg)
@@ -277,18 +281,27 @@ struct QuietLine: View {
     }
 }
 
+/// What a message or a thread made. A pull request the app knows is its chip; in its own thread the row under the
+/// last message has it.
 struct OutputChips: View {
     @Environment(Nav.self) private var nav
     @Environment(\.openURL) private var openURL
+    @Environment(\.gitPlace) private var place
     let outputs: [OutputVm]
     let project: String
+    var inThread = false
 
     var body: some View {
-        if !outputs.isEmpty {
+        let shown = inThread ? outputs.filter { place.pulls.opened($0) == nil } : outputs
+        if !shown.isEmpty {
             FlowChips {
-                ForEach(outputs, id: \.name) { o in
-                    Chip(title: o.name) { open(o) }
-                        .accessibilityIdentifier("output-chip")
+                ForEach(shown, id: \.name) { o in
+                    if let p = place.pulls.named(o) {
+                        PullChip(repo: p.repo, number: p.number)
+                    } else {
+                        Chip(title: o.name) { open(o) }
+                            .accessibilityIdentifier("output-chip")
+                    }
                 }
             }
         }
@@ -364,11 +377,11 @@ struct CodeBlock: View {
                             .font(.scaled(size: 12.5, design: .monospaced))
                             .lineSpacing(4)
                             .foregroundStyle(l.1 > 0 ? Theme.text : l.1 < 0 ? Theme.text3 : Theme.text2)
-                            .strikethrough(l.1 < 0, color: Color.white.opacity(0.25))
+                            .strikethrough(l.1 < 0, color: Theme.overlay(0.25))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 1.5)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(l.1 > 0 ? Color.white.opacity(0.09) : Color.clear)
+                            .background(l.1 > 0 ? Theme.overlay(0.09) : Color.clear)
                     }
                 }
                 .padding(.vertical, 8)

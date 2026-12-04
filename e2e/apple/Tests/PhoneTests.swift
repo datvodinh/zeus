@@ -49,7 +49,16 @@ final class OnboardingTests: AppCase {
         XCTAssertFalse(el("command").exists, "only the computers and Continue after approval")
         tap("continue")
 
-        // First project, then its chat.
+        // First project on one computer, then its chat.
+        see(el("coordinator-row"))
+        XCTAssertFalse(el("project-coordinator").exists)
+        if ProcessInfo.processInfo.environment["E2E_SHOTS"] == "1" {
+            try await Task.sleep(for: .seconds(1))
+            let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            a.name = "PNewProjectFirstRun"
+            a.lifetime = .keepAlways
+            add(a)
+        }
         type("project-name", "Billing web")
         tap("create-project")
         see(el("composer"))
@@ -96,15 +105,20 @@ final class ProjectsTests: AppCase {
     func testANewProjectKeepsTheNameYouTyped() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
+        // A project needs a computer for its coordinator: with one, the Coordinator row names it.
+        let host = try await broker.machine("linux-01")
         try await launch()
         tap("new-project-phone")
         see(el("new-project-sheet"))
+        see(el("coordinator-row"))
         type("project-name", "Zeus")
         tap("create-project")
         see(el("composer"))
         try await eventually("the project is saved as Zeus") { try await broker.projectNames().contains("Zeus") }
         let names = try await broker.projectNames()
         XCTAssertEqual(names.sorted(), ["Billing web", "Zeus"])
+        let zeus = try await broker.projectList().first { $0["name"] as? String == "Zeus" }
+        XCTAssertEqual(zeus?["coordinatorMachine"] as? String, host, "the new project's coordinator runs on linux-01")
     }
 
     func testRowsShowTheLastMessageAndSwipeToPinAndArchive() async throws {

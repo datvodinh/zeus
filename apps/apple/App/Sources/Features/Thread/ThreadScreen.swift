@@ -52,7 +52,7 @@ struct ThreadScreen: View {
                             last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
                             top: !nav.compact, fade: nav.compact
                         ) {
-                            FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live)
+                            FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
                         } header: { _ in
                             EmptyView()
                         }
@@ -78,7 +78,7 @@ struct ThreadScreen: View {
                     )
                     .padding(.horizontal, Theme.S.edge)
                     .padding(.top, 8)
-                    .shadow(color: .black.opacity(0.55), radius: 22, y: 18)
+                    .shadow(color: Theme.shadow.opacity(0.55), radius: 22, y: 18)
                     .transition(.scale(scale: 0.25, anchor: .topLeading).combined(with: .opacity))
                 }
             }
@@ -102,7 +102,8 @@ struct ThreadScreen: View {
                         stop: {
                             model.haptic(.stop)
                             await act("stop", undo: false)
-                        }
+                        },
+                        modelPick: modelPick(t)
                     ) { text, reply in
                         let ok =
                             await model.run(
@@ -111,8 +112,12 @@ struct ThreadScreen: View {
                                         $0.thread = id
                                         $0.text = text
                                         $0.replyTo = reply
+                                        if let q = Quotes.shared.held[id] { $0.quote = q }
                                     })) != nil
-                        if ok { model.haptic(.send) }
+                        if ok {
+                            model.haptic(.send)
+                            Quotes.shared.held[id] = nil
+                        }
                         return ok
                     }
                 }
@@ -248,7 +253,7 @@ struct ThreadScreen: View {
                         .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(Theme.glass, in: .capsule)
                     .glassEffectID("plan", in: glass)
                     .animation(.easeOut(duration: 0.2), value: n)
                     .accessibilityElement(children: .combine)
@@ -266,6 +271,22 @@ struct ThreadScreen: View {
                     PlanPanel(thread: t, steps: tv.plan, count: n, glyph: glyph, glass: glass, close: closePlan)
                         .padding(.horizontal, 8 - Theme.S.edge)
                 }
+            }
+        }
+    }
+
+    /// The model capsule: this thread's agent and model. A script, a computer-only agent and a resolved thread have none.
+    private func modelPick(_ t: ThreadVm?) -> ModelPick? {
+        guard let t, ModelPick.threadAgents.contains(t.harness), t.state != "done" else { return nil }
+        return ModelPick(harness: t.harness, model: t.model, agents: ModelPick.threadAgents) { harness, m in
+            Task {
+                await model.run(
+                    .threadSetModel(
+                        .with {
+                            $0.thread = id
+                            $0.model = m
+                            if harness != t.harness { $0.harness = harness }
+                        }))
             }
         }
     }
@@ -365,7 +386,7 @@ struct ThreadScreenFace: View {
 extension ThreadView {
     /// A thread page before its thread exists (New thread).
     static var empty: ThreadView {
-        ThreadView(thread: nil, plan: [], items: [], runs: [], screen: nil, outputs: [], session: "", loaded: true)
+        ThreadView(thread: nil, plan: [], items: [], runs: [], screen: nil, outputs: [], pulls: [], session: "", loaded: true)
     }
 }
 
@@ -402,7 +423,7 @@ struct BackCircle: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular, in: .circle)
+        .glassEffect(Theme.glass, in: .circle)
         .accessibilityLabel("Back")
         .accessibilityIdentifier("thread-back")
     }

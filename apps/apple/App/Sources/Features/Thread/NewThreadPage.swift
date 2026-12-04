@@ -11,6 +11,9 @@ struct NewThreadPage: View {
     @Environment(Nav.self) private var nav
     @Environment(\.dismiss) private var dismiss
     let project: String
+    /// What the model capsule chose before the first message; empty leaves the agent and the model to placement.
+    @State private var harness = ""
+    @State private var picked = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,7 +23,7 @@ struct NewThreadPage: View {
                     Text("New thread").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                         .padding(.horizontal, 15)
                         .frame(maxWidth: .infinity, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit, alignment: .leading)
-                        .glassEffect(.regular, in: .capsule)
+                        .glassEffect(Theme.glass, in: .capsule)
                         .accessibilityIdentifier("thread-capsule")
                     Color.clear.frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                 }
@@ -34,12 +37,20 @@ struct NewThreadPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .safeAreaBar(edge: .bottom) {
-            Composer(placeholder: "Message thread", stream: "new-thread:\(project)") { text, _ in
+            Composer(
+                placeholder: "Message thread", stream: "new-thread:\(project)",
+                modelPick: ModelPick(harness: harness, model: picked, agents: ModelPick.threadAgents) { h, m in
+                    harness = h
+                    picked = m
+                }
+            ) { text, _ in
                 let r = await model.run(
                     .threadSpawn(
                         .with {
                             $0.project = project
                             $0.goal = text
+                            $0.harness = harness
+                            $0.model = picked
                         }))
                 guard case .threadDetail(let d)? = r?.result else { return false }
                 model.haptic(.send)

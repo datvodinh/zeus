@@ -45,10 +45,17 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
+| `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
+| `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([architecture.md](architecture.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that cannot open a database, the project stays with the broker until one connects, then goes there |
+| `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([architecture.md](architecture.md#the-sealed-backup)) |
+| `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long ([architecture.md](architecture.md#the-standby-takes-over)) |
+| `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([architecture.md](architecture.md#the-standbys-copy)) |
 | `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([architecture.md](architecture.md#streams)) |
 | `-schedule-jitter` | `BROKER_SCHEDULE_JITTER` | `1m` | Random delay for schedules due on the hour |
 | `-schedule-retry` | `BROKER_SCHEDULE_RETRY` | `30s` | Delay before retrying a failed scheduled run |
 | `-checkpoint-max` | `BROKER_CHECKPOINT_MAX_BYTES` | 200 MiB | Largest checkpoint a move carries |
+| `-pull-poll` | `BROKER_PULL_POLL` | `1m` | Ask GitHub about an open pull request this often while an app shows a chat or thread that names it |
+| `-pull-idle` | `BROKER_PULL_IDLE` | `10m` | The same otherwise |
 | `-checkpoint-keep` | `BROKER_CHECKPOINT_KEEP` | `168h` | Keep a resolved thread's checkpoints this long |
 
 Optional features read the environment only:
@@ -56,6 +63,8 @@ Optional features read the environment only:
 - Email codes: `BROKER_SMTP_URL`, `BROKER_MAIL_FROM`. Without SMTP, codes go to `<data>/mail-outbox.jsonl`.
 - GitHub sign-in and the GitHub App: `BROKER_GITHUB_CLIENT_ID`, `BROKER_GITHUB_CLIENT_SECRET`, `BROKER_GITHUB_APP_ID`,
   `BROKER_GITHUB_APP_KEY_FILE` (and `BROKER_GITHUB_WEB_URL`, `BROKER_GITHUB_API_URL` for GitHub Enterprise or tests).
+  The App needs Contents and Pull requests (read and write), and Checks and Commit statuses (read) to show a pull
+  request's checks; without the last two everything else works and the apps leave the checks out.
 - Live screens: `BROKER_LIVEKIT_URL`, `BROKER_LIVEKIT_API_KEY`, `BROKER_LIVEKIT_API_SECRET`.
 - Sign in with Apple: `BROKER_APPLE_CLIENT_ID`, `BROKER_APPLE_TEAM_ID`, `BROKER_APPLE_KEY_ID`, `BROKER_APPLE_KEY_FILE`.
 - Native apps: `BROKER_APPLE_APP_IDS` (team-prefixed bundle ids, comma separated) for passkeys and the app handoff,
@@ -68,13 +77,9 @@ Run exactly **one broker process per database**: connected sockets, approval wai
 
 ## Coordinator
 
-```sh
-coordinator -broker http://127.0.0.1:8080 -token-file <data>/coordinator-token
-```
-
-The broker writes the token file on first start. Run the coordinator on the broker host; the token lets it lease
-model logins. It needs the host harness CLIs it will use (`claude` at least) on its `PATH`. See
-[coordinator.md](coordinator.md).
+The broker runs no coordinator. Each project's coordinator runs in the daemon of one of your paired machines, so
+there is nothing to start here: pair a machine ([machines.md](machines.md)) that has the host harness CLIs
+(`claude` at least) on its `PATH`. See [coordinator.md](coordinator.md#the-coordinator-machine).
 
 ## First owner
 
@@ -104,11 +109,22 @@ Apple apps list its host as the default passkey and associated-domains host (`br
 
 ## Data folder and backups
 
-`<data>` holds `ca.key`/`ca.pem`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`,
-`coordinator-token` and the mail outbox ([architecture.md](architecture.md#storage)). Back up the database and the
+`<data>` holds `ca.key`/`ca.pem`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
+and the mail outbox ([architecture.md](architecture.md#storage)). Back up the database and the
 data folder **separately** and keep the keys out of the database backup: the database alone is useless without
 `vault.key`, and together they open every secret. Losing `ca.key` means re-pairing every machine; losing `vault.key`
 means re-entering every credential; losing `blob.key` loses checkpoints.
+
+A workspace beside the first keeps the same files under `<data>/workspaces/<id>/` and its rows in a schema of its
+own (`ws_…`) in the same database, so one backup of the database and the data folder covers every workspace. Make
+one with `broker -data … -db … -public-url … workspace add "Name"` (it prints the one-time setup link); `-workspaces=false`
+(`BROKER_WORKSPACES=0`) keeps a broker to its first workspace. Such a workspace uses the broker's GitHub App only
+for repositories its owner's own GitHub connection can push to.
+
+`<data>/backups/` holds the sealed backup of each project, one file a project, when an owner turned backups on.
+They open only with that owner's recovery phrase, so copying them with the data folder gives nobody a
+conversation; keep them in your backup of the data folder, because they are what a project is restored from when
+its computers are gone.
 
 ## Upgrades
 

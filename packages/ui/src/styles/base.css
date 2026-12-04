@@ -8,12 +8,12 @@
 html,
 body {
   margin: 0;
-  background: #161618;
+  background: var(--bg);
 }
 body {
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;
-  color: #fff;
+  color: var(--l1);
   font-size: 17px;
   line-height: 22px;
   letter-spacing: -0.43px;
@@ -36,24 +36,6 @@ h3 {
   margin: 0;
 }
 .dk {
-  --bg: #161618;
-  --bg2: #232326;
-  --bg3: #2f2f33;
-  --bg4: #3d3d42;
-  --sep: rgb(84 84 88 / 55%);
-  --l1: #fff;
-  --l2: rgb(235 235 245 / 60%);
-  --l3: rgb(235 235 245 / 30%);
-  --l4: rgb(235 235 245 / 18%);
-  --fill: rgb(120 120 128 / 36%);
-  --fill2: rgb(120 120 128 / 32%);
-  --fill3: rgb(118 118 128 / 24%);
-  --fill4: rgb(118 118 128 / 18%);
-  --red: #ff453a;
-  --tint: #fff;
-  --tint-on: #000;
-  --glass: rgb(48 48 52 / 52%);
-  --glass-hi: rgb(255 255 255 / 14%);
   color: var(--l1);
 }
 .i {

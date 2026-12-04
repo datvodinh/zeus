@@ -15,8 +15,7 @@ more threads on other computers, and move to another computer between turns with
 flowchart LR
   you([You]) -->|chat, Inbox, live screen| apps[Apps<br/>iPhone · iPad · Mac · web]
   apps <-->|WebSocket /v1/ws| broker[(Broker<br/>+ Postgres)]
-  coord[Coordinator service] <-->|WebSocket /v1/coordinator| broker
-  broker <-->|mutual TLS WebSocket /v1/daemon| d1[Daemon<br/>Linux server]
+  broker <-->|mutual TLS WebSocket /v1/daemon| d1[Daemon<br/>Linux server<br/>runs the coordinator]
   broker <-->|mTLS| d2[Daemon<br/>Mac]
   broker <-->|mTLS| d3[Daemon<br/>capability node]
   d1 --> h1[Claude Code / Codex / ACP agents]
@@ -34,7 +33,7 @@ flowchart LR
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only) or `capability` (answers typed commands) | `machines` table; stream `fleet` |
 | Agent | A harness and model config (which login, which machines, how many in parallel) | `settings`; Settings > Agents |
-| Credential | A sealed secret: Claude token, API key, env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent | `credentials` table, sealed by the vault |
+| Credential | A sealed secret: API key, env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent. A harness subscription sign-in is not one: a computer of yours keeps it | `credentials` table, sealed by the vault; `shared_logins` says which computer keeps a sign-in |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
 | Output | A file, pull request, screenshot or link a thread produced | Events; the Library |
@@ -42,28 +41,31 @@ flowchart LR
 Thread states are one enum everywhere: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused`. Run states
 (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [threads.md](threads.md).
 
-Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details and
-Settings (contract section 7).
+Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details,
+Settings and the model picker you open from the input bar (contract section 7).
 
 ## Tenancy
 
-The system is **single-tenant**: one broker, one database and one data folder per owner. There is no workspace id in
-the schema, no invite flow, and no per-tenant isolation inside a broker.
+A broker serves **several workspaces**, each apart from the others by construction
+([architecture.md](architecture.md#workspaces), [ADR 0007](adr/0007-coordinator-on-your-machine.md)): its own
+schema in the database, its own data folder, its own CA and vault key, and its own server inside the broker. A
+workspace has one owner today.
 
-- The first person to open the setup link the broker prints (`<public-url>/#setup=<token>`) becomes the owner. After
-  that, sign-in only accepts the existing user (an email code is sent only to a known address).
-- The `users` table can technically hold more than one row and approvals check "a signed-in member", but nothing adds
-  a second member today. Treat every signed-in session as the owner.
-- To run Zeus for someone else, give them their own broker (their own Postgres, data folder, CA and vault key).
+- The first workspace is the one the broker starts with: the first person to open the setup link the broker prints
+  (`<public-url>/#setup=<token>`) becomes its owner.
+- The operator makes another with `broker workspace add [name]`, which prints a one-time setup link; whoever opens
+  it becomes that workspace's owner. `-workspaces=false` (`BROKER_WORKSPACES=0`) keeps a broker to its first
+  workspace. There is no open sign-up.
+- After a workspace is claimed, sign-in only accepts its existing user (an email code is sent only to a known
+  address). One person belongs to one workspace.
 
-This is deliberate for now: Zeus is a personal tool. Multi-member workspaces would need roles on approvals and
-credentials first (see [gaps.md](gaps.md)).
+Multi-member workspaces would need roles on approvals and credentials first (see [gaps.md](gaps.md)).
 
 ## What is built
 
 Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](gaps.md):
 
-- Broker, coordinator service and daemon (Go), with pairing, placement, the event log, the Inbox and policy, the
+- Broker and daemon (Go; the daemon also runs the coordinator's turns), with pairing, placement, the event log, the Inbox and policy, the
   vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens over
   LiveKit or JPEG frames, APNs pushes and signed daemon self-update.
 - Adapters for Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, plus the daemon's own computer-use agent and

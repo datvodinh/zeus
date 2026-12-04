@@ -6,10 +6,10 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/eventlog"
-	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/models"
+	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
 )
 
 // loginsHost is what the logins package may use from the rest of the broker.
@@ -24,27 +24,33 @@ func (h loginsHost) Audit(ctx context.Context, actor, action string, detail any)
 }
 
 func (h loginsHost) MachineName(ctx context.Context, id string) string {
-	return h.s.hub.MachineName(ctx, id)
+	return h.s.Hub.MachineName(ctx, id)
 }
 
-func (h loginsHost) OwnRun(ctx context.Context, d *fleet.Machine, run string) (store.Run, error) {
-	return h.s.ownRun(ctx, d, run)
+func (h loginsHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
+	return h.s.ownRunAnywhere(ctx, d, run)
+}
+
+func (h loginsHost) Run(ctx context.Context, id string) (store.Run, error) {
+	return h.s.runAnywhere(ctx, id)
+}
+
+func (h loginsHost) Thread(ctx context.Context, id string) (store.Thread, error) {
+	return h.s.threadAnywhere(ctx, id)
 }
 
 func (h loginsHost) SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread {
-	return h.s.hub.SetState(ctx, id, state, reason, fix)
+	return h.s.setThreadState(ctx, id, state, reason, fix)
 }
 
-func (h loginsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.hub.EmitState(ctx, t) }
+func (h loginsHost) SetThreadSignIn(ctx context.Context, id, signIn string) {
+	h.s.setThreadSignIn(ctx, id, signIn)
+}
 
-func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.hub.ReplacePaused(ctx) }
+func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h loginsHost) SetCredential(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
 	return h.s.credentials.Set(ctx, who, c)
-}
-
-func (h loginsHost) RevokeCredential(ctx context.Context, who auth.Identity, c *pb.CredentialRevoke) error {
-	return h.s.credentials.Revoke(ctx, who, c)
 }
 
 func (h loginsHost) ModelsChanged(ctx context.Context, harness string) {
@@ -53,8 +59,13 @@ func (h loginsHost) ModelsChanged(ctx context.Context, harness string) {
 	}
 }
 
-func (h loginsHost) HasHarness(m store.Machine, harness string) bool {
+// HasCLI: a sign-in runs, and is kept, on any of your computers that has the CLI, whatever it is paired to run.
+func (h loginsHost) HasCLI(m store.Machine, harness string) bool {
 	return slices.Contains(factsOf(m).Harnesses, harness)
+}
+
+func (h loginsHost) Hosts(ctx context.Context, machine string) int {
+	return len(machinesHost(h).HostedProjects(ctx, machine))
 }
 
 func (h loginsHost) Provider(harness, model string) string { return providerOf(harness, model) }

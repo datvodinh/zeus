@@ -5,7 +5,7 @@
 
 use std::sync::Mutex;
 
-use client_core::view::{ChatView, FleetView, InboxView, ThreadView, ThreadVm};
+use client_core::view::{ChatView, FleetView, InboxView, PullVm, ThreadView, ThreadVm};
 
 uniffi::setup_scaffolding!();
 
@@ -18,12 +18,13 @@ pub fn core_version() -> String {
 #[derive(Debug, uniffi::Error)]
 pub enum CoreError {
     BadEvent { message: String },
+    Backup { message: String },
 }
 
 impl std::fmt::Display for CoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::BadEvent { message } => f.write_str(message),
+            Self::BadEvent { message } | Self::Backup { message } => f.write_str(message),
         }
     }
 }
@@ -95,6 +96,10 @@ impl Core {
         self.core().threads(&project)
     }
 
+    pub fn pulls(&self, project: String) -> Vec<PullVm> {
+        self.core().pulls(&project)
+    }
+
     pub fn inbox(&self) -> InboxView {
         self.core().inbox()
     }
@@ -110,4 +115,54 @@ impl Core {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
+}
+
+fn backup_error(e: client_core::backup::BackupError) -> CoreError {
+    CoreError::Backup {
+        message: e.to_string(),
+    }
+}
+
+/// A new recovery phrase from sixteen random bytes (`SecRandomCopyBytes`).
+#[uniffi::export]
+pub fn phrase_new(random: Vec<u8>) -> Result<String, CoreError> {
+    client_core::backup::phrase_new(&random).map_err(backup_error)
+}
+
+/// Whether the words are a whole recovery phrase.
+#[uniffi::export]
+pub fn phrase_ok(words: String) -> bool {
+    client_core::backup::phrase_ok(&words)
+}
+
+/// Up to three words of the list that start with the letters typed.
+#[uniffi::export]
+pub fn phrase_suggest(prefix: String) -> Vec<String> {
+    client_core::backup::phrase_suggest(&prefix)
+}
+
+/// The public half of the key a phrase makes, base64.
+#[uniffi::export]
+pub fn backup_public_key(words: String) -> Result<String, CoreError> {
+    client_core::backup::public_key(&words).map_err(backup_error)
+}
+
+/// Whether the phrase opens a backup's data key.
+#[uniffi::export]
+pub fn backup_opens(words: String, project: String, sealed_key: Vec<u8>) -> bool {
+    client_core::backup::opens(&words, &project, &sealed_key)
+}
+
+/// A backup's data key, opened with the phrase and sealed for the computer that restores.
+#[uniffi::export]
+pub fn backup_restore_key(
+    words: String,
+    project: String,
+    machine: String,
+    sealed_key: Vec<u8>,
+    box_key: Vec<u8>,
+    random: Vec<u8>,
+) -> Result<Vec<u8>, CoreError> {
+    client_core::backup::restore_key(&words, &project, &machine, &sealed_key, &box_key, &random)
+        .map_err(backup_error)
 }

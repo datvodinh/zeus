@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "../../lib/cx.ts";
 import { Icon } from "../basics/Icon.tsx";
+import { Dots } from "../basics/Presence.tsx";
 import { stateWords } from "./stateWords.ts";
 
 export function ThreadCard({
@@ -36,7 +37,7 @@ export function ThreadCard({
 }
 
 function FaceFor({ state }: { state: string }) {
-  if (state === "working") return <span className="spin" />;
+  if (state === "working") return <Dots />;
   if (state === "paused") return <Icon name="pause" size="l" />;
   if (state === "failed") return <Icon name="warn" size="l" />;
   if (state === "done" || state === "review_ready") return <Icon name="check" size="l" />;

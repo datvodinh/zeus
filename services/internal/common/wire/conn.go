@@ -56,6 +56,9 @@ type Conn struct {
 	// OnRequest and OnEvent are set before Serve.
 	OnRequest Handler
 	OnEvent   EventHandler
+	// InOrder, when set, picks the requests that are handled one after another in the order they came, before
+	// the next frame is read. Their handler must not wait on this connection. Set before Serve.
+	InOrder func(*pb.Request) bool
 }
 
 // New wraps an accepted or dialed WebSocket.
@@ -151,6 +154,10 @@ func (c *Conn) Serve(ctx context.Context) error {
 				ch <- k.Res
 			}
 		case *pb.Frame_Req:
+			if c.InOrder != nil && c.InOrder(k.Req) {
+				c.handle(ctx, k.Req)
+				continue
+			}
 			go c.handle(ctx, k.Req)
 		case *pb.Frame_Event:
 			if c.OnEvent != nil {

@@ -7,9 +7,18 @@
 | `code` | Terminal agent work (`needs.kind: code`) | At least one harness CLI on `PATH`, or the script runner |
 | `computer` | Code work and computer-use work (`needs.kind: computer`) | Docker (for the Cua desktop) and a sandbox sidecar command (`-sidecar`) |
 | `capability` | Only typed commands from its commands file; never agent sessions | A commands file (`-commands`) and the node's own credentials in its environment |
+| `coordinator` | Only coordinator turns; placement gives it no agent runs | The coordinator's host harness CLI on `PATH` |
+
+A `code` or `computer` machine can run coordinators too: any approved machine but a capability node can be a
+project's coordinator machine ([coordinator.md](coordinator.md#the-coordinator-machine)). In the apps the
+`coordinator` role is the "Runs Threads" switch turned off, in Add a Machine and on the machine's page.
 
 The role, name and environment (`dev`, `staging`, `prod`) come from the setup code you created. You can change the
-environment and which agents may run there later (Machines > the machine, `machine.decide update`).
+environment, which agents may run there and the role later (Machines > the machine, `machine.decide update`).
+`machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role
+never changes. A machine that stops running threads keeps the coordinators it hosts and its runs move to your other
+machines; turned on again it takes threads at the next placement. Its tile on Machines shows the projects it hosts
+instead of a screen.
 
 ## Pairing and installing
 
@@ -69,12 +78,17 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | `-commands` | A capability node's commands file |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
 | `-update-health` | How long a new version has to connect before rollback (default 1m) |
+| `-records-url` (`DAEMON_RECORDS_URL`) | A Postgres database to keep the records of the projects this computer hosts in; without it the daemon runs its own ([Records](#records)) |
+| `-records-bin` (`DAEMON_RECORDS_BIN`) | A folder with `initdb`, `pg_ctl` and `postgres` to run in place of the pinned download |
 
 `DAEMON_NO_SANDBOX=1` turns off the bubblewrap sandbox probe.
 
-State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), the machine cert and the broker CA,
-the machine id and daemon URL, the pinned release key, `homes/<harness>` (each harness's own config and sign-ins),
-`work/<thread id>` (thread folders and worktrees), and markers such as `codex-login-offered`.
+State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), `box.key` (X25519, the key sealed
+messages for this computer open with), the machine cert and the broker CA, the machine id and daemon URL, the pinned
+release key, `kept/<harness>.json` (the shared sign-ins this computer keeps for your others,
+[agents.md](agents.md#shared-sign-ins)), `homes/<harness>` (each harness's own config and sign-ins),
+`work/<thread id>` (thread folders and worktrees), `records/` and `project/` on a computer that hosts a project
+([Records](#records)), and markers such as `codex-login-offered`.
 
 ### Connection
 
@@ -95,6 +109,72 @@ its commands. Facts are reported by the machine; placement trusts them.
 The broker adds what it sees: online or not, `activity` (`work` while a run is active on it, `idle`, `off`),
 `last_seen_ms` (its last heartbeat) and `last_active_ms` (when its latest agent run or scheduled script started or
 ended), which the iPhone shows as "Idle · 2h".
+
+### Records
+
+The computer that hosts a project keeps a database for that project's records (ADR 0007,
+`services/internal/daemon/records`). A computer that hosts nothing has none.
+
+```mermaid
+flowchart LR
+    first["First coordinator turn or relayed call<br/>(or a records folder from before)"] --> given{"-records-url given?"}
+    given -- yes --> use["Use that database"]
+    given -- no --> bin{"Postgres unpacked<br/>in the user cache?"}
+    bin -- no --> dl["Download the pinned build,<br/>check its SHA-256, unpack"]
+    bin -- yes --> init
+    dl --> init["initdb on first use,<br/>then pg_ctl start on a free loopback port"]
+    init --> schema["Bring the schema up to date,<br/>start the project side on it"]
+    use --> schema
+    schema --> ready["records: ready"]
+```
+
+- **When it opens.** With the first coordinator turn or relayed call the computer gets, and at start on a computer
+  that has a `records/` folder from before (the folder is made also when the database is one it was given, as the
+  mark that this computer keeps records). It opens in the background: a turn never waits for it.
+- **Its own Postgres.** Without `-records-url` the daemon runs PostgreSQL 17 itself. The build comes from the
+  embedded-postgres-binaries releases on Maven Central (Linux and macOS on x86-64 and arm64, Windows on x86-64), is
+  checked against a SHA-256 pinned in the daemon and unpacked once into `<user cache dir>/app-daemon`. `-records-bin`
+  runs binaries you installed instead.
+- **Where it lives.** `<state>/records/data` is the data folder, `password` the one password (0600), `postgres.log`
+  its log. It listens on `127.0.0.1` on a free port chosen at each start, has no unix socket and asks for the
+  password (`scram-sha-256`).
+- **Life.** It stops with the daemon. A daemon that died leaves it running; the next one stops that server and
+  starts its own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
+- **What it says.** `HostInfo.records` through the relay: `state` (`starting`, `ready`, `failed`), `engine`
+  ("PostgreSQL 17.12"), `managed`, `error`, `since_ms` (when this computer first made the database) and `schema`
+  (the newest migration applied). A failure is tried again after a minute.
+- **The project side runs on it.** Once the database answers, the daemon applies the same migrations the broker
+  applies to its own (`db.Up`) and starts the project side on it (`services/internal/daemon/host`): the same
+  assembly the broker runs (`internal/project/side`), with its own event log, its housekeeping every second and
+  its files in `<state>/project/blobs`. The records count as ready only after that.
+
+- **The mirror.** The project side reads your computers' rows and the workspace's settings (the settings, the
+  agents, the saved approval rules, the model lists) from its own database, and the control side owns them. So the
+  computer says hello to the broker when its project side starts and each time it connects, and the broker sends
+  it a copy: at hello, when a computer connects or leaves, at once when you change a computer or the settings in an
+  app, and within a second of any other change
+  (`services/internal/broker/homes`). The copy also says which computers are connected.
+  A change to them goes to the broker, never into the copy: the settings, agents and rules you save in an app are
+  the broker's own requests, and an "always allow" you answer on a card of such a project is sent to the broker by
+  that computer (`control.save_rule`), which sends the new copy at once.
+
+```mermaid
+sequenceDiagram
+    participant H as Computer with records
+    participant B as Broker
+    H->>B: host_frame hello {schema}
+    B->>H: host_frame mirror {machines, settings, online, paces}
+    H->>H: write the rows into its records
+    Note over B: a computer is paired, changed, connects or leaves, or a setting changes
+    B->>H: host_frame mirror (only when it differs from the last one taken)
+```
+
+When the broker runs with `-records-on-host=false`, the database holds only that mirror: the broker holds every
+project's chat, threads and the rest and answers for them. Otherwise (the default), a new project whose coordinator computer you
+chose is created in this database, a project the broker held is carried into it
+([architecture.md](architecture.md#a-project-the-broker-held)), and the broker is the road for both
+([architecture.md](architecture.md#a-project-on-its-computer)). What the project side asks the control side (leases,
+sign-ins, model lists) goes through the same tunnel (`internal/seam/remote`).
 
 ## Capability nodes
 

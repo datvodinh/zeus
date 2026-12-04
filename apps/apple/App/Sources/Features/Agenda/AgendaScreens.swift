@@ -127,11 +127,11 @@ struct SchedulesHome: View {
             if !pinned.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(pinned.enumerated()), id: \.element.id) { i, x in
-                        if i > 0 { Rectangle().fill(Theme.ink.opacity(0.1)).frame(height: 0.5).padding(.leading, 74) }
+                        if i > 0 { Rectangle().fill(Theme.onAccent.opacity(0.1)).frame(height: 0.5).padding(.leading, 74) }
                         pinnedRow(x)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.needsYou))
+                .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.accent))
                 .region("agenda-pinned")
             }
             if !done.isEmpty {
@@ -235,16 +235,16 @@ struct SchedulesHome: View {
                             if failed { MarkGlyph(mark: .failed) }
                             Text(failed ? "Failed \u{00B7} \(why)" : "Asks a question \u{00B7} \(projectName(s))")
                                 .font(Theme.F.status)
-                                .foregroundStyle(Theme.ink.opacity(0.55))
+                                .foregroundStyle(Theme.onAccent.opacity(0.85))
                                 .lineLimit(1)
                         }
                     }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.scaled(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.ink.opacity(0.35))
+                        .foregroundStyle(Theme.onAccent.opacity(0.85))
                 }
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(Theme.onAccent)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -402,7 +402,7 @@ struct RunHistory: View {
             ForEach(0..<14, id: \.self) { i in
                 let r: ScheduleRun? = i < 14 - last.count ? nil : last[i - (14 - last.count)]
                 Capsule()
-                    .fill(r.map { ["failed", "timed_out"].contains($0.state) } == true ? Theme.needsYou : Theme.bg4)
+                    .fill(r.map { ["failed", "timed_out"].contains($0.state) } == true ? Theme.accent : Theme.bg4)
                     .frame(maxWidth: .infinity)
                     .frame(height: 32)
             }

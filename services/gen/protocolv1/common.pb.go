@@ -168,7 +168,20 @@ type Project struct {
 	// No notifications except questions.
 	Muted bool `protobuf:"varint,19,opt,name=muted,proto3" json:"muted,omitempty"`
 	// Out of the list (project.list {archived: true} lists them); no notifications except questions.
-	Archived      bool `protobuf:"varint,20,opt,name=archived,proto3" json:"archived,omitempty"`
+	Archived bool `protobuf:"varint,20,opt,name=archived,proto3" json:"archived,omitempty"`
+	// The computer that runs the project's coordinator (a Machine id). Empty until one is chosen or taken.
+	CoordinatorMachine string `protobuf:"bytes,21,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`
+	// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+	// | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
+	// computer: messages wait) | restoring (it is being restored from its backup on restoring_on: messages wait)
+	CoordinatorState string `protobuf:"bytes,22,opt,name=coordinator_state,json=coordinatorState,proto3" json:"coordinator_state,omitempty"`
+	// The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
+	// coordinator's computer stays away. Empty: no standby.
+	CoordinatorStandby string `protobuf:"bytes,23,opt,name=coordinator_standby,json=coordinatorStandby,proto3" json:"coordinator_standby,omitempty"`
+	// While the project runs on its standby: the computer it returns to. Empty otherwise.
+	StandbyFor string `protobuf:"bytes,24,opt,name=standby_for,json=standbyFor,proto3" json:"standby_for,omitempty"`
+	// While the project is restored from its backup: the computer that will run it. Empty otherwise.
+	RestoringOn   string `protobuf:"bytes,25,opt,name=restoring_on,json=restoringOn,proto3" json:"restoring_on,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -343,6 +356,41 @@ func (x *Project) GetArchived() bool {
 	return false
 }
 
+func (x *Project) GetCoordinatorMachine() string {
+	if x != nil {
+		return x.CoordinatorMachine
+	}
+	return ""
+}
+
+func (x *Project) GetCoordinatorState() string {
+	if x != nil {
+		return x.CoordinatorState
+	}
+	return ""
+}
+
+func (x *Project) GetCoordinatorStandby() string {
+	if x != nil {
+		return x.CoordinatorStandby
+	}
+	return ""
+}
+
+func (x *Project) GetStandbyFor() string {
+	if x != nil {
+		return x.StandbyFor
+	}
+	return ""
+}
+
+func (x *Project) GetRestoringOn() string {
+	if x != nil {
+		return x.RestoringOn
+	}
+	return ""
+}
+
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 type LastMessage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -437,7 +485,7 @@ type Thread struct {
 	// Latest line for the card.
 	Latest string `protobuf:"bytes,9,opt,name=latest,proto3" json:"latest,omitempty"`
 	Needs  *Needs `protobuf:"bytes,10,opt,name=needs,proto3" json:"needs,omitempty"`
-	// Fixed at start (Details only).
+	// Set by the first placement, or by you (thread.spawn, thread.set_model with a harness).
 	Harness  string `protobuf:"bytes,11,opt,name=harness,proto3" json:"harness,omitempty"`
 	Provider string `protobuf:"bytes,12,opt,name=provider,proto3" json:"provider,omitempty"`
 	// Changeable to another model its harness's CLI lists.
@@ -460,7 +508,9 @@ type Thread struct {
 	PlanTotal int32 `protobuf:"varint,22,opt,name=plan_total,json=planTotal,proto3" json:"plan_total,omitempty"`
 	// The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
 	// the first plan.
-	PlanStep      string `protobuf:"bytes,23,opt,name=plan_step,json=planStep,proto3" json:"plan_step,omitempty"`
+	PlanStep string `protobuf:"bytes,23,opt,name=plan_step,json=planStep,proto3" json:"plan_step,omitempty"`
+	// What its work changes against its base, as of its last saved turn; unset before one, or without a repository.
+	Changes       *Changes `protobuf:"bytes,24,opt,name=changes,proto3" json:"changes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -649,6 +699,13 @@ func (x *Thread) GetPlanStep() string {
 	return ""
 }
 
+func (x *Thread) GetChanges() *Changes {
+	if x != nil {
+		return x.Changes
+	}
+	return nil
+}
+
 // Run is one agent execution on one machine (Details only).
 type Run struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -764,7 +821,7 @@ type Machine struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// computer | code | capability
+	// computer | code | capability | coordinator (runs coordinators only)
 	Role      string   `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
 	Env       string   `protobuf:"bytes,4,opt,name=env,proto3" json:"env,omitempty"`
 	Os        string   `protobuf:"bytes,5,opt,name=os,proto3" json:"os,omitempty"`
@@ -788,9 +845,15 @@ type Machine struct {
 	// When its last run started or ended; 0 if it never ran one.
 	LastActiveMs int64 `protobuf:"varint,18,opt,name=last_active_ms,json=lastActiveMs,proto3" json:"last_active_ms,omitempty"`
 	// The screens it can show.
-	Screen        *MachineScreen `protobuf:"bytes,19,opt,name=screen,proto3" json:"screen,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Screen *MachineScreen `protobuf:"bytes,19,opt,name=screen,proto3" json:"screen,omitempty"`
+	// It can run a project's coordinator: approved, not a capability node, and it has a coordinator host's CLI.
+	CanHost bool `protobuf:"varint,20,opt,name=can_host,json=canHost,proto3" json:"can_host,omitempty"`
+	// Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
+	HostBlocker string `protobuf:"bytes,21,opt,name=host_blocker,json=hostBlocker,proto3" json:"host_blocker,omitempty"`
+	// The projects whose coordinator runs on it (Project ids).
+	HostedProjects []string `protobuf:"bytes,22,rep,name=hosted_projects,json=hostedProjects,proto3" json:"hosted_projects,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Machine) Reset() {
@@ -952,6 +1015,27 @@ func (x *Machine) GetLastActiveMs() int64 {
 func (x *Machine) GetScreen() *MachineScreen {
 	if x != nil {
 		return x.Screen
+	}
+	return nil
+}
+
+func (x *Machine) GetCanHost() bool {
+	if x != nil {
+		return x.CanHost
+	}
+	return false
+}
+
+func (x *Machine) GetHostBlocker() string {
+	if x != nil {
+		return x.HostBlocker
+	}
+	return ""
+}
+
+func (x *Machine) GetHostedProjects() []string {
+	if x != nil {
+		return x.HostedProjects
 	}
 	return nil
 }
@@ -2440,7 +2524,7 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\"\xb1\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xb1\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -2449,7 +2533,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\xd2\x04\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xa5\x06\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2472,13 +2556,19 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x0eopen_questions\x18\x11 \x01(\x05R\ropenQuestions\x12\x16\n" +
 	"\x06pinned\x18\x12 \x01(\bR\x06pinned\x12\x14\n" +
 	"\x05muted\x18\x13 \x01(\bR\x05muted\x12\x1a\n" +
-	"\barchived\x18\x14 \x01(\bR\barchived\"\x85\x01\n" +
+	"\barchived\x18\x14 \x01(\bR\barchived\x12/\n" +
+	"\x13coordinator_machine\x18\x15 \x01(\tR\x12coordinatorMachine\x12+\n" +
+	"\x11coordinator_state\x18\x16 \x01(\tR\x10coordinatorState\x12/\n" +
+	"\x13coordinator_standby\x18\x17 \x01(\tR\x12coordinatorStandby\x12\x1f\n" +
+	"\vstandby_for\x18\x18 \x01(\tR\n" +
+	"standbyFor\x12!\n" +
+	"\frestoring_on\x18\x19 \x01(\tR\vrestoringOn\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +
 	"\x06thread\x18\x03 \x01(\tR\x06thread\x12!\n" +
 	"\fthread_title\x18\x04 \x01(\tR\vthreadTitle\x12\x13\n" +
-	"\x05at_ms\x18\x05 \x01(\x03R\x04atMs\"\xda\x04\n" +
+	"\x05at_ms\x18\x05 \x01(\x03R\x04atMs\"\x8a\x05\n" +
 	"\x06Thread\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x14\n" +
@@ -2505,7 +2595,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\bplan_now\x18\x15 \x01(\x05R\aplanNow\x12\x1d\n" +
 	"\n" +
 	"plan_total\x18\x16 \x01(\x05R\tplanTotal\x12\x1b\n" +
-	"\tplan_step\x18\x17 \x01(\tR\bplanStepJ\x04\b\x03\x10\x04\"\xea\x01\n" +
+	"\tplan_step\x18\x17 \x01(\tR\bplanStep\x12.\n" +
+	"\achanges\x18\x18 \x01(\v2\x14.protocol.v1.ChangesR\achangesJ\x04\b\x03\x10\x04\"\xea\x01\n" +
 	"\x03Run\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x18\n" +
@@ -2516,7 +2607,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x9a\x04\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x81\x05\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2538,7 +2629,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\fhost_scripts\x18\x10 \x01(\bR\vhostScripts\x12:\n" +
 	"\bcommands\x18\x11 \x03(\v2\x1e.protocol.v1.CapabilityCommandR\bcommands\x12$\n" +
 	"\x0elast_active_ms\x18\x12 \x01(\x03R\flastActiveMs\x122\n" +
-	"\x06screen\x18\x13 \x01(\v2\x1a.protocol.v1.MachineScreenR\x06screen\"|\n" +
+	"\x06screen\x18\x13 \x01(\v2\x1a.protocol.v1.MachineScreenR\x06screen\x12\x19\n" +
+	"\bcan_host\x18\x14 \x01(\bR\acanHost\x12!\n" +
+	"\fhost_blocker\x18\x15 \x01(\tR\vhostBlocker\x12'\n" +
+	"\x0fhosted_projects\x18\x16 \x03(\tR\x0ehostedProjects\"|\n" +
 	"\rMachineScreen\x12\x18\n" +
 	"\asandbox\x18\x01 \x01(\bR\asandbox\x12\x12\n" +
 	"\x04host\x18\x02 \x01(\bR\x04host\x12\x17\n" +
@@ -2719,20 +2813,22 @@ var file_protocol_v1_common_proto_goTypes = []any{
 	(*Agent)(nil),              // 17: protocol.v1.Agent
 	(*RuleInfo)(nil),           // 18: protocol.v1.RuleInfo
 	(*LeaseInfo)(nil),          // 19: protocol.v1.LeaseInfo
-	(*FileRef)(nil),            // 20: protocol.v1.FileRef
+	(*Changes)(nil),            // 20: protocol.v1.Changes
+	(*FileRef)(nil),            // 21: protocol.v1.FileRef
 }
 var file_protocol_v1_common_proto_depIdxs = []int32{
 	2,  // 0: protocol.v1.Project.last_message:type_name -> protocol.v1.LastMessage
 	0,  // 1: protocol.v1.Thread.needs:type_name -> protocol.v1.Needs
-	8,  // 2: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
-	6,  // 3: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
-	9,  // 4: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
-	20, // 5: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
-	6,  // [6:6] is the sub-list for method output_type
-	6,  // [6:6] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	20, // 2: protocol.v1.Thread.changes:type_name -> protocol.v1.Changes
+	8,  // 3: protocol.v1.Machine.commands:type_name -> protocol.v1.CapabilityCommand
+	6,  // 4: protocol.v1.Machine.screen:type_name -> protocol.v1.MachineScreen
+	9,  // 5: protocol.v1.CapabilityCommand.args:type_name -> protocol.v1.CapabilityArg
+	21, // 6: protocol.v1.Output.file:type_name -> protocol.v1.FileRef
+	7,  // [7:7] is the sub-list for method output_type
+	7,  // [7:7] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_common_proto_init() }
@@ -2741,6 +2837,7 @@ func file_protocol_v1_common_proto_init() {
 		return
 	}
 	file_protocol_v1_files_proto_init()
+	file_protocol_v1_git_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

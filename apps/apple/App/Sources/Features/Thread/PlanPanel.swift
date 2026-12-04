@@ -23,7 +23,7 @@ struct PlanPanel: View {
                 Button(action: close) {
                     Image(systemName: "xmark").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
                         .frame(width: 44, height: 44)
-                        .background(Circle().fill(Color.white.opacity(0.1)))
+                        .background(Circle().fill(Theme.overlay(0.1)))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close plan")
@@ -44,7 +44,7 @@ struct PlanPanel: View {
             .frame(height: min(CGFloat(steps.count), 8) * 46 + 20)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
+        .glassEffect(Theme.glass, in: RoundedRectangle(cornerRadius: 40, style: .continuous))
         .glassEffectID("plan", in: glass)
         .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.height < -30 { close() } })
         .accessibilityElement(children: .contain)
@@ -66,7 +66,7 @@ struct PlanRow: View {
                 if done {
                     Image(systemName: "checkmark").font(.scaled(size: 11, weight: .bold)).foregroundStyle(Theme.text2)
                         .frame(width: 20, height: 20)
-                        .background(Circle().fill(Color.white.opacity(0.12)))
+                        .background(Circle().fill(Theme.overlay(0.12)))
                 } else if now {
                     Circle().fill(Theme.text).frame(width: 10, height: 10)
                         .background(

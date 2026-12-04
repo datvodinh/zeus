@@ -6,7 +6,7 @@ import (
 
 	"github.com/go-webauthn/webauthn/webauthn"
 
-	"example.com/app/services/internal/broker/db/gen/store"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 func (a *Auth) stepUpBegin(w http.ResponseWriter, r *http.Request) {

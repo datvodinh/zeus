@@ -3,8 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Agent activity (design spec "Agent activity v1"): only the newest item moves, nothing shifts the layout, and
-/// red marks only failures.
+/// Agent activity (design spec "Agent activity v1", presence in design system 63): only the newest item moves,
+/// nothing shifts the layout, nothing spins, and red marks only failures.
 enum Act {
     static func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -98,27 +98,6 @@ enum Act {
     }
 }
 
-/// The white arc over a faint track, one turn every 0.9 s; still under Reduce Motion.
-struct Spinner: View {
-    var size: CGFloat = Theme.mac ? 11 : 14
-    var line: CGFloat = Theme.mac ? 1.5 : 1.7
-    @Environment(\.accessibilityReduceMotion) private var reduce
-
-    var body: some View {
-        TimelineView(.animation(paused: reduce)) { tl in
-            let turn = reduce ? 0 : tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 0.9) / 0.9
-            ZStack {
-                Circle().stroke(Theme.text4, lineWidth: line)
-                Circle().trim(from: 0, to: 0.25)
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(turn * 360 - 90))
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 /// A light sweep across l3 text, 1.8 s; plain l2 under Reduce Motion or when off.
 struct Shimmer: ViewModifier {
     var on = true
@@ -135,7 +114,7 @@ struct Shimmer: ViewModifier {
                     .overlay {
                         LinearGradient(
                             stops: [
-                                .init(color: .clear, location: 0.4), .init(color: .white, location: 0.5),
+                                .init(color: .clear, location: 0.4), .init(color: Theme.text, location: 0.5),
                                 .init(color: .clear, location: 0.6)
                             ],
                             startPoint: UnitPoint(x: x, y: 0.5), endPoint: UnitPoint(x: x + 1, y: 0.5)
@@ -151,38 +130,48 @@ extension View {
     func shimmer(_ on: Bool = true) -> some View { modifier(Shimmer(on: on)) }
 }
 
-/// Thinking, or the stalled line: spinner, label, and the elapsed time from 3 s. It waits 400 ms before showing.
+/// The presence bubble at the end of a running turn (design system 63): the dots alone while the agent thinks, the
+/// running step where no tool row shows it, "To Fix currency" while a message is on its way, and after 30 s without
+/// output the computer and the time. It waits 400 ms before showing and keeps its place and height in every state.
 struct ActivityLine: View {
     let since: Int64
-    var label = "Thinking"
+    /// The call that is running, where the feed draws no tool rows.
+    var step = ""
+    var sendingTo = ""
     var waitingOn = ""
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { tl in
             let ms = Int64(tl.date.timeIntervalSince1970 * 1000) - since
-            let stalled = ms > 30000
-            HStack(spacing: 8) {
-                if stalled {
-                    Text("No output for \(Act.span(ms))" + (waitingOn.isEmpty ? "" : " · waiting on \(waitingOn)"))
-                        .font(.scaled(size: Theme.mac ? 13 : 15))
-                        .foregroundStyle(Theme.text3)
-                } else {
-                    Spinner()
-                    Text(label).font(.scaled(size: Theme.mac ? 13 : 15)).shimmer()
-                }
-                Spacer(minLength: 8)
-                if !stalled {
-                    Text(Act.elapsed(ms))
-                        .font(.scaled(size: Theme.mac ? 12 : 13).monospacedDigit())
-                        .foregroundStyle(Theme.text3)
-                        .contentTransition(.numericText())
-                }
-            }
-            .frame(height: 24)
-            .opacity(ms < 400 ? 0 : 1)
+            let state = Self.state(ms: ms, step: step, sendingTo: sendingTo, waitingOn: waitingOn)
+            PresenceBubble(state.mode, label: state.label)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(ms < 400 && step.isEmpty ? 0 : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(state.spoken)
         }
-        .accessibilityElement(children: .combine)
         .accessibilityIdentifier("activity-line")
+    }
+
+    static func state(ms: Int64, step: String, sendingTo: String, waitingOn: String) -> (mode: PresenceMode, label: String, spoken: String) {
+        if !step.isEmpty { return (.tool, step, step) }
+        if ms > 30000 {
+            let label = (waitingOn.isEmpty ? "" : "\(waitingOn) \u{00B7} ") + Act.span(ms)
+            return (.wait, label, "No output for \(Act.span(ms))" + (waitingOn.isEmpty ? "" : ", waiting on \(waitingOn)"))
+        }
+        if !sendingTo.isEmpty { return (.send, "To \(sendingTo)", "Sending to \(sendingTo)") }
+        return (.think, "", "Thinking")
+    }
+}
+
+/// The turn stopped on a question: the one bubble that takes the accent.
+struct WaitingBubble: View {
+    var body: some View {
+        PresenceBubble(.ask, label: "Waiting for you")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Waiting for you")
+            .accessibilityIdentifier("waiting-for-you")
     }
 }
 
@@ -226,26 +215,27 @@ struct ThoughtRow: View {
 struct StreamingText: View {
     let text: String
     let streaming: Bool
+    var project = ""
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         // A text still streaming changes with every word, so only a finished one is worth keeping parsed.
-        let attr =
-            streaming
-            ? (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text)
-            : InlineMarkdown.parse(text)
         Group {
             if streaming {
+                let words = InlineMarkdown.chips(InlineMarkdown.styled(text, code: Theme.chatSize - (Theme.mac ? 2 : 3)))
                 TimelineView(.animation(paused: reduce)) { tl in
                     let p = reduce ? 0.6 : (sin(tl.date.timeIntervalSinceReferenceDate / 1.2 * 2 * .pi) + 1) / 2
-                    Text("\(Text(attr))\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(.white.opacity(0.3 + 0.7 * p)))")
+                    Text("\(words)\(Text(verbatim: " ●").font(.scaled(size: Theme.mac ? 9 : 11)).foregroundColor(Theme.text.opacity(0.3 + 0.7 * p)))")
+                        .textRenderer(TagRenderer())
                 }
+            } else if MarkdownBlocks.has(text) {
+                MarkdownView(text: text, project: project)
             } else {
-                Text(attr)
+                NamedText(text: text, project: project)
             }
         }
         .font(Theme.F.chat)
-        .lineSpacing(Theme.mac ? 5 : 4)
+        .lineSpacing(Theme.mac ? 4 : 2)
         .foregroundStyle(Theme.text)
         #if os(macOS)
             .textSelection(.enabled)
@@ -288,7 +278,7 @@ struct FailureBlock: View {
                 HStack(spacing: 7) {
                     MarkGlyph(mark: .failed)
                     Text("Failed").foregroundStyle(Theme.text)
-                    Text(Fmt.clock(ts)).font(Theme.mono(14)).foregroundStyle(Theme.text2)
+                    Text(Fmt.clock(ts)).monospacedDigit().foregroundStyle(Theme.text2)
                 }
                 .font(.scaled(size: Theme.mac ? 12 : 14, weight: .semibold))
             }
@@ -318,7 +308,7 @@ struct FailureBlock: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: Theme.mac ? 12 : Theme.R.card, style: .continuous)
-                .fill(Theme.mac ? Color.white.opacity(0.06) : Theme.bg2)
+                .fill(Theme.mac ? Theme.overlay(0.06) : Theme.bg2)
         )
         #if os(iOS)
             .sensoryFeedback(.warning, trigger: ts)

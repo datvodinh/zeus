@@ -74,7 +74,9 @@ export function MachinesScreen({ id }: { id?: string }) {
         sub={
           sel.role === "capability"
             ? `Node · ${envWord[sel.env] ?? sel.env}`
-            : `${envWord[sel.env] ?? sel.env} · ${activityOf(sel) === "work" ? "working" : activityOf(sel) === "idle" ? "idle" : "asleep"}`
+            : sel.role === "coordinator"
+              ? `Coordinator · ${stateWord(sel)}`
+              : `${envWord[sel.env] ?? sel.env} · ${activityOf(sel) === "work" ? "working" : activityOf(sel) === "idle" ? "idle" : "asleep"}`
         }
         left={!wide && <Back to="/machines" />}
         right={wide ? toolbar : undefined}
@@ -92,7 +94,7 @@ export function MachinesScreen({ id }: { id?: string }) {
               <span className="col" style={{ minWidth: 0 }}>
                 <b>{m.name}</b>
                 <small>
-                  {envWord[m.env] ?? m.env} · {stateWord(m)}
+                  {m.role === "coordinator" ? stateWord(m) : `${envWord[m.env] ?? m.env} · ${stateWord(m)}`}
                 </small>
               </span>
             </button>
@@ -115,7 +117,13 @@ function stateWord(m: MachineVm): string {
   if (m.status === "pending") return "Waiting for approval";
   const a = activityOf(m);
   if (m.role === "capability") return a === "off" ? "Asleep" : "Idle";
+  if (m.role === "coordinator") return a === "off" ? "Asleep" : hostedWord(m);
   return a === "work" ? "Working" : a === "idle" ? "Ready" : "Asleep";
+}
+
+function hostedWord(m: MachineVm): string {
+  const n = m.hostedProjects.length;
+  return n === 1 ? "1 project" : `${n} projects`;
 }
 
 function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
@@ -132,6 +140,23 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
               {m.commands.length} {m.commands.length === 1 ? "command" : "commands"}
             </span>
             <Pill label="Node" />
+          </>
+        }
+        onClick={() => navigate(`/machines/${m.id}`)}
+      />
+    );
+  if (m.role === "coordinator")
+    return (
+      <MachineCard
+        name={m.name}
+        state={activityOf(m) === "off" ? "off" : "idle"}
+        subtitle={stateWord(m)}
+        screen={
+          <>
+            <span className="t-t2" data-testid="coordinator-face">
+              {hostedWord(m)}
+            </span>
+            <Pill label="Coordinator" />
           </>
         }
         onClick={() => navigate(`/machines/${m.id}`)}

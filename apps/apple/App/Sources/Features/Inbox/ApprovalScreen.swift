@@ -438,7 +438,7 @@ struct PasteCodeField: View {
                 Button {
                     Task { await send() }
                 } label: {
-                    if busy { Spinner(size: 14, line: 1.6) } else { Text("Connect") }
+                    if busy { Dots(size: 5, ink: Theme.text) } else { Text("Connect") }
                 }
                 .buttonStyle(.pillPrimary)
                 .disabled(busy || code.trimmingCharacters(in: .whitespaces).isEmpty)

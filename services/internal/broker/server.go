@@ -3,37 +3,33 @@ package broker
 import (
 	"context"
 	"crypto/tls"
-	"embed"
-	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
-	"example.com/app/services/internal/broker/blob"
-	"example.com/app/services/internal/broker/db/gen/store"
-	"example.com/app/services/internal/broker/eventlog"
+	"example.com/app/services/internal/broker/backup"
+	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/github"
+	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/broker/pairing"
 	"example.com/app/services/internal/broker/push"
-	"example.com/app/services/internal/broker/web"
-	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/broker/standby"
+	"example.com/app/services/internal/db"
+	"example.com/app/services/internal/db/gen/store"
+	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/blob"
 )
 
 // Config is the broker's runtime configuration.
@@ -61,6 +57,19 @@ type Config struct {
 	// HandBack is how long a desktop you drive stays yours once the app goes to the background or quiet.
 	HandBack    time.Duration
 	ApprovalTTL time.Duration
+	// StandbyEvery is how often a project that keeps changing is copied to its standby computer (30 s when zero).
+	StandbyEvery time.Duration
+	// StandbyAfter is how long a project's computer stays away before its standby takes the project over (2 min
+	// when zero).
+	StandbyAfter time.Duration
+	// BackupEvery is how often a project that keeps changing is backed up again (10 min when zero).
+	BackupEvery time.Duration
+	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
+	RelayTimeout time.Duration
+	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
+	// project side runs (ADR 0007); the broker binary turns it on unless told not to. Off: a new project's records
+	// are in the broker's database, and those the broker holds stay.
+	RecordsOnHost bool
 	// How long ask_user waits for a quick answer before the agent goes on.
 	QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
@@ -84,35 +93,47 @@ type Config struct {
 	AppIDs []string
 	// APNs for approval pushes to the apps. The .p8 key file stays on the broker; URL overrides the Apple host.
 	APNsKeyFile, APNsKeyID, APNsTeamID, APNsURL string
+	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
+	// how often otherwise.
+	PullPoll, PullIdle time.Duration
 	// LoginRenewEvery is the longest a shared sign-in goes without the keeper renewing it.
 	LoginRenewEvery time.Duration
+	// Workspaces lets a setup link the operator made (`broker workspace add`) claim a workspace beside the first.
+	Workspaces bool
 }
 
-// Server is the broker.
+// Server is one workspace of the broker: its people's requests, its computers and its rows, apart from every
+// other workspace's (its own schema, data folder, CA and vault key). The Host owns the listeners and sign-in.
 type Server struct {
 	features
-	cfg Config
-	// lastMemoryTick throttles memoryTick, lastFilesUpkeep the hourly files pass (housekeeping goroutine only).
-	lastMemoryTick, lastFilesUpkeep time.Time
-	pool                            *pgxpool.Pool
-	q                               *store.Queries
-	log                             *eventlog.Log
-	ca                              *pairing.CA
-	auth                            *auth.Auth
-	lease                           *lease.Leaser
-	logger                          *slog.Logger
-	gh                              *github.App
-	blobs                           *blob.Store
-	apns                            *push.APNs
+	cfg    Config
+	pool   *pgxpool.Pool
+	q      *store.Queries
+	log    *eventlog.Log
+	ca     *pairing.CA
+	auth   *auth.Auth
+	lease  *lease.Leaser
+	logger *slog.Logger
+	gh     *github.App
+	blobs  *blob.Store
+	apns   *push.APNs
+	moves  *moves
+	// standby keeps each project's copy on its standby computer current.
+	standby *standby.Service
+	// backups keeps a sealed backup of each project.
+	backups *backup.Service
+	// workspace is the workspace this server is, and owner the person it belongs to ("" until it is claimed).
+	workspace string
+	first     bool
+	owner     func(ctx context.Context) string
+	// leaf is the daemon listener's certificate for this workspace's computers.
+	leaf *tls.Certificate
+	// app and dmn serve this workspace's signed-in requests and its computers.
+	app, dmn http.Handler
 }
 
-//go:embed all:db/migrations
-var migrationsFS embed.FS
-
-// New opens the database, runs migrations and loads keys.
-//
-//nolint:gocritic // hugeParam: called once at start
-func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) {
+// Defaults fills the timing knobs that were left at zero.
+func (cfg *Config) Defaults() {
 	if cfg.HeartbeatEvery == 0 {
 		cfg.HeartbeatEvery = 15 * time.Second
 	}
@@ -121,6 +142,15 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	}
 	if cfg.HandBack == 0 {
 		cfg.HandBack = 120 * time.Second
+	}
+	if cfg.BackupEvery == 0 {
+		cfg.BackupEvery = 10 * time.Minute
+	}
+	if cfg.StandbyAfter == 0 {
+		cfg.StandbyAfter = 2 * time.Minute
+	}
+	if cfg.StandbyEvery == 0 {
+		cfg.StandbyEvery = 30 * time.Second
 	}
 	if cfg.MoveAfter == 0 {
 		cfg.MoveAfter = time.Minute
@@ -143,11 +173,32 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	if cfg.ScheduleRetryBackoff == 0 {
 		cfg.ScheduleRetryBackoff = 30 * time.Second
 	}
+}
+
+// Shared is what every workspace of a broker has in common: sign-in, the GitHub App, push, and who a workspace
+// belongs to.
+type Shared struct {
+	Auth   *auth.Auth
+	GitHub *github.App
+	APNs   *push.APNs
+	Logger *slog.Logger
+	// Owner is the person a workspace belongs to, "" while nobody claimed it.
+	Owner func(ctx context.Context, workspace string) string
+	// First is the broker's first workspace: its operator's own.
+	First string
+}
+
+// Open opens one workspace: its schema in the database, its data folder and its keys. cfg is the broker's with
+// the workspace's own database URL and data folder.
+//
+//nolint:gocritic // hugeParam: called once for a workspace
+func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server, error) {
+	logger := h.Logger.With("workspace", workspace)
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return nil, err
 	}
 	if cfg.Migrate {
-		if err := migrate(cfg.DatabaseURL); err != nil {
+		if err := Migrate(cfg.DatabaseURL); err != nil {
 			return nil, fmt.Errorf("migrate: %w", err)
 		}
 	}
@@ -164,155 +215,84 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*Server, error) 
 	if err != nil {
 		return nil, err
 	}
-	setupToken, err := readOrCreate(filepath.Join(cfg.DataDir, "owner-setup-token"), ids.Token(12))
-	if err != nil {
-		return nil, err
-	}
-	coordToken, err := readOrCreate(filepath.Join(cfg.DataDir, "coordinator-token"), ids.Token(24))
-	if err != nil {
-		return nil, err
-	}
-	pu, err := url.Parse(cfg.PublicURL)
-	if err != nil {
-		return nil, err
-	}
-	a, err := auth.New(q, auth.Config{
-		RPID: pu.Hostname(), Origins: []string{strings.TrimRight(cfg.PublicURL, "/")},
-		SetupToken: setupToken, Secure: pu.Scheme == "https", PublicURL: cfg.PublicURL,
-		Mail: auth.SMTPMailer(cfg.SMTPURL, cfg.MailFrom), MailOutbox: filepath.Join(cfg.DataDir, "mail-outbox.jsonl"),
-		GitHub: auth.GitHubConfig{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL},
-		Apple:  auth.AppleConfig{ClientID: cfg.AppleClientID, TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, KeyFile: cfg.AppleKeyFile, URL: cfg.AppleURL},
-		AppIDs: cfg.AppIDs,
-	})
-	if err != nil {
-		return nil, err
-	}
-	apns, err := push.New(cfg.APNsKeyFile, cfg.APNsKeyID, cfg.APNsTeamID, cfg.APNsURL)
-	if err != nil {
-		return nil, err
-	}
+	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now (ADR 0007).
+	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
 	blobs, err := blob.Open(filepath.Join(cfg.DataDir, "blobs"))
 	if err != nil {
 		return nil, err
 	}
-	gh, err := github.Load(cfg.GitHubAppID, cfg.GitHubAppKeyFile, cfg.GitHubAPIURL, cfg.GitHubWebURL)
-	if err != nil {
+	s := &Server{
+		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs,
+		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
+	}
+	s.features = newFeatures(s, cfg, pool, q)
+	s.moves = newMoves(s)
+	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
+	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, backup.Hooks{
+		Online: s.online.Is,
+		Open:   s.moves.open,
+		Take: func(ctx context.Context, p homes.Held, madeMs int64) error {
+			return s.standby.TakeOver(ctx, p, false, madeMs)
+		},
+	}, logger)
+	s.Projects.AssignAvatars(ctx)
+	if s.leaf, err = s.daemonCert(); err != nil {
 		return nil, err
 	}
-	a.OnGitHubToken = func(ctx context.Context, _ string, token string) error {
-		return leaser.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
-	}
-	s := &Server{
-		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: a, lease: leaser, logger: logger, gh: gh, blobs: blobs, apns: apns,
-	}
-	s.features = newFeatures(s, cfg, pool, q, coordToken)
-	s.projects.AssignAvatars(ctx)
-	if n, _ := q.CountUsers(ctx); n == 0 {
-		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
-		logger.Info("no owner yet: open the setup link to claim this workspace", "url", strings.TrimRight(cfg.PublicURL, "/")+"/#setup="+setupToken)
-	}
+	s.app, s.dmn = s.appHandler(), s.daemonHandler()
 	return s, nil
 }
 
-func readOrCreate(path, fresh string) (string, error) {
-	if b, err := os.ReadFile(path); err == nil {
-		return strings.TrimSpace(string(b)), nil
-	}
-	if err := os.WriteFile(path, []byte(fresh+"\n"), 0o600); err != nil {
-		return "", err
-	}
-	return fresh, nil
+// Migrate brings the schema a database URL names to the newest version.
+func Migrate(dsn string) error {
+	_, err := db.Up(dsn)
+	return err
 }
 
-func migrate(dsn string) error {
-	cfg, err := pgx.ParseConfig(dsn)
-	if err != nil {
-		return err
-	}
-	db := stdlib.OpenDB(*cfg)
-	defer func() { _ = db.Close() }()
-	sub, err := fs.Sub(migrationsFS, "db/migrations")
-	if err != nil {
-		return err
-	}
-	goose.SetBaseFS(sub)
-	goose.SetLogger(goose.NopLogger())
-	if err := goose.SetDialect("postgres"); err != nil {
-		return err
-	}
-	return goose.Up(db, ".")
-}
-
-// Run serves both listeners until ctx ends.
-func (s *Server) Run(ctx context.Context) error {
-	_ = s.q.RequeueRunningWakes(ctx)
-	appSrv := &http.Server{Addr: s.cfg.HTTPAddr, Handler: s.appMux(), ReadHeaderTimeout: 10 * time.Second}
-	dmn, err := s.daemonServer()
-	if err != nil {
-		return err
-	}
-	errc := make(chan error, 2)
-	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
-	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
-	go s.coordinator.Loop(ctx)
+// Run starts the workspace's own work: its timers, and what it does for the computers that connect.
+func (s *Server) Run(ctx context.Context) {
+	s.Start(ctx)
 	go s.housekeeping(ctx)
-	s.logger.Info("broker listening", "app", s.cfg.HTTPAddr, "daemon", s.cfg.DaemonAddr)
-	select {
-	case <-ctx.Done():
-	case err := <-errc:
-		return err
-	}
-	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	_ = appSrv.Shutdown(sctx)
-	_ = dmn.Shutdown(sctx)
-	s.pool.Close()
-	return nil
 }
 
-func serve(_ *http.Server, f func() error) error {
-	if err := f(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return err
-	}
-	return nil
+// Close lets go of the workspace's database.
+func (s *Server) Close() { s.pool.Close() }
+
+// App serves the signed-in requests of this workspace's people, and Daemon its computers.
+func (s *Server) App() http.Handler    { return s.app }
+func (s *Server) Daemon() http.Handler { return s.dmn }
+
+// Leaf is the certificate the daemon listener answers this workspace's computers with, and Pin the fingerprint of
+// the CA it comes from: a computer names its workspace by it.
+func (s *Server) Leaf() *tls.Certificate { return s.leaf }
+func (s *Server) Pin() string            { return s.ca.Fingerprint() }
+
+// Installs serves the install scripts and the daemon binaries, which are the same for every workspace.
+func (s *Server) Installs() *fleet.Installs { return s.installs }
+
+// PutGitHubToken keeps the repository token from Connect GitHub in this workspace's vault.
+func (s *Server) PutGitHubToken(ctx context.Context, token string) error {
+	return s.lease.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
 }
 
-func (s *Server) appMux() http.Handler {
+// appHandler serves the signed-in requests of this workspace's people.
+func (s *Server) appHandler() http.Handler {
 	mux := http.NewServeMux()
-	s.auth.Routes(mux)
-	mux.Handle("GET /v1/ws", s.auth.Require(http.HandlerFunc(s.gateway.Serve)))
-	mux.Handle("GET /v1/threads/{id}/cover", s.auth.Require(http.HandlerFunc(s.covers.Serve)))
-	mux.Handle("GET /v1/threads/{id}/steps/{index}", s.auth.Require(http.HandlerFunc(s.steps.Shot)))
-	mux.Handle("POST /v1/files/{project}/upload", s.auth.Require(http.HandlerFunc(s.files.Upload)))
-	mux.Handle("GET /v1/files/{project}/raw", s.auth.Require(http.HandlerFunc(s.files.Download)))
-	mux.Handle("GET /v1/files/{project}/thumb", s.auth.Require(http.HandlerFunc(s.files.Thumb)))
-	mux.HandleFunc("GET /v1/coordinator", s.coordinator.Serve)
-	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
-	mux.Handle("GET /v1/install.sh", http.HandlerFunc(s.installs.Script))
-	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(s.installs.PowerShell))
-	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(s.installs.Download))
-	if s.cfg.WebDir != "" {
-		mux.Handle("GET /", web.New(s.cfg.WebDir))
+	mux.HandleFunc("GET /v1/ws", s.gateway.Serve)
+	for pattern, h := range s.AppRoutes() {
+		mux.Handle(pattern, s.onItsComputer(false, h))
 	}
-	return securityHeaders(mux)
+	mux.HandleFunc("GET /v1/backups/{project}", s.backups.Download)
+	return mux
 }
 
-func securityHeaders(h http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "same-origin")
-		w.Header().Set("X-Frame-Options", "DENY")
-		h.ServeHTTP(w, r)
-	})
-}
-
-func (s *Server) daemonServer() (*http.Server, error) {
+// daemonCert is the certificate the daemon listener answers this workspace's computers with, from its own CA.
+func (s *Server) daemonCert() (*tls.Certificate, error) {
 	u, err := url.Parse(s.cfg.DaemonURL)
 	if err != nil {
 		return nil, err
 	}
-	hosts := []string{u.Hostname(), "localhost", "127.0.0.1"}
-	certPEM, key, err := s.ca.ServerCert(hosts)
+	certPEM, key, err := s.ca.ServerCert([]string{u.Hostname(), "localhost", "127.0.0.1"})
 	if err != nil {
 		return nil, err
 	}
@@ -320,36 +300,26 @@ func (s *Server) daemonServer() (*http.Server, error) {
 	if blk == nil {
 		return nil, errors.New("server certificate is not PEM")
 	}
-	leaf := tls.Certificate{Certificate: [][]byte{blk.Bytes, s.ca.Cert.Raw}, PrivateKey: key}
+	return &tls.Certificate{Certificate: [][]byte{blk.Bytes, s.ca.Cert.Raw}, PrivateKey: key}, nil
+}
+
+// daemonHandler serves this workspace's computers: pairing, the daemon socket and what a computer fetches.
+func (s *Server) daemonHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
 	mux.HandleFunc("GET /v1/daemon", s.daemons.Serve)
-	mux.HandleFunc("PUT /v1/checkpoints/{run}", s.checkpoints.Put)
-	mux.HandleFunc("GET /v1/checkpoints/{run}", s.checkpoints.Get)
-	mux.HandleFunc("GET /v1/files/{run}", s.files.RunList)
-	mux.HandleFunc("GET /v1/files/{run}/raw", s.files.RunGet)
-	mux.HandleFunc("PUT /v1/files/{run}/raw", s.files.RunPut)
-	mux.HandleFunc("DELETE /v1/files/{run}/raw", s.files.RunDelete)
+	for pattern, h := range s.MachineRoutes() {
+		mux.Handle(pattern, s.onItsComputer(true, h))
+	}
 	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
-	return &http.Server{
-		Addr:              s.cfg.DaemonAddr,
-		Handler:           mux,
-		ReadHeaderTimeout: 10 * time.Second,
-		TLSConfig: &tls.Config{
-			MinVersion:   tls.VersionTLS13,
-			Certificates: []tls.Certificate{leaf},
-			// Pairing has no client certificate yet; /v1/daemon requires one and verifies it in the handler,
-			// so a machine that was away past its 24 h certificate can still come back and renew it.
-			ClientAuth: tls.RequestClientCert,
-		},
-	}, nil
+	return mux
 }
 
 // housekeeping marks machines offline, moves runs off machines that stay away and expires approvals.
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
-	var lastCompact, lastRelease, lastRenew time.Time
+	var lastRelease, lastRenew time.Time
 	renewCheck := min(time.Minute, max(time.Second, s.cfg.LoginRenewEvery/4))
 	for {
 		select {
@@ -358,11 +328,16 @@ func (s *Server) housekeeping(ctx context.Context) {
 		case <-t.C:
 		}
 		s.daemons.CheckHeartbeats(ctx)
-		s.inbox.Expire(ctx)
-		s.schedules.Tick(ctx)
-		s.coordinator.BriefTick(ctx)
-		s.memoryTick(ctx)
-		s.checkpoints.Sweep(ctx)
+		own := s.homes.Own()
+		s.Tick(ctx)
+		own()
+		s.homes.Sync(ctx)
+		if s.cfg.RecordsOnHost {
+			// A project the broker still holds goes to its coordinator's computer once it can.
+			go s.moves.Pass(ctx)
+			go s.standby.Pass(ctx)
+			go s.backups.Pass(ctx)
+		}
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)
@@ -371,43 +346,17 @@ func (s *Server) housekeeping(ctx context.Context) {
 			lastRenew = time.Now()
 			s.logins.Renew(ctx)
 		}
-		if time.Since(lastCompact) > time.Hour {
-			lastCompact = time.Now()
-			s.compactEvents(ctx)
-		}
-	}
-}
-
-// compactEvents shrinks events older than the retention window to what their stream folds to (eventlog.Compact):
-// a thread still replays the same messages, tool summaries, outputs and approvals for as long as it exists.
-func (s *Server) compactEvents(ctx context.Context) {
-	n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention))
-	if err != nil {
-		s.logger.Error("compact events", "err", err)
-	}
-	if n > 0 {
-		s.logger.Info("compacted events", "rows", n)
 	}
 }
 
 func (s *Server) audit(ctx context.Context, actor, action string, detail any) {
-	b, _ := json.Marshal(detail)
-	_ = s.q.Audit(ctx, store.AuditParams{Actor: actor, Action: action, Detail: b})
+	s.Audit(ctx, actor, action, detail)
 }
 
-var (
-	jsonIn  = protojson.UnmarshalOptions{DiscardUnknown: true}
-	jsonOut = protojson.MarshalOptions{}
-)
+var jsonOut = protojson.MarshalOptions{}
 
 func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
-	out, err := s.log.Append(ctx, stream, ev)
-	if err != nil {
-		s.logger.Error("append event", "stream", stream, "err", err)
-		return ev
-	}
-	if project, ok := strings.CutPrefix(stream, "chat:"); ok {
-		s.projects.Changed(ctx, project, false)
-	}
-	return out
+	return s.Emit(ctx, stream, ev)
 }
+
+func (s *Server) settings(ctx context.Context) *pb.Settings { return s.Settings(ctx) }

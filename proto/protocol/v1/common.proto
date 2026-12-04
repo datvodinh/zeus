@@ -5,6 +5,7 @@ syntax = "proto3";
 package protocol.v1;
 
 import "protocol/v1/files.proto";
+import "protocol/v1/git.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
 
@@ -63,6 +64,19 @@ message Project {
   bool muted = 19;
   // Out of the list (project.list {archived: true} lists them); no notifications except questions.
   bool archived = 20;
+  // The computer that runs the project's coordinator (a Machine id). Empty until one is chosen or taken.
+  string coordinator_machine = 21;
+  // ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
+  // | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
+  // computer: messages wait) | restoring (it is being restored from its backup on restoring_on: messages wait)
+  string coordinator_state = 22;
+  // The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
+  // coordinator's computer stays away. Empty: no standby.
+  string coordinator_standby = 23;
+  // While the project runs on its standby: the computer it returns to. Empty otherwise.
+  string standby_for = 24;
+  // While the project is restored from its backup: the computer that will run it. Empty otherwise.
+  string restoring_on = 25;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -91,7 +105,7 @@ message Thread {
   // Latest line for the card.
   string latest = 9;
   Needs needs = 10;
-  // Fixed at start (Details only).
+  // Set by the first placement, or by you (thread.spawn, thread.set_model with a harness).
   string harness = 11;
   string provider = 12;
   // Changeable to another model its harness's CLI lists.
@@ -115,6 +129,8 @@ message Thread {
   // The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
   // the first plan.
   string plan_step = 23;
+  // What its work changes against its base, as of its last saved turn; unset before one, or without a repository.
+  Changes changes = 24;
 }
 
 // Run is one agent execution on one machine (Details only).
@@ -135,7 +151,7 @@ message Run {
 message Machine {
   string id = 1;
   string name = 2;
-  // computer | code | capability
+  // computer | code | capability | coordinator (runs coordinators only)
   string role = 3;
   string env = 4;
   string os = 5;
@@ -160,6 +176,12 @@ message Machine {
   int64 last_active_ms = 18;
   // The screens it can show.
   MachineScreen screen = 19;
+  // It can run a project's coordinator: approved, not a capability node, and it has a coordinator host's CLI.
+  bool can_host = 20;
+  // Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
+  string host_blocker = 21;
+  // The projects whose coordinator runs on it (Project ids).
+  repeated string hosted_projects = 22;
 }
 
 // MachineScreen is what Machines > computer > Screen offers.

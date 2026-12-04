@@ -37,7 +37,7 @@ struct AddMachineSheet: View {
         .padding(.top, 10)
         .padding(.horizontal, Theme.S.edge)
         .ignoresSafeArea(.container, edges: .bottom)
-        .environment(\.groupFill, Color.white.opacity(0.07))
+        .environment(\.groupFill, Theme.overlay(0.07))
         .environment(\.inSheet, true)
         .addMachineSize()
         .region("add-machine-sheet")

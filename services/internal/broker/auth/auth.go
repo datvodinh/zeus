@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -19,8 +18,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"example.com/app/services/internal/broker/db/gen/store"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/who"
+	"example.com/app/services/internal/db/gen/store"
 )
 
 // CookieName holds the web session token.
@@ -30,7 +30,6 @@ const CookieName = "app_session"
 type Auth struct {
 	q          *store.Queries
 	wa         *webauthn.WebAuthn
-	setupToken string
 	secure     bool
 	cfg        Config
 	mu         sync.Mutex
@@ -40,24 +39,29 @@ type Auth struct {
 	redeems    map[string]redeem
 	// deviceChallenges holds one open device-key challenge per session (key: the session's token hash).
 	deviceChallenges map[string]deviceChallenge
+	// claimed is the workspace an email address claims, from the code's start to its finish.
+	claimed map[string]string
 	// OnGitHubToken stores the repository token from Connect GitHub (the broker puts it in the vault).
 	OnGitHubToken func(ctx context.Context, userID, token string) error
 }
 
 type ceremony struct {
-	data    webauthn.SessionData
-	userID  string
-	name    string
-	expires time.Time
-	stepUp  bool
+	// workspace is the one a new owner claims.
+	workspace string
+	data      webauthn.SessionData
+	userID    string
+	name      string
+	expires   time.Time
+	stepUp    bool
 }
 
 // Config for the relying party.
 type Config struct {
-	RPID       string
-	Origins    []string
-	SetupToken string
-	Secure     bool
+	RPID    string
+	Origins []string
+	// Claim is the workspace a setup link's token claims: one that nobody signs in to yet.
+	Claim  func(ctx context.Context, token string) (workspace string, ok bool)
+	Secure bool
 	// PublicURL is the app origin, for OAuth redirects.
 	PublicURL string
 	// Mail sends sign-in codes. Nil writes them to MailOutbox (a 0600 file the operator reads).
@@ -77,7 +81,7 @@ func New(q *store.Queries, cfg Config) (*Auth, error) {
 		return nil, err
 	}
 	return &Auth{
-		q: q, wa: wa, setupToken: cfg.SetupToken, secure: cfg.Secure, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{},
+		q: q, wa: wa, secure: cfg.Secure, claimed: map[string]string{}, cfg: cfg, ceremonies: map[string]ceremony{}, oauth: map[string]oauthState{},
 		tickets: map[string]ticket{}, redeems: map[string]redeem{}, deviceChallenges: map[string]deviceChallenge{},
 	}, nil
 }
@@ -113,12 +117,7 @@ func (a *Auth) loadUser(ctx context.Context, id string) (*user, error) {
 }
 
 // Identity is the signed-in user.
-type Identity struct {
-	UserID string
-	Name   string
-	// Session is the web session's token hash, for step-up checks.
-	Session []byte
-}
+type Identity = who.Identity
 
 type ctxKey struct{}
 
@@ -139,7 +138,7 @@ func (a *Auth) Check(r *http.Request) (Identity, bool) {
 	if err != nil || !row.MfaOk {
 		return Identity{}, false
 	}
-	return Identity{UserID: row.UserID, Name: row.Name, Session: h}, true
+	return Identity{UserID: row.UserID, Name: row.Name, Workspace: row.WorkspaceID, Session: h}, true
 }
 
 // partial is a session that passed its first factor and still needs the passkey.
@@ -242,6 +241,7 @@ func (a *Auth) registerBegin(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	ctx := r.Context()
 	var u *user
+	var workspace string
 	if id, ok := a.Check(r); ok {
 		var err error
 		if u, err = a.loadUser(ctx, id.UserID); err != nil {
@@ -249,16 +249,12 @@ func (a *Auth) registerBegin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		n, err := a.q.CountUsers(ctx)
-		if err != nil {
-			httpErr(w, err)
-			return
-		}
-		if n > 0 {
-			http.Error(w, "this workspace already has an owner; sign in", http.StatusForbidden)
-			return
-		}
-		if a.setupToken == "" || subtle.ConstantTimeCompare([]byte(strings.TrimSpace(req.SetupToken)), []byte(a.setupToken)) != 1 {
+		var ok bool
+		if workspace, ok = a.claim(ctx, req.SetupToken); !ok {
+			if a.ownerCount(ctx) > 0 {
+				http.Error(w, "this workspace already has an owner; sign in", http.StatusForbidden)
+				return
+			}
 			http.Error(w, "the setup token is wrong", http.StatusForbidden)
 			return
 		}
@@ -273,7 +269,7 @@ func (a *Auth) registerBegin(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, err)
 		return
 	}
-	cid := a.save(ceremony{data: *data, userID: u.id, name: u.name})
+	cid := a.save(ceremony{data: *data, userID: u.id, name: u.name, workspace: workspace})
 	a.ceremonyCookie(w, cid)
 	writeJSON(w, opts)
 }
@@ -303,11 +299,11 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 	var codes []string
 	first := isNew
 	if isNew {
-		if n, _ := a.q.CountUsers(ctx); n > 0 {
+		if !a.unclaimed(ctx, c.workspace) {
 			http.Error(w, "this workspace already has an owner", http.StatusForbidden)
 			return
 		}
-		if err := a.q.CreateUser(ctx, store.CreateUserParams{ID: u.id, Name: u.name}); err != nil {
+		if err := a.q.CreateUser(ctx, store.CreateUserParams{ID: u.id, Name: u.name, WorkspaceID: c.workspace}); err != nil {
 			httpErr(w, err)
 			return
 		}

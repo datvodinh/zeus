@@ -1,5 +1,5 @@
 .cmdbox {
-  background: rgb(255 255 255 / 7%);
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
   border-radius: 20px;
   padding: 14px 16px;
   font-family: var(--mono);
@@ -9,7 +9,7 @@
   word-break: break-all;
 }
 .cmdbox b {
-  color: #fff;
+  color: var(--l1);
   font-weight: 600;
 }
 .stepsheet {
@@ -21,7 +21,7 @@
   overflow: hidden;
 }
 .stepsheet .mgrp {
-  background: rgb(255 255 255 / 7%);
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
   border-radius: 20px;
 }
 .shead {

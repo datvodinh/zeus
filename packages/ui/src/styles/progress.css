@@ -13,7 +13,7 @@
   background: var(--l2);
 }
 .steps i.n {
-  background: #fff;
+  background: var(--l1);
 }
 .steps i.e {
   background: var(--red);
@@ -27,6 +27,6 @@
 .pbar i {
   display: block;
   height: 100%;
-  background: #fff;
+  background: var(--l1);
   border-radius: 2px;
 }

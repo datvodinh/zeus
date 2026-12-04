@@ -2,6 +2,9 @@ package daemon
 
 import (
 	"context"
+	"crypto/ecdh"
+	"crypto/ed25519"
+	"crypto/x509"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -18,9 +21,13 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
+	"example.com/app/services/internal/common/sealbox"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/daemon/coordinator"
 	"example.com/app/services/internal/daemon/desktops"
+	"example.com/app/services/internal/daemon/host"
 	"example.com/app/services/internal/daemon/logins"
+	"example.com/app/services/internal/daemon/records"
 	"example.com/app/services/internal/daemon/runner"
 	"example.com/app/services/internal/daemon/update"
 	"example.com/app/services/internal/harness"
@@ -50,6 +57,10 @@ type Config struct {
 	Commands []Command
 	// HealthAfter is how long a new version has to connect before it is rolled back.
 	HealthAfter time.Duration
+	// RecordsURL is a database for the records of the projects this computer hosts; empty has the daemon run its own.
+	RecordsURL string
+	// RecordsBin holds Postgres binaries to run in place of the pinned download.
+	RecordsBin string
 }
 
 // Daemon is one machine's connection to the broker.
@@ -68,6 +79,14 @@ type Daemon struct {
 	desks *desktops.Set
 	// runner holds the agent runs.
 	runner *runner.Runner
+	// coord runs the coordinator turns of the projects this computer hosts.
+	coord *coordinator.Service
+	// relayed remembers the relay tokens this computer answered.
+	relayed relayed
+	// records is the database of the projects this computer hosts.
+	records *records.Service
+	// host is the project side this computer runs on those records.
+	host *host.Service
 }
 
 // New prepares a paired daemon.
@@ -97,6 +116,13 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
 	}, log, d.logins, d.desks, runnerHost{d})
+	d.coord = coordinator.New(coordinator.Config{
+		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
+	}, log)
+	d.host = host.New(filepath.Join(st.Dir, "project"), d.call, log)
+	d.host.Box = func() *ecdh.PrivateKey { return st.box }
+	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
+	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
 	return d, nil
 }
@@ -144,6 +170,12 @@ func osName() string {
 // Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over.
 func (d *Daemon) Run(ctx context.Context) error {
 	d.logins.SetLife(ctx)
+	// A computer that hosted a project before opens its records at once; a new host opens them with its first turn.
+	if d.records.Exists() {
+		d.records.Ensure(ctx)
+	}
+	defer d.records.Close()
+	defer d.host.Close()
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -253,7 +285,15 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_Challenge:
 		go d.hello(ctx, conn, k.Challenge.Nonce)
 	case *pb.Event_RunAssigned:
-		go d.runner.Start(ctx, k.RunAssigned)
+		// Taken in order with what follows: a message for the run that comes next must find it.
+		d.runner.Start(ctx, k.RunAssigned)
+	case *pb.Event_Wake:
+		d.records.Ensure(d.logins.Life())
+		go d.coord.RunWake(ctx, conn, k.Wake)
+	case *pb.Event_RelayRequest:
+		go d.relay(ctx, conn, k.RelayRequest)
+	case *pb.Event_HostFrame:
+		d.host.Got(ctx, k.HostFrame)
 	case *pb.Event_RunInput:
 		go d.runner.Input(k.RunInput)
 	case *pb.Event_RunCancel:
@@ -274,6 +314,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		}
 	case *pb.Event_RunPushBranch:
 		go d.runner.PushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
+	case *pb.Event_DiffGet:
+		go d.runner.Diff(context.WithoutCancel(ctx), k.DiffGet)
 	case *pb.Event_DaemonUpdate:
 		go d.updater.Offer(d.logins.Life(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:
@@ -286,6 +328,10 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		d.logins.OnRenew(k.LoginRenew)
 	case *pb.Event_LoginUpdated:
 		d.logins.OnUpdated(k.LoginUpdated)
+	case *pb.Event_LoginSeal:
+		d.logins.OnSeal(k.LoginSeal)
+	case *pb.Event_LoginKeep:
+		d.logins.OnKeep(k.LoginKeep)
 	case *pb.Event_ModelsProbe:
 		go d.logins.OnModelsProbe(d.logins.Life(), k.ModelsProbe)
 	case *pb.Event_ScreenInput:
@@ -298,6 +344,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_DaemonHello{DaemonHello: &pb.DaemonHello{
 		Signature: d.st.sign(nonce), Version: common.Version, Facts: d.Facts(),
+		BoxKey: d.st.box.PublicKey().Bytes(), BoxSig: sealbox.SignKey(d.st.key, d.st.box.PublicKey().Bytes()),
 	}}})
 	if err != nil {
 		d.log.Error("hello refused", "err", err)
@@ -320,6 +367,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	d.updater.MarkHealthy()
 	go d.logins.OfferCodex()
+	go d.host.Hello(ctx)
 	go d.heartbeat(ctx, conn, every)
 }
 
@@ -348,7 +396,7 @@ type updateHost struct{ d *Daemon }
 
 func (h updateHost) HTTPClient() (*http.Client, string, error) { return h.d.httpClient() }
 
-func (h updateHost) Busy() int { return h.d.runner.Count() }
+func (h updateHost) Busy() int { return h.d.runner.Count() + h.d.coord.Count() }
 
 // desktopsHost is what desktops need from the daemon.
 type desktopsHost struct{ d *Daemon }
@@ -364,6 +412,13 @@ type loginsHost struct{ d *Daemon }
 
 func (h loginsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	return h.d.call(ctx, req)
+}
+
+func (h loginsHost) Box() *ecdh.PrivateKey          { return h.d.st.box }
+func (h loginsHost) CA() (*x509.Certificate, error) { return h.d.st.caCert() }
+func (h loginsHost) CheckToken(token string, call []byte) error {
+	_, err := h.d.checkToken(token, call)
+	return err
 }
 
 // runnerHost is what runs need from the daemon.

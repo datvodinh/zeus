@@ -1,40 +1,93 @@
 import SwiftUI
 import Tokens
 
-/// The iPhone design system v1 (design/tokens.json, group native): flat gray content, Liquid Glass on what you touch,
-/// white only for what needs you, SF Pro for words and Geist Mono for numbers that change, commands and code.
+/// The iPhone design system (design/tokens.json, group native): flat gray content, Liquid Glass on what you touch,
+/// the accent only for what waits for you and the one main action, SF Pro for words and Geist Mono for numbers that
+/// change, commands and code. Every color has a dark and a light value and the mode on screen picks; this file, the
+/// generated tokens and `Tokens/Palette.swift` are the only places a color value is written (the Swift lint keeps
+/// `.white`, `.black` and `Color(red:)` out of every other file).
 public enum Theme {
-    public static let bg = Tokens.nativeColorBg
-    public static let bg2 = Tokens.nativeColorBg2
-    public static let bg3 = Tokens.nativeColorBg3
-    public static let bg4 = Tokens.nativeColorBg4
-    public static let text = Tokens.nativeColorText
-    public static let text2 = Tokens.nativeColorText2
-    public static let text3 = Tokens.nativeColorText3
-    public static let text4 = Tokens.nativeColorText4
-    public static let sep = Tokens.nativeColorSep
-    public static let fill = Tokens.nativeColorFill
-    public static let fill3 = Tokens.nativeColorFill3
-    public static let fill4 = Tokens.nativeColorFill4
-    public static let danger = Tokens.nativeColorDanger
-    public static let code = Tokens.nativeColorCode
+    public static let bg = Color(light: Tokens.nativeLightBg, dark: Tokens.nativeColorBg)
+    public static let bg2 = Color(light: Tokens.nativeLightBg2, dark: Tokens.nativeColorBg2)
+    public static let bg3 = Color(light: Tokens.nativeLightBg3, dark: Tokens.nativeColorBg3)
+    public static let bg4 = Color(light: Tokens.nativeLightBg4, dark: Tokens.nativeColorBg4)
+    public static let text = Color(light: Tokens.nativeLightText, dark: Tokens.nativeColorText)
+    public static let text2 = Color(light: Tokens.nativeLightText2, dark: Tokens.nativeColorText2)
+    public static let text3 = Color(light: Tokens.nativeLightText3, dark: Tokens.nativeColorText3)
+    public static let text4 = Color(light: Tokens.nativeLightText4, dark: Tokens.nativeColorText4)
+    public static let sep = Color(light: Tokens.nativeLightSep, dark: Tokens.nativeColorSep)
+    public static let fill = Color(light: Tokens.nativeLightFill, dark: Tokens.nativeColorFill)
+    public static let fill3 = Color(light: Tokens.nativeLightFill3, dark: Tokens.nativeColorFill3)
+    public static let fill4 = Color(light: Tokens.nativeLightFill4, dark: Tokens.nativeColorFill4)
+    public static let danger = Color(light: Tokens.nativeLightDanger, dark: Tokens.nativeColorDanger)
+    public static let code = Color(light: Tokens.nativeLightCode, dark: Tokens.nativeColorCode)
     /// The cover terminal's ground, and the five tones of the generated art (covers use the first four).
-    public static let terminal = Tokens.nativeColorTerminal
-    public static let art = [Tokens.nativeColorArt1, Tokens.nativeColorArt2, Tokens.nativeColorArt3, Tokens.nativeColorArt4, Tokens.nativeColorArt5]
+    public static let terminal = Color(light: Tokens.nativeLightTerminal, dark: Tokens.nativeColorTerminal)
+    public static let art = [
+        Color(light: Tokens.nativeLightArt1, dark: Tokens.nativeColorArt1), Color(light: Tokens.nativeLightArt2, dark: Tokens.nativeColorArt2),
+        Color(light: Tokens.nativeLightArt3, dark: Tokens.nativeColorArt3), Color(light: Tokens.nativeLightArt4, dark: Tokens.nativeColorArt4),
+        Color(light: Tokens.nativeLightArt5, dark: Tokens.nativeColorArt5)
+    ]
     /// Text bars on the white plate in the Inbox's empty scene.
-    public static let artPlateLine = Tokens.nativeColorArtPlateLine
-    public static let macInspector = Tokens.nativeColorMacInspector
-    public static let macGroup = Tokens.nativeColorMacGroup
-    public static let macRowOn = Tokens.nativeColorMacRowOn
-    public static let macLine = Tokens.nativeColorMacLine
+    public static let artPlateLine = Color(light: Tokens.nativeLightArtPlateLine, dark: Tokens.nativeColorArtPlateLine)
+    /// Git's state marks (design system 55), and a diff's lines. Counts are never colored.
+    public static let gitOpen = Color(light: Tokens.nativeLightGitOpen, dark: Tokens.nativeColorGitOpen)
+    public static let gitMerged = Color(light: Tokens.nativeLightGitMerged, dark: Tokens.nativeColorGitMerged)
+    public static let gitClosed = Color(light: Tokens.nativeLightGitClosed, dark: Tokens.nativeColorGitClosed)
+    public static let diffAdded = Color(light: Tokens.nativeLightDiffAdded, dark: Tokens.nativeColorDiffAdded)
+    public static let diffRemoved = Color(light: Tokens.nativeLightDiffRemoved, dark: Tokens.nativeColorDiffRemoved)
+    public static let macInspector = Color(light: Tokens.nativeLightMacInspector, dark: Tokens.nativeColorMacInspector)
+    public static let macGroup = Color(light: Tokens.nativeLightMacGroup, dark: Tokens.nativeColorMacGroup)
+    public static let macRowOn = Color(light: Tokens.nativeLightMacRowOn, dark: Tokens.nativeColorMacRowOn)
+    public static let macLine = Color(light: Tokens.nativeLightMacLine, dark: Tokens.nativeColorMacLine)
+    /// The page of a drawn stand-in screen (a picture of a web page): content, so it is the same in both modes.
     public static let screenPage = Color(red: 0.949, green: 0.949, blue: 0.969)
-    /// The only white surface: what needs you. Ink is the text on it.
-    public static let needsYou = Tokens.nativeColorNeedsYou
-    public static let ink = Tokens.nativeColorInk
+    /// The accent: what waits for you, the one main button of a screen, Send with something to send and the
+    /// recommended row. White in dark and near-black in light unless the person chose a color (Account > Appearance).
+    /// Never a state, a second action, a toggle, text or anything destructive (design system, Accent rule).
+    public static var accent: Color { Appearance.shared.accent.fill }
+    /// Text and glyphs on the accent.
+    public static let onAccent = AccentChoice.onFill
+    /// Tinted glass: second actions, small buttons and a capsule that marks a state that is on. Never the accent.
+    public static let tint = Color(light: Tokens.nativeLightTint, dark: Tokens.nativeColorTint)
+    /// The dim behind a sheet or a held message.
+    public static let dim = Color(light: Tokens.nativeLightDim, dark: Tokens.nativeColorDim)
+    /// A soft shadow under something that floats. On the white page of light mode a third of it is enough: the full
+    /// black that lifts a panel off dark gray would smudge white.
+    public static let shadow = Color(light: Tokens.nativeLightShadow.opacity(0.32), dark: Tokens.nativeColorShadow)
+    /// Liquid Glass for bars, menus and floating panels. In light it carries a breath of gray (5%, far under the
+    /// 20% the design system allows), so glass has an edge on a white page instead of vanishing into it; in dark it
+    /// is the system's glass untouched.
+    public static var glass: Glass { .regular.tint(glassTint) }
+    static let glassTint = Color(light: Tokens.nativeLightOverlay.opacity(0.05), dark: Tokens.nativeColorOverlay.opacity(0))
+    /// A mask's opaque part (only its alpha is used).
+    public static let mask = Tokens.nativeColorShadow
+    /// The page beside a picture in Full Screen, and text on it: dark in both modes.
+    public static let alwaysBg = Tokens.nativeColorAlwaysBg
+    public static let alwaysText = Tokens.nativeColorAlwaysText
+    /// Text over a live picture's own scrim (a tag on a screen): light in both modes, because the scrim is dark.
+    public static let onPicture = Tokens.nativeColorAlwaysText
+    /// The scrim under a tag on a live picture.
+    public static let pictureScrim = Tokens.nativeColorAlwaysBg.opacity(0.6)
+    /// The × on the failed mark: white in dark, the page color in light.
+    public static let onDanger = Color(light: Tokens.nativeLightBg, dark: Tokens.nativeColorSwitchKnobOff)
+    /// A switch's knob, on and off.
+    public static let knobOn = Color(light: Tokens.nativeLightSwitchKnob, dark: Tokens.nativeColorSwitchKnob)
+    public static let knobOff = Color(light: Tokens.nativeLightSwitchKnobOff, dark: Tokens.nativeColorSwitchKnobOff)
+
+    /// A project's own icon color (design/icons.json): data, not a theme color.
+    public static func icon(_ hex: String?) -> Color { Color(hex: hex ?? "#A1A1AA") }
+
+    /// A faint fill over the page: white at `n` in dark, black at half of `n` in light (wells, the + and mic circles,
+    /// chips, tracks). `Theme.overlay(0.07)` is the sheet well.
+    public static func overlay(_ n: Double) -> Color {
+        Color(light: Tokens.nativeLightOverlay.opacity(n / 2), dark: Tokens.nativeColorOverlay.opacity(n))
+    }
+
     /// Search fields and chips.
-    public static let field = Tokens.nativeColorFill3
-    public static let onTrack = Tokens.nativeColorSwitchOn
-    public static let offTrack = Tokens.nativeColorSwitchOff
+    public static let field = Color(light: Tokens.nativeLightFill3, dark: Tokens.nativeColorFill3)
+    public static let onTrack = Color(light: Tokens.nativeLightSwitchOn, dark: Tokens.nativeColorSwitchOn)
+    public static let offTrack = Color(light: Tokens.nativeLightSwitchOff, dark: Tokens.nativeColorSwitchOff)
 
     /// A group's fill: bg2 on screens, bg3 inside sheets.
     public static let group = bg2
@@ -84,6 +137,10 @@ public enum Theme {
         TextScale.shared.roomy ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
     }
 
+    /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad. On the Mac it is written 18,
+    /// which the Mac's 0.9 scale draws at 17 points (mac-spec).
+    public static var chatSize: CGFloat { Self.mac ? 18 : 21 }
+
     public enum F {
         public static var largeTitle: Font { Font.scaled(size: 34, weight: .bold) }
         public static var title1: Font { Font.scaled(size: 28, weight: .bold) }
@@ -100,8 +157,9 @@ public enum Theme {
         public static var header: Font { Font.scaled(size: 13, weight: .semibold) }
         public static var mono: Font { Font.scaled(size: Theme.mac ? 12.5 : 15, design: .monospaced) }
         public static var monoBody: Font { Font.scaled(size: Theme.mac ? 13 : 17, design: .monospaced) }
-        public static var chat: Font { Font.scaled(size: Theme.mac ? 14 : 19) }
-        public static var bubble: Font { Font.scaled(size: Theme.mac ? 14 : 19) }
+        /// Chat text is one size everywhere: the coordinator's and an agent's words, your message, the composer.
+        public static var chat: Font { Font.scaled(size: Theme.chatSize) }
+        public static var bubble: Font { Font.scaled(size: Theme.chatSize) }
         /// Card and row names, status lines, section labels and tab labels.
         public static var name: Font { Font.scaled(size: Theme.mac ? 13 : 17, weight: .semibold) }
         public static var status: Font { Font.scaled(size: Theme.mac ? 12 : 14) }
@@ -153,15 +211,6 @@ extension View {
     /// The flat gray screen behind lists, forms and scroll views (never the system's black); bg2 inside sheets.
     public func screen() -> some View {
         modifier(ScreenFill())
-    }
-
-    /// A sheet's own background.
-    public func sheetBackground() -> some View {
-        #if os(iOS)
-            presentationBackground(Theme.bg2)
-        #else
-            background(Theme.bg2)
-        #endif
     }
 
     /// A full sheet: bg2 behind, bg3 groups (the Mac keeps its translucent groups).
@@ -320,7 +369,7 @@ extension View {
 }
 
 extension Color {
-    /// A color from "#RRGGBB" (design/icons.json palette).
+    /// A color from "#RRGGBB": a project's own icon color from design/icons.json, which is data, not a theme color.
     public init(hex: String) {
         let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0xA1A1AA
         self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)

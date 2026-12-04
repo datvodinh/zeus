@@ -1,0 +1,138 @@
+/* The model capsule in the composer and its popover (design system 59). */
+.mcapbox {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.mcap {
+  height: 28px;
+  max-width: 180px;
+  border-radius: 14px;
+  padding: 0 11px;
+  background: rgb(var(--ov) / calc(10% * var(--ovk)));
+  color: var(--l2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mcap:hover,
+.mcap[aria-expanded="true"] {
+  color: var(--l1);
+}
+.mpop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 300px;
+  max-height: min(420px, 60vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  padding: 5px;
+  background: color-mix(in srgb, var(--bg3) 88%, transparent);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  box-shadow:
+    inset 0 0.5px 0 rgb(var(--hi) / 18%),
+    0 0 0 0.5px rgb(var(--ov) / calc(10% * var(--ovk))),
+    0 16px 40px rgb(var(--shade) / calc(60% * var(--shk)));
+  z-index: 70;
+}
+.mpophead {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  flex: none;
+}
+.mpophead .popup {
+  color: var(--l2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mpopnote {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--l2);
+}
+.mpoplist {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 0;
+  overflow-y: auto;
+  border-top: 0.5px solid rgb(var(--ov) / calc(12% * var(--ovk)));
+}
+.mpoplist button {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  text-align: left;
+  font-size: 13px;
+}
+.mpoplist button:hover,
+.mpoplist button:focus-visible {
+  background: rgb(var(--ov) / calc(10% * var(--ovk)));
+  outline: none;
+}
+.mpoplist button > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mpoplist b {
+  font-weight: 400;
+}
+.mpoplist small {
+  color: var(--l2);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 699px) {
+  .mcap {
+    height: 32px;
+    border-radius: 16px;
+    max-width: 124px;
+    font-size: 14px;
+  }
+  .mpop {
+    width: min(320px, calc(100vw - 40px));
+    left: 0;
+    right: auto;
+  }
+  /* A phone-width bar with a capsule is two rows (design system 60): the words, then plus, the capsule and Send. */
+  .composer:has(.mcapbox) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding: 8px 6px 6px 8px;
+  }
+  .composer:has(.mcapbox) .cabove {
+    order: -2;
+  }
+  .composer:has(.mcapbox) textarea {
+    order: -1;
+    flex: 1 0 100%;
+    padding: 2px 6px;
+  }
+  .composer:has(.mcapbox) .mcapbox {
+    margin-right: auto;
+  }
+  .mpoplist button {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .mpoplist small {
+    font-size: 14px;
+  }
+}

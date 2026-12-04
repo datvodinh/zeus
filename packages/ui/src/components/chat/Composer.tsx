@@ -1,14 +1,20 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon } from "../basics/Icon.tsx";
 
 export function Composer({
   placeholder = "Message",
   onSend,
   disabled,
+  above,
+  accessory,
 }: {
   placeholder?: string;
   onSend: (text: string) => Promise<void> | void;
   disabled?: boolean;
+  /** What the message is about, over the text. */
+  above?: ReactNode;
+  /** A control at the end of the field, before Send (the model capsule). */
+  accessory?: ReactNode;
 }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,12 +31,13 @@ export function Composer({
   };
   return (
     <form
-      className="composer glass"
+      className={above ? "composer glass tall" : "composer glass"}
       onSubmit={(e) => {
         e.preventDefault();
         void send();
       }}
     >
+      {above && <div className="cabove">{above}</div>}
       <span className="cplus" aria-hidden="true">
         <Icon name="plus" size="s" />
       </span>
@@ -48,6 +55,7 @@ export function Composer({
           }
         }}
       />
+      {accessory}
       {draft.trim() && (
         <button type="submit" className="csend" aria-label="Send" disabled={busy}>
           <Icon name="up" size="s" />
