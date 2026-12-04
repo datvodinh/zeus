@@ -167,6 +167,15 @@ func (m *Machine) Run() {
 	m.Proc = Start(m.t, "daemon-"+m.Name, m.bin, m.env, append([]string{"run"}, m.args...)...)
 }
 
+// Reach points the machine at another daemon URL (stop its daemon first, run it after).
+func (m *Machine) Reach(daemonURL string) {
+	m.t.Helper()
+	p := Start(m.t, "reach-"+m.Name, m.bin, m.env, "reach", "-state", m.State, daemonURL)
+	if err := p.Wait(10 * time.Second); err != nil {
+		m.t.Fatalf("reach %s: %v\n%s", daemonURL, err, p.Output())
+	}
+}
+
 // SetScenario replaces the fake harness script (read at each harness start).
 func (m *Machine) SetScenario(s string) {
 	if err := os.WriteFile(m.Scenario, []byte(s), 0o600); err != nil {

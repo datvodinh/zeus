@@ -21,6 +21,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
+	"example.com/app/services/internal/common/reach"
 	"example.com/app/services/internal/common/sealbox"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/daemon/coordinator"
@@ -221,7 +222,7 @@ func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 		return err
 	}
 	dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	ws, _, err := websocket.Dial(dctx, wsURL(d.st.DaemonURL)+"/v1/daemon", &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: tc}}}) //nolint:bodyclose // the websocket owns the response body
+	ws, _, err := websocket.Dial(dctx, reach.SocketURL(d.st.DaemonURL)+"/v1/daemon", &websocket.DialOptions{HTTPClient: &http.Client{Transport: reach.Transport(d.st.DaemonURL, tc)}}) //nolint:bodyclose // the websocket owns the response body
 	cancel()
 	if err != nil {
 		return err
@@ -436,7 +437,5 @@ func (d *Daemon) httpClient() (*http.Client, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	u := strings.TrimSuffix(d.st.DaemonURL, "/")
-	u = strings.Replace(strings.Replace(u, "wss://", "https://", 1), "ws://", "http://", 1)
-	return &http.Client{Transport: &http.Transport{TLSClientConfig: tc}, Timeout: 10 * time.Minute}, u, nil
+	return &http.Client{Transport: reach.Transport(d.st.DaemonURL, tc), Timeout: 10 * time.Minute}, reach.Base(d.st.DaemonURL), nil
 }

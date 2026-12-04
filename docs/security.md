@@ -131,6 +131,11 @@ sequenceDiagram
 - The machine key is Ed25519, created on first run and kept in `<state>/machine.key` (0600, directory 0700). The
   client certificate carries the same key, so the socket is mutual TLS **and** each connect proves the key again by
   signing a fresh nonce.
+- Behind a tunnel or proxy that ends TLS, a machine runs that same mutual TLS inside a WebSocket on the public
+  address (`via+` daemon URL, [run-a-broker.md](run-a-broker.md#machines-through-the-public-address)). The tunnel
+  carries ciphertext between the machine and the broker: it holds no key of either, so it cannot read the socket,
+  pose as a machine or pose as the broker to one. The pinned CA, not the public host's web certificate, is what a
+  machine trusts.
 - Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
   reconnect (it must still prove the key) and get a new one.
 - You approve a new machine either on its Inbox card or from Machines. On the Inbox card a production machine needs

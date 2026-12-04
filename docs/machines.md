@@ -59,6 +59,7 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | Command | What |
 | --- | --- |
 | `daemon pair <daemon-url> <code#fingerprint>` | Pair this machine |
+| `daemon reach <daemon-url>` | Change the URL a paired machine reaches the broker at (restart it after). Key, certificate and identity stay |
 | `daemon run` | Connect and take work |
 | `daemon version` | Print the version |
 | `daemon hook`, `daemon mcp`, `daemon api-key`, `daemon git-credential`, `daemon egress-bridge` | Helpers each harness session starts; they call back on the run's unix socket. Not for people |
@@ -92,6 +93,9 @@ release key, `kept/<harness>.json` (the shared sign-ins this computer keeps for 
 
 ### Connection
 
+A daemon URL is `https://host:port` (the broker's daemon port) or `via+https://host` (the broker's public address:
+the same TLS connection inside a WebSocket at `/v1/via`, for a broker behind a tunnel,
+[run-a-broker.md](run-a-broker.md#machines-through-the-public-address)).
 The daemon keeps one WebSocket to `<daemon-url>/v1/daemon` over mutual TLS, answers the broker's challenge, and then
 sends a heartbeat every 15 seconds listing the runs it holds. The broker marks it offline after two missed
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each

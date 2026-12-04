@@ -6,9 +6,11 @@ LiveKit for live screens.
 
 ```mermaid
 flowchart LR
-  phone([Apps]) -- HTTPS --> tls[TLS proxy<br/>tailscale serve, Caddy, nginx]
+  phone([Apps]) -- HTTPS --> tls[TLS proxy or tunnel<br/>Cloudflare Tunnel, Caddy, nginx, tailscale serve]
   tls -- HTTP --> http["broker HTTP listener<br/>BROKER_HTTP_ADDR"]
   m([Machines]) -- "TLS 1.3 + client cert (direct, no TLS termination)" --> dl["broker daemon listener<br/>BROKER_DAEMON_ADDR"]
+  m -. "or the same TLS inside a WebSocket (/v1/via)" .-> tls
+  http -. "hands /v1/via connections over" .-> dl
   coord[coordinator] -- HTTP + bearer --> http
   http --- pg[(Postgres)]
   dl --- pg
@@ -39,7 +41,7 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-http` | `BROKER_HTTP_ADDR` | `127.0.0.1:8080` | App, auth and coordinator listener (plain HTTP) |
 | `-daemon` | `BROKER_DAEMON_ADDR` | `127.0.0.1:8443` | Pairing and daemon listener (TLS from the broker CA) |
 | `-public-url` | `BROKER_PUBLIC_URL` | `http://localhost:8080` | The app's origin; also the passkey relying party and OAuth redirect base |
-| `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert |
+| `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
 | `-web` | `BROKER_WEB_DIR` | none | Built web app served at `/`, gzipped, with the hashed files under `/assets/` cached for good ([apps.md](apps.md#web-app)) |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
@@ -93,10 +95,71 @@ right after: until you have one, production approvals need no step-up.
   Passkeys and the native apps need HTTPS.
 - The **daemon listener** must be reached **directly**, or through a TCP pass-through, never a TLS-terminating
   proxy: machines present client certificates that only the broker can check. Set `-daemon-url` to the host and port
-  machines use; that host is written into the listener's certificate.
+  machines use; that host is written into the listener's certificate. Where no second port can be opened, machines
+  come in through the public address instead, with the same TLS inside a WebSocket (below).
+
+### Machines through the public address
+
+When only the public address is open (a tunnel, or a proxy you cannot give a second port), set
+`-daemon-url via+https://<public host>`. The broker then also takes machines at `GET /v1/via` on the HTTP listener:
+a machine opens a WebSocket there and runs inside it the same TLS 1.3 connection it would run on the daemon port.
+The daemon listener's server handles it, so the certificates and every check are the ones of the daemon port.
+
+```mermaid
+sequenceDiagram
+  participant D as Daemon
+  participant P as Tunnel or proxy (ends the outer TLS)
+  participant H as Broker HTTP listener
+  participant L as Broker daemon listener's server
+  D->>P: wss://public host/v1/via (web certificate)
+  P->>H: WebSocket, plain HTTP
+  H->>L: hands the connection over
+  D->>L: TLS 1.3 inside the WebSocket: broker CA, machine certificate
+  D->>L: /v1/pair, /v1/daemon, transfers, as on the daemon port
+```
+
+- **What the tunnel can see or do:** the address, sizes and timing. The inner connection is between the machine and
+  the broker, with the workspace's CA on both ends, so the tunnel reads nothing a machine sends and cannot stand in
+  for a machine or for the broker.
+- **No sign-in on `/v1/via`:** it is the daemon port by another road, and that port asks for none either. A
+  connection that is not that TLS gets nothing. The broker carries at most 4096 of them at once.
+- **The daemon port stays:** machines whose URL is the port keep working (the broker's own machine on `localhost`,
+  for example). `daemon reach <daemon-url>` on a paired machine changes the URL it uses, then restart it; its key,
+  certificate and identity stay. New machines get the URL from the pairing command.
+- **Keep-alive:** the daemon's heartbeat keeps its socket busy, and its transfers close a connection idle for a
+  minute, under the 100 seconds after which Cloudflare drops a quiet one.
+
+### Cloudflare Tunnel
+
+A tunnel gives the broker a public HTTPS address with no open port on the server and no VPN on the phone. It needs
+a domain on your Cloudflare account.
+
+```mermaid
+flowchart LR
+  apps([Apps]) -- HTTPS --> cf[Cloudflare edge<br/>your hostname]
+  machines([Machines]) -- "wss /v1/via, their own TLS inside" --> cf
+  cf -- "tunnel (outbound from the server)" --> cfd[cloudflared<br/>on the broker's server]
+  cfd -- HTTP --> http["broker HTTP listener<br/>127.0.0.1"]
+```
+
+1. In the Cloudflare dashboard: Zero Trust, Networks, Tunnels, create a tunnel (Cloudflared). Add a public hostname
+   (for example `agents.example.com`) with service `http://127.0.0.1:<http port>`.
+2. On the server run `cloudflared tunnel run --token <token>` as a service (a systemd user unit needs no root). Keep
+   the token in a file only that user reads, never in the repo.
+3. Start the broker with `-public-url https://agents.example.com -daemon-url via+https://agents.example.com`, and
+   leave both listeners on `127.0.0.1`.
+4. On each machine paired before: `daemon reach via+https://agents.example.com`, then restart the daemon.
+
+Do not put Cloudflare Access in front of the hostname: the native apps and the machines cannot answer its sign-in
+page, and the broker does its own. The public address is the passkey relying party, so changing it means signing
+in again and registering a new passkey ([security.md](security.md#owner-sign-in)); a host Apple can reach also lets
+the iPhone app run passkeys natively. Live screens need LiveKit reachable by the apps and machines on its own
+(a tunnel does not carry its media).
+
+### Tailscale
 
 On a Tailscale network, `tailscale serve --bg --https=<port> http://127.0.0.1:<http port>` gives the HTTP listener a
-certificate. Associated domains for the native apps also need the host reachable by Apple on port 443; the apps fall
+certificate, and only devices on the tailnet reach it. Associated domains for the native apps also need the host reachable by Apple on port 443; the apps fall
 back to the broker's passkey page when the system says the domain is not associated (sign-in and adding a passkey only: confirming uses the app's device key and needs no association). A client whose DNS is owned by
 another VPN (for example Cloudflare WARP) may not resolve the tailnet name: add a hosts entry on that client.
 

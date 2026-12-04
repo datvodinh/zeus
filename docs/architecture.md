@@ -31,6 +31,7 @@ flowchart TB
     auth["auth: passkeys, email, GitHub, Apple, step-up, native handoff"]
     appws["/v1/ws app socket (cookie)"]
     web["/ web app, /v1/install.sh, /v1/download"]
+    via["/v1/via: a machine's TLS inside a WebSocket (only with a via+ daemon URL)"]
     files["/v1/files/{project}/upload · raw · thumb (cookie)"]
   end
   subgraph tls["Daemon listener (BROKER_DAEMON_ADDR, TLS 1.3, broker CA)"]
@@ -47,6 +48,7 @@ flowchart TB
   push["push (APNs)"]
   pg[(Postgres)]
   appws --> core
+  via -- "hands the connection over" --> tls
   dws --> core
   core --> pure
   core --> log --> pg

@@ -26,6 +26,7 @@ import (
 	"example.com/app/services/internal/broker/web"
 	"example.com/app/services/internal/common"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/reach"
 	"example.com/app/services/internal/db/gen/store"
 )
 
@@ -43,6 +44,8 @@ type Host struct {
 	logger *slog.Logger
 	// home is the first workspace: the one a broker had before it served several.
 	home string
+	// via takes the computers that come in through the public address ("via+" daemon URL), nil without one.
+	via *reach.Listener
 
 	mu sync.Mutex
 	// servers are the open workspaces by id, and pins the same by the fingerprint of their CA.
@@ -65,6 +68,9 @@ func New(ctx context.Context, cfg broker.Config, logger *slog.Logger) (*Host, er
 		return nil, err
 	}
 	h := &Host{cfg: cfg, pool: pool, q: q, logger: logger, servers: map[string]*broker.Server{}, pins: map[string]*broker.Server{}}
+	if _, via := reach.Split(cfg.DaemonURL); via {
+		h.via = reach.NewListener()
+	}
 	if h.home, err = firstWorkspace(ctx, q); err != nil {
 		return nil, err
 	}
@@ -235,9 +241,14 @@ func (h *Host) Run(ctx context.Context) error {
 		s.Run(ctx)
 	}
 	h.mu.Unlock()
-	errc := make(chan error, 2)
+	errc := make(chan error, 3)
 	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
 	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
+	if h.via != nil {
+		// The same server, certificates and checks as the daemon port, on the connections the app listener hands over.
+		go func() { errc <- serve(dmn, func() error { return dmn.ServeTLS(h.via, "", "") }) }()
+		defer func() { _ = h.via.Close() }()
+	}
 	h.logger.Info("broker listening", "app", h.cfg.HTTPAddr, "daemon", h.cfg.DaemonAddr)
 	select {
 	case <-ctx.Done():
@@ -278,6 +289,9 @@ func (h *Host) appMux() http.Handler {
 		s.App().ServeHTTP(w, r)
 	})))
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
+	if h.via != nil {
+		mux.Handle("GET "+reach.Path, h.via)
+	}
 	// The install scripts and the daemon binaries are the same for every workspace.
 	installs := h.named("").Installs()
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(installs.Script))
