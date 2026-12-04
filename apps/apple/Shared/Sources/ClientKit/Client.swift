@@ -169,12 +169,14 @@ public final class Client {
 
     // MARK: socket
 
+    // swiftlint:disable force_unwrapping - a URL built from a valid URL and a fixed path always parses
     private var wsURL: URL {
         var c = URLComponents(url: base, resolvingAgainstBaseURL: false)!
         c.scheme = c.scheme == "https" ? "wss" : "ws"
         c.path = "/v1/ws"
         return c.url!
     }
+    // swiftlint:enable force_unwrapping
 
     private func connect() {
         guard !closed, !paused else { return }
@@ -287,6 +289,7 @@ public final class Client {
                 let core = core
                 let changed = await Task.detached { try? core.ingest(json: json) }.value
                 views.clear()
+                // swiftlint:disable:next redundant_nil_coalescing - try? on an optional result nests two optionals
                 if let changed = changed ?? nil { markDirty(changed) }
             case .screenFrame(let sf):
                 let key = sf.desktop.isEmpty ? Self.runKey(sf.run) : sf.desktop
@@ -382,7 +385,7 @@ public final class Client {
             }
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(30))
-                guard let self, let c = self.pending.removeValue(forKey: id) else { return }
+                guard let self, let c = pending.removeValue(forKey: id) else { return }
                 c.resume(throwing: BrokerError("The broker didn't answer", code: "unavailable"))
             }
         }
@@ -439,10 +442,10 @@ public final class Client {
             wanted[s] = nil
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(30))
-                guard let self, self.wanted[s] == nil, self.connection == .open else { return }
+                guard let self, wanted[s] == nil, connection == .open else { return }
                 var u = Protocol_V1_Unsubscribe()
                 u.streams = [s]
-                _ = try? await self.send(.unsubscribe(u))
+                _ = try? await send(.unsubscribe(u))
             }
         }
     }

@@ -46,7 +46,7 @@ struct MarkdownStack: View {
         case .code(let lang, let t):
             code(lang, t)
         case .quote(let inner):
-            AnyView(MarkdownStack(blocks: inner, project: project, size: size))
+            AnyView(Self(blocks: inner, project: project, size: size))
                 .opacity(0.72)
                 .padding(.leading, 15)
                 .overlay(alignment: .leading) {

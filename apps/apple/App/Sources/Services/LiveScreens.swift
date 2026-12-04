@@ -35,8 +35,8 @@ final class LiveScreens {
         let room = Room(delegate: watch, roomOptions: RoomOptions(adaptiveStream: false, dynacast: false))
         let timer = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(10))
-            guard !Task.isCancelled, let self, self.tracks[run] == nil, self.rooms[run]?.room === room else { return }
-            self.fallback(run)
+            guard !Task.isCancelled, let self, tracks[run] == nil, rooms[run]?.room === room else { return }
+            fallback(run)
         }
         rooms[run] = (room, watch, timer)
         Task {

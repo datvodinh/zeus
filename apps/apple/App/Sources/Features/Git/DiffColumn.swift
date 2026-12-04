@@ -49,7 +49,7 @@ struct DiffColumn: View, Equatable {
     /// What the rows are made from: the same text draws the same column.
     let key: String
 
-    nonisolated static func == (a: DiffColumn, b: DiffColumn) -> Bool { a.key == b.key && a.old == b.old && a.rows.count == b.rows.count }
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.key == b.key && a.old == b.old && a.rows.count == b.rows.count }
 
     var body: some View {
         let ruler = DiffRuler(rows)

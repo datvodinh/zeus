@@ -125,7 +125,7 @@ private struct SceneArt {
         ctx.fill(dot(84, 80, 52), with: .color(t0))
         for i in 0..<12 {
             let a = Double(i) * .pi / 6
-            let major = i % 3 == 0
+            let major = i.isMultiple(of: 3)
             ctx.fill(dot(84 + 44 * CGFloat(sin(a)), 80 - 44 * CGFloat(cos(a)), major ? 3.4 : 2.2), with: .color(major ? t4 : t3))
         }
         turned(ctx, -60, 84, 80).fill(rr(82, 50, 4, 32, 2), with: .color(t4))

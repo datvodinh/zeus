@@ -330,6 +330,7 @@ struct ScopeFields: View {
 struct ScopeSheet: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
+    // swiftlint:disable:next private_swiftui_state - seeded by the caller through the memberwise init
     @State var scope: Scope
     let save: (Scope) -> Void
 

@@ -222,7 +222,7 @@ struct YouBubble: View {
     var marks: MarksVm?
     var ref: MessageRef?
 
-    private var hangs: Bool { if let m = marks { return ref != nil && !m.hasLine && !m.chips.isEmpty } else { return false } }
+    private var hangs: Bool { marks.map { ref != nil && !$0.hasLine && !$0.chips.isEmpty } ?? false }
 
     var body: some View {
         HStack {

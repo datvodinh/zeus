@@ -26,7 +26,7 @@ final class Held {
             tasks[a.id] = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(5))
                 guard !Task.isCancelled else { return }
-                await Held.send(a.id, model: model)
+                await Self.send(a.id, model: model)
                 self?.ids.remove(a.id)
             }
         }
@@ -75,7 +75,7 @@ extension Held {
                         $0.scope = "once"
                     }))
         } catch {
-            model.failed("Couldn\u{2019}t approve") { Task { await Held.send(id, model: model) } }
+            model.failed("Couldn\u{2019}t approve") { Task { await Self.send(id, model: model) } }
         }
     }
 }

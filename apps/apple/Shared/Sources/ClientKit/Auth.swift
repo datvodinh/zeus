@@ -37,7 +37,7 @@ public struct BrokerError: Error, LocalizedError, Sendable {
     }
 
     /// The broker wants your passkey first (a step-up in the last two minutes).
-    public static func needsPasskey(_ error: Error) -> Bool { (error as? BrokerError)?.reason == "passkey" }
+    public static func needsPasskey(_ error: Error) -> Bool { (error as? Self)?.reason == "passkey" }
 
     public var errorDescription: String? { message }
 }
@@ -54,6 +54,7 @@ public struct AuthAPI: Sendable {
     }
 
     func url(_ path: String) -> URL {
+        // swiftlint:disable:next force_unwrapping - a URL built from a valid URL and a fixed path always parses
         URL(string: path, relativeTo: base)!.absoluteURL
     }
 
@@ -87,7 +88,7 @@ public struct AuthAPI: Sendable {
     /// Returns true when the passkey is still needed as the second factor.
     public func emailFinish(_ email: String, code: String) async throws -> Bool {
         let r = try await post("/v1/auth/email/finish", ["email": email, "code": code])
-        return AuthAPI.field(r, "needPasskey") as? Bool ?? false
+        return Self.field(r, "needPasskey") as? Bool ?? false
     }
 
     public func signOut() async throws { try await post("/v1/auth/logout") }
@@ -97,15 +98,17 @@ public struct AuthAPI: Sendable {
     /// A one-time ticket that opens this session in a browser sheet (passkey page, Connect GitHub).
     public func ticket() async throws -> String {
         let r = try await post("/v1/auth/native/ticket")
-        guard let t = AuthAPI.field(r, "ticket") as? String else { throw BrokerError("start again") }
+        guard let t = Self.field(r, "ticket") as? String else { throw BrokerError("start again") }
         return t
     }
 
     /// Trades the code a provider sign-in handed back for this app's session. True when the passkey is still needed.
     public func redeem(_ code: String) async throws -> Bool {
         let r = try await post("/v1/auth/native/redeem", ["redeem": code])
-        return AuthAPI.field(r, "needPasskey") as? Bool ?? false
+        return Self.field(r, "needPasskey") as? Bool ?? false
     }
+
+    // swiftlint:disable force_unwrapping - a URL built from a valid URL and a fixed path always parses
 
     /// A broker page opened in a browser sheet with this session: `next` must be an /v1/auth/ path.
     public func enterURL(ticket: String, next: String) -> URL {
@@ -132,6 +135,7 @@ public struct AuthAPI: Sendable {
         c.queryItems = q.isEmpty ? nil : q
         return c.url!
     }
+    // swiftlint:enable force_unwrapping
 
     func check(_ res: URLResponse, _ data: Data) throws {
         guard let h = res as? HTTPURLResponse else { return }

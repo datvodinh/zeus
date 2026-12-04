@@ -177,11 +177,11 @@ struct ScreenStrip: View {
             let total = tv.plan.isEmpty ? Int(t.planTotal) : tv.plan.count
             return total > 0 ? "Stopped at step \(max(now, 1)) of \(total)" : "Stopped"
         case "working", "paused":
-            if tv.screen == nil, term.isEmpty, ScreenStrip.lastTool(tv) == nil { return "Starting the screen" }
-            if ThreadWords.finished(t, plan: tv.plan), let last = ScreenStrip.lastTool(tv) { return Act.step(last) }
+            if tv.screen == nil, term.isEmpty, Self.lastTool(tv) == nil { return "Starting the screen" }
+            if ThreadWords.finished(t, plan: tv.plan), let last = Self.lastTool(tv) { return Act.step(last) }
             return Self.doing(tv, terminal: term)
         default:
-            if let last = ScreenStrip.lastTool(tv) { return Act.step(last) }
+            if let last = Self.lastTool(tv) { return Act.step(last) }
             return Self.doing(tv, terminal: term)
         }
     }

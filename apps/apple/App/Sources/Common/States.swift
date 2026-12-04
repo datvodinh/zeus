@@ -220,7 +220,7 @@ final class Connectivity {
         #if canImport(Network)
             monitor.pathUpdateHandler = { path in
                 let ok = path.status == .satisfied
-                Task { @MainActor in Connectivity.shared.pathOK = ok }
+                Task { @MainActor in Self.shared.pathOK = ok }
             }
             monitor.start(queue: DispatchQueue(label: "connectivity"))
         #endif

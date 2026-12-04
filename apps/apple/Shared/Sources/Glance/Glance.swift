@@ -45,7 +45,7 @@ public struct Glance: Codable, Equatable, Sendable {
         self.updated = updated
     }
 
-    public static let placeholder = Glance(
+    public static let placeholder = Self(
         inboxCount: 2, top: Item(id: "", title: "Run a command", detail: "Fix the login bug"),
         threads: [Thread(id: "", title: "Fix the login bug", state: "working", line: "Running tests", frame: nil)]
     )
@@ -125,7 +125,9 @@ public enum GlanceLink {
         return (id.hasSuffix(".widgets") ? String(id.dropLast(8)) : id).lowercased()
     }
 
+    // swiftlint:disable force_unwrapping - a deep link made of the app's scheme and an id always parses
     public static var inbox: URL { URL(string: "\(scheme)://inbox")! }
     public static func approval(_ id: String) -> URL { URL(string: "\(scheme)://approval/\(id)")! }
     public static func thread(_ id: String) -> URL { URL(string: "\(scheme)://thread/\(id)")! }
+    // swiftlint:enable force_unwrapping
 }

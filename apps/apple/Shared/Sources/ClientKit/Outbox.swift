@@ -54,21 +54,21 @@ public final class Outbox {
         guard !pumping else { return }
         pumping = true
         Task { [weak self] in
-            while let self, let next = self.items.first(where: { $0.state == .queued }) {
-                guard let client = self.client else { break }
+            while let self, let next = items.first(where: { $0.state == .queued }) {
+                guard let client else { break }
                 if client.connection != .open || client.forceOffline {
                     try? await Task.sleep(for: .milliseconds(500))
                     continue
                 }
-                self.set(next.id, .sending)
+                set(next.id, .sending)
                 while client.attachments.uploading(next.files) {
                     try? await Task.sleep(for: .milliseconds(200))
                 }
                 if client.attachments.failed(next.files) {
-                    self.set(next.id, .failed)
+                    set(next.id, .failed)
                     continue
                 }
-                let before = self.echoes(of: next)
+                let before = echoes(of: next)
                 var ok = false
                 for attempt in 0..<3 {
                     do {
@@ -87,13 +87,13 @@ public final class Outbox {
                     }
                 }
                 if ok {
-                    for _ in 0..<250 where self.echoes(of: next) <= before {
+                    for _ in 0..<250 where echoes(of: next) <= before {
                         try? await Task.sleep(for: .milliseconds(20))
                     }
-                    self.items.removeAll { $0.id == next.id }
+                    items.removeAll { $0.id == next.id }
                     client.attachments.release(next.files)
                 } else {
-                    self.set(next.id, .failed)
+                    set(next.id, .failed)
                 }
             }
             self?.pumping = false

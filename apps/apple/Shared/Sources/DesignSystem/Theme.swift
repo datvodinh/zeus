@@ -139,7 +139,7 @@ public enum Theme {
 
     /// The one size of chat text, before the Text size setting: 21 on iPhone and iPad. On the Mac it is written 18,
     /// which the Mac's 0.9 scale draws at 17 points (mac-spec).
-    public static var chatSize: CGFloat { Theme.mac ? 18 : 21 }
+    public static var chatSize: CGFloat { Self.mac ? 18 : 21 }
 
     public enum F {
         public static var largeTitle: Font { Font.scaled(size: 34, weight: .bold) }

@@ -24,10 +24,10 @@ struct ThreadMore: View {
                             .accessibilityIdentifier("take-over")
                     }
                     if state == "paused" {
-                        Button("Resume", systemImage: "play") { Task { await ThreadMore.act(id, "resume", model: model, undo: false) } }
+                        Button("Resume", systemImage: "play") { Task { await Self.act(id, "resume", model: model, undo: false) } }
                             .accessibilityIdentifier("resume")
                     } else if pausable {
-                        Button("Pause", systemImage: "pause") { Task { await ThreadMore.act(id, "pause", model: model, undo: false) } }
+                        Button("Pause", systemImage: "pause") { Task { await Self.act(id, "pause", model: model, undo: false) } }
                             .accessibilityIdentifier("pause-thread")
                     }
                 }
@@ -46,14 +46,14 @@ struct ThreadMore: View {
             }
             Section {
                 if state == "done" {
-                    Button("Reopen", systemImage: "arrow.uturn.backward") { Task { await ThreadMore.act(id, "reopen", model: model) } }
+                    Button("Reopen", systemImage: "arrow.uturn.backward") { Task { await Self.act(id, "reopen", model: model) } }
                         .accessibilityIdentifier("reopen")
                 } else {
-                    Button("Resolve", systemImage: "checkmark") { Task { await ThreadMore.act(id, "resolve", model: model) } }
+                    Button("Resolve", systemImage: "checkmark") { Task { await Self.act(id, "resolve", model: model) } }
                         .accessibilityIdentifier("resolve")
                 }
                 if ["working", "needs_you", "paused", "review_ready"].contains(state) {
-                    Button("Stop", systemImage: "stop", role: .destructive) { Task { await ThreadMore.act(id, "stop", model: model, undo: false) } }
+                    Button("Stop", systemImage: "stop", role: .destructive) { Task { await Self.act(id, "stop", model: model, undo: false) } }
                         .accessibilityIdentifier("stop-thread")
                 }
             }

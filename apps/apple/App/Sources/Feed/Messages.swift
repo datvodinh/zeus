@@ -65,7 +65,7 @@ final class MessageActions {
         withAnimation(.easeOut(duration: 0.25)) { _ = deleting.insert(m.id) }
         timers[m.id]?.cancel()
         timers[m.id] = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(MessageActions.undoSeconds))
+            try? await Task.sleep(for: .seconds(Self.undoSeconds))
             guard !Task.isCancelled else { return }
             let ok =
                 await model.run(

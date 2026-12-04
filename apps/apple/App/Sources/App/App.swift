@@ -101,8 +101,8 @@ enum TestHooks {
             if env["E2E_APPEARANCE"] != "keep" { AppearanceStore.mode = AppearanceMode(rawValue: env["E2E_APPEARANCE"] ?? "") ?? .dark }
             if env["E2E_ACCENT"] != "keep" { AppearanceStore.accent = AccentChoice(rawValue: env["E2E_ACCENT"] ?? "") ?? .standard }
             UserDefaults.standard.set(s, forKey: "broker")
-            for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") where kv.contains("=") {
-                let i = kv.firstIndex(of: "=")!
+            for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") {
+                guard let i = kv.firstIndex(of: "=") else { continue }
                 let props: [HTTPCookiePropertyKey: Any] = [
                     .name: String(kv[..<i]), .value: String(kv[kv.index(after: i)...]),
                     .domain: url.host() ?? "127.0.0.1", .path: "/"

@@ -237,7 +237,7 @@ struct SignInSheet: View {
                     let using = sub != nil && SignIn.signedIn(login) && login?.kind == "subscription"
                     Cell(
                         SignIn.providerName(p.id),
-                        sub: using ? SignIn.plan(login!) : sub.map { "\($0.label) or API key" } ?? "API key",
+                        sub: (using ? login.map({ SignIn.plan($0) }) : nil) ?? sub.map { "\($0.label) or API key" } ?? "API key",
                         action: { if p.methods.count > 1 { step = .provider(p.id) } else if let m = p.methods.first { choose(m) } }
                     ) {
                         if using { SignedInMark() }
@@ -441,7 +441,7 @@ struct SignInSheet: View {
             step = .done
             model.haptic(.success)
         case "failed":
-            step = .failed(live?.error.isEmpty == false ? live!.error : "Try again.")
+            step = .failed(live.flatMap { $0.error.isEmpty ? nil : $0.error } ?? "Try again.")
         default:
             break
         }

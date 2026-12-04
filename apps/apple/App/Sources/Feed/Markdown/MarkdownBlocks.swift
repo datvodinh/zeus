@@ -21,7 +21,7 @@ enum MarkdownBlock: Equatable {
     case para(String)
     case list([Item])
     case code(lang: String, text: String)
-    case quote([MarkdownBlock])
+    case quote([Self])
     case table(head: [String], align: [Align], rows: [[String]])
     case rule
 

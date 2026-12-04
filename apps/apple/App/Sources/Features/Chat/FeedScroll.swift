@@ -25,12 +25,12 @@ struct FeedScroll<Content: View, Top: View>: View {
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .padding(.horizontal, Theme.mac ? 28 : Theme.S.edge)
-                .padding(.top, fade ? FeedScroll.fadeHeight : 8)
+                .padding(.top, fade ? Self.fadeHeight : 8)
                 .frame(maxWidth: Theme.mac ? 720 : .infinity)
                 .frame(maxWidth: .infinity)
             }
             .screen()
-            .modifier(TopFade(on: fade, height: FeedScroll.fadeHeight))
+            .modifier(TopFade(on: fade, height: Self.fadeHeight))
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .defaultScrollAnchor(top ? .top : .bottom, for: .alignment)

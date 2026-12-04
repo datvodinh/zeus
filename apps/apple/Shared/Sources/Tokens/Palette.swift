@@ -61,7 +61,7 @@ public enum AccentChoice: String, CaseIterable, Sendable {
     public static let onFill = Color(light: Tokens.nativeAccentOnLight, dark: Tokens.nativeAccentOnDark)
 
     private static let plain = Color(light: Tokens.nativeAccentDefaultLight, dark: Tokens.nativeAccentDefaultDark)
-    private static let fills: [AccentChoice: Color] = [
+    private static let fills: [Self: Color] = [
         .standard: plain,
         .mint: Color(light: Tokens.nativeAccentMintLight, dark: Tokens.nativeAccentMintDark),
         .sage: Color(light: Tokens.nativeAccentSageLight, dark: Tokens.nativeAccentSageDark),

@@ -70,7 +70,10 @@ final class TransitionTests: ShotCase {
         Thread.sleep(forTimeInterval: 2.5)
         let l = log()
         print("TRANSITION launch: [\(l.map { "\($0.ms) \($0.text)" }.joined(separator: ", "))]")
-        guard let up = l.firstIndex(where: { $0.text.hasPrefix("uncovered") }) else { return failures.append("launch: the cover never lifted") }
+        guard let up = l.firstIndex(where: { $0.text.hasPrefix("uncovered") }) else {
+            failures.append("launch: the cover never lifted")
+            return
+        }
         let moved = l[up...].filter { $0.text == "bar moved" }
         if let first = moved.first, let last = moved.last {
             failures.append("launch: the tab bar moves from +\(first.ms - l[up].ms) to +\(last.ms - l[up].ms) ms")

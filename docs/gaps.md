@@ -127,6 +127,7 @@ in the pull request that closes it.
 | Daemon spool | The package doc says events are buffered on disk | In memory (the type's comment is right: a daemon restart ends the harness anyway) |
 | SuperGrok login for OpenCode | Subscription login | Not built; Grok models use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
+| Apple apps: VoiceOver labels | Every image that carries meaning has a spoken label, decorative ones are hidden, and every tappable view says it is a button | Not checked: SwiftLint's `accessibility_label_for_image` and `accessibility_trait_for_button` are off, with 109 findings waiting for labels chosen by hand (`apps/apple/.swiftlint.yml`) |
 | `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
 | iPhone design system: ETAs | Running covers and the plan show when work lands ("2 running · 10:11"), with ETAs per step | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
 | iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
