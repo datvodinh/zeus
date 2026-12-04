@@ -2,7 +2,7 @@
 
 Only end-to-end tests live in this repo: they start the real binaries and drive them the way people and machines do.
 
-- `go/`: the broker, the coordinator service and paired daemons on fresh ports and a fresh database. A fake Claude Code CLI
+- `go/`: the broker and paired daemons (one of them hosts each project's coordinator) on fresh ports and a fresh database. A fake Claude Code CLI
   (`go/fakes/claude`) speaks the real stream-json protocol, runs the real approval hook and calls the real agent MCP
   server, following a per-test scenario. A fake Codex (`go/fakes/codex`) does the same over the app-server JSON-RPC:
   device and API key sign-in in `CODEX_HOME`, thread start and resume, turns, approvals as server requests. One fake

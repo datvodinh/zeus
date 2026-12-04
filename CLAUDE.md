@@ -1,7 +1,9 @@
 # Repo map
 
 One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
-code uses neutral names (ADR 0003). Status: P1 built (broker, daemon with the coordinator's turns, web app); tests are end-to-end only (`e2e/`).
+code uses neutral names (ADR 0003). Status: the broker, the daemon (with the
+coordinator's turns), the web app and the iPhone, iPad and Mac apps are built, and `docs/gaps.md` lists what is not;
+tests are end-to-end only (`e2e/`).
 
 | Folder | What | Tool |
 | --- | --- | --- |
