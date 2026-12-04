@@ -4,7 +4,7 @@
 
 | Component | Code | Runs where | Job |
 | --- | --- | --- | --- |
-| Broker | `services/cmd/broker`, `services/internal/broker/...` | Your server, one per owner | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
+| Broker | `services/cmd/broker`, `services/internal/broker/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
 | Daemon | `services/cmd/daemon`, `services/internal/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
 | Coordinator turns | `services/internal/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools (ADR 0007) |
 | Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |

@@ -7,8 +7,10 @@ connection to your **broker**. You talk to one **coordinator** per project in a 
 ask into **threads**, and the broker's placement engine picks which computer and which agent (Claude Code, Codex,
 OpenCode, Gemini CLI, Grok Build, or the built-in computer-use agent) runs each one. You never pick a machine.
 
-Every risky step any agent wants to take lands in one **Inbox** for the whole workspace. You approve there and nowhere
-else. You can watch a computer-use run live and take over its screen. Threads can message each other, start
+Agents work on their own: policy allows by default, and only a short list of steps (production deploys, publishing,
+pushing to a default branch) still confirms with you. What needs you, a question or one of those confirmations, lands
+in one **Inbox** for the whole workspace and inline in the chat it came from ([security.md](security.md#approvals-and-policy)).
+You can watch a computer-use run live and take over its screen. Threads can message each other, start
 more threads on other computers, and move to another computer between turns without losing work.
 
 ```mermaid
@@ -26,7 +28,7 @@ flowchart LR
 
 | Object | What it is | Where it lives |
 | --- | --- | --- |
-| Workspace | Everything one owner has: projects, machines, credentials, one Inbox | One broker and its Postgres database |
+| Workspace | Everything one owner has: projects, machines, credentials, one Inbox | Its own schema, data folder, CA and vault key inside a broker |
 | Project | A goal with instructions, memory, repositories, allowed machines and an environment (`dev`, `staging`, `prod`). `project.create` makes one; `project.update` rewrites its settings (name, instructions, repositories, machines, environment, thread visibility, icon, color) with the same checks | `projects` table; chat stream `chat:<project>` |
 | Coordinator chat | You and the coordinator. The only place work starts | `chat:<project>` |
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
@@ -72,7 +74,10 @@ Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps li
   the script runner.
 - The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac
   apps (SwiftUI) with Widgets and a Live Activity.
-- End-to-end tests only (`e2e/go`, `e2e/web`, `e2e/apple`), against fake harnesses that replay recorded protocols.
+- End-to-end tests (`e2e/go`, `e2e/web`, `e2e/apple`) against fake harnesses that replay recorded protocols, with
+  no unit tests. Beside them: a property test for every fixed bug ([property-tests.md](property-tests.md)), speed
+  tests ([performance.md](performance.md)) and TLA+ models of the run lifecycle and event delivery
+  ([formal/](formal/README.md)).
 
 The iPhone app is the current priority. The Tauri desktop shell for Windows and Linux is a thin wrapper around the
 web build.

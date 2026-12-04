@@ -1,8 +1,9 @@
 # Run a broker
 
-One broker serves the apps and the machines for one owner (single-tenant: see [overview.md](overview.md#tenancy)). A
-deployment is the `broker` and `coordinator` binaries, Postgres, the built web app, daemon downloads, and optionally
-LiveKit for live screens.
+One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
+([overview.md](overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the built web app, daemon
+downloads, and optionally LiveKit for live screens. There is no coordinator to deploy: each project's coordinator
+runs in the daemon of one of your paired machines ([coordinator.md](coordinator.md#the-coordinator-machine)).
 
 ```mermaid
 flowchart LR
@@ -11,7 +12,6 @@ flowchart LR
   m([Machines]) -- "TLS 1.3 + client cert (direct, no TLS termination)" --> dl["broker daemon listener<br/>BROKER_DAEMON_ADDR"]
   m -. "or the same TLS inside a WebSocket (/v1/via)" .-> tls
   http -. "hands /v1/via connections over" .-> dl
-  coord[coordinator] -- HTTP + bearer --> http
   http --- pg[(Postgres)]
   dl --- pg
   http -.-> lk[LiveKit]
@@ -23,7 +23,7 @@ flowchart LR
 ```sh
 mise install
 mise run //deploy:up                       # Postgres (127.0.0.1:54329), MinIO, LiveKit (127.0.0.1:7880)
-go build -o bin/ ./services/cmd/...        # broker, coordinator, daemon, release
+go build -o bin/ ./services/cmd/...        # broker, daemon, release
 pnpm --filter @app/client wasm && pnpm --filter client build   # web app in apps/client/dist
 ```
 
@@ -166,7 +166,7 @@ another VPN (for example Cloudflare WARP) may not resolve the tailnet name: add 
 ### The trial broker
 
 The trial broker for the apps runs on the build server: the HTTP listener on `127.0.0.1:8890`, published on the
-tailnet with `tailscale serve --https=8443`, the web app from `apps/client/dist`, and the coordinator beside it. The
+tailnet with `tailscale serve --https=8443`, the web app from `apps/client/dist`, and a daemon beside it that hosts the coordinators. The
 Apple apps list its host as the default passkey and associated-domains host (`brokerHosts` in
 `apps/apple/Project.swift`; set `TUIST_BROKER_HOSTS` to build for another broker).
 

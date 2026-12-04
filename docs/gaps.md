@@ -1,8 +1,28 @@
 # Design vs built
 
 Every known place where the design (the interaction contract, the architecture page, the ADRs, project rules) says
-more than, or something different from, the code on `main`. Checked against the code on 2026-11-25. Remove an entry
-in the pull request that closes it.
+more than, or something different from, the code on `main`. Last checked against the code on 2026-12-04. Remove an
+entry in the pull request that closes it, and add one in the pull request that opens it.
+
+Each table says what the design says, what is built, and (where it helps) the code to look at. Code paths are under
+`services/internal/` unless they start with a top folder. The web app trails the iPhone app on purpose: most rows
+that end in `apps/client` are that.
+
+| Section | What it lists |
+| --- | --- |
+| [Security](#security) | Checks and isolation the design promises that the code does not enforce yet |
+| [The coordinator on your machine](#the-coordinator-on-your-machine-adr-0007-2026-11-30-steps-1-to-3-choosing-the-machine-and-sign-ins-on-your-machine-built) | What of ADR 0007 is built: the coordinator machine, standby, records and sign-ins on your own machine |
+| [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing |
+| [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens |
+| [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list |
+| [Agents on their own, questions only](#agents-on-their-own-questions-only-contract-16-2026-11-27-broker-built) | Network settings and question panels in the apps |
+| [One sign-in for every computer, real model lists](#one-sign-in-for-every-computer-real-model-lists-contract-17-designed-2026-11-27) | Shared sign-ins, renewal, model lists, effort |
+| [Projects as a chat list](#projects-as-a-chat-list-contract-18-2026-11-27-broker-built) | Read marks, removed rows, notifications |
+| [Short answers and message actions](#short-answers-and-message-actions-contract-19-2026-11-27-broker-built) | Reactions, replies, forwards, edits and deletes on the web |
+| [Git in the chat](#git-in-the-chat-contract-21-2026-11-30) | Pull requests and changes in the chat |
+| [Memory and project files](#memory-and-project-files) | The Files panel on the web, thumbnails |
+| [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, ADRs the code departs from, appearance |
+| [The Mac app](#the-mac-app-mac-spec-v10-designed-2026-11-28) | What of the Mac design is built differently or not reviewed |
 
 ## Security
 
@@ -54,7 +74,7 @@ in the pull request that closes it.
 | New Thread from a thread | New Thread in a thread's menu: a goal sheet that sends `thread.spawn` and opens the new thread | Built on iPhone; the web app has no menu item or sheet yet (iPhone first, Dat 2026-11-25) | `apps/client` |
 | New thread from the Overview | The Overview's plus pushes an empty thread page; its first message sends `thread.spawn` with `project` | Built on iPhone; the web app has no Overview yet | `apps/client` |
 | Machines > Screen in the apps | The Screen list under each computer (live thumbnails, who drives), opening the standing desktop, the control view | Built on iPhone (computer page, Screen grid, watch, Control view); the web app still has only Take Over on a thread | `apps/client` |
-| Real screens (host) | Off until you turn it on (passkey); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Built for Linux X11 (`-host-screen`, the two switches with the passkey, control with the passkey, agents on it, iPhone Real screen group); not on macOS, Windows or Wayland, and the web app has no switches | `daemon`, `apps/client` |
+| Real screens (host) | Off until you turn it on (step-up); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Built for Linux X11 (`-host-screen`, the two switches and control behind step-up: a passkey on the web, Face ID with the device key in the Apple apps; agents on it, iPhone Real screen group); not on macOS, Windows or Wayland, and the web app has no switches | `daemon`, `apps/client` |
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/fleet/install.go`), Finish setup |
 | Touch control on iPhone | Tap, drag, two-finger scroll, trackpad mode, key bar, paste; hand back after 2 minutes in the background | Take over sends click, type, key and scroll | `Features/Desktops/ControlScreen.swift` `TakeoverScreen` |
 
@@ -62,7 +82,7 @@ in the pull request that closes it.
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change; the apps don't draw them yet | apps |
+| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change. The iPhone and Mac apps draw the step count (thread posts and tags in the chat, the thread's header capsule); no card shows a live thumbnail from `Thread.desktop`, and the web app draws neither | `apps/apple` `Feed/FeedRow.swift`, `apps/client` |
 | Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`. The iPhone thread sheet draws one step row per tool call from the feed; it does not read `thread.steps` yet, so tapping a step opens what the call showed rather than the screen as it was (Look back, with the Live capsule) | apps |
 
 ## Agents on their own, questions only (contract 16, 2026-11-27; broker built)
@@ -76,7 +96,7 @@ in the pull request that closes it.
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Sign in from the app | Settings > Agents > a harness > Sign In runs that CLI's own sign-in on one computer and shows its page and code; every method the CLI has | Built in the broker, daemon and iPhone (docs/apps.md, Agent sign-ins and models). The web app has no sign-in sheet yet. A computer still starts its own Codex device sign-in when it first joins; only its Inbox row is held back while a shared sign-in exists. Sign-ins that end soon (a "Soon" Inbox section with Renew) are not raised: the broker emits no `login.expiring` | `apps/client`, `daemon/logins/`, `broker/renew.go` |
+| Sign in from the app | Settings > Agents > a harness > Sign In runs that CLI's own sign-in on one computer and shows its page and code; every method the CLI has | Built in the broker, daemon and iPhone (docs/apps.md, Agent sign-ins and models). The web app has no sign-in sheet yet. A computer still starts its own Codex device sign-in when it first joins; only its Inbox row is held back while a shared sign-in exists. Sign-ins that end soon (a "Soon" Inbox section with Renew) are not raised: the broker emits no `login.expiring` | `apps/client`, `daemon/logins/`, `broker/logins/renew.go` |
 | A computer keeps the sign-in | The computer the CLI signed in on keeps what it produced; the broker records who keeps it; computers paired later get it sealed and need nothing (contract v1.36) | Built: one row per harness in `shared_logins`, the sign-in in the keeper's `<state>/kept`. One account per harness, not several | `broker/logins/keeper.go`, `daemon/logins/keep.go` |
 | One refresher | Only the keeper's copy renews, with the CLI's own code | Built for Codex (`broker/logins/renew.go` says when, the keeper renews). Grok Build and OpenCode renew in file mode only: the CLI renews during a run and the file goes back to the keeper, sealed | `broker/logins/renew.go` |
 | Short-lived token to runs | Codex by `chatgptAuthTokens` over its app-server, Grok Build by the auth provider command, OpenCode without the refresh part or in file mode | Built for Codex (token only, nothing on disk). Grok Build and OpenCode get the file in a separate home; the Grok auth provider command is not used. A Claude Code coordinator host gets the shared token sealed like a run; other hosts use their own sign-in | `adapters/acp`, `project/chat/` |
@@ -131,7 +151,6 @@ in the pull request that closes it.
 | `shared_get` / `shared_put` agent tools | Shared key-value between sessions (architecture page) | Not built |
 | iPhone design system: ETAs | Running covers and the plan show when work lands ("2 running · 10:11"), with ETAs per step | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
 | iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
-
 
 ## The Mac app (mac-spec v1.0, designed 2026-11-28)
 

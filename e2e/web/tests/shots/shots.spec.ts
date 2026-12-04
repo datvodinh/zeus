@@ -20,7 +20,7 @@ test("screens", async ({ app, broker }) => {
     await box.press("Enter");
     await app.waitForTimeout(1500);
   }
-  await expect(app.getByTestId("decision")).toBeVisible();
+  await expect(app.getByTestId("thread-chip").first()).toBeVisible();
   await app.waitForTimeout(3000);
   await shot("chat");
   await app.getByTestId("thread-chip").filter({ hasText: "fix Safari" }).click();
