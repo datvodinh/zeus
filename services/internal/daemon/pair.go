@@ -14,6 +14,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common"
+	"example.com/app/services/internal/common/reach"
 	"example.com/app/services/internal/common/wire"
 )
 
@@ -37,7 +38,7 @@ func Pair(ctx context.Context, st *State, daemonURL, code string, facts *pb.Mach
 			}
 			return errors.New("the broker's certificate does not match the setup code; check the URL")
 		}}
-	ws, _, err := websocket.Dial(ctx, wsURL(daemonURL)+"/v1/pair", &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: tc}, Timeout: 0}}) //nolint:bodyclose // the websocket owns the response body
+	ws, _, err := websocket.Dial(ctx, reach.SocketURL(daemonURL)+"/v1/pair", &websocket.DialOptions{HTTPClient: &http.Client{Transport: reach.Transport(daemonURL, tc), Timeout: 0}}) //nolint:bodyclose // the websocket owns the response body
 	if err != nil {
 		return fmt.Errorf("reach the broker: %w", err)
 	}
@@ -95,15 +96,4 @@ func verifyChain(leafDER, caDER []byte) error {
 	pool.AddCert(ca)
 	_, err = leaf.Verify(x509.VerifyOptions{Roots: pool})
 	return err
-}
-
-func wsURL(u string) string {
-	u = strings.TrimRight(u, "/")
-	if r, ok := strings.CutPrefix(u, "https://"); ok {
-		return "wss://" + r
-	}
-	if r, ok := strings.CutPrefix(u, "http://"); ok {
-		return "ws://" + r
-	}
-	return u
 }

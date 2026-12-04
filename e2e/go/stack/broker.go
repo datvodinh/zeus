@@ -23,7 +23,9 @@ import (
 type Broker struct {
 	t         testing.TB
 	URL       string // http://localhost:P
-	DaemonURL string // https://localhost:Q
+	DaemonURL string // https://localhost:Q, or via+http://localhost:P with Options.Via
+	// DirectURL is the daemon listener's own port, whatever DaemonURL says.
+	DirectURL string
 	DataDir   string
 	DB        string
 	Proc      *Proc
@@ -41,6 +43,8 @@ type Options struct {
 	MoveAfter   time.Duration
 	ApprovalTTL time.Duration
 	WebDir      string
+	// Via has computers reach the broker through its public address (the app listener), as behind a tunnel.
+	Via bool
 	// Env is extra broker environment (sign-in providers, mail).
 	Env []string
 	// Args are extra broker flags.
@@ -60,7 +64,11 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	}
 	b := &Broker{t: t, DataDir: t.TempDir(), DB: FreshDB(t), httpPort: FreePort(t), dmnPort: FreePort(t)}
 	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
-	b.DaemonURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
+	b.DirectURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
+	b.DaemonURL = b.DirectURL
+	if o.Via {
+		b.DaemonURL = "via+" + b.URL
+	}
 	b.extra = []string{"-heartbeat", o.Heartbeat.String(), "-move-after", o.MoveAfter.String(), "-approval-ttl", o.ApprovalTTL.String()}
 	if o.WebDir != "" {
 		b.extra = append(b.extra, "-web", o.WebDir)

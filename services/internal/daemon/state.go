@@ -74,6 +74,19 @@ func (s *State) save(certPEM, caPEM string) error {
 	return writeWhole(filepath.Join(s.Dir, "machine.json"), b)
 }
 
+// Reach changes the URL this machine reaches the broker at. Its certificate and the broker it trusts stay the same,
+// so a wrong URL only fails to connect.
+func (s *State) Reach(daemonURL string) error {
+	if !s.Paired() {
+		return errors.New("this machine is not paired yet")
+	}
+	if !strings.Contains(daemonURL, "://") {
+		return errors.New("the daemon URL needs its scheme, for example https://agents.example.com:8443 or via+https://agents.example.com")
+	}
+	s.DaemonURL = strings.TrimRight(daemonURL, "/")
+	return s.save("", "")
+}
+
 func writeWhole(path string, data []byte) error {
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {

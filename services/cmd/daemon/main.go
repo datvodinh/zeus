@@ -64,6 +64,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
   daemon pair <daemon-url> <setup-code#fingerprint>   pair this machine (approve it in the Inbox)
   daemon run                                          connect and take work
+  daemon reach <daemon-url>                           change the URL this machine reaches the broker at (then restart it)
   daemon version`)
 	os.Exit(2)
 }
@@ -118,6 +119,14 @@ func main() {
 		check(err)
 		check(st.PinReleaseKey(*releaseKey))
 		check(daemon.Pair(ctx, st, fs.Arg(0), fs.Arg(1), daemon.Facts(cfg()), func(s string) { fmt.Println(s) }))
+	case "reach":
+		_ = fs.Parse(args)
+		if fs.NArg() != 1 {
+			usage()
+		}
+		st, err := daemon.Open(*state)
+		check(err)
+		check(st.Reach(fs.Arg(0)))
 	case "run":
 		_ = fs.Parse(args)
 		st, err := daemon.Open(*state)
