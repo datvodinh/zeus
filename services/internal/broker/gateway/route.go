@@ -170,6 +170,13 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 		})
 	case *pb.Request_UsageList:
 		return r.everywhere(ctx, who, viewer, req, addUsage)
+	case *pb.Request_ScheduleList:
+		// With no project it is the Schedules tab: every project's schedules, wherever each project's records are.
+		if p.ScheduleList.GetProject() == "" {
+			return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+				all.GetSchedules().Schedules = append(all.GetSchedules().Schedules, theirs.GetSchedules().GetSchedules()...)
+			})
+		}
 	}
 	kind, id := asked(req)
 	if kind == "" {

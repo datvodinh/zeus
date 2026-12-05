@@ -284,7 +284,8 @@ it runs, a grant and a policy:
   [security.md](security.md#approvals-and-policy)) is refused at once, with a line in the run's log and no card.
 - Run states: `queued`, `running`, `succeeded`, `failed`, `timed_out` (exit 124), `missed`, `skipped`. Script output
   is the run's log in the schedule's history; agent runs link to their thread. Events go on `schedules:<project>`.
-- `schedule.list` with no project lists every project's schedules (the iPhone Schedules tab). Each listed schedule
+- `schedule.list` with no project lists every project's schedules (the Schedules tab): the broker's own and those of
+  each computer that holds projects (`Routed.everywhere`). Each listed schedule
   carries its last 14 runs newest first, without logs (`recent`, for the run history bars and the agenda), and its
   fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it
   was paused (`paused_ms`, kept across edits, cleared on resume).
