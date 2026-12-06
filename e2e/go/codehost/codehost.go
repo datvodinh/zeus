@@ -41,6 +41,11 @@ type Host struct {
 	ReadOnly map[string]bool
 	// NoPush are the repositories (owner/name) every token only reads, as when the App has read access alone.
 	NoPush map[string]bool
+	// Git makes pull requests follow the branches in the bare repositories: a pull request's head is its branch's
+	// commit, and a merge merges, refused (405) on a conflict. Without it they are what Put says.
+	Git bool
+	// Branches are the branches made through the API, "owner/name branch".
+	Branches []string
 	// Owner is the organization the App is installed on; Made are the repositories the App made there.
 	Owner     string
 	Made      []string
@@ -133,11 +138,18 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 		head, _ := in["head"].(string)
 		base, _ := in["base"].(string)
 		draft, _ := in["draft"].(bool)
-		g.API.Put(fmt.Sprintf("%s#%d", repo, n), Pull{Title: title, Head: head, Base: base, Draft: draft, SHA: fmt.Sprintf("sha%d", n)})
+		sha := fmt.Sprintf("sha%d", n)
+		if g.Git {
+			if branch := g.branchSHA(repo, head); branch != "" {
+				sha = branch
+			}
+		}
+		g.API.Put(fmt.Sprintf("%s#%d", repo, n), Pull{Title: title, Head: head, Base: base, Draft: draft, SHA: sha})
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]any{"number": n, "html_url": fmt.Sprintf("%s/%s/pull/%d", g.Srv.URL, repo, n)})
 	})
 	addRepos(g, mux, owner)
+	addGit(g, mux)
 	g.API = addPulls(g, mux)
 	backend := filepath.Join(strings.TrimSpace(gitOut(t, "", "--exec-path")), "git-http-backend")
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

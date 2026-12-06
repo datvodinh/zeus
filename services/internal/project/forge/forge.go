@@ -192,6 +192,11 @@ func (s *Service) OpenPullRequest(ctx context.Context, d *computers.Machine, c *
 	case !slices.Contains(repos, repo):
 		return refuse(repo + " is not one of this task's repositories")
 	}
+	// A pull request on the project's own repository merges into its integration branch unless the thread names
+	// another base.
+	if a.Base == "" {
+		a.Base = s.BaseBranch(ctx, t.ProjectID, repo)
+	}
 	base := a.Base
 	if base == "" {
 		base = "the default branch"

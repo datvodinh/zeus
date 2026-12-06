@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -11,6 +12,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/stategit"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/db/pgval"
@@ -123,6 +125,10 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumeP
 	ra := &pb.RunAssigned{
 		Run: RunPB(run, d.Name), Thread: PB(t), Prompt: prompt, ResumeSession: resume,
 		ProjectInstructions: pr.Instructions, Checkpoint: s.Checkpoints.For(ctx, t, run),
+	}
+	// A thread in the project's own repository starts from its integration branch (ADR 0009).
+	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
+		ra.BaseBranch = stategit.IntegrationBranch
 	}
 	if run.Harness != "script" && NeedsFromJSON(t.Needs).GetKind() == "computer" {
 		ra.Desktop = s.Desktops.LendHost(ctx, pgval.Text(run.MachineID), run.ID)

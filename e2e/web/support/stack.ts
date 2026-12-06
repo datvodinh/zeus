@@ -104,6 +104,17 @@ export class Broker {
     return p.id;
   }
 
+  /** Pushes a commit to a branch of a repository on the broker's GitHub; its pull requests then merge for real. */
+  async commit(repo: string, branch: string, message: string) {
+    await call(`/broker/${this.id}/commit`, { repo, branch, message });
+  }
+
+  /** The project's repository, as owner/name. */
+  async repositoryOf(project: string): Promise<string> {
+    const r = await this.do<{ projects: { projects: { id: string; repository?: string }[] } }>({ projectList: {} });
+    return r.projects.projects.find((x) => x.id === project)?.repository ?? "";
+  }
+
   /** Makes a project the broker holds look like one from before a project had one repository: none, and these listed. */
   async oldProject(project: string, repos: string[]) {
     await call(`/broker/${this.id}/old-project`, { project, repos });

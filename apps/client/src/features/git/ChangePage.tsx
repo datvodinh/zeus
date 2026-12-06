@@ -71,14 +71,14 @@ export function ChangePage({ place, pane }: { place: Place; pane?: boolean }) {
           <Gb icon="expand" label="Expand" onClick={() => navigate(`${page(place)}/files`)} testId="expand" />
         </div>
         {body}
-        {pull && <MergeButton pull={pull} />}
+        {pull && <MergeButton pull={pull} onMerged={change.reload} />}
       </aside>
     );
   return (
     <>
       <Tbar title={title} left={<Back to={close} />} right={<ChangeMenu change={change} />} />
       {body}
-      {pull && <MergeButton pull={pull} />}
+      {pull && <MergeButton pull={pull} onMerged={change.reload} />}
     </>
   );
 }

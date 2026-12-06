@@ -77,12 +77,17 @@ func (g *Host) NewRepo(name string) string {
 
 // Commit adds a commit with this message to main of owner/name on the host, as a person pushing from elsewhere.
 func (g *Host) Commit(repo, message string) {
+	g.CommitTo(repo, "main", message)
+}
+
+// CommitTo adds a commit with this message to a branch of owner/name on the host that is there already.
+func (g *Host) CommitTo(repo, branch, message string) {
 	work := g.t.TempDir()
-	gitRun(g.t, "", "clone", "-q", filepath.Join(g.Root, filepath.FromSlash(repo)+".git"), work)
+	gitRun(g.t, "", "clone", "-q", "-b", branch, g.bare(repo), work)
 	_ = os.WriteFile(filepath.Join(work, "CHANGES.md"), []byte(message+"\n"), 0o600)
 	gitRun(g.t, work, "add", ".")
 	gitRun(g.t, work, "-c", "user.name=someone", "-c", "user.email=someone@example.com", "commit", "-q", "-m", message)
-	gitRun(g.t, work, "push", "-q", "origin", "main")
+	gitRun(g.t, work, "push", "-q", "origin", branch)
 }
 
 // Repos are the repositories on the host, owner/name.
@@ -104,6 +109,11 @@ func (g *Host) Repos() []string {
 // Log is the one-line log of a branch in a repository on the host, newest first.
 func (g *Host) Log(repo, branch string) string {
 	return gitOut(g.t, filepath.Join(g.Root, filepath.FromSlash(repo)+".git"), "log", "--format=%s", branch)
+}
+
+// Show is a file as a branch of a repository on the host has it.
+func (g *Host) Show(repo, branch, file string) string {
+	return gitOut(g.t, g.bare(repo), "show", branch+":"+file)
 }
 
 func gitRun(t testing.TB, dir string, args ...string) {

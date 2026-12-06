@@ -34,16 +34,16 @@ with its date and a note on what was done, or why its shape changed. Test items 
 
 ## Phase 2: the integration branch
 
-- [ ] 2.1 Spike S5. Tests: none, docs or a spike.
-- [ ] 2.2 The branch is made with the project (D2); threads start from it; `open_pull_request` targets it.
+- [x] 2.1 Spike S5. Tests: none, docs or a spike. Settled without a run; see plan.md S5.
+- [x] 2.2 The branch is made with the project (D2); threads start from it; `open_pull_request` targets it.
       Tests: none, docs or a spike.
-- [ ] 2.3 The coordinator's git: merge a pull request into the integration branch, resolve a conflict in a worktree
-      of that branch only; policy rows for it. Tests: T2.1, T2.2.
-- [ ] 2.4 `pr.merge` from an app stays the only way into the default branch; the refusal path for the coordinator.
+- [x] 2.3 The coordinator's git: merge a pull request into the integration branch, resolve a conflict in a worktree
+      of that branch only; policy rows for it. Tests: T2.1, T2.2. Changed by S5: a tool, and the thread resolves.
+- [x] 2.4 `pr.merge` from an app stays the only way into the default branch; the refusal path for the coordinator.
       Tests: T2.3.
 - [ ] 2.5 Apps: a pull request shows where it merges; the project shows what the integration branch is ahead by.
-      Tests: T2.4.
-- [ ] 2.6 Contract 21 and 3 rule 8; `coordinator.md`, `security.md`; the gaps row "The coordinator integrates".
+      Tests: T2.4. Web done (the coordinator's page); the Apple apps show where it merges, no integration group yet.
+- [x] 2.6 Contract 21 and 3 rule 8; `coordinator.md`, `security.md`; the gaps row "The coordinator integrates".
       Tests: none, docs or a spike.
 
 ## Phase 3: the state writer

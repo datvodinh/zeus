@@ -66,7 +66,7 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
 	if len(pushes) != 1 || !strings.HasPrefix(pushes[0], "acme/web ghs_") || !slices.Contains(refused, "acme/billing") {
 		t.Fatalf("pushes %v refused %v", pushes, refused)
 	}
-	if len(pulls) != 1 || pulls[0]["head"] != "fix-total" || pulls[0]["base"] != "main" || pulls[0]["title"] != "Fix the total" || pulls[0]["repo"] != "acme/web" {
+	if len(pulls) != 1 || pulls[0]["head"] != "fix-total" || pulls[0]["base"] != "zeus/integration" || pulls[0]["title"] != "Fix the total" || pulls[0]["repo"] != "acme/web" {
 		t.Fatalf("pull requests %v", pulls)
 	}
 	// The agent got the link back, and the thread shows the pull request as an output.

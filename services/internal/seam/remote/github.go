@@ -59,6 +59,28 @@ func (r repoClient) CanPush(ctx context.Context) (bool, error) {
 	return ok, err
 }
 
+func (r repoClient) DefaultBranch(ctx context.Context) (string, error) {
+	var b string
+	err := r.c.do(ctx, "github.repo.default_branch", &b, r.repo, r.token)
+	return b, err
+}
+
+func (r repoClient) Branch(ctx context.Context, branch string) error {
+	return r.c.do(ctx, "github.repo.branch", nil, r.repo, r.token, branch)
+}
+
+func (r repoClient) Ahead(ctx context.Context, base, head string) (int, error) {
+	var n int
+	err := r.c.do(ctx, "github.repo.ahead", &n, r.repo, r.token, base, head)
+	return n, err
+}
+
+func (r repoClient) OpenPull(ctx context.Context, head, base string) (int, error) {
+	var n int
+	err := r.c.do(ctx, "github.repo.open_pull", &n, r.repo, r.token, head, base)
+	return n, err
+}
+
 // reposAnswer is the repositories the App reaches and where it may make one.
 type reposAnswer struct {
 	Repos  []seam.RepoInfo `json:"repos"`
@@ -126,6 +148,23 @@ func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 		return nil, on.Merge(ctx, n, sha)
 	case "github.repo.can_push":
 		return on.CanPush(ctx)
+	case "github.repo.default_branch":
+		return on.DefaultBranch(ctx)
+	case "github.repo.branch":
+		branch := a.str()
+		if a.err != nil {
+			return nil, a.err
+		}
+		return nil, on.Branch(ctx, branch)
+	case "github.repo.ahead", "github.repo.open_pull":
+		x, y := a.str(), a.str()
+		if a.err != nil {
+			return nil, a.err
+		}
+		if method == "github.repo.ahead" {
+			return on.Ahead(ctx, x, y)
+		}
+		return on.OpenPull(ctx, x, y)
 	}
 	return nil, wire.Errf("bad_request", "the control side does not know %q", method)
 }

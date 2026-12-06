@@ -526,6 +526,10 @@ pub struct Project {
     /// only for a project made before it, until you choose one.
     #[prost(string, tag="30")]
     pub repository: ::prost::alloc::string::String,
+    /// The branch of the repository threads start from and merge into, which the coordinator merges into by itself
+    /// (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+    #[prost(string, tag="31")]
+    pub integration_branch: ::prost::alloc::string::String,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3391,6 +3395,38 @@ pub struct Repositories {
     #[prost(string, repeated, tag="3")]
     pub owners: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
+/// IntegrationGet asks where a project's integration branch stands against its default branch. Answers Integration.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IntegrationGet {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+}
+/// IntegrationPropose opens the pull request from the integration branch into the default branch, which you then
+/// merge with pr.merge; one that is open already is answered as it is. Answers Integration.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IntegrationPropose {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+}
+/// Integration is the project's integration branch against its default branch.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Integration {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub repository: ::prost::alloc::string::String,
+    /// The integration branch, and the default branch it is merged into.
+    #[prost(string, tag="3")]
+    pub branch: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub base: ::prost::alloc::string::String,
+    /// How many commits the integration branch has that the default branch does not.
+    #[prost(int32, tag="5")]
+    pub ahead: i32,
+    /// The open pull request from the integration branch into the default branch; empty when there is none.
+    #[prost(message, optional, tag="6")]
+    pub pull_request: ::core::option::Option<PullRequest>,
+}
 /// Repository is one GitHub repository a project may name.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Repository {
@@ -3491,6 +3527,10 @@ pub struct RunAssigned {
     /// free; empty gives the run a sandbox desktop of its own.
     #[prost(string, tag="10")]
     pub desktop: ::prost::alloc::string::String,
+    /// The branch of the thread's repository its work starts from: the project's integration branch when the thread
+    /// works in the project's repository. Empty: the checkout's own HEAD.
+    #[prost(string, tag="11")]
+    pub base_branch: ::prost::alloc::string::String,
 }
 /// Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3861,7 +3901,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3919,6 +3959,10 @@ pub mod request {
         RepoList(super::RepoList),
         #[prost(message, tag="170")]
         RepositoryList(super::RepositoryList),
+        #[prost(message, tag="171")]
+        IntegrationGet(super::IntegrationGet),
+        #[prost(message, tag="172")]
+        IntegrationPropose(super::IntegrationPropose),
         #[prost(message, tag="34")]
         RuleList(super::RuleList),
         #[prost(message, tag="35")]
@@ -4102,7 +4146,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61, 62, 63")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61, 62, 63")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -4139,6 +4183,8 @@ pub mod response {
         Repos(super::Repos),
         #[prost(message, tag="70")]
         Repositories(super::Repositories),
+        #[prost(message, tag="71")]
+        Integration(super::Integration),
         #[prost(message, tag="24")]
         Rules(super::Rules),
         #[prost(message, tag="25")]

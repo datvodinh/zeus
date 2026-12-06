@@ -165,7 +165,8 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Steps{Steps: st}}, nil
-	case *pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff:
+	case *pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff,
+		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose:
 		return s.git(ctx, who, req)
 	case *pb.Request_DecisionAnswer:
 		return nil, s.Coordinator.AnswerDecision(ctx, who, p.DecisionAnswer)

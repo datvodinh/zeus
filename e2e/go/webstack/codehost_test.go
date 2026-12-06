@@ -60,6 +60,29 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 		}
 		reply(w, map[string]string{"repository": h.NewRepo(in.Name)}, nil)
 	})
+	// A commit pushed to a branch of a repository of the broker's App, as a merge into it would leave; from then on
+	// that host's pull requests follow its branches and merge for real.
+	mux.HandleFunc("POST /broker/{id}/commit", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		var in struct {
+			Repo, Branch, Message string
+		}
+		if err == nil {
+			err = json.NewDecoder(r.Body).Decode(&in)
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		h := wb.b.GitHub
+		if h == nil {
+			reply(w, nil, errors.New("this broker has no GitHub App"))
+			return
+		}
+		h.Git = true
+		h.CommitTo(in.Repo, in.Branch, in.Message)
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
 	mux.HandleFunc("GET /broker/{id}/merges", func(w http.ResponseWriter, r *http.Request) {
 		h, err := host(r)
 		if err != nil {

@@ -28,6 +28,9 @@ message RunAssigned {
   // The desktop its computer tools drive: host:<machine> when you let agents use this computer's real screen and it is
   // free; empty gives the run a sandbox desktop of its own.
   string desktop = 10;
+  // The branch of the thread's repository its work starts from: the project's integration branch when the thread
+  // works in the project's repository. Empty: the checkout's own HEAD.
+  string base_branch = 11;
 }
 
 // Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.

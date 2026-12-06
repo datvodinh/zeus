@@ -63,6 +63,8 @@ message Request {
     Settings settings_set = 32;
     RepoList repo_list = 33;
     RepositoryList repository_list = 170;
+    IntegrationGet integration_get = 171;
+    IntegrationPropose integration_propose = 172;
     RuleList rule_list = 34;
     RuleDelete rule_delete = 35;
     CredentialRevoke credential_revoke = 36;
@@ -177,6 +179,7 @@ message Response {
     Settings settings = 22;
     Repos repos = 23;
     Repositories repositories = 70;
+    Integration integration = 71;
     Rules rules = 24;
     Agents agents = 25;
     Outputs outputs = 26;

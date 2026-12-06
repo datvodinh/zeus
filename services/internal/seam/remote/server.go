@@ -208,7 +208,8 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if owner, name := a.str(), a.str(); a.err == nil {
 			err = s.GitHub.MakeRepository(ctx, owner, name)
 		}
-	case "github.repo.open", "github.repo.pull", "github.repo.files", "github.repo.checks", "github.repo.merge", "github.repo.can_push":
+	case "github.repo.open", "github.repo.pull", "github.repo.files", "github.repo.checks", "github.repo.merge", "github.repo.can_push",
+		"github.repo.default_branch", "github.repo.branch", "github.repo.ahead", "github.repo.open_pull":
 		out, err = s.repo(ctx, q.Method, a)
 	case "control.machine_view":
 		var m store.Machine

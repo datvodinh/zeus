@@ -93,6 +93,10 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id")}, "thread"),
 		},
 		{
+			Name: "merge_pull_request", Description: "Merge a thread's pull request into the project's integration branch, without asking anyone. Only into the integration branch: the default branch is the person's. On a conflict, ask the thread that opened it to merge the integration branch into its branch, resolve and push, then merge again.",
+			Schema: m.Obj(map[string]any{"number": m.Num("pull request number"), "repo": m.Str("owner/name; the project's repository when empty")}, "number"),
+		},
+		{
 			Name: "reopen_thread", Description: "Reopen a resolved thread; the next message to it resumes from where it stopped.",
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id")}, "thread"),
 		},

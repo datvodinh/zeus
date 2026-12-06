@@ -19,6 +19,8 @@ export interface Change {
   deletions: number;
   loaded: boolean;
   error: string;
+  /** Asks again: after a merge from here, for a pull request no chat or thread streams. */
+  reload: () => void;
 }
 
 const pullOf = (p: PullRequest): PullVm => ({ ...p, checkedMs: Number(p.checkedMs) });
@@ -103,6 +105,7 @@ export function useChange(target: Target, stream: string): Change {
       deletions: p?.deletions ?? 0,
       loaded: !!files.data,
       error: asked.error || files.error,
+      reload: asked.reload,
     };
   return {
     thread,
@@ -114,5 +117,6 @@ export function useChange(target: Target, stream: string): Change {
     deletions: work.data?.deletions ?? 0,
     loaded: !!work.data,
     error: work.error,
+    reload: work.reload,
   };
 }

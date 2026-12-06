@@ -42,7 +42,10 @@ type RunAssigned struct {
 	Checkpoint *Checkpoint `protobuf:"bytes,9,opt,name=checkpoint,proto3" json:"checkpoint,omitempty"`
 	// The desktop its computer tools drive: host:<machine> when you let agents use this computer's real screen and it is
 	// free; empty gives the run a sandbox desktop of its own.
-	Desktop       string `protobuf:"bytes,10,opt,name=desktop,proto3" json:"desktop,omitempty"`
+	Desktop string `protobuf:"bytes,10,opt,name=desktop,proto3" json:"desktop,omitempty"`
+	// The branch of the thread's repository its work starts from: the project's integration branch when the thread
+	// works in the project's repository. Empty: the checkout's own HEAD.
+	BaseBranch    string `protobuf:"bytes,11,opt,name=base_branch,json=baseBranch,proto3" json:"base_branch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -143,6 +146,13 @@ func (x *RunAssigned) GetCheckpoint() *Checkpoint {
 func (x *RunAssigned) GetDesktop() string {
 	if x != nil {
 		return x.Desktop
+	}
+	return ""
+}
+
+func (x *RunAssigned) GetBaseBranch() string {
+	if x != nil {
+		return x.BaseBranch
 	}
 	return ""
 }
@@ -812,7 +822,7 @@ var File_protocol_v1_runs_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\n" +
-	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\xf9\x02\n" +
+	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\x9a\x03\n" +
 	"\vRunAssigned\x12\"\n" +
 	"\x03run\x18\x01 \x01(\v2\x10.protocol.v1.RunR\x03run\x12+\n" +
 	"\x06thread\x18\x02 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12\x16\n" +
@@ -827,7 +837,9 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"checkpoint\x18\t \x01(\v2\x17.protocol.v1.CheckpointR\n" +
 	"checkpoint\x12\x18\n" +
 	"\adesktop\x18\n" +
-	" \x01(\tR\adesktop\"p\n" +
+	" \x01(\tR\adesktop\x12\x1f\n" +
+	"\vbase_branch\x18\v \x01(\tR\n" +
+	"baseBranch\"p\n" +
 	"\n" +
 	"Checkpoint\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +

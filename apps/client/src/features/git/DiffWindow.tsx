@@ -66,7 +66,7 @@ export function DiffWindow({ place, path }: { place: Place; path?: string }) {
           <span className="gseg">
             <Seg options={views} value={view} onChange={setView} testIds={(v) => `view-${v.toLowerCase()}`} />
           </span>
-          {pull && <MergeButton pull={pull} small />}
+          {pull && <MergeButton pull={pull} small onMerged={change.reload} />}
         </div>
         <div className="gwinbody">
           {file && (

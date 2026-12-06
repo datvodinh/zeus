@@ -83,6 +83,8 @@ func CoordToolTitle(t string, in map[string]any) string {
 		return "Resolve a thread"
 	case "reopen_thread":
 		return "Reopen a thread"
+	case "merge_pull_request":
+		return "Merge a pull request"
 	case "resume_thread":
 		return "Resume a thread"
 	case "memory_read":

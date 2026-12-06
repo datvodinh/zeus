@@ -141,6 +141,8 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			return "", err
 		}
 		return out(map[string]string{"state": t.State})
+	case "merge_pull_request":
+		return s.Messages.forge.CoordinatorMerge(ctx, project, call.ArgsJson), nil
 	case "reopen_thread":
 		t, err := s.Hub.Reopen(ctx, str("thread"))
 		if err != nil {

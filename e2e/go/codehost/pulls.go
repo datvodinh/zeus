@@ -57,6 +57,12 @@ func addPulls(g *Host, mux *http.ServeMux) *Pulls {
 		defer p.Mu.Unlock()
 		p.Reads++
 		if f := p.ByID[repo+"#"+r.PathValue("n")]; f != nil {
+			// A pushed branch moves its pull request's head.
+			if g.Git && !f.Merged && !f.Closed {
+				if sha := g.branchSHA(repo, f.Head); sha != "" {
+					f.SHA = sha
+				}
+			}
 			c := *f
 			return &c
 		}
@@ -136,6 +142,21 @@ func addPulls(g *Host, mux *http.ServeMux) *Pulls {
 		case in["sha"] != f.SHA:
 			http.Error(w, `{"message":"Head branch was modified"}`, http.StatusConflict)
 			return
+		}
+		if g.Git {
+			if sha := g.branchSHA(repo, f.Head); sha != "" && in["sha"] != sha {
+				http.Error(w, `{"message":"Head branch was modified"}`, http.StatusConflict)
+				return
+			}
+			conflict, err := g.mergeBranches(repo, f.Head, f.Base, fmt.Sprintf("Merge pull request #%s from %s", r.PathValue("n"), f.Head))
+			switch {
+			case conflict:
+				http.Error(w, `{"message":"Pull Request is not mergeable"}`, http.StatusMethodNotAllowed)
+				return
+			case err != nil:
+				http.Error(w, `{"message":"`+err.Error()+`"}`, http.StatusInternalServerError)
+				return
+			}
 		}
 		f.Merged = true
 		in["repo"], in["number"] = repo, r.PathValue("n")

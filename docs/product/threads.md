@@ -97,9 +97,11 @@ it is sent (contract 19). Code: `services/internal/project/chat/`.
 
 ## Pull requests and changes
 
-Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): a pull request is how a thread hands over its results, in place of a `report_output`
-file. Threads open them against the project's integration branch, where the coordinator merges; merging into the
-default branch stays yours, as below.
+A thread working in the project's repository starts from its integration branch, `zeus/integration`
+([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): the run's daemon fetches it into the fresh worktree (`RunAssigned.base_branch`), and
+`open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
+([coordinator.md](coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. Pull requests
+replacing `report_output` files is not built yet.
 
 A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
 both open one page (contract 21). Code: `services/internal/project/forge/`, requests in `project/side/git.go`.
@@ -116,7 +118,10 @@ both open one page (contract 21). Code: `services/internal/project/forge/`, requ
   `unknown`, `pr.checks` answers `denied`, and the broker asks again after ten minutes.
 - **The page.** `pr.get` asks GitHub now. `pr.files` reads a page of files with their patches (each cut at 400 KB, at a
   line end) and `pr.checks` the checks; neither is stored.
-- **Merge.** `pr.merge {head_sha}` is an app request only. The broker asks GitHub first and refuses with a reason when
+- **Integration.** `integration.get` says how many commits the integration branch is ahead of the default branch and
+  which pull request between them is open; `integration.propose` opens it ("Integration into main"), or answers the
+  open one. The web app shows both on the coordinator's page and opens the pull request's page to merge it.
+- **Merge.** `pr.merge {head_sha}` is an app request only, and the only way into the default branch. The broker asks GitHub first and refuses with a reason when
   the pull request is not open (`not_open`), a check failed or runs (`checks_failed`, `checks_running`), the head is not
   the one you looked at (`head_moved`), or GitHub says no (`blocked`). With checks `unknown` GitHub's own branch rules
   decide. A production project needs a fresh step-up. Merges and refusals are audited.

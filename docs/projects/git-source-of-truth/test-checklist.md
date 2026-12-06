@@ -28,14 +28,15 @@ One test run per item. Authoritative for test state. What each test drives is in
 
 ## Phase 2: the integration branch
 
-- [ ] T2.1 2.3, e2e:go: The coordinator merges a thread's pull request into the integration branch without asking.
-      `TestCoordinatorMergesIntoIntegration` in `e2e/go/forge`. Result:
-- [ ] T2.2 2.3, e2e:go: Two threads change the same file: the coordinator resolves it and both changes are on the
-      branch. `TestCoordinatorResolvesAConflict` in `e2e/go/forge`. Result:
-- [ ] T2.3 2.4, e2e:go: The coordinator cannot merge into the default branch, and cannot use git outside the
-      integration branch. `TestDefaultBranchIsYours` in `e2e/go/forge`. Result:
-- [ ] T2.4 2.5, e2e:web: A pull request says where it merges; the project shows what the integration branch is ahead
-      by, and you merge it. `git/integration.spec.ts` in `e2e/web`. Result:
+- [x] T2.1 2.3, e2e:go: The coordinator merges a thread's pull request into the integration branch without asking.
+      `TestCoordinatorMergesIntoIntegration` in `e2e/go/forge`. Result: passed, 2026-12-06.
+- [x] T2.2 2.3, e2e:go: Two threads change the same file: the coordinator resolves it and both changes are on the
+      branch. `TestCoordinatorResolvesAConflict` in `e2e/go/forge`. Result: passed, 2026-12-06 (the thread resolves, per S5).
+- [x] T2.3 2.4, e2e:go: The coordinator cannot merge into the default branch, and cannot use git outside the
+      integration branch. `TestDefaultBranchIsYours` in `e2e/go/forge`. Result: passed, 2026-12-06. The coordinator has no git, so
+      "outside the integration branch" is the refusal of any other base.
+- [x] T2.4 2.5, e2e:web: A pull request says where it merges; the project shows what the integration branch is ahead
+      by, and you merge it. `git/integration.spec.ts` in `e2e/web`. Result: passed, 2026-12-06.
 - [ ] T2.C The checks of phase 2's lanes at its last commit. Result:
 
 ## Phase 3: the state writer

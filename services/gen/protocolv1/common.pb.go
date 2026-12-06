@@ -185,9 +185,12 @@ type Project struct {
 	RestoringOn string `protobuf:"bytes,25,opt,name=restoring_on,json=restoringOn,proto3" json:"restoring_on,omitempty"`
 	// The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
 	// only for a project made before it, until you choose one.
-	Repository    string `protobuf:"bytes,30,opt,name=repository,proto3" json:"repository,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Repository string `protobuf:"bytes,30,opt,name=repository,proto3" json:"repository,omitempty"`
+	// The branch of the repository threads start from and merge into, which the coordinator merges into by itself
+	// (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+	IntegrationBranch string `protobuf:"bytes,31,opt,name=integration_branch,json=integrationBranch,proto3" json:"integration_branch,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -398,6 +401,13 @@ func (x *Project) GetRestoringOn() string {
 func (x *Project) GetRepository() string {
 	if x != nil {
 		return x.Repository
+	}
+	return ""
+}
+
+func (x *Project) GetIntegrationBranch() string {
+	if x != nil {
+		return x.IntegrationBranch
 	}
 	return ""
 }
@@ -2730,7 +2740,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\xc5\x06\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xf4\x06\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2762,7 +2772,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\frestoring_on\x18\x19 \x01(\tR\vrestoringOn\x12\x1e\n" +
 	"\n" +
 	"repository\x18\x1e \x01(\tR\n" +
-	"repository\"\x85\x01\n" +
+	"repository\x12-\n" +
+	"\x12integration_branch\x18\x1f \x01(\tR\x11integrationBranch\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +

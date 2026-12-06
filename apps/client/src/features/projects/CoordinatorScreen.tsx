@@ -13,6 +13,7 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { backupTime } from "../../lib/backup.ts";
 import { systemName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
+import { IntegrationGroup } from "./IntegrationGroup.tsx";
 
 const system = (m: MachineVm) => [systemName(m.os), m.arch].filter(Boolean).join(" · ");
 
@@ -166,6 +167,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
               />
             </Grp>
           )}
+          {p?.repository && <IntegrationGroup project={project} />}
           {saved.on && (
             <Grp>
               <MCell

@@ -34,6 +34,9 @@ func (s *Service) Repository(ctx context.Context, repo string, makeIt bool) erro
 	if ok, err := s.gh.On(repo, tok).CanPush(ctx); err != nil || !ok {
 		return wire.Errf("repository_unreachable", "the GitHub App cannot push to %s: give it write access on GitHub", repo)
 	}
+	if err := s.startIntegration(ctx, repo); err != nil {
+		return wire.Errf("repository_unreachable", "could not make the integration branch in %s: %v", repo, err)
+	}
 	return nil
 }
 

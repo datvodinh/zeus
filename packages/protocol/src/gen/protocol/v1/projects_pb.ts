@@ -8,13 +8,15 @@ import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Project } from "./common_pb";
 import { file_protocol_v1_common } from "./common_pb";
+import type { PullRequest } from "./git_pb";
+import { file_protocol_v1_git } from "./git_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file protocol/v1/projects.proto.
  */
 export const file_protocol_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEi9AEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCRIbChNjb29yZGluYXRvcl9tYWNoaW5lGAogASgJEhIKCnJlcG9zaXRvcnkYCyABKAkSFwoPbWFrZV9yZXBvc2l0b3J5GAwgASgIIoQCCg1Qcm9qZWN0VXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSFAoMaW5zdHJ1Y3Rpb25zGAMgASgJEg0KBXJlcG9zGAQgAygJEhAKCG1hY2hpbmVzGAUgAygJEgsKA2VudhgGIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJEhIKCnJlcG9zaXRvcnkYDSABKAkiEAoOUmVwb3NpdG9yeUxpc3QiWgoMUmVwb3NpdG9yaWVzEgsKA2FwcBgBIAEoCBItCgxyZXBvc2l0b3JpZXMYAiADKAsyFy5wcm90b2NvbC52MS5SZXBvc2l0b3J5Eg4KBm93bmVycxgDIAMoCSI9CgpSZXBvc2l0b3J5EgwKBG5hbWUYASABKAkSDwoHcHJpdmF0ZRgCIAEoCBIQCgh0YWtlbl9ieRgDIAEoCSIKCghSZXBvTGlzdCI8CgVSZXBvcxINCgVyZXBvcxgBIAMoCRIkCgVpdGVtcxgCIAMoCzIVLnByb3RvY29sLnYxLlJlcG9JdGVtIioKCFJlcG9JdGVtEgwKBHJlcG8YASABKAkSEAoIbWFjaGluZXMYAiADKAkiHwoLUHJvamVjdExpc3QSEAoIYXJjaGl2ZWQYASABKAgiKwoLUHJvamVjdFJlYWQSDwoHcHJvamVjdBgBIAEoCRILCgNzZXEYAiABKAQifAoMUHJvamVjdEZsYWdzEgoKAmlkGAEgASgJEhMKBnBpbm5lZBgCIAEoCEgAiAEBEhIKBW11dGVkGAMgASgISAGIAQESFQoIYXJjaGl2ZWQYBCABKAhIAogBAUIJCgdfcGlubmVkQggKBl9tdXRlZEILCglfYXJjaGl2ZWQiNgoNUHJvamVjdFJlc3VsdBIlCgdwcm9qZWN0GAEgASgLMhQucHJvdG9jb2wudjEuUHJvamVjdCIyCghQcm9qZWN0cxImCghwcm9qZWN0cxgBIAMoCzIULnByb3RvY29sLnYxLlByb2plY3RCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEi9AEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCRIbChNjb29yZGluYXRvcl9tYWNoaW5lGAogASgJEhIKCnJlcG9zaXRvcnkYCyABKAkSFwoPbWFrZV9yZXBvc2l0b3J5GAwgASgIIoQCCg1Qcm9qZWN0VXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSFAoMaW5zdHJ1Y3Rpb25zGAMgASgJEg0KBXJlcG9zGAQgAygJEhAKCG1hY2hpbmVzGAUgAygJEgsKA2VudhgGIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJEhIKCnJlcG9zaXRvcnkYDSABKAkiEAoOUmVwb3NpdG9yeUxpc3QiWgoMUmVwb3NpdG9yaWVzEgsKA2FwcBgBIAEoCBItCgxyZXBvc2l0b3JpZXMYAiADKAsyFy5wcm90b2NvbC52MS5SZXBvc2l0b3J5Eg4KBm93bmVycxgDIAMoCSIhCg5JbnRlZ3JhdGlvbkdldBIPCgdwcm9qZWN0GAEgASgJIiUKEkludGVncmF0aW9uUHJvcG9zZRIPCgdwcm9qZWN0GAEgASgJIo8BCgtJbnRlZ3JhdGlvbhIPCgdwcm9qZWN0GAEgASgJEhIKCnJlcG9zaXRvcnkYAiABKAkSDgoGYnJhbmNoGAMgASgJEgwKBGJhc2UYBCABKAkSDQoFYWhlYWQYBSABKAUSLgoMcHVsbF9yZXF1ZXN0GAYgASgLMhgucHJvdG9jb2wudjEuUHVsbFJlcXVlc3QiPQoKUmVwb3NpdG9yeRIMCgRuYW1lGAEgASgJEg8KB3ByaXZhdGUYAiABKAgSEAoIdGFrZW5fYnkYAyABKAkiCgoIUmVwb0xpc3QiPAoFUmVwb3MSDQoFcmVwb3MYASADKAkSJAoFaXRlbXMYAiADKAsyFS5wcm90b2NvbC52MS5SZXBvSXRlbSIqCghSZXBvSXRlbRIMCgRyZXBvGAEgASgJEhAKCG1hY2hpbmVzGAIgAygJIh8KC1Byb2plY3RMaXN0EhAKCGFyY2hpdmVkGAEgASgIIisKC1Byb2plY3RSZWFkEg8KB3Byb2plY3QYASABKAkSCwoDc2VxGAIgASgEInwKDFByb2plY3RGbGFncxIKCgJpZBgBIAEoCRITCgZwaW5uZWQYAiABKAhIAIgBARISCgVtdXRlZBgDIAEoCEgBiAEBEhUKCGFyY2hpdmVkGAQgASgISAKIAQFCCQoHX3Bpbm5lZEIICgZfbXV0ZWRCCwoJX2FyY2hpdmVkIjYKDVByb2plY3RSZXN1bHQSJQoHcHJvamVjdBgBIAEoCzIULnByb3RvY29sLnYxLlByb2plY3QiMgoIUHJvamVjdHMSJgoIcHJvamVjdHMYASADKAsyFC5wcm90b2NvbC52MS5Qcm9qZWN0QjRaMmV4YW1wbGUuY29tL2FwcC9zZXJ2aWNlcy9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common, file_protocol_v1_git]);
 
 /**
  * ProjectCreate makes a project with its coordinator chat.
@@ -241,6 +243,95 @@ export const RepositoriesSchema: GenMessage<Repositories> = /*@__PURE__*/
   messageDesc(file_protocol_v1_projects, 3);
 
 /**
+ * IntegrationGet asks where a project's integration branch stands against its default branch. Answers Integration.
+ *
+ * @generated from message protocol.v1.IntegrationGet
+ */
+export type IntegrationGet = Message<"protocol.v1.IntegrationGet"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message protocol.v1.IntegrationGet.
+ * Use `create(IntegrationGetSchema)` to create a new message.
+ */
+export const IntegrationGetSchema: GenMessage<IntegrationGet> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 4);
+
+/**
+ * IntegrationPropose opens the pull request from the integration branch into the default branch, which you then
+ * merge with pr.merge; one that is open already is answered as it is. Answers Integration.
+ *
+ * @generated from message protocol.v1.IntegrationPropose
+ */
+export type IntegrationPropose = Message<"protocol.v1.IntegrationPropose"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message protocol.v1.IntegrationPropose.
+ * Use `create(IntegrationProposeSchema)` to create a new message.
+ */
+export const IntegrationProposeSchema: GenMessage<IntegrationPropose> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 5);
+
+/**
+ * Integration is the project's integration branch against its default branch.
+ *
+ * @generated from message protocol.v1.Integration
+ */
+export type Integration = Message<"protocol.v1.Integration"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string repository = 2;
+   */
+  repository: string;
+
+  /**
+   * The integration branch, and the default branch it is merged into.
+   *
+   * @generated from field: string branch = 3;
+   */
+  branch: string;
+
+  /**
+   * @generated from field: string base = 4;
+   */
+  base: string;
+
+  /**
+   * How many commits the integration branch has that the default branch does not.
+   *
+   * @generated from field: int32 ahead = 5;
+   */
+  ahead: number;
+
+  /**
+   * The open pull request from the integration branch into the default branch; empty when there is none.
+   *
+   * @generated from field: protocol.v1.PullRequest pull_request = 6;
+   */
+  pullRequest?: PullRequest | undefined;
+};
+
+/**
+ * Describes the message protocol.v1.Integration.
+ * Use `create(IntegrationSchema)` to create a new message.
+ */
+export const IntegrationSchema: GenMessage<Integration> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 6);
+
+/**
  * Repository is one GitHub repository a project may name.
  *
  * @generated from message protocol.v1.Repository
@@ -271,7 +362,7 @@ export type Repository = Message<"protocol.v1.Repository"> & {
  * Use `create(RepositorySchema)` to create a new message.
  */
 export const RepositorySchema: GenMessage<Repository> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 4);
+  messageDesc(file_protocol_v1_projects, 7);
 
 /**
  * RepoList lists repositories the paired machines have, for a worker's page.
@@ -286,7 +377,7 @@ export type RepoList = Message<"protocol.v1.RepoList"> & {
  * Use `create(RepoListSchema)` to create a new message.
  */
 export const RepoListSchema: GenMessage<RepoList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 5);
+  messageDesc(file_protocol_v1_projects, 8);
 
 /**
  * Repos returns owner/name strings, and the same with the computers that have each one.
@@ -310,7 +401,7 @@ export type Repos = Message<"protocol.v1.Repos"> & {
  * Use `create(ReposSchema)` to create a new message.
  */
 export const ReposSchema: GenMessage<Repos> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 6);
+  messageDesc(file_protocol_v1_projects, 9);
 
 /**
  * RepoItem is one repository and the computers that have it (Machine ids; offline ones too).
@@ -334,7 +425,7 @@ export type RepoItem = Message<"protocol.v1.RepoItem"> & {
  * Use `create(RepoItemSchema)` to create a new message.
  */
 export const RepoItemSchema: GenMessage<RepoItem> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 7);
+  messageDesc(file_protocol_v1_projects, 10);
 
 /**
  * ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
@@ -353,7 +444,7 @@ export type ProjectList = Message<"protocol.v1.ProjectList"> & {
  * Use `create(ProjectListSchema)` to create a new message.
  */
 export const ProjectListSchema: GenMessage<ProjectList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 8);
+  messageDesc(file_protocol_v1_projects, 11);
 
 /**
  * ProjectRead moves your read mark in a project's chat forward (never back) to seq; every device follows.
@@ -377,7 +468,7 @@ export type ProjectRead = Message<"protocol.v1.ProjectRead"> & {
  * Use `create(ProjectReadSchema)` to create a new message.
  */
 export const ProjectReadSchema: GenMessage<ProjectRead> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 9);
+  messageDesc(file_protocol_v1_projects, 12);
 
 /**
  * ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
@@ -411,7 +502,7 @@ export type ProjectFlags = Message<"protocol.v1.ProjectFlags"> & {
  * Use `create(ProjectFlagsSchema)` to create a new message.
  */
 export const ProjectFlagsSchema: GenMessage<ProjectFlags> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 10);
+  messageDesc(file_protocol_v1_projects, 13);
 
 /**
  * ProjectResult returns one project.
@@ -430,7 +521,7 @@ export type ProjectResult = Message<"protocol.v1.ProjectResult"> & {
  * Use `create(ProjectResultSchema)` to create a new message.
  */
 export const ProjectResultSchema: GenMessage<ProjectResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 11);
+  messageDesc(file_protocol_v1_projects, 14);
 
 /**
  * Projects returns many.
@@ -449,5 +540,5 @@ export type Projects = Message<"protocol.v1.Projects"> & {
  * Use `create(ProjectsSchema)` to create a new message.
  */
 export const ProjectsSchema: GenMessage<Projects> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 12);
+  messageDesc(file_protocol_v1_projects, 15);
 

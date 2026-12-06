@@ -100,7 +100,7 @@ func TestPullRequestInTheChat(t *testing.T) {
 	// 1. The thread has it, opened by the thread, with what GitHub says.
 	p := waitPull(t, s.app, stream, 1, "the thread's pull request", inState("open"))
 	if p.Repo != "acme/web" || p.Title != "Fix the total" || p.Thread != th.Id || p.ThreadTitle != "start: fix" || p.Head != "fix-total" ||
-		p.Base != "main" || p.Checks != "none" || p.HeadSha != "sha1" || !strings.HasSuffix(p.Url, "/acme/web/pull/1") {
+		p.Base != "zeus/integration" || p.Checks != "none" || p.HeadSha != "sha1" || !strings.HasSuffix(p.Url, "/acme/web/pull/1") {
 		t.Fatalf("pull request %+v", p)
 	}
 	if pull(s.app, chat, 1) != nil {

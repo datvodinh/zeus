@@ -91,6 +91,7 @@ func (r *run) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	r.startFromBase(ctx)
 	a, err := harness.Get(r.a.Run.Harness)
 	if err != nil {
 		return err
@@ -278,5 +279,6 @@ func (r *run) workdir() (string, error) {
 	if head, err := exec.Command("git", "-C", base, "rev-parse", "HEAD").Output(); err == nil {
 		_ = os.WriteFile(checkpoint.BaseFile(base), head, 0o600)
 	}
+	r.fresh = true
 	return base, nil
 }

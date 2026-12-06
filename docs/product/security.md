@@ -382,7 +382,8 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   requests are opened by the broker (`open_pull_request` agent tool), so agents never get a `GH_TOKEN`.
   Checks are read with a second token that can only read checks and commit statuses. Merging (`pr.merge`) is a request
   of a signed-in app, with a fresh step-up on a production project; no agent tool reaches it, and the head the person
-  looked at is pinned in the merge. A pull request's files pass through the broker and are not stored; a thread's own
+  looked at is pinned in the merge. The coordinator's `merge_pull_request` merges only a pull request of its project
+  whose base is the project's integration branch, never the default branch; others are refused and audited. A pull request's files pass through the broker and are not stored; a thread's own
   changes are stored only in its checkpoints, redacted like them. The computer that runs a project's coordinator
   also gets a token for the project's one repository, to keep its clone (`GitCredentialGet` with `project`); the
   project's side answers no other computer, and git gets it as an `http.extraheader` in its environment, never in the

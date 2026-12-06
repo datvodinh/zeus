@@ -97,6 +97,13 @@ public nonisolated struct Protocol_V1_RunAssigned: @unchecked Sendable {
     set {_uniqueStorage()._desktop = newValue}
   }
 
+  /// The branch of the thread's repository its work starts from: the project's integration branch when the thread
+  /// works in the project's repository. Empty: the checkout's own HEAD.
+  public var baseBranch: String {
+    get {_storage._baseBranch}
+    set {_uniqueStorage()._baseBranch = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -299,7 +306,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunAssigned"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{3}task_token\0\u{3}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0\u{1}desktop\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{3}task_token\0\u{3}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0\u{1}desktop\0\u{3}base_branch\0")
 
   fileprivate class _StorageClass {
     var _run: Protocol_V1_Run? = nil
@@ -312,6 +319,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
     var _sandbox: Bool = false
     var _checkpoint: Protocol_V1_Checkpoint? = nil
     var _desktop: String = String()
+    var _baseBranch: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -332,6 +340,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       _sandbox = source._sandbox
       _checkpoint = source._checkpoint
       _desktop = source._desktop
+      _baseBranch = source._baseBranch
     }
   }
 
@@ -360,6 +369,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._sandbox) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._checkpoint) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._desktop) }()
+        case 11: try { try decoder.decodeSingularStringField(value: &_storage._baseBranch) }()
         default: break
         }
       }
@@ -402,6 +412,9 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       if !_storage._desktop.isEmpty {
         try visitor.visitSingularStringField(value: _storage._desktop, fieldNumber: 10)
       }
+      if !_storage._baseBranch.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._baseBranch, fieldNumber: 11)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -421,6 +434,7 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         if _storage._sandbox != rhs_storage._sandbox {return false}
         if _storage._checkpoint != rhs_storage._checkpoint {return false}
         if _storage._desktop != rhs_storage._desktop {return false}
+        if _storage._baseBranch != rhs_storage._baseBranch {return false}
         return true
       }
       if !storagesAreEqual {return false}

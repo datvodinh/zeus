@@ -412,6 +412,185 @@ func (x *Repositories) GetOwners() []string {
 	return nil
 }
 
+// IntegrationGet asks where a project's integration branch stands against its default branch. Answers Integration.
+type IntegrationGet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IntegrationGet) Reset() {
+	*x = IntegrationGet{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IntegrationGet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IntegrationGet) ProtoMessage() {}
+
+func (x *IntegrationGet) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IntegrationGet.ProtoReflect.Descriptor instead.
+func (*IntegrationGet) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *IntegrationGet) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+// IntegrationPropose opens the pull request from the integration branch into the default branch, which you then
+// merge with pr.merge; one that is open already is answered as it is. Answers Integration.
+type IntegrationPropose struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IntegrationPropose) Reset() {
+	*x = IntegrationPropose{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IntegrationPropose) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IntegrationPropose) ProtoMessage() {}
+
+func (x *IntegrationPropose) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IntegrationPropose.ProtoReflect.Descriptor instead.
+func (*IntegrationPropose) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *IntegrationPropose) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+// Integration is the project's integration branch against its default branch.
+type Integration struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Project    string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Repository string                 `protobuf:"bytes,2,opt,name=repository,proto3" json:"repository,omitempty"`
+	// The integration branch, and the default branch it is merged into.
+	Branch string `protobuf:"bytes,3,opt,name=branch,proto3" json:"branch,omitempty"`
+	Base   string `protobuf:"bytes,4,opt,name=base,proto3" json:"base,omitempty"`
+	// How many commits the integration branch has that the default branch does not.
+	Ahead int32 `protobuf:"varint,5,opt,name=ahead,proto3" json:"ahead,omitempty"`
+	// The open pull request from the integration branch into the default branch; empty when there is none.
+	PullRequest   *PullRequest `protobuf:"bytes,6,opt,name=pull_request,json=pullRequest,proto3" json:"pull_request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Integration) Reset() {
+	*x = Integration{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Integration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Integration) ProtoMessage() {}
+
+func (x *Integration) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Integration.ProtoReflect.Descriptor instead.
+func (*Integration) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Integration) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *Integration) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *Integration) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *Integration) GetBase() string {
+	if x != nil {
+		return x.Base
+	}
+	return ""
+}
+
+func (x *Integration) GetAhead() int32 {
+	if x != nil {
+		return x.Ahead
+	}
+	return 0
+}
+
+func (x *Integration) GetPullRequest() *PullRequest {
+	if x != nil {
+		return x.PullRequest
+	}
+	return nil
+}
+
 // Repository is one GitHub repository a project may name.
 type Repository struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -426,7 +605,7 @@ type Repository struct {
 
 func (x *Repository) Reset() {
 	*x = Repository{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	mi := &file_protocol_v1_projects_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -438,7 +617,7 @@ func (x *Repository) String() string {
 func (*Repository) ProtoMessage() {}
 
 func (x *Repository) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	mi := &file_protocol_v1_projects_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -451,7 +630,7 @@ func (x *Repository) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Repository.ProtoReflect.Descriptor instead.
 func (*Repository) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{4}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Repository) GetName() string {
@@ -484,7 +663,7 @@ type RepoList struct {
 
 func (x *RepoList) Reset() {
 	*x = RepoList{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[5]
+	mi := &file_protocol_v1_projects_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -496,7 +675,7 @@ func (x *RepoList) String() string {
 func (*RepoList) ProtoMessage() {}
 
 func (x *RepoList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[5]
+	mi := &file_protocol_v1_projects_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -509,7 +688,7 @@ func (x *RepoList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepoList.ProtoReflect.Descriptor instead.
 func (*RepoList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{5}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{8}
 }
 
 // Repos returns owner/name strings, and the same with the computers that have each one.
@@ -523,7 +702,7 @@ type Repos struct {
 
 func (x *Repos) Reset() {
 	*x = Repos{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[6]
+	mi := &file_protocol_v1_projects_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -535,7 +714,7 @@ func (x *Repos) String() string {
 func (*Repos) ProtoMessage() {}
 
 func (x *Repos) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[6]
+	mi := &file_protocol_v1_projects_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -548,7 +727,7 @@ func (x *Repos) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Repos.ProtoReflect.Descriptor instead.
 func (*Repos) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{6}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Repos) GetRepos() []string {
@@ -576,7 +755,7 @@ type RepoItem struct {
 
 func (x *RepoItem) Reset() {
 	*x = RepoItem{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[7]
+	mi := &file_protocol_v1_projects_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -588,7 +767,7 @@ func (x *RepoItem) String() string {
 func (*RepoItem) ProtoMessage() {}
 
 func (x *RepoItem) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[7]
+	mi := &file_protocol_v1_projects_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -601,7 +780,7 @@ func (x *RepoItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepoItem.ProtoReflect.Descriptor instead.
 func (*RepoItem) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{7}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *RepoItem) GetRepo() string {
@@ -628,7 +807,7 @@ type ProjectList struct {
 
 func (x *ProjectList) Reset() {
 	*x = ProjectList{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[8]
+	mi := &file_protocol_v1_projects_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -640,7 +819,7 @@ func (x *ProjectList) String() string {
 func (*ProjectList) ProtoMessage() {}
 
 func (x *ProjectList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[8]
+	mi := &file_protocol_v1_projects_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -653,7 +832,7 @@ func (x *ProjectList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectList.ProtoReflect.Descriptor instead.
 func (*ProjectList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{8}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ProjectList) GetArchived() bool {
@@ -674,7 +853,7 @@ type ProjectRead struct {
 
 func (x *ProjectRead) Reset() {
 	*x = ProjectRead{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[9]
+	mi := &file_protocol_v1_projects_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -686,7 +865,7 @@ func (x *ProjectRead) String() string {
 func (*ProjectRead) ProtoMessage() {}
 
 func (x *ProjectRead) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[9]
+	mi := &file_protocol_v1_projects_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -699,7 +878,7 @@ func (x *ProjectRead) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectRead.ProtoReflect.Descriptor instead.
 func (*ProjectRead) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{9}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ProjectRead) GetProject() string {
@@ -729,7 +908,7 @@ type ProjectFlags struct {
 
 func (x *ProjectFlags) Reset() {
 	*x = ProjectFlags{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[10]
+	mi := &file_protocol_v1_projects_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -741,7 +920,7 @@ func (x *ProjectFlags) String() string {
 func (*ProjectFlags) ProtoMessage() {}
 
 func (x *ProjectFlags) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[10]
+	mi := &file_protocol_v1_projects_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -754,7 +933,7 @@ func (x *ProjectFlags) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectFlags.ProtoReflect.Descriptor instead.
 func (*ProjectFlags) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{10}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ProjectFlags) GetId() string {
@@ -795,7 +974,7 @@ type ProjectResult struct {
 
 func (x *ProjectResult) Reset() {
 	*x = ProjectResult{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[11]
+	mi := &file_protocol_v1_projects_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -807,7 +986,7 @@ func (x *ProjectResult) String() string {
 func (*ProjectResult) ProtoMessage() {}
 
 func (x *ProjectResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[11]
+	mi := &file_protocol_v1_projects_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -820,7 +999,7 @@ func (x *ProjectResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectResult.ProtoReflect.Descriptor instead.
 func (*ProjectResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{11}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ProjectResult) GetProject() *Project {
@@ -840,7 +1019,7 @@ type Projects struct {
 
 func (x *Projects) Reset() {
 	*x = Projects{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[12]
+	mi := &file_protocol_v1_projects_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -852,7 +1031,7 @@ func (x *Projects) String() string {
 func (*Projects) ProtoMessage() {}
 
 func (x *Projects) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[12]
+	mi := &file_protocol_v1_projects_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -865,7 +1044,7 @@ func (x *Projects) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Projects.ProtoReflect.Descriptor instead.
 func (*Projects) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{12}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Projects) GetProjects() []*Project {
@@ -879,7 +1058,7 @@ var File_protocol_v1_projects_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xf6\x02\n" +
+	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x15protocol/v1/git.proto\"\xf6\x02\n" +
 	"\rProjectCreate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x12\x14\n" +
@@ -917,7 +1096,20 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\fRepositories\x12\x10\n" +
 	"\x03app\x18\x01 \x01(\bR\x03app\x12;\n" +
 	"\frepositories\x18\x02 \x03(\v2\x17.protocol.v1.RepositoryR\frepositories\x12\x16\n" +
-	"\x06owners\x18\x03 \x03(\tR\x06owners\"U\n" +
+	"\x06owners\x18\x03 \x03(\tR\x06owners\"*\n" +
+	"\x0eIntegrationGet\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\".\n" +
+	"\x12IntegrationPropose\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\"\xc6\x01\n" +
+	"\vIntegration\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x1e\n" +
+	"\n" +
+	"repository\x18\x02 \x01(\tR\n" +
+	"repository\x12\x16\n" +
+	"\x06branch\x18\x03 \x01(\tR\x06branch\x12\x12\n" +
+	"\x04base\x18\x04 \x01(\tR\x04base\x12\x14\n" +
+	"\x05ahead\x18\x05 \x01(\x05R\x05ahead\x12;\n" +
+	"\fpull_request\x18\x06 \x01(\v2\x18.protocol.v1.PullRequestR\vpullRequest\"U\n" +
 	"\n" +
 	"Repository\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
@@ -961,33 +1153,38 @@ func file_protocol_v1_projects_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_projects_proto_rawDescData
 }
 
-var file_protocol_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_protocol_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_protocol_v1_projects_proto_goTypes = []any{
-	(*ProjectCreate)(nil),  // 0: protocol.v1.ProjectCreate
-	(*ProjectUpdate)(nil),  // 1: protocol.v1.ProjectUpdate
-	(*RepositoryList)(nil), // 2: protocol.v1.RepositoryList
-	(*Repositories)(nil),   // 3: protocol.v1.Repositories
-	(*Repository)(nil),     // 4: protocol.v1.Repository
-	(*RepoList)(nil),       // 5: protocol.v1.RepoList
-	(*Repos)(nil),          // 6: protocol.v1.Repos
-	(*RepoItem)(nil),       // 7: protocol.v1.RepoItem
-	(*ProjectList)(nil),    // 8: protocol.v1.ProjectList
-	(*ProjectRead)(nil),    // 9: protocol.v1.ProjectRead
-	(*ProjectFlags)(nil),   // 10: protocol.v1.ProjectFlags
-	(*ProjectResult)(nil),  // 11: protocol.v1.ProjectResult
-	(*Projects)(nil),       // 12: protocol.v1.Projects
-	(*Project)(nil),        // 13: protocol.v1.Project
+	(*ProjectCreate)(nil),      // 0: protocol.v1.ProjectCreate
+	(*ProjectUpdate)(nil),      // 1: protocol.v1.ProjectUpdate
+	(*RepositoryList)(nil),     // 2: protocol.v1.RepositoryList
+	(*Repositories)(nil),       // 3: protocol.v1.Repositories
+	(*IntegrationGet)(nil),     // 4: protocol.v1.IntegrationGet
+	(*IntegrationPropose)(nil), // 5: protocol.v1.IntegrationPropose
+	(*Integration)(nil),        // 6: protocol.v1.Integration
+	(*Repository)(nil),         // 7: protocol.v1.Repository
+	(*RepoList)(nil),           // 8: protocol.v1.RepoList
+	(*Repos)(nil),              // 9: protocol.v1.Repos
+	(*RepoItem)(nil),           // 10: protocol.v1.RepoItem
+	(*ProjectList)(nil),        // 11: protocol.v1.ProjectList
+	(*ProjectRead)(nil),        // 12: protocol.v1.ProjectRead
+	(*ProjectFlags)(nil),       // 13: protocol.v1.ProjectFlags
+	(*ProjectResult)(nil),      // 14: protocol.v1.ProjectResult
+	(*Projects)(nil),           // 15: protocol.v1.Projects
+	(*PullRequest)(nil),        // 16: protocol.v1.PullRequest
+	(*Project)(nil),            // 17: protocol.v1.Project
 }
 var file_protocol_v1_projects_proto_depIdxs = []int32{
-	4,  // 0: protocol.v1.Repositories.repositories:type_name -> protocol.v1.Repository
-	7,  // 1: protocol.v1.Repos.items:type_name -> protocol.v1.RepoItem
-	13, // 2: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
-	13, // 3: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
-	4,  // [4:4] is the sub-list for method output_type
-	4,  // [4:4] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	7,  // 0: protocol.v1.Repositories.repositories:type_name -> protocol.v1.Repository
+	16, // 1: protocol.v1.Integration.pull_request:type_name -> protocol.v1.PullRequest
+	10, // 2: protocol.v1.Repos.items:type_name -> protocol.v1.RepoItem
+	17, // 3: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
+	17, // 4: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
+	5,  // [5:5] is the sub-list for method output_type
+	5,  // [5:5] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_projects_proto_init() }
@@ -996,14 +1193,15 @@ func file_protocol_v1_projects_proto_init() {
 		return
 	}
 	file_protocol_v1_common_proto_init()
-	file_protocol_v1_projects_proto_msgTypes[10].OneofWrappers = []any{}
+	file_protocol_v1_git_proto_init()
+	file_protocol_v1_projects_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_projects_proto_rawDesc), len(file_protocol_v1_projects_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

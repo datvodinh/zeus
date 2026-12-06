@@ -16,12 +16,14 @@ import (
 
 // run is one harness session on this machine.
 type run struct {
-	d         *Runner
-	a         *pb.RunAssigned
-	id        string
-	computer  bool
-	spool     *spool.Spool
-	cwd       string
+	d        *Runner
+	a        *pb.RunAssigned
+	id       string
+	computer bool
+	spool    *spool.Spool
+	cwd      string
+	// fresh is set when this run made the thread's worktree, so it may still move it to its base branch.
+	fresh     bool
 	keyHelper bool
 	// shared is the shared sign-in the lease carried, opened here (a Codex token, a login file or Claude's token),
 	// if any; sharedID names it and keeper is the key of the computer that keeps it. sharedPath is where a login

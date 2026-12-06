@@ -81,12 +81,17 @@ place of "All quiet").
 
 ## What it does and cannot do
 
-Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): the coordinator also integrates. Threads open pull requests against the project's
-integration branch, and the coordinator resolves their conflicts and merges there by itself, with git on that branch
-and nothing else. The default branch stays yours. Today it has no such tool.
+The coordinator also integrates ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)). A project's repository has an integration branch,
+`zeus/integration`, made from the default branch with the project. Threads working in that repository start from it
+and open their pull requests against it, and the coordinator merges them there by itself with `merge_pull_request`:
+no card, no person, audited as `pr.merge` with the actor `coordinator:<project>`. A pull request into any other branch
+is refused to it (`pr.merge_refused`); the default branch stays yours (`pr.merge` from an app, as the coordinator's
+page offers once the integration branch is ahead). The coordinator has no git or files of its own, so a conflict goes
+back: the tool answers `conflict`, the coordinator asks the thread that opened the pull request to merge the
+integration branch into its branch, resolve and push, and then merges again.
 
-It can: reply in chat, start threads, message or steer a thread, read threads, put a decision card
-in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
+It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
+into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage and the fleet, and create, update, run or pause schedules.
 
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read stored
@@ -238,6 +243,7 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([threads.md](threads.md#questions)); your answer comes back as `decision.answered` |
+| `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, or a check failed; a conflict answers `conflict` for the thread that opened it to resolve |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
 | `memory_search`, `memory_get` | Find entries (every word must match; `kind`, `include_history`); one entry with its earlier versions, or a subject's entries |

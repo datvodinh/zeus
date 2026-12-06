@@ -5,6 +5,7 @@ syntax = "proto3";
 package protocol.v1;
 
 import "protocol/v1/common.proto";
+import "protocol/v1/git.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
 
@@ -66,6 +67,30 @@ message Repositories {
   repeated Repository repositories = 2;
   // Owners under which the App may make a new repository (organizations it is installed on).
   repeated string owners = 3;
+}
+
+// IntegrationGet asks where a project's integration branch stands against its default branch. Answers Integration.
+message IntegrationGet {
+  string project = 1;
+}
+
+// IntegrationPropose opens the pull request from the integration branch into the default branch, which you then
+// merge with pr.merge; one that is open already is answered as it is. Answers Integration.
+message IntegrationPropose {
+  string project = 1;
+}
+
+// Integration is the project's integration branch against its default branch.
+message Integration {
+  string project = 1;
+  string repository = 2;
+  // The integration branch, and the default branch it is merged into.
+  string branch = 3;
+  string base = 4;
+  // How many commits the integration branch has that the default branch does not.
+  int32 ahead = 5;
+  // The open pull request from the integration branch into the default branch; empty when there is none.
+  PullRequest pull_request = 6;
 }
 
 // Repository is one GitHub repository a project may name.

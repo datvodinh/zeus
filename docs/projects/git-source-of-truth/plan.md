@@ -25,7 +25,7 @@ written before it.
 
 ## Spikes
 
-Run on a throwaway branch before the phase that rests on them. None has been run.
+Run on a throwaway branch before the phase that rests on them. S5 was settled without a run (below); the others have not been run.
 
 | # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
 | --- | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Run on a throwaway branch before the phase that rests on them. None has been run
 | S2 | One file a memory entry keeps merges clean when threads and the coordinator write at once | More than one merge in twenty needs a hand resolution in a run of 200 mixed writes | | | |
 | S3 | With a 1 MiB limit a year of a busy project's files keeps the clone under 500 MB | The clone of a replayed project folder passes 500 MB | | | |
 | S4 | OpenBao's key-value store answers a lease in under 50 ms more than the sealed column | The added time is over 50 ms at the median | | | |
-| S5 | A coordinator harness can resolve a merge conflict with git on one branch only, inside the policy | It needs shell or file tools outside the integration branch's worktree | | | |
+| S5 | A coordinator harness can resolve a merge conflict with git on one branch only, inside the policy | It needs shell or file tools outside the integration branch's worktree | Not run, 2026-12-06: read from the code at 824a3a6a | Disproved by design: the coordinator's host runs with its own tools off (`coordinator.md`), and no harness offers git without a shell, which is exactly what it would need | The coordinator merges with a tool (`merge_pull_request`, integration branch only); a conflict goes back to the thread that opened the pull request, which merges the integration branch into its branch and pushes. 2.3's "worktree of that branch only" is dropped |
 | S6 | A GitHub App can make a repository in a personal account | GitHub refuses it with an installation token | | | |
 
 ## Phases

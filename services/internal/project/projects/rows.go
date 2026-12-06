@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"example.com/app/services/internal/common/stategit"
 	"example.com/app/services/internal/common/who"
 
 	pb "example.com/app/services/gen/protocolv1"
@@ -121,12 +122,16 @@ func (s *Service) hostState(p store.Project) string {
 }
 
 func projectPB(p store.Project, needsYou int32) *pb.Project {
-	return &pb.Project{
+	out := &pb.Project{
 		Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
 		Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
 		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived, CoordinatorMachine: p.CoordinatorMachine,
 		CoordinatorStandby: p.CoordinatorStandby, StandbyFor: p.StandbyFor, Repository: p.Repository,
 	}
+	if p.Repository != "" {
+		out.IntegrationBranch = stategit.IntegrationBranch
+	}
+	return out
 }
 
 // lastMessage is the latest post in the project chat as a plain preview: a message (streamed pieces put back

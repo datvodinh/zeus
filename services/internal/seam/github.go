@@ -50,6 +50,14 @@ type Repo interface {
 	Merge(ctx context.Context, n int, sha string) error
 	// CanPush is whether the token may push to the repository.
 	CanPush(ctx context.Context) (bool, error)
+	// DefaultBranch is the repository's default branch.
+	DefaultBranch(ctx context.Context) (string, error)
+	// Branch makes branch from the head of the default branch, unless it is there already.
+	Branch(ctx context.Context, branch string) error
+	// Ahead is how many commits head has that base does not.
+	Ahead(ctx context.Context, base, head string) (int, error)
+	// OpenPull is the number of the open pull request from head into base, or 0 when there is none.
+	OpenPull(ctx context.Context, head, base string) (int, error)
 }
 
 // GitHubError is a GitHub API refusal.

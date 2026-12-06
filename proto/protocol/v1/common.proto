@@ -81,6 +81,9 @@ message Project {
   // The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
   // only for a project made before it, until you choose one.
   string repository = 30;
+  // The branch of the repository threads start from and merge into, which the coordinator merges into by itself
+  // (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+  string integration_branch = 31;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").

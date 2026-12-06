@@ -6,7 +6,15 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { toast } from "../../lib/toast.ts";
 
 /** Merge, asked once. Gone when the pull request is merged or closed; waits while a check fails or runs. */
-export function MergeButton({ pull, small }: { pull: PullVm; small?: boolean }) {
+export function MergeButton({
+  pull,
+  small,
+  onMerged,
+}: {
+  pull: PullVm;
+  small?: boolean;
+  onMerged?: () => void;
+}) {
   const c = useClient();
   const { projects } = useProjects();
   const [asking, setAsking] = useState(false);
@@ -30,6 +38,7 @@ export function MergeButton({ pull, small }: { pull: PullVm; small?: boolean }) 
         number: pull.number,
         headSha: pull.headSha,
       });
+      onMerged?.();
     } catch (e) {
       toast((e as Error).message);
     } finally {
